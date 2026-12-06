@@ -41,6 +41,21 @@ const firstSongSlide: Content = {
   },
 }
 
+const LAST_LINE = 'În veci de veci Te vom slăvi'
+const lastSongSlide: Content = {
+  type: 'song',
+  data: {
+    songId: 1,
+    title: 'E2E Left Song',
+    keyLine: null,
+    slides: [
+      { id: 1, sortOrder: 0, content: '<p>Prima strofă</p>' },
+      { id: 2, sortOrder: 1, content: `<p>${LAST_LINE}</p><p>Amin</p>` },
+    ],
+    currentSlideIndex: 1,
+  },
+}
+
 const bibleVerse: Content = {
   type: 'bible',
   data: {
@@ -69,9 +84,14 @@ async function readSongAlignments(request: APIRequestContext, id: number) {
   const response = await request.get(`/api/screens/${id}`)
   expect(response.ok()).toBeTruthy()
   const configs = (await response.json()).data.contentConfigs
-  return ['song', 'song_first_slide', 'song_last_slide'].map(
-    (kind) => configs[kind].mainText.style.alignment as string,
-  )
+  return {
+    lyrics: ['song', 'song_first_slide', 'song_last_slide'].map(
+      (kind) => configs[kind].mainText.style.alignment as string,
+    ),
+    amen: ['song', 'song_last_slide'].map(
+      (kind) => configs[kind].amen.style.alignment as string,
+    ),
+  }
 }
 
 /** Serves a presentation state showing `content()`; writes are refused. */
@@ -98,7 +118,7 @@ async function serveContent(page: Page, content: () => Content) {
   })
 }
 
-/** Where the rendered `text` starts on screen, and its element's text-align. */
+/** Where the rendered `text` starts and ends on screen, and its text-align. */
 async function textStart(page: Page, text: string) {
   return page.evaluate((needle) => {
     const walker = document.createTreeWalker(
@@ -115,8 +135,11 @@ async function textStart(page: Page, text: string) {
     const start = found.data.indexOf(needle)
     range.setStart(found, start)
     range.setEnd(found, start + needle.length)
+    const rect = range.getClientRects()[0]
     return {
-      left: Math.round(range.getClientRects()[0].left),
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+      top: Math.round(rect.top),
       textAlign: getComputedStyle(found.parentElement).textAlign,
     }
   }, text)
@@ -140,16 +163,17 @@ test.describe('Song slides left-aligned by default', () => {
   })
 
   for (const type of SCREEN_TYPES) {
-    test(`a new ${type} screen aligns its song lyrics left`, async ({
+    test(`a new ${type} screen aligns its lyrics left, its Amin to its side`, async ({
       request,
     }) => {
       const screen = await createScreen(request, type)
       created.push(screen.id)
-      expect(await readSongAlignments(request, screen.id)).toEqual([
-        'left',
-        'left',
-        'left',
-      ])
+      // The stage keeps its Amin in the top band, on the left.
+      const amen = type === 'stage' ? 'left' : 'right'
+      expect(await readSongAlignments(request, screen.id)).toEqual({
+        lyrics: ['left', 'left', 'left'],
+        amen: [amen, amen],
+      })
     })
   }
 
@@ -184,5 +208,27 @@ test.describe('Song slides left-aligned by default', () => {
 
     expect(verse?.textAlign).toBe('left')
     expect(Math.abs((verse?.left ?? 0) - (long?.left ?? -100))).toBeLessThan(3)
+  })
+
+  test('the Amin sits bottom-right, on the lyrics margin', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const screen = await createScreen(request, 'primary')
+    created.push(screen.id)
+    await serveContent(page, () => lastSongSlide)
+    await page.setViewportSize({ width: 1920, height: 1080 })
+
+    await page.goto(`/screen/${screen.id}`)
+    await waitForText(page, 'Amin')
+    const amen = await textStart(page, 'Amin')
+    const lyric = await textStart(page, LAST_LINE)
+    await page.screenshot({ path: testInfo.outputPath('last-slide.png') })
+
+    expect(amen?.textAlign).toBe('right')
+    // On the lyrics' right margin (6% of the width), below the lyrics.
+    expect(Math.abs((amen?.right ?? 0) - 1920 * 0.94)).toBeLessThan(40)
+    expect(amen?.top).toBeGreaterThan(1080 * 0.8)
+    expect(lyric?.left).toBeLessThan(1920 * 0.1)
   })
 })

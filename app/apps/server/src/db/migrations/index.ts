@@ -29,6 +29,7 @@ import { addSongVersionsPermissions } from './add-song-versions-permissions'
 import { addSync } from './add-sync'
 import { addUserAuthFields } from './add-user-auth-fields'
 import { addYouTubeBroadcastSettings } from './add-youtube-broadcast-settings'
+import { alignFactorySongSlides } from './align-factory-song-slides'
 import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
 import { assignDefaultPageKeys } from './assign-default-page-keys'
 import { convertBibleBookmarkStylesToMarkdown } from './convert-bible-bookmark-styles-to-markdown'
@@ -543,6 +544,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'move_screen_layouts_into_templates',
     'Moving screen layouts into slide templates',
     () => moveScreenLayoutsIntoTemplates(rawDb),
+  )
+
+  // Song lyrics left like the Bible and the Amin bottom-right, on the
+  // templates still holding the old centred factory elements (after the
+  // layouts moved into templates).
+  runStep('align_factory_song_slides', 'Aligning the factory song slides', () =>
+    alignFactorySongSlides(rawDb),
   )
 
   // Song typos are found through the songs_fts vocabulary now (T-128).
