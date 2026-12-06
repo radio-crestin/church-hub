@@ -22,6 +22,8 @@ pub mod server;
 pub mod updater;
 #[cfg(desktop)]
 pub mod webview;
+#[cfg(target_os = "macos")]
+mod webcrypto_key;
 
 use commands::{clear_pending_import, get_pending_import, get_server_config};
 #[cfg(desktop)]

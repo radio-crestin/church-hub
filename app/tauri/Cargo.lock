@@ -655,10 +655,14 @@ name = "church-hub"
 version = "0.1.40"
 dependencies = [
  "base64 0.22.1",
+ "block2",
  "bytemuck",
  "chrono",
  "dirs 5.0.1",
  "image",
+ "objc2",
+ "objc2-foundation",
+ "objc2-web-kit",
  "parking_lot",
  "pollster",
  "reqwest 0.12.28",
