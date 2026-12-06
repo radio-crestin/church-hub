@@ -22,6 +22,7 @@ export {
   usePageShortcuts,
   useResolvedSidebarItems,
   useSidebarConfig,
+  useSidebarItemChanges,
   useSidebarItemShortcuts,
 } from './hooks'
 // Service
@@ -45,6 +46,7 @@ export type {
   PageShortcutAction,
   ResolvedMenuItem,
   SidebarConfiguration,
+  SidebarGroupId,
   SidebarMenuItem,
 } from './types'
 // Types

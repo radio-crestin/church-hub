@@ -27,11 +27,11 @@ import {
 } from './SidebarItemSettingsModal'
 import { getDefaultSidebarItemSettings } from '../constants'
 import { useSidebarConfig } from '../hooks/useSidebarConfig'
+import { useSidebarItemChanges } from '../hooks/useSidebarItemChanges'
 import { generateCustomPageId } from '../service/sidebarConfig'
 import type {
   CustomPageInput,
   CustomPageMenuItem,
-  SidebarGroupId,
   SidebarMenuItem,
 } from '../types'
 import { isGroupable } from '../utils/sidebarGroups'
@@ -44,6 +44,7 @@ export function SidebarConfigManager() {
   const { showToast } = useToast()
 
   const { config, isLoading, updateConfig } = useSidebarConfig()
+  const { toggleVisibility, changeGroup } = useSidebarItemChanges()
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [settingsItem, setSettingsItem] = useState<SidebarMenuItem | null>(null)
@@ -80,46 +81,6 @@ export function SidebarConfigManager() {
       ...item,
       order: index,
     }))
-
-    updateConfig.mutate(
-      { ...config, items: updatedItems },
-      {
-        onSuccess: () => {
-          showToast(t('sections.sidebar.toast.saved'), 'success')
-        },
-        onError: () => {
-          showToast(t('sections.sidebar.toast.error'), 'error')
-        },
-      },
-    )
-  }
-
-  const handleToggleVisibility = (itemId: string) => {
-    if (!config) return
-
-    const updatedItems = config.items.map((item) =>
-      item.id === itemId ? { ...item, isVisible: !item.isVisible } : item,
-    )
-
-    updateConfig.mutate(
-      { ...config, items: updatedItems },
-      {
-        onSuccess: () => {
-          showToast(t('sections.sidebar.toast.saved'), 'success')
-        },
-        onError: () => {
-          showToast(t('sections.sidebar.toast.error'), 'error')
-        },
-      },
-    )
-  }
-
-  const handleChangeGroup = (itemId: string, group: SidebarGroupId) => {
-    if (!config) return
-
-    const updatedItems = config.items.map((item) =>
-      item.id === itemId ? { ...item, group } : item,
-    )
 
     updateConfig.mutate(
       { ...config, items: updatedItems },
@@ -290,10 +251,10 @@ export function SidebarConfigManager() {
               <SidebarItemCard
                 key={item.id}
                 item={item}
-                onToggleVisibility={() => handleToggleVisibility(item.id)}
+                onToggleVisibility={() => toggleVisibility(item.id)}
                 onChangeGroup={
                   isGroupable(item.id)
-                    ? (group) => handleChangeGroup(item.id, group)
+                    ? (group) => changeGroup(item.id, group)
                     : undefined
                 }
                 onOpenSettings={() => setSettingsItem(item)}
