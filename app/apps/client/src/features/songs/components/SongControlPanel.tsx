@@ -9,6 +9,7 @@ import {
   useWebSocket,
 } from '~/features/presentation'
 import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
+import { PreviewStage } from '~/features/presentation/components/PreviewStage'
 import {
   useClearSlideHighlights,
   useSlideHighlights,
@@ -86,7 +87,10 @@ export function SongControlPanel({
   const isLive = !isHidden && isTemporarySongActive
 
   return (
-    <div className="flex flex-col lg:h-full bg-panel rounded-xl border border-line overflow-hidden">
+    <div
+      data-testid="song-control-panel"
+      className="flex flex-col lg:h-full bg-panel rounded-xl border border-line overflow-hidden"
+    >
       {/* Header — two logical groups so the controls breathe instead of
           crowding together:
             • Status group:   content-type chip + clear-highlights · LIVE chip
@@ -197,25 +201,24 @@ export function SongControlPanel({
         </div>
       </div>
 
-      <div className="p-2 lg:p-3 lg:flex-1 lg:min-h-0 flex flex-col lg:justify-center lg:[container-type:size] [--preview-reserve:3.75rem]">
-        {/* The preview fits the panel both ways (LivePreview reads the size
-            container), and with the controls it sits centred in the panel. */}
-        <div className="w-full flex-shrink-0">
-          <LivePreview
-            previewContent={previewContent}
-            hideBackground={hideBackground}
+      <PreviewStage
+        className="p-2 lg:p-3"
+        controls={
+          <PreviewNavControls
+            onPrev={onPrevSlide}
+            onNext={onNextSlide}
+            canPrev={canNavigatePrev && !isHiding}
+            canNext={canNavigateNext && !isHiding}
+            isBusy={isNavigating}
+            testIdPrefix="song-control"
           />
-        </div>
-
-        <PreviewNavControls
-          onPrev={onPrevSlide}
-          onNext={onNextSlide}
-          canPrev={canNavigatePrev && !isHiding}
-          canNext={canNavigateNext && !isHiding}
-          isBusy={isNavigating}
-          testIdPrefix="song-control"
+        }
+      >
+        <LivePreview
+          previewContent={previewContent}
+          hideBackground={hideBackground}
         />
-      </div>
+      </PreviewStage>
     </div>
   )
 }

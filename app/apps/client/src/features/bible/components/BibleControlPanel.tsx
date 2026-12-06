@@ -12,6 +12,7 @@ import {
   useWebSocket,
 } from '~/features/presentation'
 import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
+import { PreviewStage } from '~/features/presentation/components/PreviewStage'
 import {
   useClearSlideHighlights,
   useSlideHighlights,
@@ -182,20 +183,21 @@ export function BibleControlPanel({
         </div>
       </div>
 
-      <div className="p-2 lg:p-3 lg:flex-1 lg:min-h-0 flex flex-col lg:justify-center lg:[container-type:size] [--preview-reserve:3.75rem]">
-        <div className="w-full flex-shrink-0">
-          <LivePreview />
-        </div>
-
-        <PreviewNavControls
-          onPrev={onPrevVerse}
-          onNext={onNextVerse}
-          canPrev={canNavigate}
-          canNext={canNavigate}
-          prevTitle={t('controls.prevVerse')}
-          nextTitle={t('controls.nextVerse')}
-        />
-      </div>
+      <PreviewStage
+        className="p-2 lg:p-3"
+        controls={
+          <PreviewNavControls
+            onPrev={onPrevVerse}
+            onNext={onNextVerse}
+            canPrev={canNavigate}
+            canNext={canNavigate}
+            prevTitle={t('controls.prevVerse')}
+            nextTitle={t('controls.nextVerse')}
+          />
+        }
+      >
+        <LivePreview />
+      </PreviewStage>
     </div>
   )
 }

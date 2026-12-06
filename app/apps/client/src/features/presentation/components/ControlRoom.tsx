@@ -12,6 +12,7 @@ import { LivePreview } from './LivePreview'
 import { PhoneSlideControls } from './PhoneSlideControls'
 import { PreviewNavControls } from './PreviewNavControls'
 import { PreviewScreenPicker } from './PreviewScreenPicker'
+import { PreviewStage } from './PreviewStage'
 import {
   type LiveProgramSteps,
   useClearSlide,
@@ -135,7 +136,10 @@ export function ControlRoom({
 
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-1 lg:min-h-0">
         {/* Preview Section */}
-        <div className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0">
+        <div
+          data-testid="control-room-panel"
+          className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0"
+        >
           <div className="flex items-center justify-between mb-3 shrink-0 gap-4">
             {/* LEFT: Content Button */}
             <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -233,21 +237,22 @@ export function ControlRoom({
           </div>
 
           {/* Previous / Next walk the live presentation (on a phone, in the bottom bar) */}
-          <div className="lg:flex-1 lg:min-h-0 flex flex-col lg:justify-center lg:[container-type:size] [--preview-reserve:3.75rem]">
-            <div className="w-full flex-shrink-0">
-              <LivePreview clockOverride={CONTROL_ROOM_CLOCK} />
-            </div>
-            {!isPhone && (
-              <PreviewNavControls
-                onPrev={goPrev}
-                onNext={goNext}
-                canPrev={canMove}
-                canNext={canMove}
-                isBusy={isMoving}
-                testIdPrefix="control-room"
-              />
-            )}
-          </div>
+          <PreviewStage
+            controls={
+              !isPhone && (
+                <PreviewNavControls
+                  onPrev={goPrev}
+                  onNext={goNext}
+                  canPrev={canMove}
+                  canNext={canMove}
+                  isBusy={isMoving}
+                  testIdPrefix="control-room"
+                />
+              )
+            }
+          >
+            <LivePreview clockOverride={CONTROL_ROOM_CLOCK} />
+          </PreviewStage>
         </div>
 
         {playlist && (

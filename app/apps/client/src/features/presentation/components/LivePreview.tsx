@@ -193,15 +193,15 @@ export function LivePreview({
   const screenHeight = screen?.height ?? previewScreen?.height
   const aspectRatio =
     screenWidth && screenHeight ? `${screenWidth} / ${screenHeight}` : '16 / 9'
-  // Inside a size container (the control panels), the frame is as wide as the
-  // panel allows AND short enough to leave room for the controls below it
-  // (--preview-reserve), so it never overflows a short panel. Outside one,
-  // cqh falls back to the viewport and the width stays 100%.
+  // Inside a size container (a PreviewStage's screen area, which already
+  // leaves the controls their row), the frame is as large as the area allows
+  // both ways. Outside one, cqh falls back to the viewport and the width stays
+  // 100%.
   const ratio =
     screenWidth && screenHeight ? screenWidth / screenHeight : 16 / 9
   const frameStyle = {
     aspectRatio,
-    width: `min(100%, calc((100cqh - var(--preview-reserve, 0px)) * ${ratio}))`,
+    width: `min(100%, calc(100cqh * ${ratio}))`,
   }
 
   // Loading state

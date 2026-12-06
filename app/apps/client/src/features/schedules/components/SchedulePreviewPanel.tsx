@@ -9,6 +9,7 @@ import {
   useWebSocket,
 } from '~/features/presentation'
 import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
+import { PreviewStage } from '~/features/presentation/components/PreviewStage'
 import {
   useClearSlideHighlights,
   useSlideHighlights,
@@ -142,21 +143,21 @@ export function SchedulePreviewPanel({
         </div>
       </div>
 
-      {/* Preview Area */}
-      <div className="p-2 lg:p-3 lg:flex-1 lg:min-h-0 flex flex-col lg:justify-center lg:[container-type:size] [--preview-reserve:3.75rem]">
-        <div className="w-full flex-shrink-0">
-          <LivePreview />
-        </div>
-
-        <PreviewNavControls
-          onPrev={handlePrev}
-          onNext={handleNext}
-          canPrev={canNavigatePrev}
-          canNext={canNavigateNext}
-          isBusy={clearTemporary.isPending}
-          testIdPrefix="schedule-preview"
-        />
-      </div>
+      <PreviewStage
+        className="p-2 lg:p-3"
+        controls={
+          <PreviewNavControls
+            onPrev={handlePrev}
+            onNext={handleNext}
+            canPrev={canNavigatePrev}
+            canNext={canNavigateNext}
+            isBusy={clearTemporary.isPending}
+            testIdPrefix="schedule-preview"
+          />
+        }
+      >
+        <LivePreview />
+      </PreviewStage>
     </div>
   )
 }

@@ -35,7 +35,10 @@ export function PreviewNavControls({
   return (
     // Three columns: the screen picker at the left edge, Previous / Next
     // centred, and an empty column that keeps them centred.
-    <div className="grid flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 pt-3">
+    <div
+      data-testid={testIdPrefix ? `${testIdPrefix}-controls` : undefined}
+      className="grid flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 pt-3"
+    >
       <div className="justify-self-start">
         <PreviewScreenPicker align="start" />
       </div>

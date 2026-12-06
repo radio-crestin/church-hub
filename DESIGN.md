@@ -110,7 +110,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
   - On the same baseline, category first in `text-hint`, then the key in `key` 500.
   - The key is never blue or light blue.
 - **Bookmark:** outline icon in `text-label`; filled in `bookmark` when set.
-- **Preview panel:** the live preview fits its panel in both directions, through a size container plus `--preview-reserve` for the controls. It sits centred with Previous / Next, so a tall panel never leaves dead space under the buttons. The buttons never dim while a slide change is in flight; extra presses are ignored instead.
+- **Preview panel:** the panel keeps the height its row gives it, whatever slide is on screen. Previous / Next sit at its bottom, and the screen fills the room above them (a size container, `PreviewStage`), as large as its proportions allow and centred both ways. The buttons never dim while a slide change is in flight; extra presses are ignored instead.
 - **Column toggle:** the hide/show button on a column divider sits at the top, level with the panel headers.
 - **Start-up screen:** a static skeleton of the page being opened, in the theme's colours (three columns for Songs, Bible and Presentations; a stage for Control Room; a nav and panel for Settings). The status sits in a small card at the bottom. No full-screen spinner.
 - **App icons:** the favicon, Apple touch icon and PWA icons are the app mark. The theme colour is `#0070dd`.
