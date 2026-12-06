@@ -1,6 +1,7 @@
 import type { SlideLine } from './splitSlideLines'
 import { diffSlideLines } from '../../../utils/diffSlideLines'
 import { matchSequences } from '../../../utils/matchSequences'
+import type { TokenMode } from '../../../utils/tokenizeLine'
 
 export interface KeyedLines {
   /** A React key per line: a line kept or changed in place keeps its key */
@@ -31,10 +32,12 @@ export function keySlideLines(
   prev: DrawnKeys,
   next: SlideLine[],
   generation: number,
+  mode: TokenMode,
 ): KeyedLines {
   const { matchOf: lineMatch } = diffSlideLines(
     prev.lines.map((line) => line.text),
     next.map((line) => line.text),
+    mode,
   )
   const lineKeys: string[] = []
   const tokenKeys: string[][] = []

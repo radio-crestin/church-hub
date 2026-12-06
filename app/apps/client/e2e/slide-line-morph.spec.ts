@@ -9,16 +9,17 @@ import {
 import { checksTimingBudgets } from './helpers/timing-budgets'
 
 /**
- * A slide change animates only what changed, down to single words: when the
- * next slide keeps most of the one on screen ("… slide 1" → "… slide 2", or a
- * chorus repeated with one word changed), every kept word stays perfectly
- * still on the same DOM node while only the changed word fades out and its
- * replacement fades in, with the slide's transition. A slide that shares
- * nothing still crossfades as a whole.
+ * A slide change animates only the lines that changed: when the next slide
+ * keeps some lines of the one on screen (a chorus repeated with one line
+ * changed), every kept line stays perfectly still on the same DOM node while
+ * a changed line, even one sharing most of its words, fades out and in as a
+ * whole line, with the slide's transition. A slide that keeps no line
+ * ("… slide 1" → "… slide 2") crossfades as a whole. Only a Bible reference
+ * changes a single part: its verse number.
  */
 
 const stamp = Date.now()
-/** The song the user tried: two one-line slides that wrap on the screen. */
+/** Two one-line slides that wrap on the screen and differ in one word. */
 const TAKEOVER = [
   `E2E Bible Takeover ${stamp} slide 1`,
   `E2E Bible Takeover ${stamp} slide 2`,
@@ -113,6 +114,11 @@ interface SlideChange {
   /** Kept words the change may move to a new place (they glide there) */
   mayGlide?: string[]
   /**
+   * The line `outgoing` is on, when the whole line changes: its other words
+   * aren't kept either, they leave with it.
+   */
+  changedLine?: string
+  /**
    * Text that marks the element watched, when it isn't the slide's main text
    * (a Bible reference holds its book name). Only that element must not
    * crossfade as a whole.
@@ -131,7 +137,7 @@ async function sampleSlideChange(
   action: () => Promise<unknown>,
 ): Promise<Frame[]> {
   await page.evaluate(
-    ({ root, incoming, outgoing, holds }) =>
+    ({ root, incoming, outgoing, holds, changedLine }) =>
       new Promise<void>((started) => {
         type Marked = HTMLElement & { __kept?: boolean }
         const inRoot = (selector: string) => [
@@ -189,8 +195,14 @@ async function sampleSlideChange(
             (word) => word.textContent === outgoing && isShown(word),
           )
 
+        const onChangedLine = (word: HTMLElement) =>
+          !!changedLine &&
+          word.closest('[data-line]')?.textContent?.trim() === changedLine
         const marked = wordsIn(currentText()).filter(
-          (word) => word.textContent?.trim() && word.textContent !== outgoing,
+          (word) =>
+            word.textContent?.trim() &&
+            word.textContent !== outgoing &&
+            !onChangedLine(word),
         )
         for (const word of marked) word.__kept = true
 
@@ -315,10 +327,10 @@ function nextSlide(request: APIRequestContext) {
 /**
  * On every frame of the change, every other word keeps its node, fully shown,
  * never fading (and never moving, unless listed in `mayGlide`), and nothing but
- * `outgoing` fades out; `outgoing` fades out where it was while `incoming`
- * fades in.
+ * `outgoing` (or its whole `changedLine`) fades out; it fades out where it was
+ * while `incoming` fades in.
  */
-async function expectOnlyTheWordChanges(
+async function expectOnlyTheChangeAnimates(
   page: Page,
   request: APIRequestContext,
   change: SlideChange,
@@ -327,6 +339,7 @@ async function expectOnlyTheWordChanges(
   const frames = await sampleSlideChange(page, change, async () =>
     expect((await present()).ok()).toBeTruthy(),
   )
+  const leaving = change.changedLine?.split(' ') ?? [change.outgoing]
 
   expect(frames[0].kept.length, 'the kept words were found').toBeGreaterThan(2)
   for (const frame of frames) {
@@ -340,8 +353,14 @@ async function expectOnlyTheWordChanges(
       if (!change.mayGlide?.includes(text))
         expect({ text, glides }).toEqual({ text, glides: 0 })
     }
-    for (const word of frame.leavingWords) expect(word).toBe(change.outgoing)
+    for (const word of frame.leavingWords) expect(leaving).toContain(word)
   }
+  expect(
+    frames.some((frame) =>
+      leaving.every((word) => frame.leavingWords.includes(word)),
+    ),
+    `"${leaving.join(' ')}" leaves as a whole`,
+  ).toBe(true)
   expect(
     frames.some((frame) => frame.slideCrossfade),
     'the whole slide never crossfades',
@@ -354,6 +373,38 @@ async function expectOnlyTheWordChanges(
   await expect(page.locator(`${change.root} [data-leaving-lines]`)).toHaveCount(
     0,
   )
+}
+
+/**
+ * The whole slide crossfades: the old one fades out as a whole, no word leaves
+ * on its own, and the new one starts fading in while the old one fades out.
+ */
+async function expectWholeSlideCrossfade(
+  page: Page,
+  request: APIRequestContext,
+  change: SlideChange,
+) {
+  const crossfade = await sampleSlideChange(page, change, async () =>
+    expect((await nextSlide(request)).ok()).toBeTruthy(),
+  )
+  expect(
+    crossfade.some((frame) => frame.slideCrossfade),
+    'the old slide fades out as a whole',
+  ).toBe(true)
+  expect(
+    crossfade.every((frame) => frame.leavingWords.length === 0),
+    'no word leaves on its own',
+  ).toBe(true)
+  // The new slide starts fading in while the old one fades out, not after
+  // it: mounted, then faded in two frames later (useSlideAnimation), plus
+  // a render. Counted in frames, as a GPU-less WebKit draws one in 250 ms.
+  const fadeOutStart = crossfade.find(outgoingFades)?.drawn ?? Infinity
+  const fadeInStart = crossfade.find(incomingFades)?.drawn ?? Infinity
+  expect(
+    fadeInStart - fadeOutStart,
+    'frames from the old slide fading out to the new one fading in',
+  ).toBeLessThanOrEqual(4)
+  expect(crossfade.at(-1)).toMatchObject({ incoming: 1, outgoing: 0 })
 }
 
 /** The rows the words of the slide's text sit on. */
@@ -381,7 +432,7 @@ async function createSong(request: APIRequestContext, slides: string[][]) {
   return (await song.json()).data.id as number
 }
 
-test.describe('Slide changes animate only the words that changed', () => {
+test.describe('Slide changes animate only the lines that changed', () => {
   let screenId: number | undefined
   let takeoverSongId: number | undefined
   let chorusSongId: number | undefined
@@ -407,7 +458,7 @@ test.describe('Slide changes animate only the words that changed', () => {
     }
   })
 
-  test('"… slide 1" to "… slide 2": only the number fades, every other word stays still', async ({
+  test('"… slide 1" to "… slide 2": a line that changes one word is a new line, so the slide crossfades', async ({
     page,
     request,
   }) => {
@@ -419,7 +470,7 @@ test.describe('Slide changes animate only the words that changed', () => {
     expect(await wordRows(page, ''), 'the line wraps').toBeGreaterThan(1)
     await waitForStillScreen(page)
 
-    await expectOnlyTheWordChanges(page, request, {
+    await expectWholeSlideCrossfade(page, request, {
       root: '',
       incoming: '2',
       outgoing: '1',
@@ -427,7 +478,7 @@ test.describe('Slide changes animate only the words that changed', () => {
     await expect(page.locator('[data-style-anchor]')).toContainText(TAKEOVER[1])
   })
 
-  test('a chorus with one word changed keeps the rest; a slide sharing nothing crossfades', async ({
+  test('a chorus with one line changed keeps the other lines still and fades that line whole; a slide sharing nothing crossfades', async ({
     page,
     request,
   }) => {
@@ -438,39 +489,20 @@ test.describe('Slide changes animate only the words that changed', () => {
     await expect(page.locator('[data-style-anchor]')).toContainText(CHORUS[1])
     await waitForStillScreen(page)
 
-    await expectOnlyTheWordChanges(page, request, {
+    await expectOnlyTheChangeAnimates(page, request, {
       root: '',
       incoming: 'credință',
       outgoing: 'bucurie',
-      // The wider word re-centres its line: the words before it glide.
-      mayGlide: ['Cântăm', 'cu'],
+      changedLine: CHORUS[1],
     })
 
     // A slide that shares no line: the whole slide crossfades, as before.
     await waitForStillScreen(page)
-    const crossfade = await sampleSlideChange(
-      page,
-      { root: '', incoming: 'Păstorul', outgoing: 'Mărire' },
-      async () => expect((await nextSlide(request)).ok()).toBeTruthy(),
-    )
-    expect(
-      crossfade.some((frame) => frame.slideCrossfade),
-      'the old slide fades out as a whole',
-    ).toBe(true)
-    expect(
-      crossfade.every((frame) => frame.leavingWords.length === 0),
-      'no word leaves on its own',
-    ).toBe(true)
-    // The new slide starts fading in while the old one fades out, not after
-    // it: mounted, then faded in two frames later (useSlideAnimation), plus
-    // a render. Counted in frames, as a GPU-less WebKit draws one in 250 ms.
-    const fadeOutStart = crossfade.find(outgoingFades)?.drawn ?? Infinity
-    const fadeInStart = crossfade.find(incomingFades)?.drawn ?? Infinity
-    expect(
-      fadeInStart - fadeOutStart,
-      'frames from the old slide fading out to the new one fading in',
-    ).toBeLessThanOrEqual(4)
-    expect(crossfade.at(-1)).toMatchObject({ incoming: 1, outgoing: 0 })
+    await expectWholeSlideCrossfade(page, request, {
+      root: '',
+      incoming: 'Păstorul',
+      outgoing: 'Mărire',
+    })
   })
 
   test('Ioan 3:16 to Ioan 3:17: only the verse number of the reference changes', async ({
@@ -482,7 +514,7 @@ test.describe('Slide changes animate only the words that changed', () => {
     await expect(page.getByText(VERSES[0].text).last()).toBeVisible()
     await waitForStillScreen(page)
 
-    await expectOnlyTheWordChanges(
+    await expectOnlyTheChangeAnimates(
       page,
       request,
       { root: '', incoming: '17', outgoing: '16', holds: 'Ioan' },
@@ -491,25 +523,26 @@ test.describe('Slide changes animate only the words that changed', () => {
     await expect(page.getByText(VERSES[1].text).last()).toBeVisible()
   })
 
-  test('the Control Room preview changes only the number too', async ({
+  test('the Control Room preview fades the changed line whole too', async ({
     page,
     request,
   }) => {
     const root = '[data-testid="live-preview"]'
     await request.post('/api/presentation/temporary-song', {
-      data: { songId: takeoverSongId, slideIndex: 0 },
+      data: { songId: chorusSongId, slideIndex: 0 },
     })
     await page.goto('/present')
     await expect(page.locator(`${root} [data-style-anchor]`)).toContainText(
-      TAKEOVER[0],
+      CHORUS[1],
       { timeout: 15_000 },
     )
     await waitForStillScreen(page)
 
-    await expectOnlyTheWordChanges(page, request, {
+    await expectOnlyTheChangeAnimates(page, request, {
       root,
-      incoming: '2',
-      outgoing: '1',
+      incoming: 'credință',
+      outgoing: 'bucurie',
+      changedLine: CHORUS[1],
     })
   })
 })

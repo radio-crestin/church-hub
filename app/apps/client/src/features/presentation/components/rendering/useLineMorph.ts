@@ -16,6 +16,7 @@ import { glideIntoPlace, type Shift } from './utils/glideIntoPlace'
 import { type DrawnKeys, keySlideLines } from './utils/keySlideLines'
 import type { SlideLine } from './utils/splitSlideLines'
 import { FACTORY_TRANSITIONS } from '../../utils/factoryTransitions'
+import type { TokenMode } from '../../utils/tokenizeLine'
 
 /** What the text looked like when it was last drawn. */
 interface Drawn extends DrawnKeys {
@@ -31,6 +32,8 @@ interface Drawn extends DrawnKeys {
 
 interface UseLineMorphOptions {
   lines: SlideLine[]
+  /** How the lines are cut: a changed reference line keeps its unchanged parts */
+  mode: TokenMode
   /** SlideLayer.morph: a new number when a slide change morphs this text */
   morph: number | null
   enter: SlideAnimationConfig
@@ -65,6 +68,7 @@ const placeOf = (element: HTMLElement | undefined): Shift | null =>
  */
 export function useLineMorph({
   lines,
+  mode,
   morph,
   enter,
   exit,
@@ -86,8 +90,9 @@ export function useLineMorph({
   const [leaving, setLeaving] = useState<LeavingLinesData[]>([])
 
   const keyed = useMemo(
-    () => keySlideLines(drawn.current, lines, drawn.current.generation + 1),
-    [lines],
+    () =>
+      keySlideLines(drawn.current, lines, drawn.current.generation + 1, mode),
+    [lines, mode],
   )
   const { lineKeys, tokenKeys, lineMatch, tokenMatch } = keyed
 
