@@ -346,6 +346,51 @@ pub async fn wait_for_server_ready_async(port: u16, timeout_secs: u64) -> Result
     ))
 }
 
+/// The sidecar's last startup line (apps/server/src/index.ts).
+const SERVER_READY: &str = "[startup] === Server Ready";
+
+/// Mirrors the sidecar's stdout into the Tauri log while it starts: its
+/// startup steps (`[startup] …`, `[boot] …`, `[migrations:info] …`) reach no
+/// file otherwise, so a slow or stuck start leaves a trace. It stops at
+/// [`SERVER_READY`]: from then on stdout is info chatter (OBS reconnects
+/// every few seconds, one line per synced song), while warnings and errors
+/// still reach the log through stderr. One per sidecar process.
+struct StartupLog {
+    done: bool,
+}
+
+impl StartupLog {
+    fn new() -> Self {
+        Self { done: false }
+    }
+
+    /// The line to write to the Tauri log, if any.
+    fn entry(&mut self, line: &str) -> Option<String> {
+        if self.done || !is_worth_logging(line) {
+            return None;
+        }
+        self.done = line.starts_with(SERVER_READY);
+        Some(format!("[sidecar-stdout] {line}"))
+    }
+}
+
+/// Skipped: blank lines, and the sidecar's file logger's own lines (`[2026-…]
+/// [LEVEL] …`, apps/server/src/utils/fileLogger.ts), already in server-*.log.
+/// Debug/verbose lines of its `createLogger` print only when its DEBUG or
+/// VERBOSE env asks for them.
+fn is_worth_logging(line: &str) -> bool {
+    !line.is_empty() && !is_file_logger_line(line)
+}
+
+/// `[2026-12-06T10:00:00.000Z] [INFO] [websocket] …`: starts with `[` and a year.
+fn is_file_logger_line(line: &str) -> bool {
+    let bytes = line.as_bytes();
+    bytes.len() > 6
+        && bytes[0] == b'['
+        && bytes[1..5].iter().all(u8::is_ascii_digit)
+        && bytes[5] == b'-'
+}
+
 pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), String> {
     println!("[sidecar] Starting server...");
     if let Some(app_state) = app_handle.try_state::<AppState>() {
@@ -423,12 +468,16 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
     let app_handle_clone = app_handle.clone();
 
     tauri::async_runtime::spawn(async move {
+        let mut startup_log = StartupLog::new();
         while let Some(event) = rx.recv().await {
             match event {
                 CommandEvent::Stdout(data) => {
                     if let Ok(text) = String::from_utf8(data) {
                         let line = text.trim();
                         println!("[sidecar] stdout: {line}");
+                        if let Some(entry) = startup_log.entry(line) {
+                            crate::logging::log_line("INFO", &entry);
+                        }
                     }
                 }
                 CommandEvent::Stderr(data) => {
@@ -546,4 +595,38 @@ pub async fn restart_server_async(app_handle: &AppHandle) -> Result<(), String> 
 
     println!("[sidecar] Server restarted successfully.");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::StartupLog;
+
+    #[test]
+    fn logs_startup_steps_and_migrations() {
+        let mut log = StartupLog::new();
+        for line in [
+            "[startup] migrations: 812.4ms",
+            "[migrations:info] Applying migration: 0042_songs",
+            "[boot] phase=migrating elapsed=40ms",
+        ] {
+            assert_eq!(log.entry(line), Some(format!("[sidecar-stdout] {line}")));
+        }
+    }
+
+    #[test]
+    fn skips_blank_lines_and_file_logger_lines() {
+        let mut log = StartupLog::new();
+        assert_eq!(log.entry(""), None);
+        let file_logger = "[2026-12-06T10:00:00.000Z] [DEBUG] [websocket] client connected";
+        assert_eq!(log.entry(file_logger), None);
+    }
+
+    #[test]
+    fn stops_after_the_server_is_ready() {
+        let mut log = StartupLog::new();
+        let ready = "[startup] === Server Ready (total: 3094.3ms) ===";
+        assert!(log.entry(ready).is_some());
+        assert_eq!(log.entry("[songs:info] Song updated: 488"), None);
+        assert_eq!(log.entry("[INFO] [obs] Creating WebSocket connection..."), None);
+    }
 }
