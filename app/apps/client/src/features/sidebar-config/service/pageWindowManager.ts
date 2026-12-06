@@ -1,21 +1,27 @@
 import { getServerPort } from '~/config'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
+import { pageWindowBounds } from './pageWindowBounds'
 import {
   generateWindowIcon,
   generateWindowIconFromImage,
 } from '../utils/generateWindowIcon'
 import { getChromeUserAgent } from '../utils/getUserAgent'
+import { toLogicalBounds, type WindowBounds } from '../utils/windowBounds'
 
 const logger = createLogger('app:pageWindow')
 
-const WINDOW_POSITIONS_KEY = 'sidebar-page-window-positions'
+/**
+ * Where each page window was last left, in logical pixels: the unit window
+ * creation takes. (The older `sidebar-page-window-positions` held physical
+ * pixels, which reopened windows at twice their size on HiDPI screens.)
+ */
+const WINDOW_BOUNDS_KEY = 'sidebar-page-window-bounds'
 
-interface PageWindowState {
-  x: number
-  y: number
-  width: number
-  height: number
+/** The size a page window opens at when the shell names no monitor. */
+const FALLBACK_SIZE = { width: 1200, height: 800 }
+
+interface PageWindowState extends WindowBounds {
   maximized: boolean
 }
 
@@ -38,7 +44,7 @@ function savePageWindowState(pageId: string, state: PageWindowState): void {
   try {
     const states = getStoredStates()
     states[pageId] = state
-    localStorage.setItem(WINDOW_POSITIONS_KEY, JSON.stringify(states))
+    localStorage.setItem(WINDOW_BOUNDS_KEY, JSON.stringify(states))
   } catch (error) {
     logger.error('Failed to save window state:', error)
   }
@@ -49,7 +55,7 @@ function savePageWindowState(pageId: string, state: PageWindowState): void {
  */
 function getStoredStates(): PageWindowStates {
   try {
-    const stored = localStorage.getItem(WINDOW_POSITIONS_KEY)
+    const stored = localStorage.getItem(WINDOW_BOUNDS_KEY)
     return stored ? JSON.parse(stored) : {}
   } catch {
     return {}
@@ -59,7 +65,7 @@ function getStoredStates(): PageWindowStates {
 /**
  * Gets stored state for a specific page
  */
-export function getPageWindowState(pageId: string): PageWindowState | null {
+function getPageWindowState(pageId: string): PageWindowState | null {
   const states = getStoredStates()
   return states[pageId] || null
 }
@@ -119,8 +125,9 @@ export async function openPageInNativeWindow(
       ? externalUrl
       : `${getFrontendUrl()}${pageRoute}${pageRoute.includes('?') ? '&' : '?'}standalone=true`
 
-    // Get stored state or use defaults
     const storedState = getPageWindowState(pageId)
+    const bounds = await pageWindowBounds(storedState)
+    const size = bounds ?? FALLBACK_SIZE
 
     // For external URLs, use our Rust command which sets up on_navigation
     // and on_new_window handlers to open external links in the system browser
@@ -133,11 +140,11 @@ export async function openPageInNativeWindow(
         label: windowLabel,
         url,
         title: pageLabel,
-        width: storedState?.width ?? 1200,
-        height: storedState?.height ?? 800,
-        x: storedState?.x ?? null,
-        y: storedState?.y ?? null,
-        center: !storedState,
+        width: size.width,
+        height: size.height,
+        x: bounds?.x ?? null,
+        y: bounds?.y ?? null,
+        center: !bounds,
         userAgent,
       })
     } else {
@@ -157,11 +164,11 @@ export async function openPageInNativeWindow(
       const windowOptions: Record<string, unknown> = {
         url,
         title: pageLabel,
-        width: storedState?.width ?? 1200,
-        height: storedState?.height ?? 800,
-        x: storedState?.x,
-        y: storedState?.y,
-        center: !storedState,
+        width: size.width,
+        height: size.height,
+        x: bounds?.x,
+        y: bounds?.y,
+        center: !bounds,
         resizable: true,
         maximizable: true,
         minimizable: true,
@@ -216,22 +223,24 @@ export async function openPageInNativeWindow(
       }
     }
 
-    // Set up state tracking
+    // Remember where the operator leaves the window. A maximized window
+    // keeps the bounds it had before, so it un-maximizes back to them, and a
+    // minimized one is skipped (Windows parks it at -32000,-32000).
+    let lastBounds: WindowBounds | null = bounds
     const trackState = async () => {
       try {
         const w = await WebviewWindow.getByLabel(windowLabel)
-        if (w) {
-          const position = await w.outerPosition()
-          const size = await w.outerSize()
-          const isMaximized = await w.isMaximized()
-          savePageWindowState(pageId, {
-            x: position.x,
-            y: position.y,
-            width: size.width,
-            height: size.height,
-            maximized: isMaximized,
-          })
+        if (!w || (await w.isMinimized())) return
+        const maximized = await w.isMaximized()
+        if (!maximized) {
+          lastBounds = toLogicalBounds(
+            await w.outerPosition(),
+            await w.innerSize(),
+            await w.scaleFactor(),
+          )
         }
+        if (lastBounds)
+          savePageWindowState(pageId, { ...lastBounds, maximized })
       } catch {
         // Window might be closed
       }

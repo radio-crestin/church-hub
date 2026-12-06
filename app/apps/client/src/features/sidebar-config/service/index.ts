@@ -1,7 +1,6 @@
 export {
   closePageWindow,
   focusPageWindow,
-  getPageWindowState,
   isPageWindowOpen,
   openInBrowserTab,
   openPageInNativeWindow,
