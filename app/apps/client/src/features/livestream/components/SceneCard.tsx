@@ -6,19 +6,10 @@ import type { OBSScene } from '../types'
 interface SceneCardProps {
   scene: OBSScene
   onSwitch: (sceneName: string) => void
-  isOBSConnected?: boolean
 }
 
-export function SceneCard({
-  scene,
-  onSwitch,
-  isOBSConnected = true,
-}: SceneCardProps) {
+export function SceneCard({ scene, onSwitch }: SceneCardProps) {
   const { t } = useTranslation('livestream')
-
-  // When OBS is disconnected or scene is custom, the current scene is not confirmed by OBS
-  const isUnconfirmedCurrent =
-    scene.isCurrent && (!isOBSConnected || scene.isCustom)
 
   return (
     <div
@@ -30,11 +21,7 @@ export function SceneCard({
       onClick={() => onSwitch(scene.obsSceneName)}
     >
       {scene.isCurrent && (
-        <div
-          className={`absolute -top-2 -right-2 rounded-md bg-panel px-1.5 py-0.5 text-[11px] font-medium text-live ring-1 ring-inset ring-live ${
-            isUnconfirmedCurrent ? 'opacity-60' : ''
-          }`}
-        >
+        <div className="absolute -top-2 -right-2 rounded-md bg-live-fill px-1.5 py-0.5 text-[11px] font-semibold text-white">
           {t('scenes.current')}
         </div>
       )}

@@ -46,6 +46,7 @@ Both themes use the same names. The light values are darker so that every text r
 | `focus` | `#0099ff` | `#0070dd` | Focus ring |
 | `live` | `#eb5757` | `#ce2c31` | Outline, number and dot of what is on screen |
 | `live-tint` | `rgba(235,87,87,0.06)` | `rgba(206,44,49,0.05)` | Fill behind the live row |
+| `live-fill` | `#ce2c31` | `#ce2c31` | Solid fill of a badge marking what is live (the current OBS scene), with white text (5.2:1) |
 | `key` | `#f0c040` | `#7d5c00` | Musical key text ("Do major") |
 | `bookmark` | `#f5c041` | `#a67c00` | Filled bookmark icon |
 | `ok` | `#30d158` | `#1f9d55` | Connected or active status dot |
