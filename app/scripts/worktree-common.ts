@@ -101,12 +101,22 @@ export function mainCheckoutRoot(cwd: string): string {
 }
 
 /**
- * Where a checkout keeps its review builds (review-build.ts): its own
- * `.review-build/`, gitignored and removed with the worktree. Never the main
- * checkout's: a task session sees the main checkout read-only.
+ * Where review builds go (review-build.ts), one folder per task: this user's
+ * app-data folder, outside every checkout. Worktrees live under ~/Documents,
+ * which macOS guards with a privacy prompt that each rebuilt review app asks
+ * again, hidden behind its loading page (and Windows' Controlled Folder
+ * Access may guard too). ~/Library/Application Support on macOS,
+ * %LOCALAPPDATA% on Windows, $XDG_DATA_HOME or ~/.local/share on Linux.
  */
-export function reviewBuildsRoot(checkoutRoot: string): string {
-  return join(checkoutRoot, '.review-build')
+export function reviewBuildsRoot(): string {
+  const home = homedir()
+  const appData =
+    process.platform === 'darwin'
+      ? join(home, 'Library', 'Application Support')
+      : process.platform === 'win32'
+        ? process.env.LOCALAPPDATA || join(home, 'AppData', 'Local')
+        : process.env.XDG_DATA_HOME || join(home, '.local', 'share')
+  return join(appData, 'church-hub', 'review-builds')
 }
 
 /**

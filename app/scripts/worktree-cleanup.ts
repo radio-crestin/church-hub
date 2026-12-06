@@ -6,9 +6,9 @@
  *
  *   1. closes the task's review app and stops whatever listens on its ports
  *      (its e2e port block, review 4100 + task number; never 3000/3001),
- *   2. deletes the review build: its folder in the worktree (and in the main
- *      checkout, where older builds went), bundles left in the Cargo target
- *      and the folders the OS made for the app,
+ *   2. deletes the review build: its folder in the user's app-data folder
+ *      (and in the worktree or main checkout, where older builds went),
+ *      bundles left in the Cargo target and the folders the OS made for the app,
  *   3. unlocks the worktree, renames it aside and prunes git's record of it,
  *   4. deletes the renamed folder (node_modules, test DB, dist, test-results)
  *      with one detached rm, so nobody waits for it,
@@ -198,7 +198,7 @@ const target = process.argv[3]
 if (!target) throw new Error(USAGE)
 const mainRoot = mainCheckoutRoot(process.cwd())
 const worktree = findWorktree(mainRoot, target)
-// review-build.ts names its folder after the worktree's real path.
+// An older review-build.ts named its folder after the worktree's real path.
 const worktreeRoot = realPath(worktree.path) ?? worktree.path
 // Asked first: the branch is deleted below, and the PR proves what was merged.
 const pull = worktree.branch

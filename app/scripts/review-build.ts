@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Builds the desktop app of this checkout for review on this computer and
- * keeps it in the checkout's own `.review-build/<task id>/` (reviewBuildsRoot:
- * task sessions see the main checkout read-only), ready to open. It is the one
- * thing a reviewer opens (installers for other platforms only on request:
- * pr-build.yml); worktree-cleanup.ts deletes it with the worktree once the
- * task is merged.
+ * keeps it, with its data, in this user's app-data folder, outside the
+ * checkout (reviewBuildsRoot in worktree-common.ts says where and why), ready
+ * to open. It is the one thing a reviewer opens (installers for other
+ * platforms only on request: pr-build.yml); worktree-cleanup.ts deletes it
+ * with the worktree once the task is merged.
  *
  * Fast, and several at once: the Rust shell is compiled once and reused
  * (review-shell.ts); each review build only builds the task's web client and
@@ -71,7 +71,7 @@ function parseArgs() {
   const out =
     outFlag > 0
       ? resolve(process.argv[outFlag + 1])
-      : join(reviewBuildsRoot(root), taskId.toUpperCase())
+      : join(reviewBuildsRoot(), taskId.toUpperCase())
   return { taskId: taskId.toUpperCase(), port, root, out }
 }
 
@@ -245,8 +245,6 @@ const started = performance.now()
 
 step('review shell support', () => checkShellSupport(app))
 mkdirSync(dataDir, { recursive: true })
-// Ignored even on a branch whose .gitignore predates review builds.
-writeFileSync(join(out, '.gitignore'), '*\n')
 step('sidecar', () => buildSidecar(app))
 let shell = ''
 await stepAsync('shell', async () => {

@@ -118,7 +118,8 @@ context.md
 .omc/
 test-results/
 
-# Local review builds of the desktop app (app/scripts/review-build.ts)
+# Review builds an older app/scripts/review-build.ts left in a checkout
+# (worktree-cleanup.ts removes them; new ones go to reviewBuildsRoot)
 .review-build/
 
 # macOS Finder metadata

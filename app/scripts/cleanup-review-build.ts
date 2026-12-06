@@ -1,9 +1,10 @@
 /**
  * What a task's review build (review-build.ts) leaves on this computer, and
  * how worktree-cleanup.ts removes it: the app's window, its build folder in
- * the task's worktree (and in the main checkout, where an older
- * review-build.ts put it), bundles an older review-build.ts left in the
- * shared Cargo target, and the folders the OS made for the app's own identifier.
+ * the user's app-data folder (reviewBuildsRoot; older review-build.ts put it
+ * in the task's worktree or the main checkout), bundles an older
+ * review-build.ts left in the shared Cargo target, and the folders the OS
+ * made for the app's own identifier.
  */
 
 import { spawnSync } from 'node:child_process'
@@ -46,13 +47,14 @@ function isBundleOf(name: string, taskId: string) {
 }
 
 /**
- * A task's review build folders: in its worktree, and in the main checkout
- * where an older review-build.ts kept them.
+ * A task's review build folders: in the user's app-data folder, and in its
+ * worktree and the main checkout, where an older review-build.ts kept them.
  */
 function buildDirs(worktreeRoot: string, mainRoot: string, taskId: string) {
-  return [worktreeRoot, mainRoot].map((root) =>
-    join(reviewBuildsRoot(root), taskId),
+  const legacy = [worktreeRoot, mainRoot].map((root) =>
+    join(root, '.review-build', taskId),
   )
+  return [join(reviewBuildsRoot(), taskId), ...legacy]
 }
 
 /** Bundles an older review-build.ts left in the shared Cargo target (it now moves them out). */
@@ -95,7 +97,7 @@ export function stopReviewApp(
   return pids.length > 0 ? `closed ${pids.length} process(es)` : 'not running'
 }
 
-/** Deletes a task's review build from its worktree, the main checkout, the Cargo target and the OS app folders. */
+/** Deletes a task's review build (every place buildDirs lists), its leftovers in the Cargo target and the OS app folders. */
 export function removeReviewBuild(
   worktreeRoot: string,
   mainRoot: string,
