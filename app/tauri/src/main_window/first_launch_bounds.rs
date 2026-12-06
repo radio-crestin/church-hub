@@ -70,6 +70,31 @@ mod tests {
     }
 
     #[test]
+    fn always_fills_at_least_80_percent_and_stays_inside_the_work_area() {
+        // (work area in physical pixels, scale factor): screen minus the
+        // menu bar, Dock or taskbar.
+        let screens = [
+            (Rect::new(0, 50, 2880, 1750), 2.0),   // 1440×900 Retina MacBook
+            (Rect::new(0, 0, 1920, 1040), 1.0),    // 1920×1080, Windows taskbar
+            (Rect::new(0, 0, 3200, 1740), 1.25),   // 2560×1440 at 125%
+            (Rect::new(0, 0, 1366, 728), 1.0),     // 1366×768 laptop
+            (Rect::new(0, 60, 7680, 4260), 2.0),   // 7680×4320 at 200%
+            (Rect::new(164, 60, 3676, 2100), 2.0), // 1920×1080 @2x, Dock on the left
+        ];
+        for (work_area, scale_factor) in screens {
+            let bounds = first_launch_bounds(work_area, scale_factor);
+            assert!(
+                bounds.width * 5 >= work_area.width * 4
+                    && bounds.height * 5 >= work_area.height * 4,
+                "{bounds:?} is under 80% of {work_area:?}"
+            );
+            assert!(bounds.x >= work_area.x && bounds.y >= work_area.y);
+            assert!(bounds.x + bounds.width as i32 <= work_area.x + work_area.width as i32);
+            assert!(bounds.y + bounds.height as i32 <= work_area.y + work_area.height as i32);
+        }
+    }
+
+    #[test]
     fn centres_on_a_secondary_monitor() {
         let work_area = Rect::new(-2560, 0, 2560, 1440);
         assert_eq!(
