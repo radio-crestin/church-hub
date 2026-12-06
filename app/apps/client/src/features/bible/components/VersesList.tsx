@@ -4,6 +4,7 @@ import {
   ChevronUp,
   Loader2,
   LocateFixed,
+  MonitorPlay,
 } from 'lucide-react'
 import {
   useCallback,
@@ -17,11 +18,18 @@ import { useTranslation } from 'react-i18next'
 import { useFontScale } from '~/hooks/useFontScale'
 import { FontSizeButtons } from '~/ui/button'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
+import {
+  type ContextMenuContent,
+  type ContextMenuItem,
+  isContextMenuKey,
+  useContextMenu,
+} from '~/ui/menu'
 import { MultiTranslationVerse } from './MultiTranslationVerse'
 import { useLocalizedBookNames } from '../hooks'
 import type { ChapterData } from '../hooks/useInfiniteChapters'
 import { useMultiTranslationVerse } from '../hooks/useMultiTranslationVerse'
-import type { BibleTranslation } from '../types'
+import type { VerseMenuTarget } from '../hooks/useVerseMenuItems'
+import type { BibleTranslation, BibleVerse } from '../types'
 import { getScrollContainer } from '../utils/getScrollContainer'
 import { getVisibleScrollArea } from '../utils/getVisibleScrollArea'
 
@@ -47,6 +55,8 @@ interface VersesListProps {
   canLoadNext: boolean
   isLoadingPrevious: boolean
   isLoadingNext: boolean
+  /** Rows a verse's right-click menu adds after "Show on screen". */
+  verseMenuItems?: (verse: VerseMenuTarget) => ContextMenuItem[]
 }
 
 // The verses' own size, Tailwind's `text-base`, scaled per device.
@@ -70,6 +80,7 @@ export function VersesList({
   canLoadNext,
   isLoadingPrevious,
   isLoadingNext,
+  verseMenuItems,
 }: VersesListProps) {
   const { t } = useTranslation('bible')
   // The verse text, sized by the A↓/A↑ buttons like the song lyrics.
@@ -382,6 +393,63 @@ export function VersesList({
     [chapter, bookId, onSelectVerse],
   )
 
+  const verseMenu = useContextMenu('verse-context-menu')
+
+  const getVerseMenu = useCallback(
+    (
+      verse: BibleVerse,
+      verseIndex: number,
+      chapterData: ChapterData,
+    ): ContextMenuContent => ({
+      label: `${verse.bookName} ${verse.chapter}:${verse.verse}`,
+      items: [
+        {
+          id: 'present',
+          label: t('contextMenu.present'),
+          icon: <MonitorPlay strokeWidth={1.5} />,
+          shortcut: 'Enter',
+          onSelect: () =>
+            handleVerseClick(
+              verseIndex,
+              chapterData.chapter,
+              chapterData.bookId,
+              chapterData.bookName,
+            ),
+          testId: 'verse-menu-present',
+        },
+        ...(verseMenuItems?.(verse) ?? []),
+      ],
+    }),
+    [t, handleVerseClick, verseMenuItems],
+  )
+
+  // The Menu key (or Shift+F10) opens the menu of the verse the page has in
+  // focus: verse rows take no keyboard focus, the page's arrows move it.
+  useEffect(() => {
+    if (!currentChapterData) return
+    function handleKeyDown(event: KeyboardEvent) {
+      if (!isContextMenuKey(event) || event.defaultPrevented) return
+      // A dialog open over the page keeps its keys.
+      if (event.target instanceof Element && event.target.closest('dialog'))
+        return
+      const index = presentedIndex ?? searchedIndex
+      const verse = index !== null ? currentVerses[index] : undefined
+      const row = highlightedRef.current
+      if (!verse || index === null || !row || !currentChapterData) return
+      event.preventDefault()
+      verseMenu.openFor(row, getVerseMenu(verse, index, currentChapterData))
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [
+    currentChapterData,
+    currentVerses,
+    presentedIndex,
+    searchedIndex,
+    verseMenu.openFor,
+    getVerseMenu,
+  ])
+
   if (isLoading && chapters.length === 0) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -552,7 +620,13 @@ export function VersesList({
                         ref={getButtonRef()}
                         type="button"
                         data-verse={verse.verse}
+                        data-testid="bible-verse-row"
                         tabIndex={-1}
+                        {...(verseMenuItems
+                          ? verseMenu.triggerProps(() =>
+                              getVerseMenu(verse, verseIndex, chapterData),
+                            )
+                          : {})}
                         onClick={() =>
                           handleVerseClick(
                             verseIndex,
@@ -562,7 +636,7 @@ export function VersesList({
                           )
                         }
                         style={fontScale.textStyle}
-                        className={`w-full text-left px-3 py-2 rounded-lg outline-none transition-colors ${getButtonClass()}`}
+                        className={`w-full text-left px-3 py-2 rounded-lg outline-none transition-colors [-webkit-touch-callout:none] ${getButtonClass()}`}
                       >
                         <span
                           className={`font-semibold mr-2 ${getVerseNumberClass()}`}
@@ -614,6 +688,7 @@ export function VersesList({
           </button>
         )}
       </div>
+      {verseMenu.element}
     </div>
   )
 }

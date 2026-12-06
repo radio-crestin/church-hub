@@ -1,10 +1,11 @@
-import { ArrowLeft, Loader2, Search, Sparkles } from 'lucide-react'
+import { ArrowLeft, BookOpen, Loader2, Search, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
 import { ClearSearchButton, HighlightedText } from '~/ui/search'
 import { BooksList } from './BooksList'
 import { ChaptersGrid } from './ChaptersGrid'
@@ -21,6 +22,7 @@ import {
   useSmartSearch,
 } from '../hooks'
 import type { UseBibleNavigationReturn } from '../hooks/useBibleNavigation'
+import type { VerseMenuTarget } from '../hooks/useVerseMenuItems'
 import type {
   AIBibleSearchResult,
   BibleSearchResult,
@@ -47,6 +49,8 @@ interface BibleNavigationPanelProps {
     verse?: number,
   ) => void
   onSearchQueryChange?: (query: string) => void
+  /** The page's rows for a verse's right-click menu, in the reader and in search results. */
+  verseMenuItems?: (verse: VerseMenuTarget) => ContextMenuItem[]
 }
 
 export function BibleNavigationPanel({
@@ -61,6 +65,7 @@ export function BibleNavigationPanel({
   onNavigateToBook,
   onNavigateToChapter,
   onSearchQueryChange,
+  verseMenuItems,
 }: BibleNavigationPanelProps) {
   const { t } = useTranslation('bible')
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -634,6 +639,7 @@ export function BibleNavigationPanel({
             onClearSearch={clearSearch}
             getBookName={getBookName}
             focusedIndex={focusedResultIndex}
+            verseMenuItems={verseMenuItems}
           />
         ) : isTextSearchActive ? (
           <SearchResults
@@ -644,6 +650,7 @@ export function BibleNavigationPanel({
             onClearSearch={clearSearch}
             getBookName={getBookName}
             focusedIndex={focusedResultIndex}
+            verseMenuItems={verseMenuItems}
           />
         ) : state.level === 'books' ? (
           <BooksList
@@ -689,6 +696,7 @@ export function BibleNavigationPanel({
             canLoadNext={canLoadNext}
             isLoadingPrevious={isLoadingPrevious}
             isLoadingNext={isLoadingNext}
+            verseMenuItems={verseMenuItems}
           />
         )}
       </div>
@@ -704,6 +712,7 @@ interface SearchResultsProps {
   onClearSearch: () => void
   getBookName: (bookCode: string) => string | undefined
   focusedIndex?: number
+  verseMenuItems?: (verse: VerseMenuTarget) => ContextMenuItem[]
 }
 
 function SearchResults({
@@ -714,9 +723,11 @@ function SearchResults({
   onClearSearch,
   getBookName,
   focusedIndex = -1,
+  verseMenuItems,
 }: SearchResultsProps) {
   const { t } = useTranslation('bible')
   const focusedRef = useRef<HTMLButtonElement>(null)
+  const resultMenu = useContextMenu('verse-context-menu')
 
   // Scroll focused result into view
   useEffect(() => {
@@ -785,6 +796,23 @@ function SearchResults({
               key={result.id}
               ref={isFocused ? focusedRef : undefined}
               type="button"
+              data-testid="bible-search-result"
+              {...(verseMenuItems
+                ? resultMenu.triggerProps(() => ({
+                    label: reference,
+                    items: [
+                      {
+                        id: 'open',
+                        label: t('contextMenu.open'),
+                        icon: <BookOpen strokeWidth={1.5} />,
+                        shortcut: 'Enter',
+                        onSelect: () => onSelectResult(searchResult),
+                        testId: 'verse-menu-open',
+                      },
+                      ...verseMenuItems(result),
+                    ],
+                  }))
+                : {})}
               onClick={() => onSelectResult(searchResult)}
               className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
                 isFocused ? 'bg-selected' : 'hover:bg-hover'
@@ -815,6 +843,7 @@ function SearchResults({
           )
         })}
       </div>
+      {resultMenu.element}
     </div>
   )
 }

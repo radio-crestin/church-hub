@@ -214,5 +214,12 @@
     "faster": "Mai repede",
     "speedHint": "Fiecare verset rămâne afișat cât timp este citit la această viteză, minimum 3 secunde.",
     "nextIn": "Următorul verset în {{seconds}} s"
+  },
+  "contextMenu": {
+    "present": "Afișează pe ecran",
+    "open": "Deschide versetul",
+    "copy": "Copiază versetul",
+    "copied": "Versetul a fost copiat",
+    "copyFailed": "Versetul nu a putut fi copiat"
   }
 }
