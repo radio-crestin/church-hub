@@ -41,7 +41,9 @@ export function PlayerQueue({ player }: { player: ServerAudioPlayer }) {
         <QueueList
           queue={state.queue}
           currentIndex={state.currentIndex}
+          isPlaying={state.isPlaying}
           onPlayAtIndex={player.playAtIndex}
+          onTogglePlayback={player.togglePlayPause}
           onRemoveFromQueue={player.removeFromQueue}
         />
       </div>

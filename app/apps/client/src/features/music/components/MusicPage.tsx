@@ -128,8 +128,10 @@ export function MusicPage() {
             search={search}
             onSearchChange={setSearch}
             playlists={playlists}
-            playingFileId={player.currentTrack?.fileId ?? null}
+            currentFileId={player.currentTrack?.fileId ?? null}
+            isPlaying={player.state.isPlaying}
             onPlay={(track) => player.playFile(track.id)}
+            onTogglePlayback={player.togglePlayPause}
             onAddToQueue={handleAddToQueue}
             onCreatePlaylistWith={(track) => setNewPlaylist({ track })}
             onViewRemoved={() => selectView({ kind: 'all' })}

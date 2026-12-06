@@ -391,6 +391,18 @@ button {
   }
 }
 
+/* Music: the bars beside the track that is playing (PlayingBars.tsx). Only
+   transform moves; under reduced motion the bars stand still. */
+@keyframes playing-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 /*
  * A song dropped onto the Marcaje / Programe panels: the panel pulses once so
  * the operator sees the drop land, rather than the row silently appearing.

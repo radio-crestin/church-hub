@@ -1,7 +1,8 @@
-import { ListMinus, ListMusic, ListPlus, Play, Plus } from 'lucide-react'
+import { ListMinus, ListMusic, ListPlus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
+import { CurrentTrackToggle } from './CurrentTrackToggle'
 import type { LibraryTrack } from '../types'
 import { formatLastPlayed } from '../utils'
 
@@ -15,19 +16,27 @@ export const TRACK_GRID =
 
 interface TrackRowProps {
   track: LibraryTrack
+  /** The player's current track, playing or paused. */
+  isCurrent: boolean
   isPlaying: boolean
   onPlay: (track: LibraryTrack) => void
+  onTogglePlayback: () => void
   onAddToQueue: (track: LibraryTrack) => void
   onPickPlaylist: (track: LibraryTrack) => void
   onCreatePlaylistWith: (track: LibraryTrack) => void
   onRemoveFromPlaylist?: (track: LibraryTrack) => void
 }
 
-/** A track: a click plays it, "+ queue" queues it, ⋮ files it in a playlist. */
+/**
+ * A track: a click plays it, "+ queue" queues it, ⋮ files it in a playlist.
+ * The current track pauses and resumes from its marker beside the title.
+ */
 export function TrackRow({
   track,
+  isCurrent,
   isPlaying,
   onPlay,
+  onTogglePlayback,
   onAddToQueue,
   onPickPlaylist,
   onCreatePlaylistWith,
@@ -72,7 +81,8 @@ export function TrackRow({
       role="button"
       tabIndex={0}
       data-testid="music-track-row"
-      data-playing={isPlaying || undefined}
+      data-current={isCurrent || undefined}
+      aria-current={isCurrent || undefined}
       onClick={() => onPlay(track)}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return
@@ -81,15 +91,18 @@ export function TrackRow({
           onPlay(track)
         }
       }}
-      className={`grid ${TRACK_GRID} cursor-pointer rounded-lg px-3 py-2 text-sm transition-colors ${
-        isPlaying
+      className={`group/row grid ${TRACK_GRID} cursor-pointer rounded-lg px-3 py-2 text-sm transition-colors ${
+        isCurrent
           ? 'bg-live-tint text-fg ring-1 ring-inset ring-live'
           : 'text-fg-body hover:bg-hover'
       }`}
     >
       <div className="flex min-w-0 items-center gap-2">
-        {isPlaying && (
-          <Play className="h-3.5 w-3.5 shrink-0 fill-current text-live" />
+        {isCurrent && (
+          <CurrentTrackToggle
+            isPlaying={isPlaying}
+            onToggle={onTogglePlayback}
+          />
         )}
         <div className="min-w-0">
           <p className="truncate font-medium" data-testid="music-track-title">
