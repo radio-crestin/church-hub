@@ -10,10 +10,7 @@ import { transformToEmbedUrl } from '../utils/transformEmbedUrl'
 
 // Track created child webviews by label
 // Using interface for the webview methods we need
-type WebviewHandle = Pick<
-  Webview,
-  'close' | 'hide' | 'show' | 'setPosition' | 'setSize' | 'setFocus'
->
+type WebviewHandle = Pick<Webview, 'close' | 'setPosition' | 'setSize'>
 const createdWebviews = new Map<string, WebviewHandle>()
 
 // Currently visible webview label
@@ -127,7 +124,6 @@ export async function showCustomPageWebview(
   try {
     const { Webview } = await import('@tauri-apps/api/webview')
     const { getCurrentWindow } = await import('@tauri-apps/api/window')
-    const { LogicalPosition, LogicalSize } = await import('@tauri-apps/api/dpi')
 
     // Hide any currently visible webview first (keeps it running in background)
     if (currentVisibleWebview && currentVisibleWebview !== label) {
@@ -137,22 +133,19 @@ export async function showCustomPageWebview(
     // Calculate content area bounds
     const bounds = await getContentAreaBounds()
 
-    // Check if webview already exists - if so, just show it
+    const { invoke } = await import('@tauri-apps/api/core')
+
+    // Check if webview already exists - if so, just show it. Through the
+    // app's own command: the capabilities refuse the JS webview.show().
     const existingWebview = await Webview.getByLabel(label)
     if (existingWebview) {
-      await existingWebview.setPosition(new LogicalPosition(bounds.x, bounds.y))
-      await existingWebview.setSize(
-        new LogicalSize(bounds.width, bounds.height),
-      )
-      await existingWebview.show()
-      await existingWebview.setFocus()
+      await invoke('show_child_webview', { label, ...bounds })
       createdWebviews.set(label, existingWebview)
       currentVisibleWebview = label
       setupResizeListener()
       return
     }
 
-    const { invoke } = await import('@tauri-apps/api/core')
     await invoke('create_child_webview', {
       label,
       url: embedUrl,
@@ -231,10 +224,10 @@ async function hideWebviewByLabel(label: string): Promise<void> {
     // This ensures the hidden webview won't overlap with newly shown webviews
     await webview.setPosition(new LogicalPosition(-9999, -9999))
 
-    // Also try to call hide() for proper visibility state
-    try {
-      await webview.hide()
-    } catch (_hideError) {}
+    // Then hide it, through the app's own command: the capabilities refuse
+    // the JS webview.hide()
+    const { invoke } = await import('@tauri-apps/api/core')
+    await invoke('hide_child_webview', { label })
 
     if (currentVisibleWebview === label) {
       currentVisibleWebview = null
