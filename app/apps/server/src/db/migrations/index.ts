@@ -57,6 +57,7 @@ import { seedDefaultScreens } from './seed-screens'
 import { seedAppSettings } from './seed-settings'
 import { seedSongCategories } from './seed-song-categories'
 import { seedSongs } from './seed-songs'
+import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
 import type { Database } from 'bun:sqlite'
@@ -551,6 +552,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // layouts moved into templates).
   runStep('align_factory_song_slides', 'Aligning the factory song slides', () =>
     alignFactorySongSlides(rawDb),
+  )
+
+  // The smooth slide dissolve on the templates still holding the old factory
+  // crossfade (after the layouts moved into templates).
+  runStep(
+    'smooth_factory_slide_dissolve',
+    'Smoothing the factory slide dissolve',
+    () => smoothFactorySlideDissolve(rawDb),
   )
 
   // Song typos are found through the songs_fts vocabulary now (T-128).

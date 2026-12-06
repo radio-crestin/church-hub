@@ -6,17 +6,20 @@ import {
 } from '@playwright/test'
 
 /**
- * Factory transitions (T-112, made per screen type in T-158, calmer in #271):
- * every text element of a new screen gets its screen type's transitions, in on
- * a strong ease-out and out on a gentle ease-in, and the projected screen
- * plays them so on a verse change: the new verse eases in (400 ms) while the
- * old one leaves a little faster (350 ms), at the same time. The stage display
- * cuts, so the singers read each line at once.
+ * Factory transitions (T-112, made per screen type in T-158, calmer in #271,
+ * a smooth dissolve since #348): every text element of a new screen gets its
+ * screen type's transitions, in on a strong ease-out and out on a gentle
+ * ease-in, and the projected screen plays them so on a verse change: the old
+ * verse eases out (300 ms) while the new one starts slowly and settles
+ * (600 ms), so the two meet faint and the new one fades in visibly. The stage
+ * display cuts, so the singers read each line at once.
  */
 
 const SCREEN_TYPES = ['primary', 'stage', 'livestream', 'kiosk'] as const
 const EASE_ENTER = 'cubic-bezier(0.23, 1, 0.32, 1)'
 const EASE_EXIT = 'cubic-bezier(0.32, 0, 0.67, 0)'
+const EASE_SLIDE_IN = 'cubic-bezier(0.65, 0, 0.35, 1)'
+const EASE_SLIDE_OUT = 'cubic-bezier(0.45, 0, 0.55, 1)'
 const fade = (duration: number, easing: string) => ({
   type: 'fade',
   duration,
@@ -32,16 +35,16 @@ const dissolve = (
 ) => ({
   animationIn: fade(show, EASE_ENTER),
   animationOut: fade(hide, EASE_EXIT),
-  slideTransitionIn: fade(slideIn, EASE_ENTER),
-  slideTransitionOut: fade(slideOut, EASE_ENTER),
+  slideTransitionIn: fade(slideIn, EASE_SLIDE_IN),
+  slideTransitionOut: fade(slideOut, EASE_SLIDE_OUT),
 })
 const FACTORY: Record<
   (typeof SCREEN_TYPES)[number],
   Record<string, unknown>
 > = {
-  primary: dissolve(450, 400, 400, 350),
-  kiosk: dissolve(450, 400, 400, 350),
-  livestream: dissolve(350, 300, 350, 300),
+  primary: dissolve(450, 400, 600, 300),
+  kiosk: dissolve(450, 400, 600, 300),
+  livestream: dissolve(350, 300, 500, 250),
   stage: {
     animationIn: cut,
     animationOut: cut,
@@ -86,6 +89,8 @@ function presentVerse(request: APIRequestContext, index: number) {
 }
 
 interface Frame {
+  /** When the frame was sampled (performance.now(), ms). */
+  at: number
   /** How opaque each text looks: its opacity times its ancestors' (0 when not on the page). */
   opacities: number[]
   /** Every inline CSS transition on the page. */
@@ -126,6 +131,7 @@ async function sampleDuring(
             const sample = () => {
               const opacities = texts.map(opacityOf)
               frames.push({
+                at: performance.now(),
                 opacities,
                 transitions: [
                   ...document.querySelectorAll<HTMLElement>(
@@ -205,7 +211,7 @@ test.describe('Calm slide transitions', () => {
     })
   }
 
-  test('a verse change eases the old verse out and the new one in', async ({
+  test('a verse change dissolves: the old verse eases out, the new one fades in slowly', async ({
     page,
     request,
   }) => {
@@ -216,15 +222,35 @@ test.describe('Calm slide transitions', () => {
     await page.goto(`/screen/${screen.id}`)
     await expect(page.getByText(VERSES[0]).last()).toBeVisible()
 
-    const frames = await sampleDuring(page, [VERSES[1]], [1], async () =>
-      expect((await presentVerse(request, 1)).ok()).toBeTruthy(),
+    const frames = await sampleDuring(
+      page,
+      [VERSES[0], VERSES[1]],
+      [0, 1],
+      async () => expect((await presentVerse(request, 1)).ok()).toBeTruthy(),
     )
     const seen = [
       ...new Set(frames.flatMap((frame) => frame.transitions)),
     ].join(' | ')
 
-    expect(seen).toContain(`400ms ${EASE_ENTER}`)
-    expect(seen).toContain(`350ms ${EASE_ENTER}`)
+    expect(seen).toContain(`600ms ${EASE_SLIDE_IN}`)
+    expect(seen).toContain(`300ms ${EASE_SLIDE_OUT}`)
+
+    // The two verses meet faint, never as two half-visible texts on top of
+    // each other.
+    const overlap = Math.max(
+      ...frames.map(({ opacities: [old, next] }) => Math.min(old, next)),
+    )
+    expect(overlap, 'the verses meet faint').toBeLessThan(0.3)
+
+    // The new verse fades in over a visible stretch, not in a blink.
+    const startsAt = frames.find(({ opacities: [, next] }) => next > 0.05)?.at
+    const fullAt = frames.find(({ opacities: [, next] }) => next >= 0.95)?.at
+    expect(startsAt).toBeDefined()
+    expect(fullAt).toBeDefined()
+    expect(
+      fullAt! - startsAt!,
+      'the new verse fades in slowly',
+    ).toBeGreaterThan(250)
     await expect(page.getByText(VERSES[1]).last()).toBeVisible()
     await expect(page.getByText(VERSES[0])).toHaveCount(0)
   })

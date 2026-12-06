@@ -117,6 +117,20 @@ function restyleElement(
   }
 }
 
+/**
+ * How the new slide comes in, matching how the old one leaves: the factory
+ * dissolve's own entrance, or the theme's transition when it has its own.
+ */
+function slideInMatching(out?: AnimationConfig): AnimationConfig {
+  const factoryOut = FACTORY_TRANSITIONS.slideTransitionOut
+  const isFactory =
+    !out ||
+    (out.type === factoryOut.type &&
+      out.duration === factoryOut.duration &&
+      out.easing === factoryOut.easing)
+  return isFactory ? FACTORY_TRANSITIONS.slideTransitionIn : out
+}
+
 /** The text typed in, or back to the theme's transition. */
 function withTypewriter(
   config: TextElementConfig,
@@ -127,7 +141,7 @@ function withTypewriter(
     animationIn: typewriter ? TYPEWRITER : FACTORY_TRANSITIONS.animationIn,
     slideTransitionIn: typewriter
       ? TYPEWRITER
-      : (config.slideTransitionOut ?? FACTORY_TRANSITIONS.slideTransitionIn),
+      : slideInMatching(config.slideTransitionOut),
   }
 }
 
