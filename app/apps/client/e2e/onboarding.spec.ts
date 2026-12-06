@@ -106,4 +106,66 @@ test.describe('first-run onboarding', () => {
         .getByRole('link', { name: /^(Gallery|Galerie)/ }),
     ).toBeVisible()
   })
+
+  // The wizard's Back / Continue row stays pinned to the window's bottom edge;
+  // only the step scrolls. A short desktop window and a phone, where the
+  // pages step is taller than the screen.
+  for (const viewport of [
+    { width: 1200, height: 700 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`keeps Back and Continue on screen at ${viewport.width}×${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/')
+      const onboarding = page.getByTestId('onboarding')
+      const next = onboarding.getByRole('button', { name: /^(Next|Continuă)$/ })
+      await next.click()
+      await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
+        'aria-valuenow',
+        '67',
+      )
+
+      const back = onboarding.getByRole('button', { name: /^(Back|Înapoi)$/ })
+      await expect(back).toBeInViewport({ ratio: 1 })
+      await expect(next).toBeInViewport({ ratio: 1 })
+
+      // The last page in the list is under the footer or below the fold;
+      // scrolling to it keeps the buttons where they are.
+      const lastFeature = onboarding
+        .locator('[data-testid^="onboarding-feature-"]')
+        .last()
+      await lastFeature.scrollIntoViewIfNeeded()
+      await expect(lastFeature).toBeInViewport({ ratio: 1 })
+      await expect(back).toBeInViewport({ ratio: 1 })
+      await expect(next).toBeInViewport({ ratio: 1 })
+
+      // Scrolled back to the top, the buttons still answer without scrolling.
+      await onboarding.evaluate((scroller) => scroller.scrollTo(0, 0))
+      await expect(next).toBeInViewport({ ratio: 1 })
+      await next.click()
+      await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
+        'aria-valuenow',
+        '100',
+      )
+    })
+  }
+
+  test('the pages step scrolls on a phone, under the pinned buttons', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const onboarding = page.getByTestId('onboarding')
+    await onboarding.getByRole('button', { name: /^(Next|Continuă)$/ }).click()
+    await expect(
+      onboarding.getByTestId('onboarding-feature-gallery'),
+    ).toBeVisible()
+
+    const overflows = await onboarding.evaluate(
+      (scroller) => scroller.scrollHeight > scroller.clientHeight,
+    )
+    expect(overflows).toBe(true)
+  })
 })

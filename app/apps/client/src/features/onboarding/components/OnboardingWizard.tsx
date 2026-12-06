@@ -5,6 +5,7 @@ import type { BuiltInMenuItemId } from '~/features/sidebar-config/types'
 import { Button } from '~/ui/button'
 import { DoneStep } from './DoneStep'
 import { FeaturesStep } from './FeaturesStep'
+import { OnboardingFooter } from './OnboardingFooter'
 import { OnboardingProgress } from './OnboardingProgress'
 import { WelcomeStep } from './WelcomeStep'
 import { ONBOARDING_STEPS } from '../constants'
@@ -38,7 +39,7 @@ export function OnboardingWizard() {
       data-testid="onboarding"
       className="fixed inset-0 z-50 overflow-y-auto bg-app"
     >
-      <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center gap-8 p-4 py-10 sm:p-8">
+      <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center gap-8 px-4 pt-10 sm:px-8 sm:pt-8">
         <OnboardingProgress step={step} />
 
         <div className="rounded-xl border border-line bg-panel p-6 sm:p-8">
@@ -49,50 +50,47 @@ export function OnboardingWizard() {
           {step === 'done' && <DoneStep selected={selected} />}
         </div>
 
-        <div className="flex items-center justify-between gap-3">
-          {isLast ? (
-            <span />
-          ) : (
-            <Button
-              variant="ghost"
-              onClick={() => finish.mutate(null)}
-              disabled={finish.isPending}
-            >
-              {t('skip')}
-            </Button>
-          )}
-          <div className="flex items-center gap-2">
-            {stepIndex > 0 && (
-              <Button
-                variant="outline"
-                onClick={() => setStepIndex(stepIndex - 1)}
-                disabled={finish.isPending}
-              >
-                {t('back')}
-              </Button>
-            )}
+        <OnboardingFooter error={finish.isError ? t('saveError') : null}>
+          <div className="flex items-center justify-between gap-3">
             {isLast ? (
-              <Button
-                onClick={() => finish.mutate(selected)}
-                disabled={finish.isPending}
-              >
-                {t('finish')}
-              </Button>
+              <span />
             ) : (
               <Button
-                onClick={() => setStepIndex(stepIndex + 1)}
-                disabled={step === 'features' && !visible}
+                variant="ghost"
+                onClick={() => finish.mutate(null)}
+                disabled={finish.isPending}
               >
-                {t('next')}
+                {t('skip')}
               </Button>
             )}
+            <div className="flex items-center gap-2">
+              {stepIndex > 0 && (
+                <Button
+                  variant="outline"
+                  onClick={() => setStepIndex(stepIndex - 1)}
+                  disabled={finish.isPending}
+                >
+                  {t('back')}
+                </Button>
+              )}
+              {isLast ? (
+                <Button
+                  onClick={() => finish.mutate(selected)}
+                  disabled={finish.isPending}
+                >
+                  {t('finish')}
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => setStepIndex(stepIndex + 1)}
+                  disabled={step === 'features' && !visible}
+                >
+                  {t('next')}
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-        {finish.isError && (
-          <p role="alert" className="text-center text-sm text-red-600">
-            {t('saveError')}
-          </p>
-        )}
+        </OnboardingFooter>
       </div>
     </div>
   )
