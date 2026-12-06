@@ -8,6 +8,7 @@ import { SidebarItem } from './sidebar-item'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
+import { useSidebarPageMenu } from './useSidebarPageMenu'
 import { CurrentUserButton } from '../../features/auth'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
@@ -22,6 +23,7 @@ import type {
 } from '../../features/sidebar-config/types'
 import { groupSidebarItems } from '../../features/sidebar-config/utils/sidebarGroups'
 import { usePermissions } from '../../provider/permissions-provider'
+import { useContextMenu } from '../menu'
 
 interface SidebarProps {
   isMobileMenuOpen?: boolean
@@ -108,6 +110,8 @@ export function Sidebar({
     kioskSettings?.enabled === true && hasPermission('settings.view')
 
   const handleSidebarItemClick = useSidebarItemClick()
+  const pageMenu = useContextMenu('sidebar-context-menu')
+  const getPageMenu = useSidebarPageMenu()
 
   // The notifications bell lives in the header, at the right of the name.
   const bell = isScreenRoute ? null : (
@@ -201,6 +205,23 @@ export function Sidebar({
               {group.items.map((item) => (
                 <SidebarItem
                   key={item.id}
+                  menuTriggerProps={pageMenu.triggerProps(() =>
+                    getPageMenu(
+                      {
+                        pageId: item.id,
+                        label: item.label,
+                        to: item.to,
+                        group: item.group,
+                        nativeWindowSettings: getItemNativeWindowSettings(
+                          item.id,
+                        ),
+                        iconName: getItemIconName(item.id),
+                        externalUrl: getItemExternalUrl(item.id),
+                        customIconUrl: item.customIconUrl,
+                      },
+                      group.items,
+                    ),
+                  )}
                   pageId={item.id}
                   icon={item.icon}
                   label={item.label}
@@ -303,6 +324,7 @@ export function Sidebar({
           </button>
         </div>
       </aside>
+      {pageMenu.element}
     </>
   )
 }

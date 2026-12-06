@@ -70,5 +70,8 @@ export {
   useSelectedBibleTranslations,
 } from './useSelectedBibleTranslations'
 export { useSmartSearch } from './useSmartSearch'
+export { useToggleVerseBookmark } from './useToggleVerseBookmark'
 export { TRANSLATIONS_QUERY_KEY, useTranslations } from './useTranslations'
+export type { VerseMenuTarget } from './useVerseMenuItems'
+export { useVerseMenuItems } from './useVerseMenuItems'
 export { useVerse, useVerses } from './useVerses'

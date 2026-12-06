@@ -54,10 +54,13 @@ export {
   useReorderBibleBookmarkItems,
   useSearchBible,
   useSelectedBibleTranslations,
+  useToggleVerseBookmark,
   useTranslations,
   useUpdateBibleBookmarkNote,
   useVerse,
+  useVerseMenuItems,
   useVerses,
+  type VerseMenuTarget,
   type VerseTarget,
 } from './hooks'
 // Service

@@ -1,14 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 
-import {
-  openInBrowserTab,
-  openPageInNativeWindow,
-} from '~/features/sidebar-config/service'
+import { openPageInNativeWindow } from '~/features/sidebar-config/service'
 import type { NativeWindowSettings } from '~/features/sidebar-config/types'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
+import { openPageElsewhere } from './openPageElsewhere'
 
 const logger = createLogger('app:sidebar')
 
@@ -32,6 +30,8 @@ interface SidebarItemProps {
   externalUrl?: string
   /** Custom icon URL (base64 data URL) for favicon */
   customIconUrl?: string
+  /** Opens the page's right-click menu (right-click, long press, Menu key). */
+  menuTriggerProps?: React.HTMLAttributes<HTMLElement>
 }
 
 export function SidebarItem({
@@ -49,6 +49,7 @@ export function SidebarItem({
   iconName,
   externalUrl,
   customIconUrl,
+  menuTriggerProps,
 }: SidebarItemProps) {
   /**
    * Handle middle-click to open page in native window or new tab
@@ -61,28 +62,15 @@ export function SidebarItem({
     logger.debug(`Middle-click on ${pageId}, preventing navigation`)
     e.preventDefault()
     e.stopPropagation()
-
-    // Check if native window is enabled for this page
-    if (isTauri() && nativeWindowSettings?.openInNativeWindow) {
-      logger.debug(`Opening ${pageId} in native window`)
-      void openPageInNativeWindow(
-        pageId,
-        label,
-        to,
-        iconName,
-        externalUrl,
-        customIconUrl,
-      )
-    } else {
-      // Browser mode or native window not enabled: open in new tab
-      logger.debug(`Opening ${pageId} in browser tab`)
-      // For external URLs, open them directly
-      if (externalUrl) {
-        window.open(externalUrl, '_blank')
-      } else {
-        openInBrowserTab(to)
-      }
-    }
+    openPageElsewhere({
+      pageId,
+      label,
+      to,
+      nativeWindowSettings,
+      iconName,
+      externalUrl,
+      customIconUrl,
+    })
   }
 
   /**
@@ -201,7 +189,9 @@ export function SidebarItem({
   return (
     <Link
       to={to}
-      className={`${baseClasses} ${enabledClasses}`}
+      {...menuTriggerProps}
+      data-testid={`sidebar-link-${pageId}`}
+      className={`${baseClasses} ${enabledClasses} [-webkit-touch-callout:none]`}
       title={isCollapsed ? label : undefined}
       onClick={handleClick}
       onMouseDown={handleMouseDown}

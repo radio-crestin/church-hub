@@ -9,5 +9,6 @@ export {
   SIDEBAR_CONFIG_QUERY_KEY,
   useSidebarConfig,
 } from './useSidebarConfig'
+export { useSidebarItemChanges } from './useSidebarItemChanges'
 export type { SidebarShortcut } from './useSidebarItemShortcuts'
 export { useSidebarItemShortcuts } from './useSidebarItemShortcuts'

@@ -240,7 +240,9 @@
     "delete": "Delete",
     "changeSong": "Change song",
     "editKeyLine": "Edit key line",
-    "missingContent": "Content not found"
+    "missingContent": "Content not found",
+    "addToProgram": "Add to presentation",
+    "choosePrograms": "Choose presentations…"
   },
   "editAsText": {
     "title": "Edit Presentation as Text",

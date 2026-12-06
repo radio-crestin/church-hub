@@ -45,5 +45,13 @@
     "library": "Resurse",
     "tools": "Instrumente",
     "label": "Grup din bara laterală"
+  },
+  "contextMenu": {
+    "pageSettings": "Setări: {{section}}",
+    "moveToGroup": "Mută în",
+    "moveUp": "Mută mai sus",
+    "moveDown": "Mută mai jos",
+    "hide": "Ascunde din bara laterală",
+    "customize": "Personalizează bara laterală…"
   }
 }

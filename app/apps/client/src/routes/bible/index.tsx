@@ -20,7 +20,6 @@ import {
   BibleNavigationPanel,
   formatVerseReference,
   getVerseByReference,
-  useAddBibleBookmark,
   useAddToHistory,
   useAutoPresentOnSelect,
   useBibleBookmarks,
@@ -28,9 +27,11 @@ import {
   useBibleNavigation,
   useBooks,
   usePresentWhenSelected,
-  useRemoveBibleBookmark,
   useSelectedBibleTranslations,
+  useToggleVerseBookmark,
+  useVerseMenuItems,
   useVerses,
+  type VerseMenuTarget,
 } from '~/features/bible'
 import { BibleTopicsPanel } from '~/features/bible/topics'
 import { getVerseSlideshow } from '~/features/bible/utils/getVerseSlideshow'
@@ -60,6 +61,7 @@ import {
   ScheduleLiveItemPanel,
   SchedulePanel,
   useAddItemToSchedule,
+  useAddToProgramMenuItem,
   useScheduleFlatNavigation,
   useSelectedScheduleId,
 } from '~/features/schedules'
@@ -171,8 +173,7 @@ function BiblePage() {
   const addToHistory = useAddToHistory()
   const addItemToSchedule = useAddItemToSchedule()
   const { data: bibleBookmarks = [] } = useBibleBookmarks()
-  const addBibleBookmark = useAddBibleBookmark()
-  const removeBibleBookmark = useRemoveBibleBookmark()
+  const verseBookmark = useToggleVerseBookmark()
   const { data: slideHighlights } = useSlideHighlights()
   const setSlideHighlights = useSetSlideHighlights()
   /**
@@ -760,17 +761,8 @@ function BiblePage() {
     return index !== null && index >= 0 ? verses[index] : undefined
   }, [navigation.state.presentedIndex, navigation.state.searchedIndex, verses])
 
-  /** Every bookmark row pointing at the verse in focus. */
-  const bookmarksForFocusedVerse = useMemo(
-    () =>
-      focusedVerse
-        ? bibleBookmarks.filter(
-            (bookmark) => bookmark.verseId === focusedVerse.id,
-          )
-        : [],
-    [bibleBookmarks, focusedVerse],
-  )
-  const isCurrentVerseBookmarked = bookmarksForFocusedVerse.length > 0
+  const isCurrentVerseBookmarked =
+    !!focusedVerse && verseBookmark.isBookmarked(focusedVerse.id)
 
   /**
    * The live highlights, but only when they actually belong to the verse in
@@ -786,36 +778,22 @@ function BiblePage() {
   }, [navigation.state.presentedIndex, slideHighlights])
 
   /**
-   * Bookmarks the verse in focus, or clears it. A verse can be bookmarked more
-   * than once (the panel and the import both allow duplicates), so turning the
-   * toggle off removes every copy - otherwise it would stay lit after a click.
-   *
-   * Whatever highlighting is on the verse right now is saved with it. Live
-   * highlights are wiped when the slide is hidden, so the bookmark keeping its
-   * own copy is the only way that marking survives the service.
+   * The highlighting to save with a new bookmark of `verseId`: whatever is on
+   * it right now, when it is the verse on screen. Live highlights are wiped
+   * when the slide is hidden, so the bookmark keeping its own copy is the only
+   * way that marking survives the service.
    */
+  const styleRangesFor = useCallback(
+    (verseId: number) =>
+      verseId === focusedVerse?.id ? highlightsForFocusedVerse : [],
+    [focusedVerse, highlightsForFocusedVerse],
+  )
+
+  /** Bookmarks the verse in focus, or clears it. */
   const handleToggleBookmark = useCallback(() => {
     if (!focusedVerse) return
-
-    if (isCurrentVerseBookmarked) {
-      for (const bookmark of bookmarksForFocusedVerse) {
-        removeBibleBookmark.mutate(bookmark.id)
-      }
-      return
-    }
-
-    addBibleBookmark.mutate({
-      verseId: focusedVerse.id,
-      styleRanges: highlightsForFocusedVerse,
-    })
-  }, [
-    focusedVerse,
-    isCurrentVerseBookmarked,
-    bookmarksForFocusedVerse,
-    highlightsForFocusedVerse,
-    removeBibleBookmark,
-    addBibleBookmark,
-  ])
+    verseBookmark.toggle(focusedVerse.id, styleRangesFor(focusedVerse.id))
+  }, [focusedVerse, verseBookmark, styleRangesFor])
 
   /** The verse the page has in focus, shaped for "add to program". */
   const candidatePassage = useMemo(() => {
@@ -840,6 +818,37 @@ function BiblePage() {
     verses,
     currentTranslation,
   ])
+
+  /** A verse's right-click menu gets the presentations to add it to. */
+  const addToProgramItem = useAddToProgramMenuItem()
+  const programMenuItems = useCallback(
+    (verse: VerseMenuTarget) => {
+      const translation = translations.find((t) => t.id === verse.translationId)
+      if (!translation) return []
+      const reference = `${verse.bookName} ${verse.chapter}:${verse.verse}`
+      const item = addToProgramItem({
+        input: {
+          biblePassage: {
+            translationId: translation.id,
+            translationAbbreviation: translation.abbreviation,
+            bookCode: verse.bookCode,
+            bookName: verse.bookName,
+            startChapter: verse.chapter,
+            startVerse: verse.verse,
+            endChapter: verse.chapter,
+            endVerse: verse.verse,
+          },
+        },
+        addedMessage: tSchedules('panel.verseAdded', { reference }),
+      })
+      return item ? [item] : []
+    },
+    [translations, addToProgramItem, tSchedules],
+  )
+  const verseMenuItems = useVerseMenuItems({
+    styleRangesFor,
+    extraItems: programMenuItems,
+  })
 
   /** Highlights the program row matching what is open right now. */
   const activePassageReference = candidatePassage?.label ?? null
@@ -1474,6 +1483,7 @@ function BiblePage() {
               navigation={navigation}
               onSelectVerse={handleSelectVerse}
               onSelectSearchResult={pickSearchResult}
+              verseMenuItems={verseMenuItems}
               onPresentSearched={handlePresentSearched}
               onNextVerse={handleNextVerse}
               onPreviousVerse={handlePreviousVerse}

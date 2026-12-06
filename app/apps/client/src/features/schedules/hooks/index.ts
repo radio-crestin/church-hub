@@ -1,4 +1,5 @@
 export { useAddItemToSchedule } from './useAddItemToSchedule'
+export { useAddToProgramMenuItem } from './useAddToProgramMenuItem'
 export { useClearScheduleItems } from './useClearScheduleItems'
 export { useCreateTodayProgram } from './useCreateTodayProgram'
 export { useDeleteSchedule } from './useDeleteSchedule'

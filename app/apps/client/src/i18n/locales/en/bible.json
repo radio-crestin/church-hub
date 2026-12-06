@@ -210,5 +210,12 @@
     "faster": "Faster",
     "speedHint": "Each verse stays up while it is read at this speed, at least 3 seconds.",
     "nextIn": "Next verse in {{seconds}} s"
+  },
+  "contextMenu": {
+    "present": "Show on screen",
+    "open": "Open verse",
+    "copy": "Copy verse",
+    "copied": "Verse copied",
+    "copyFailed": "Couldn't copy the verse"
   }
 }

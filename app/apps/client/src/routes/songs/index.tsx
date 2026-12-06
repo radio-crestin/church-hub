@@ -13,6 +13,7 @@ import {
   getSchedulePassageTarget,
   SchedulePanel,
   useAddItemToSchedule,
+  useAddToProgramMenuItem,
   useSelectedScheduleId,
 } from '~/features/schedules'
 import { DiscoverButton } from '~/features/song-discovery'
@@ -296,6 +297,23 @@ function SongsPage() {
     [selectedScheduleId, addItemToScheduleMutation, showToast, tSchedules],
   )
 
+  /** A song's right-click menu gets the presentations to add it to. */
+  const addToProgramItem = useAddToProgramMenuItem()
+  const songMenuItems = useCallback(
+    (song: { id: number; title: string }) => {
+      const item = addToProgramItem({
+        input: { songId: song.id },
+        addedMessage: tSchedules('panel.songAdded', { title: song.title }),
+        onChooseMore: () => {
+          setBookmarkSongIds([song.id])
+          setShowAddToScheduleModal(true)
+        },
+      })
+      return item ? [item] : []
+    },
+    [addToProgramItem, tSchedules],
+  )
+
   const handleOpenSchedule = useCallback(
     (scheduleId: number) => {
       navigate({
@@ -374,6 +392,7 @@ function SongsPage() {
           onAISearchSaved={handleAISearchSaved}
           showRowActions
           onAddSongToSchedule={handleAddSongToSchedule}
+          songMenuItems={songMenuItems}
         />
       ),
     },

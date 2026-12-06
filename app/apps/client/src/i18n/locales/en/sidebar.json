@@ -45,5 +45,13 @@
     "library": "Library",
     "tools": "Tools",
     "label": "Sidebar group"
+  },
+  "contextMenu": {
+    "pageSettings": "{{section}} settings",
+    "moveToGroup": "Move to",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "hide": "Hide from sidebar",
+    "customize": "Customize sidebar…"
   }
 }

@@ -431,5 +431,9 @@
       "label": "eticheta slide-ului",
       "bold": "îngroșat"
     }
+  },
+  "contextMenu": {
+    "open": "Deschide",
+    "openInNewWindow": "Deschide în fereastră nouă"
   }
 }

@@ -57,6 +57,8 @@ export {
 } from './useSongEditorLayout'
 export { useSongGroup } from './useSongGroup'
 export { useSongKeyboardShortcuts } from './useSongKeyboardShortcuts'
+export type { SongMenuTarget } from './useSongMenuContent'
+export { useSongMenuContent } from './useSongMenuContent'
 export { useSongSlideSelectionKeyboard } from './useSongSlideSelectionKeyboard'
 export { useSongsAISearchSettings } from './useSongsAISearchSettings'
 export { useSongsInfinite } from './useSongsInfinite'
