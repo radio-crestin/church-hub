@@ -1,4 +1,5 @@
 import { diffSlideLines } from '../../../utils/diffSlideLines'
+import type { TokenMode } from '../../../utils/tokenizeLine'
 import type { TextLayerContent } from '../TextLayer'
 
 /**
@@ -10,6 +11,7 @@ import type { TextLayerContent } from '../TextLayer'
 export function canMorphText(
   from: TextLayerContent,
   to: TextLayerContent,
+  mode: TokenMode,
 ): boolean {
   return (
     from.width === to.width &&
@@ -18,6 +20,7 @@ export function canMorphText(
     from.top === to.top &&
     from.contentScale === to.contentScale &&
     JSON.stringify(from.style) === JSON.stringify(to.style) &&
-    diffSlideLines(from.text.split('\n'), to.text.split('\n')).shared > 0
+    diffSlideLines(from.text.split('\n'), to.text.split('\n'), mode).shared >
+      0
   )
 }

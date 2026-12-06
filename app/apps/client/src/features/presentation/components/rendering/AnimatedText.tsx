@@ -224,8 +224,8 @@ const AnimatedTextInner = memo(function AnimatedText({
 
   const canMorph = useCallback(
     (from: TextLayerContent, to: TextLayerContent) =>
-      morphLines === true && canMorphText(from, to),
-    [morphLines],
+      morphLines === true && canMorphText(from, to, splitBy),
+    [morphLines, splitBy],
   )
 
   const lineTransitions = useMemo(

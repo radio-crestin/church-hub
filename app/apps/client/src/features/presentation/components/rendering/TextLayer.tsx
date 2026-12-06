@@ -82,6 +82,7 @@ export function TextLayer({
   )
   const lineMorph = useLineMorph({
     lines,
+    mode: split ?? 'words',
     morph,
     enter: lineTransitions.enter,
     exit: lineTransitions.exit,
