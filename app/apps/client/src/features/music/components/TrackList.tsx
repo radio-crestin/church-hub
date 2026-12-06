@@ -5,18 +5,20 @@ import type { LibraryTrack } from '../types'
 
 interface TrackListProps {
   tracks: LibraryTrack[]
-  playingFileId: number | null
+  currentFileId: number | null
+  isPlaying: boolean
   onPlay: (track: LibraryTrack) => void
   onAddToQueue: (track: LibraryTrack) => void
   onPickPlaylist: (track: LibraryTrack) => void
   onCreatePlaylistWith: (track: LibraryTrack) => void
   onRemoveFromPlaylist?: (track: LibraryTrack) => void
+  onTogglePlayback: () => void
 }
 
 /** The tracks under their column titles. */
 export function TrackList({
   tracks,
-  playingFileId,
+  currentFileId,
   ...rowProps
 }: TrackListProps) {
   const { t } = useTranslation('music')
@@ -36,7 +38,7 @@ export function TrackList({
           <TrackRow
             key={track.playlistItemId ?? track.id}
             track={track}
-            isPlaying={track.id === playingFileId}
+            isCurrent={track.id === currentFileId}
             {...rowProps}
           />
         ))}

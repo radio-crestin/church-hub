@@ -47,7 +47,7 @@ test('a drag along the progress bar seeks once, where it ends', async ({
   const track = page.getByTestId('music-track-row').first()
   await expect(track).toBeVisible({ timeout: 20_000 })
   await track.click()
-  await expect(track).toHaveAttribute('data-playing', 'true')
+  await expect(track).toHaveAttribute('data-current', 'true')
 
   const bar = page.getByTestId('music-progress')
   const time = page.getByTestId('music-current-time')

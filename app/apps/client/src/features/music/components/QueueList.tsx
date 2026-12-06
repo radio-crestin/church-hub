@@ -1,13 +1,16 @@
-import { Music, Play, X } from 'lucide-react'
+import { Music, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '~/ui/page'
+import { CurrentTrackToggle } from './CurrentTrackToggle'
 import type { QueueItemSummary } from '../types'
 
 interface QueueListProps {
   queue: QueueItemSummary[]
   currentIndex: number
+  isPlaying: boolean
   onPlayAtIndex: (index: number) => void
+  onTogglePlayback: () => void
   onRemoveFromQueue: (itemId: number) => void
 }
 
@@ -21,7 +24,9 @@ function formatDuration(seconds?: number): string {
 export function QueueList({
   queue,
   currentIndex,
+  isPlaying,
   onPlayAtIndex,
+  onTogglePlayback,
   onRemoveFromQueue,
 }: QueueListProps) {
   const { t } = useTranslation('music')
@@ -35,13 +40,14 @@ export function QueueList({
       {queue.map((item, index) => (
         <div
           key={item.id}
-          className={`flex items-center gap-1 sm:gap-2 p-2 rounded-lg cursor-pointer group overflow-hidden ${
+          className={`flex items-center gap-1 sm:gap-2 p-2 rounded-lg cursor-pointer group/row overflow-hidden ${
             index === currentIndex
               ? 'bg-live-tint ring-1 ring-inset ring-live'
               : 'hover:bg-hover'
           }`}
           onClick={() => onPlayAtIndex(index)}
           onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault()
               onPlayAtIndex(index)
@@ -51,10 +57,14 @@ export function QueueList({
           tabIndex={0}
           data-testid="music-queue-item"
           data-current={index === currentIndex || undefined}
+          aria-current={index === currentIndex || undefined}
         >
           <div className="w-5 h-5 shrink-0 flex items-center justify-center text-xs font-medium tabular-nums text-fg-hint">
             {index === currentIndex ? (
-              <Play className="h-3 w-3 fill-current text-live" />
+              <CurrentTrackToggle
+                isPlaying={isPlaying}
+                onToggle={onTogglePlayback}
+              />
             ) : (
               index + 1
             )}
@@ -76,7 +86,7 @@ export function QueueList({
               e.stopPropagation()
               onRemoveFromQueue(item.id)
             }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-opacity hover:bg-hover lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-opacity hover:bg-hover lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100"
             title={t('player.removeFromQueue')}
             aria-label={t('player.removeFromQueue')}
           >

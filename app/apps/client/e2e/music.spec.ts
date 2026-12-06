@@ -98,7 +98,7 @@ test.describe('Music page', () => {
 
     await row(page, AMAZING).click()
 
-    await expect(row(page, AMAZING)).toHaveAttribute('data-playing', 'true')
+    await expect(row(page, AMAZING)).toHaveAttribute('data-current', 'true')
     await expect(page.getByTestId('workspace-panel-player')).toContainText(
       AMAZING,
     )
@@ -272,7 +272,7 @@ test.describe('Music page on a phone', () => {
     expect(overflow).toBeLessThanOrEqual(0)
 
     await row(page, NEARER).click()
-    await expect(row(page, NEARER)).toHaveAttribute('data-playing', 'true')
+    await expect(row(page, NEARER)).toHaveAttribute('data-current', 'true')
   })
 })
 

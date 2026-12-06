@@ -25,8 +25,10 @@ interface TrackPanelProps {
   search: string
   onSearchChange: (search: string) => void
   playlists: MusicPlaylist[]
-  playingFileId: number | null
+  currentFileId: number | null
+  isPlaying: boolean
   onPlay: (track: LibraryTrack) => void
+  onTogglePlayback: () => void
   onAddToQueue: (tracks: LibraryTrack[]) => void
   onCreatePlaylistWith: (track: LibraryTrack) => void
   onViewRemoved: () => void
@@ -41,8 +43,10 @@ export function TrackPanel({
   search,
   onSearchChange,
   playlists,
-  playingFileId,
+  currentFileId,
+  isPlaying,
   onPlay,
+  onTogglePlayback,
   onAddToQueue,
   onCreatePlaylistWith,
   onViewRemoved,
@@ -83,8 +87,10 @@ export function TrackPanel({
     <>
       <TrackList
         tracks={tracks}
-        playingFileId={playingFileId}
+        currentFileId={currentFileId}
+        isPlaying={isPlaying}
         onPlay={onPlay}
+        onTogglePlayback={onTogglePlayback}
         onAddToQueue={(track) => onAddToQueue([track])}
         onPickPlaylist={setPickingFor}
         onCreatePlaylistWith={onCreatePlaylistWith}

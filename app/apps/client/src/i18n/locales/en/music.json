@@ -75,6 +75,7 @@
     "next": "Next",
     "play": "Play",
     "pause": "Pause",
+    "resume": "Resume",
     "volume": "Volume",
     "position": "Position in track",
     "mute": "Mute",

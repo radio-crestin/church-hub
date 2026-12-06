@@ -36,7 +36,7 @@ async function openWithTwoQueued(page: Page) {
     await page.getByTestId('workspace-tab-tracks').click()
   }
   await rows.nth(0).click()
-  await expect(rows.nth(0)).toHaveAttribute('data-playing', 'true')
+  await expect(rows.nth(0)).toHaveAttribute('data-current', 'true')
   await rows.nth(1).getByTestId('music-track-queue').click()
 }
 
