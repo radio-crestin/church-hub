@@ -42,6 +42,7 @@ import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
 import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
+import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
@@ -331,6 +332,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Give existing installs the default page keys (F4 upward) they lack
   runStep('assign_default_page_keys', 'Assigning default page keys', () =>
     assignDefaultPageKeys(rawDb),
+  )
+
+  // The WhatsApp page older default settings seeded opens inside the app
+  runStep(
+    'open_shipped_whatsapp_in_app',
+    'Opening the seeded WhatsApp page inside the app',
+    () => openShippedWhatsAppInApp(rawDb),
   )
 
   // The "only when Church Hub is in front" switch becomes a choice per key
