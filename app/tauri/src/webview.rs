@@ -70,20 +70,21 @@ const EXTERNAL_LINK_INTERCEPT_SCRIPT: &str = r#"
 })();
 "#;
 
-/// Helper function to get the main window with retries
-async fn get_main_window_with_retry(
-    app: &tauri::AppHandle,
-) -> Result<tauri::WebviewWindow, String> {
+/// Helper function to get the main window with retries. Looked up as a plain
+/// window: once it holds a child webview it is no longer a "webview window"
+/// (one webview), and `get_webview_window("main")` stops finding it, so a
+/// second in-app page could not be created.
+async fn get_main_window_with_retry(app: &tauri::AppHandle) -> Result<tauri::Window, String> {
     for attempt in 1..=MAX_MAIN_WINDOW_RETRIES {
         // List all available windows for debugging
-        let windows = app.webview_windows();
+        let windows = app.windows();
         let window_labels: Vec<_> = windows.keys().collect();
         println!(
             "[webview] Attempt {}/{}: Available windows: {:?}",
             attempt, MAX_MAIN_WINDOW_RETRIES, window_labels
         );
 
-        if let Some(window) = app.get_webview_window("main") {
+        if let Some(window) = app.get_window("main") {
             println!("[webview] Found main window on attempt {}", attempt);
             return Ok(window);
         }
@@ -98,7 +99,7 @@ async fn get_main_window_with_retry(
     }
 
     // Final debug: list all windows
-    let windows = app.webview_windows();
+    let windows = app.windows();
     let window_labels: Vec<_> = windows.keys().collect();
 
     Err(format!(
@@ -206,10 +207,7 @@ pub async fn create_child_webview(
             emit_page_title(webview.app_handle(), webview.label(), title)
         });
 
-    // Get the window reference for add_child
-    let window = main_window.as_ref().window();
-
-    window
+    main_window
         .add_child(webview_builder, rect.position(), rect.size())
         .map_err(|e| format!("Failed to create child webview: {}", e))?;
 
@@ -295,7 +293,6 @@ pub async fn create_native_page_window(
     x: Option<f64>,
     y: Option<f64>,
     center: bool,
-    user_agent: Option<String>,
 ) -> Result<(), String> {
     println!("[webview] Creating native page window '{}' for URL: {}", label, url);
 
@@ -328,6 +325,9 @@ pub async fn create_native_page_window(
     .decorations(true)
     .skip_taskbar(false)
     .focused(true)
+    // The same browser as the page inside the app (and the same default data
+    // store), so the site renders alike and one login serves both
+    .user_agent(CHROME_USER_AGENT)
     .on_navigation(move |nav_url| {
         let nav_origin = nav_url.origin().unicode_serialization();
         if nav_origin != nav_origin_clone {
@@ -362,10 +362,6 @@ pub async fn create_native_page_window(
     .on_document_title_changed(move |window, title| {
         emit_page_title(window.app_handle(), window.label(), title)
     });
-
-    if let Some(ua) = user_agent {
-        builder = builder.user_agent(&ua);
-    }
 
     if center {
         builder = builder.center();

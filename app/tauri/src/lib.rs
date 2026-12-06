@@ -263,8 +263,9 @@ pub fn run() {
                         println!("[single-instance] Failed to emit file-opened: {e}");
                     }
 
-                    // Focus the main window
-                    if let Some(window) = app.get_webview_window("main") {
+                    // Focus the main window (a plain window lookup: with an
+                    // in-app page open it holds two webviews)
+                    if let Some(window) = app.get_window("main") {
                         // Unminimize if minimized
                         let _ = window.unminimize();
                         // Bring to front and focus
