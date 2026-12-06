@@ -9,6 +9,8 @@ pub mod review;
 #[cfg(desktop)]
 pub mod audio;
 #[cfg(desktop)]
+mod main_window;
+#[cfg(desktop)]
 pub mod screen_capture;
 #[cfg(desktop)]
 pub mod server;
@@ -73,6 +75,18 @@ fn window_state_restores(label: &str) -> bool {
     !["display-", "page-", "monitor-badge-"]
         .iter()
         .any(|prefix| label.starts_with(prefix))
+}
+
+/// What the window-state plugin remembers about a window.
+#[cfg(desktop)]
+fn window_state_flags() -> tauri_plugin_window_state::StateFlags {
+    use tauri_plugin_window_state::StateFlags;
+    StateFlags::POSITION
+        | StateFlags::SIZE
+        | StateFlags::MAXIMIZED
+        | StateFlags::FULLSCREEN
+        | StateFlags::DECORATIONS
+        | StateFlags::VISIBLE
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -215,15 +229,11 @@ pub fn run() {
         let t = Instant::now();
         let b = builder.plugin(
             tauri_plugin_window_state::Builder::new()
-                .with_state_flags(
-                    tauri_plugin_window_state::StateFlags::POSITION
-                        | tauri_plugin_window_state::StateFlags::SIZE
-                        | tauri_plugin_window_state::StateFlags::MAXIMIZED
-                        | tauri_plugin_window_state::StateFlags::FULLSCREEN
-                        | tauri_plugin_window_state::StateFlags::DECORATIONS
-                        | tauri_plugin_window_state::StateFlags::VISIBLE,
-                )
+                .with_state_flags(window_state_flags())
                 .with_filter(window_state_restores)
+                // Restored by main_window::open_main_window, which sizes the
+                // window before it first shows.
+                .skip_initial_state(main_window::MAIN_WINDOW_LABEL)
                 .build(),
         );
         println!("[startup] plugin_window_state: {:?}", t.elapsed());
@@ -324,6 +334,13 @@ pub fn run() {
     let builder = builder.setup(move |app| {
         println!("[startup] tauri_builder: {:?}", builder_start.elapsed());
         let setup_start = Instant::now();
+
+        let t = Instant::now();
+        if let Err(err) = main_window::open_main_window(app.handle(), window_state_flags()) {
+            println!("[window] Failed to open the main window: {err}");
+            report::error("main-window-open", &err.to_string(), serde_json::json!({}));
+        }
+        println!("[startup] main_window_open: {:?}", t.elapsed());
 
         // In dev the server runs on the port from `build.devUrl` (3001, so it
         // never takes the installed app's 3000; worktree configs override it,
@@ -442,40 +459,6 @@ pub fn run() {
 
         #[cfg(debug_assertions)]
         println!("[dev] Skipping sidecar - using dev server from beforeDevCommand");
-
-        // Ensure the main window is visible on a connected monitor
-        // (window-state plugin may restore a position from a disconnected monitor)
-        let t = Instant::now();
-        if let Some(main_window) = app.webview_windows().get("main") {
-            if let (Ok(pos), Ok(size)) = (main_window.outer_position(), main_window.outer_size()) {
-                let wx = pos.x;
-                let wy = pos.y;
-                let ww = size.width as i32;
-                let wh = size.height as i32;
-
-                let visible_on_any = main_window.available_monitors().map(|monitors| {
-                    monitors.iter().any(|monitor| {
-                        let mp = monitor.position();
-                        let ms = monitor.size();
-                        let mx = mp.x;
-                        let my = mp.y;
-                        let mw = ms.width as i32;
-                        let mh = ms.height as i32;
-
-                        // Window overlaps monitor by at least 100px in each axis
-                        let overlap_x = (wx + ww).min(mx + mw) - wx.max(mx);
-                        let overlap_y = (wy + wh).min(my + mh) - wy.max(my);
-                        overlap_x >= 100 && overlap_y >= 50
-                    })
-                }).unwrap_or(false);
-
-                if !visible_on_any {
-                    println!("[window] Main window at ({wx}, {wy}) is off-screen, centering");
-                    let _ = main_window.center();
-                }
-            }
-        }
-        println!("[startup] window_bounds_check: {:?}", t.elapsed());
 
         // Inject keyboard shortcut handler into main webview
         let t = Instant::now();
@@ -617,6 +600,8 @@ pub fn run() {
 
     let mut context = tauri::generate_context!();
     review::apply(&mut context);
+    #[cfg(desktop)]
+    main_window::start_main_window_hidden(&mut context);
     let app = builder
         .build(context)
         .expect("error while running tauri application");
