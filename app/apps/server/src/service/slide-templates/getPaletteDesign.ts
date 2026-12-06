@@ -51,6 +51,11 @@ const QUICK_FADE = {
   easing: 'ease-out',
 }
 
+/** Verses typed in read left like a typed page; the others sit centred. */
+function verseAlignment(palette: Palette) {
+  return palette.typewriter ? 'left' : 'center'
+}
+
 /** How a text comes in and changes: typed in, or the theme's calm fade. */
 function transitionsOf(palette: Palette) {
   return palette.typewriter
@@ -101,7 +106,7 @@ function verseText(element: unknown, palette: Palette): Element {
       italic: palette.italic,
       bold: !!palette.onMedia,
       color: palette.text,
-      alignment: palette.typewriter ? 'left' : 'center',
+      alignment: verseAlignment(palette),
       verticalAlignment: 'middle',
       lineHeight: 1.35,
       maxFontSize: 96,
@@ -119,7 +124,7 @@ function reference(element: unknown, palette: Palette): Element {
       italic: false,
       bold: true,
       color: palette.accent,
-      alignment: palette.typewriter ? 'left' : 'center',
+      alignment: verseAlignment(palette),
       verticalAlignment: 'top',
       maxFontSize: 44,
       autoScale: false,
@@ -134,9 +139,9 @@ function reference(element: unknown, palette: Palette): Element {
 /**
  * A design from a palette: the classic layouts in its colours, font and
  * background, with the verses (Bible verse, passage, verse lists) centred and
- * their reference under them, songs and announcements in the same look. On a
- * photo or video the words are bold with a soft shadow, like a projection
- * program's worship themes.
+ * their reference under them, songs aligned like the verses, announcements in
+ * the same look. On a photo or video the words are bold with a soft shadow,
+ * like a projection program's worship themes.
  */
 export function getPaletteDesign(palette: Palette): TemplateDesign {
   const design = getFactoryDesign('primary')
@@ -181,6 +186,9 @@ export function getPaletteDesign(palette: Palette): TemplateDesign {
         ]),
     )
     const typed = palette.typewriter && kind === 'announcement'
+    // A song reads aligned like the theme's verses, so the two look alike.
+    const aligned =
+      kind === 'announcement' ? {} : { alignment: verseAlignment(palette) }
     layouts[kind] = {
       ...layout,
       ...accented,
@@ -190,6 +198,7 @@ export function getPaletteDesign(palette: Palette): TemplateDesign {
           color: palette.text,
           ...(palette.onMedia && { bold: true }),
           shadow: !!palette.onMedia,
+          ...aligned,
         }),
         ...(typed
           ? transitionsOf(palette)
