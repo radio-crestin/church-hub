@@ -17,6 +17,9 @@ const SCENE = {
   isCurrent: true,
 }
 
+const FILL = 'rgb(206, 44, 49)'
+const TEXT = 'rgb(255, 255, 255)'
+
 /** WCAG contrast ratio of two `rgb(r, g, b)` colours. */
 function contrast(a: string, b: string) {
   const luminance = (color: string) => {
@@ -46,12 +49,9 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('html')).toHaveClass(new RegExp(theme))
 
     const badge = page.getByText(/^(Current|Curentă)$/)
-    await expect(badge).toBeVisible()
-    const { background, color } = await badge.evaluate((element) => {
-      const style = getComputedStyle(element)
-      return { background: style.backgroundColor, color: style.color }
-    })
-    expect(background, 'a solid fill').toBe('rgb(206, 44, 49)')
-    expect(contrast(background, color)).toBeGreaterThanOrEqual(4.5)
+    // Retrying checks: the scene list may re-render (refetch) while it is read
+    await expect(badge, 'a solid fill').toHaveCSS('background-color', FILL)
+    await expect(badge, 'white text').toHaveCSS('color', TEXT)
+    expect(contrast(FILL, TEXT)).toBeGreaterThanOrEqual(4.5)
   })
 }
