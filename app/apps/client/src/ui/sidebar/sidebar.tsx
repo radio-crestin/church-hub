@@ -13,7 +13,6 @@ import { CurrentUserButton } from '../../features/auth'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import {
-  updateCurrentWebviewBounds,
   useSidebarConfig,
   useSidebarItemShortcuts,
 } from '../../features/sidebar-config'
@@ -136,16 +135,6 @@ export function Sidebar({
       document.body.style.overflow = ''
     }
   }, [isMobileMenuOpen])
-
-  // Update webview bounds when sidebar collapses/expands
-  useEffect(() => {
-    // Small delay to let the CSS transition complete
-    const timeoutId = setTimeout(() => {
-      updateCurrentWebviewBounds()
-    }, 350) // Match the CSS transition duration (300ms) + buffer
-
-    return () => clearTimeout(timeoutId)
-  }, [isCollapsed])
 
   return (
     <>

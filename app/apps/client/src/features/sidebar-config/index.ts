@@ -27,15 +27,12 @@ export {
 } from './hooks'
 // Service
 export {
-  destroyAllCustomPageWebviews,
-  forceCloseAllCustomPageWebviews,
   generateCustomPageId,
   getCustomPagePermission,
   getSidebarConfiguration,
   hideAllCustomPageWebviews,
   hideCurrentWebview,
   saveSidebarConfiguration,
-  updateCurrentWebviewBounds,
 } from './service'
 export type {
   BuiltInItemDefinition,

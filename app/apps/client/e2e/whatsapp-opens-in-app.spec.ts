@@ -1,13 +1,12 @@
 import { DatabaseSync } from 'node:sqlite'
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
+import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { pinShellServerPort } from './helpers/desktop-shell-port'
 import { ExtraServer } from './helpers/extra-server'
+import {
+  fakeDesktopShell,
+  REFUSED,
+  shellCalls,
+} from './helpers/fake-desktop-shell'
 
 /**
  * WhatsApp opens inside the app, not in a window of its own. Installs from
@@ -65,67 +64,6 @@ const SEEDED_WINDOW: NativeWindow = {
   forceNativeWindow: true,
 }
 const IN_APP: NativeWindow = { ...SEEDED_WINDOW, forceNativeWindow: false }
-
-/** JS webview calls the shell's capabilities do not grant the main window. */
-const REFUSED = [
-  'plugin:webview|webview_show',
-  'plugin:webview|webview_hide',
-  'plugin:webview|set_webview_focus',
-]
-
-interface ShellCall {
-  command: string
-  args: Record<string, unknown>
-}
-
-async function fakeDesktopShell(page: Page) {
-  await pinShellServerPort(page)
-  await page.addInitScript((refused) => {
-    const calls: Array<{ command: string; args: unknown }> = []
-    const webviews = [{ windowLabel: 'main', label: 'main' }]
-    Object.assign(window, {
-      __shellCalls: calls,
-      __TAURI__: {},
-      __TAURI_EVENT_PLUGIN_INTERNALS__: {
-        unregisterListener: () => undefined,
-      },
-      __TAURI_INTERNALS__: {
-        metadata: {
-          currentWindow: { label: 'main' },
-          currentWebview: { windowLabel: 'main', label: 'main' },
-        },
-        transformCallback: () => 0,
-        unregisterCallback: () => undefined,
-        convertFileSrc: (path: string) => path,
-        invoke: async (command: string, args?: Record<string, unknown>) => {
-          calls.push({ command, args: JSON.parse(JSON.stringify(args ?? {})) })
-          if (refused.includes(command)) {
-            throw new Error(`${command} not allowed by ACL`)
-          }
-          switch (command) {
-            case 'get_server_config':
-              return { serverPort: Number(window.location.port) }
-            case 'create_child_webview':
-              webviews.push({ windowLabel: 'main', label: String(args?.label) })
-              return null
-            case 'plugin:webview|get_all_webviews':
-              return webviews
-            case 'plugin:window|get_all_windows':
-              return ['main']
-            default:
-              return null
-          }
-        },
-      },
-    })
-  }, REFUSED)
-}
-
-async function shellCalls(page: Page): Promise<ShellCall[]> {
-  return page.evaluate(
-    () => (window as unknown as { __shellCalls: ShellCall[] }).__shellCalls,
-  )
-}
 
 async function readSidebar(api: APIRequestContext) {
   const response = await api.get(SIDEBAR_SETTING)

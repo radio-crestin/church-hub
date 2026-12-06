@@ -1,11 +1,13 @@
 use std::time::Duration;
 use tauri::{
     webview::{NewWindowResponse, WebviewBuilder},
-    LogicalPosition, LogicalSize, Manager, WebviewUrl,
+    Manager, WebviewUrl,
 };
 use tauri_plugin_opener::OpenerExt;
 use tauri_utils::config::BackgroundThrottlingPolicy;
 use tokio::time::sleep;
+
+use crate::page_area::{page_area_in_window, PageArea};
 
 // Modern Chrome user agents for compatibility with sites like YouTube and WhatsApp Web
 // Uses OS-specific user agent strings to match the actual platform
@@ -104,23 +106,33 @@ async fn get_main_window_with_retry(
     ))
 }
 
-/// Creates a child webview at a specific position and size
+/// Moves a child webview over the page area its host measured.
+fn place_over_page_area(
+    webview: &tauri::Webview,
+    host: &tauri::Webview,
+    area: PageArea,
+) -> Result<(), String> {
+    let rect = page_area_in_window(host, area)?;
+    webview
+        .set_position(rect.position())
+        .map_err(|e| format!("Failed to set position: {}", e))?;
+    webview
+        .set_size(rect.size())
+        .map_err(|e| format!("Failed to set size: {}", e))
+}
+
+/// Creates a child webview over the page area the calling webview (the app's
+/// page) measured, in its own CSS pixels.
 #[tauri::command]
 pub async fn create_child_webview(
     app: tauri::AppHandle,
+    host: tauri::Webview,
     label: String,
     url: String,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+    area: PageArea,
 ) -> Result<(), String> {
     println!("[webview] Creating child webview '{}'", label);
     println!("[webview] URL: {}", url);
-    println!(
-        "[webview] Position: ({}, {}), Size: {}x{}",
-        x, y, width, height
-    );
 
     // Get the main window with retry logic for timing issues
     let main_window = get_main_window_with_retry(&app).await?;
@@ -128,17 +140,13 @@ pub async fn create_child_webview(
     // Check if webview already exists - if so, update position and show it
     if let Some(existing) = app.get_webview(&label) {
         println!("[webview] Webview '{}' already exists, updating position and showing it", label);
-        existing
-            .set_position(LogicalPosition::new(x, y))
-            .map_err(|e| format!("Failed to set position: {}", e))?;
-        existing
-            .set_size(LogicalSize::new(width, height))
-            .map_err(|e| format!("Failed to set size: {}", e))?;
+        place_over_page_area(&existing, &host, area)?;
         existing
             .show()
             .map_err(|e| format!("Failed to show webview: {}", e))?;
         return Ok(());
     }
+    let rect = page_area_in_window(&host, area)?;
 
     // Create the webview URL
     let parsed_url: url::Url = url
@@ -198,11 +206,7 @@ pub async fn create_child_webview(
     let window = main_window.as_ref().window();
 
     window
-        .add_child(
-            webview_builder,
-            LogicalPosition::new(x, y),
-            LogicalSize::new(width, height),
-        )
+        .add_child(webview_builder, rect.position(), rect.size())
         .map_err(|e| format!("Failed to create child webview: {}", e))?;
 
     println!("[webview] Child webview '{}' created successfully with on_navigation + on_new_window + initialization_script handlers", label);
@@ -210,29 +214,21 @@ pub async fn create_child_webview(
     Ok(())
 }
 
-/// Shows a child webview at a specific position and size
+/// Shows a child webview over the page area the calling webview measured
 #[tauri::command]
 pub async fn show_child_webview(
     app: tauri::AppHandle,
+    host: tauri::Webview,
     label: String,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+    area: PageArea,
 ) -> Result<(), String> {
-    println!("[webview] Showing webview '{}' at ({}, {}) size {}x{}", label, x, y, width, height);
+    println!("[webview] Showing webview '{}'", label);
 
     let webview = app
         .get_webview(&label)
         .ok_or_else(|| format!("Webview '{}' not found", label))?;
 
-    // Update position and size
-    webview
-        .set_position(LogicalPosition::new(x, y))
-        .map_err(|e| format!("Failed to set position: {}", e))?;
-    webview
-        .set_size(LogicalSize::new(width, height))
-        .map_err(|e| format!("Failed to set size: {}", e))?;
+    place_over_page_area(&webview, &host, area)?;
 
     webview
         .show()
@@ -376,27 +372,17 @@ pub async fn create_native_page_window(
     Ok(())
 }
 
-/// Repositions and resizes a child webview
+/// Moves a child webview over the page area the calling webview measured,
+/// after the area moved or changed size
 #[tauri::command]
 pub async fn update_child_webview(
     app: tauri::AppHandle,
+    host: tauri::Webview,
     label: String,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+    area: PageArea,
 ) -> Result<(), String> {
     let webview = app
         .get_webview(&label)
         .ok_or_else(|| format!("Webview '{}' not found", label))?;
-
-    webview
-        .set_position(LogicalPosition::new(x, y))
-        .map_err(|e| format!("Failed to set position: {}", e))?;
-
-    webview
-        .set_size(LogicalSize::new(width, height))
-        .map_err(|e| format!("Failed to set size: {}", e))?;
-
-    Ok(())
+    place_over_page_area(&webview, &host, area)
 }
