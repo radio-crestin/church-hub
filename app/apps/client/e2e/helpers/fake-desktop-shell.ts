@@ -1,0 +1,106 @@
+import type { Page } from '@playwright/test'
+
+import { pinShellServerPort } from './desktop-shell-port'
+
+/**
+ * Stands in for the desktop shell in a browser, which has no webviews: it
+ * records what the app asks of it, refuses (as its capabilities do) the JS
+ * webview show/hide/focus calls, and can send the app an event as the shell
+ * would (`emitShellEvent`).
+ */
+
+/** JS webview calls the shell's capabilities do not grant the main window. */
+export const REFUSED = [
+  'plugin:webview|webview_show',
+  'plugin:webview|webview_hide',
+  'plugin:webview|set_webview_focus',
+]
+
+export interface ShellCall {
+  command: string
+  args: Record<string, unknown>
+}
+
+export async function fakeDesktopShell(page: Page): Promise<void> {
+  await pinShellServerPort(page)
+  await page.addInitScript((refused) => {
+    const calls: Array<{ command: string; args: unknown }> = []
+    const webviews = [{ windowLabel: 'main', label: 'main' }]
+    const callbacks = new Map<number, (payload: unknown) => void>()
+    const listeners: Array<{ event: string; handler: number }> = []
+    let nextCallback = 1
+    Object.assign(window, {
+      __shellCalls: calls,
+      __emitShellEvent: (event: string, payload: unknown) => {
+        for (const listener of listeners.filter((l) => l.event === event)) {
+          callbacks.get(listener.handler)?.({ event, id: 0, payload })
+        }
+      },
+      __TAURI__: {},
+      __TAURI_EVENT_PLUGIN_INTERNALS__: {
+        unregisterListener: () => undefined,
+      },
+      __TAURI_INTERNALS__: {
+        metadata: {
+          currentWindow: { label: 'main' },
+          currentWebview: { windowLabel: 'main', label: 'main' },
+        },
+        transformCallback: (callback: (payload: unknown) => void) => {
+          const id = nextCallback++
+          callbacks.set(id, callback)
+          return id
+        },
+        unregisterCallback: (id: number) => callbacks.delete(id),
+        convertFileSrc: (path: string) => path,
+        invoke: async (command: string, args?: Record<string, unknown>) => {
+          calls.push({ command, args: JSON.parse(JSON.stringify(args ?? {})) })
+          if (refused.includes(command)) {
+            throw new Error(`${command} not allowed by ACL`)
+          }
+          switch (command) {
+            case 'get_server_config':
+              return { serverPort: Number(window.location.port) }
+            case 'create_child_webview':
+              webviews.push({ windowLabel: 'main', label: String(args?.label) })
+              return null
+            case 'plugin:event|listen':
+              listeners.push({
+                event: String(args?.event),
+                handler: Number(args?.handler),
+              })
+              return listeners.length
+            case 'plugin:webview|get_all_webviews':
+              return webviews
+            case 'plugin:window|get_all_windows':
+              return ['main']
+            default:
+              return null
+          }
+        },
+      },
+    })
+  }, REFUSED)
+}
+
+export async function shellCalls(page: Page): Promise<ShellCall[]> {
+  return page.evaluate(
+    () => (window as unknown as { __shellCalls: ShellCall[] }).__shellCalls,
+  )
+}
+
+/** Sends the app an event, as the desktop shell's `app.emit` would. */
+export async function emitShellEvent(
+  page: Page,
+  event: string,
+  payload: unknown,
+): Promise<void> {
+  await page.evaluate(
+    ([name, data]) =>
+      (
+        window as unknown as {
+          __emitShellEvent: (event: string, payload: unknown) => void
+        }
+      ).__emitShellEvent(name as string, data),
+    [event, payload] as const,
+  )
+}

@@ -1,116 +1,56 @@
-import type { Webview } from '@tauri-apps/api/webview'
-
 import { isTauri } from '~/features/presentation/utils/openDisplayWindow'
+import { createLogger } from '~/utils/logger'
+import { followPageArea } from '../utils/followPageArea'
+import { measurePageArea } from '../utils/measurePageArea'
 import { transformToEmbedUrl } from '../utils/transformEmbedUrl'
 
+const logger = createLogger('app:custom-page-webview')
+
 /**
- * Global webview manager for custom pages
- * Uses Tauri v2 child Webview API to create webviews embedded in the main window
+ * Custom pages shown inside the app: each is a child webview of the main
+ * window, placed by the desktop shell over the page area (right of the
+ * sidebar, below the title bar) and kept there while the area changes.
+ * A hidden page keeps running, so switching back to it is instant.
  */
 
-// Track created child webviews by label
-// Using interface for the webview methods we need
-type WebviewHandle = Pick<Webview, 'close' | 'setPosition' | 'setSize'>
-const createdWebviews = new Map<string, WebviewHandle>()
+/** Labels of the child webviews created so far (shown or hidden). */
+const createdWebviews = new Set<string>()
 
-// Currently visible webview label
 let currentVisibleWebview: string | null = null
+let stopFollowingPageArea: (() => void) | null = null
 
-// Window resize listener cleanup
-let resizeCleanup: (() => void) | null = null
-
-/**
- * Gets the webview label for a custom page
- */
-export function getWebviewLabel(pageId: string): string {
+function getWebviewLabel(pageId: string): string {
   return `custom-page-${pageId}`
 }
 
-/**
- * Calculates the content area bounds (right of sidebar)
- * For child webviews, we use coordinates relative to the window content area
- */
-async function getContentAreaBounds(): Promise<{
-  x: number
-  y: number
-  width: number
-  height: number
-}> {
-  // Get the sidebar element to calculate its width
-  const sidebar = document.querySelector('aside')
-  const sidebarWidth = sidebar?.getBoundingClientRect().width ?? 256
+async function invokeShell(command: string, args: Record<string, unknown>) {
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke(command, args)
+}
 
-  try {
-    const { getCurrentWindow } = await import('@tauri-apps/api/window')
-    const mainWindow = getCurrentWindow()
-    const size = await mainWindow.innerSize()
-    const scaleFactor = await mainWindow.scaleFactor()
+/** Keeps the visible webview over the page area until it is hidden. */
+function followWithVisibleWebview(label: string): void {
+  stopFollowingPageArea?.()
+  stopFollowingPageArea = followPageArea(() => {
+    if (currentVisibleWebview !== label) return
+    invokeShell('update_child_webview', {
+      label,
+      area: measurePageArea(),
+    }).catch((error: unknown) => {
+      logger.error(`Failed to place ${label}:`, error)
+    })
+  })
+}
 
-    // Convert physical pixels to logical pixels
-    const windowWidth = size.width / scaleFactor
-    const windowHeight = size.height / scaleFactor
-
-    // For child webviews, coordinates are relative to the window content
-    // No need to account for window position or title bar
-    const bounds = {
-      x: sidebarWidth,
-      y: 0,
-      width: windowWidth - sidebarWidth,
-      height: windowHeight,
-    }
-    return bounds
-  } catch (_error) {
-    return {
-      x: sidebarWidth,
-      y: 0,
-      width: window.innerWidth - sidebarWidth,
-      height: window.innerHeight,
-    }
-  }
+function stopFollowing(): void {
+  stopFollowingPageArea?.()
+  stopFollowingPageArea = null
 }
 
 /**
- * Updates the current webview position on window resize
- */
-async function handleWindowResize(): Promise<void> {
-  if (!currentVisibleWebview) return
-
-  try {
-    const { Webview } = await import('@tauri-apps/api/webview')
-    const { LogicalPosition, LogicalSize } = await import('@tauri-apps/api/dpi')
-
-    const webview = await Webview.getByLabel(currentVisibleWebview)
-    if (!webview) return
-
-    const bounds = await getContentAreaBounds()
-    await webview.setPosition(new LogicalPosition(bounds.x, bounds.y))
-    await webview.setSize(new LogicalSize(bounds.width, bounds.height))
-  } catch (_error) {}
-}
-
-/**
- * Sets up window resize listener
- */
-function setupResizeListener(): void {
-  if (resizeCleanup) return // Already set up
-
-  let resizeTimeout: ReturnType<typeof setTimeout> | null = null
-
-  const handleResize = () => {
-    if (resizeTimeout) clearTimeout(resizeTimeout)
-    resizeTimeout = setTimeout(handleWindowResize, 100)
-  }
-
-  window.addEventListener('resize', handleResize)
-  resizeCleanup = () => {
-    window.removeEventListener('resize', handleResize)
-    if (resizeTimeout) clearTimeout(resizeTimeout)
-  }
-}
-
-/**
- * Creates or shows a child webview for a custom page
- * Uses Tauri's Webview API to create webviews embedded in the main window
+ * Creates or shows the child webview of a custom page over the page area.
+ * Shown through the app's own commands: the capabilities refuse the JS
+ * webview.show().
  */
 export async function showCustomPageWebview(
   pageId: string,
@@ -119,222 +59,63 @@ export async function showCustomPageWebview(
   if (!isTauri()) return
 
   const label = getWebviewLabel(pageId)
-  const embedUrl = transformToEmbedUrl(url)
 
-  try {
-    const { Webview } = await import('@tauri-apps/api/webview')
-    const { getCurrentWindow } = await import('@tauri-apps/api/window')
+  if (currentVisibleWebview && currentVisibleWebview !== label) {
+    await hideWebviewByLabel(currentVisibleWebview)
+  }
 
-    // Hide any currently visible webview first (keeps it running in background)
-    if (currentVisibleWebview && currentVisibleWebview !== label) {
-      await hideWebviewByLabel(currentVisibleWebview)
-    }
+  const { Webview } = await import('@tauri-apps/api/webview')
+  const area = measurePageArea()
 
-    // Calculate content area bounds
-    const bounds = await getContentAreaBounds()
-
-    const { invoke } = await import('@tauri-apps/api/core')
-
-    // Check if webview already exists - if so, just show it. Through the
-    // app's own command: the capabilities refuse the JS webview.show().
-    const existingWebview = await Webview.getByLabel(label)
-    if (existingWebview) {
-      await invoke('show_child_webview', { label, ...bounds })
-      createdWebviews.set(label, existingWebview)
-      currentVisibleWebview = label
-      setupResizeListener()
-      return
-    }
-
-    await invoke('create_child_webview', {
+  if (await Webview.getByLabel(label)) {
+    await invokeShell('show_child_webview', { label, area })
+  } else {
+    await invokeShell('create_child_webview', {
       label,
-      url: embedUrl,
-      x: bounds.x,
-      y: bounds.y,
-      width: bounds.width,
-      height: bounds.height,
+      url: transformToEmbedUrl(url),
+      area,
     })
-
-    // Get the webview handle for later management (hide/show/close)
-    const webview = await Webview.getByLabel(label)
-    if (webview) {
-      createdWebviews.set(label, webview)
-    }
-
-    currentVisibleWebview = label
-    setupResizeListener()
-
-    // Listen for main window resize to update webview position
-    const mainWindow = getCurrentWindow()
-    mainWindow.onResized(handleWindowResize)
-  } catch (error) {
-    throw error
   }
+
+  createdWebviews.add(label)
+  currentVisibleWebview = label
+  followWithVisibleWebview(label)
 }
 
 /**
- * Closes a webview by its label (destroys it completely)
- */
-async function closeWebviewByLabel(label: string): Promise<void> {
-  try {
-    // First try to use our stored instance
-    const storedWebview = createdWebviews.get(label)
-    if (storedWebview) {
-      try {
-        await storedWebview.close()
-      } catch (_e) {}
-    }
-
-    // Also try to get by label as fallback
-    const { Webview } = await import('@tauri-apps/api/webview')
-    const webviewByLabel = await Webview.getByLabel(label)
-    if (webviewByLabel) {
-      try {
-        await webviewByLabel.close()
-      } catch (_e) {}
-    }
-
-    createdWebviews.delete(label)
-    if (currentVisibleWebview === label) {
-      currentVisibleWebview = null
-    }
-  } catch (_error) {
-    createdWebviews.delete(label)
-    if (currentVisibleWebview === label) {
-      currentVisibleWebview = null
-    }
-  }
-}
-
-/**
- * Hides a webview by its label (keeps it running in background)
- * Always moves off-screen to prevent z-index conflicts, plus calls hide() if available
+ * Hides a webview by its label; it keeps running in the background. Moved
+ * off-screen first, so it never overlaps a page shown after it.
  */
 async function hideWebviewByLabel(label: string): Promise<void> {
+  if (currentVisibleWebview === label) {
+    currentVisibleWebview = null
+    stopFollowing()
+  }
+
   try {
     const { Webview } = await import('@tauri-apps/api/webview')
     const { LogicalPosition } = await import('@tauri-apps/api/dpi')
 
     const webview = await Webview.getByLabel(label)
-    if (!webview) {
-      return
-    }
-
-    // Always move off-screen first to prevent z-index conflicts
-    // This ensures the hidden webview won't overlap with newly shown webviews
-    await webview.setPosition(new LogicalPosition(-9999, -9999))
-
-    // Then hide it, through the app's own command: the capabilities refuse
-    // the JS webview.hide()
-    const { invoke } = await import('@tauri-apps/api/core')
-    await invoke('hide_child_webview', { label })
-
-    if (currentVisibleWebview === label) {
-      currentVisibleWebview = null
-    }
-  } catch (_error) {
-    if (currentVisibleWebview === label) {
-      currentVisibleWebview = null
-    }
-  }
-}
-
-/**
- * Hides the current custom page webview
- * Called when navigating away from a custom page
- * Keeps the webview running in background for faster switching
- */
-export async function hideCurrentWebview(): Promise<void> {
-  if (!isTauri()) {
-    return
-  }
-
-  const labelToHide = currentVisibleWebview
-
-  if (!labelToHide) {
-    return
-  }
-
-  await hideWebviewByLabel(labelToHide)
-}
-
-/**
- * Closes a specific webview by page ID
- */
-export async function closeWebview(pageId: string): Promise<void> {
-  if (!isTauri()) return
-  await closeWebviewByLabel(getWebviewLabel(pageId))
-}
-
-/**
- * Hides all custom page webviews
- * Called when navigating to a non-custom-page route
- * Keeps webviews running in background for faster switching
- */
-export async function hideAllCustomPageWebviews(): Promise<void> {
-  if (!isTauri()) return
-
-  const labels = Array.from(createdWebviews.keys())
-  for (const label of labels) {
-    await hideWebviewByLabel(label)
-  }
-
-  currentVisibleWebview = null
-}
-
-/**
- * @deprecated Use hideAllCustomPageWebviews instead
- */
-export async function forceCloseAllCustomPageWebviews(): Promise<void> {
-  await hideAllCustomPageWebviews()
-}
-
-/**
- * Destroys all custom page webviews completely
- * Use this for cleanup (e.g., on app shutdown)
- */
-export async function destroyAllCustomPageWebviews(): Promise<void> {
-  if (!isTauri()) return
-
-  const labels = Array.from(createdWebviews.keys())
-  for (const label of labels) {
-    await closeWebviewByLabel(label)
-  }
-
-  createdWebviews.clear()
-  currentVisibleWebview = null
-}
-
-/**
- * Closes all custom page webviews
- */
-export async function closeAllWebviews(): Promise<void> {
-  await destroyAllCustomPageWebviews()
-}
-
-/**
- * Gets the currently visible webview label
- */
-export function getCurrentVisibleWebview(): string | null {
-  return currentVisibleWebview
-}
-
-/**
- * Updates the current webview bounds (e.g., when sidebar collapses/expands)
- */
-export async function updateCurrentWebviewBounds(): Promise<void> {
-  if (!isTauri() || !currentVisibleWebview) return
-
-  try {
-    const { Webview } = await import('@tauri-apps/api/webview')
-    const { LogicalPosition, LogicalSize } = await import('@tauri-apps/api/dpi')
-
-    const webview = await Webview.getByLabel(currentVisibleWebview)
     if (!webview) return
 
-    const bounds = await getContentAreaBounds()
+    await webview.setPosition(new LogicalPosition(-9999, -9999))
+    await invokeShell('hide_child_webview', { label })
+  } catch (error) {
+    logger.error(`Failed to hide ${label}:`, error)
+  }
+}
 
-    await webview.setPosition(new LogicalPosition(bounds.x, bounds.y))
-    await webview.setSize(new LogicalSize(bounds.width, bounds.height))
-  } catch (_error) {}
+/** Hides the custom page shown now, when the app leaves it. */
+export async function hideCurrentWebview(): Promise<void> {
+  if (!isTauri() || !currentVisibleWebview) return
+  await hideWebviewByLabel(currentVisibleWebview)
+}
+
+/** Hides every custom page, when the app goes to a page of its own. */
+export async function hideAllCustomPageWebviews(): Promise<void> {
+  if (!isTauri()) return
+  for (const label of createdWebviews) {
+    await hideWebviewByLabel(label)
+  }
 }

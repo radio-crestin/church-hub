@@ -74,8 +74,12 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto flex flex-col bg-app safe-area-top">
           {/* The top padding is deliberately tighter than the sides: in the
               desktop window the OS title bar already sits above this, so a
-              full p-6 up top reads as dead space before the page title. */}
-          <div className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0">
+              full p-6 up top reads as dead space before the page title.
+              data-page-area: a custom page's webview is placed over it. */}
+          <div
+            data-page-area
+            className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0"
+          >
             <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
               {children}
             </PhoneBottomBarSlotContext.Provider>

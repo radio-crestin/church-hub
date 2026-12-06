@@ -1,13 +1,13 @@
 import { DatabaseSync } from 'node:sqlite'
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-import { pinShellServerPort } from './helpers/desktop-shell-port'
 import { ExtraServer } from './helpers/extra-server'
+import {
+  fakeDesktopShell,
+  REFUSED,
+  shellCalls,
+} from './helpers/fake-desktop-shell'
+import { readSidebar, withPage, writeSidebar } from './helpers/sidebar-setting'
 
 /**
  * WhatsApp opens inside the app, not in a window of its own. Installs from
@@ -21,7 +21,6 @@ import { ExtraServer } from './helpers/extra-server'
  * webview show/hide/focus calls.
  */
 
-const SIDEBAR_SETTING = '/api/settings/app_settings/sidebar_configuration'
 const SEEDED_WHATSAPP_ID = 'custom_1767730144882_yd2xnu2'
 const WHATSAPP_URL = 'https://web.whatsapp.com/'
 
@@ -66,85 +65,9 @@ const SEEDED_WINDOW: NativeWindow = {
 }
 const IN_APP: NativeWindow = { ...SEEDED_WINDOW, forceNativeWindow: false }
 
-/** JS webview calls the shell's capabilities do not grant the main window. */
-const REFUSED = [
-  'plugin:webview|webview_show',
-  'plugin:webview|webview_hide',
-  'plugin:webview|set_webview_focus',
-]
-
-interface ShellCall {
-  command: string
-  args: Record<string, unknown>
-}
-
-async function fakeDesktopShell(page: Page) {
-  await pinShellServerPort(page)
-  await page.addInitScript((refused) => {
-    const calls: Array<{ command: string; args: unknown }> = []
-    const webviews = [{ windowLabel: 'main', label: 'main' }]
-    Object.assign(window, {
-      __shellCalls: calls,
-      __TAURI__: {},
-      __TAURI_EVENT_PLUGIN_INTERNALS__: {
-        unregisterListener: () => undefined,
-      },
-      __TAURI_INTERNALS__: {
-        metadata: {
-          currentWindow: { label: 'main' },
-          currentWebview: { windowLabel: 'main', label: 'main' },
-        },
-        transformCallback: () => 0,
-        unregisterCallback: () => undefined,
-        convertFileSrc: (path: string) => path,
-        invoke: async (command: string, args?: Record<string, unknown>) => {
-          calls.push({ command, args: JSON.parse(JSON.stringify(args ?? {})) })
-          if (refused.includes(command)) {
-            throw new Error(`${command} not allowed by ACL`)
-          }
-          switch (command) {
-            case 'get_server_config':
-              return { serverPort: Number(window.location.port) }
-            case 'create_child_webview':
-              webviews.push({ windowLabel: 'main', label: String(args?.label) })
-              return null
-            case 'plugin:webview|get_all_webviews':
-              return webviews
-            case 'plugin:window|get_all_windows':
-              return ['main']
-            default:
-              return null
-          }
-        },
-      },
-    })
-  }, REFUSED)
-}
-
-async function shellCalls(page: Page): Promise<ShellCall[]> {
-  return page.evaluate(
-    () => (window as unknown as { __shellCalls: ShellCall[] }).__shellCalls,
-  )
-}
-
-async function readSidebar(api: APIRequestContext) {
-  const response = await api.get(SIDEBAR_SETTING)
-  expect(response.ok()).toBe(true)
-  return (await response.json()).data.value as string
-}
-
-async function writeSidebar(api: APIRequestContext, value: string) {
-  const response = await api.post('/api/settings/app_settings', {
-    data: { key: 'sidebar_configuration', value },
-  })
-  expect(response.ok()).toBe(true)
-}
-
 /** The sidebar with a WhatsApp page added to it. */
 function withWhatsApp(sidebar: string, nativeWindow: NativeWindow) {
-  const config = JSON.parse(sidebar) as { items: unknown[] }
-  config.items.push(whatsAppPage(SEEDED_WHATSAPP_ID, nativeWindow))
-  return JSON.stringify(config)
+  return withPage(sidebar, whatsAppPage(SEEDED_WHATSAPP_ID, nativeWindow))
 }
 
 test.describe('WhatsApp in the sidebar', () => {

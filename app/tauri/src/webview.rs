@@ -1,11 +1,14 @@
 use std::time::Duration;
 use tauri::{
     webview::{NewWindowResponse, WebviewBuilder},
-    LogicalPosition, LogicalSize, Manager, WebviewUrl,
+    Manager, WebviewUrl,
 };
 use tauri_plugin_opener::OpenerExt;
 use tauri_utils::config::BackgroundThrottlingPolicy;
 use tokio::time::sleep;
+
+use crate::page_area::{page_area_in_window, PageArea};
+use crate::page_title::emit_page_title;
 
 // Modern Chrome user agents for compatibility with sites like YouTube and WhatsApp Web
 // Uses OS-specific user agent strings to match the actual platform
@@ -67,20 +70,21 @@ const EXTERNAL_LINK_INTERCEPT_SCRIPT: &str = r#"
 })();
 "#;
 
-/// Helper function to get the main window with retries
-async fn get_main_window_with_retry(
-    app: &tauri::AppHandle,
-) -> Result<tauri::WebviewWindow, String> {
+/// Helper function to get the main window with retries. Looked up as a plain
+/// window: once it holds a child webview it is no longer a "webview window"
+/// (one webview), and `get_webview_window("main")` stops finding it, so a
+/// second in-app page could not be created.
+async fn get_main_window_with_retry(app: &tauri::AppHandle) -> Result<tauri::Window, String> {
     for attempt in 1..=MAX_MAIN_WINDOW_RETRIES {
         // List all available windows for debugging
-        let windows = app.webview_windows();
+        let windows = app.windows();
         let window_labels: Vec<_> = windows.keys().collect();
         println!(
             "[webview] Attempt {}/{}: Available windows: {:?}",
             attempt, MAX_MAIN_WINDOW_RETRIES, window_labels
         );
 
-        if let Some(window) = app.get_webview_window("main") {
+        if let Some(window) = app.get_window("main") {
             println!("[webview] Found main window on attempt {}", attempt);
             return Ok(window);
         }
@@ -95,7 +99,7 @@ async fn get_main_window_with_retry(
     }
 
     // Final debug: list all windows
-    let windows = app.webview_windows();
+    let windows = app.windows();
     let window_labels: Vec<_> = windows.keys().collect();
 
     Err(format!(
@@ -104,23 +108,33 @@ async fn get_main_window_with_retry(
     ))
 }
 
-/// Creates a child webview at a specific position and size
+/// Moves a child webview over the page area its host measured.
+fn place_over_page_area(
+    webview: &tauri::Webview,
+    host: &tauri::Webview,
+    area: PageArea,
+) -> Result<(), String> {
+    let rect = page_area_in_window(host, area)?;
+    webview
+        .set_position(rect.position())
+        .map_err(|e| format!("Failed to set position: {}", e))?;
+    webview
+        .set_size(rect.size())
+        .map_err(|e| format!("Failed to set size: {}", e))
+}
+
+/// Creates a child webview over the page area the calling webview (the app's
+/// page) measured, in its own CSS pixels.
 #[tauri::command]
 pub async fn create_child_webview(
     app: tauri::AppHandle,
+    host: tauri::Webview,
     label: String,
     url: String,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+    area: PageArea,
 ) -> Result<(), String> {
     println!("[webview] Creating child webview '{}'", label);
     println!("[webview] URL: {}", url);
-    println!(
-        "[webview] Position: ({}, {}), Size: {}x{}",
-        x, y, width, height
-    );
 
     // Get the main window with retry logic for timing issues
     let main_window = get_main_window_with_retry(&app).await?;
@@ -128,17 +142,13 @@ pub async fn create_child_webview(
     // Check if webview already exists - if so, update position and show it
     if let Some(existing) = app.get_webview(&label) {
         println!("[webview] Webview '{}' already exists, updating position and showing it", label);
-        existing
-            .set_position(LogicalPosition::new(x, y))
-            .map_err(|e| format!("Failed to set position: {}", e))?;
-        existing
-            .set_size(LogicalSize::new(width, height))
-            .map_err(|e| format!("Failed to set size: {}", e))?;
+        place_over_page_area(&existing, &host, area)?;
         existing
             .show()
             .map_err(|e| format!("Failed to show webview: {}", e))?;
         return Ok(());
     }
+    let rect = page_area_in_window(&host, area)?;
 
     // Create the webview URL
     let parsed_url: url::Url = url
@@ -192,17 +202,13 @@ pub async fn create_child_webview(
         })
         // JS fallback: intercept clicks/window.open and redirect via location.href
         // This triggers on_navigation which opens external URLs in system browser
-        .initialization_script(EXTERNAL_LINK_INTERCEPT_SCRIPT);
+        .initialization_script(EXTERNAL_LINK_INTERCEPT_SCRIPT)
+        .on_document_title_changed(move |webview, title| {
+            emit_page_title(webview.app_handle(), webview.label(), title)
+        });
 
-    // Get the window reference for add_child
-    let window = main_window.as_ref().window();
-
-    window
-        .add_child(
-            webview_builder,
-            LogicalPosition::new(x, y),
-            LogicalSize::new(width, height),
-        )
+    main_window
+        .add_child(webview_builder, rect.position(), rect.size())
         .map_err(|e| format!("Failed to create child webview: {}", e))?;
 
     println!("[webview] Child webview '{}' created successfully with on_navigation + on_new_window + initialization_script handlers", label);
@@ -210,29 +216,21 @@ pub async fn create_child_webview(
     Ok(())
 }
 
-/// Shows a child webview at a specific position and size
+/// Shows a child webview over the page area the calling webview measured
 #[tauri::command]
 pub async fn show_child_webview(
     app: tauri::AppHandle,
+    host: tauri::Webview,
     label: String,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+    area: PageArea,
 ) -> Result<(), String> {
-    println!("[webview] Showing webview '{}' at ({}, {}) size {}x{}", label, x, y, width, height);
+    println!("[webview] Showing webview '{}'", label);
 
     let webview = app
         .get_webview(&label)
         .ok_or_else(|| format!("Webview '{}' not found", label))?;
 
-    // Update position and size
-    webview
-        .set_position(LogicalPosition::new(x, y))
-        .map_err(|e| format!("Failed to set position: {}", e))?;
-    webview
-        .set_size(LogicalSize::new(width, height))
-        .map_err(|e| format!("Failed to set size: {}", e))?;
+    place_over_page_area(&webview, &host, area)?;
 
     webview
         .show()
@@ -295,7 +293,6 @@ pub async fn create_native_page_window(
     x: Option<f64>,
     y: Option<f64>,
     center: bool,
-    user_agent: Option<String>,
 ) -> Result<(), String> {
     println!("[webview] Creating native page window '{}' for URL: {}", label, url);
 
@@ -328,6 +325,9 @@ pub async fn create_native_page_window(
     .decorations(true)
     .skip_taskbar(false)
     .focused(true)
+    // The same browser as the page inside the app (and the same default data
+    // store), so the site renders alike and one login serves both
+    .user_agent(CHROME_USER_AGENT)
     .on_navigation(move |nav_url| {
         let nav_origin = nav_url.origin().unicode_serialization();
         if nav_origin != nav_origin_clone {
@@ -358,11 +358,10 @@ pub async fn create_native_page_window(
             NewWindowResponse::Allow
         }
     })
-    .initialization_script(EXTERNAL_LINK_INTERCEPT_SCRIPT);
-
-    if let Some(ua) = user_agent {
-        builder = builder.user_agent(&ua);
-    }
+    .initialization_script(EXTERNAL_LINK_INTERCEPT_SCRIPT)
+    .on_document_title_changed(move |window, title| {
+        emit_page_title(window.app_handle(), window.label(), title)
+    });
 
     if center {
         builder = builder.center();
@@ -370,33 +369,34 @@ pub async fn create_native_page_window(
         builder = builder.position(px, py);
     }
 
-    builder.build().map_err(|e| format!("Failed to create window: {}", e))?;
+    let window = builder
+        .build()
+        .map_err(|e| format!("Failed to create window: {}", e))?;
+
+    // A closed window counts nothing any more: its page's badge goes.
+    let app_for_close = app.clone();
+    let label_for_close = label.clone();
+    window.on_window_event(move |event| {
+        if let tauri::WindowEvent::Destroyed = event {
+            emit_page_title(&app_for_close, &label_for_close, String::new());
+        }
+    });
 
     println!("[webview] Native page window '{}' created with external link handlers", label);
     Ok(())
 }
 
-/// Repositions and resizes a child webview
+/// Moves a child webview over the page area the calling webview measured,
+/// after the area moved or changed size
 #[tauri::command]
 pub async fn update_child_webview(
     app: tauri::AppHandle,
+    host: tauri::Webview,
     label: String,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+    area: PageArea,
 ) -> Result<(), String> {
     let webview = app
         .get_webview(&label)
         .ok_or_else(|| format!("Webview '{}' not found", label))?;
-
-    webview
-        .set_position(LogicalPosition::new(x, y))
-        .map_err(|e| format!("Failed to set position: {}", e))?;
-
-    webview
-        .set_size(LogicalSize::new(width, height))
-        .map_err(|e| format!("Failed to set size: {}", e))?;
-
-    Ok(())
+    place_over_page_area(&webview, &host, area)
 }

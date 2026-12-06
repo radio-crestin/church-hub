@@ -13,7 +13,7 @@ import { CurrentUserButton } from '../../features/auth'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import {
-  updateCurrentWebviewBounds,
+  usePageUnreadCounts,
   useSidebarConfig,
   useSidebarItemShortcuts,
 } from '../../features/sidebar-config'
@@ -52,6 +52,9 @@ export function Sidebar({
 
   // Get keyboard shortcuts for sidebar items from sidebar config
   const sidebarShortcuts = useSidebarItemShortcuts()
+
+  // What each page counts in its title ("(3) WhatsApp"), for its badge
+  const unreadCounts = usePageUnreadCounts()
 
   // Map route paths to their configured shortcuts
   const routeShortcuts = useMemo(() => {
@@ -136,16 +139,6 @@ export function Sidebar({
       document.body.style.overflow = ''
     }
   }, [isMobileMenuOpen])
-
-  // Update webview bounds when sidebar collapses/expands
-  useEffect(() => {
-    // Small delay to let the CSS transition complete
-    const timeoutId = setTimeout(() => {
-      updateCurrentWebviewBounds()
-    }, 350) // Match the CSS transition duration (300ms) + buffer
-
-    return () => clearTimeout(timeoutId)
-  }, [isCollapsed])
 
   return (
     <>
@@ -240,6 +233,7 @@ export function Sidebar({
                   iconName={getItemIconName(item.id)}
                   externalUrl={getItemExternalUrl(item.id)}
                   customIconUrl={item.customIconUrl}
+                  unreadCount={unreadCounts[item.id]}
                 />
               ))}
             </section>

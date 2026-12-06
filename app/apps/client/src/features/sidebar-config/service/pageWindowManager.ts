@@ -6,7 +6,6 @@ import {
   generateWindowIcon,
   generateWindowIconFromImage,
 } from '../utils/generateWindowIcon'
-import { getChromeUserAgent } from '../utils/getUserAgent'
 import { toLogicalBounds, type WindowBounds } from '../utils/windowBounds'
 
 const logger = createLogger('app:pageWindow')
@@ -132,7 +131,6 @@ export async function openPageInNativeWindow(
     // For external URLs, use our Rust command which sets up on_navigation
     // and on_new_window handlers to open external links in the system browser
     if (externalUrl) {
-      const userAgent = await getChromeUserAgent()
       logger.debug(
         'Creating native window via Rust command with external link handlers',
       )
@@ -145,7 +143,6 @@ export async function openPageInNativeWindow(
         x: bounds?.x ?? null,
         y: bounds?.y ?? null,
         center: !bounds,
-        userAgent,
       })
     } else {
       // Check if window already exists

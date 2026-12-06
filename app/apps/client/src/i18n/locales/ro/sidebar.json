@@ -21,6 +21,12 @@
     "openMenu": "Deschide meniu",
     "closeMenu": "Închide meniul"
   },
+  "unread": {
+    "count_one": "{{count}} mesaj necitit",
+    "count_few": "{{count}} mesaje necitite",
+    "count_other": "{{count}} de mesaje necitite",
+    "moreThan": "Peste {{count}} de mesaje necitite"
+  },
   "version": {
     "updateAvailable": "v{{version}} disponibilă",
     "readyToInstall": "v{{version}} gata de instalare",

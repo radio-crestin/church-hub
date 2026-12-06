@@ -1,6 +1,7 @@
 export { useAutoOpenPageWindows } from './useAutoOpenPageWindows'
 export type { PageShortcut } from './usePageShortcuts'
 export { usePageShortcuts } from './usePageShortcuts'
+export { usePageUnreadCounts } from './usePageUnreadCounts'
 export {
   getIconComponent,
   useResolvedSidebarItems,

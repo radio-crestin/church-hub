@@ -21,6 +21,11 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu"
   },
+  "unread": {
+    "count_one": "{{count}} unread",
+    "count_other": "{{count}} unread",
+    "moreThan": "More than {{count}} unread"
+  },
   "version": {
     "updateAvailable": "v{{version}} available",
     "readyToInstall": "v{{version}} ready to install",
