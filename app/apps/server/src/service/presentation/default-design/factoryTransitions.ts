@@ -4,6 +4,10 @@ import type { ScreenType } from '../types'
 const EASE_ENTER = 'cubic-bezier(0.23, 1, 0.32, 1)'
 /** Gentle ease-in: text leaving the screen eases away, then goes. */
 const EASE_EXIT = 'cubic-bezier(0.32, 0, 0.67, 0)'
+/** Even ease-in-out: the old slide's text eases away. */
+const EASE_SLIDE_OUT = 'cubic-bezier(0.45, 0, 0.55, 1)'
+/** Slow start, soft landing: the new slide's text waits for the old to go. */
+const EASE_SLIDE_IN = 'cubic-bezier(0.65, 0, 0.35, 1)'
 
 function fade(duration: number, easing: string) {
   return { type: 'fade', duration, delay: 0, easing }
@@ -23,24 +27,25 @@ function transitions(
   return {
     animationIn: fade(show, EASE_ENTER),
     animationOut: fade(hide, EASE_EXIT),
-    // A slide change crossfades: the new text eases in while the old one
-    // leaves a little faster on the same ease-out, so there is never a blank
-    // screen between slides and the two never sit on top of each other long.
-    slideTransitionIn: fade(slideIn, EASE_ENTER),
-    slideTransitionOut: fade(slideOut, EASE_ENTER),
+    // A slide change is a dissolve: the old text eases out while the new one
+    // starts slowly and settles, twice as long. The two meet at under a fifth
+    // of full opacity, so the lines never read jumbled, and the screen is
+    // never blank between slides.
+    slideTransitionIn: fade(slideIn, EASE_SLIDE_IN),
+    slideTransitionOut: fade(slideOut, EASE_SLIDE_OUT),
   }
 }
 
 /**
  * The factory transitions of each screen type, the same for every text
- * element on it (T-158, made calmer in #271):
- * - main projection and kiosk: a 450 ms dissolve in on a strong ease-out,
+ * element on it (T-158, made calmer in #271, a smooth dissolve since #348):
+ * - main projection and kiosk: a 450 ms fade in on a strong ease-out,
  *   400 ms out on a gentle ease-in when the presentation ends; a slide
- *   change eases the new text in over 400 ms while the old leaves in 350 ms;
+ *   change eases the old text out over 300 ms and the new one in over 600 ms;
  * - stage display: cuts, so the singers read the next line the moment it is
  *   sent;
  * - livestream overlay: tighter, as a broadcast lower third should be (350 ms
- *   in, 300 ms out, slide changes 350 / 300 ms).
+ *   in, 300 ms out, slide changes 500 / 250 ms).
  *
  * The client falls back to the main projection's values
  * (presentation/utils/factoryTransitions.ts).
@@ -55,8 +60,8 @@ export function factoryTransitions(screenType: ScreenType) {
         slideTransitionOut: cut(),
       }
     case 'livestream':
-      return transitions(350, 300, 350, 300)
+      return transitions(350, 300, 500, 250)
     default:
-      return transitions(450, 400, 400, 350)
+      return transitions(450, 400, 600, 300)
   }
 }
