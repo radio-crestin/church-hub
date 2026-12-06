@@ -38,21 +38,25 @@ function box(top: number, right: number, bottom: number, left: number): Box {
   return { top, right, bottom, left }
 }
 
-/** Main projection, 16:9: centred lyrics, scripture under a gold reference. */
+/**
+ * Main projection, 16:9: lyrics and scripture both left-aligned on the same
+ * margin, easy on the eyes, scripture under a gold reference.
+ */
 const primary: ScreenLayout = {
   transitions: factoryTransitions('primary'),
   transparent: false,
   shadow: true,
-  lyrics: { box: box(11, 6, 13, 6), maxFontSize: 110, alignment: 'center' },
+  lyrics: { box: box(11, 6, 13, 6), maxFontSize: 110, alignment: 'left' },
   lastSlideLyrics: {
     box: box(11, 6, 13, 6),
     maxFontSize: 110,
-    alignment: 'center',
+    alignment: 'left',
   },
   songKey: { box: box(3, 50, 90, 6), maxFontSize: 52, alignment: 'left' },
-  // Bottom-left, below the lyrics and clear of the centred Amin.
+  // Bottom-left, below the lyrics and clear of the Amin on the right.
   songTitle: { box: box(91.5, 56, 2.5, 3), maxFontSize: 38, alignment: 'left' },
-  amen: { box: box(88, 6, 3, 6), maxFontSize: 52, alignment: 'center' },
+  // Bottom-right, on the lyrics' right margin (the clock sits top-right).
+  amen: { box: box(88, 6, 3, 6), maxFontSize: 52, alignment: 'right' },
   reference: { box: box(6, 6, 85, 6), maxFontSize: 64, alignment: 'left' },
   scripture: {
     box: box(17, 6, 8, 6),
@@ -150,11 +154,11 @@ const livestream: ScreenLayout = {
   transitions: factoryTransitions('livestream'),
   transparent: true,
   shadow: true,
-  lyrics: { box: box(8, 5, 8, 5), maxFontSize: 64, alignment: 'center' },
+  lyrics: { box: box(8, 5, 8, 5), maxFontSize: 64, alignment: 'left' },
   lastSlideLyrics: {
     box: box(8, 5, 8, 5),
     maxFontSize: 64,
-    alignment: 'center',
+    alignment: 'left',
   },
   songTitle: { box: box(87, 55, 5, 5), maxFontSize: 28, alignment: 'left' },
   songKey: {
@@ -166,7 +170,7 @@ const livestream: ScreenLayout = {
   amen: {
     box: box(84, 5, 4, 5),
     maxFontSize: 30,
-    alignment: 'center',
+    alignment: 'right',
     hidden: true,
   },
   reference: { box: box(7, 5, 78, 5), maxFontSize: 34, alignment: 'left' },
@@ -199,16 +203,17 @@ const kiosk: ScreenLayout = {
   transitions: factoryTransitions('kiosk'),
   transparent: false,
   shadow: true,
-  lyrics: { box: box(10, 7, 10, 7), maxFontSize: 96, alignment: 'center' },
+  lyrics: { box: box(10, 7, 10, 7), maxFontSize: 96, alignment: 'left' },
   lastSlideLyrics: {
     box: box(10, 7, 10, 7),
     maxFontSize: 96,
-    alignment: 'center',
+    alignment: 'left',
   },
   songKey: { box: box(4, 40, 91, 7), maxFontSize: 60, alignment: 'left' },
   // Bottom edge, under the Amin.
   songTitle: { box: box(96, 7, 1, 7), maxFontSize: 36, alignment: 'center' },
-  amen: { box: box(91, 7, 4, 7), maxFontSize: 60, alignment: 'center' },
+  // Bottom-right, on the lyrics' right margin.
+  amen: { box: box(91, 7, 4, 7), maxFontSize: 60, alignment: 'right' },
   reference: { box: box(8, 7, 86, 7), maxFontSize: 64, alignment: 'left' },
   scripture: {
     box: box(16, 7, 8, 7),
