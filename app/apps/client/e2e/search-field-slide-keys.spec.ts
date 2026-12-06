@@ -9,7 +9,8 @@ import {
  * T-140: with the focus in a search field, Down (and Up, PageDown, PageUp)
  * still moves the live slide — the operator keeps the search focused to find
  * what comes next. The field keeps the keys it uses itself: a results list it
- * walks with the arrows, and Left/Right for the caret.
+ * walks with the arrows, Left/Right for the caret, and Space, which types a
+ * space and never moves the slide.
  *
  * Presentation state is a server singleton, so we assert against
  * /api/presentation/state filtered by our song id.
@@ -88,6 +89,24 @@ test.describe('Slide keys in a search field', () => {
     await page.waitForTimeout(1000)
     expect(await slideIndex(request)).toBe(1)
     await expect(search).toHaveValue('Ioan')
+    await expect(search).toBeFocused()
+  })
+
+  test('Space in a search field types a space and never moves the live song', async ({
+    page,
+    request,
+  }) => {
+    await presentSong(page, request)
+
+    await page.goto('/bible')
+    const search = page.getByPlaceholder(/search|caut/i).first()
+    await expect(search).toBeFocused()
+    await search.pressSequentially('Ioan 3')
+    await search.press('Space')
+    await page.waitForTimeout(1000)
+
+    expect(await slideIndex(request)).toBe(0)
+    await expect(search).toHaveValue('Ioan 3 ')
     await expect(search).toBeFocused()
   })
 
