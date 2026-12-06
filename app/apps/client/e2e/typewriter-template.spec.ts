@@ -99,11 +99,13 @@ const CHORUS = [
   'Și har fără sfârșit',
 ]
 const CHANGED_WORD = 'credință'
+/** The chorus line that changes one word: it types in again as a whole line */
+const CHANGED_LINE = `Cântăm cu ${CHANGED_WORD}`
 
 async function createChorusSong(request: APIRequestContext) {
   const slides = [
     CHORUS,
-    [CHORUS[0], `Cântăm cu ${CHANGED_WORD}`, ...CHORUS.slice(2)],
+    [CHORUS[0], CHANGED_LINE, ...CHORUS.slice(2)],
   ]
   const song = await request.post('/api/songs', {
     data: {
@@ -274,7 +276,7 @@ test.describe('Typewriter template', () => {
     }
   })
 
-  test('a slide change that keeps most words types only the new word', async ({
+  test('a slide change that keeps most lines types only the changed line, whole', async ({
     page,
     request,
   }) => {
@@ -328,12 +330,16 @@ test.describe('Typewriter template', () => {
       () => (window as unknown as { __hidden: string[] }).__hidden,
     )
 
-    expect(hidden.length, 'the new word types in').toBeGreaterThan(0)
+    expect(hidden.length, 'the changed line types in').toBeGreaterThan(0)
     for (const part of hidden) {
-      expect(CHANGED_WORD.endsWith(part), `only "${CHANGED_WORD}" types`).toBe(
+      expect(CHANGED_LINE.endsWith(part), `only "${CHANGED_LINE}" types`).toBe(
         true,
       )
     }
+    expect(
+      hidden.some((part) => part.startsWith('Cântăm')),
+      'the whole line types from its first word, not only the new word',
+    ).toBe(true)
   })
 
   test('the projector types a verse in, then shows it whole', async ({
