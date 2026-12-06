@@ -78,6 +78,7 @@
   --ch-focus: #0070dd;
   --ch-live: #ce2c31;
   --ch-live-tint: rgba(206, 44, 49, 0.05);
+  --ch-live-fill: #ce2c31;
   --ch-key: #7d5c00;
   --ch-bookmark: #a67c00;
   --ch-ok: #1f9d55;
@@ -105,6 +106,7 @@
   --ch-focus: #0099ff;
   --ch-live: #eb5757;
   --ch-live-tint: rgba(235, 87, 87, 0.06);
+  --ch-live-fill: #ce2c31;
   --ch-key: #f0c040;
   --ch-bookmark: #f5c041;
   --ch-ok: #30d158;
@@ -132,6 +134,7 @@
   --color-focus: var(--ch-focus);
   --color-live: var(--ch-live);
   --color-live-tint: var(--ch-live-tint);
+  --color-live-fill: var(--ch-live-fill);
   --color-key: var(--ch-key);
   --color-bookmark: var(--ch-bookmark);
   --color-ok: var(--ch-ok);

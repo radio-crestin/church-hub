@@ -4,12 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from '~/ui/page'
 import { LivestreamGuideButton } from './guide/LivestreamGuideButton'
 import { SceneCard } from './SceneCard'
-import { useOBSConnection, useOBSScenes } from '../hooks'
+import { useOBSScenes } from '../hooks'
 
 export function SceneGrid() {
   const { t } = useTranslation('livestream')
   const { scenes, isLoading, switchScene } = useOBSScenes()
-  const { isConnected } = useOBSConnection()
 
   const visibleScenes = scenes.filter((s) => s.isVisible)
 
@@ -37,12 +36,7 @@ export function SceneGrid() {
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {visibleScenes.map((scene) => (
-            <SceneCard
-              key={scene.id}
-              scene={scene}
-              onSwitch={switchScene}
-              isOBSConnected={isConnected}
-            />
+            <SceneCard key={scene.id} scene={scene} onSwitch={switchScene} />
           ))}
         </div>
       )}
