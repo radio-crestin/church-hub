@@ -1,15 +1,16 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import {
   fakeDesktopShell,
   type ShellCall,
   shellCalls,
 } from './helpers/fake-desktop-shell'
+import {
+  inAppPage,
+  readSidebar,
+  withPage,
+  writeSidebar,
+} from './helpers/sidebar-setting'
 
 /**
  * A sidebar page shown inside the app sits exactly over the page area: right
@@ -23,7 +24,6 @@ import {
  * tests cover (app/tauri/src/page_area.rs).
  */
 
-const SIDEBAR_SETTING = '/api/settings/app_settings/sidebar_configuration'
 const PAGE_ID = 'custom_1790000000000_inapp'
 const LABEL = `custom-page-${PAGE_ID}`
 
@@ -34,47 +34,6 @@ interface PageArea {
   height: number
   viewportWidth: number
   viewportHeight: number
-}
-
-const hymnalPage = {
-  id: PAGE_ID,
-  type: 'custom',
-  title: 'Hymnal Web',
-  url: 'https://example.org/',
-  iconName: 'Globe',
-  useIframeEmbedding: false,
-  order: 99,
-  isVisible: true,
-  settings: {
-    shortcuts: [],
-    focusSearchOnNavigate: false,
-    focusSearchShortcuts: [],
-    nativeWindow: {
-      openInNativeWindow: false,
-      autoOpenOnStartup: false,
-      forceNativeWindow: false,
-    },
-  },
-  iconSource: 'icon',
-}
-
-async function readSidebar(api: APIRequestContext) {
-  const response = await api.get(SIDEBAR_SETTING)
-  expect(response.ok()).toBe(true)
-  return (await response.json()).data.value as string
-}
-
-async function writeSidebar(api: APIRequestContext, value: string) {
-  const response = await api.post('/api/settings/app_settings', {
-    data: { key: 'sidebar_configuration', value },
-  })
-  expect(response.ok()).toBe(true)
-}
-
-function withHymnal(sidebar: string) {
-  const config = JSON.parse(sidebar) as { items: unknown[] }
-  config.items.push(hymnalPage)
-  return JSON.stringify(config)
 }
 
 /** The page area as the app lays it out now, measured independently. */
@@ -146,7 +105,13 @@ test.describe('a sidebar page shown inside the app', () => {
 
   test.beforeEach(async ({ request }) => {
     original = await readSidebar(request)
-    await writeSidebar(request, withHymnal(original))
+    await writeSidebar(
+      request,
+      withPage(
+        original,
+        inAppPage(PAGE_ID, 'Hymnal Web', 'https://example.org/'),
+      ),
+    )
   })
 
   test.afterEach(async ({ request }) => {

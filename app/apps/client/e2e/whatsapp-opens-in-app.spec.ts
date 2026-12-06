@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import {
@@ -7,6 +7,7 @@ import {
   REFUSED,
   shellCalls,
 } from './helpers/fake-desktop-shell'
+import { readSidebar, withPage, writeSidebar } from './helpers/sidebar-setting'
 
 /**
  * WhatsApp opens inside the app, not in a window of its own. Installs from
@@ -20,7 +21,6 @@ import {
  * webview show/hide/focus calls.
  */
 
-const SIDEBAR_SETTING = '/api/settings/app_settings/sidebar_configuration'
 const SEEDED_WHATSAPP_ID = 'custom_1767730144882_yd2xnu2'
 const WHATSAPP_URL = 'https://web.whatsapp.com/'
 
@@ -65,24 +65,9 @@ const SEEDED_WINDOW: NativeWindow = {
 }
 const IN_APP: NativeWindow = { ...SEEDED_WINDOW, forceNativeWindow: false }
 
-async function readSidebar(api: APIRequestContext) {
-  const response = await api.get(SIDEBAR_SETTING)
-  expect(response.ok()).toBe(true)
-  return (await response.json()).data.value as string
-}
-
-async function writeSidebar(api: APIRequestContext, value: string) {
-  const response = await api.post('/api/settings/app_settings', {
-    data: { key: 'sidebar_configuration', value },
-  })
-  expect(response.ok()).toBe(true)
-}
-
 /** The sidebar with a WhatsApp page added to it. */
 function withWhatsApp(sidebar: string, nativeWindow: NativeWindow) {
-  const config = JSON.parse(sidebar) as { items: unknown[] }
-  config.items.push(whatsAppPage(SEEDED_WHATSAPP_ID, nativeWindow))
-  return JSON.stringify(config)
+  return withPage(sidebar, whatsAppPage(SEEDED_WHATSAPP_ID, nativeWindow))
 }
 
 test.describe('WhatsApp in the sidebar', () => {

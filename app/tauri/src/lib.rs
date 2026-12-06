@@ -13,6 +13,8 @@ mod main_window;
 #[cfg(desktop)]
 pub mod page_area;
 #[cfg(desktop)]
+pub mod page_title;
+#[cfg(desktop)]
 pub mod screen_capture;
 #[cfg(desktop)]
 pub mod server;

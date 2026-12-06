@@ -8,6 +8,7 @@ use tauri_utils::config::BackgroundThrottlingPolicy;
 use tokio::time::sleep;
 
 use crate::page_area::{page_area_in_window, PageArea};
+use crate::page_title::emit_page_title;
 
 // Modern Chrome user agents for compatibility with sites like YouTube and WhatsApp Web
 // Uses OS-specific user agent strings to match the actual platform
@@ -200,7 +201,10 @@ pub async fn create_child_webview(
         })
         // JS fallback: intercept clicks/window.open and redirect via location.href
         // This triggers on_navigation which opens external URLs in system browser
-        .initialization_script(EXTERNAL_LINK_INTERCEPT_SCRIPT);
+        .initialization_script(EXTERNAL_LINK_INTERCEPT_SCRIPT)
+        .on_document_title_changed(move |webview, title| {
+            emit_page_title(webview.app_handle(), webview.label(), title)
+        });
 
     // Get the window reference for add_child
     let window = main_window.as_ref().window();
@@ -354,7 +358,10 @@ pub async fn create_native_page_window(
             NewWindowResponse::Allow
         }
     })
-    .initialization_script(EXTERNAL_LINK_INTERCEPT_SCRIPT);
+    .initialization_script(EXTERNAL_LINK_INTERCEPT_SCRIPT)
+    .on_document_title_changed(move |window, title| {
+        emit_page_title(window.app_handle(), window.label(), title)
+    });
 
     if let Some(ua) = user_agent {
         builder = builder.user_agent(&ua);
@@ -366,7 +373,18 @@ pub async fn create_native_page_window(
         builder = builder.position(px, py);
     }
 
-    builder.build().map_err(|e| format!("Failed to create window: {}", e))?;
+    let window = builder
+        .build()
+        .map_err(|e| format!("Failed to create window: {}", e))?;
+
+    // A closed window counts nothing any more: its page's badge goes.
+    let app_for_close = app.clone();
+    let label_for_close = label.clone();
+    window.on_window_event(move |event| {
+        if let tauri::WindowEvent::Destroyed = event {
+            emit_page_title(&app_for_close, &label_for_close, String::new());
+        }
+    });
 
     println!("[webview] Native page window '{}' created with external link handlers", label);
     Ok(())

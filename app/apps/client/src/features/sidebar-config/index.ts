@@ -20,6 +20,7 @@ export {
   getIconComponent,
   SIDEBAR_CONFIG_QUERY_KEY,
   usePageShortcuts,
+  usePageUnreadCounts,
   useResolvedSidebarItems,
   useSidebarConfig,
   useSidebarItemChanges,

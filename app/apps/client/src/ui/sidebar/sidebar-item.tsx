@@ -7,6 +7,9 @@ import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
 import { openPageElsewhere } from './openPageElsewhere'
+import { UnreadBadge } from './unread-badge'
+import { UnreadDot } from './unread-dot'
+import { useUnreadLabel } from './use-unread-label'
 
 const logger = createLogger('app:sidebar')
 
@@ -32,6 +35,8 @@ interface SidebarItemProps {
   customIconUrl?: string
   /** Opens the page's right-click menu (right-click, long press, Menu key). */
   menuTriggerProps?: React.HTMLAttributes<HTMLElement>
+  /** Unread count the page shows in its title ("3", "99+"), if any. */
+  unreadCount?: string
 }
 
 export function SidebarItem({
@@ -50,7 +55,9 @@ export function SidebarItem({
   externalUrl,
   customIconUrl,
   menuTriggerProps,
+  unreadCount,
 }: SidebarItemProps) {
+  const unreadLabel = useUnreadLabel(unreadCount)
   /**
    * Handle middle-click to open page in native window or new tab
    * Prevents default behavior and stops propagation to avoid navigation
@@ -158,13 +165,24 @@ export function SidebarItem({
 
   const content = (
     <>
-      {renderIcon()}
+      <span className="relative flex flex-shrink-0">
+        {renderIcon()}
+        {unreadCount && isCollapsed && <UnreadDot pageId={pageId} />}
+      </span>
       {/* Mobile: always show label, Desktop: respect isCollapsed */}
       <span className="text-sm font-medium md:hidden">{label}</span>
       {!isCollapsed && (
         <span className="text-sm font-medium hidden md:inline flex-1">
           {label}
         </span>
+      )}
+      {unreadCount && unreadLabel && (
+        <UnreadBadge
+          pageId={pageId}
+          count={unreadCount}
+          label={unreadLabel}
+          isCollapsed={isCollapsed}
+        />
       )}
       {shortcut && !isCollapsed && (
         <KeyboardShortcutBadge
@@ -192,7 +210,11 @@ export function SidebarItem({
       {...menuTriggerProps}
       data-testid={`sidebar-link-${pageId}`}
       className={`${baseClasses} ${enabledClasses} [-webkit-touch-callout:none]`}
-      title={isCollapsed ? label : undefined}
+      title={
+        isCollapsed
+          ? [label, unreadLabel].filter(Boolean).join(' · ')
+          : undefined
+      }
       onClick={handleClick}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
