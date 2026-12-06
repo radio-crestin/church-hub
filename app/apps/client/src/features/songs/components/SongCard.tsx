@@ -39,6 +39,8 @@ interface SongCardProps {
   bookmarkLabel?: string
   /** Accessible name for the add-to-program button. */
   addToScheduleLabel?: string
+  /** Opens the row's right-click menu (right-click, long press, Menu key). */
+  menuTriggerProps?: React.HTMLAttributes<HTMLDivElement>
 }
 
 export const SongCard = forwardRef<HTMLDivElement, SongCardProps>(
@@ -55,6 +57,7 @@ export const SongCard = forwardRef<HTMLDivElement, SongCardProps>(
       onAddToSchedule,
       bookmarkLabel,
       addToScheduleLabel,
+      menuTriggerProps,
     },
     ref,
   ) {
@@ -73,7 +76,8 @@ export const SongCard = forwardRef<HTMLDivElement, SongCardProps>(
       <div
         ref={ref}
         data-testid="song-card"
-        className={`w-full min-w-0 flex items-center rounded-lg transition-colors duration-150 group overflow-hidden ${
+        {...menuTriggerProps}
+        className={`w-full min-w-0 flex items-center rounded-lg transition-colors duration-150 group overflow-hidden [-webkit-touch-callout:none] ${
           isSelected ? 'bg-selected' : 'hover:bg-hover'
         }`}
       >

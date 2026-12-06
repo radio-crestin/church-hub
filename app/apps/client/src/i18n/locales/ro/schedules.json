@@ -254,7 +254,9 @@
     "delete": "Șterge",
     "changeSong": "Schimbă cântarea",
     "editKeyLine": "Editează gama",
-    "missingContent": "Conținutul nu a fost găsit"
+    "missingContent": "Conținutul nu a fost găsit",
+    "addToProgram": "Adaugă în prezentare",
+    "choosePrograms": "Alege prezentările…"
   },
   "editAsText": {
     "title": "Editează prezentarea ca text",

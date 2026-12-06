@@ -6,6 +6,11 @@ import { useSidebarItemShortcuts } from '~/features/sidebar-config'
 import { useSyncUpdatesMap } from '~/features/sync'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
+import {
+  type ContextMenuItem,
+  isContextMenuKey,
+  useContextMenu,
+} from '~/ui/menu'
 import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import { AlphabetSongScroller } from './AlphabetSongScroller'
@@ -25,6 +30,7 @@ import {
   useSearchKeyboardNavigation,
   useSearchSongs,
   useSongBookmarks,
+  useSongMenuContent,
   useSongsAISearchSettings,
   useSongsInfinite,
   useTags,
@@ -67,6 +73,8 @@ interface SongListProps {
    * other way would close an import cycle.
    */
   onAddSongToSchedule?: (song: { id: number; title: string }) => void
+  /** Rows the page adds to a song's right-click menu (with `showRowActions`). */
+  songMenuItems?: (song: { id: number; title: string }) => ContextMenuItem[]
 }
 
 export function SongList({
@@ -84,6 +92,7 @@ export function SongList({
   onAISearchSaved,
   showRowActions = false,
   onAddSongToSchedule,
+  songMenuItems,
 }: SongListProps) {
   const { t } = useTranslation('songs')
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -552,6 +561,19 @@ export function SongList({
     [bookmarks],
   )
 
+  const isSongBookmarked = useCallback(
+    (songId: number) => bookmarkedSongIds.has(songId),
+    [bookmarkedSongIds],
+  )
+  const songMenu = useContextMenu('song-context-menu')
+  const getSongMenu = useSongMenuContent({
+    onOpen: onSongClick,
+    onOpenInWindow: onSongMiddleClick,
+    isBookmarked: isSongBookmarked,
+    onToggleBookmark: handleToggleBookmark,
+    extraItems: songMenuItems,
+  })
+
   // Group the fully-loaded list into diacritic-aware A–Z sections for the rail.
   // Server order is binary-collated, so we re-sort client-side here (see
   // buildAlphabetSections). Null when not in alphabet mode.
@@ -774,6 +796,13 @@ export function SongList({
             : t('bookmarks.add')
         }
         addToScheduleLabel={t('actions.addToSchedule')}
+        menuTriggerProps={
+          showRowActions
+            ? songMenu.triggerProps(() =>
+                getSongMenu({ id: song.id, title: song.title }),
+              )
+            : undefined
+        }
       />
     ),
     [
@@ -787,6 +816,8 @@ export function SongList({
       onAddSongToSchedule,
       bookmarkedSongIds,
       handleToggleBookmark,
+      songMenu.triggerProps,
+      getSongMenu,
       t,
     ],
   )
@@ -835,6 +866,15 @@ export function SongList({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // The Menu key on the song the arrows picked opens that song's menu.
+    const selectedSong = displaySongs[selectedIndex]
+    const selectedRow = itemRefs.current.get(selectedIndex)
+    if (isContextMenuKey(e) && showRowActions && selectedSong && selectedRow) {
+      e.preventDefault()
+      songMenu.openFor(selectedRow, getSongMenu(selectedSong))
+      return
+    }
+
     // First handle navigation keys (Arrow Up/Down, Enter when item selected)
     handleNavigationKeyDown(e)
 
@@ -1113,6 +1153,7 @@ export function SongList({
           )}
         </div>
       )}
+      {songMenu.element}
     </div>
   )
 }

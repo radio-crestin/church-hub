@@ -428,5 +428,9 @@
       "label": "slide label",
       "bold": "bold"
     }
+  },
+  "contextMenu": {
+    "open": "Open",
+    "openInNewWindow": "Open in new window"
   }
 }
