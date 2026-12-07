@@ -15,6 +15,7 @@ interface SessionNoticeProps {
     | 'church.notFound'
     | 'church.offline'
     | 'church.nothingPublic'
+    | 'church.setGone'
   onRetry?: () => void
   /** What else the user can do from here, under the notice. */
   children?: ReactNode

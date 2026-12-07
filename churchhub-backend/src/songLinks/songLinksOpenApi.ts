@@ -112,6 +112,11 @@ export const songLinksOpenApiPaths = {
                   churchMatch: { type: 'string' },
                   songUuid: { type: 'string' },
                   sharedAt: { type: 'integer', description: 'Unix ms' },
+                  slug: {
+                    type: ['string', 'null'],
+                    description:
+                      'The church’s slug once it is named: the page lives at `<web app>/<slug>/song/<linkId>`',
+                  },
                   ...songFields,
                 },
               },

@@ -18,6 +18,8 @@ export interface SharedSong {
   copyright: string | null
   keyLine: string | null
   slides: { label: string | null; lines: SharedSongWord[][] }[]
+  /** Its church's slug once named: the page lives under the church's. */
+  slug?: string | null
 }
 
 export type SharedSongResult =
@@ -26,13 +28,18 @@ export type SharedSongResult =
   | { kind: 'offline' }
 
 const BASE = import.meta.env.BASE_URL
-const SONG_PATH = /^song\/([0-9a-f]{32})\/?$/
+/** `song/<id>`, or under the church's page: `<slug>/song/<id>`. */
+const SONG_PATH = /^(?:([a-z0-9]+(?:-[a-z0-9]+)+)\/)?song\/([0-9a-f]{32})\/?$/
 
-/** The link id when the page was opened as a song's link. */
-export function sharedSongLinkId(): string | null {
+/** The link id (and the church's slug, in its newer form) of a song's link. */
+export function sharedSongLink(): {
+  linkId: string
+  slug: string | null
+} | null {
   const { pathname } = window.location
   if (!pathname.startsWith(BASE)) return null
-  return pathname.slice(BASE.length).match(SONG_PATH)?.[1] ?? null
+  const match = pathname.slice(BASE.length).match(SONG_PATH)
+  return match ? { linkId: match[2] as string, slug: match[1] ?? null } : null
 }
 
 /** The song behind a link, from the sync service the link names. */

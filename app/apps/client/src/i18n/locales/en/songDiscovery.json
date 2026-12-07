@@ -154,7 +154,8 @@
       "failed": "Sharing failed: {{error}}",
       "newShare": "New share",
       "empty": "Nothing shared yet.",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "copyPage": "Copy page link"
     },
     "advanced": {
       "title": "Share through your own S3 storage",

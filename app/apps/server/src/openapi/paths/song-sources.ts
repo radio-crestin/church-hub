@@ -109,6 +109,12 @@ const share = {
       nullable: true,
       description: 'The link others add as a song source',
     },
+    pageUrl: {
+      type: 'string',
+      nullable: true,
+      description:
+        'In GET /api/song-sources/shares: its page on the web app, under the church’s (`<web app>/<slug>/s/<sourceId>`); null until the church is named',
+    },
     publishedChecksum: { type: 'string', nullable: true },
     publishedShards: { type: 'array', items: { type: 'string' } },
     songCount: { type: 'integer' },
