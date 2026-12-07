@@ -6,8 +6,9 @@ import { createHash } from 'node:crypto'
  * 'unsafe-inline' for scripts). nginx sends them (writeSecurityHeaders.ts),
  * and the e2e suite's web app server too (e2e/helpers/public-app.ts), so
  * every web app spec runs under the policy production has. `extraSources`
- * adds sources to connect-src, img-src and media-src: the specs' own
- * services, which listen on plain http on this machine. `framedBy`: who may
+ * adds sources to connect-src, img-src, media-src and frame-src: the specs'
+ * own services and the web app itself, which listen on plain http on this
+ * machine (production's are https). `framedBy`: who may
  * show the page in a frame: nobody, or for the landing page's demo (`/demo`
  * and `/demo/screen`, docs/landing-demo.md) the hub's own pages.
  */
@@ -45,7 +46,7 @@ export function securityHeaders(
     // YouTube video) are any site it names, shown in a sandboxed iframe.
     // Without it every one stays blank; a site that refuses frames
     // (WhatsApp) opens in a new tab instead.
-    'frame-src https:',
+    `frame-src https:${extra}`,
     // blob: PostHog's bundled session recorder (rrweb) starts its helper
     // worker from a blob the page itself makes.
     "worker-src 'self' blob:",
