@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSubpage } from '~/features/settings'
 import { Button } from '~/ui/button/Button'
 import { useToast } from '~/ui/toast'
 import { useYouTubeSettingsForm } from './useYouTubeSettingsForm'
@@ -12,7 +13,6 @@ import { YouTubeExtrasSection } from './YouTubeExtrasSection'
 import { YouTubeStreamSection } from './YouTubeStreamSection'
 import { YouTubeTemplateSection } from './YouTubeTemplateSection'
 import { usePastBroadcasts, useYouTubeAuth } from '../../hooks'
-import { SettingsPageLayout } from '../settings-page/SettingsPageLayout'
 
 /** Every setting a new YouTube broadcast is created with, on one page. */
 export function YouTubeSettingsPage() {
@@ -39,7 +39,7 @@ export function YouTubeSettingsPage() {
   }
 
   return (
-    <SettingsPageLayout
+    <SettingsSubpage
       title={t('youtubeSettings.title')}
       description={t('youtubeSettings.subtitle')}
       testId="youtube-settings-page"
@@ -47,7 +47,7 @@ export function YouTubeSettingsPage() {
         isAuthenticated && (
           <>
             {form.isDirty && (
-              <span className="text-sm text-amber-700 dark:text-amber-300">
+              <span className="text-sm text-fg-label">
                 {t('youtubeSettings.unsaved')}
               </span>
             )}
@@ -81,6 +81,6 @@ export function YouTubeSettingsPage() {
           <YouTubeChatSection />
         </>
       )}
-    </SettingsPageLayout>
+    </SettingsSubpage>
   )
 }

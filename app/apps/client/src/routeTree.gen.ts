@@ -36,7 +36,6 @@ import { Route as SettingsPrivacyRouteImport } from './routes/settings/privacy'
 import { Route as SettingsPhonesRouteImport } from './routes/settings/phones'
 import { Route as SettingsMidiRouteImport } from './routes/settings/midi'
 import { Route as SettingsLogsRouteImport } from './routes/settings/logs'
-import { Route as SettingsLivestreamRouteImport } from './routes/settings/livestream'
 import { Route as SettingsKioskRouteImport } from './routes/settings/kiosk'
 import { Route as SettingsDeveloperRouteImport } from './routes/settings/developer'
 import { Route as SettingsConnectionRouteImport } from './routes/settings/connection'
@@ -47,15 +46,18 @@ import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as ScreenScreenIdRouteImport } from './routes/screen/$screenId'
 import { Route as SchedulesScheduleIdRouteImport } from './routes/schedules/$scheduleId'
 import { Route as MonitorBadgeNumberRouteImport } from './routes/monitor-badge/$number'
-import { Route as LivestreamYoutubeRouteImport } from './routes/livestream/youtube'
-import { Route as LivestreamObsRouteImport } from './routes/livestream/obs'
-import { Route as LivestreamMixerRouteImport } from './routes/livestream/mixer'
 import { Route as CustomPagePageIdRouteImport } from './routes/custom-page/$pageId'
+import { Route as SettingsLivestreamRouteRouteImport } from './routes/settings/livestream/route'
 import { Route as SongsSongIdIndexRouteImport } from './routes/songs/$songId/index'
+import { Route as SettingsLivestreamIndexRouteImport } from './routes/settings/livestream/index'
 import { Route as SongsSharedUuidRouteImport } from './routes/songs/shared/$uuid'
 import { Route as SongsSongIdEditRouteImport } from './routes/songs/$songId/edit'
-import { Route as LivestreamScenesSceneIdRouteImport } from './routes/livestream/scenes/$sceneId'
+import { Route as SettingsLivestreamYoutubeRouteImport } from './routes/settings/livestream/youtube'
+import { Route as SettingsLivestreamObsRouteImport } from './routes/settings/livestream/obs'
+import { Route as SettingsLivestreamMixerRouteImport } from './routes/settings/livestream/mixer'
 import { Route as AuthYoutubeCallbackRouteImport } from './routes/auth/youtube/callback'
+import { Route as SettingsLivestreamScenesIndexRouteImport } from './routes/settings/livestream/scenes/index'
+import { Route as SettingsLivestreamScenesSceneIdRouteImport } from './routes/settings/livestream/scenes/$sceneId'
 import { Route as SchedulesScheduleIdSlidesItemIdRouteImport } from './routes/schedules/$scheduleId_.slides.$itemId'
 
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -193,11 +195,6 @@ const SettingsLogsRoute = SettingsLogsRouteImport.update({
   path: '/logs',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
-const SettingsLivestreamRoute = SettingsLivestreamRouteImport.update({
-  id: '/livestream',
-  path: '/livestream',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
 const SettingsKioskRoute = SettingsKioskRouteImport.update({
   id: '/kiosk',
   path: '/kiosk',
@@ -248,30 +245,25 @@ const MonitorBadgeNumberRoute = MonitorBadgeNumberRouteImport.update({
   path: '/monitor-badge/$number',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LivestreamYoutubeRoute = LivestreamYoutubeRouteImport.update({
-  id: '/livestream/youtube',
-  path: '/livestream/youtube',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LivestreamObsRoute = LivestreamObsRouteImport.update({
-  id: '/livestream/obs',
-  path: '/livestream/obs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LivestreamMixerRoute = LivestreamMixerRouteImport.update({
-  id: '/livestream/mixer',
-  path: '/livestream/mixer',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CustomPagePageIdRoute = CustomPagePageIdRouteImport.update({
   id: '/custom-page/$pageId',
   path: '/custom-page/$pageId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsLivestreamRouteRoute = SettingsLivestreamRouteRouteImport.update({
+  id: '/livestream',
+  path: '/livestream',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
 const SongsSongIdIndexRoute = SongsSongIdIndexRouteImport.update({
   id: '/songs/$songId/',
   path: '/songs/$songId/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsLivestreamIndexRoute = SettingsLivestreamIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsLivestreamRouteRoute,
 } as any)
 const SongsSharedUuidRoute = SongsSharedUuidRouteImport.update({
   id: '/songs/shared/$uuid',
@@ -283,16 +275,39 @@ const SongsSongIdEditRoute = SongsSongIdEditRouteImport.update({
   path: '/songs/$songId/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LivestreamScenesSceneIdRoute = LivestreamScenesSceneIdRouteImport.update({
-  id: '/livestream/scenes/$sceneId',
-  path: '/livestream/scenes/$sceneId',
-  getParentRoute: () => rootRouteImport,
+const SettingsLivestreamYoutubeRoute =
+  SettingsLivestreamYoutubeRouteImport.update({
+    id: '/youtube',
+    path: '/youtube',
+    getParentRoute: () => SettingsLivestreamRouteRoute,
+  } as any)
+const SettingsLivestreamObsRoute = SettingsLivestreamObsRouteImport.update({
+  id: '/obs',
+  path: '/obs',
+  getParentRoute: () => SettingsLivestreamRouteRoute,
+} as any)
+const SettingsLivestreamMixerRoute = SettingsLivestreamMixerRouteImport.update({
+  id: '/mixer',
+  path: '/mixer',
+  getParentRoute: () => SettingsLivestreamRouteRoute,
 } as any)
 const AuthYoutubeCallbackRoute = AuthYoutubeCallbackRouteImport.update({
   id: '/auth/youtube/callback',
   path: '/auth/youtube/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsLivestreamScenesIndexRoute =
+  SettingsLivestreamScenesIndexRouteImport.update({
+    id: '/scenes/',
+    path: '/scenes/',
+    getParentRoute: () => SettingsLivestreamRouteRoute,
+  } as any)
+const SettingsLivestreamScenesSceneIdRoute =
+  SettingsLivestreamScenesSceneIdRouteImport.update({
+    id: '/scenes/$sceneId',
+    path: '/scenes/$sceneId',
+    getParentRoute: () => SettingsLivestreamRouteRoute,
+  } as any)
 const SchedulesScheduleIdSlidesItemIdRoute =
   SchedulesScheduleIdSlidesItemIdRouteImport.update({
     id: '/schedules/$scheduleId_/slides/$itemId',
@@ -303,10 +318,8 @@ const SchedulesScheduleIdSlidesItemIdRoute =
 export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/notifications': typeof NotificationsRoute
+  '/settings/livestream': typeof SettingsLivestreamRouteRouteWithChildren
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
-  '/livestream/mixer': typeof LivestreamMixerRoute
-  '/livestream/obs': typeof LivestreamObsRoute
-  '/livestream/youtube': typeof LivestreamYoutubeRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
@@ -317,7 +330,6 @@ export interface FileRoutesByFullPath {
   '/settings/connection': typeof SettingsConnectionRoute
   '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
-  '/settings/livestream': typeof SettingsLivestreamRoute
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
@@ -344,18 +356,20 @@ export interface FileRoutesByFullPath {
   '/song-key/': typeof SongKeyIndexRoute
   '/songs/': typeof SongsIndexRoute
   '/auth/youtube/callback': typeof AuthYoutubeCallbackRoute
-  '/livestream/scenes/$sceneId': typeof LivestreamScenesSceneIdRoute
+  '/settings/livestream/mixer': typeof SettingsLivestreamMixerRoute
+  '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
+  '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
   '/songs/shared/$uuid': typeof SongsSharedUuidRoute
+  '/settings/livestream/': typeof SettingsLivestreamIndexRoute
   '/songs/$songId/': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
+  '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
+  '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
 }
 export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
-  '/livestream/mixer': typeof LivestreamMixerRoute
-  '/livestream/obs': typeof LivestreamObsRoute
-  '/livestream/youtube': typeof LivestreamYoutubeRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
@@ -366,7 +380,6 @@ export interface FileRoutesByTo {
   '/settings/connection': typeof SettingsConnectionRoute
   '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
-  '/settings/livestream': typeof SettingsLivestreamRoute
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
@@ -393,20 +406,23 @@ export interface FileRoutesByTo {
   '/song-key': typeof SongKeyIndexRoute
   '/songs': typeof SongsIndexRoute
   '/auth/youtube/callback': typeof AuthYoutubeCallbackRoute
-  '/livestream/scenes/$sceneId': typeof LivestreamScenesSceneIdRoute
+  '/settings/livestream/mixer': typeof SettingsLivestreamMixerRoute
+  '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
+  '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
   '/songs/shared/$uuid': typeof SongsSharedUuidRoute
+  '/settings/livestream': typeof SettingsLivestreamIndexRoute
   '/songs/$songId': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
+  '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
+  '/settings/livestream/scenes': typeof SettingsLivestreamScenesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/settings': typeof SettingsRouteRouteWithChildren
   '/notifications': typeof NotificationsRoute
+  '/settings/livestream': typeof SettingsLivestreamRouteRouteWithChildren
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
-  '/livestream/mixer': typeof LivestreamMixerRoute
-  '/livestream/obs': typeof LivestreamObsRoute
-  '/livestream/youtube': typeof LivestreamYoutubeRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
@@ -417,7 +433,6 @@ export interface FileRoutesById {
   '/settings/connection': typeof SettingsConnectionRoute
   '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
-  '/settings/livestream': typeof SettingsLivestreamRoute
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
@@ -444,21 +459,24 @@ export interface FileRoutesById {
   '/song-key/': typeof SongKeyIndexRoute
   '/songs/': typeof SongsIndexRoute
   '/auth/youtube/callback': typeof AuthYoutubeCallbackRoute
-  '/livestream/scenes/$sceneId': typeof LivestreamScenesSceneIdRoute
+  '/settings/livestream/mixer': typeof SettingsLivestreamMixerRoute
+  '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
+  '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
   '/songs/shared/$uuid': typeof SongsSharedUuidRoute
+  '/settings/livestream/': typeof SettingsLivestreamIndexRoute
   '/songs/$songId/': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId_/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
+  '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
+  '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/settings'
     | '/notifications'
+    | '/settings/livestream'
     | '/custom-page/$pageId'
-    | '/livestream/mixer'
-    | '/livestream/obs'
-    | '/livestream/youtube'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
@@ -469,7 +487,6 @@ export interface FileRouteTypes {
     | '/settings/connection'
     | '/settings/developer'
     | '/settings/kiosk'
-    | '/settings/livestream'
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
@@ -496,18 +513,20 @@ export interface FileRouteTypes {
     | '/song-key/'
     | '/songs/'
     | '/auth/youtube/callback'
-    | '/livestream/scenes/$sceneId'
+    | '/settings/livestream/mixer'
+    | '/settings/livestream/obs'
+    | '/settings/livestream/youtube'
     | '/songs/$songId/edit'
     | '/songs/shared/$uuid'
+    | '/settings/livestream/'
     | '/songs/$songId/'
     | '/schedules/$scheduleId/slides/$itemId'
+    | '/settings/livestream/scenes/$sceneId'
+    | '/settings/livestream/scenes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/notifications'
     | '/custom-page/$pageId'
-    | '/livestream/mixer'
-    | '/livestream/obs'
-    | '/livestream/youtube'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
@@ -518,7 +537,6 @@ export interface FileRouteTypes {
     | '/settings/connection'
     | '/settings/developer'
     | '/settings/kiosk'
-    | '/settings/livestream'
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
@@ -545,19 +563,22 @@ export interface FileRouteTypes {
     | '/song-key'
     | '/songs'
     | '/auth/youtube/callback'
-    | '/livestream/scenes/$sceneId'
+    | '/settings/livestream/mixer'
+    | '/settings/livestream/obs'
+    | '/settings/livestream/youtube'
     | '/songs/$songId/edit'
     | '/songs/shared/$uuid'
+    | '/settings/livestream'
     | '/songs/$songId'
     | '/schedules/$scheduleId/slides/$itemId'
+    | '/settings/livestream/scenes/$sceneId'
+    | '/settings/livestream/scenes'
   id:
     | '__root__'
     | '/settings'
     | '/notifications'
+    | '/settings/livestream'
     | '/custom-page/$pageId'
-    | '/livestream/mixer'
-    | '/livestream/obs'
-    | '/livestream/youtube'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
@@ -568,7 +589,6 @@ export interface FileRouteTypes {
     | '/settings/connection'
     | '/settings/developer'
     | '/settings/kiosk'
-    | '/settings/livestream'
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
@@ -595,20 +615,22 @@ export interface FileRouteTypes {
     | '/song-key/'
     | '/songs/'
     | '/auth/youtube/callback'
-    | '/livestream/scenes/$sceneId'
+    | '/settings/livestream/mixer'
+    | '/settings/livestream/obs'
+    | '/settings/livestream/youtube'
     | '/songs/$songId/edit'
     | '/songs/shared/$uuid'
+    | '/settings/livestream/'
     | '/songs/$songId/'
     | '/schedules/$scheduleId_/slides/$itemId'
+    | '/settings/livestream/scenes/$sceneId'
+    | '/settings/livestream/scenes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
   CustomPagePageIdRoute: typeof CustomPagePageIdRoute
-  LivestreamMixerRoute: typeof LivestreamMixerRoute
-  LivestreamObsRoute: typeof LivestreamObsRoute
-  LivestreamYoutubeRoute: typeof LivestreamYoutubeRoute
   MonitorBadgeNumberRoute: typeof MonitorBadgeNumberRoute
   SchedulesScheduleIdRoute: typeof SchedulesScheduleIdRoute
   ScreenScreenIdRoute: typeof ScreenScreenIdRoute
@@ -625,7 +647,6 @@ export interface RootRouteChildren {
   SongKeyIndexRoute: typeof SongKeyIndexRoute
   SongsIndexRoute: typeof SongsIndexRoute
   AuthYoutubeCallbackRoute: typeof AuthYoutubeCallbackRoute
-  LivestreamScenesSceneIdRoute: typeof LivestreamScenesSceneIdRoute
   SongsSongIdEditRoute: typeof SongsSongIdEditRoute
   SongsSharedUuidRoute: typeof SongsSharedUuidRoute
   SongsSongIdIndexRoute: typeof SongsSongIdIndexRoute
@@ -823,13 +844,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsLogsRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
-    '/settings/livestream': {
-      id: '/settings/livestream'
-      path: '/livestream'
-      fullPath: '/settings/livestream'
-      preLoaderRoute: typeof SettingsLivestreamRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
     '/settings/kiosk': {
       id: '/settings/kiosk'
       path: '/kiosk'
@@ -900,27 +914,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MonitorBadgeNumberRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/livestream/youtube': {
-      id: '/livestream/youtube'
-      path: '/livestream/youtube'
-      fullPath: '/livestream/youtube'
-      preLoaderRoute: typeof LivestreamYoutubeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/livestream/obs': {
-      id: '/livestream/obs'
-      path: '/livestream/obs'
-      fullPath: '/livestream/obs'
-      preLoaderRoute: typeof LivestreamObsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/livestream/mixer': {
-      id: '/livestream/mixer'
-      path: '/livestream/mixer'
-      fullPath: '/livestream/mixer'
-      preLoaderRoute: typeof LivestreamMixerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/custom-page/$pageId': {
       id: '/custom-page/$pageId'
       path: '/custom-page/$pageId'
@@ -928,12 +921,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CustomPagePageIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/livestream': {
+      id: '/settings/livestream'
+      path: '/livestream'
+      fullPath: '/settings/livestream'
+      preLoaderRoute: typeof SettingsLivestreamRouteRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
     '/songs/$songId/': {
       id: '/songs/$songId/'
       path: '/songs/$songId'
       fullPath: '/songs/$songId/'
       preLoaderRoute: typeof SongsSongIdIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/settings/livestream/': {
+      id: '/settings/livestream/'
+      path: '/'
+      fullPath: '/settings/livestream/'
+      preLoaderRoute: typeof SettingsLivestreamIndexRouteImport
+      parentRoute: typeof SettingsLivestreamRouteRoute
     }
     '/songs/shared/$uuid': {
       id: '/songs/shared/$uuid'
@@ -949,12 +956,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SongsSongIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/livestream/scenes/$sceneId': {
-      id: '/livestream/scenes/$sceneId'
-      path: '/livestream/scenes/$sceneId'
-      fullPath: '/livestream/scenes/$sceneId'
-      preLoaderRoute: typeof LivestreamScenesSceneIdRouteImport
-      parentRoute: typeof rootRouteImport
+    '/settings/livestream/youtube': {
+      id: '/settings/livestream/youtube'
+      path: '/youtube'
+      fullPath: '/settings/livestream/youtube'
+      preLoaderRoute: typeof SettingsLivestreamYoutubeRouteImport
+      parentRoute: typeof SettingsLivestreamRouteRoute
+    }
+    '/settings/livestream/obs': {
+      id: '/settings/livestream/obs'
+      path: '/obs'
+      fullPath: '/settings/livestream/obs'
+      preLoaderRoute: typeof SettingsLivestreamObsRouteImport
+      parentRoute: typeof SettingsLivestreamRouteRoute
+    }
+    '/settings/livestream/mixer': {
+      id: '/settings/livestream/mixer'
+      path: '/mixer'
+      fullPath: '/settings/livestream/mixer'
+      preLoaderRoute: typeof SettingsLivestreamMixerRouteImport
+      parentRoute: typeof SettingsLivestreamRouteRoute
     }
     '/auth/youtube/callback': {
       id: '/auth/youtube/callback'
@@ -962,6 +983,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/youtube/callback'
       preLoaderRoute: typeof AuthYoutubeCallbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/settings/livestream/scenes/': {
+      id: '/settings/livestream/scenes/'
+      path: '/scenes'
+      fullPath: '/settings/livestream/scenes/'
+      preLoaderRoute: typeof SettingsLivestreamScenesIndexRouteImport
+      parentRoute: typeof SettingsLivestreamRouteRoute
+    }
+    '/settings/livestream/scenes/$sceneId': {
+      id: '/settings/livestream/scenes/$sceneId'
+      path: '/scenes/$sceneId'
+      fullPath: '/settings/livestream/scenes/$sceneId'
+      preLoaderRoute: typeof SettingsLivestreamScenesSceneIdRouteImport
+      parentRoute: typeof SettingsLivestreamRouteRoute
     }
     '/schedules/$scheduleId_/slides/$itemId': {
       id: '/schedules/$scheduleId_/slides/$itemId'
@@ -973,7 +1008,32 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface SettingsLivestreamRouteRouteChildren {
+  SettingsLivestreamMixerRoute: typeof SettingsLivestreamMixerRoute
+  SettingsLivestreamObsRoute: typeof SettingsLivestreamObsRoute
+  SettingsLivestreamYoutubeRoute: typeof SettingsLivestreamYoutubeRoute
+  SettingsLivestreamIndexRoute: typeof SettingsLivestreamIndexRoute
+  SettingsLivestreamScenesSceneIdRoute: typeof SettingsLivestreamScenesSceneIdRoute
+  SettingsLivestreamScenesIndexRoute: typeof SettingsLivestreamScenesIndexRoute
+}
+
+const SettingsLivestreamRouteRouteChildren: SettingsLivestreamRouteRouteChildren =
+  {
+    SettingsLivestreamMixerRoute: SettingsLivestreamMixerRoute,
+    SettingsLivestreamObsRoute: SettingsLivestreamObsRoute,
+    SettingsLivestreamYoutubeRoute: SettingsLivestreamYoutubeRoute,
+    SettingsLivestreamIndexRoute: SettingsLivestreamIndexRoute,
+    SettingsLivestreamScenesSceneIdRoute: SettingsLivestreamScenesSceneIdRoute,
+    SettingsLivestreamScenesIndexRoute: SettingsLivestreamScenesIndexRoute,
+  }
+
+const SettingsLivestreamRouteRouteWithChildren =
+  SettingsLivestreamRouteRoute._addFileChildren(
+    SettingsLivestreamRouteRouteChildren,
+  )
+
 interface SettingsRouteRouteChildren {
+  SettingsLivestreamRouteRoute: typeof SettingsLivestreamRouteRouteWithChildren
   SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
   SettingsBackupRoute: typeof SettingsBackupRoute
@@ -981,7 +1041,6 @@ interface SettingsRouteRouteChildren {
   SettingsConnectionRoute: typeof SettingsConnectionRoute
   SettingsDeveloperRoute: typeof SettingsDeveloperRoute
   SettingsKioskRoute: typeof SettingsKioskRoute
-  SettingsLivestreamRoute: typeof SettingsLivestreamRoute
   SettingsLogsRoute: typeof SettingsLogsRoute
   SettingsMidiRoute: typeof SettingsMidiRoute
   SettingsPhonesRoute: typeof SettingsPhonesRoute
@@ -998,6 +1057,7 @@ interface SettingsRouteRouteChildren {
 }
 
 const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
+  SettingsLivestreamRouteRoute: SettingsLivestreamRouteRouteWithChildren,
   SettingsAboutRoute: SettingsAboutRoute,
   SettingsAppearanceRoute: SettingsAppearanceRoute,
   SettingsBackupRoute: SettingsBackupRoute,
@@ -1005,7 +1065,6 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsConnectionRoute: SettingsConnectionRoute,
   SettingsDeveloperRoute: SettingsDeveloperRoute,
   SettingsKioskRoute: SettingsKioskRoute,
-  SettingsLivestreamRoute: SettingsLivestreamRoute,
   SettingsLogsRoute: SettingsLogsRoute,
   SettingsMidiRoute: SettingsMidiRoute,
   SettingsPhonesRoute: SettingsPhonesRoute,
@@ -1029,9 +1088,6 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
   NotificationsRoute: NotificationsRoute,
   CustomPagePageIdRoute: CustomPagePageIdRoute,
-  LivestreamMixerRoute: LivestreamMixerRoute,
-  LivestreamObsRoute: LivestreamObsRoute,
-  LivestreamYoutubeRoute: LivestreamYoutubeRoute,
   MonitorBadgeNumberRoute: MonitorBadgeNumberRoute,
   SchedulesScheduleIdRoute: SchedulesScheduleIdRoute,
   ScreenScreenIdRoute: ScreenScreenIdRoute,
@@ -1048,7 +1104,6 @@ const rootRouteChildren: RootRouteChildren = {
   SongKeyIndexRoute: SongKeyIndexRoute,
   SongsIndexRoute: SongsIndexRoute,
   AuthYoutubeCallbackRoute: AuthYoutubeCallbackRoute,
-  LivestreamScenesSceneIdRoute: LivestreamScenesSceneIdRoute,
   SongsSongIdEditRoute: SongsSongIdEditRoute,
   SongsSharedUuidRoute: SongsSharedUuidRoute,
   SongsSongIdIndexRoute: SongsSongIdIndexRoute,

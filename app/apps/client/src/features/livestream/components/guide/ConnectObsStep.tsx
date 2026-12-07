@@ -27,7 +27,7 @@ export function ConnectObsStep({ number, onNavigate }: ConnectObsStepProps) {
       <p>{t('guide.obs.connect')}</p>
       <div className="flex flex-wrap items-center gap-3">
         <GuideSettingsLink
-          to="/livestream/obs"
+          to="/settings/livestream/obs"
           label={t('guide.obs.openSetup')}
           onNavigate={onNavigate}
         />

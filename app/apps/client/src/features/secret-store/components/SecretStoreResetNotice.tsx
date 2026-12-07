@@ -7,14 +7,14 @@ import type { SecretFeature } from '../service'
 
 /** Each feature's label and the page where it is set up again. */
 const FEATURES = {
-  youtube: { label: 'youtube', to: '/livestream/youtube' },
+  youtube: { label: 'youtube', to: '/settings/livestream/youtube' },
   'google-drive': { label: 'googleDrive', to: '/settings/backup' },
   'cloud-backup': { label: 'cloudBackup', to: '/settings/backup' },
   'cloud-sync': { label: 'cloudSync', to: '/settings/backup' },
   'listener-link': { label: 'listenerLink', to: '/live-translation' },
   'live-translation': { label: 'liveTranslation', to: '/live-translation' },
   'remote-access': { label: 'remoteAccess', to: '/settings/phones' },
-  obs: { label: 'obs', to: '/livestream/obs' },
+  obs: { label: 'obs', to: '/settings/livestream/obs' },
   'song-sources': { label: 'songSources', to: '/settings/songs' },
   'ai-search': { label: 'aiSearch', to: '/settings/songs' },
   users: { label: 'users', to: '/settings/users' },

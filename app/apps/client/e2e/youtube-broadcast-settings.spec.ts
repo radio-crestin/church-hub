@@ -75,10 +75,10 @@ function todayDotted(): string {
 test('the Live Stream page has a button for each settings page', async () => {
   await page.goto('/livestream')
   const pages = [
-    ['livestream-youtube-settings', /\/livestream\/youtube$/],
-    ['livestream-obs-settings', /\/livestream\/obs$/],
-    ['livestream-mixer-settings', /\/livestream\/mixer$/],
-    ['livestream-scene-settings', /\/settings\/livestream$/],
+    ['livestream-youtube-settings', /\/settings\/livestream\/youtube$/],
+    ['livestream-obs-settings', /\/settings\/livestream\/obs$/],
+    ['livestream-mixer-settings', /\/settings\/livestream\/mixer$/],
+    ['livestream-scenes-settings', /\/settings\/livestream\/scenes$/],
   ] as const
   await expect(page.getByTestId('livestream-youtube-settings')).toContainText(
     'Biserica Adunare',
@@ -89,18 +89,17 @@ test('the Live Stream page has a button for each settings page', async () => {
     await page.goto('/livestream')
   }
 
+  // Each opens under Settings › Live Stream, whose overview opens the page.
   await page.getByTestId('livestream-obs-settings').click()
   await expect(page.getByTestId('obs-settings-access')).toBeVisible()
-  await page
-    .getByRole('link', {
-      name: /^(Back to Live Stream|Înapoi la Live Stream)$/,
-    })
-    .click()
+  await page.getByTestId('settings-back').click()
+  await expect(page).toHaveURL(/\/settings\/livestream$/)
+  await page.getByTestId('livestream-settings-open-page').click()
   await expect(page).toHaveURL(/\/livestream$/)
 })
 
 test('the YouTube settings start from the latest stream and are all sent', async () => {
-  await page.goto('/livestream/youtube')
+  await page.goto('/settings/livestream/youtube')
 
   // Never set up: the latest past stream fills the page.
   await expect(page.getByTestId('youtube-template-latest-hint')).toBeVisible()
@@ -190,7 +189,7 @@ test('the YouTube settings start from the latest stream and are all sent', async
 
 test('another past stream as the template, and DVR when turned on', async () => {
   youtube.requests.length = 0
-  await page.goto('/livestream/youtube')
+  await page.goto('/settings/livestream/youtube')
   await expect(page.getByTestId('youtube-template-latest-hint')).toBeHidden()
 
   await page.getByTestId('youtube-template-picker').click()

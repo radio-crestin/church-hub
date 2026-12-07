@@ -87,6 +87,7 @@
   },
   "scenes": {
     "title": "Scenes",
+    "subtitle": "The OBS scenes, in the order the Live Stream page shows them.",
     "noScenes": "No scenes yet. The setup guide shows how to create the first one.",
     "settings": "Scene Settings",
     "sceneSettings": "Scene Settings",
@@ -230,8 +231,8 @@
     }
   },
   "settingsPages": {
-    "back": "Back to Live Stream",
     "navLabel": "Livestream settings",
+    "openPage": "Open Live Stream",
     "youtube": {
       "button": "YouTube settings"
     },
@@ -251,15 +252,22 @@
       "connecting": "Connecting…",
       "notConnected": "Not connected",
       "notAnswering": "Not answering",
-      "off": "Off"
+      "off": "Off",
+      "connectedAs": "Connected as {{name}}"
     },
-    "railTitle": "Live Stream settings",
     "railGroup": "Settings",
     "rail": {
       "youtube": "YouTube",
       "obs": "OBS",
       "mixer": "Audio mixer",
       "scenes": "Scenes"
+    },
+    "overview": {
+      "description": "Everything the stream needs: the YouTube channel, OBS, the audio mixer and the scenes.",
+      "youtube": "Channel, template and details of every new broadcast",
+      "obs": "The connection to OBS Studio and its password",
+      "mixer": "The mixer and the channels switched with the scenes",
+      "scenes": "The order of the OBS scenes and what each one does"
     }
   },
   "youtubeSettings": {
@@ -382,7 +390,6 @@
     }
   },
   "sceneSettingsPage": {
-    "back": "Back to scene settings",
     "subtitle": "What this scene shows, its shortcuts, and what the mixer does when it comes on.",
     "notFound": "This scene no longer exists."
   }

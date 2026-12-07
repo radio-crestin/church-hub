@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
+  Clapperboard,
   CloudUpload,
   DownloadCloud,
   Info,
@@ -13,6 +14,7 @@ import {
   ScrollText,
   ShieldCheck,
   Sliders,
+  SlidersHorizontal,
   Smartphone,
   SwatchBook,
   Tv,
@@ -20,9 +22,16 @@ import {
   Users,
   Wifi,
   Wrench,
+  Youtube,
 } from 'lucide-react'
 
 import { isWebApp } from '~/config'
+import {
+  useMixerSettingsStatus,
+  useOBSSettingsStatus,
+  useScenesSettingsStatus,
+  useYouTubeSettingsStatus,
+} from '~/features/livestream/hooks/useSettingsStatus'
 import type { Permission } from '~/features/users/types'
 
 /**
@@ -33,6 +42,37 @@ export interface SettingsVisibilityContext {
   hasPermission: (permission: Permission) => boolean
   isMobile: boolean
   isLocalhost: boolean
+}
+
+export type SettingsStatusTone = 'ok' | 'busy' | 'off' | 'error'
+
+/** The state of what a subpage sets up, e.g. "Connected", with a dot's tone. */
+export interface SettingsStatus {
+  tone: SettingsStatusTone
+  label: string
+}
+
+/**
+ * A page under a settings item, with its own URL below the item's (e.g.
+ * `/settings/livestream/youtube`). The sidebar lists an item's subpages under
+ * it while it or one of them is open; the item's own page is their overview
+ * (`SettingsOverview`); a subpage leads back to it (`SettingsLayout`) and
+ * renders inside `SettingsSubpage`. Its route sits in the item's route folder,
+ * guarded by the item's visibility.
+ */
+export interface SettingsSubpageDef {
+  id: string
+  /** `namespace:key` i18n key of its name. */
+  labelKey: string
+  /** `namespace:key` i18n key of one line on what it holds, on the overview. */
+  descriptionKey?: string
+  icon?: LucideIcon
+  /** TanStack `to`, below the parent item's. */
+  to: string
+  /** A hook giving the state of what it sets up, shown beside its name. */
+  useStatus?: () => SettingsStatus
+  /** As on an item: the settings on it, for the search. */
+  settings?: string[]
 }
 
 export interface SettingsNavItemDef {
@@ -51,6 +91,8 @@ export interface SettingsNavItemDef {
    * visible labels: what the settings search finds and highlights.
    */
   settings?: string[]
+  /** Pages under this one; its own page is then their overview. */
+  subpages?: SettingsSubpageDef[]
 }
 
 export interface SettingsNavGroupDef {
@@ -224,7 +266,59 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         to: '/settings/livestream',
         pcOnly: true,
         visible: canEdit,
-        settings: ['livestream:scenes.title'],
+        subpages: [
+          {
+            id: 'youtube',
+            labelKey: 'livestream:settingsPages.rail.youtube',
+            descriptionKey: 'livestream:settingsPages.overview.youtube',
+            icon: Youtube,
+            to: '/settings/livestream/youtube',
+            useStatus: useYouTubeSettingsStatus,
+            settings: [
+              'livestream:youtubeSettings.account.title',
+              'livestream:youtubeSettings.template.title',
+              'livestream:youtubeSettings.details.title',
+              'livestream:youtubeSettings.audience.title',
+              'livestream:youtubeSettings.stream.title',
+              'livestream:youtubeSettings.extras.title',
+              'livestream:youtubeSettings.chat.title',
+            ],
+          },
+          {
+            id: 'obs',
+            labelKey: 'livestream:settingsPages.rail.obs',
+            descriptionKey: 'livestream:settingsPages.overview.obs',
+            icon: Monitor,
+            to: '/settings/livestream/obs',
+            useStatus: useOBSSettingsStatus,
+            settings: [
+              'livestream:obsSettings.connection.title',
+              'livestream:obsSettings.access.title',
+              'livestream:obsSettings.steps.title',
+            ],
+          },
+          {
+            id: 'mixer',
+            labelKey: 'livestream:settingsPages.rail.mixer',
+            descriptionKey: 'livestream:settingsPages.overview.mixer',
+            icon: SlidersHorizontal,
+            to: '/settings/livestream/mixer',
+            useStatus: useMixerSettingsStatus,
+            settings: [
+              'livestream:mixerSettings.connection.title',
+              'livestream:mixer.setup.channelConfiguration',
+            ],
+          },
+          {
+            id: 'scenes',
+            labelKey: 'livestream:settingsPages.rail.scenes',
+            descriptionKey: 'livestream:settingsPages.overview.scenes',
+            icon: Clapperboard,
+            to: '/settings/livestream/scenes',
+            useStatus: useScenesSettingsStatus,
+            settings: ['livestream:scenes.title'],
+          },
+        ],
       },
     ],
   },
@@ -366,8 +460,26 @@ export function getFirstVisibleLeaf(ctx: SettingsVisibilityContext): string {
   return '/settings/about'
 }
 
+/** Whether `pathname` is `to` or a page below it. */
+export function isAtOrBelow(pathname: string, to: string): boolean {
+  return pathname === to || pathname.startsWith(`${to}/`)
+}
+
+/** The item whose page, or one of its subpages, `pathname` is. */
+export function findItemForPath(
+  pathname: string,
+): SettingsNavItemDef | undefined {
+  for (const group of SETTINGS_GROUPS) {
+    const item = group.items.find((candidate) =>
+      isAtOrBelow(pathname, candidate.to),
+    )
+    if (item) return item
+  }
+  return undefined
+}
+
 /**
- * Whether `pathname` is a settings leaf the user is currently allowed to see.
+ * Whether `pathname` is a settings page the user is currently allowed to see.
  * Used to validate a remembered section before redirecting to it (permissions
  * may have changed since it was stored).
  */
@@ -375,21 +487,25 @@ export function isVisibleLeafPath(
   pathname: string,
   ctx: SettingsVisibilityContext,
 ): boolean {
-  for (const group of SETTINGS_GROUPS) {
-    for (const item of group.items) {
-      if (item.to === pathname && isItemVisible(item, ctx)) return true
-    }
-  }
-  return false
+  const item = findItemForPath(pathname)
+  return !!item && isItemVisible(item, ctx)
 }
 
-/** Which group owns a given pathname (for default-expand). */
-export function findGroupForPath(
+/**
+ * Where a page below a settings item leads back to: the closest page above it
+ * (a subpage's overview, or the subpage a deeper page sits in). None for an
+ * item's own page.
+ */
+export function findParentPage(
   pathname: string,
-): SettingsNavGroupDef | undefined {
-  return SETTINGS_GROUPS.find((group) =>
-    group.items.some((item) => item.to === pathname),
+): { to: string; labelKey: string } | undefined {
+  const item = findItemForPath(pathname)
+  if (!item || item.to === pathname) return undefined
+  const subpage = item.subpages?.find(
+    (candidate) =>
+      candidate.to !== pathname && isAtOrBelow(pathname, candidate.to),
   )
+  return subpage ?? { to: item.to, labelKey: `settings:${item.labelKey}` }
 }
 
 /** Look up a single item by id (used by the per-route guard). */

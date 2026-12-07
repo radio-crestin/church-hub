@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test'
  */
 
 async function proposedPassword(page: Page): Promise<string> {
-  await page.goto('/livestream/obs')
+  await page.goto('/settings/livestream/obs')
   const code = page.getByTestId('obs-settings-access').locator('code')
   await expect(code).toHaveText(/^[A-Za-z0-9]{16,}$/)
   return (await code.textContent()) ?? ''

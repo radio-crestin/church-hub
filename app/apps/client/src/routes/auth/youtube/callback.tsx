@@ -60,7 +60,7 @@ function YouTubeCallbackPage() {
 
         // Go on to the YouTube settings, which start from the latest stream
         setTimeout(() => {
-          navigate({ to: '/livestream/youtube' })
+          navigate({ to: '/settings/livestream/youtube' })
         }, 1500)
       } catch (err) {
         setStatus('error')

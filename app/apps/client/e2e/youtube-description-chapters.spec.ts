@@ -147,7 +147,7 @@ test('the chapters can be turned off on the YouTube settings page', async ({
     storageState: await api.storageState(),
   })
   const page = await context.newPage()
-  await page.goto('/livestream/youtube')
+  await page.goto('/settings/livestream/youtube')
   const toggle = page.getByTestId('youtube-description-chapters')
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
   await toggle.click()

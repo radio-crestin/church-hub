@@ -15,7 +15,7 @@ export function MixerStep({ number, onNavigate }: MixerStepProps) {
     <GuideStep number={number} title={t('guide.mixer.title')} isOptional>
       <p>{t('guide.mixer.description')}</p>
       <GuideSettingsLink
-        to="/livestream/mixer"
+        to="/settings/livestream/mixer"
         label={t('guide.mixer.openSetup')}
         onNavigate={onNavigate}
       />

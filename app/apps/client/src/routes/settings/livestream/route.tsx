@@ -1,16 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
 
-import { LivestreamSettingsPanel } from '~/features/livestream/components/LivestreamSettingsPanel'
 import { SettingsLeafGuard } from '~/features/settings'
 
 export const Route = createFileRoute('/settings/livestream')({
   component: LivestreamSettings,
 })
 
+/** Live Stream settings and every page under them, guarded as one. */
 function LivestreamSettings() {
   return (
     <SettingsLeafGuard itemId="livestream">
-      <LivestreamSettingsPanel />
+      <Outlet />
     </SettingsLeafGuard>
   )
 }
