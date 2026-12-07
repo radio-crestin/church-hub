@@ -540,9 +540,11 @@ export function SongList({
 
   // Alphabet mode also requires that no AI search is showing its own results.
   const alphabetMode = alphabetEligible && !isAISearchActive
+  const libraryLoading = useLibraryLoading()
+  // Not while a first sync fills the library: the list refreshes as it goes.
   const { data: alphabetData } = useAllSongsAlphabetical(
     songFilters,
-    alphabetMode,
+    alphabetMode && !libraryLoading.church,
   )
   // Until the whole list is in (tens of thousands of songs), the first page
   // shows: the page never waits for the rail.
@@ -764,7 +766,6 @@ export function SongList({
 
   // Unseen "changed on another device" sync entries, keyed by song id.
   const syncUpdatesMap = useSyncUpdatesMap('song')
-  const libraryLoading = useLibraryLoading()
 
   // Single source of truth for a song card, shared by the flat browse grid and
   // the alphabet scroller so keyboard selection, middle-click and itemRefs

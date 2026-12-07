@@ -13,6 +13,7 @@ import { getCloudIdentity } from '../../../../../server/src/service/sync/cloud/c
 import { runCloudSyncCycle } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { setLibraryLoading } from '../../../../../server/src/service/sync/libraryLoading'
 import { createLogger } from '../../../../../server/src/utils/logger'
+import { broadcastSyncApplied } from '../../../../../server/src/websocket'
 
 const logger = createLogger('browser-server')
 
@@ -21,6 +22,13 @@ export const BIBLE_FIXTURES = [
   'default-bibles.json',
   'default-bible-topics.json',
 ]
+
+/**
+ * How often the pages read again what a first sync committed so far: its
+ * slices go in as they come, and the lists fill in with them (saying more
+ * are on their way) instead of all at the end.
+ */
+const SHOW_PROGRESS_MS = 4_000
 
 /** A first sync that failed (offline) is tried again after 5 s, 10 s … 1 min. */
 const RETRY = { firstMs: 5_000, maxMs: 60_000 }
@@ -38,6 +46,16 @@ export async function hasReadChurch(): Promise<boolean> {
  */
 async function readChurchLibrary(): Promise<void> {
   setLibraryLoading({ church: true })
+  const progress = setInterval(() => broadcastSyncApplied(0), SHOW_PROGRESS_MS)
+  try {
+    await syncUntilRead()
+  } finally {
+    clearInterval(progress)
+  }
+  setLibraryLoading({ church: false })
+}
+
+async function syncUntilRead(): Promise<void> {
   for (let failures = 0; ; ) {
     const result = await runCloudSyncCycle({ waitsItsTurn: true })
     if (await hasReadChurch()) break
@@ -47,7 +65,6 @@ async function readChurchLibrary(): Promise<void> {
     )
     await wait(retryDelay(failures, RETRY))
   }
-  setLibraryLoading({ church: false })
 }
 
 /** True when the database has a whole Bible (a seed cut short is dropped). */
