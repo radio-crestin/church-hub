@@ -1,4 +1,3 @@
-import { churchOfSource } from '../library/churchOfSource'
 import { isSourceId } from '../library/isSourceId'
 import { SyncError } from '../sync/SyncError'
 import type {
@@ -29,14 +28,11 @@ function list(value: unknown, field: string, max: number): unknown[] {
   return value
 }
 
-/** A share of this church's (403 for another's: it can't publish those). */
-function source(value: unknown, churchId: string): PublicSource {
+/** A shared library (whose it is: requireOwnSources). */
+function source(value: unknown): PublicSource {
   const input = (value ?? {}) as Record<string, unknown>
   const sourceId = typeof input.sourceId === 'string' ? input.sourceId : ''
   if (!isSourceId(sourceId)) throw invalid('Invalid sourceId')
-  if (churchOfSource(sourceId) !== churchId) {
-    throw new SyncError(403, 'forbidden', 'The library is not this church’s')
-  }
   return { sourceId, name: text(input.name, 'name', 120) }
 }
 
@@ -56,16 +52,14 @@ function program(value: unknown): PublicProgram {
 }
 
 /**
- * What a church publishes on its page, checked: only its own song
- * libraries, and programs as plain titles (bounded, so the page stays
- * small). Anything else is refused, never stored.
+ * What a church publishes on its page, checked: song libraries (that they
+ * are its own: requireOwnSources), and programs as plain titles (bounded,
+ * so the page stays small). Anything else is refused, never stored.
  */
-export function parsePublicContent(body: unknown, churchId: string): PublicContent {
+export function parsePublicContent(body: unknown): PublicContent {
   const input = (body ?? {}) as Record<string, unknown>
   return {
-    sources: list(input.sources ?? [], 'sources', MAX_SOURCES).map((value) =>
-      source(value, churchId)
-    ),
+    sources: list(input.sources ?? [], 'sources', MAX_SOURCES).map(source),
     programs: list(input.programs ?? [], 'programs', MAX_PROGRAMS).map(program),
   }
 }

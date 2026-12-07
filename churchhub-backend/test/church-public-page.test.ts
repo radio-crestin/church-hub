@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import app from '../src/index'
 import { registerChurch } from '../src/sync/registerChurch'
+import { claimLibrary } from '../src/library/libraryOwner'
 import { addDevice } from '../src/sync/addDevice'
 import { authenticate } from '../src/sync/authenticate'
 import { commitChanges } from '../src/sync/commitChanges'
@@ -153,4 +154,23 @@ test('a phone whose user may not edit users can not publish; an unnamed church h
 
   const guest = await registerChurch(store, 'Guest PC')
   expect((await publish(guest.churchId, guest.serverToken, { programs: [SUNDAY] })).status).toBe(409)
+})
+
+test('a current share (lib_…) is published by the church recorded as its owner only', async () => {
+  const { store, churchId, serverToken } = await namedChurch()
+  const ours = 'lib_0123456789abcdefOURS01'
+  const theirs = 'lib_0123456789abcdefTHEIR0'
+  await claimLibrary(store, ours, churchId)
+  await claimLibrary(store, theirs, 'AAAAAAAAAAAAAAAA')
+
+  const own = await publish(churchId, serverToken, { sources: [{ sourceId: ours, name: 'Ale noastre' }] })
+  expect(own.status).toBe(200)
+  expect((await page()).sources.map((s) => s.sourceId)).toEqual([ours])
+
+  const other = await publish(churchId, serverToken, { sources: [{ sourceId: theirs, name: 'Not ours' }] })
+  expect(other.status).toBe(403)
+  const neverWritten = await publish(churchId, serverToken, {
+    sources: [{ sourceId: 'lib_0123456789abcdefNONE01', name: 'Nobody’s' }],
+  })
+  expect(neverWritten.status).toBe(403)
 })

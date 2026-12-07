@@ -1,6 +1,7 @@
 import { type Context, Hono } from 'hono'
 import { parseProfileInput } from '../churchProfile/parseProfileInput'
 import { parsePublicContent } from '../churchProfile/parsePublicContent'
+import { requireOwnSources } from '../churchProfile/requireOwnSources'
 import {
   readPublicChurch,
   writePublicContent,
@@ -73,7 +74,8 @@ churchProfile.put('/sync/churches/:churchId/public-page', async (c) => {
     false
   )
   requirePermission(church.state, who, PUBLISH_PERMISSION)
-  const content = parsePublicContent(await readJsonBody(c), church.state.id)
+  const content = parsePublicContent(await readJsonBody(c))
+  await requireOwnSources(store, church.state.id, content.sources)
   const page = await writePublicContent(store, church.state.id, content)
   return c.json({ slug: page.slug, updatedAt: page.updatedAt })
 })
