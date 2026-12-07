@@ -1,4 +1,5 @@
 export { CloudSyncSection } from './cloud/components'
+export { useCloudSyncSignIn } from './cloud/hooks'
 export { SyncSettingsSection } from './components/SyncSettingsSection'
 export { SyncUpdateBadge } from './components/SyncUpdateBadge'
 export {
