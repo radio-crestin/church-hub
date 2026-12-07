@@ -1,5 +1,6 @@
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { joinChurch } from './joinChurch'
+import { memberRequest } from './memberRequest'
 
 const BASE = import.meta.env.BASE_URL
 const PENDING_KEY = 'church-hub-web-sign-in'
@@ -11,11 +12,38 @@ export interface MemberChurch {
   churchId: string
   name: string
   slug: string | null
-  userName: string
+  city: string | null
+  /** ISO 3166-1 alpha-2. */
+  country: string | null
+  /** member: one of its users (or its owner); admin: a Church Hub super admin. */
+  access: 'member' | 'admin'
+  /** The user it opens as; null: no active super admin to open it as. */
+  userName: string | null
+  userCount: number
+  deviceCount: number
+}
+
+/** The churches the signed-in account may open: for a super admin, every church, a page at a time. */
+export interface MemberChurchesPage {
+  email: string
+  superAdmin: boolean
+  /** For a super admin, the admin panel online; null when it isn't served publicly. */
+  adminPanelUrl: string | null
+  churches: MemberChurch[]
+  nextCursor: string | null
 }
 
 export type SignInReturn =
-  | { kind: 'signedIn'; ticket: string; slug: string | null }
+  | {
+      kind: 'signedIn'
+      /**
+       * What the member routes are called with: a Church Hub super admin's
+       * admin ticket when the backend gave one (it opens every church),
+       * else the account's own ticket.
+       */
+      ticket: string
+      slug: string | null
+    }
   | { kind: 'failed'; error: string }
 
 /**
@@ -60,35 +88,31 @@ export function readSignInReturn(): SignInReturn | null {
   if (!pending || pending.nonce !== params.get('nonce')) {
     return { kind: 'failed', error: 'unknown_sign_in' }
   }
-  const ticket = params.get('ticket')
+  const ticket = params.get('adminTicket') ?? params.get('ticket')
   if (!ticket) return { kind: 'failed', error: params.get('error') ?? 'failed' }
   return { kind: 'signedIn', ticket, slug: pending.slug }
 }
 
-async function memberRequest<T>(
-  ticket: string,
-  path: string,
-  method = 'GET',
-): Promise<T> {
-  const response = await fetch(`${CURRENT_BACKEND_URL}/sync/member${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${ticket}` },
-  })
-  const body = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(body.code ?? `status_${response.status}`)
-  return body as T
-}
-
-/** The churches where the signed-in account is a user (or the owner). */
+/**
+ * The churches where the signed-in account is a user (or the owner); for a
+ * Church Hub super admin, then every other church, searched by `query`,
+ * continued from `cursor`.
+ */
 export function fetchMemberChurches(
   ticket: string,
-): Promise<{ email: string; churches: MemberChurch[] }> {
-  return memberRequest(ticket, '/churches')
+  page: { query?: string; cursor?: string | null } = {},
+): Promise<MemberChurchesPage> {
+  const params = new URLSearchParams()
+  if (page.query) params.set('query', page.query)
+  if (page.cursor) params.set('cursor', page.cursor)
+  const search = params.toString()
+  return memberRequest(ticket, `/churches${search ? `?${search}` : ''}`)
 }
 
 /**
- * Opens a church in this browser as the account's user: a device of its
- * own, joined as a join link would join it, then the app.
+ * Opens a church in this browser as the account's user (a super admin who
+ * is none: as the church's super admin, audited): a device of its own,
+ * joined as a join link would join it, then the app.
  */
 export async function openMemberChurch(
   ticket: string,
