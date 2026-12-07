@@ -38,6 +38,7 @@ import {
 } from '../../utils/applySlideStyleOverride'
 import { formatReferenceWithWrapper } from '../../utils/formatReferenceWithWrapper'
 import { formatSongTitle } from '../../utils/formatSongTitle'
+import { NO_ANIMATION } from '../../utils/noAnimation'
 import { offsetStyleRanges } from '../../utils/offsetStyleRanges'
 import { toTextStyleRanges } from '../../utils/toTextStyleRanges'
 
@@ -366,6 +367,13 @@ export function ScreenContent({
     )
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.referenceText
+    // Going on to the next verse ("Ioan 3:16" → "Ioan 3:17") the reference
+    // only swaps its text: the verse changes with the slide's transition, the
+    // reference at once. A slide that doesn't continue the one on screen
+    // (another passage, background or template) transitions it as configured.
+    const slideTransition = (
+      key: 'slideTransitionIn' | 'slideTransitionOut',
+    ) => (morphLines ? NO_ANIMATION : key in rt ? rt[key] : undefined)
 
     return (
       <AnimatedText
@@ -383,12 +391,8 @@ export function ScreenContent({
         isHtml={false}
         animationIn={'animationIn' in rt ? rt.animationIn : undefined}
         animationOut={'animationOut' in rt ? rt.animationOut : undefined}
-        slideTransitionIn={
-          'slideTransitionIn' in rt ? rt.slideTransitionIn : undefined
-        }
-        slideTransitionOut={
-          'slideTransitionOut' in rt ? rt.slideTransitionOut : undefined
-        }
+        slideTransitionIn={slideTransition('slideTransitionIn')}
+        slideTransitionOut={slideTransition('slideTransitionOut')}
       />
     )
   }
