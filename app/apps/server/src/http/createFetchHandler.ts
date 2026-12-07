@@ -310,11 +310,13 @@ import {
   validateSongBackground,
 } from '../service/songs'
 import {
+  countPendingChanges,
   getSyncConfig,
   getSyncStatus,
   listPendingChanges,
   listSyncUpdates,
   markSyncUpdatesSeen,
+  pendingPreviewLimit,
   runSyncCycle,
   signOutUserDevices,
   upsertSyncConfig,
@@ -2053,15 +2055,20 @@ export function createFetchHandler(): (
       )
     }
 
-    // GET /api/sync/pending - Local changes waiting to upload to Drive
+    // GET /api/sync/pending - How many local changes wait to upload, per
+    // kind, plus the newest few (never the whole queue)
     if (req.method === 'GET' && url.pathname === '/api/sync/pending') {
       const guard = await localGuard('settings.view')
       if (guard) return guard
 
-      const pending = listPendingChanges()
+      const limit = pendingPreviewLimit(url.searchParams.get('limit'))
+      const data = {
+        ...countPendingChanges(),
+        pending: listPendingChanges(limit),
+      }
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: { pending } }), {
+        new Response(JSON.stringify({ data }), {
           headers: {
             'Content-Type': 'application/json',
             'Cache-Control': 'no-store',
