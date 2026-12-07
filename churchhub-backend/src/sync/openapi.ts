@@ -46,7 +46,7 @@ export const syncOpenApi = {
     title: 'Church Hub cloud sync',
     version: '1.0.0',
     description:
-      'The one writer of every church’s synced library (docs/design/cloud-sync-and-shared-library.md §3-5). Every write is authenticated by a device token, authorized against the user’s permissions and versioned, then published to an S3-compatible bucket as one segment. Reads never call this service: clients GET the public, unlisted bucket path directly.',
+      'The one writer of every church’s synced library (docs/design/cloud-sync-and-shared-library.md §3-5). Every write is authenticated by a device token, authorized against the user’s permissions and versioned, then published to an S3-compatible bucket as one segment. Reads never call this service: clients GET the public, unlisted bucket path directly. Request bodies may be sent with Content-Encoding: gzip (every /sync answer carries Accept-Encoding: gzip, RFC 7694); they are decompressed as they arrive and capped on their decompressed size (8 MB, or the route’s own: 32 MB for a library manifest, 16 MB for a submission): 413 too_large past it, 415 unsupported_encoding for another encoding.',
   },
   components: {
     securitySchemes: {
@@ -85,6 +85,7 @@ export const syncOpenApi = {
               'unknown_user',
               'server_device',
               'too_large',
+              'unsupported_encoding',
               'rate_limited',
               'busy',
               'not_configured',

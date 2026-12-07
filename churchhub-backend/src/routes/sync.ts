@@ -1,5 +1,6 @@
 import { type Context, Hono } from 'hono'
 import { addDevice } from '../sync/addDevice'
+import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
 import { authenticate } from '../sync/authenticate'
 import { checkInstallation } from '../sync/checkInstallation'
 import { churchPrefix } from '../sync/churchPrefix'
@@ -23,7 +24,6 @@ import type { ChurchState, SyncStore } from '../sync/state/ChurchState'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { readChurch } from '../sync/state/readChurch'
 import { SyncError } from '../sync/SyncError'
-import { syncBodyLimit } from '../sync/syncBodyLimit'
 import type { Bindings } from '../types'
 import { clientIp } from '../utils/clientIp'
 
@@ -40,8 +40,9 @@ type SyncContext = Context<{ Bindings: Bindings }>
 const sync = new Hono<{ Bindings: Bindings }>()
 
 sync.onError(handleSyncError)
-// Every /sync route, the owner's (/sync/owner/*) included.
-sync.use('/sync/*', syncBodyLimit)
+// Every /sync route, the owner's (/sync/owner/*) included. Each body is
+// capped where it is read (readJsonBody, or a route's own limit).
+sync.use('/sync/*', advertiseGzipBodies)
 
 /**
  * The church in the path, read once, and the device calling for it. The
@@ -168,13 +169,13 @@ sync.get('/sync/churches/:churchId/devices', async (c) => {
 
 /** POST /sync/churches/:churchId/devices: a token for one of the users. */
 sync.post('/sync/churches/:churchId/devices', async (c) => {
+  const store = createSyncStore(c.env)
+  const { who, church } = await caller(c, store)
+  requirePermission(church.state, who, MANAGE_PERMISSION)
   const body = (await readJsonBody(c)) as { userId?: unknown; name?: unknown }
   if (typeof body?.userId !== 'string' || typeof body.name !== 'string') {
     throw new SyncError(400, 'invalid_request', 'userId and name are required')
   }
-  const store = createSyncStore(c.env)
-  const { who, church } = await caller(c, store)
-  requirePermission(church.state, who, MANAGE_PERMISSION)
   const device = await addDevice(store, who.churchId, {
     userId: body.userId,
     name: body.name.slice(0, 200),
@@ -197,12 +198,12 @@ sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
  * is in the bucket for readers and hands out uploads for the rest.
  */
 sync.post('/sync/churches/:churchId/media', async (c) => {
-  const items = parseMediaItems(await readJsonBody(c))
   const store = createSyncStore(c.env)
   const { who, church } = await caller(c, store)
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server publishes media')
   }
+  const items = parseMediaItems(await readJsonBody(c))
   return c.json(
     await publishMedia(store, church.state, items, {
       maxBytes: Number(c.env.SYNC_MEDIA_MAX_BYTES) || DEFAULT_MEDIA_MAX_BYTES,
@@ -214,9 +215,10 @@ sync.post('/sync/churches/:churchId/media', async (c) => {
 
 /** POST /sync/churches/:churchId/changes: one checked, versioned write. */
 sync.post('/sync/churches/:churchId/changes', async (c) => {
-  const changes = parseChanges(await readJsonBody(c))
+  // The caller first: an unknown one never gets a body decompressed.
   const store = createSyncStore(c.env)
   const { who, church } = await caller(c, store)
+  const changes = parseChanges(await readJsonBody(c))
   const compactAfter = Number(c.env.SYNC_COMPACT_AFTER) || DEFAULT_COMPACT_AFTER
   const { state, ...result } = await commitChanges(
     store,

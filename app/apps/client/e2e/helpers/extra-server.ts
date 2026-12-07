@@ -39,6 +39,11 @@ export class ExtraServer {
     return this.output
   }
 
+  /** The running server's process id, e.g. to sample its memory. */
+  get pid(): number | undefined {
+    return this.process?.pid
+  }
+
   /** `env`: more environment for the server, e.g. a stand-in API's address. */
   async start(env: Record<string, string> = {}): Promise<void> {
     if (this.port === 3000) throw new Error('port 3000 is the user dev server')

@@ -80,7 +80,7 @@ libraries.post(
         throw new SyncError(429, 'rate_limited', 'Too many submissions')
       }
     }
-    const input = parseSubmission(await readJsonBody(c))
+    const input = parseSubmission(await readJsonBody(c, SUBMISSION_MAX_BYTES))
     const { states } = createSyncStore(c.env)
     const { batchId, submissions } = await createSubmission(states, input)
     return c.json({ batchId, submitted: submissions.length }, 201)
@@ -170,7 +170,10 @@ libraries.put(
   limit(MANIFEST_MAX_BYTES),
   async (c) => {
     const sourceId = sourceIdOf(c)
-    const body = (await readJsonBody(c)) as {
+    // Its writer first: an unknown caller never gets a body decompressed.
+    const store = createSyncStore(c.env)
+    await authorizeLibraryWrite(c, store, sourceId)
+    const body = (await readJsonBody(c, MANIFEST_MAX_BYTES)) as {
       baseChecksum?: unknown
       manifest?: unknown
     }
@@ -182,8 +185,6 @@ libraries.put(
         'baseChecksum is required (null for the first publish)'
       )
     }
-    const store = createSyncStore(c.env)
-    await authorizeLibraryWrite(c, store, sourceId)
     await publishManifest(store.bucket, manifest, body.baseChecksum)
     return c.json({ checksum: manifest.checksum })
   }
