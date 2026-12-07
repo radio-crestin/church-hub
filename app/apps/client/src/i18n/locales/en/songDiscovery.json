@@ -4,7 +4,6 @@
     "syncPending_one": "Sync {{count}} waiting song",
     "syncPending_other": "Sync {{count}} waiting songs"
   },
-  "back": "Back to songs",
   "selectPrompt": "Select a song on the left to review and edit it before importing.",
   "allPresent": "Your library already contains every song from this source.",
   "error": {

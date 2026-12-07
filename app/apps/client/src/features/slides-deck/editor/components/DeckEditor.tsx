@@ -29,6 +29,8 @@ interface DeckEditorProps {
   scheduleId: number
   itemId: number
   title: string
+  /** The presentation it belongs to, which the back button returns to. */
+  presentationTitle: string
   initialDeck: SlideDeck
   /** The slide open first. */
   initialSlideIndex: number
@@ -45,6 +47,7 @@ export function DeckEditor({
   scheduleId,
   itemId,
   title,
+  presentationTitle,
   initialDeck,
   initialSlideIndex,
   onBack,
@@ -127,6 +130,7 @@ export function DeckEditor({
     >
       <DeckEditorToolbar
         title={title}
+        backTo={presentationTitle}
         status={status}
         selected={selected}
         canUndo={canUndo}

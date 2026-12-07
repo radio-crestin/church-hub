@@ -11,7 +11,6 @@
     "discover": "Discover",
     "save": "Save",
     "delete": "Delete",
-    "back": "Back to Songs",
     "addToSchedule": "Add to Presentation",
     "saveToFile": "Save to File",
     "exportPdf": "Export as PDF",
@@ -251,7 +250,6 @@
     "title": "Songs Settings"
   },
   "preview": {
-    "backToSongs": "Back",
     "edit": "Edit",
     "slides": "Slides",
     "noSlides": "No slides",

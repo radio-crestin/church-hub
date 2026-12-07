@@ -7,7 +7,6 @@
     "create": "New Presentation",
     "save": "Save",
     "delete": "Delete",
-    "back": "Back to Presentations",
     "addItem": "Add",
     "importToQueue": "Import to Queue",
     "saveToFile": "Save to File",
@@ -643,7 +642,8 @@
         "with_previous": "With previous",
         "after_previous": "After previous"
       }
-    }
+    },
+    "presentation": "Presentation"
   },
   "midi": {
     "title": "MIDI music",

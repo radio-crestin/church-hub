@@ -97,5 +97,8 @@
   },
   "actionsMenu": {
     "trigger": "Mai multe"
+  },
+  "backButton": {
+    "to": "Înapoi la {{name}}"
   }
 }

@@ -1,8 +1,8 @@
-import { Link, Outlet, useLocation } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { BackButton } from '~/ui/button'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { SettingsSidebar } from './SettingsSidebar'
 import { setLastSettingsSection } from '../lastSection'
@@ -18,6 +18,7 @@ import { findParentPage } from '../registry'
 export function SettingsLayout() {
   const { t } = useTranslation('settings')
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const isIndex = pathname === '/settings' || pathname === '/settings/'
   const parentPage = findParentPage(pathname)
 
@@ -56,23 +57,24 @@ export function SettingsLayout() {
               data-testid="settings-panel"
             >
               {parentPage ? (
-                <Link
-                  to={parentPage.to}
-                  data-testid="settings-back"
-                  className="mb-4 inline-flex w-fit items-center gap-2 text-sm text-fg-label hover:text-fg"
-                >
-                  <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
-                  {t(parentPage.labelKey)}
-                </Link>
+                <div className="mb-4">
+                  <BackButton
+                    destination={t(parentPage.labelKey)}
+                    onClick={() => navigate({ to: parentPage.to })}
+                    testId="settings-back"
+                    className="-ml-2"
+                  />
+                </div>
               ) : (
                 !isIndex && (
-                  <Link
-                    to="/settings"
-                    className="mb-4 inline-flex w-fit items-center gap-2 text-sm text-fg-label hover:text-fg md:hidden"
-                  >
-                    <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
-                    {t('nav.back')}
-                  </Link>
+                  <div className="mb-4 md:hidden">
+                    <BackButton
+                      destination={t('title')}
+                      onClick={() => navigate({ to: '/settings' })}
+                      testId="settings-back"
+                      className="-ml-2"
+                    />
+                  </div>
                 )
               )}
               <Outlet />

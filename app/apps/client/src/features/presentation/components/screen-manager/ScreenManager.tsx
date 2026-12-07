@@ -212,6 +212,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
               ? templateDisplayName(editingTemplate, t)
               : editingScreen.name
           }
+          backTo={editingScreen.name}
           onSave={handleSaveScreen}
           onClose={handleCloseEditor}
         />

@@ -4,6 +4,8 @@ import { useSlideTemplate } from '../hooks/useSlideTemplates'
 interface PresentationThemeEditorProps {
   /** The presentation's own theme. */
   templateId: number
+  /** The presentation's title, which the back button returns to. */
+  presentationTitle: string
   onClose: () => void
 }
 
@@ -13,6 +15,7 @@ interface PresentationThemeEditorProps {
  */
 export function PresentationThemeEditor({
   templateId,
+  presentationTitle,
   onClose,
 }: PresentationThemeEditorProps) {
   const { data: template } = useSlideTemplate(templateId)
@@ -21,6 +24,7 @@ export function PresentationThemeEditor({
   return (
     <TemplateEditor
       template={template}
+      backTo={presentationTitle}
       onSavedAsCopy={onClose}
       onClose={onClose}
     />

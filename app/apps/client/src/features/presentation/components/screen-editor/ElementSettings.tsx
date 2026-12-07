@@ -1,7 +1,7 @@
-import { ArrowLeft, Clock, Eye, Film, Move, Type } from 'lucide-react'
+import { Clock, Eye, Film, Move, Type } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button/Button'
+import { BackButton, Button } from '~/ui/button'
 import { Checkbox } from '~/ui/checkbox/Checkbox'
 import { Label } from '~/ui/label/Label'
 import { AnimationControls } from './AnimationControls'
@@ -135,18 +135,13 @@ export function ElementSettings({
 
   return (
     <div data-testid="screen-editor-element-settings">
-      <div className="flex items-center gap-2 px-2 py-2 border-b border-line bg-field">
-        <Button
-          variant="ghost"
-          size="sm"
+      <div className="flex flex-col items-start gap-1 px-2 py-2 border-b border-line bg-field">
+        <BackButton
+          destination={t('screens.sections.screenSettings')}
           onClick={onBack}
-          title={t('screens.editor.backToScreen')}
-          aria-label={t('screens.editor.backToScreen')}
-          data-testid="screen-editor-back"
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} />
-        </Button>
-        <div className="min-w-0">
+          testId="screen-editor-back"
+        />
+        <div className="min-w-0 max-w-full px-2">
           <h3 className="text-sm font-semibold text-fg truncate">
             {t(`screens.elements.${element.type}`)}
           </h3>

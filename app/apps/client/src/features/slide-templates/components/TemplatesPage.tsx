@@ -76,6 +76,7 @@ export function TemplatesPage() {
     return (
       <TemplateEditor
         template={editing}
+        backTo={t('templates.page.title')}
         onSavedAsCopy={(copy) => setEditingId(copy.id)}
         onClose={() => setEditingId(null)}
       />

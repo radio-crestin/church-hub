@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +6,7 @@ import { useNavigateTemporary } from '~/features/presentation'
 import type { TopicVerseSource } from '~/features/presentation/types'
 import { TemplatePicker } from '~/features/slide-templates/components/TemplatePicker'
 import { useFollowPresentedScroll } from '~/hooks/useFollowPresentedScroll'
+import { BackButton } from '~/ui/button'
 import { BibleTopicSlideshowBar } from './BibleTopicSlideshowBar'
 import { VerseProgressSlot } from '../../components/VerseProgressSlot'
 import { useVerseSlideshow } from '../../hooks/useVerseSlideshow'
@@ -94,16 +95,11 @@ export function BibleTopicPassages({
   return (
     <>
       <div className="flex items-center gap-2 px-2 py-1.5 border-b border-line flex-shrink-0">
-        <button
-          type="button"
+        <BackButton
+          destination={t('topics.title')}
           onClick={onBack}
-          data-testid="bible-topic-back"
-          aria-label={t('topics.back')}
-          title={t('topics.back')}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
-        >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-        </button>
+          testId="bible-topic-back"
+        />
         <span
           data-testid="bible-topic-title"
           className="min-w-0 flex-1 truncate text-sm font-semibold text-fg"

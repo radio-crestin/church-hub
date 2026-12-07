@@ -53,7 +53,8 @@ export function DeckEditorPage({
         key={item.id}
         scheduleId={scheduleId}
         itemId={item.id}
-        title={`${schedule?.title ?? ''} · ${deckFirstText(deck) || t('slidesDeck.title')}`}
+        title={deckFirstText(deck) || t('slidesDeck.title')}
+        presentationTitle={schedule?.title || t('deckEditor.presentation')}
         initialDeck={deck}
         initialSlideIndex={slideIndex}
         onBack={onBack}

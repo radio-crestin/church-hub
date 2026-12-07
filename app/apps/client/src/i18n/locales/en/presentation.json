@@ -35,7 +35,6 @@
       "slideType": "Slide type",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "close": "Close the editor",
       "selectHint": "Click a text on the preview to change its font, size and place.",
       "forSlideType": "Only on “{{type}}” slides",
       "forSlideTypeDescription": "These change only this slide type. Pick another one at the top.",
@@ -43,7 +42,6 @@
       "wholeScreenDescription": "These are the same on every slide type of this screen.",
       "elementsTitle": "Texts on this slide",
       "elementsHint": "Pick one to change its font, size and place.",
-      "backToScreen": "Back to the screen settings",
       "appliesToScreen": "Same on every slide type",
       "appliesToSlideType": "Only on this slide type"
     },

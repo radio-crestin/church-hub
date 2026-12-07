@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import {
-  ArrowLeft,
   Bookmark,
   CalendarPlus,
   Compass,
@@ -95,7 +94,7 @@ import {
 } from '~/features/workspace'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
-import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { BackButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
@@ -227,6 +226,7 @@ function SongEditorPage({ mode }: { mode: SongEditorMode }) {
 function SongPreviewPage() {
   const { t } = useTranslation('songs')
   const { t: tSchedules } = useTranslation('schedules')
+  const { t: tSidebar } = useTranslation('sidebar')
   const navigate = useNavigate()
   const { hasPermission } = usePermissions()
   const canEditSong = hasPermission('songs.edit')
@@ -682,13 +682,15 @@ function SongPreviewPage() {
   })
 
   // Keyboard navigation for slide selection when nothing is presented
+  const escapeGoesBack =
+    classicKeyboard && presentedSlideIndex === null && !isScheduleLive
   useSongSlideSelectionKeyboard({
     slidesCount: expandedSlidesCount,
     selectedSlideIndex,
     onSelectSlide: setSelectedSlideIndex,
     onPresentSlide: handlePresentSelectedSlide,
     onGoBack: handleGoBack,
-    enabled: classicKeyboard && presentedSlideIndex === null && !isScheduleLive,
+    enabled: escapeGoesBack,
   })
 
   // The page's own "show the selected slide" shortcut (Settings → Shortcuts →
@@ -1071,23 +1073,12 @@ function SongPreviewPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3 lg:mb-4 flex-shrink-0">
         <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-3 lg:gap-4 min-w-0 flex-1">
           <div className="flex items-center gap-2 lg:gap-4 min-w-0">
-            <button
-              type="button"
+            <BackButton
+              destination={tSidebar('navigation.songs')}
               onClick={handleGoBack}
-              className="h-8 px-2 rounded-lg hover:bg-hover shrink-0 flex items-center gap-2"
-              title="Back (Esc)"
-            >
-              <ArrowLeft
-                size={16}
-                strokeWidth={1.5}
-                className="text-fg-label"
-              />
-              <KeyboardShortcutBadge
-                shortcut="Escape"
-                variant="muted"
-                className="hidden sm:inline-block"
-              />
-            </button>
+              escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
+              testId="song-back"
+            />
             <h1 className="text-base font-semibold text-fg truncate">
               {song.title}
             </h1>

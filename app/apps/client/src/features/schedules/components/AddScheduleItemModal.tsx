@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   BookOpen,
   Camera,
   Check,
@@ -22,6 +21,7 @@ import { isWebApp } from '~/config'
 import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
 import { useSong } from '~/features/songs/hooks/useSong'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
+import { BackButton } from '~/ui/button'
 import { Tooltip } from '~/ui/tooltip/Tooltip'
 import type { MediaItemType } from '../media-items/types'
 import type { SlideTemplate } from '../types'
@@ -324,19 +324,13 @@ export function AddScheduleItemModal({
           <div className="flex items-center justify-between gap-2 p-4 border-b border-line flex-shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               {isLargeStep && (
-                <button
-                  type="button"
-                  onClick={() => setStep(isPreviewStep ? 'song' : 'menu')}
-                  data-testid="add-schedule-item-back"
-                  title={
-                    isPreviewStep
-                      ? t('addMenu.searchSong')
-                      : tSchedules('actions.back')
+                <BackButton
+                  destination={
+                    isPreviewStep ? t('addMenu.searchSong') : t('addMenu.title')
                   }
-                  className="p-1 rounded hover:bg-hover text-fg-hint"
-                >
-                  <ArrowLeft size={20} strokeWidth={1.5} />
-                </button>
+                  onClick={() => setStep(isPreviewStep ? 'song' : 'menu')}
+                  testId="add-schedule-item-back"
+                />
               )}
               <h2 className="text-base font-semibold text-fg truncate">
                 {isPreviewStep

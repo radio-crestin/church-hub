@@ -1,8 +1,8 @@
-import { RotateCcw, Save, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { RotateCcw, Save, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button/Button'
+import { BackButton, Button } from '~/ui/button'
 import { DesignPanel } from './design/DesignPanel'
 import { useEditorState } from './hooks/useEditorState'
 import { ScreenEditorCanvas } from './ScreenEditorCanvas'
@@ -25,6 +25,8 @@ interface ScreenEditorProps {
   screen: ScreenWithConfigs
   /** The template's name, shown as the title. */
   title: string
+  /** The page it was opened from, which the back button returns to. */
+  backTo: string
   /** The slide shown first (the song by default). */
   initialContentType?: ContentType
   onSave: (screen: ScreenWithConfigs) => Promise<void>
@@ -39,6 +41,7 @@ interface ScreenEditorProps {
 export function ScreenEditor({
   screen,
   title,
+  backTo,
   initialContentType,
   onSave,
   onClose,
@@ -235,7 +238,12 @@ export function ScreenEditor({
       {/* Toolbar: name and save on the first row of a phone, the slide
           type picker under them; one row from sm up */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-line bg-panel">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-none">
+        <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
+          <BackButton
+            destination={backTo}
+            onClick={handleClose}
+            testId="screen-editor-close"
+          />
           <h2 className="text-base font-semibold text-fg truncate">{title}</h2>
         </div>
 
@@ -277,7 +285,7 @@ export function ScreenEditor({
           </div>
         </div>
 
-        {/* Save and close */}
+        {/* Save */}
         <div className="flex items-center gap-2 sm:border-l border-line sm:pl-4">
           {state.isDirty && (
             <span
@@ -296,15 +304,6 @@ export function ScreenEditor({
           >
             <Save size={16} strokeWidth={1.5} className="mr-2" />
             {t('screens.editor.save')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleClose}
-            title={t('screens.editor.close')}
-            aria-label={t('screens.editor.close')}
-          >
-            <X size={16} strokeWidth={1.5} />
           </Button>
         </div>
       </div>

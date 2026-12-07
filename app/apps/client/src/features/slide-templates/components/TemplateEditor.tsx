@@ -15,6 +15,8 @@ import { templateDisplayName } from '../utils/templateDisplayName'
 
 interface TemplateEditorProps {
   template: SlideTemplate
+  /** The page it was opened from, which the back button returns to. */
+  backTo: string
   /** A bundled template is saved as a copy: the editor goes on with it. */
   onSavedAsCopy: (copy: SlideTemplate) => void
   onClose: () => void
@@ -23,6 +25,7 @@ interface TemplateEditorProps {
 /** The slide editor on a template of its own, opened from the Templates page. */
 export function TemplateEditor({
   template,
+  backTo,
   onSavedAsCopy,
   onClose,
 }: TemplateEditorProps) {
@@ -64,6 +67,7 @@ export function TemplateEditor({
       <ScreenEditor
         screen={screen}
         title={templateDisplayName(template, t)}
+        backTo={backTo}
         onSave={handleSave}
         onClose={onClose}
       />
