@@ -6,11 +6,13 @@ import {
   ServiceUnreachableText,
 } from '~/features/backend-status'
 import { CloudBackupPanel, useCloudBackupStatus } from '~/features/backup'
+import { ChurchProfileCard } from '~/features/church-profile'
 import { NotSavedInCloudNote } from '~/features/secret-store'
 import { SettingsSection } from '~/features/settings'
 import {
   CloudGuestOption,
   CloudRecoverCard,
+  syncStatusQueryKey,
   useCloudSyncSignIn,
 } from '~/features/sync'
 import { CloudBenefits } from './CloudBenefits'
@@ -123,6 +125,18 @@ export function ChurchHubCloudPage() {
           )}
         </div>
       </SettingsSection>
+
+      {status.cloud?.ownerEmail && (
+        <ChurchProfileCard
+          profile={status.cloud.profile}
+          ownerSignedIn={
+            status.ownerSession?.email === status.cloud.ownerEmail
+          }
+          signIn={(profile) => signIn('manage', profile)}
+          signingIn={waitingFor === 'manage'}
+          statusQueryKey={syncStatusQueryKey}
+        />
+      )}
 
       {sections}
 

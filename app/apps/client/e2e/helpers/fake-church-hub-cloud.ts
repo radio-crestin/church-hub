@@ -8,16 +8,27 @@ export const FAKE_GOOGLE_URL =
 /** Cloud sync on this PC: off, an owned church, or a guest church. */
 export type FakeCloudSync = 'off' | 'owned' | 'guest'
 
+/** The church's name and page address, once named. */
+export interface FakeChurchProfile {
+  name: string
+  city: string
+  country: string
+  slug: string
+  pageUrl: string
+}
+
 export interface FakeCloudState {
   sync: FakeCloudSync
   backupOn: boolean
+  /** The church's profile in the sync status; null before it is named. */
+  profile: FakeChurchProfile | null
   /** The bodies the sign-in endpoint got, in order. */
   signInBodies: unknown[]
   signOuts: number
   disconnects: number
 }
 
-function syncStatus(sync: FakeCloudSync) {
+function syncStatus({ sync, profile }: FakeCloudState) {
   const on = sync !== 'off'
   return {
     enabled: on,
@@ -29,6 +40,7 @@ function syncStatus(sync: FakeCloudSync) {
           seq: 0,
           ownerEmail: sync === 'owned' ? CLOUD_OWNER_EMAIL : null,
           serverConflict: null,
+          profile,
         }
       : null,
     ownerSession:
@@ -83,12 +95,13 @@ export async function fakeChurchHubCloud(
   const state: FakeCloudState = {
     sync: 'off',
     backupOn: false,
+    profile: null,
     signInBodies: [],
     signOuts: 0,
     disconnects: 0,
   }
   await page.route('**/api/sync/status', (route) =>
-    route.fulfill({ json: { data: syncStatus(state.sync) } }),
+    route.fulfill({ json: { data: syncStatus(state) } }),
   )
   await page.route('**/api/backup/cloud/status', (route) =>
     route.fulfill({ json: { data: backupStatus(state.backupOn) } }),

@@ -1,3 +1,4 @@
+import type { ChurchProfileInput } from '~/features/church-profile/service/churchProfile'
 import { fetcher } from '~/utils/fetcher'
 
 interface ApiResponse<T> {
@@ -17,6 +18,7 @@ export interface OwnedChurch {
   updatedAt: number
   serverLastSeenAt: number | null
   deviceCount: number
+  profile: (Omit<ChurchProfileInput, 'slug'> & { slug: string }) | null
 }
 
 /** Owner actions recover a church and write its library: give them time. */
@@ -48,11 +50,15 @@ export function disconnectCloud(): Promise<unknown> {
   return call('/api/sync/cloud', 'DELETE')
 }
 
-/** The Google sign-in page to open; the server finishes the rest. */
+/**
+ * The Google sign-in page to open; the server finishes the rest, naming
+ * the church with `profile` once it is connected and owned.
+ */
 export function startOwnerSignIn(
   intent: OwnerSignInIntent,
+  profile?: ChurchProfileInput,
 ): Promise<{ authUrl: string }> {
-  return call('/api/sync/cloud/owner/sign-in', 'POST', { intent })
+  return call('/api/sync/cloud/owner/sign-in', 'POST', { intent, profile })
 }
 
 /** Signs out of Church Hub Cloud: cloud backup, the owner, an owned church's sync. */

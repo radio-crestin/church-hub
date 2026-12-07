@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto'
+
 import { type BackendProcess, startBackendProcess } from './backend-process'
 import { SYNC_SERVICE_PORT } from '../../playwright.config'
 
@@ -17,6 +19,25 @@ export const SYNC_BUCKET = 'church-hub-sync'
  * (its Node entry), with the spec's S3 stand-in as its only storage: the
  * public bucket, holding each church's encrypted state too (no database).
  */
+/** The service's SYNC_SECRET in every spec. */
+const SYNC_SECRET = 'e2e-sync-secret'
+
+/**
+ * An owner ticket for a Google account, signed as the service signs them
+ * (churchhub-backend/src/sync/owner/ownerTicket.ts), for a spec acting as
+ * another owner without a trip through the sign-in.
+ */
+export function mintOwnerTicket(account: { sub: string; email: string }) {
+  const exp = Math.floor(Date.now() / 1000) + 3600
+  const payload = Buffer.from(
+    JSON.stringify({ sub: account.sub, email: account.email, exp }),
+  ).toString('base64url')
+  const signature = createHmac('sha256', SYNC_SECRET)
+    .update(`owner-ticket:${payload}`)
+    .digest('hex')
+  return `cho_${payload}.${signature}`
+}
+
 export class SyncService {
   readonly url = `http://127.0.0.1:${SYNC_SERVICE_PORT}`
   private process: BackendProcess | undefined
@@ -32,7 +53,7 @@ export class SyncService {
       {
         PORT: String(SYNC_SERVICE_PORT),
         HOST: '127.0.0.1',
-        SYNC_SECRET: 'e2e-sync-secret',
+        SYNC_SECRET,
         S3_ENDPOINT: s3Endpoint,
         S3_BUCKET: SYNC_BUCKET,
         S3_REGION: 'us-east-1',

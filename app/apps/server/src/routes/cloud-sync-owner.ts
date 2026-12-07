@@ -12,6 +12,9 @@ import {
   startOwnerSignIn,
   transferCloudChurch,
 } from '../service/sync'
+import { parseChurchProfileInput } from '../service/sync/cloud/church-profile/parseChurchProfileInput'
+import { saveChurchProfile } from '../service/sync/cloud/church-profile/saveChurchProfile'
+import { SlugTakenError } from '../service/sync/cloud/church-profile/types'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { createLogger } from '../utils/logger'
 import { toErrorMessage } from '../utils/toErrorMessage'
@@ -39,6 +42,12 @@ const STATUS_BY_ERROR: Record<string, number> = {
  */
 function failure(error: unknown): Response {
   if (isServiceUnreachable(error)) return serviceUnreachable(error)
+  if (error instanceof SlugTakenError) {
+    return Response.json(
+      { error: error.message, suggestion: error.suggestion },
+      { status: 409 },
+    )
+  }
   const message = toErrorMessage(error)
   const refused = Number(message.match(/^Sync service (4\d\d) /)?.[1])
   const status = STATUS_BY_ERROR[message] ?? (refused || 502)
@@ -66,7 +75,8 @@ function callbackPage(english: string, romanian: string): Response {
 /**
  * The church's owner on this PC (T-172), localhost only. Its sign-in is the
  * Church Hub Cloud sign-in: a super admin's also signs in to cloud backup.
- * POST /api/sync/cloud/owner/sign-in              { intent, serviceUrl? } → { authUrl }
+ * POST /api/sync/cloud/owner/sign-in              { intent, serviceUrl?, profile? } → { authUrl }
+ * PUT  /api/sync/cloud/profile                    { name, city, country, slug? } → the church's profile
  * GET  /api/sync/cloud/owner/callback             the sign-in's return (HTML)
  * POST /api/sync/cloud/owner/sign-out
  * GET  /api/sync/cloud/owner/churches             the owner's church servers
@@ -88,6 +98,7 @@ export async function handleCloudSyncOwnerRoutes(
     const body = (await req.json().catch(() => ({}))) as {
       intent?: unknown
       serviceUrl?: unknown
+      profile?: unknown
     }
     const intent = body.intent as OwnerSignInIntent
     if (!INTENTS.includes(intent)) {
@@ -97,9 +108,30 @@ export async function handleCloudSyncOwnerRoutes(
       typeof body.serviceUrl === 'string' && body.serviceUrl
         ? body.serviceUrl
         : undefined
+    const profile = parseChurchProfileInput(body.profile)
+    if (body.profile !== undefined && !profile) {
+      return Response.json(
+        { error: 'profile needs a name, a city and a country' },
+        { status: 400 },
+      )
+    }
     return answer(() =>
-      startOwnerSignIn(intent, serviceUrl, { linkCloudBackup: isAdmin }),
+      startOwnerSignIn(intent, serviceUrl, {
+        linkCloudBackup: isAdmin,
+        profile,
+      }),
     )
+  }
+
+  if (pathname === '/api/sync/cloud/profile' && req.method === 'PUT') {
+    const profile = parseChurchProfileInput(await req.json().catch(() => null))
+    if (!profile) {
+      return Response.json(
+        { error: 'name, city and country are required' },
+        { status: 400 },
+      )
+    }
+    return answer(() => saveChurchProfile(profile))
   }
 
   if (pathname === '/api/sync/cloud/owner/callback' && req.method === 'GET') {

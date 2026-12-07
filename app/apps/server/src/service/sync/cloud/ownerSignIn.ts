@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
+import { saveChurchProfile } from './church-profile/saveChurchProfile'
+import type { ChurchProfileInput } from './church-profile/types'
 import { claimCloudChurch } from './claimCloudChurch'
 import { getCloudIdentity } from './cloudIdentityStore'
 import { connectCloudSync } from './connectCloudSync'
@@ -29,6 +31,8 @@ interface PendingSignIn {
   serviceUrl: string
   /** Kept when the sign-in also signs this PC in to cloud backup. */
   backupVerifier: string | null
+  /** The church's name, city and country, given with the sign-in. */
+  profile: ChurchProfileInput | null
   createdAt: number
 }
 
@@ -46,7 +50,10 @@ const pending = new Map<string, PendingSignIn>()
 export async function startOwnerSignIn(
   intent: OwnerSignInIntent,
   serviceUrl?: string,
-  { linkCloudBackup = false }: { linkCloudBackup?: boolean } = {},
+  {
+    linkCloudBackup = false,
+    profile = null,
+  }: { linkCloudBackup?: boolean; profile?: ChurchProfileInput | null } = {},
 ): Promise<{ authUrl: string }> {
   const identity = await getCloudIdentity()
   const base = identity?.serviceUrl ?? serviceUrl ?? getSyncServiceUrl()
@@ -56,13 +63,12 @@ export async function startOwnerSignIn(
     if (now - entry.createdAt > PENDING_MAX_AGE_MS) pending.delete(key)
   }
   const backup =
-    linkCloudBackup && canLinkCloudBackup(base)
-      ? createBackupVerifier()
-      : null
+    linkCloudBackup && canLinkCloudBackup(base) ? createBackupVerifier() : null
   pending.set(nonce, {
     intent,
     serviceUrl: base,
     backupVerifier: backup?.verifier ?? null,
+    profile,
     createdAt: now,
   })
 
@@ -93,6 +99,22 @@ async function signInToCloudBackup(entry: PendingSignIn, grant: string | null) {
 }
 
 /**
+ * Names the church with the profile given at the sign-in, once it is
+ * connected and owned. The sign-in stands without it: a failure is logged
+ * and the Church Hub Cloud page asks for the name again.
+ */
+async function nameChurch(profile: ChurchProfileInput | null, ticket: string) {
+  if (!profile) return
+  try {
+    await saveChurchProfile(profile, ticket)
+  } catch (error) {
+    logger.error(
+      `Church Hub Cloud: naming the church failed: ${toErrorMessage(error)}`,
+    )
+  }
+}
+
+/**
  * The sign-in's return to this PC: checks the nonce, keeps the owner's
  * session, signs in to cloud backup when it brought a grant, and does what
  * the sign-in was for. Returns the account, or throws the reason it was
@@ -116,14 +138,20 @@ export async function completeOwnerSignIn(query: {
   const expiresAt = Number(query.expiresAt)
   if (!email || !Number.isFinite(expiresAt)) throw new Error('invalid_ticket')
 
-  setOwnerSession({ ticket, email, expiresAt })
-  // Before cloud sync's step, so cloud backup is on by the time the app
-  // sees cloud sync turned on.
-  await signInToCloudBackup(entry, query.grant)
-  if (entry.intent === 'connect') {
-    await connectCloudSync(entry.serviceUrl, ticket)
-  } else if (entry.intent === 'claim') {
-    await claimCloudChurch(ticket)
+  try {
+    // Before cloud sync's step, so cloud backup is on by the time the app
+    // sees cloud sync turned on.
+    await signInToCloudBackup(entry, query.grant)
+    if (entry.intent === 'connect') {
+      await connectCloudSync(entry.serviceUrl, ticket)
+    } else if (entry.intent === 'claim') {
+      await claimCloudChurch(ticket)
+    }
+    await nameChurch(entry.profile, ticket)
+  } finally {
+    // Last, so the app sees the owner signed in once all of it is done
+    // (the church named too), and also when a step failed.
+    setOwnerSession({ ticket, email, expiresAt })
   }
   return { email, intent: entry.intent }
 }

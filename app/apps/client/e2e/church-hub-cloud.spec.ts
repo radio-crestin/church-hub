@@ -131,6 +131,10 @@ test.describe
           onboarding.getByRole('heading', { name: 'Church Hub Cloud' }),
         ).toBeVisible()
 
+        await onboarding
+          .getByTestId('church-profile-name')
+          .fill('Biserica Emanuel')
+        await onboarding.getByTestId('church-profile-city').fill('Arad')
         const trips = countGoogleSignIns(page.context())
         await signInFrom(
           page,
@@ -142,6 +146,10 @@ test.describe
         await expect(
           connected.getByTestId('onboarding-cloud-backups-on'),
         ).toBeVisible()
+        // The same sign-in named the church and gave it its page's slug.
+        await expect(
+          connected.getByTestId('onboarding-cloud-page'),
+        ).toContainText('/biserica-emanuel-arad')
         expect(trips).toHaveLength(1)
       } finally {
         await request.post('/api/settings/app_settings', {

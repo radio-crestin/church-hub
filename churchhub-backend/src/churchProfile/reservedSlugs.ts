@@ -22,7 +22,11 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'public',
   'docs',
   'openapi',
-  // The web app and landing page.
+  // The web app and landing page (`/`, `/en/`, `/landing/*`, `/og/*`).
+  'landing',
+  'en',
+  'ro',
+  'og',
   'app',
   'join',
   's',

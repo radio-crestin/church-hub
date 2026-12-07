@@ -67,6 +67,21 @@ export function addCloudSync(db: Database): void {
     db.run('ALTER TABLE cloud_sync ADD COLUMN owner_email TEXT')
   }
 
+  // The church's name, city, country and slug (its public page's address),
+  // as its owner set them on the sync service: kept with the identity so a
+  // local backup restores them too.
+  for (const column of [
+    'church_name',
+    'church_city',
+    'church_country',
+    'church_slug',
+  ]) {
+    if (!columnExists(db, 'cloud_sync', column)) {
+      log('info', `Adding "${column}" column to "cloud_sync"...`)
+      db.run(`ALTER TABLE cloud_sync ADD COLUMN ${column} TEXT`)
+    }
+  }
+
   // The access mirror's hash (T-172), gone since users and roles sync as
   // changes (T-173).
   if (columnExists(db, 'cloud_sync', 'access_hash')) {
