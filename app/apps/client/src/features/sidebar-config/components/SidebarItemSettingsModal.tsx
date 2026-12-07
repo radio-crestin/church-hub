@@ -36,6 +36,7 @@ import type {
   SidebarMenuItem,
 } from '../types'
 import { fetchFavicon } from '../utils/fetchFavicon'
+import { isWebPageUrl } from '../utils/webPageUrl'
 
 interface SidebarItemSettingsModalProps {
   isOpen: boolean
@@ -58,18 +59,6 @@ export interface SidebarItemSettingsUpdate {
     customIconUrl?: string
     iconSource?: IconSourceType
     faviconColor?: string
-  }
-}
-
-/**
- * Validates a URL string
- */
-function isValidUrl(url: string): boolean {
-  try {
-    new URL(url)
-    return true
-  } catch {
-    return false
   }
 }
 
@@ -309,7 +298,7 @@ export function SidebarItemSettingsModal({
 
     if (!url.trim()) {
       newErrors.url = t('sections.sidebar.validation.urlRequired')
-    } else if (!isValidUrl(url)) {
+    } else if (!isWebPageUrl(url)) {
       newErrors.url = t('sections.sidebar.validation.urlInvalid')
     }
 
@@ -319,7 +308,7 @@ export function SidebarItemSettingsModal({
 
   // Fetch favicon from URL
   const handleFetchFavicon = useCallback(async () => {
-    if (!url.trim() || !isValidUrl(url)) return
+    if (!url.trim() || !isWebPageUrl(url)) return
 
     setIsFetchingFavicon(true)
     try {
@@ -771,7 +760,7 @@ export function SidebarItemSettingsModal({
                           disabled={
                             isFetchingFavicon ||
                             !url.trim() ||
-                            !isValidUrl(url.trim())
+                            !isWebPageUrl(url.trim())
                           }
                           className="flex items-center gap-2 px-3 py-2 text-sm bg-field hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors text-fg-body"
                         >

@@ -723,7 +723,7 @@
       "validation": {
         "titleRequired": "Title is required",
         "urlRequired": "URL is required",
-        "urlInvalid": "Please enter a valid URL"
+        "urlInvalid": "Enter a web address that starts with https:// or http://"
       },
       "modals": {
         "create": {
@@ -752,7 +752,8 @@
         "hint": "{{site}} doesn't let other sites show it inside them. Open it in a new tab; it stays signed in there.",
         "open": "Open {{site}}",
         "openInTab": "Open in a new tab"
-      }
+      },
+      "notWebPage": "This page's address isn't a web address (https://…), so it isn't opened."
     },
     "phones": {
       "title": "Phones",

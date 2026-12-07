@@ -729,7 +729,7 @@
       "validation": {
         "titleRequired": "Titlul este obligatoriu",
         "urlRequired": "URL-ul este obligatoriu",
-        "urlInvalid": "Introdu un URL valid"
+        "urlInvalid": "Introdu o adresă web care începe cu https:// sau http://"
       },
       "modals": {
         "create": {
@@ -758,7 +758,8 @@
         "hint": "{{site}} nu se lasă afișat în alte site-uri. Deschide-l într-un tab nou; acolo rămâi conectat.",
         "open": "Deschide {{site}}",
         "openInTab": "Deschide într-un tab nou"
-      }
+      },
+      "notWebPage": "Adresa acestei pagini nu e o adresă web (https://…), așa că nu se deschide."
     },
     "phones": {
       "title": "Telefoane",

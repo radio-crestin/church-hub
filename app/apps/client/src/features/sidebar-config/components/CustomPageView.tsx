@@ -10,7 +10,9 @@ import {
   showCustomPageWebview,
 } from '../service/webviewManager'
 import type { CustomPageMenuItem } from '../types'
+import { frameSandbox } from '../utils/frameSandbox'
 import { transformToEmbedUrl } from '../utils/transformEmbedUrl'
+import { isWebPageUrl } from '../utils/webPageUrl'
 
 interface CustomPageViewProps {
   pageId: string
@@ -33,6 +35,9 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
   const page = config?.items.find(
     (item) => item.id === pageId && item.type === 'custom',
   ) as CustomPageMenuItem | undefined
+
+  // Only a web page is ever shown: a javascript: or data: URL would run here
+  const isWebPage = page ? isWebPageUrl(page.url) : false
 
   // Transform URL if needed (e.g., YouTube watch URL → embed URL)
   const embedUrl = useMemo(
@@ -59,7 +64,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
 
   // Create/show webview in Tauri (only if not using iframe)
   useEffect(() => {
-    if (!page || !isInTauri || shouldUseIframe) {
+    if (!page || !isWebPage || !isInTauri || shouldUseIframe) {
       if (!shouldUseIframe) {
         setIsWebviewLoading(false)
       }
@@ -83,7 +88,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     return () => {
       clearTimeout(timeoutId)
     }
-  }, [page?.id, page?.url, isInTauri, shouldUseIframe])
+  }, [page?.id, page?.url, isWebPage, isInTauri, shouldUseIframe])
 
   if (isLoading) {
     return (
@@ -109,6 +114,18 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     )
   }
 
+  if (!isWebPage) {
+    return (
+      <div
+        data-testid="custom-page-not-web"
+        className="flex flex-col items-center justify-center h-full gap-4"
+      >
+        <AlertCircle strokeWidth={1.5} className="w-12 h-12 text-fg-hint" />
+        <p className="text-fg-label">{t('sections.sidebar.notWebPage')}</p>
+      </div>
+    )
+  }
+
   if (!isInTauri) return <BrowserCustomPage page={page} />
 
   // In Tauri, the user opted for iframe embedding
@@ -119,7 +136,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
           src={embedUrl ?? page.url}
           title={page.title}
           className="flex-1 w-full border-0"
-          sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads"
+          sandbox={frameSandbox(page.url)}
           allow="clipboard-write; clipboard-read; fullscreen"
         />
       </div>

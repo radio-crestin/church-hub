@@ -65,6 +65,7 @@ import {
   getPublicSetting,
   getUserById,
   getUserUuid,
+  hasNonWebCustomPage,
   isServerOwnedSettingKey,
   type Permission,
   regenerateUserToken,
@@ -984,6 +985,22 @@ export function createFetchHandler(): (
           permError = checkPermission('settings.edit')
         }
         if (permError) return permError
+        // A custom page shows its URL in every app: web pages only.
+        if (
+          table === 'app_settings' &&
+          body.key === 'sidebar_configuration' &&
+          hasNonWebCustomPage(body.value)
+        ) {
+          return handleCors(
+            req,
+            new Response(
+              JSON.stringify({
+                error: 'A custom page URL must start with https:// or http://',
+              }),
+              { status: 400, headers: { 'Content-Type': 'application/json' } },
+            ),
+          )
+        }
 
         const result = upsertSetting(table, {
           key: body.key,

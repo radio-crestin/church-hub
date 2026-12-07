@@ -4,12 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { getIconComponent } from '../hooks/useResolvedSidebarItems'
 import type { CustomPageMenuItem } from '../types'
+import { frameSandbox } from '../utils/frameSandbox'
 import { refusedFrameSite } from '../utils/refusedFrameSite'
 import { transformToEmbedUrl } from '../utils/transformEmbedUrl'
-
-function openInNewTab(url: string) {
-  window.open(url, '_blank', 'noopener,noreferrer')
-}
+import { openWebPageInNewTab } from '../utils/webPageUrl'
 
 /** A site that refuses frames: what it is, and a button that opens it. */
 function OpenInNewTab({
@@ -37,7 +35,7 @@ function OpenInNewTab({
         <Button
           size="lg"
           className="mt-2"
-          onClick={() => openInNewTab(page.url)}
+          onClick={() => openWebPageInNewTab(page.url)}
         >
           <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
           {t('sections.sidebar.newTab.open', { site })}
@@ -50,7 +48,8 @@ function OpenInNewTab({
 /**
  * A custom page in a browser, which has no webviews: inside the page when
  * its site allows frames, with a way to open it in a tab of its own (the
- * browser can't tell when a site refuses, so it is always there).
+ * browser can't tell when a site refuses, so it is always there). Its URL
+ * is a web page: CustomPageView shows nothing else.
  */
 export function BrowserCustomPage({ page }: { page: CustomPageMenuItem }) {
   const { t } = useTranslation('settings')
@@ -63,7 +62,7 @@ export function BrowserCustomPage({ page }: { page: CustomPageMenuItem }) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => openInNewTab(page.url)}
+          onClick={() => openWebPageInNewTab(page.url)}
         >
           <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
           {t('sections.sidebar.newTab.openInTab')}
@@ -73,7 +72,7 @@ export function BrowserCustomPage({ page }: { page: CustomPageMenuItem }) {
         src={transformToEmbedUrl(page.url)}
         title={page.title}
         className="flex-1 w-full border-0"
-        sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads"
+        sandbox={frameSandbox(page.url)}
         allow="clipboard-write; clipboard-read; fullscreen"
       />
     </div>
