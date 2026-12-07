@@ -6,6 +6,7 @@ import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
 import { CloudOwnerTools } from './CloudOwnerTools'
 import { CloudServerConflict } from './CloudServerConflict'
+import { OwnerSessionElsewhere } from './OwnerSessionElsewhere'
 import type { CloudSyncInfo, SyncStatus } from '../../service'
 import { useCloudAction } from '../hooks'
 import { disconnectCloud, type OwnerSignInIntent } from '../service'
@@ -30,8 +31,9 @@ export function CloudSyncOn({
   const { t } = useTranslation('settings')
   const [confirmOff, setConfirmOff] = useState(false)
   const disconnect = useCloudAction(disconnectCloud)
+  // Signed in for it in this app: another user's session is theirs alone.
   const signedInAsOwner =
-    ownerSession !== null && ownerSession.email === cloud.ownerEmail
+    ownerSession?.yours === true && ownerSession.email === cloud.ownerEmail
 
   return (
     <div className="space-y-4">
@@ -107,9 +109,13 @@ export function CloudSyncOn({
               <CloudOwnerTools churchId={cloud.churchId} />
             ) : (
               <>
-                <p className="mb-2 text-xs text-fg-hint">
-                  {t('sections.cloudSync.on.manageHint')}
-                </p>
+                {ownerSession && !ownerSession.yours ? (
+                  <OwnerSessionElsewhere />
+                ) : (
+                  <p className="mb-2 text-xs text-fg-hint">
+                    {t('sections.cloudSync.on.manageHint')}
+                  </p>
+                )}
                 <Button
                   size="sm"
                   variant="outline"

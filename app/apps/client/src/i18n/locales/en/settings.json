@@ -1289,7 +1289,8 @@
         "revokeAll": "Revoke every device",
         "revokeConfirm": "Every phone and PC loses access, and the church moves to a new private address. This PC keeps syncing. Pair the phones again afterwards.",
         "revokedAll": "Every device was revoked. Pair your phones again.",
-        "actionFailed": "That did not work. Sign in again and retry."
+        "actionFailed": "That did not work. Sign in again and retry.",
+        "otherUser": "Someone else on this computer is signed in with the owner's Google account, and only they can manage the church here. To do it yourself, sign in with the owner's account."
       },
       "conflict": {
         "title": "This church is also on another PC",

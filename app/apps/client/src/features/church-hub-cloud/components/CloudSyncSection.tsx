@@ -6,6 +6,7 @@ import {
   CloudSyncOn,
   type OwnerSignInIntent,
   type SyncStatus,
+  yourOwnerSession,
 } from '~/features/sync'
 import { CloudAccountBar } from './CloudAccountBar'
 
@@ -44,7 +45,7 @@ export function CloudSyncSection({
           <CloudSyncOff
             signIn={signIn}
             waitingFor={waitingFor}
-            ownerEmail={status.ownerSession?.email ?? null}
+            ownerEmail={yourOwnerSession(status)?.email ?? null}
           />
         )}
       </div>

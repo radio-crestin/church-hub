@@ -48,8 +48,11 @@ export interface SyncStatus {
   /** The cloud sync service, or Google Drive as the backup option. */
   transport: 'drive' | 'cloud'
   cloud: CloudSyncInfo | null
-  /** The owner signed in on this PC (for an hour). */
-  ownerSession: { email: string; expiresAt: number } | null
+  /**
+   * The owner signed in on this PC (for an hour). `yours`: this user signed
+   * in for it; another user's session acts for them alone.
+   */
+  ownerSession: { email: string; expiresAt: number; yours: boolean } | null
   /** The transport can sync: a church on the sync service, or a Google account. */
   connected: boolean
   accountEmail: string | null
@@ -64,6 +67,15 @@ export interface SyncStatus {
   /** The web app churches' pages are on (`<webAppUrl>/<slug>`), and its sign-in. */
   webAppUrl: string
 }
+
+/** The owner's session on this PC when this user signed in for it, else null. */
+export const yourOwnerSession = (status: Pick<SyncStatus, 'ownerSession'>) =>
+  status.ownerSession?.yours ? status.ownerSession : null
+
+/** The owner signed in on this PC, but as another user: they alone may act. */
+export const ownerSessionElsewhere = (
+  status: Pick<SyncStatus, 'ownerSession'>,
+) => Boolean(status.ownerSession && !status.ownerSession.yours)
 
 export interface SyncConfig {
   syncEnabled: boolean

@@ -14,7 +14,7 @@ export function useCloudSyncSignIn() {
 
   const isDone = useCallback(
     (intent: OwnerSignInIntent) => {
-      if (!status?.ownerSession) return false
+      if (!status?.ownerSession?.yours) return false
       if (intent === 'connect') return status.cloud !== null
       if (intent === 'claim') return Boolean(status.cloud?.ownerEmail)
       return true

@@ -6,6 +6,7 @@ export {
   getSyncStatus,
   getSyncUpdates,
   markSyncUpdatesSeen,
+  ownerSessionElsewhere,
   type SyncChangeKind,
   type SyncConfig,
   type SyncEntityType,
@@ -16,4 +17,5 @@ export {
   type SyncUpdate,
   syncNow,
   updateSyncConfig,
+  yourOwnerSession,
 } from './sync'
