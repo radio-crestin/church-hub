@@ -9,6 +9,7 @@ import {
 } from '../churchProfile/publicChurch'
 import { setChurchProfile } from '../churchProfile/setChurchProfile'
 import { authenticate } from '../sync/authenticate'
+import { adminDeviceCheck } from '../sync/adminDeviceCheck'
 import { checkInstallation } from '../sync/checkInstallation'
 import { handleSyncError } from '../sync/handleSyncError'
 import { ticketFromHeader, verifyOwnerTicket } from '../sync/owner/ownerTicket'
@@ -65,7 +66,12 @@ churchProfile.put('/sync/owner/churches/:churchId/profile', async (c) => {
 churchProfile.put('/sync/churches/:churchId/public-page', async (c) => {
   const store = createSyncStore(c.env)
   const found = await readChurch(store, c.req.param('churchId'))
-  const who = await authenticate(store, found, c.req.header('Authorization'))
+  const who = await authenticate(
+    store,
+    found,
+    c.req.header('Authorization'),
+    adminDeviceCheck(c.env)
+  )
   // authenticate refuses an unknown church, so it was found.
   const church = await checkInstallation(
     store,

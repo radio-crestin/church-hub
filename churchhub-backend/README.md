@@ -309,7 +309,7 @@ after 1 day; expire objects under `backups/` after 32 days. Never a rule on
 `blobs/` (a blob a recent backup still needs can be older than 30 days) or
 `accounts/`.
 
-### Admin panel (internal only)
+### Admin panel
 
 `src/admin/`: list accounts (searchable by email), see an account's
 backups and usage against its quota, change its quota (0-50 GiB, or back to
@@ -326,31 +326,66 @@ song-formats (`app/packages/song-formats`, imported as
 curate; `LIBRARY_CURATORS` still may, through `/sync/libraries/church-hub`,
 for released apps that have the old curator page.
 
-- **Network**: served only by the Node runtime on its own listener
-  (`ADMIN_PORT`, `ADMIN_HOST` default `127.0.0.1`), which the cluster must
-  expose internally only. The public listener and the Worker have no
-  `/admin` routes at all.
-- **Identity**: Google sign-in (PKCE, a nonce bound to a `__Host-` flow
-  cookie in the browser that started it), then the allowlist:
-  `ADMIN_GOOGLE_SUBS` and/or `ADMIN_EMAILS` (Google-verified), checked again
-  on every call. Nobody is an admin while both are empty.
-- **Session**: one hour, in a `__Host-chadmin` cookie (HttpOnly, Secure,
-  SameSite=Strict). Every changing call needs the session's `X-CSRF-Token`
-  and a same-origin request (`Origin` host = `Host`, `Sec-Fetch-Site`).
-- **Audit**: every `/admin/api` call, refused ones too, and every sign-in
-  is appended to `admin/audit/` (a new object each, never overwritten): who,
-  what, which account, when, the status, and before/after for changes.
+- **Network**: served only by the Node runtime, never the Worker: at
+  `/admin` on its own listener (`ADMIN_PORT`, `ADMIN_HOST` default
+  `127.0.0.1`, cluster-internal, which alone serves `/metrics`), and at
+  `<ADMIN_PUBLIC_BASE>/admin` on the one public base `ADMIN_PUBLIC_BASE`
+  names (`src/node/createHubFetch.ts`), e.g. the hub's `/api` base, so
+  `https://hub.example.org/api/admin`; every other base answers 404. One
+  base keeps one cookie scope and one Google callback to register. The page
+  uses relative links, so it works under a base's path prefix, beside a web
+  app served on the same host.
+- **Identity**: Google sign-in (PKCE, a nonce bound to a flow cookie in the
+  browser that started it; the callback is on the base the sign-in started
+  on, like the other callbacks), then the allowlist: `ADMIN_GOOGLE_SUBS`
+  and/or `ADMIN_EMAILS` (Google-verified), checked again on every call.
+  Nobody is an admin while both are empty.
+- **Session**: one hour, in a `__Secure-chadmin` cookie (HttpOnly, Secure,
+  SameSite=Strict, `Path` = the panel's path, so no other page of its host
+  is sent it). Every changing call needs the session's `X-CSRF-Token` and a
+  request from the panel's own pages (`Sec-Fetch-Site: same-origin`, the
+  `Origin` host = `Host`, a `Referer` under the panel's path).
+- **Rate limit**: every request counts against `PUBLIC_RATE_LIMITER` per IP;
+  on a public base without one the panel answers 503.
+- **Audit**: every call a signed-in admin makes and every admin sign-in is
+  appended to `admin/audit/` (a new object each, never overwritten): who,
+  what, which account or church, when, the status, and before/after for
+  changes. Calls refused without a signed-in admin and refused sign-ins are
+  only counted (`/metrics`), so nobody signed out can flood the log.
+
+**Super admins on the web app.** The same allowlist makes an account a
+Church Hub super admin on the web app (`/login`). Signing in there (the
+owner sign-in, returning to a `/login` page) an allowlisted account also gets
+an admin ticket (`cha_`, an hour); only that ticket gives an admin's powers
+on the member routes (`src/routes/members.ts`), the allowlist checked again
+on every call; an owner ticket (`cho_`) is a member's, whoever holds it.
+With it, `GET /sync/member/churches` lists every church (the admin's own
+first, the rest a page at a time, searchable; only the page's states are
+read), `GET /sync/member/libraries` every shared library, and
+`POST /sync/member/churches/:id/devices` opens any church as its first
+active super admin: the device is named `Church Hub admin — <email>` in the
+church's devices, lasts 12 hours and only while the account is on the
+allowlist (refused on use otherwise; every 15 minutes a sweep revokes it,
+which moves the church's read path), and the opening and the revocation are
+in the audit log (`open_church`, `revoke_admin_device`). Without the audit
+log (cloud backup's bucket) nobody can open a church as an admin (503).
+Nothing an admin's device does outlives it: a device it adds is bound to
+the same account and expiry (named after the admin, audited as
+`add_device_as_admin`, swept with it), and it may neither move the church's
+read path nor give a user a new web sign-in email (`403 admin_device`).
 
 | Name | |
 |---|---|
-| `ADMIN_PORT` | The admin listener's port (unset = no admin panel). Must differ from `PORT` |
+| `ADMIN_PORT` | The admin listener's port (unset = no listener). Must differ from `PORT` |
 | `ADMIN_HOST` | Its address (default `127.0.0.1`; `0.0.0.0` in a pod, behind an internal-only Service) |
-| `ADMIN_GOOGLE_SUBS`, `ADMIN_EMAILS` | Comma-separated allowlist |
-| `ADMIN_REDIRECT_URI` | The admin sign-in's callback, registered on the Google client (default `<admin listener>/admin/callback`) |
+| `ADMIN_PUBLIC_BASE` | The one public base (`PUBLIC_BASE_URL` or one of its aliases) the panel is also served on, at `<base>/admin`; unset = the admin listener only |
+| `ADMIN_GOOGLE_SUBS`, `ADMIN_EMAILS` | Comma-separated allowlist (the panel, and super admins on the web app) |
+| `ADMIN_REDIRECT_URI` | The admin listener's sign-in callback, registered on the Google client (default `<the request's base>/admin/callback`). On a public base it is always `<base>/admin/callback`, unless this names one on that base: register that one too |
 
 **Metrics** (admin listener only, `GET /metrics`, Prometheus text):
-`churchhub_admin_signin_total{result="success|failure"}`, per replica, for
-an alert on repeated failures. No emails or addresses in labels.
+`churchhub_admin_signin_total{result="success|failure"}` and
+`churchhub_admin_refused_total` (API calls without a signed-in admin), per
+replica, for an alert on repeated failures. No emails or addresses in labels.
 
 ## Self-hosted (Node)
 
@@ -377,7 +412,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `SINGLE_INSTANCE` | `true` = exactly one replica runs, so production may leave `REDIS_URL` unset: signaling rooms and the rate limits live in its memory and reset on restart |
 | `TRUSTED_PROXY_CIDRS` | Comma-separated CIDRs of every proxy in front: the ingress pods, plus any outer proxy the ingress trusts. Only a peer inside them may pass the client address in `X-Forwarded-For`, which is read from the right, skipping these addresses; required in production (the server refuses to start without it), empty elsewhere = trust nobody |
 | `PUBLIC_BASE_URL` | This service's public base, an origin with an optional path prefix (`https://hub.example.org/api`), for the links it hands out (the listener page, the sign-in callbacks) instead of the request's `Host` (also honoured on Cloudflare). A request under the prefix reaches the routes without it (`src/node/createHubFetch.ts`) |
-| `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `OWNER_`, `BACKUP_REDIRECT_URI`, each kept only when it is on that base) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
+| `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `OWNER_`, `BACKUP_`, `ADMIN_REDIRECT_URI`, each kept only when it is on that base) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
 | `SIGNAL_RATE_LIMIT_PER_MINUTE` | Per-IP limit of the signaling relay's unauthenticated writes: listeners' offers and released apps' rooms (default 300, as `SIGNAL_RATE_LIMITER` on Cloudflare). A hosted room's host is never counted |

@@ -9,6 +9,7 @@ import {
 } from '../churchProfile/churchProfileOpenApi'
 import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
+import { adminOpenApiPaths } from '../admin/adminOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
 import { ENTITY_TYPES } from './types'
@@ -68,6 +69,19 @@ export const syncOpenApi = {
         description:
           'LIBRARY_PUBLISH_TOKEN: the build that publishes the libraries Church Hub manages.',
       },
+      adminSession: {
+        type: 'apiKey',
+        in: 'cookie',
+        name: '__Secure-chadmin',
+        description:
+          'The admin panel’s session (GET /admin/sign-in): an hour, HttpOnly, Secure, SameSite=Strict, sent only to the panel’s path. Changing calls also send its CSRF token (X-CSRF-Token, from GET /admin/api/session) from the panel’s own pages (Sec-Fetch-Site same-origin, a Referer under the panel).',
+      },
+      adminTicket: {
+        type: 'http',
+        scheme: 'bearer',
+        description:
+          'A Church Hub super admin’s ticket (cha_…) from the web app’s Google sign-in (adminTicket), valid one hour, for an account on the admin allowlist.',
+      },
       ownerTicket: {
         type: 'http',
         scheme: 'bearer',
@@ -106,6 +120,9 @@ export const syncOpenApi = {
               'slug_taken',
               'not_named',
               'not_member',
+              'not_admin',
+              'no_super_admin',
+              'admin_device',
             ],
           },
         },
@@ -287,7 +304,7 @@ export const syncOpenApi = {
       post: {
         summary: 'Add a device',
         description:
-          'Mints a token bound to one of the church’s users (from PUT access); the device writes with that user’s permissions. The token is shown once. Needs users.edit.',
+          'Mints a token bound to one of the church’s users (from PUT access); the device writes with that user’s permissions. The token is shown once. Needs users.edit. Made by a device a Church Hub super admin opened, the new device is bound to the same admin and expiry (refused with it, swept with it), named after the admin and written to the admin audit log (add_device_as_admin); 503 when the log isn’t configured.',
         security: [{ deviceToken: [] }],
         parameters: [churchId],
         requestBody: {
@@ -450,7 +467,7 @@ export const syncOpenApi = {
       post: {
         summary: 'Write changes',
         description:
-          'Authorizes every change against its author’s permissions, with the keys the app checks (songs.*, programs.*, users.*, settings.edit; bookmarks songs.view or bible.view; playlists any active user; a super admin only by a super admin), checks each baseVersion against the central version, then publishes them as one segment (log/<seq>-<nonce>.json.gz) and points head.json at it. All or nothing: 403 lists each refused change and the permission it needs, 409 the current versions. A phone’s changes are its own user’s; the church server names each change’s author (null: the server itself). Changes are checked in order, so a user or role changed earlier in the batch applies to the later ones; a user a change deactivates or removes has every device revoked and the path secret moves. Every 40 segments (SYNC_COMPACT_AFTER) a snapshot is written.',
+          'Authorizes every change against its author’s permissions, with the keys the app checks (songs.*, programs.*, users.*, settings.edit; bookmarks songs.view or bible.view; playlists any active user; a super admin only by a super admin), checks each baseVersion against the central version, then publishes them as one segment (log/<seq>-<nonce>.json.gz) and points head.json at it. All or nothing: 403 lists each refused change and the permission it needs, 409 the current versions. A phone’s changes are its own user’s; the church server names each change’s author (null: the server itself). Changes are checked in order, so a user or role changed earlier in the batch applies to the later ones; a user a change deactivates or removes has every device revoked and the path secret moves. Every 40 segments (SYNC_COMPACT_AFTER) a snapshot is written. A device a Church Hub super admin opened may not give a user a new web sign-in email (403 admin_device).',
         security: [{ deviceToken: [] }],
         parameters: [churchId],
         requestBody: {
@@ -545,7 +562,7 @@ export const syncOpenApi = {
       post: {
         summary: 'Rotate the path secret',
         description:
-          'Writes the library as one snapshot under a new secret path, switches to it and deletes everything under the old one. Needs users.edit.',
+          'Writes the library as one snapshot under a new secret path, switches to it and deletes everything under the old one. Needs users.edit; never from a device a Church Hub super admin opened (403 admin_device).',
         security: [{ deviceToken: [] }],
         parameters: [churchId],
         responses: {
@@ -567,6 +584,7 @@ export const syncOpenApi = {
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,
     ...memberOpenApiPaths,
+    ...adminOpenApiPaths,
     ...cdnOpenApiPaths,
     '/sync/openapi.json': {
       get: {

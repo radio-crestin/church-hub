@@ -3,7 +3,8 @@ import { libraryPanels, libraryScript, libraryStyles, libraryViews } from './adm
 /**
  * The admin panel's page: one static document (styles and script under a
  * per-response CSP nonce) that reads and changes everything through
- * /admin/api. Colours are DESIGN.md's tokens in both themes; every value
+ * admin/api, relative to the page: the same page works at /admin on the
+ * admin listener and at <public base>/admin (e.g. /api/admin). Colours are DESIGN.md's tokens in both themes; every value
  * from the API is written with textContent, never as HTML.
  */
 export function adminPage(nonce: string): string {
@@ -62,7 +63,7 @@ ${libraryStyles}</style>
   <div class="row" id="who" hidden><span class="hint" id="adminEmail"></span><button class="outline" id="signOut">Sign out</button></div>
 </header>
 <main id="signedOut" hidden>
-  <section><h2>Sign in</h2><p class="hint">Only allowlisted Google accounts can use this panel.</p><a href="/admin/sign-in"><button class="primary" type="button">Sign in with Google</button></a></section>
+  <section><h2>Sign in</h2><p class="hint">Only allowlisted Google accounts can use this panel.</p><a href="admin/sign-in"><button class="primary" type="button">Sign in with Google</button></a></section>
 </main>
 <main id="app" hidden>
   <section>
@@ -116,7 +117,7 @@ const when = (ms) => ms ? new Date(ms).toLocaleString() : 'Never'
 const cell = (text) => { const td = document.createElement('td'); td.textContent = text; return td }
 
 async function api(path, options = {}) {
-  const response = await fetch('/admin/api' + path, {
+  const response = await fetch('admin/api' + path, {
     ...options,
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, ...(options.headers || {}) },
     credentials: 'same-origin',

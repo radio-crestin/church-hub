@@ -1,6 +1,7 @@
 /**
  * The OpenAPI paths of churches' users on the web app (Google sign-in),
- * merged into the service's document (sync/openapi.ts).
+ * and of Church Hub super admins there, merged into the service's document
+ * (sync/openapi.ts).
  */
 const error = (description: string) => ({
   description,
@@ -21,29 +22,64 @@ const signInErrors = {
   '429': error('Too many requests (rate_limited)'),
 }
 
+const cursor = {
+  name: 'cursor',
+  in: 'query',
+  required: false,
+  description: 'The previous page’s nextCursor.',
+  schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,128}$' },
+}
+
+const SUPER_ADMIN =
+  'A Church Hub super admin is a Google account on the admin panel’s allowlist (ADMIN_EMAILS, ADMIN_GOOGLE_SUBS; its email verified by Google) calling with its admin ticket (cha_…, from the web app’s sign-in), the allowlist checked again on every call (403 not_admin once off it). With an owner ticket the same account is only a member.'
+
+const memberChurchSchema = {
+  type: 'object',
+  properties: {
+    churchId: { type: 'string' },
+    name: { type: 'string' },
+    slug: { type: ['string', 'null'] },
+    city: { type: ['string', 'null'] },
+    country: { type: ['string', 'null'], description: 'ISO 3166-1 alpha-2' },
+    access: {
+      type: 'string',
+      enum: ['member', 'admin'],
+      description: 'member: one of its users (or its owner); admin: a Church Hub super admin who is none of them',
+    },
+    userName: {
+      type: ['string', 'null'],
+      description: 'The user it opens the church as (for an admin, its first active super admin; null: none)',
+    },
+    userCount: { type: 'integer', description: 'Active users' },
+    deviceCount: { type: 'integer', description: 'Devices with a live token, the church server aside' },
+    createdAt: { type: 'integer', description: 'Unix seconds' },
+    updatedAt: { type: 'integer', description: 'Unix seconds of the last accepted write' },
+  },
+}
+
 export const memberOpenApiPaths = {
   '/sync/member/churches': {
     get: {
       summary: 'The churches this Google account may open on the web app',
-      description:
-        'Signed in with Google through /sync/owner/sign-in (a web page gets the ticket in its address’s fragment). Lists the churches where an active user has this email (set in the app’s Settings › Users), and the ones the account owns.',
-      security: [{ ownerTicket: [] }],
+      description: `Signed in with Google through /sync/owner/sign-in (a web page gets the ticket in its address’s fragment). Lists the churches where an active user has this email (set in the app’s Settings › Users), and the ones the account owns. ${SUPER_ADMIN} For one, every other church on the service follows (access admin), a page at a time in church-id order: only the page’s states are read; a search (query: name, address, city, country, id, owner’s or a user’s email; diacritics ignored) reads a window of 500 and returns what matched in it, its nextCursor continuing the search. The account’s own churches come on the first page only. For anyone else query and cursor are ignored and nextCursor is null.`,
+      security: [{ ownerTicket: [] }, { adminTicket: [] }],
+      parameters: [
+        { name: 'query', in: 'query', required: false, schema: { type: 'string', maxLength: 100 } },
+        cursor,
+      ],
       responses: {
         '200': json('Its churches', {
           email: { type: 'string' },
-          churches: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                churchId: { type: 'string' },
-                name: { type: 'string' },
-                slug: { type: ['string', 'null'] },
-                userName: { type: 'string', description: 'The user it opens the church as' },
-              },
-            },
+          superAdmin: { type: 'boolean' },
+          adminPanelUrl: {
+            type: ['string', 'null'],
+            description: 'For a super admin, the admin panel online (<ADMIN_PUBLIC_BASE>/admin), when it is served on a public base',
           },
+          churches: { type: 'array', items: memberChurchSchema },
+          nextCursor: { type: ['string', 'null'] },
         }),
+        '400': error('A malformed cursor (invalid_request)'),
+        '403': error('An admin ticket whose account left the allowlist (not_admin)'),
         ...signInErrors,
       },
     },
@@ -51,9 +87,8 @@ export const memberOpenApiPaths = {
   '/sync/member/churches/{churchId}/devices': {
     post: {
       summary: 'Open the church in this browser',
-      description:
-        'A device for this browser, for the account’s user in the church (its email on an active user; for the owner, the first active super admin): the same as the PC’s “Add a device”, listed and revoked with the others, with that user’s permissions. The browser then joins as a join link would.',
-      security: [{ ownerTicket: [] }],
+      description: `A device for this browser, for the account’s user in the church (its email on an active user; for the owner, the first active super admin): the same as the PC’s “Add a device”, listed and revoked with the others, with that user’s permissions. The browser then joins as a join link would. ${SUPER_ADMIN} One who is no user of the church opens it as its first active super admin (full access); the device is named “Church Hub admin — <email>” in the church’s device list, lasts 12 hours (expiresAt) and only while the account stays on the allowlist (its token is refused on use otherwise, and a sweep revokes it, moving the church’s read path, audited as revoke_admin_device), and the opening is written to the admin audit log (action open_church): when the log can’t be written the opening is refused (503) or its device revoked.`,
+      security: [{ ownerTicket: [] }, { adminTicket: [] }],
       parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }],
       responses: {
         '201': json('The device (its token shown once)', {
@@ -62,8 +97,44 @@ export const memberOpenApiPaths = {
           token: { type: 'string' },
           readUrl: { type: 'string' },
           userName: { type: 'string' },
+          access: { type: 'string', enum: ['member', 'admin'] },
+          expiresAt: { type: ['integer', 'null'], description: 'Unix seconds its token expires at (a super admin’s device); null: never' },
         }),
-        '403': error('The account is no user of the church (not_member)'),
+        '403': error('The account is no user of the church (not_member), or an admin ticket’s account left the allowlist (not_admin)'),
+        '404': error('No such church, to a super admin (not_found)'),
+        '409': error('A super admin found no active super admin to open the church as (no_super_admin)'),
+        '503': error('The admin audit log is not configured (not_configured)'),
+        ...signInErrors,
+      },
+    },
+  },
+  '/sync/member/libraries': {
+    get: {
+      summary: 'Every shared song library, for a Church Hub super admin',
+      description: `${SUPER_ADMIN} Every published library under libraries/ (listed in the catalog or unlisted), a page of 100 at a time in id order: its manifest’s name, publisher, song count and last publish, and the church that shares it (null for Church Hub’s own).`,
+      security: [{ adminTicket: [] }],
+      parameters: [cursor],
+      responses: {
+        '200': json('The libraries', {
+          libraries: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                sourceId: { type: 'string' },
+                name: { type: 'string' },
+                publisher: { type: ['string', 'null'] },
+                listed: { type: 'boolean' },
+                songCount: { type: 'integer' },
+                updatedAt: { type: ['string', 'null'], format: 'date-time' },
+                churchId: { type: ['string', 'null'] },
+                churchName: { type: ['string', 'null'] },
+              },
+            },
+          },
+          nextCursor: { type: ['string', 'null'] },
+        }),
+        '403': error('No admin ticket, or its account left the allowlist (not_admin)'),
         ...signInErrors,
       },
     },

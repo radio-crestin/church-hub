@@ -1,4 +1,5 @@
 import { type Access, applyAccessChange } from './applyAccessChange'
+import { checkAdminDeviceChanges } from './checkAdminDeviceChanges'
 import { ALL_PERMISSIONS, loadPermissions } from './loadPermissions'
 import { requiredPermission } from './requiredPermission'
 import type { ChurchState } from './state/ChurchState'
@@ -46,6 +47,7 @@ export function checkChanges(
   state: ChurchState,
   caller: SyncCaller
 ): void {
+  checkAdminDeviceChanges(changes, state, caller)
   const before: Access = { roles: state.roles, users: state.users }
   const access: Access = { roles: [...state.roles], users: [...state.users] }
   const rejected = changes.flatMap((change) => {

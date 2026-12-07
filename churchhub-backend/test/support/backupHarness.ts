@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Hono } from 'hono'
-import adminApp from '../../src/admin/adminApp'
+import adminListenerApp from '../../src/admin/adminListenerApp'
 import backup from '../../src/routes/backup'
 import syncOwner from '../../src/routes/syncOwner'
 import type { Bindings } from '../../src/types'
@@ -45,8 +45,16 @@ export class BackupHarness {
   readonly app = new Hono<{ Bindings: Bindings }>()
     .route('/', backup)
     .route('/', syncOwner)
-  /** The admin panel, as its own listener serves it. */
-  readonly admin = adminApp
+  /** The admin listener (the panel and /metrics), as ADMIN_PORT serves it. */
+  readonly admin = adminListenerApp
+  /**
+   * Where adminSignIn and adminApi reach the panel: its base (the panel is
+   * at <base>/admin) and what serves it; the admin listener by default.
+   */
+  panel: { base: string; serve: (request: Request) => Response | Promise<Response> } = {
+    base: 'https://admin.test',
+    serve: (request) => this.admin.fetch(request, this.env),
+  }
   private readonly codes = new Map<string, GoogleAccount>()
   private readonly googleTokens = new Map<string, GoogleAccount>()
   private realFetch = globalThis.fetch
@@ -172,21 +180,25 @@ export class BackupHarness {
 
   /** An admin's sign-in through Google: the session cookie, or null if refused. */
   async adminSignIn(account: GoogleAccount) {
-    const start = await this.admin.request('https://admin.test/admin/sign-in', {}, this.env)
-    const flow = BackupHarness.cookie(start, '__Host-chadmin-flow')
+    const { base, serve } = this.panel
+    const start = await serve(new Request(`${base}/admin/sign-in`))
+    const flow = BackupHarness.cookie(start, '__Secure-chadmin-flow')
     const google = new URL(start.headers.get('Location') ?? '')
     const code = randomBytes(8).toString('hex')
     this.codes.set(code, account)
-    const callback = await this.admin.request(
-      `https://admin.test/admin/callback?${new URLSearchParams({ code, state: google.searchParams.get('state') ?? '' })}`,
-      { headers: { Cookie: `__Host-chadmin-flow=${flow}` } },
-      this.env
+    const callback = await serve(
+      new Request(
+        `${base}/admin/callback?${new URLSearchParams({ code, state: google.searchParams.get('state') ?? '' })}`,
+        { headers: { Cookie: `__Secure-chadmin-flow=${flow}` } }
+      )
     )
-    const session = BackupHarness.cookie(callback, '__Host-chadmin')
+    const session = BackupHarness.cookie(callback, '__Secure-chadmin')
     return {
       status: callback.status,
-      cookie: session ? `__Host-chadmin=${session}` : null,
+      cookie: session ? `__Secure-chadmin=${session}` : null,
       setCookie: callback.headers.getSetCookie().join('\n'),
+      redirectUri: google.searchParams.get('redirect_uri'),
+      page: await callback.text(),
     }
   }
 
@@ -195,15 +207,23 @@ export class BackupHarness {
     path: string,
     init: { method?: string; body?: unknown; cookie?: string | null; csrf?: string; headers?: Record<string, string> } = {}
   ) {
-    const headers = new Headers(init.headers)
-    headers.set('Host', 'admin.test')
+    const { base, serve } = this.panel
+    // As the panel's own page sends them (isPanelRequest), unless overridden.
+    const headers = new Headers({
+      'Sec-Fetch-Site': 'same-origin',
+      Referer: `${base}/admin`,
+      ...init.headers,
+    })
+    headers.set('Host', new URL(base).host)
     if (init.cookie) headers.set('Cookie', init.cookie)
     if (init.csrf) headers.set('X-CSRF-Token', init.csrf)
     if (init.body !== undefined) headers.set('Content-Type', 'application/json')
-    return this.admin.request(
-      `https://admin.test/admin/api${path}`,
-      { method: init.method ?? 'GET', headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) },
-      this.env
+    return serve(
+      new Request(`${base}/admin/api${path}`, {
+        method: init.method ?? 'GET',
+        headers,
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      })
     )
   }
 

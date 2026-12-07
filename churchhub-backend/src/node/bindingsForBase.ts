@@ -6,6 +6,7 @@ const CALLBACKS = {
   DRIVE_REDIRECT_URI: '/auth/drive/callback',
   OWNER_REDIRECT_URI: '/sync/owner/callback',
   BACKUP_REDIRECT_URI: '/backup/callback',
+  ADMIN_REDIRECT_URI: '/admin/callback',
 } as const
 
 /**
@@ -26,5 +27,6 @@ export function bindingsForBase(env: Bindings, base: string): Bindings {
     DRIVE_REDIRECT_URI: onBase('DRIVE_REDIRECT_URI'),
     OWNER_REDIRECT_URI: onBase('OWNER_REDIRECT_URI'),
     BACKUP_REDIRECT_URI: onBase('BACKUP_REDIRECT_URI'),
+    ADMIN_REDIRECT_URI: onBase('ADMIN_REDIRECT_URI'),
   }
 }

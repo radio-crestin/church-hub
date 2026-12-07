@@ -10,7 +10,7 @@ export interface Access {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** A user's sign-in email, lower case, or null when it is none. */
-function emailOf(value: unknown): string | null {
+export function emailOf(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const email = value.trim().toLowerCase()
   return EMAIL.test(email) && email.length <= 320 ? email : null

@@ -3,6 +3,7 @@ import type { Bindings } from '../../types'
 import { buildAuthUrl, exchangeCodeForTokens } from '../../utils/oauth'
 import { generateCodeChallenge, generateCodeVerifier } from '../../utils/pkce'
 import { SyncError } from '../SyncError'
+import { adminTicketFor } from './adminTicket'
 import { isAllowedReturnUrl, isLoopback } from './isAllowedReturnUrl'
 import { createOwnerTicket } from './ownerTicket'
 import { openOAuthState, sealOAuthState } from './sealOAuthState'
@@ -148,6 +149,13 @@ export async function finishOwnerSignIn(
   )
   params.set('ticket', ticket)
   params.set('expiresAt', String(expiresAt))
+  const adminTicket = await adminTicketFor(
+    env,
+    { googleSub: user.sub, email },
+    new URL(state.returnUrl),
+    secret
+  )
+  if (adminTicket) params.set('adminTicket', adminTicket)
   const grant = state.backupChallenge
     ? await grantForOwnerSignIn(
         env,

@@ -128,13 +128,26 @@ export interface Bindings {
   /** The backup sign-in's callback (default: <this service>/backup/callback). */
   BACKUP_REDIRECT_URI?: string
   /**
-   * The internal admin panel (src/admin), served only by the Node runtime on
-   * its own listener (ADMIN_PORT, ADMIN_HOST), never on the Worker. Who may
-   * sign in: Google subs and/or verified emails, comma-separated.
+   * The admin panel (src/admin), served only by the Node runtime, never on
+   * the Worker: on its own listener (ADMIN_PORT, ADMIN_HOST) and at
+   * <ADMIN_PUBLIC_BASE>/admin. Who may sign in (and who is a Church Hub
+   * super admin on the web app): Google subs and/or verified emails,
+   * comma-separated.
    */
   ADMIN_GOOGLE_SUBS?: string
   ADMIN_EMAILS?: string
-  /** The admin sign-in's callback (default: <admin listener>/admin/callback). */
+  /**
+   * The one public base (PUBLIC_BASE_URL or an alias) the panel is served
+   * on, e.g. https://api.example.org; unset: on the admin listener only.
+   */
+  ADMIN_PUBLIC_BASE?: string
+  /**
+   * Set by the Node runtime (createHubFetch), never configured: the panel's
+   * path on the public base it is served on (e.g. /admin); absent on the
+   * admin listener.
+   */
+  ADMIN_PANEL_PATH?: string
+  /** The admin sign-in's callback (default: <the request's base>/admin/callback). */
   ADMIN_REDIRECT_URI?: string
   /** Per-IP and per-account abuse guards (optional bindings). */
   BACKUP_RATE_LIMITER?: RateLimit

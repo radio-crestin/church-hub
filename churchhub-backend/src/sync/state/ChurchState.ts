@@ -22,6 +22,13 @@ export interface DeviceRecord {
   installationName?: string | null
   /** Unix seconds the server's installation last called (to the minute). */
   lastSeenAt?: number | null
+  /**
+   * A device a Church Hub super admin opened (openMemberDevice): the admin's
+   * Google account, refused once it leaves the allowlist. Absent otherwise.
+   */
+  admin?: { googleSub: string; email: string } | null
+  /** Unix seconds after which the token is refused (admins' devices). Absent: never. */
+  expiresAt?: number | null
 }
 
 /** The Google account that owns a church (T-172). */

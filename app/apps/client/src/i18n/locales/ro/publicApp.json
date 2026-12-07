@@ -104,6 +104,39 @@
     "noChurch": {
       "title": "{{email}} nu este încă la nicio biserică",
       "body": "Roagă administratorul bisericii să adauge acest email la utilizatorul tău în Church Hub (Setări › Utilizatori), apoi conectează-te din nou."
+    },
+    "admin": {
+      "title": "Administrare Church Hub",
+      "description": "Ești conectat ca {{email}}. Poți deschide orice biserică drept super administrator: fiecare deschidere se trece în jurnalul de audit, apare la dispozitivele bisericii și ține 12 ore.",
+      "panel": "Panoul de administrare",
+      "tabs": {
+        "churches": "Biserici",
+        "libraries": "Biblioteci partajate"
+      },
+      "search": "Caută după nume, oraș sau email",
+      "yours": "Biserica ta",
+      "noSuperAdmin": "Niciun super administrator activ",
+      "users_one": "{{count}} utilizator",
+      "users_few": "{{count}} utilizatori",
+      "users_other": "{{count}} de utilizatori",
+      "devices_one": "{{count}} dispozitiv",
+      "devices_few": "{{count}} dispozitive",
+      "devices_other": "{{count}} de dispozitive",
+      "showMore": "Arată mai multe",
+      "searchMore": "Caută în mai multe biserici",
+      "noMatch": "Nicio biserică nu se potrivește căutării.",
+      "noMatchYet": "Nicio potrivire în bisericile căutate până acum.",
+      "noChurches": "Încă nu există nicio biserică.",
+      "failed": "Lista nu s-a putut încărca. Încearcă din nou.",
+      "libraries": {
+        "listed": "Publică",
+        "unlisted": "Doar cu link",
+        "songs_one": "{{count}} cântare",
+        "songs_few": "{{count}} cântări",
+        "songs_other": "{{count}} de cântări",
+        "updated": "actualizată {{date}}",
+        "none": "Încă nicio biserică nu a partajat o bibliotecă."
+      }
     }
   }
 }

@@ -12,7 +12,7 @@ export interface AuditEntry {
   /** The admin's email, or null when the caller wasn't a signed-in admin. */
   admin: string | null
   action: string
-  /** The account id acted on, if any. */
+  /** The account (or, for an opening, the church) id acted on, if any. */
   target: string | null
   /** The HTTP status the call was answered with. */
   status: number

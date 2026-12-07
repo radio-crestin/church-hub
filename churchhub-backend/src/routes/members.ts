@@ -1,7 +1,13 @@
 import { type Context, Hono } from 'hono'
+import { adminPublicBase } from '../admin/adminPublicBase'
+import { openAuditLog } from '../admin/openAuditLog'
 import { handleSyncError } from '../sync/handleSyncError'
+import { foldText, listChurchDirectory } from '../sync/members/listChurchDirectory'
+import { listSharedLibraries } from '../sync/members/listSharedLibraries'
+import type { MemberChurch } from '../sync/members/describeChurch'
 import { memberChurches } from '../sync/members/memberChurches'
-import { openMemberDevice } from '../sync/members/openMemberDevice'
+import { type OpenAudit, openMemberDevice } from '../sync/members/openMemberDevice'
+import { verifyAdminTicket } from '../sync/owner/adminTicket'
 import { ticketFromHeader, verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
@@ -10,10 +16,20 @@ import { clientIp } from '../utils/clientIp'
 
 type MemberContext = Context<{ Bindings: Bindings }>
 
+/** A page's cursor: a church or library id, as the last page returned it. */
+const CURSOR = /^[A-Za-z0-9_-]{1,128}$/
+const MAX_QUERY_LENGTH = 100
+
 /**
  * A church's users on the web app: signed in with Google (the same sign-in
  * and ticket as the owner's, `Authorization: Bearer cho_…`), they list the
  * churches where their email is a user's and open one in this browser.
+ * A Church Hub super admin (the admin panel's allowlist, ADMIN_EMAILS /
+ * ADMIN_GOOGLE_SUBS), signed in with the admin ticket (`cha_…`, which only
+ * the web app's sign-in page gets, the allowlist checked again on every
+ * call), lists every church and shared library too, and opens any church
+ * as its super admin, written to the admin audit log. With an owner
+ * ticket, the same account is only a member.
  */
 const members = new Hono<{ Bindings: Bindings }>()
 members.onError(handleSyncError)
@@ -26,29 +42,87 @@ async function signedIn(c: MemberContext) {
     if (!success) throw new SyncError(429, 'rate_limited', 'Too many requests')
   }
   const store = createSyncStore(c.env)
-  const account = await verifyOwnerTicket(
-    ticketFromHeader(c.req.header('Authorization')),
-    store.secret
-  )
-  return { store, account }
+  const ticket = ticketFromHeader(c.req.header('Authorization'))
+  // Tickets are only ever issued for a Google-verified email (ownerSignIn).
+  const superAdmin = ticket?.startsWith('cha_') === true
+  const account = superAdmin
+    ? await verifyAdminTicket(c.env, ticket, store.secret)
+    : await verifyOwnerTicket(ticket, store.secret)
+  return { store, account, superAdmin }
 }
 
-/** GET /sync/member/churches: the churches this account may open. */
+function readCursor(c: MemberContext): string | null {
+  const cursor = c.req.query('cursor') || null
+  if (cursor !== null && !CURSOR.test(cursor)) {
+    throw new SyncError(400, 'invalid_request', 'Invalid cursor')
+  }
+  return cursor
+}
+
+/** The admin audit log, opened only when an admin opens a church (503 when it isn't configured). */
+const adminAudit = (env: Bindings): OpenAudit => () => openAuditLog(env)
+
+/** The admin's own churches a search keeps: by name, address or place. */
+const matches = (query: string) => (church: MemberChurch) =>
+  foldText([church.name, church.slug, church.city, church.country].join(' ')).includes(
+    foldText(query.trim())
+  )
+
+/**
+ * GET /sync/member/churches: the churches this account may open. For a
+ * super admin, then every other church, a page at a time (`cursor`),
+ * searchable (`query`).
+ */
 members.get('/sync/member/churches', async (c) => {
-  const { store, account } = await signedIn(c)
+  const { store, account, superAdmin } = await signedIn(c)
+  const own = await memberChurches(store, account)
+  if (!superAdmin) {
+    return c.json({
+      email: account.email,
+      superAdmin,
+      adminPanelUrl: null,
+      churches: own,
+      nextCursor: null,
+    })
+  }
+  const query = (c.req.query('query') ?? '').slice(0, MAX_QUERY_LENGTH)
+  const cursor = readCursor(c)
+  const directory = await listChurchDirectory(store, {
+    cursor,
+    query,
+    skip: new Set(own.map((church) => church.churchId)),
+  })
+  const panelBase = adminPublicBase(c.env)
   return c.json({
     email: account.email,
-    churches: await memberChurches(store, account),
+    superAdmin,
+    adminPanelUrl: panelBase && `${panelBase}/admin`,
+    churches: [...(cursor ? [] : own.filter(matches(query))), ...directory.churches],
+    nextCursor: directory.nextCursor,
   })
 })
 
-/** POST /sync/member/churches/:churchId/devices: this browser joins as the account's user. */
+/** POST /sync/member/churches/:churchId/devices: this browser joins as the account's user (or, for a super admin, the church's). */
 members.post('/sync/member/churches/:churchId/devices', async (c) => {
-  const { store, account } = await signedIn(c)
+  const { store, account, superAdmin } = await signedIn(c)
   return c.json(
-    await openMemberDevice(store, c.req.param('churchId'), account),
+    await openMemberDevice(
+      store,
+      c.req.param('churchId'),
+      account,
+      superAdmin ? { audit: adminAudit(c.env) } : null
+    ),
     201
   )
+})
+
+/** GET /sync/member/libraries: every shared song library, for a super admin only. */
+members.get('/sync/member/libraries', async (c) => {
+  const { store, superAdmin } = await signedIn(c)
+  if (!superAdmin) {
+    throw new SyncError(403, 'not_admin', 'Only Church Hub admins see every library')
+  }
+  return c.json(await listSharedLibraries(store, readCursor(c)))
 })
 
 export default members

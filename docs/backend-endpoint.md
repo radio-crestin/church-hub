@@ -12,7 +12,7 @@ Everything of the current version is on `https://hub.radiocrestin.ro` (`HUB_URL`
 | `/cdn/*` | the backend (`GET /cdn/<key>`, `src/routes/cdn.ts`) | the bucket's public objects (`churches/`, `libraries/`), read anonymously and cached by Cloudflare |
 | everything else | the web app | `/join`, `/song/<id>`, `/screen/<id>`, `/login`, `/<church-slug>`, `/assets/*`, the service worker |
 
-A church's slug always has a hyphen and the platform's own paths are single words, listed in `RESERVED_SLUGS` (`churchhub-backend/src/churchProfile/reservedSlugs.ts`): a new top-level path goes there too. The admin panel is not on the hub (its own listener, cluster-internal). The web app's service worker leaves `/api`, `/cdn` and the landing's pages to the network (`publicAppBuild.ts`). Hostnames, ingress and Cloudflare rules live in the private infrastructure repository.
+A church's slug always has a hyphen and the platform's own paths are single words, listed in `RESERVED_SLUGS` (`churchhub-backend/src/churchProfile/reservedSlugs.ts`): a new top-level path goes there too. The admin panel is at `https://hub.radiocrestin.ro/api/admin` (`ADMIN_PUBLIC_BASE` is the hub's `/api` base; its Google callback `/api/admin/callback`), its cookies scoped to `/api/admin`, and on its own cluster-internal listener; no other base serves it, the legacy host included (churchhub-backend README, “Admin panel”). The web app's service worker leaves `/api`, `/cdn` and the landing's pages to the network (`publicAppBuild.ts`). Hostnames, ingress and Cloudflare rules live in the private infrastructure repository.
 
 ## One base URL
 `getBackendBaseUrl()` (`app/apps/server/src/service/backend/`) is the only place the server reads the backend's address. It is, in order:

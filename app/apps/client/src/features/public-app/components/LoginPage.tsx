@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
+import { SuperAdminHome } from './SuperAdminHome'
 import {
   fetchMemberChurches,
-  type MemberChurch,
+  type MemberChurchesPage,
   openMemberChurch,
   type SignInReturn,
   startWebSignIn,
@@ -15,18 +16,14 @@ import {
 type State =
   | { kind: 'start'; failed: boolean }
   | { kind: 'loading' }
-  | {
-      kind: 'churches'
-      ticket: string
-      email: string
-      churches: MemberChurch[]
-    }
+  | { kind: 'churches'; ticket: string; page: MemberChurchesPage }
 
 /**
  * The web app's sign-in (`/login`): Google, then the churches where the
  * account is a user (its email on a user in the church's Settings ›
  * Users), one tap opening Church Hub as that user. Started from a church's
- * page, that church opens at once.
+ * page, that church opens at once. A Church Hub super admin gets every
+ * church and shared library instead (SuperAdminHome).
  */
 export function LoginPage({ signIn }: { signIn: SignInReturn | null }) {
   const { t } = useTranslation('publicApp')
@@ -48,24 +45,38 @@ export function LoginPage({ signIn }: { signIn: SignInReturn | null }) {
     if (signIn?.kind !== 'signedIn') return
     const { ticket, slug } = signIn
     fetchMemberChurches(ticket)
-      .then(({ email, churches }) => {
-        const wanted = churches.find((church) => slug && church.slug === slug)
+      .then((page) => {
+        // Only a church the account is a user of opens by itself.
+        const wanted = page.churches.find(
+          (church) =>
+            church.access === 'member' && slug && church.slug === slug,
+        )
         if (wanted) return open(ticket, wanted.churchId)
-        setState({ kind: 'churches', ticket, email, churches })
+        setState({ kind: 'churches', ticket, page })
       })
       .catch(() => setState({ kind: 'start', failed: true }))
   }, [signIn, t])
 
+  const admin = state.kind === 'churches' && state.page.superAdmin
+
   return (
-    <div className="min-h-dvh bg-app pb-[env(safe-area-inset-bottom)]">
-      <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 pt-[max(4rem,env(safe-area-inset-top))]">
+    <div className="min-h-dvh bg-app pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <main
+        className={`mx-auto flex w-full flex-col gap-6 px-4 pt-[max(4rem,env(safe-area-inset-top))] ${admin ? 'max-w-2xl' : 'max-w-sm'}`}
+      >
         <span className="flex items-center gap-2 text-sm font-semibold text-fg">
           <AppMark size={24} />
           {t('appName')}
         </span>
         <div className="space-y-2">
-          <h1 className="text-lg font-semibold text-fg">{t('login.title')}</h1>
-          <p className="text-sm text-fg-label">{t('login.description')}</p>
+          <h1 className="text-lg font-semibold text-fg">
+            {admin ? t('login.admin.title') : t('login.title')}
+          </h1>
+          <p className="text-sm text-fg-label">
+            {state.kind === 'churches' && admin
+              ? t('login.admin.description', { email: state.page.email })
+              : t('login.description')}
+          </p>
         </div>
 
         {state.kind === 'loading' && (
@@ -97,11 +108,20 @@ export function LoginPage({ signIn }: { signIn: SignInReturn | null }) {
           </div>
         )}
 
+        {state.kind === 'churches' && admin && (
+          <SuperAdminHome
+            ticket={state.ticket}
+            first={state.page}
+            onOpen={(churchId) => open(state.ticket, churchId)}
+          />
+        )}
+
         {state.kind === 'churches' &&
-          (state.churches.length === 0 ? (
+          !admin &&
+          (state.page.churches.length === 0 ? (
             <div className="space-y-2" data-testid="web-sign-in-no-church">
               <p className="text-sm font-medium text-fg">
-                {t('login.noChurch.title', { email: state.email })}
+                {t('login.noChurch.title', { email: state.page.email })}
               </p>
               <p className="text-sm text-fg-label">
                 {t('login.noChurch.body')}
@@ -109,7 +129,7 @@ export function LoginPage({ signIn }: { signIn: SignInReturn | null }) {
             </div>
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
-              {state.churches.map((church) => (
+              {state.page.churches.map((church) => (
                 <li key={church.churchId}>
                   <button
                     type="button"

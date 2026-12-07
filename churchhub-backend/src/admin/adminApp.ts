@@ -1,6 +1,5 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { secureHeaders } from 'hono/secure-headers'
 import type { AccountRecord } from '../backup/account/AccountRecord'
 import { accountRecordKey } from '../backup/account/accountKeys'
@@ -20,10 +19,12 @@ import { createBackupBucket } from '../backup/storage/createBackupBucket'
 import { readJsonBody } from '../sync/readJsonBody'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
+import { clientIp } from '../utils/clientIp'
 import type { AdminContext, AdminEnv } from './AdminEnv'
 import adminLibrary from './adminLibraryRoutes'
 import { isAllowedAdmin } from './adminAllowlist'
-import { countAdminSignIn, renderAdminMetrics } from './adminMetrics'
+import { deletePanelCookie, readPanelCookie, setPanelCookie } from './adminCookies'
+import { countAdminRefused, countAdminSignIn } from './adminMetrics'
 import { adminPage } from './adminPage'
 import {
   ADMIN_SESSION_TTL_SECONDS,
@@ -36,7 +37,9 @@ import {
 import { finishAdminSignIn, startAdminSignIn } from './adminSignIn'
 import { type AuditEntry, appendAudit, readAudit } from './auditLog'
 import { describeAccount } from './describeAccount'
+import { isPanelRequest } from './isPanelRequest'
 import { listAdminAccounts } from './listAdminAccounts'
+import { isPublicPanel } from './panelPath'
 
 /** The highest quota an admin may give one account. */
 export const MAX_ADMIN_QUOTA_BYTES = 50 * 1024 * 1024 * 1024
@@ -48,37 +51,40 @@ const storage = (c: { env: Bindings }) => {
   return { settings, bucket: createBackupBucket(settings.bucket) }
 }
 
-/** A changing call from this panel's own page: same host, same origin. */
-function isSameOrigin(c: AdminContext): boolean {
-  const origin = c.req.header('Origin')
-  const site = c.req.header('Sec-Fetch-Site')
-  if (site && site !== 'same-origin' && site !== 'none') return false
-  if (!origin) return true
-  try {
-    return new URL(origin).host === c.req.header('Host')
-  } catch {
-    return false
-  }
-}
-
 /**
- * The internal admin panel of Church Hub Cloud: backup accounts and the
- * Church Hub Library's curation (adminLibraryRoutes). Mounted only on the
- * Node runtime's admin listener (ADMIN_PORT), never on the public one nor
- * on the Worker. Admins sign in with Google and must be on the allowlist
- * (ADMIN_GOOGLE_SUBS / ADMIN_EMAILS); sessions last an hour in an
- * HttpOnly, Secure, SameSite=Strict cookie; every changing call needs the
- * session's CSRF token and a same-origin request; every API call is
- * written to the append-only audit log.
+ * The admin panel of Church Hub Cloud: backup accounts, the Church Hub
+ * Library's curation (adminLibraryRoutes) and the audit log. Served by the
+ * Node runtime at /admin on its own listener (ADMIN_PORT,
+ * adminListenerApp) and on one public base (ADMIN_PUBLIC_BASE,
+ * createHubFetch), never on the Worker. Admins sign in with Google and
+ * must be on the allowlist (ADMIN_GOOGLE_SUBS / ADMIN_EMAILS), checked on
+ * every call; sessions last an hour in a cookie scoped to the panel's path
+ * (adminCookies); every changing call needs the session's CSRF token and a
+ * request from the panel's own page (isPanelRequest); every request counts
+ * against the per-IP public rate limit (on a public base the panel refuses
+ * to run without one); every call a signed-in admin makes is written to the
+ * append-only audit log, while calls refused without one are only counted
+ * (/metrics), so nobody can flood the log.
  */
 const adminApp = new Hono<AdminEnv>()
 
 adminApp.onError(handleBackupError)
+adminApp.use('*', async (c, next) => {
+  const limiter = c.env.PUBLIC_RATE_LIMITER
+  if (!limiter && isPublicPanel(c.env)) {
+    return c.json({ error: 'The admin panel needs a rate limiter', code: 'not_configured' }, 503)
+  }
+  if (limiter && !(await limiter.limit({ key: `admin:${clientIp(c)}` })).success) {
+    return c.json({ error: 'Too many requests', code: 'rate_limited' }, 429)
+  }
+  await next()
+})
 adminApp.use(
   '*',
   secureHeaders({
     xFrameOptions: 'DENY',
-    referrerPolicy: 'no-referrer',
+    // Its own calls carry the page's path (isPanelRequest); no other site sees it.
+    referrerPolicy: 'same-origin',
     strictTransportSecurity: false,
   })
 )
@@ -94,16 +100,6 @@ adminApp.use('/admin/*', async (c, next) => {
   c.header('Cache-Control', 'no-store')
 })
 
-/**
- * GET /metrics: Prometheus counters for the infra's alerts (repeated
- * admin sign-in failures). Only on this admin listener, never public.
- */
-adminApp.get('/metrics', (c) =>
-  c.text(renderAdminMetrics(), 200, {
-    'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
-  })
-)
-
 /** GET /admin: the panel (static: it reads everything through /admin/api). */
 adminApp.get('/admin', (c) => {
   const nonce = crypto.randomUUID().replace(/-/g, '')
@@ -118,21 +114,15 @@ adminApp.get('/admin', (c) => {
 adminApp.get('/admin/sign-in', async (c) => {
   const { settings } = storage(c)
   const { url, nonce } = await startAdminSignIn(c.env, settings.secret, c.req.url)
-  setCookie(c, FLOW_COOKIE, nonce, {
-    prefix: 'host',
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Lax',
-    path: '/',
-    maxAge: 600,
-  })
+  setPanelCookie(c, FLOW_COOKIE, nonce, 'Lax', 600)
   return c.redirect(url)
 })
 
 /**
  * GET /admin/callback: Google's answer. An allowlisted account gets a
- * session cookie; the page then navigates to /admin itself, so the Strict
- * cookie is sent (it isn't on the redirect chain that started at Google).
+ * session cookie; the page then navigates to the panel itself (`../admin`,
+ * relative, so under any base's prefix), so the Strict cookie is sent (it
+ * isn't on the redirect chain that started at Google).
  */
 adminApp.get('/admin/callback', async (c) => {
   const { settings, bucket } = storage(c)
@@ -141,47 +131,46 @@ adminApp.get('/admin/callback', async (c) => {
     settings.secret,
     c.req.url,
     { code: c.req.query('code'), state: c.req.query('state') },
-    getCookie(c, FLOW_COOKIE, 'host')
+    readPanelCookie(c, FLOW_COOKIE)
   )
-  deleteCookie(c, FLOW_COOKIE, { prefix: 'host', path: '/', secure: true })
+  deletePanelCookie(c, FLOW_COOKIE)
   const allowed = account !== null && isAllowedAdmin(c.env, account)
   countAdminSignIn(allowed ? 'success' : 'failure')
-  await appendAudit(bucket, {
-    at: Date.now(),
-    admin: allowed ? account.email : null,
-    action: allowed ? 'sign_in' : 'sign_in_refused',
-    target: null,
-    status: allowed ? 200 : 403,
-    ...(account && !allowed && { after: { email: account.email } }),
-  })
   if (!allowed) {
+    console.warn('[admin] sign-in refused: not on the allowlist, or not verified')
     return c.html(
       '<!doctype html><meta charset="utf-8"><title>Not allowed</title><p>This Google account may not use the admin panel.</p>',
       403
     )
   }
-  setCookie(c, SESSION_COOKIE, await createAdminSession(account, settings.secret), {
-    prefix: 'host',
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Strict',
-    path: '/',
-    maxAge: ADMIN_SESSION_TTL_SECONDS,
+  await appendAudit(bucket, {
+    at: Date.now(),
+    admin: account.email,
+    action: 'sign_in',
+    target: null,
+    status: 200,
   })
+  setPanelCookie(
+    c,
+    SESSION_COOKIE,
+    await createAdminSession(account, settings.secret),
+    'Strict',
+    ADMIN_SESSION_TTL_SECONDS
+  )
   return c.html(
-    '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/admin"><title>Signed in</title><a href="/admin">Continue</a>'
+    '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../admin"><title>Signed in</title><a href="../admin">Continue</a>'
   )
 })
 
 /**
  * Every /admin/api call: a live session of an allowlisted admin (else
- * 403, also when not signed in); for changes, the CSRF token and a
- * same-origin request (else 403). Then the call is audited, with what the
- * handler recorded as changed.
+ * 403, also when not signed in: counted, never audited); for changes, the
+ * CSRF token and a request from the panel's page (else 403, audited). Then
+ * the call is audited, with what the handler recorded as changed.
  */
 adminApp.use('/admin/api/*', async (c, next) => {
   const { settings, bucket } = storage(c)
-  const session = await readAdminSession(getCookie(c, SESSION_COOKIE, 'host'), settings.secret)
+  const session = await readAdminSession(readPanelCookie(c, SESSION_COOKIE), settings.secret)
   const admin = session && isAllowedAdmin(c.env, session) ? session : null
   const entry = (status: number): AuditEntry => ({
     at: Date.now(),
@@ -195,10 +184,13 @@ adminApp.use('/admin/api/*', async (c, next) => {
     await appendAudit(bucket, entry(403))
     return c.json({ error: message, code }, 403)
   }
-  if (!admin) return refuse('forbidden', 'Sign in as an admin')
+  if (!admin) {
+    countAdminRefused()
+    return c.json({ error: 'Sign in as an admin', code: 'forbidden' }, 403)
+  }
   if (
     MUTATING.has(c.req.method) &&
-    (!csrfMatches(admin, c.req.header('X-CSRF-Token')) || !isSameOrigin(c))
+    (!csrfMatches(admin, c.req.header('X-CSRF-Token')) || !isPanelRequest(c))
   ) {
     return refuse('csrf', 'Missing or wrong CSRF token')
   }
@@ -253,7 +245,7 @@ adminApp.get('/admin/api/session', (c) => {
 })
 
 adminApp.post('/admin/api/sign-out', (c) => {
-  deleteCookie(c, SESSION_COOKIE, { prefix: 'host', path: '/', secure: true })
+  deletePanelCookie(c, SESSION_COOKIE)
   return c.json({ signedOut: true })
 })
 

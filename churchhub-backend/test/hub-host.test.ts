@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import adminApp from '../src/admin/adminApp'
 import app from '../src/index'
 import cdn from '../src/routes/cdn'
 import { createHubFetch } from '../src/node/createHubFetch'
@@ -34,7 +35,7 @@ const env = {
   SIGNALING_KV: createMemoryKv(),
 } as unknown as Bindings
 
-const hubFetch = createHubFetch({ api: app, cdn })
+const hubFetch = createHubFetch({ api: app, cdn, admin: adminApp })
 const call = (url: string, init?: RequestInit) => hubFetch(new Request(url, init), env)
 
 describe('matchPublicBase', () => {

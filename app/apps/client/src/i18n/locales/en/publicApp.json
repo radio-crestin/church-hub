@@ -102,6 +102,36 @@
     "noChurch": {
       "title": "{{email}} is not on any church yet",
       "body": "Ask your church's admin to add this email to your user in Church Hub (Settings › Users), then sign in again."
+    },
+    "admin": {
+      "title": "Church Hub admin",
+      "description": "Signed in as {{email}}. You can open any church as its super admin: each opening is written to the audit log, shows in the church's devices and lasts 12 hours.",
+      "panel": "Admin panel",
+      "tabs": {
+        "churches": "Churches",
+        "libraries": "Shared libraries"
+      },
+      "search": "Search by name, city or email",
+      "yours": "Your church",
+      "noSuperAdmin": "No active super admin",
+      "users_one": "{{count}} user",
+      "users_other": "{{count}} users",
+      "devices_one": "{{count}} device",
+      "devices_other": "{{count}} devices",
+      "showMore": "Show more",
+      "searchMore": "Search more churches",
+      "noMatch": "No church matches your search.",
+      "noMatchYet": "No match among the churches searched so far.",
+      "noChurches": "There are no churches yet.",
+      "failed": "Couldn't load this list. Try again.",
+      "libraries": {
+        "listed": "Public",
+        "unlisted": "Link only",
+        "songs_one": "{{count}} song",
+        "songs_other": "{{count}} songs",
+        "updated": "updated {{date}}",
+        "none": "No church has shared a library yet."
+      }
     }
   }
 }

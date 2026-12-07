@@ -144,7 +144,7 @@ export const ownerOpenApiPaths = {
     get: {
       summary: 'Google’s answer',
       description:
-        'Exchanges the code, reads the account’s verified id (sub) and email, and redirects to the returnUrl with `nonce`, `ticket` (cho_…, signed, valid one hour) and `expiresAt`, or with `error`. When the sign-in carried a backupChallenge and this backend runs cloud backup, it adds `grant` (chbg_…, five minutes, bound to that challenge) for POST /backup/session.',
+        'Exchanges the code, reads the account’s verified id (sub) and email, and redirects to the returnUrl with `nonce`, `ticket` (cho_…, signed, valid one hour) and `expiresAt`, or with `error`. When the sign-in carried a backupChallenge and this backend runs cloud backup, it adds `grant` (chbg_…, five minutes, bound to that challenge) for POST /backup/session. When the returnUrl is the web app’s sign-in page (its path ends in /login) and the account is on the admin allowlist, it adds `adminTicket` (cha_…, one hour): the only credential that gives a Church Hub super admin’s powers on /sync/member/*.',
       responses: {
         '302': { description: 'Back to the church PC' },
         '400': error('Invalid or expired sign-in'),

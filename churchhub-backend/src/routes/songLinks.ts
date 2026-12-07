@@ -1,6 +1,7 @@
 import { type Context, Hono } from 'hono'
 import { handleSyncError } from '../sync/handleSyncError'
 import { authenticate } from '../sync/authenticate'
+import { adminDeviceCheck } from '../sync/adminDeviceCheck'
 import { checkInstallation } from '../sync/checkInstallation'
 import { readInstallation } from '../sync/readInstallation'
 import { readJsonBody } from '../sync/readJsonBody'
@@ -29,7 +30,12 @@ songLinks.onError(handleSyncError)
 /** The church, checked: its device's token and the right to see its songs. */
 async function sharingChurch(c: SongLinkContext, store: SyncStore) {
   const found = await readChurch(store, c.req.param('churchId') ?? '')
-  const who = await authenticate(store, found, c.req.header('Authorization'))
+  const who = await authenticate(
+    store,
+    found,
+    c.req.header('Authorization'),
+    adminDeviceCheck(c.env)
+  )
   const church = await checkInstallation(
     store,
     found as NonNullable<typeof found>,

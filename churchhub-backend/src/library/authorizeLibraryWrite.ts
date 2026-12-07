@@ -1,5 +1,6 @@
 import type { Context } from 'hono'
 import { authenticate } from '../sync/authenticate'
+import { adminDeviceCheck } from '../sync/adminDeviceCheck'
 import { checkInstallation } from '../sync/checkInstallation'
 import { readInstallation } from '../sync/readInstallation'
 import { requirePermission } from '../sync/requirePermission'
@@ -37,7 +38,12 @@ export async function authorizeLibraryWrite(
     return
   }
   const found = await readChurch(store, churchId)
-  const who = await authenticate(store, found, c.req.header('Authorization'))
+  const who = await authenticate(
+    store,
+    found,
+    c.req.header('Authorization'),
+    adminDeviceCheck(c.env)
+  )
   // authenticate refuses an unknown church, so it was found.
   const church = await checkInstallation(
     store,
