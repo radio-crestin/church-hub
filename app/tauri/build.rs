@@ -33,6 +33,11 @@ const APP_COMMANDS: &[&str] = &[
 ];
 
 fn main() {
+    // ScreenCaptureKit (macOS 12.3+) is linked weakly: on an older macOS the
+    // app still starts, and screen sharing polls screenshots instead.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        println!("cargo:rustc-link-arg=-Wl,-weak_framework,ScreenCaptureKit");
+    }
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(APP_COMMANDS)),

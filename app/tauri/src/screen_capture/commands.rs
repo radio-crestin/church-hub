@@ -1,12 +1,12 @@
 //! The screen-capture commands the operator UI and the projector pages call.
 
-use super::capture_loop::{CaptureLoop, MAX_FPS, MIN_FPS};
-use super::frame_publisher::FramePublisher;
+use super::capture::{self, CaptureOptions};
 use super::gpu::fit_quad::ObjectFit;
 use super::gpu::share_surface::SurfaceRect;
 use super::list_sources::{list_sources, CaptureSource};
 use super::log::{log, Level};
 use super::source_id::SourceId;
+use super::stream::StreamPublisher;
 use super::{CaptureSession, ScreenCapture};
 use crate::domain::AppState;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, Window};
@@ -21,18 +21,25 @@ pub async fn screen_capture_sources() -> Result<Vec<CaptureSource>, String> {
         .map_err(|e| e.to_string())?
 }
 
-/// Starts capturing `source_id` (replacing any running capture) and sending
-/// its frames to the sidecar with the ingest `token` from
+/// The share's default frame rate: the source's own refresh, up to 60.
+const DEFAULT_FPS: u32 = 60;
+
+/// Starts capturing `source_id` (replacing any running capture) and
+/// streaming it to the sidecar with the ingest `token` from
 /// POST /api/screen-share/start.
 #[tauri::command]
 pub async fn screen_capture_start<R: Runtime>(
     app: AppHandle<R>,
     source_id: String,
     fps: Option<u32>,
+    cursor: Option<bool>,
     token: String,
 ) -> Result<(), String> {
     let source: SourceId = source_id.parse()?;
-    let fps = fps.unwrap_or(15).clamp(MIN_FPS, MAX_FPS);
+    let options = CaptureOptions {
+        fps: fps.unwrap_or(DEFAULT_FPS),
+        cursor: cursor.unwrap_or(true),
+    };
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<ScreenCapture<R>>();
         let server_port = app.state::<AppState>().server_port;
@@ -40,11 +47,18 @@ pub async fn screen_capture_start<R: Runtime>(
             previous.stop();
         }
         let ended_app = app.clone();
-        let capture = CaptureLoop::start(source, fps, state.hub.clone(), move |reason| {
+        let capture = capture::start(source, options, state.hub.clone(), move |reason| {
             let _ = ended_app.emit(CAPTURE_ENDED_EVENT, reason);
         })?;
-        let publisher = FramePublisher::start(state.hub.clone(), server_port, token)?;
-        *state.session.lock() = Some(CaptureSession { capture, publisher });
+        let stream =
+            match StreamPublisher::start(state.hub.clone(), server_port, token, options.fps) {
+                Ok(stream) => stream,
+                Err(e) => {
+                    capture.stop();
+                    return Err(e);
+                }
+            };
+        *state.session.lock() = Some(CaptureSession { capture, stream });
         Ok(())
     })
     .await

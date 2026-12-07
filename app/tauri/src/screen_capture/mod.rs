@@ -1,35 +1,37 @@
-//! Native screen sharing: capture a screen or window (xcap), draw it on the
-//! projector windows with the GPU, and send it to the sidecar for the
-//! browser screens.
+//! Native screen sharing: capture a screen or window with the OS's streaming
+//! API (capture/), draw it on the projector windows with the GPU (gpu/), and
+//! stream it as H.264 through the sidecar to the browser screens (stream/).
 
-pub mod capture_loop;
+#[cfg(all(test, target_os = "macos"))]
+mod bench;
+pub mod capture;
 pub mod commands;
-pub mod encode_frame;
+pub mod frame;
 pub mod frame_hub;
-pub mod frame_publisher;
 pub mod gpu;
 pub mod list_sources;
 pub mod log;
 pub mod source_id;
+pub mod stream;
 
-use capture_loop::CaptureLoop;
+use capture::Capture;
 use frame_hub::FrameHub;
-use frame_publisher::FramePublisher;
 use gpu::share_surface::ShareSurfaces;
 use parking_lot::Mutex;
 use std::sync::Arc;
+use stream::StreamPublisher;
 use tauri::Runtime;
 
-/// The running capture: its thread and the one sending its frames out.
+/// The running share: its capture and the stream to the browser screens.
 pub struct CaptureSession {
-    capture: CaptureLoop,
-    publisher: FramePublisher,
+    capture: Box<dyn Capture>,
+    stream: StreamPublisher,
 }
 
 impl CaptureSession {
     fn stop(self) {
         self.capture.stop();
-        self.publisher.stop();
+        self.stream.stop();
     }
 }
 

@@ -1,9 +1,10 @@
 //! The screens and windows the operator can share, each with a small
 //! thumbnail for the picker.
 
-use super::encode_frame::{encode_jpeg, fit_within};
 use super::log::{log, Level};
 use super::source_id::SourceId;
+use super::stream::jpeg::encode_jpeg;
+use super::stream::scale::fit_even;
 use base64::Engine;
 use serde::Serialize;
 use std::sync::mpsc;
@@ -157,7 +158,7 @@ fn thumbnail(capture: xcap::XCapResult<image::RgbaImage>) -> Option<String> {
     let image = capture
         .map_err(|e| log(Level::Debug, &format!("thumbnail capture failed: {e}")))
         .ok()?;
-    let (w, h) = fit_within(image.width(), image.height(), THUMB_WIDTH, THUMB_HEIGHT);
+    let (w, h) = fit_even(image.dimensions(), (THUMB_WIDTH, THUMB_HEIGHT));
     // thumbnail() is a fast area average: a picker shows dozens of these.
     let small = image::imageops::thumbnail(&image, w, h);
     let jpeg = encode_jpeg(&small).ok()?;
