@@ -143,7 +143,7 @@ function report(title: string, marks: Map<string, number>) {
   test.info().annotations.push({ type: title, description: rows.join('; ') })
 }
 
-/** Picks the church: the calls that makes to the backend until the app runs (not its own sync). */
+/** Picks the church: the calls that makes to the backend until the app runs (not its own sync, nor its live channel). */
 async function open(
   page: Page,
   calls: { at: number; call: string }[],
@@ -156,7 +156,12 @@ async function open(
   return calls
     .filter(({ at }) => at >= picked)
     .map(({ call }) => call)
-    .filter((call) => !call.includes('/changes') && !call.includes('/media'))
+    .filter(
+      (call) =>
+        !call.includes('/changes') &&
+        !call.includes('/media') &&
+        !call.includes(' /live/'),
+    )
 }
 
 test.describe('Opening a church from the web sign-in', () => {
