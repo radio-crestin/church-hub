@@ -206,6 +206,12 @@ export const songSchemas = {
       },
       songId: { type: 'integer' },
       content: { type: 'string' },
+      chords: {
+        type: 'array',
+        nullable: true,
+        items: { type: 'object' },
+        description: 'Chords placed on the lyrics; null or omitted clears them',
+      },
       sortOrder: { type: 'integer' },
       label: { type: 'string', nullable: true },
       notes: { type: 'string', nullable: true },
