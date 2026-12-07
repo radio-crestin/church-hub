@@ -136,3 +136,30 @@ test('/metrics is never public', async () => {
   expect((await visit(`${HUB}/metrics`)).status).toBe(404)
   expect((await visit(`${HUB}/admin/metrics`)).status).toBe(404)
 })
+
+test('on a base under a prefix of a host that also serves the web app, the panel stays its own', async () => {
+  // The hub: the web app at https://hub.test/, the API and the panel under /api.
+  const signedIn = await harness.adminSignIn(ADMIN)
+  const cookies = signedIn.setCookie.split('\n').filter((line) => line.startsWith('__Secure-chadmin'))
+  // Neither the session nor the sign-in's flow cookie reaches the web app's pages or the API.
+  for (const cookie of cookies) expect(cookie).toMatch(/Path=\/api\/admin(;|$)/)
+
+  const { csrfToken } = (await (await harness.adminApi('/session', { cookie: signedIn.cookie })).json()) as {
+    csrfToken: string
+  }
+  const signOut = (headers: Record<string, string>) =>
+    harness.adminApi('/sign-out', { method: 'POST', body: {}, cookie: signedIn.cookie, csrf: csrfToken, headers })
+  // Same origin, but not the panel: the web app's pages, the API, a look-alike path.
+  for (const referer of [
+    'https://hub.test/login',
+    'https://hub.test/biserica-harul-cluj',
+    'https://hub.test/api',
+    'https://hub.test/api/sync/docs',
+    'https://hub.test/api/adminx',
+    'https://hub.test/admin',
+  ]) {
+    const refused = await signOut({ Origin: 'https://hub.test', Referer: referer })
+    expect(`${referer} ${refused.status}`).toBe(`${referer} 403`)
+  }
+  expect((await signOut({ Origin: 'https://hub.test', Referer: 'https://hub.test/api/admin' })).status).toBe(200)
+})

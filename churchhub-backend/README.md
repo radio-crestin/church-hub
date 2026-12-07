@@ -330,9 +330,11 @@ for released apps that have the old curator page.
   `/admin` on its own listener (`ADMIN_PORT`, `ADMIN_HOST` default
   `127.0.0.1`, cluster-internal, which alone serves `/metrics`), and at
   `<ADMIN_PUBLIC_BASE>/admin` on the one public base `ADMIN_PUBLIC_BASE`
-  names (`src/node/createHubFetch.ts`); every other base answers 404. Prefer
-  a base no web app or user content shares an origin with. The page uses
-  relative links, so it works under a base's path prefix.
+  names (`src/node/createHubFetch.ts`), e.g. the hub's `/api` base, so
+  `https://hub.example.org/api/admin`; every other base answers 404. One
+  base keeps one cookie scope and one Google callback to register. The page
+  uses relative links, so it works under a base's path prefix, beside a web
+  app served on the same host.
 - **Identity**: Google sign-in (PKCE, a nonce bound to a flow cookie in the
   browser that started it; the callback is on the base the sign-in started
   on, like the other callbacks), then the allowlist: `ADMIN_GOOGLE_SUBS`
@@ -367,6 +369,10 @@ allowlist (refused on use otherwise; every 15 minutes a sweep revokes it,
 which moves the church's read path), and the opening and the revocation are
 in the audit log (`open_church`, `revoke_admin_device`). Without the audit
 log (cloud backup's bucket) nobody can open a church as an admin (503).
+Nothing an admin's device does outlives it: a device it adds is bound to
+the same account and expiry (named after the admin, audited as
+`add_device_as_admin`, swept with it), and it may neither move the church's
+read path nor give a user a new web sign-in email (`403 admin_device`).
 
 | Name | |
 |---|---|
