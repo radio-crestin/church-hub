@@ -88,7 +88,7 @@ export function createLiveSession(
     applyLiveState(known.state)
   }
 
-  /** Back to what the church shows, after the backend refused ours. */
+  /** Back to what the church shows: a state from the mesh it never took. */
   function showConfirmed() {
     if (confirmed && shownLive().id !== confirmed.id) show(confirmed)
   }
@@ -105,9 +105,10 @@ export function createLiveSession(
       if (shownLive().id !== sent.id && !publisher.hasPending()) show(confirmed)
       return
     }
+    // Refused (the PC holds the live state, or for good): the screens keep
+    // what was just presented here; the church's next change still shows.
     if (outcome.kind === 'pcLive') options.onPcLive(outcome.lease)
     publisher.dropPending()
-    showConfirmed()
   }
 
   const publisher = createLivePublisher(
@@ -147,7 +148,27 @@ export function createLiveSession(
     if (options.isPc) return
     if (!snapshot.state || !snapshot.id || snapshot.updatedAt === null) return
     if (Date.now() - snapshot.updatedAt > LIVE_STATE_MAX_AGE_MS) return
-    onChange({ seq: snapshot.seq, id: snapshot.id, state: snapshot.state })
+    const known = { seq: snapshot.seq, id: snapshot.id, state: snapshot.state }
+    if (presentedSince(snapshot.updatedAt)) return catchUpTo(known)
+    onChange(known)
+  }
+
+  /**
+   * Whether the screens show something presented here after the backend's
+   * newest (its time, `updatedAt`): one on its way to the backend, or one
+   * presented before the page started again, which this device kept.
+   */
+  function presentedSince(updatedAt: number): boolean {
+    return (
+      publisher.hasPending() || getPresentationState().updatedAt > updatedAt
+    )
+  }
+
+  /** The backend's newest, known without being shown: it is older. */
+  function catchUpTo(known: KnownState) {
+    if (known.seq <= shownLive().seq) return
+    setShownLive({ seq: known.seq })
+    confirmed = known
   }
 
   /**
