@@ -9,10 +9,9 @@ import { getServerPort } from '../../../utils/serverPort'
 
 /**
  * Why the owner signs in: turn cloud sync on as the owner, claim this guest
- * church, manage (recover, revoke all, transfer) their churches, or curate
- * the Church Hub Library (T-177).
+ * church, or manage (recover, revoke all, transfer) their churches.
  */
-export type OwnerSignInIntent = 'connect' | 'claim' | 'manage' | 'curate'
+export type OwnerSignInIntent = 'connect' | 'claim' | 'manage'
 
 const CALLBACK_PATH = '/api/sync/cloud/owner/callback'
 /** A sign-in left unfinished this long is forgotten. */

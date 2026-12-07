@@ -41,13 +41,11 @@ export async function submitSongsToLibrary(
   if (songs.length === 0) throw new Error('song_not_found')
   if (songs.length > MAX_SUBMITTED_SONGS) throw new Error('too_many_songs')
   return libraryRequest('POST', '/submissions', {
-    body: {
-      songs: songs.map((song) => ({
-        title: song.title,
-        xml: songToOpenSong(song),
-        sourceSongId: song.uuid,
-      })),
-      note,
-    },
+    songs: songs.map((song) => ({
+      title: song.title,
+      xml: songToOpenSong(song),
+      sourceSongId: song.uuid,
+    })),
+    note,
   })
 }

@@ -1,4 +1,4 @@
-import { type Context, Hono } from 'hono'
+import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { secureHeaders } from 'hono/secure-headers'
@@ -20,12 +20,13 @@ import { createBackupBucket } from '../backup/storage/createBackupBucket'
 import { readJsonBody } from '../sync/readJsonBody'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
+import type { AdminContext, AdminEnv } from './AdminEnv'
+import adminLibrary from './adminLibraryRoutes'
 import { isAllowedAdmin } from './adminAllowlist'
 import { countAdminSignIn, renderAdminMetrics } from './adminMetrics'
 import { adminPage } from './adminPage'
 import {
   ADMIN_SESSION_TTL_SECONDS,
-  type AdminSession,
   FLOW_COOKIE,
   SESSION_COOKIE,
   createAdminSession,
@@ -41,12 +42,6 @@ import { listAdminAccounts } from './listAdminAccounts'
 export const MAX_ADMIN_QUOTA_BYTES = 50 * 1024 * 1024 * 1024
 const ACCOUNT_ID = /^[0-9a-f]{64}$/
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
-
-type AdminEnv = {
-  Bindings: Bindings
-  Variables: { admin: AdminSession; audit: Partial<AuditEntry> }
-}
-type AdminContext = Context<AdminEnv>
 
 const storage = (c: { env: Bindings }) => {
   const settings = readBackupSettings(c.env)
@@ -67,7 +62,8 @@ function isSameOrigin(c: AdminContext): boolean {
 }
 
 /**
- * The internal admin panel of Church Hub Cloud backup. Mounted only on the
+ * The internal admin panel of Church Hub Cloud: backup accounts and the
+ * Church Hub Library's curation (adminLibraryRoutes). Mounted only on the
  * Node runtime's admin listener (ADMIN_PORT), never on the public one nor
  * on the Worker. Admins sign in with Google and must be on the allowlist
  * (ADMIN_GOOGLE_SUBS / ADMIN_EMAILS); sessions last an hour in an
@@ -373,6 +369,8 @@ adminApp.get('/admin/api/audit', async (c) => {
   const limit = Math.min(500, Math.max(1, Number(c.req.query('limit') ?? 100) || 100))
   return c.json({ entries: await readAudit(bucket, limit) })
 })
+
+adminApp.route('/admin/api/library', adminLibrary)
 
 adminApp.notFound((c) => c.json({ error: 'Not found' }, 404))
 
