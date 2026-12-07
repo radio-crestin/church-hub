@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto'
-import { createServer, type Server } from 'node:http'
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from 'node:http'
 import type { AddressInfo } from 'node:net'
 
 const etagOf = (body: Buffer) =>
@@ -27,6 +32,8 @@ export class FakeS3 {
   readonly stalled = new Set<string>()
   /** Paths answered only after this many ms, like a slow server. */
   readonly delays = new Map<string, number>()
+  /** Every request answered this much later, like a remote store (production's: ~150 ms). */
+  latencyMs = 0
   /** Paths answered with this HTTP status, like a server refusing them. */
   readonly statuses = new Map<string, number>()
   /** Refuse PUT and DELETE unsigned (anonymous writes): no Authorization header, no presigned query. */
@@ -113,117 +120,120 @@ export class FakeS3 {
 
   async start(): Promise<void> {
     this.server = createServer((req, res) => {
-      const [rawPath, query = ''] = (req.url ?? '/').split('?')
-      const path = decodeURIComponent(rawPath)
-      this.requests.push(`${req.method} ${path}`)
-      // A public bucket's CORS rule: the public app reads it from its origin.
-      res.setHeader('Access-Control-Allow-Origin', '*')
-      if (req.method === 'GET' && /(^|&)list-type=/.test(query)) {
-        if (!req.headers.authorization) {
-          res.writeHead(403).end()
-          return
-        }
-        const prefix = `${path}/${new URLSearchParams(query).get('prefix') ?? ''}`
-        const keys = [...this.objects.keys()]
-          .filter((key) => key.startsWith(prefix))
-          .map(
-            (key) =>
-              `<Contents><Key>${key.slice(path.length + 1)}</Key><ETag>${etagOf(this.objects.get(key) as Buffer).replace(/"/g, '&quot;')}</ETag></Contents>`,
-          )
-        res
-          .writeHead(200, { 'Content-Type': 'application/xml' })
-          .end(
-            `<ListBucketResult><IsTruncated>false</IsTruncated>${keys.join('')}</ListBucketResult>`,
-          )
-        return
-      }
-      const search = new URLSearchParams(query)
-      if (search.has('uploads') || search.has('uploadId')) {
-        const chunks: Buffer[] = []
-        req.on('data', (chunk) => chunks.push(chunk))
-        req.on('end', () => {
-          this.handleMultipart(
-            req.method ?? 'GET',
-            path,
-            search,
-            Buffer.concat(chunks),
-            res,
-          )
-        })
-        return
-      }
-      const write = req.method === 'PUT' || req.method === 'DELETE'
-      // Signed by the Authorization header, or presigned in the query.
-      const signed =
-        !!req.headers.authorization || search.has('X-Amz-Signature')
-      if (write && this.signedWritesOnly && !signed) {
-        res.writeHead(403).end()
-        return
-      }
-      if (req.method === 'PUT') {
-        const chunks: Buffer[] = []
-        req.on('data', (chunk) => chunks.push(chunk))
-        req.on('end', () => {
-          const existing = this.objects.get(path)
-          const ifMatch = req.headers['if-match']
-          const ifNoneMatch = req.headers['if-none-match']
-          if (
-            (ifMatch && (!existing || etagOf(existing) !== ifMatch)) ||
-            (ifNoneMatch === '*' && existing)
-          ) {
-            res.writeHead(412).end()
-            return
-          }
-          const body = Buffer.concat(chunks)
-          this.objects.set(path, body)
-          const cacheControl = req.headers['cache-control']
-          if (cacheControl) this.cacheControl.set(path, cacheControl)
-          res.writeHead(200, { ETag: etagOf(body) }).end()
-        })
-        return
-      }
-      if (req.method === 'DELETE') {
-        this.objects.delete(path)
-        res.writeHead(204).end()
-        return
-      }
-      if (this.stalled.has(path)) return
-      const status = this.statuses.get(path)
-      if (status) {
-        res.writeHead(status).end()
-        return
-      }
-      const location = this.redirects.get(path)
-      if (location) {
-        res.writeHead(302, { Location: location }).end()
-        return
-      }
-      const answer = () => {
-        const body = this.objects.get(path)
-        if (!body) {
-          res.writeHead(404).end()
-          return
-        }
-        const etag = etagOf(body)
-        if (req.method === 'HEAD') {
-          res
-            .writeHead(200, { 'Content-Length': body.length, ETag: etag })
-            .end()
-          return
-        }
-        if (req.headers['if-none-match'] === etag) {
-          res.writeHead(304, { ETag: etag }).end()
-          return
-        }
-        res
-          .writeHead(200, { 'Content-Length': body.length, ETag: etag })
-          .end(body)
-      }
-      setTimeout(answer, this.delays.get(path) ?? 0)
+      if (this.latencyMs)
+        setTimeout(() => this.handle(req, res), this.latencyMs)
+      else this.handle(req, res)
     })
     await new Promise<void>((resolve) =>
       this.server?.listen(0, '127.0.0.1', resolve),
     )
+  }
+
+  private handle(req: IncomingMessage, res: ServerResponse): void {
+    const [rawPath, query = ''] = (req.url ?? '/').split('?')
+    const path = decodeURIComponent(rawPath)
+    this.requests.push(`${req.method} ${path}`)
+    // A public bucket's CORS rule: the public app reads it from its origin.
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    if (req.method === 'GET' && /(^|&)list-type=/.test(query)) {
+      if (!req.headers.authorization) {
+        res.writeHead(403).end()
+        return
+      }
+      const prefix = `${path}/${new URLSearchParams(query).get('prefix') ?? ''}`
+      const keys = [...this.objects.keys()]
+        .filter((key) => key.startsWith(prefix))
+        .map(
+          (key) =>
+            `<Contents><Key>${key.slice(path.length + 1)}</Key><ETag>${etagOf(this.objects.get(key) as Buffer).replace(/"/g, '&quot;')}</ETag></Contents>`,
+        )
+      res
+        .writeHead(200, { 'Content-Type': 'application/xml' })
+        .end(
+          `<ListBucketResult><IsTruncated>false</IsTruncated>${keys.join('')}</ListBucketResult>`,
+        )
+      return
+    }
+    const search = new URLSearchParams(query)
+    if (search.has('uploads') || search.has('uploadId')) {
+      const chunks: Buffer[] = []
+      req.on('data', (chunk) => chunks.push(chunk))
+      req.on('end', () => {
+        this.handleMultipart(
+          req.method ?? 'GET',
+          path,
+          search,
+          Buffer.concat(chunks),
+          res,
+        )
+      })
+      return
+    }
+    const write = req.method === 'PUT' || req.method === 'DELETE'
+    // Signed by the Authorization header, or presigned in the query.
+    const signed = !!req.headers.authorization || search.has('X-Amz-Signature')
+    if (write && this.signedWritesOnly && !signed) {
+      res.writeHead(403).end()
+      return
+    }
+    if (req.method === 'PUT') {
+      const chunks: Buffer[] = []
+      req.on('data', (chunk) => chunks.push(chunk))
+      req.on('end', () => {
+        const existing = this.objects.get(path)
+        const ifMatch = req.headers['if-match']
+        const ifNoneMatch = req.headers['if-none-match']
+        if (
+          (ifMatch && (!existing || etagOf(existing) !== ifMatch)) ||
+          (ifNoneMatch === '*' && existing)
+        ) {
+          res.writeHead(412).end()
+          return
+        }
+        const body = Buffer.concat(chunks)
+        this.objects.set(path, body)
+        const cacheControl = req.headers['cache-control']
+        if (cacheControl) this.cacheControl.set(path, cacheControl)
+        res.writeHead(200, { ETag: etagOf(body) }).end()
+      })
+      return
+    }
+    if (req.method === 'DELETE') {
+      this.objects.delete(path)
+      res.writeHead(204).end()
+      return
+    }
+    if (this.stalled.has(path)) return
+    const status = this.statuses.get(path)
+    if (status) {
+      res.writeHead(status).end()
+      return
+    }
+    const location = this.redirects.get(path)
+    if (location) {
+      res.writeHead(302, { Location: location }).end()
+      return
+    }
+    const answer = () => {
+      const body = this.objects.get(path)
+      if (!body) {
+        res.writeHead(404).end()
+        return
+      }
+      const etag = etagOf(body)
+      if (req.method === 'HEAD') {
+        res.writeHead(200, { 'Content-Length': body.length, ETag: etag }).end()
+        return
+      }
+      if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { ETag: etag }).end()
+        return
+      }
+      res
+        .writeHead(200, { 'Content-Length': body.length, ETag: etag })
+        .end(body)
+    }
+    setTimeout(answer, this.delays.get(path) ?? 0)
   }
 
   get endpoint(): string {

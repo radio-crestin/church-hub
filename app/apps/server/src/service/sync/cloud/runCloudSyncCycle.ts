@@ -37,7 +37,17 @@ const CHECK_IN_EVERY_MS = 15 * 60 * 1000
 
 let running: Promise<SyncCycleResult> | null = null
 let lastCheckInAt = 0
+let skipCheckIn = false
 let followUp: (() => Promise<void>) | null = null
+
+/**
+ * The read path and the device were confirmed with the service a moment
+ * ago (a browser that just joined): the next cycle reads at once, and
+ * the one after checks in.
+ */
+export function skipNextCheckIn(): void {
+  skipCheckIn = true
+}
 
 /**
  * Work that follows each successful cycle on this device, outside the
@@ -191,7 +201,8 @@ async function cloudSyncCycle(): Promise<SyncCycleResult> {
   try {
     // Reads go to the bucket alone; checking in finds another PC holding
     // this church's token, a new read path and a new owner.
-    if (Date.now() - lastCheckInAt > CHECK_IN_EVERY_MS) {
+    if (skipCheckIn) skipCheckIn = false
+    else if (Date.now() - lastCheckInAt > CHECK_IN_EVERY_MS) {
       await refreshReadUrl(identity)
       lastCheckInAt = Date.now()
     }

@@ -26,7 +26,19 @@ export interface ChurchBinding {
    * new PC starts with. Cleared once it started (never sent twice).
    */
   founded?: boolean
+  /**
+   * Unix ms the sync service last confirmed the read path and the device
+   * (joining): a start right after needn't ask again (isFreshBinding).
+   */
+  verifiedAt?: number
 }
+
+/** How long a join's answer stands for the start that follows it. */
+const FRESH_MS = 60_000
+
+/** Joined a moment ago: the service's answer still stands. */
+export const isFreshBinding = (binding: ChurchBinding) =>
+  binding.verifiedAt !== undefined && Date.now() - binding.verifiedAt < FRESH_MS
 
 const STORAGE_KEY = 'church-hub-church-binding'
 /** A church this device left: its database is deleted on the next start. */

@@ -36,6 +36,21 @@ export async function loadFixtures(names: string[]): Promise<void> {
   )
 }
 
+/**
+ * Downloads the named fixtures into the browser's HTTP cache (their files
+ * are immutable), without reading them: loadFixtures then finds them there.
+ */
+export async function prefetchFixtures(names: string[]): Promise<void> {
+  await Promise.all(
+    names.map(async (name) => {
+      const url = urls.get(name)
+      if (!url) throw new Error(`No fixture named ${name}`)
+      const response = await fetch(url)
+      await response.arrayBuffer()
+    }),
+  )
+}
+
 /** Lets go of the fixtures once the seeds have read them. */
 export function unloadFixtures(): void {
   loaded.clear()

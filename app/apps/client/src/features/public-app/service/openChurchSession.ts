@@ -5,6 +5,7 @@ import {
   clearLeftChurchId,
   getChurchBinding,
   getLeftChurchId,
+  isFreshBinding,
 } from './churchBinding'
 import { DeviceRefusedError } from './fetchReadUrl'
 import { joinChurch } from './joinChurch'
@@ -51,14 +52,15 @@ async function openJoinLink(hash: string): Promise<ChurchSession> {
 
 /**
  * The web app's church, as it starts: joining with the link it was opened
- * with, the church this device is bound to, or none (never joined, or
- * removed).
+ * with, the church this device is bound to (checked with the service,
+ * unless it was joined a moment ago), or none (never joined, or removed).
  */
 export async function openChurchSession(): Promise<ChurchSession> {
   const { pathname, hash } = window.location
   if (pathname === `${BASE}join` && hash.length > 1) return openJoinLink(hash)
   const saved = getChurchBinding()
-  const binding = saved && (await refreshBinding(saved))
+  const binding =
+    saved && (isFreshBinding(saved) ? saved : await refreshBinding(saved))
   if (binding) return { kind: 'joined', binding }
   await forgetLeftChurch()
   return saved ? { kind: 'removed' } : { kind: 'notJoined' }

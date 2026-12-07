@@ -1,8 +1,10 @@
 import { APP_HOME } from './appHome'
+import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
 import { saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
-import { joinChurch } from './joinChurch'
 import { memberRequest } from './memberRequest'
+import { prefetchChurchApp } from './prefetchChurchApp'
+import { markStep } from '../utils/markStep'
 
 const BASE = import.meta.env.BASE_URL
 const PENDING_KEY = 'church-hub-web-sign-in'
@@ -108,36 +110,39 @@ export function readSignInReturn(): SignInReturn | null {
  * Church Hub super admin, then every other church, searched by `query`,
  * continued from `cursor`.
  */
-export function fetchMemberChurches(
+export async function fetchMemberChurches(
   page: { query?: string; cursor?: string | null } = {},
 ): Promise<MemberChurchesPage> {
   const params = new URLSearchParams()
   if (page.query) params.set('query', page.query)
   if (page.cursor) params.set('cursor', page.cursor)
   const search = params.toString()
-  return memberRequest(`/churches${search ? `?${search}` : ''}`)
+  markStep('churches-requested')
+  const listed = await memberRequest<MemberChurchesPage>(
+    `/churches${search ? `?${search}` : ''}`,
+  )
+  markStep('churches-listed')
+  // One of them is likely opened next: its start gets ready meanwhile.
+  if (listed.churches.length > 0) prefetchChurchApp()
+  return listed
 }
 
 /**
  * Opens a church in this browser as the account's user (a super admin who
  * is none: as the church's super admin, audited): a device of its own,
- * joined as a join link would join it, then the app.
+ * bound from the backend's answer, then the app.
  */
 export async function openMemberChurch({
   churchId,
   name,
 }: Pick<MemberChurch, 'churchId' | 'name'>): Promise<void> {
-  const device = await memberRequest<{ token: string }>(
+  markStep('device-requested')
+  const device = await memberRequest<OpenedDevice>(
     `/churches/${encodeURIComponent(churchId)}/devices`,
     'POST',
   )
-  const binding = await joinChurch({
-    serviceUrl: CURRENT_BACKEND_URL,
-    churchId,
-    token: device.token,
-    pcSignalId: null,
-    relayUrl: CURRENT_BACKEND_URL,
-  })
-  saveChurchBinding({ ...binding, churchName: name })
+  markStep('device-created')
+  saveChurchBinding({ ...(await bindOpenedDevice(device)), churchName: name })
+  markStep('joined')
   window.location.replace(APP_HOME)
 }
