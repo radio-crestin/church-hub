@@ -43,9 +43,14 @@ function syncStatus({ sync, profile }: FakeCloudState) {
           profile,
         }
       : null,
+    // Signed in from this app, as the onboarding's sign-in does.
     ownerSession:
       sync === 'owned'
-        ? { email: CLOUD_OWNER_EMAIL, expiresAt: Date.now() + 3_600_000 }
+        ? {
+            email: CLOUD_OWNER_EMAIL,
+            expiresAt: Date.now() + 3_600_000,
+            yours: true,
+          }
         : null,
     connected: on,
     accountEmail: null,
