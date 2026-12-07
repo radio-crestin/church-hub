@@ -5,6 +5,10 @@ import {
   verifyLogin,
   verifyLoginPairing,
 } from '../service/users'
+import {
+  loginRetryAfter,
+  recordLoginFailure,
+} from '../service/users/loginFailureLimiter'
 import { getRequestPeer } from '../utils/request-peer'
 import {
   broadcastLoginPairingClosed,
@@ -22,6 +26,8 @@ export type LoginOutcome =
   | { kind: 'ok'; token: string }
   | { kind: 'pairing_required'; pairingId: string; expiresAt: number }
   | { kind: 'refused' }
+  /** Too many wrong passwords or codes from elsewhere: wait this long. */
+  | { kind: 'throttled'; retryAfter: number }
 
 /**
  * Decides a POST /api/auth/login:
@@ -29,12 +35,19 @@ export type LoginOutcome =
  * - a passwordless account signs in freely on this machine; from the LAN it
  *   needs the pairing code shown in the desktop app. Its first attempt (no
  *   `pairingId`) opens a pairing, the next one sends the code back.
+ * From elsewhere, an account that got too many wrong passwords or codes
+ * waits (loginFailureLimiter): the tunnel puts sign-in within reach of
+ * anyone who has the room id.
  */
 export async function authenticateLogin(
   req: Request,
   body: LoginBody,
 ): Promise<LoginOutcome> {
   const local = isLocalhost(req)
+  if (!local) {
+    const retryAfter = loginRetryAfter(body.userId)
+    if (retryAfter > 0) return { kind: 'throttled', retryAfter }
+  }
 
   let paired = false
   if (body.pairingId && body.code) {
@@ -52,6 +65,7 @@ export async function authenticateLogin(
 
   const user = getUserById(body.userId)
   if (local || body.pairingId || !user?.isActive || user.hasPassword) {
+    if (!local) recordLoginFailure(body.userId)
     return { kind: 'refused' }
   }
   const pairing = createLoginPairing(

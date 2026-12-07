@@ -190,6 +190,13 @@ export class PairingRequiredError extends Error {
   }
 }
 
+/** The account got too many wrong passwords or codes: wait a few minutes. */
+export class TooManyAttemptsError extends Error {
+  constructor() {
+    super('too_many_attempts')
+  }
+}
+
 /**
  * Logs in as a local user, establishing the session cookie.
  * Throws when credentials are rejected, or {@link PairingRequiredError} when a
@@ -217,6 +224,7 @@ export async function login(
   if (response.error === 'pairing_required' && response.pairingId) {
     throw new PairingRequiredError(response.pairingId)
   }
+  if (response.error === 'too_many_attempts') throw new TooManyAttemptsError()
   if (response.error || !response.data) {
     throw new Error(response.error ?? 'Invalid credentials')
   }

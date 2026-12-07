@@ -13,6 +13,7 @@ import {
   type LoginResult,
   login,
   PairingRequiredError,
+  TooManyAttemptsError,
 } from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
 import { AppMark } from '~/ui/brand/AppMark'
@@ -66,6 +67,8 @@ export function LoginScreen({
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(false)
+  // Set when the server asks this account to wait (too many wrong tries).
+  const [throttled, setThrottled] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   // Set while signing in to a passwordless account from another device.
   const [pairingId, setPairingId] = useState<string | null>(
@@ -105,6 +108,7 @@ export function LoginScreen({
         setPassword('')
         return
       }
+      setThrottled(err instanceof TooManyAttemptsError)
       setError(true)
     }
   }
@@ -239,9 +243,11 @@ export function LoginScreen({
                         strokeWidth={1.5}
                         className="h-4 w-4 shrink-0"
                       />
-                      {codeMode
-                        ? t('login.wrongCode')
-                        : t('login.wrongPassword')}
+                      {throttled
+                        ? t('login.tooManyAttempts')
+                        : codeMode
+                          ? t('login.wrongCode')
+                          : t('login.wrongPassword')}
                     </p>
                   ) : null}
                   {codeMode ? (
@@ -295,7 +301,7 @@ export function LoginScreen({
                       strokeWidth={1.5}
                       className="h-4 w-4 shrink-0"
                     />
-                    {t('login.failed')}
+                    {throttled ? t('login.tooManyAttempts') : t('login.failed')}
                   </p>
                 ) : null}
                 <ul className="space-y-1.5">
