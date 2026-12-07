@@ -1,8 +1,9 @@
 import type { Context } from 'hono'
+import type { IceServer } from '../signal/iceServers'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { serveEventStream } from '../utils/serveEventStream'
 import { LIVE_RECHECK_MS } from './constants'
-import type { LiveMessage, LiveRegistry } from './types'
+import type { LiveMessage, LiveRegistry, PeerInfo } from './types'
 
 /** Who opened the stream, and whether they still may follow it. */
 export interface LiveStreamCaller {
@@ -11,14 +12,27 @@ export interface LiveStreamCaller {
   stillAllowed: () => Promise<boolean>
 }
 
+/** What a mesh stream (`?mesh=1`) carries besides a plain one's. */
+export interface MeshStream {
+  peer: PeerInfo
+  ticket: string
+  ticketKey: string
+  iceServers: IceServer[]
+  /** Takes the peer off the mesh (registry.joinMesh's answer). */
+  leave: () => void
+}
+
 /**
  * A church's live stream, as server-sent events: `hello` first (the
  * snapshot, and this connection's `peerId`), then `state` for every
- * accepted change in seq order (the writer's own too) and `lease` when the
- * PC takes, releases or loses its lease. Changes arriving before the hello
- * is out wait for it; one it already holds is not sent again. The caller
- * is checked again every few seconds, and the stream ends once they may
- * no longer follow it.
+ * accepted change in seq order (the writer's own too), `lease` when the PC
+ * takes, releases or loses its lease, and `changes` after each /sync write.
+ * A mesh stream's hello also has the other peers, its ticket, the ticket
+ * key and the ICE servers; it alone gets `peer-join`, `peer-leave` and the
+ * `signal`s sent to it. Messages arriving before the hello is out wait for
+ * it; a change it already holds is not sent again. The caller is checked
+ * again every few seconds, and the stream ends once they may no longer
+ * follow it.
  */
 export function streamLive(
   c: Context,
@@ -26,21 +40,38 @@ export function streamLive(
   store: SyncStore,
   churchId: string,
   peerId: string,
-  caller: LiveStreamCaller
+  caller: LiveStreamCaller,
+  mesh: MeshStream | null
 ): Response {
   return serveEventStream(c, async ({ send, close, onClose }) => {
     onClose(registry.openStream(churchId, caller.deviceId, peerId, close))
+    if (mesh) onClose(mesh.leave)
     const recheck = setInterval(async () => {
       if (!(await caller.stillAllowed())) close()
     }, LIVE_RECHECK_MS)
     onClose(() => clearInterval(recheck))
 
     let sentSeq = -1
+    /** Whether this stream gets the message (`data`, as every stream sends it). */
+    const isFor = (message: LiveMessage) => {
+      switch (message.type) {
+        case 'state':
+          if (message.change.seq <= sentSeq) return false
+          sentSeq = message.change.seq
+          return true
+        case 'lease':
+        case 'changes':
+          return true
+        case 'peer-join':
+          return !!mesh && message.peer.peerId !== peerId
+        case 'peer-leave':
+          return !!mesh && message.peerId !== peerId
+        case 'signal':
+          return !!mesh && message.to === peerId
+      }
+    }
     const deliver = (message: LiveMessage, data: string) => {
-      if (message.type === 'lease') return void send('lease', data)
-      if (message.change.seq <= sentSeq) return
-      sentSeq = message.change.seq
-      void send('state', data)
+      if (isFor(message)) void send(message.type, data)
     }
     let waiting: [LiveMessage, string][] | null = []
     onClose(
@@ -48,9 +79,21 @@ export function streamLive(
         waiting ? waiting.push([message, data]) : deliver(message, data)
       )
     )
-    const hello = await registry.snapshot(store, churchId)
-    sentSeq = hello.seq
-    void send('hello', JSON.stringify({ ...hello, peerId }))
+    const snapshot = await registry.snapshot(store, churchId)
+    sentSeq = snapshot.seq
+    void send(
+      'hello',
+      JSON.stringify({
+        ...snapshot,
+        peerId,
+        ...(mesh && {
+          peers: registry.meshPeers(churchId).filter((peer) => peer.peerId !== peerId),
+          ticket: mesh.ticket,
+          ticketKey: mesh.ticketKey,
+          iceServers: mesh.iceServers,
+        }),
+      })
+    )
     const early = waiting
     waiting = null
     for (const [message, data] of early) deliver(message, data)

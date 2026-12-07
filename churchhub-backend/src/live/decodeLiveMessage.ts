@@ -7,6 +7,14 @@ function eventData(message: LiveMessage): unknown {
       return message.change
     case 'lease':
       return { lease: message.lease }
+    case 'changes':
+      return message.changes
+    case 'peer-join':
+      return message.peer
+    case 'peer-leave':
+      return { peerId: message.peerId }
+    case 'signal':
+      return { from: message.from, data: message.data }
   }
 }
 

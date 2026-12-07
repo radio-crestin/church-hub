@@ -216,6 +216,15 @@ sync.post('/sync/churches/:churchId/changes', async (c) => {
     compactAfter(c.env),
     church
   )
+  // Live streams fetch the segment at once instead of at their next poll.
+  // The write is committed: a failed notice is only logged.
+  const { seq, prevSeq, segment } = result
+  await c.env.LIVE_REGISTRY?.announceChanges(who.churchId, {
+    seq,
+    prevSeq,
+    segment,
+    deviceId: who.deviceId,
+  }).catch((error: Error) => console.error('[sync] live changes notice failed:', error.message))
   return c.json({ ...result, ...readLocation(store, state) })
 })
 
