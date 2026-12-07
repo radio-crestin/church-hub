@@ -34,7 +34,11 @@ function OpenInNewTab({
         <p className="text-sm text-fg-hint">
           {t('sections.sidebar.newTab.hint', { site })}
         </p>
-        <Button className="mt-2" onClick={() => openInNewTab(page.url)}>
+        <Button
+          size="lg"
+          className="mt-2"
+          onClick={() => openInNewTab(page.url)}
+        >
           <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
           {t('sections.sidebar.newTab.open', { site })}
         </Button>

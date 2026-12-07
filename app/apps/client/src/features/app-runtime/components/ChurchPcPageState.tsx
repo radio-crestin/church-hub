@@ -41,12 +41,13 @@ export function ChurchPcPageState({ reason }: ChurchPcPageStateProps) {
         </p>
         {!isGuest && (
           <Button
+            size="lg"
             className="mt-2"
             onClick={reconnect}
             disabled={attempt === 'connecting'}
           >
             <RefreshCw
-              className={`h-4 w-4 ${attempt === 'connecting' ? 'animate-spin' : ''}`}
+              className={`h-4 w-4 ${attempt === 'connecting' ? 'animate-spin motion-reduce:animate-none' : ''}`}
               strokeWidth={1.5}
             />
             {t(

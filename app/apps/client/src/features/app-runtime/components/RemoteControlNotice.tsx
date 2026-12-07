@@ -13,9 +13,9 @@ export function RemoteControlNotice({ text }: RemoteControlNoticeProps) {
   return (
     <p
       data-testid="remote-control-notice"
-      className="flex shrink-0 items-center gap-2 text-sm text-fg-hint"
+      className="flex shrink-0 items-start gap-2 text-sm text-fg-hint"
     >
-      <Monitor className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+      <Monitor className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
       {text}
     </p>
   )
