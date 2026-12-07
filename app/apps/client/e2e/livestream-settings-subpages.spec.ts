@@ -133,6 +133,8 @@ test('on a phone, Settings drills down to a page and back', async ({
 
   await page.getByTestId('settings-back').click()
   await expect(page).toHaveURL(/\/settings\/livestream$/)
-  await page.getByRole('link', { name: /^(Back|Înapoi)$/ }).click()
+  await page
+    .getByRole('button', { name: /^(Back to Settings|Înapoi la Setări)$/ })
+    .click()
   await expect(page).toHaveURL(/\/settings\/?$/)
 })
