@@ -68,6 +68,17 @@ async function published(readUrl: string): Promise<Change[]> {
   return changes
 }
 
+/**
+ * The synonyms setting holding one group for `word`, in the shape the app
+ * saves and reads: the test database outlives this spec, and Settings › Songs
+ * can't show synonyms saved in any other shape.
+ */
+function synonymsSetting(word: string): string {
+  return JSON.stringify({
+    groups: [{ id: `e2e-${word}`, primary: word, synonyms: ['test'] }],
+  })
+}
+
 /** Whether a published row holds `text` (a delete holds nothing). */
 function mentions(change: Change, text: string | number): boolean {
   return JSON.stringify(change.data ?? {}).includes(String(text))
@@ -225,7 +236,7 @@ test.describe
       await save('ai_search_config', JSON.stringify({ apiKey: key }))
       await save('e2e_api_key', key)
       const stamp = Date.now()
-      await save('search_synonyms', `[["secret${stamp}","test"]]`)
+      await save('search_synonyms', synonymsSetting(`secret${stamp}`))
       try {
         await syncUntil(request, async () =>
           (await published(readUrl)).some((change) =>
@@ -285,7 +296,7 @@ test.describe
       })
       const playlistId = (await playlist.json()).data.id as number
       await request.post('/api/settings/app_settings', {
-        data: { key: 'search_synonyms', value: `[["e2e${stamp}","test"]]` },
+        data: { key: 'search_synonyms', value: synonymsSetting(`e2e${stamp}`) },
       })
       // Theme is this device's own choice.
       await request.post('/api/settings/app_settings', {
