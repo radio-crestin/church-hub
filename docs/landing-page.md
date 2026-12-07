@@ -5,8 +5,10 @@ Open it before you change the page, deploy it, or retake its screenshots.
 
 ## What and where
 
-- **The page:** `app/apps/landing`, a static site: React components rendered to HTML at build time (`scripts/prerender.tsx`), one small script for the slide stage and the downloads (`src/client/`, about 2 KB gzipped), and the app's own colour tokens (`app/apps/client/src/styles/tokens.css`) and design rules (`DESIGN.md`).
+- **The page:** `app/apps/landing`, a static site: React components rendered to HTML at build time (`scripts/prerender.tsx`), one small script (`src/client/`, about 3 KB gzipped) for the hero's slide, the story's sticky screen, the downloads, the star count and the language switch, and the app's own colour tokens (`app/apps/client/src/styles/tokens.css`) and design rules (`DESIGN.md`). Its direction (the hero slab, the Sunday run-of-show) is in `app/apps/landing/.impeccable/surfaces/src-pages-landingdocument-tsx.md`.
 - **Languages:** Romanian at `/`, English at `/en/`. The words are in the client's locale files, namespace `landing` (`app/apps/client/src/i18n/locales/{ro,en}/landing.json`).
+  - An inline script in `<head>` (`src/pages/languageScript.ts`) sends a visitor to their language before the first paint: the language chosen with the RO / EN switch (kept in localStorage, `church-hub-landing-locale`) wins; else the first of the browser's languages the page has; else English.
+  - Crawlers and automated browsers (`bot`, `crawl`, `spider`, `Lighthouse`, `HeadlessChrome`, …) are never redirected, so search engines index both pages; both carry `hreflang` alternates, with `x-default` on `/`.
 - **Links:** every URL it points to (GitHub, releases, privacy, contact, and the web app's sign-in at `/login`) is in `src/site.ts`.
 - **Test:** `app/apps/client/e2e/landing-page.spec.ts` builds the page against saved releases (`e2e/fixtures/landing-releases.json`) and serves it as static files.
 
@@ -21,8 +23,10 @@ GITHUB_TOKEN=$(gh auth token) bun run build   # the token only raises GitHub's r
   - `index.html` (Romanian) and `en/index.html` (English)
   - `landing/…`: the script, the stylesheet, the fonts, the screenshots and the link-preview images, all with a content hash in their names
   - `robots.txt`, `sitemap.xml` and the favicons
-- **The release:** the build bakes in the newest installers from GitHub's releases: each system's installer from the newest stable release that has one, else from the newest pre-release that has one (`src/release/pickDownloads.ts`).
-  - In the browser, the page asks GitHub for the latest stable release (once an hour at most per visitor, kept in localStorage) and updates the version, the date and the links when there is a newer one.
+- **The release:** the build bakes in the newest installers from GitHub's releases: each system's installer from the newest stable release that has one, else from the newest pre-release that has one (`src/release/pickDownloads.ts`), with its size.
+  - In the browser, the page asks GitHub for the latest stable release (once an hour at most per visitor, kept in localStorage) and updates the version, the date, the sizes and the links when there is a newer one.
+  - The download buttons name the installer for the visitor's computer (`src/client/detectSystem.ts`, `src/release/chooseInstaller.ts`): the system from the user agent, the chip from Chromium's client hints (`navigator.userAgentData.getHighEntropyValues(['architecture'])`). Safari and Firefox cannot tell an Apple Silicon Mac from an Intel one: they get Apple Silicon, with a link to the Intel build. Windows on ARM gets a `church-hub-windows-arm64-v-…` installer when a release has one (its row then appears), else the x64 one with a note that Windows 11 runs it through emulation. Linux on ARM and phones get a note instead of a file.
+  - The GitHub buttons show the repository's star count once GitHub answers (kept an hour too); without an answer they are plain links.
   - A build that cannot reach GitHub still works: its links point to the releases page until the browser fetches them.
 - **Variables:** `LANDING_RELEASES_FILE=<releases.json>` uses saved releases instead of GitHub; `LANDING_OUT_DIR=<dir>` builds somewhere else than `dist/`.
 - **Preview:** `PORT=4173 bun run preview` serves `dist/` with the same caching as production.
@@ -35,7 +39,7 @@ GITHUB_TOKEN=$(gh auth token) bun run build   # the token only raises GitHub's r
 - **Assets:** `/landing/*` gets `Cache-Control: public, max-age=31536000, immutable`. The folder is never `/assets/`, which is the web app's, so the two outputs can be copied into one root.
 - **The rest:** every other path (`/login`, a church's `/<slug>`) belongs to the web app.
 - **The web app's service worker** answers navigations within its scope. Its `navigateFallbackDenylist` must keep `/` and `/en/` out of it (`/^\/$/`, `/^\/en\/?$/`), or a visitor who installed the web app never sees the landing page again.
-- **Content-Security-Policy:** the page has one inline script, which sets the theme before the first paint (`src/pages/themeScript.ts`). `app/apps/client/deploy/writeSecurityHeaders.ts dist/index.html <out.conf>` writes headers that allow it by its hash. The page also connects to `https://api.github.com` and loads only its own files.
+- **Content-Security-Policy:** the page has two inline scripts that run before the first paint, the language redirect and the theme (`src/pages/languageScript.ts`, `src/pages/themeScript.ts`), and two JSON blocks that never run (structured data, and the release and words the script reads). `app/apps/landing/deploy/writeSecurityHeaders.ts <out.conf> dist/index.html dist/en/index.html` writes headers that allow the scripts by their hashes (`deploy/securityHeaders.ts`). The page also connects to `https://api.github.com` (releases and stars) and loads only its own files.
 
 ## Retake the screenshots
 
@@ -47,4 +51,4 @@ The screenshots come from a real build on a fresh database with the bundled song
    - In `app/apps/client`, take the shots: `SCREENSHOT_PORT=<port> SCREENSHOT_THEME=<dark|light> SCREENSHOT_LANG=<ro|en> SCREENSHOT_OUT=<raw>/<variant> node scripts/readme-screenshots.ts songs-view songs-list schedule-song livestream phone-songs bible`.
    - Stop the server: each variant needs its own fresh database, or the demo data piles up.
 3. Encode them (ImageMagick 7 with AVIF): `bun run images <raw>` in `app/apps/landing`. It writes `src/assets/screenshots/<locale>/<name>-<theme>-<width>.<avif|webp>`.
-4. When the title slide changes, redraw the link previews from a served build: `LANDING_URL=http://localhost:4173 bun run og-images`, then build again.
+4. When the hero's title or facts change, redraw the link previews from a served build: `LANDING_URL=http://localhost:4173 bun run og-images`, then build again.
