@@ -57,7 +57,55 @@ const memberChurchSchema = {
   },
 }
 
+const renewedSession = json('The account and a fresh ticket for the member routes', {
+  email: { type: 'string' },
+  superAdmin: { type: 'boolean' },
+  ticket: { type: 'string', description: 'cha_… for a super admin still on the allowlist, else cho_…; an hour.' },
+  expiresAt: { type: 'integer', description: 'When the ticket expires (unix seconds).' },
+  sessionExpiresAt: { type: 'integer', description: 'When the session ends and Google is needed again (unix seconds).' },
+})
+
+const ownOrigin = error('Not called from an allowed web app or this service’s own page (forbidden_origin)')
+
 export const memberOpenApiPaths = {
+  '/sync/member/session': {
+    post: {
+      summary: 'Keep this browser signed in',
+      description:
+        'After the Google sign-in, the web app trades its ticket for the web session cookie (__Secure-chweb), so later visits need no Google: 30 days for a member’s ticket, 12 hours for a super admin’s admin ticket. Answers like refresh.',
+      security: [{ ownerTicket: [] }, { adminTicket: [] }],
+      responses: {
+        '201': renewedSession,
+        ...signInErrors,
+        '403': error('An admin ticket whose account left the allowlist (not_admin)'),
+      },
+    },
+    delete: {
+      summary: 'Sign this browser out',
+      description:
+        'Ends the web session here, and the admin panel’s session when the panel is served on the same base.',
+      security: [{ webSession: [] }],
+      responses: {
+        '200': json('Signed out', { signedOut: { type: 'boolean' } }),
+        '403': ownOrigin,
+        '429': error('Too many requests (rate_limited)'),
+      },
+    },
+  },
+  '/sync/member/session/refresh': {
+    post: {
+      summary: 'A fresh ticket from the kept sign-in',
+      description:
+        'The web app calls it on every visit and before its ticket expires; the ticket is kept in the page’s memory only. A super admin gets an admin ticket only while still on the allowlist (else a member’s). When the admin panel’s own page calls it (on the base the panel is served on), an allowlisted admin also gets the panel’s session cookie, written to the audit log as a sign-in: one Google sign-in for both.',
+      security: [{ webSession: [] }],
+      responses: {
+        '200': renewedSession,
+        '401': error('No session, or it expired: sign in with Google again (no_session)'),
+        '403': ownOrigin,
+        '429': error('Too many requests (rate_limited)'),
+      },
+    },
+  },
   '/sync/member/churches': {
     get: {
       summary: 'The churches this Google account may open on the web app',

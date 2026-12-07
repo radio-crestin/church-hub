@@ -40,12 +40,23 @@ import { type AuditEntry, appendAudit, readAudit } from './auditLog'
 import { describeAccount } from './describeAccount'
 import { isPanelRequest } from './isPanelRequest'
 import { listAdminAccounts } from './listAdminAccounts'
-import { isPublicPanel } from './panelPath'
+import { isPublicPanel, panelPath } from './panelPath'
+import { webAppUrl } from './webAppUrl'
+import { createWebSession } from '../sync/members/webSession'
+import {
+  deleteWebSessionCookie,
+  memberPathUnder,
+  prefixOfPanel,
+  setWebSessionCookie,
+} from '../sync/members/webSessionCookie'
 
 /** The highest quota an admin may give one account. */
 export const MAX_ADMIN_QUOTA_BYTES = 50 * 1024 * 1024 * 1024
 const ACCOUNT_ID = /^[0-9a-f]{64}$/
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/** The web app's member routes on the panel's base, where its session cookie lives. */
+const webSessionPath = (env: Bindings) => memberPathUnder(prefixOfPanel(panelPath(env)))
 
 const storage = (c: { env: Bindings }) => {
   const settings = readBackupSettings(c.env)
@@ -158,6 +169,16 @@ adminApp.get('/admin/callback', async (c) => {
     'Strict',
     ADMIN_SESSION_TTL_SECONDS
   )
+  // One sign-in for both: the web app on the same host opens signed in
+  // (its sessions are signed with SYNC_SECRET, like its tickets).
+  if (isPublicPanel(c.env) && c.env.SYNC_SECRET) {
+    const { token, session } = await createWebSession(
+      { googleSub: account.sub, email: account.email },
+      true,
+      c.env.SYNC_SECRET
+    )
+    setWebSessionCookie(c, token, session.exp - Math.floor(Date.now() / 1000), webSessionPath(c.env))
+  }
   return c.html(
     '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../admin"><title>Signed in</title><a href="../admin">Continue</a>'
   )
@@ -240,13 +261,16 @@ adminApp.get('/admin/api/session', (c) => {
   return c.json({
     email: admin.email,
     csrfToken: admin.csrf,
+    webAppUrl: webAppUrl(c.env, c.req.url),
     defaultQuotaBytes: settings.limits.quotaBytes,
     maxQuotaBytes: MAX_ADMIN_QUOTA_BYTES,
   })
 })
 
+/** POST /admin/api/sign-out: out of the panel, and of the web app on the same host. */
 adminApp.post('/admin/api/sign-out', (c) => {
   deletePanelCookie(c, SESSION_COOKIE)
+  if (isPublicPanel(c.env)) deleteWebSessionCookie(c, webSessionPath(c.env))
   return c.json({ signedOut: true })
 })
 

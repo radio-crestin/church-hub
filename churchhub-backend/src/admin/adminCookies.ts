@@ -16,14 +16,15 @@ export function setPanelCookie<E extends WithBindings>(
   name: string,
   value: string,
   sameSite: 'Strict' | 'Lax',
-  maxAge: number
+  maxAge: number,
+  path = panelPath(c.env)
 ) {
   setCookie(c, name, value, {
     prefix: 'secure',
     httpOnly: true,
     secure: true,
     sameSite,
-    path: panelPath(c.env),
+    path,
     maxAge,
   })
 }
@@ -31,6 +32,10 @@ export function setPanelCookie<E extends WithBindings>(
 export const readPanelCookie = <E extends WithBindings>(c: Context<E>, name: string) =>
   getCookie(c, name, 'secure')
 
-export function deletePanelCookie<E extends WithBindings>(c: Context<E>, name: string) {
-  deleteCookie(c, name, { prefix: 'secure', path: panelPath(c.env), secure: true })
+export function deletePanelCookie<E extends WithBindings>(
+  c: Context<E>,
+  name: string,
+  path = panelPath(c.env)
+) {
+  deleteCookie(c, name, { prefix: 'secure', path, secure: true })
 }
