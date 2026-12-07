@@ -8,6 +8,7 @@ import {
 } from '../churchProfile/churchProfileOpenApi'
 import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
+import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
 import { ENTITY_TYPES } from './types'
 
@@ -103,6 +104,7 @@ export const syncOpenApi = {
               'reserved_slug',
               'slug_taken',
               'not_named',
+              'not_member',
             ],
           },
         },
@@ -563,6 +565,7 @@ export const syncOpenApi = {
     ...libraryOpenApiPaths,
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,
+    ...memberOpenApiPaths,
     '/sync/openapi.json': {
       get: {
         summary: 'This document',

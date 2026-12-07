@@ -469,7 +469,10 @@
         "tokenRegenerated": "Tokenul a fost regenerat",
         "urlCopied": "URL-ul a fost copiat",
         "error": "A apărut o eroare"
-      }
+      },
+      "email": "Email Google (opțional)",
+      "emailPlaceholder": "nume@gmail.com",
+      "emailHint": "Cu el se poate conecta din aplicația web (pagina bisericii sau Conectează-te) și deschide Church Hub cu permisiunile acestui utilizator, chiar când acest calculator e oprit."
     },
     "categories": {
       "title": "Categorii de cântări",

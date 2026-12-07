@@ -19,6 +19,7 @@ import {
   type PublicChurch,
 } from '../service/churchPage'
 import { fetchManifest } from '../service/publicLibrary'
+import { startWebSignIn } from '../service/webSignIn'
 
 const BASE = import.meta.env.BASE_URL
 const queryClient = new QueryClient({
@@ -111,7 +112,7 @@ function ChurchContent({ church, library }: ChurchContentProps) {
             <AppMark size={24} />
             {t('appName')}
           </span>
-          {own && (
+          {own ? (
             <a
               href={BASE}
               className="flex min-h-11 items-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:min-h-8"
@@ -119,6 +120,15 @@ function ChurchContent({ church, library }: ChurchContentProps) {
             >
               {t('church.openApp')}
             </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => startWebSignIn(church.slug)}
+              className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-fg-body ring-1 ring-inset ring-line-strong hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:min-h-8"
+              data-testid="church-sign-in"
+            >
+              {t('church.signIn')}
+            </button>
           )}
         </div>
       </header>

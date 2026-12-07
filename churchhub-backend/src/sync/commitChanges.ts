@@ -1,4 +1,5 @@
 import { applyAccessChange } from './applyAccessChange'
+import { indexMembers } from './members/memberIndex'
 import { authorOf, checkChanges } from './checkChanges'
 import { churchPrefix } from './churchPrefix'
 import { compact } from './compact'
@@ -118,6 +119,12 @@ export async function commitChanges(
   const moved = move as PathMove | null
   if (moved) await finishPathMove(store, state, etag, moved.oldPrefix)
   else await publishHead(store, state, etag)
+  // Users' sign-in emails, for the web app's sign-in (a hint: the state decides).
+  if (changes.some((change) => change.type === 'user')) {
+    await indexMembers(store, state).catch((error: unknown) =>
+      console.error('[sync] member index not updated:', String(error))
+    )
+  }
   const result = {
     seq,
     versions: changes.map(({ type, uuid }) => ({ type, uuid, version: seq })),

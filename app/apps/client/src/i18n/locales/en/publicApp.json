@@ -89,6 +89,19 @@
     "setGone": {
       "title": "These songs are no longer shared",
       "body": "The church stopped sharing them, or the link is incomplete."
+    },
+    "signIn": "Sign in"
+  },
+  "login": {
+    "title": "Sign in to your church",
+    "description": "Sign in with the Google account your church added to your user in Church Hub. You get the songs and programs with your permissions, even when the church computer is off.",
+    "google": "Sign in with Google",
+    "opening": "Opening your church…",
+    "failed": "Signing in didn't work. Try again.",
+    "asUser": "as {{name}}",
+    "noChurch": {
+      "title": "{{email}} is not on any church yet",
+      "body": "Ask your church's admin to add this email to your user in Church Hub (Settings › Users), then sign in again."
     }
   }
 }

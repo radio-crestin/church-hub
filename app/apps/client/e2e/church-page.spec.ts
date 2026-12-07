@@ -5,6 +5,7 @@ import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
+import { pageApi, waitForApp } from './helpers/web-app'
 
 /**
  * A church's page on the web app (`<web app>/<slug>`): nothing is public
@@ -15,6 +16,8 @@ import { SyncService } from './helpers/sync-service'
  */
 
 const OWNER = { sub: 'google-page-owner', email: 'page.owner@example.com' }
+const MEMBER = { sub: 'google-page-member', email: 'page.member@example.com' }
+const STRANGER = { sub: 'google-page-stranger', email: 'nobody@example.com' }
 const CHURCH = { name: 'Biserica Harul', city: 'Cluj-Napoca', country: 'RO' }
 const SLUG = 'biserica-harul-cluj-napoca'
 const RUN = Date.now()
@@ -59,6 +62,7 @@ test.describe
       categories: [] as number[],
       programs: [] as number[],
       shares: [] as number[],
+      users: [] as number[],
     }
 
     test.beforeAll(async ({ request }) => {
@@ -117,6 +121,7 @@ test.describe
         await request.put('/api/public-page', {
           data: { songs: null, programIds: [] },
         })
+        for (const id of created.users) await request.delete(`/api/users/${id}`)
         for (const id of created.shares)
           await request.delete(`/api/song-sources/shares/${id}`)
         for (const id of created.programs)
@@ -313,6 +318,65 @@ test.describe
       await expect(page.getByTestId('church-set')).toBeVisible()
       await expect(page.getByTestId('church-song')).toHaveText([PUBLIC_SONG])
       await visitor.close()
+    })
+
+    test('a user signs in on the church page with Google and gets the app with their permissions', async ({
+      browser,
+      request,
+    }) => {
+      const user = await request.post('/api/users', {
+        data: {
+          name: 'E2E Member',
+          email: ' Page.Member@Example.com ',
+          permissions: ['songs.view', 'programs.view'],
+        },
+      })
+      expect(user.ok()).toBe(true)
+      const created_user = (await user.json()).data.user
+      created.users.push(created_user.id)
+      expect(created_user.email).toBe(MEMBER.email)
+      // The user (and its email) reaches the sync service.
+      await expect
+        .poll(
+          async () => {
+            await request.post('/api/sync/now')
+            return (await json(request.get('/api/sync/status'))).pendingCount
+          },
+          { timeout: 90_000, intervals: [500, 1000, 2000] },
+        )
+        .toBe(0)
+
+      // Someone whose email is on no user is told so.
+      google.account = STRANGER
+      const stranger = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      const nobody = await stranger.newPage()
+      await nobody.goto(`${publicApp.url}/login`)
+      await nobody.getByTestId('web-sign-in').click()
+      await expect(nobody.getByTestId('web-sign-in-no-church')).toContainText(
+        STRANGER.email,
+      )
+      expect(nobody.url()).not.toContain('nonce')
+      await stranger.close()
+
+      google.account = MEMBER
+      const visitor = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      const page = await visitor.newPage()
+      await page.goto(`${publicApp.url}/${SLUG}`)
+      await page.getByTestId('church-sign-in').click()
+      await waitForApp(page)
+      const me = await pageApi(page, 'GET', '/api/auth/me')
+      expect(JSON.stringify(me.json)).toContain('E2E Member')
+      // The browser is a device of the church now: its page offers the app.
+      await page.goto(`${publicApp.url}/${SLUG}`)
+      await expect(page.getByTestId('church-open-app')).toBeVisible()
+      await visitor.close()
+      google.account = OWNER
     })
 
     test('taking it back empties the page at once', async ({

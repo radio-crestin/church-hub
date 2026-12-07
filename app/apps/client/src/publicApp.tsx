@@ -6,8 +6,11 @@ import './styles.css'
 
 import {
   ChurchPage,
+  LOGIN_PATH,
+  LoginPage,
   openChurchPage,
   openSharedSong,
+  readSignInReturn,
   SharedSongPage,
   startWebApp,
   WebAppNoticePage,
@@ -24,7 +27,7 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * offline and updates it in the background. A song's link opens its
  * public page (or the song, on a device of its church); a shared screen's
  * link, that screen live; a church's address (`/<slug>`) opens the
- * church's page.
+ * church's page, and `/login` the sign-in of a church's users.
  */
 registerSW({ immediate: true })
 
@@ -46,6 +49,10 @@ void (async () => {
       './features/shared-screens/viewer/SharedScreenViewer'
     )
     return renderPage(<SharedScreenViewer target={watch} />)
+  }
+  // The web sign-in: Google, then the churches this account is a user of.
+  if (window.location.pathname === LOGIN_PATH) {
+    return renderPage(<LoginPage signIn={readSignInReturn()} />)
   }
   // A song's link: its page, or the song in the app on its church's device.
   const shared = await openSharedSong()

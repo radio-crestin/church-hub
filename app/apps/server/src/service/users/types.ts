@@ -274,6 +274,8 @@ export interface UserWithPermissions {
   isSuperAdmin: boolean
   /** Whether a login password is set (the hash itself is never exposed). */
   hasPassword: boolean
+  /** The Google account the user signs in with on the web app, or null. */
+  email: string | null
   roleId: number | null
   roleName: string | null
   lastUsedAt: number | null
@@ -302,6 +304,8 @@ export interface CreateUserInput {
   permissions?: Permission[]
   /** Optional login password. Omitted/empty = passwordless user. */
   password?: string
+  /** The Google account for the web app's sign-in; omitted/empty = none. */
+  email?: string | null
 }
 
 /**
@@ -319,6 +323,8 @@ export interface UpdateUserInput {
   name?: string
   isActive?: boolean
   roleId?: number | null
+  /** The Google account for the web app's sign-in; null/empty clears it. */
+  email?: string | null
 }
 
 /**

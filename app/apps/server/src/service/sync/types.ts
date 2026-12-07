@@ -216,6 +216,8 @@ export interface LibraryUser extends LibraryRecord {
   isSuperAdmin: number
   roleUuid: string | null
   permissions: string[]
+  /** The web app's sign-in (Google) email; absent from older devices. */
+  email?: string | null
 }
 
 export interface LibraryTombstone {

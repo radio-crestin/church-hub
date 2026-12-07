@@ -7,6 +7,15 @@ export interface Access {
   users: UserRecord[]
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** A user's sign-in email, lower case, or null when it is none. */
+function emailOf(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const email = value.trim().toLowerCase()
+  return EMAIL.test(email) && email.length <= 320 ? email : null
+}
+
 const strings = (value: unknown): string[] =>
   Array.isArray(value)
     ? [...new Set(value.filter((v): v is string => typeof v === 'string'))]
@@ -39,6 +48,7 @@ export function applyAccessChange(access: Access, change: ChangeInput): void {
       roleId: typeof data.roleUuid === 'string' ? data.roleUuid : null,
       isSuperAdmin: Boolean(data.isSuperAdmin),
       isActive: Boolean(data.isActive),
+      email: emailOf(data.email),
     })
   }
 }

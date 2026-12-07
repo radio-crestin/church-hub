@@ -79,6 +79,7 @@ export function UserList() {
     try {
       const result = await createUser.mutateAsync({
         name: data.name,
+        email: data.email || null,
         permissions: data.permissions,
         password: data.password || undefined,
       })
@@ -95,7 +96,7 @@ export function UserList() {
     try {
       await updateUser.mutateAsync({
         id: modal.user.id,
-        input: { name: data.name },
+        input: { name: data.name, email: data.email || null },
       })
       await updatePermissions.mutateAsync({
         id: modal.user.id,

@@ -184,6 +184,15 @@ export function getUserPermissions(userId: number): Permission[] {
   }
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** A sign-in email as kept: trimmed, lower case; null when it is none. */
+export function normalizeEmail(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const email = value.trim().toLowerCase()
+  return EMAIL.test(email) && email.length <= 320 ? email : null
+}
+
 /**
  * Converts database user record to API format
  */
@@ -198,6 +207,7 @@ function toUserWithPermissions(
     isActive: user.isActive,
     isSuperAdmin: user.isSuperAdmin,
     hasPassword: !!user.passwordHash,
+    email: user.email || null,
     roleId: user.roleId,
     roleName: user.roleName,
     lastUsedAt:
@@ -243,6 +253,7 @@ export async function createUser(
         isActive: true,
         roleId: input.roleId ?? null,
         passwordHash,
+        email: normalizeEmail(input.email),
       })
       .returning({ id: users.id })
       .get()
@@ -291,6 +302,7 @@ export function getAllUsers(): UserWithPermissions[] {
         isActive: users.isActive,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
+        email: users.email,
         roleId: users.roleId,
         lastUsedAt: users.lastUsedAt,
         createdAt: users.createdAt,
@@ -329,6 +341,7 @@ export function getUserById(id: number): UserWithPermissions | null {
         isActive: users.isActive,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
+        email: users.email,
         roleId: users.roleId,
         lastUsedAt: users.lastUsedAt,
         createdAt: users.createdAt,
@@ -373,6 +386,7 @@ export async function getUserByToken(
         isActive: users.isActive,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
+        email: users.email,
         roleId: users.roleId,
         lastUsedAt: users.lastUsedAt,
         createdAt: users.createdAt,
@@ -441,6 +455,10 @@ export function updateUser(
 
     if (input.roleId !== undefined) {
       updateData.roleId = input.roleId
+    }
+
+    if (input.email !== undefined) {
+      updateData.email = normalizeEmail(input.email)
     }
 
     db.update(users).set(updateData).where(eq(users.id, id)).run()
@@ -624,6 +642,7 @@ export function getLocalUsers(): LocalUser[] {
         name: users.name,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
+        email: users.email,
       })
       .from(users)
       .where(eq(users.isActive, true))
@@ -663,6 +682,7 @@ export async function verifyLogin(
         tokenHash: users.tokenHash,
         isActive: users.isActive,
         passwordHash: users.passwordHash,
+        email: users.email,
       })
       .from(users)
       .where(eq(users.id, userId))

@@ -52,6 +52,11 @@ export interface UserRecord {
   isSuperAdmin: boolean
   isActive: boolean
   permissions: string[]
+  /**
+   * The Google account the user signs in with on the web app (lower case);
+   * null or absent: the user can't sign in on the web.
+   */
+  email?: string | null
 }
 
 /**
