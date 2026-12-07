@@ -30,6 +30,12 @@ export class FakeS3 {
   readonly redirects = new Map<string, string>()
   /** Paths never answered, like a stalled server. */
   readonly stalled = new Set<string>()
+  /**
+   * GETs of the paths it matches wait until release(): a download a spec
+   * holds back while it looks at the app meanwhile.
+   */
+  holdBack: RegExp | null = null
+  private held: (() => void)[] = []
   /** Paths answered only after this many ms, like a slow server. */
   readonly delays = new Map<string, number>()
   /** Reads of every path under a prefix answered only after this many ms. */
@@ -238,7 +244,19 @@ export class FakeS3 {
     const underPrefix = [...this.readDelays]
       .filter(([prefix]) => path.startsWith(prefix))
       .map(([, ms]) => ms)
-    setTimeout(answer, Math.max(this.delays.get(path) ?? 0, ...underPrefix))
+    const answerLater = () =>
+      setTimeout(answer, Math.max(this.delays.get(path) ?? 0, ...underPrefix))
+    if (req.method === 'GET' && this.holdBack?.test(path)) {
+      this.held.push(answerLater)
+      return
+    }
+    answerLater()
+  }
+
+  /** Answers the GETs held back (holdBack), and holds none from now on. */
+  release(): void {
+    this.holdBack = null
+    for (const answer of this.held.splice(0)) answer()
   }
 
   get endpoint(): string {
