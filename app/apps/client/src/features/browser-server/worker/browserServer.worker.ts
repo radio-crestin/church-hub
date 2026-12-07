@@ -21,6 +21,7 @@ import type {
 } from './protocol'
 import { workerTarget } from './workerTarget'
 import { createFetchHandler } from '../../../../../server/src/http/createFetchHandler'
+import { startLiveSync } from '../../../../../server/src/service/live-sync'
 import { createTunnelSession } from '../../../../../server/src/service/remote-access/tunnelSession'
 import { onTokenRefused } from '../../../../../server/src/service/sync/cloud/tokenRefused'
 import { createLogger } from '../../../../../server/src/utils/logger'
@@ -42,6 +43,10 @@ async function start(message: StartMessage): Promise<void> {
     target = workerTarget(createFetchHandler())
     session = createTunnelSession(post, target)
     post({ type: 'ready', ...booted })
+    // The church's screens, in step with its other devices (T-3044).
+    if (message.mode === 'church') {
+      startLiveSync({ onPcLive: () => post({ type: 'pcLive' }) })
+    }
   } catch (error) {
     logger.error(`Boot failed: ${error instanceof Error ? error.stack : error}`)
     post({

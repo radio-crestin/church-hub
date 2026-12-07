@@ -23,6 +23,7 @@ import { setStoredUserToken } from '~/service/api-url'
 import { captureError } from '~/utils/error-handler'
 import { type ChurchBinding, saveChurchBinding } from './churchBinding'
 import { connectToPc } from './connectToPc'
+import { moveToChurchPc } from './moveToChurchPc'
 import { type ChurchSession, openChurchSession } from './openChurchSession'
 import { reloadIfRemoved } from './reloadIfRemoved'
 import { showBootStep } from './showBootStep'
@@ -75,6 +76,7 @@ async function runBrowserServer(
         showBootStep(step)
       },
       onRevoked,
+      moveToChurchPc,
     )
     markStep('server-ready')
     shareServer(server)

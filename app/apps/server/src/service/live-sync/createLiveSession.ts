@@ -1,0 +1,138 @@
+import { applyLiveState } from './applyLiveState'
+import { createLivePublisher, type PublishOutcome } from './createLivePublisher'
+import { followLiveStream } from './followLiveStream'
+import { holdLiveLease } from './holdLiveLease'
+import type { LiveTarget } from './liveRequest'
+import { isOwnLive, markOwnLive, setShownLive, shownLive } from './liveShown'
+import { sendLiveState } from './sendLiveState'
+import { LIVE_STATE_MAX_AGE_MS, shouldAdoptLive } from './shouldAdoptLive'
+import { toLiveState } from './toLiveState'
+import type { LiveChange, LiveLease, LiveSnapshot, LiveState } from './types'
+import { createLogger } from '../../utils/logger'
+import { getPresentationState } from '../presentation/presentation-state'
+
+const logger = createLogger('live-sync')
+
+export interface LiveSessionOptions {
+  /** The church PC: it holds the lease, and never follows a browser's lead. */
+  isPc: boolean
+  /** A browser hears the PC holds the live state: its page moves to the PC. */
+  onPcLive: (lease: LiveLease | null) => void
+}
+
+type KnownState = Pick<LiveChange, 'seq' | 'id' | 'state'>
+
+/**
+ * This device's part in its church's live state (the backend's /live): it
+ * publishes what its screens show, follows what the others publish (newest
+ * `seq` wins), and on the PC holds the lease that makes it the one that
+ * presents. One session per church identity (startLiveSync).
+ */
+export function createLiveSession(
+  target: LiveTarget,
+  options: LiveSessionOptions,
+) {
+  const abort = new AbortController()
+  /** The newest state the backend confirmed, ours or another device's. */
+  let confirmed: KnownState | null = null
+
+  function show(known: KnownState) {
+    // Shown first: what hears the broadcast sees it follows another device.
+    setShownLive({ id: known.id })
+    applyLiveState(known.state)
+  }
+
+  /** Back to what the church shows, after the backend refused ours. */
+  function showConfirmed() {
+    if (confirmed && shownLive().id !== confirmed.id) show(confirmed)
+  }
+
+  function onOutcome(
+    sent: { id: string; state: LiveState },
+    outcome: PublishOutcome,
+  ) {
+    if (outcome.kind === 'accepted') {
+      if (outcome.seq <= shownLive().seq) return
+      setShownLive({ seq: outcome.seq })
+      confirmed = { seq: outcome.seq, id: sent.id, state: sent.state }
+      // A state another device sent while ours was on its way lost to ours.
+      if (shownLive().id !== sent.id && !publisher.hasPending()) show(confirmed)
+      return
+    }
+    if (outcome.kind === 'pcLive') options.onPcLive(outcome.lease)
+    publisher.dropPending()
+    showConfirmed()
+  }
+
+  const publisher = createLivePublisher(
+    (pending) => sendLiveState(target, pending.id, pending.state),
+    onOutcome,
+  )
+
+  /** A change the backend accepted, from any device (the stream). */
+  function onChange(change: KnownState) {
+    if (change.seq <= shownLive().seq) return
+    setShownLive({ seq: change.seq })
+    confirmed = change
+    if (isOwnLive(change.id) || shownLive().id === change.id) return
+    publisher.dropPending()
+    show(change)
+  }
+
+  /**
+   * A browser catching up (the stream's hello): the newest, unless stale.
+   * A lease the PC already held is no reason to move: this browser runs
+   * its own server because it just couldn't reach the PC.
+   */
+  function onHello(snapshot: LiveSnapshot) {
+    if (!snapshot.state || !snapshot.id || snapshot.updatedAt === null) return
+    if (Date.now() - snapshot.updatedAt > LIVE_STATE_MAX_AGE_MS) return
+    onChange({ seq: snapshot.seq, id: snapshot.id, state: snapshot.state })
+  }
+
+  /** The PC took the lease: the backend's state, or the PC's own, is the church's. */
+  function onLeaseTaken(snapshot: LiveSnapshot) {
+    if (publisher.hasPending()) return
+    if (snapshot.id && shownLive().id === snapshot.id) return
+    if (snapshot.state && snapshot.id && shouldAdoptLive(snapshot)) {
+      logger.info('Showing what the church presented while this PC was away')
+      setShownLive({ seq: Math.max(shownLive().seq, snapshot.seq) })
+      confirmed = { seq: snapshot.seq, id: snapshot.id, state: snapshot.state }
+      show(confirmed)
+      return
+    }
+    publishLocal(toLiveState(getPresentationState()))
+  }
+
+  function publishLocal(state: LiveState) {
+    const id = crypto.randomUUID().replaceAll('-', '')
+    markOwnLive(id)
+    publisher.publish(id, state)
+  }
+
+  const stream = followLiveStream(
+    target,
+    {
+      onHello: options.isPc ? () => {} : onHello,
+      onChange,
+      onLease: (lease) => {
+        if (!options.isPc && lease) options.onPcLive(lease)
+      },
+    },
+    abort.signal,
+  )
+  const lease = options.isPc
+    ? holdLiveLease(target, onLeaseTaken, abort.signal)
+    : null
+
+  return {
+    publishLocal,
+    async stop(): Promise<void> {
+      abort.abort()
+      publisher.stop()
+      await Promise.all([stream, lease?.release()])
+    },
+  }
+}
+
+export type LiveSession = ReturnType<typeof createLiveSession>

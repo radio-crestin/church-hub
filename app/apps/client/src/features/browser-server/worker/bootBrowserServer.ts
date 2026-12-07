@@ -14,6 +14,7 @@ import {
 } from './shims/readFixtureFile'
 import { initializeDatabase } from '../../../../../server/src/db'
 import { rebuildStaleSearchIndexes } from '../../../../../server/src/db/rebuildStaleSearchIndexes'
+import { stopStalePresentation } from '../../../../../server/src/service/live-sync'
 import { stopPresentation } from '../../../../../server/src/service/presentation'
 import { updateCloudIdentity } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
 import { startSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
@@ -78,7 +79,9 @@ export async function bootBrowserServer(
   }
 
   rebuildStaleSearchIndexes()
-  stopPresentation()
+  // A church's slide outlives a reload: the live stream brings it up to date.
+  if (start.mode === 'church') stopStalePresentation()
+  else stopPresentation()
   if (start.mode === 'church') startSyncScheduler()
   setBootReady()
   return {

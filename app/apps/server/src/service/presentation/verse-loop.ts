@@ -7,6 +7,7 @@ import {
   broadcastVerseLoopTimer,
   onPresentationStateBroadcast,
 } from '../../websocket'
+import { isFollowingRemoteLive } from '../live-sync/liveShown'
 import { getSetting } from '../settings'
 
 const logger = createLogger('verse-loop')
@@ -75,6 +76,8 @@ function schedule(verse: Omit<TimedVerse, 'endsAt'>, remainingMs: number) {
 function follow(state: PresentationState) {
   const content = state.temporaryContent
   if (
+    // The device that presented it times it (service/live-sync).
+    isFollowingRemoteLive() ||
     state.isHidden ||
     content?.type !== 'versete_tineri' ||
     !(content.data.loop || content.data.autoAdvance)
