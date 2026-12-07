@@ -1,6 +1,9 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import roSettings from '../src/i18n/locales/ro/settings.json' with {
+  type: 'json',
+}
 
 /**
  * A church's first upload queues its whole library (thousands of songs).
@@ -35,6 +38,31 @@ async function pendingSummary(request: APIRequestContext, query = '') {
     bytes: body.length,
     summary: JSON.parse(body).data as PendingSummary,
   }
+}
+
+const RO_CHANGES = roSettings.sections.sync.changes
+const roNumber = (n: number) => new Intl.NumberFormat('ro').format(n)
+
+/**
+ * The song count as the app writes it in Romanian: i18next picks the plural
+ * form Intl gives the number ("2.004 cântări", but "2.000 de cântări").
+ */
+function roSongCount(count: number): string {
+  const form = new Intl.PluralRules('ro').select(count) as
+    | 'one'
+    | 'few'
+    | 'other'
+  return RO_CHANGES.pendingKind[`song_${form}`].replace(
+    '{{count, number}}',
+    roNumber(count),
+  )
+}
+
+/** "Ultimele 20 din 2.004". */
+function roListed(listed: number, total: number): string {
+  return RO_CHANGES.pendingListed
+    .replace('{{listed, number}}', roNumber(listed))
+    .replace('{{total, number}}', roNumber(total))
 }
 
 const newestTitle = (prefix: string) =>
@@ -74,13 +102,25 @@ test.describe('Sync pending summary', () => {
 
   test('settings shows the count per kind and only the preview rows', async ({
     page,
+    request,
   }) => {
     await setAppLanguage(page, 'ro')
     await page.goto('/settings/backup')
 
+    // Other specs on this worker may queue songs too, so the counts are read
+    // from the server rather than assumed.
     const toSend = page.getByTestId('sync-pending-list')
-    await expect(toSend).toContainText(/2\.\d{3} de cântări/)
-    await expect(toSend).toContainText(/Ultimele 20 din 2\.\d{3}/)
+    await expect(async () => {
+      const { summary } = await pendingSummary(request)
+      expect(summary.counts.song).toBeGreaterThanOrEqual(SEEDED_SONGS)
+      await expect(toSend).toContainText(roSongCount(summary.counts.song), {
+        timeout: 2_000,
+      })
+      await expect(toSend).toContainText(
+        roListed(PREVIEW_ROWS, summary.total),
+        { timeout: 2_000 },
+      )
+    }).toPass()
 
     const rows = toSend.getByRole('listitem')
     await expect(rows).toHaveCount(PREVIEW_ROWS)
