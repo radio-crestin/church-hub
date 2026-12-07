@@ -11,6 +11,8 @@ Open it before you embed the demo, change `app/apps/client/src/features/demo`, o
 - **`/demo/screen`** is what the demo projects: the app's own screen page (`/screen/<id>`), black until the demo is up. It runs no server: it uses the demo's, found among the other frames of the page that embeds both (or the demo window that opened it), over a `MessagePort` (`connectToServerIn`, `shareServer`).
 - **Display windows** the demo opens (Present on a screen) open `/demo/screen?screen=<id>`, never `/screen/<id>`, so they too stay on the demo's server.
 
+The landing page's hero frames it on request ("Try it yourself", `app/apps/landing/src/client/demo.ts`, test `e2e/landing-demo.spec.ts`).
+
 ## URLs
 
 | URL | Query | What |
