@@ -210,6 +210,8 @@ export function ActionMenu({
         'End',
         'Escape',
         'Tab',
+        'Enter',
+        ' ',
       ].includes(event.key)
       if (!handled) return
 
@@ -232,6 +234,12 @@ export function ActionMenu({
         case 'Escape':
           close()
           break
+        // Picks the focused row here: the presentation shortcuts on the
+        // document would otherwise take Enter and Space first.
+        case 'Enter':
+        case ' ':
+          if (items[activeIndex]) handleSelect(items[activeIndex], true)
+          break
         case 'Tab':
           close(false)
           break
@@ -244,9 +252,14 @@ export function ActionMenu({
     return () => document.removeEventListener('keydown', handleKeyDown, true)
   })
 
-  const handleSelect = (item: ActionMenuItem) => {
+  /**
+   * Chosen with the keyboard (a click with no pointer, `detail` 0), focus goes
+   * back to the trigger; chosen with the mouse it doesn't, or WebKit draws the
+   * trigger's keyboard focus ring after every pick.
+   */
+  const handleSelect = (item: ActionMenuItem, byKeyboard: boolean) => {
     if (item.disabled) return
-    close()
+    close(byKeyboard)
     item.onSelect()
   }
 
@@ -282,7 +295,7 @@ export function ActionMenu({
           disabled={item.disabled}
           data-testid={item.testId}
           tabIndex={index === activeIndex ? 0 : -1}
-          onClick={() => handleSelect(item)}
+          onClick={(event) => handleSelect(item, event.detail === 0)}
           onMouseEnter={() => !item.disabled && setActiveIndex(index)}
           className="w-full flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-hover focus:bg-hover focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
@@ -335,8 +348,10 @@ export function ActionMenu({
                   ? 'bg-selected text-fg'
                   : 'text-fg-label hover:bg-hover hover:text-fg'
               }`
-            : `inline-flex items-center justify-center h-8 w-8 rounded-lg shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                isOpen ? 'bg-selected text-fg' : 'text-fg hover:bg-hover'
+            : `inline-flex items-center justify-center h-8 w-8 rounded-lg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                isOpen
+                  ? 'bg-selected text-fg'
+                  : 'bg-raised text-fg-label hover:bg-hover hover:text-fg'
               }`
         }
       >
