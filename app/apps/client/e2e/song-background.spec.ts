@@ -228,7 +228,7 @@ async function takePreviewScreen(
       : flagPreviewScreen(request, screen as ScreenSummary, false)
 }
 
-/** Saves the song editor and waits until nothing is left unsaved. */
+/** Saves the song editor, which stores the song and closes the editor. */
 async function saveSongEditor(page: Page) {
   const saved = page.waitForResponse(
     (res) =>
@@ -237,7 +237,7 @@ async function saveSongEditor(page: Page) {
   )
   await page.getByTestId('song-editor-save').click()
   expect((await saved).status()).toBe(200)
-  await expect(page.getByTestId('song-editor-save')).toBeDisabled()
+  await expect(page.getByTestId('song-editor')).toHaveCount(0)
 }
 
 test.describe('Song background', () => {
@@ -303,7 +303,6 @@ test.describe('Song background', () => {
     await expect(section.getByTestId('background-type-select')).toHaveText(
       label('presentation', 'screens.background.types.inherit'),
     )
-    await expect(page.getByTestId('song-editor-save')).toBeDisabled()
 
     await chooseBackgroundType(page, 'image')
     const media = await uploadThroughPicker(page, request, {

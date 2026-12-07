@@ -34,8 +34,6 @@
     "deleteSlide": "Șterge slide-ul",
     "saving": "Se salvează…",
     "saveFailed": "Modificările nu s-au salvat",
-    "saved": "Salvat",
-    "unsaved": "Modificări nesalvate",
     "present": "Prezintă de la început",
     "hide": "Ascunde",
     "elapsed": "Timp de prezentare",
@@ -156,7 +154,8 @@
     "reorderFailed": "Nu s-au putut reordona slide-urile",
     "categoryCreated": "Categoria a fost creată",
     "savedToFile": "Cântarea a fost salvată în fișier",
-    "presentationCountReset": "Contorul de prezentări a fost resetat"
+    "presentationCountReset": "Contorul de prezentări a fost resetat",
+    "titleRequired": "Scrie întâi titlul cântării"
   },
   "modal": {
     "deleteTitle": "Șterge cântarea",
@@ -416,7 +415,6 @@
     "remove": "Scoate {{title}}"
   },
   "songEditor": {
-    "done": "Gata",
     "details": "Detaliile cântării",
     "noLabel": "Fără etichetă",
     "mode": {

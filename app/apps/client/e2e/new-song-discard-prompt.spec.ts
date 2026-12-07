@@ -14,7 +14,7 @@ test.describe('New song: discard prompt', () => {
 
   test('an untouched new song closes without a prompt', async ({ page }) => {
     await page.goto('/songs/new')
-    await page.getByTestId('song-editor-done').click()
+    await page.getByTestId('song-editor-cancel').click()
     await expect(page).toHaveURL(/\/songs\/?(\?|$)/)
     await expect(page.getByText('Unsaved Changes')).toBeHidden()
   })
@@ -22,7 +22,7 @@ test.describe('New song: discard prompt', () => {
   test('a new song with a typed title asks first', async ({ page }) => {
     await page.goto('/songs/new')
     await page.getByPlaceholder('Enter song title...').fill('Half-typed song')
-    await page.getByTestId('song-editor-done').click()
+    await page.getByTestId('song-editor-cancel').click()
     await expect(
       page.getByRole('heading', { name: 'Unsaved Changes' }),
     ).toBeVisible()

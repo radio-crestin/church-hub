@@ -34,8 +34,6 @@
     "deleteSlide": "Delete slide",
     "saving": "Saving…",
     "saveFailed": "Changes not saved",
-    "saved": "Saved",
-    "unsaved": "Unsaved changes",
     "present": "Present from start",
     "hide": "Hide",
     "elapsed": "Presentation time",
@@ -155,7 +153,8 @@
     "reorderFailed": "Failed to reorder slides",
     "categoryCreated": "Category created",
     "savedToFile": "Song saved to file",
-    "presentationCountReset": "Presentation count reset"
+    "presentationCountReset": "Presentation count reset",
+    "titleRequired": "Give the song a title first"
   },
   "modal": {
     "deleteTitle": "Delete Song",
@@ -414,7 +413,6 @@
     "remove": "Remove {{title}}"
   },
   "songEditor": {
-    "done": "Done",
     "details": "Song details",
     "noLabel": "No label",
     "mode": {

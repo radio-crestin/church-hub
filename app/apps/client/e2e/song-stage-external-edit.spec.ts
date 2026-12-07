@@ -247,11 +247,8 @@ test.describe('PowerPoint stage and saves made elsewhere', () => {
         page.getByTestId('song-editor'),
         'Alpha from edit page',
       )
+      // Save stores the song and closes the editor.
       await page.getByTestId('song-editor-save').click()
-      await expect(page.getByTestId('song-editor-save')).toBeDisabled({
-        timeout: 10000,
-      })
-      await page.getByTestId('song-editor-done').click()
       await page.waitForURL((url) => !url.search.includes('edit='))
       const thumbs = page.getByTestId('stage-thumbnail')
       await expect(thumbs).toHaveCount(2, { timeout: 10000 })

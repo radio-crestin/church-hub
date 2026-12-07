@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Loader2, Save, Trash2 } from 'lucide-react'
+import { Loader2, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -15,9 +15,9 @@ interface SongEditorProps {
   /** The song to edit, or null for a new one. */
   songId: number | null
   initialMode: SongEditorMode
-  /** Leave the editor (Done): the song page, or the list for a new song. */
+  /** Leave the editor: the song page, or the list for a new song. */
   onClose: () => void
-  /** A new song was stored for the first time. */
+  /** A new song was stored for the first time: leave the editor for it. */
   onCreated: (songId: number) => void
   /** The song was deleted. */
   onDeleted: () => void
@@ -25,8 +25,10 @@ interface SongEditorProps {
 
 /**
  * The song editor as a page, opened by the song page's Edit button: the
- * editor (`SongEditorBody`) under a bar with Done, Delete and Save. Nothing is
- * stored until Save (or Ctrl/Cmd+S); leaving with unsaved changes asks first.
+ * editor (`SongEditorBody`) under a bar with Delete, Cancel and Save. Nothing
+ * is stored until Save (or Ctrl/Cmd+S), which also closes the editor — with
+ * no changes it only closes it, as a confirmation. Cancel closes it without
+ * storing, asking first when there are changes.
  */
 export function SongEditor({
   songId,
@@ -42,23 +44,45 @@ export function SongEditor({
   const deleteSong = useDeleteSong()
   const [mode, setMode] = useState<SongEditorMode>(initialMode)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  // A new song moves to its own address once the save has cleared the
-  // unsaved state, or the move itself would be stopped as leaving unsaved.
-  const [createdId, setCreatedId] = useState<number | null>(null)
+  // Save closes the editor once its result has cleared the unsaved state, or
+  // the move itself would be stopped as leaving unsaved. Holds the song's id
+  // when the save created it.
+  const [leaveAfterSave, setLeaveAfterSave] = useState<{
+    createdId: number | null
+  } | null>(null)
 
   const handleSave = useCallback(async () => {
-    if (isSaving) return
+    if (isSaving || isLoading) return
+    if (!isDirty) {
+      onClose()
+      return
+    }
+    if (!draft.title.trim()) {
+      showToast(t('songs:messages.titleRequired'), 'error')
+      return
+    }
     const stored = await save()
     if (!stored) return
     showToast(t('songs:messages.saved'), 'success')
-    if (songId === null) setCreatedId(stored.id)
-  }, [isSaving, save, showToast, t, songId])
+    setLeaveAfterSave({ createdId: songId === null ? stored.id : null })
+  }, [
+    isSaving,
+    isLoading,
+    draft.title,
+    isDirty,
+    onClose,
+    save,
+    showToast,
+    t,
+    songId,
+  ])
 
   useEffect(() => {
-    if (createdId === null || isDirty) return
-    onCreated(createdId)
-    setCreatedId(null)
-  }, [createdId, isDirty, onCreated])
+    if (leaveAfterSave === null || isDirty) return
+    setLeaveAfterSave(null)
+    if (leaveAfterSave.createdId === null) onClose()
+    else onCreated(leaveAfterSave.createdId)
+  }, [leaveAfterSave, isDirty, onClose, onCreated])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -72,7 +96,7 @@ export function SongEditor({
   }, [handleSave])
 
   const guard = useUnsavedChangesGuard({
-    isDirty: isDirty && !isLoading && createdId === null,
+    isDirty: isDirty && !isLoading && leaveAfterSave === null,
   })
 
   const handleDelete = async () => {
@@ -87,7 +111,6 @@ export function SongEditor({
   }
 
   const isNew = songId === null
-  const canSave = !isSaving && !isLoading && !!draft.title.trim() && isDirty
 
   return (
     <div
@@ -98,16 +121,6 @@ export function SongEditor({
         data-testid="song-editor-header"
         className="sticky top-0 z-20 -mx-3 -mt-2 flex shrink-0 items-center gap-2 bg-app px-3 pb-2 pt-2 sm:-mx-4 sm:px-4 md:-mx-6 md:-mt-3 md:px-6 md:pt-3 lg:static lg:m-0 lg:p-0"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          data-testid="song-editor-done"
-          title={t('songEditor.done')}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg p-2 text-sm font-medium text-fg-body hover:bg-hover"
-        >
-          <ArrowLeft size={20} />
-          <span className="hidden sm:inline">{t('songEditor.done')}</span>
-        </button>
         <h1
           data-testid="song-editor-title"
           className="min-w-0 flex-1 truncate text-xl font-bold text-fg lg:text-2xl"
@@ -119,24 +132,6 @@ export function SongEditor({
             t(isNew ? 'actions.create' : 'editor.titlePlaceholder')
           )}
         </h1>
-        <span
-          data-testid="song-editor-status"
-          className="hidden shrink-0 items-center gap-1 text-xs text-fg-hint sm:inline-flex"
-        >
-          {isSaving ? (
-            <>
-              <Loader2 size={13} className="animate-spin" />
-              {t('stageEditor.saving')}
-            </>
-          ) : isDirty ? (
-            t('stageEditor.unsaved')
-          ) : (
-            <>
-              <Check size={13} className="text-green-500" />
-              {t('stageEditor.saved')}
-            </>
-          )}
-        </span>
         {!isNew && (
           <button
             type="button"
@@ -144,25 +139,31 @@ export function SongEditor({
             disabled={deleteSong.isPending || isLoading}
             data-testid="song-editor-delete"
             title={t('songs:actions.delete')}
-            className="shrink-0 rounded-lg p-2 text-fg-hint hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+            aria-label={t('songs:actions.delete')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
           >
-            <Trash2 size={18} />
+            <Trash2 size={16} strokeWidth={1.5} />
           </button>
         )}
         <button
           type="button"
-          onClick={() => void handleSave()}
-          disabled={!canSave}
-          data-testid="song-editor-save"
-          title={`${t('songs:actions.save')} (Ctrl+S)`}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+          onClick={onClose}
+          disabled={isSaving}
+          data-testid="song-editor-cancel"
+          className="inline-flex h-8 shrink-0 items-center rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover disabled:opacity-50"
         >
-          {isSaving ? (
-            <Loader2 size={18} className="animate-spin" />
-          ) : (
-            <Save size={18} />
-          )}
-          {t('songs:actions.save')}
+          {t('common:buttons.cancel')}
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleSave()}
+          disabled={isSaving}
+          data-testid="song-editor-save"
+          title={`${t('common:buttons.save')} (Ctrl+S)`}
+          className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
+        >
+          {isSaving && <Loader2 size={16} className="animate-spin" />}
+          {t('common:buttons.save')}
         </button>
       </header>
 

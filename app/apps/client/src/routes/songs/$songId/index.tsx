@@ -214,7 +214,7 @@ function SongEditorPage({ mode }: { mode: SongEditorMode }) {
           navigate({
             to: '/songs/$songId',
             params: { songId: String(id) },
-            search: { q, edit: mode },
+            search: { q },
             replace: true,
           })
         }

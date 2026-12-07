@@ -51,13 +51,32 @@ function OpenSongEditorModal({
     if (dialog && !dialog.open) dialog.showModal()
   }, [])
 
+  // Save with no changes only closes the dialog, as a confirmation.
   const handleSave = useCallback(async () => {
-    if (isSaving || !isDirty) return
+    if (isSaving || isLoading) return
+    if (!isDirty) {
+      onClose()
+      return
+    }
+    if (!draft.title.trim()) {
+      showToast(t('songs:messages.titleRequired'), 'error')
+      return
+    }
     if (!(await save())) return
     showToast(t('songs:messages.saved'), 'success')
     onSaved?.()
     onClose()
-  }, [isSaving, isDirty, save, showToast, t, onSaved, onClose])
+  }, [
+    isSaving,
+    isLoading,
+    isDirty,
+    draft.title,
+    save,
+    showToast,
+    t,
+    onSaved,
+    onClose,
+  ])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -151,7 +170,7 @@ function OpenSongEditorModal({
           <button
             type="button"
             onClick={() => void handleSave()}
-            disabled={isSaving || isLoading || !draft.title.trim() || !isDirty}
+            disabled={isSaving}
             data-testid="song-editor-modal-save"
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white hover:bg-indigo-700 disabled:opacity-50"
           >
