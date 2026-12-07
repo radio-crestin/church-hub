@@ -256,7 +256,7 @@ test.describe
           data: { userId: admin?.id },
         })
         const page = await context.newPage()
-        await page.goto('/settings/songs')
+        await page.goto('/settings/songs/share-songs')
         const row = page.getByTestId('library-share')
         await row
           .getByRole('button', { name: /^(Sync now|Sincronizează acum)$/ })
