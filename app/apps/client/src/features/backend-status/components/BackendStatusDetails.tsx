@@ -7,11 +7,14 @@ import { Button } from '~/ui/button'
 import { backendStatusQueryKey } from '../hooks/useBackendStatus'
 import type { BackendStatus } from '../service/backendStatus'
 
-const timeOf = (ms: number) =>
-  new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const timeOf = (ms: number, locale: string) =>
+  new Date(ms).toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
-const dateTimeOf = (ms: number) =>
-  new Date(ms).toLocaleString([], {
+const dateTimeOf = (ms: number, locale: string) =>
+  new Date(ms).toLocaleString(locale, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -20,7 +23,7 @@ const dateTimeOf = (ms: number) =>
 
 /** What the "not synced" indicator explains when opened. */
 export function BackendStatusDetails({ status }: { status: BackendStatus }) {
-  const { t } = useTranslation('sidebar')
+  const { t, i18n } = useTranslation('sidebar')
   const syncNow = useSyncNow()
   const queryClient = useQueryClient()
   const { sync, relay } = status
@@ -41,7 +44,7 @@ export function BackendStatusDetails({ status }: { status: BackendStatus }) {
             <div data-testid="backend-status-last-sync">
               {t('backendStatus.sync.lastSync', {
                 time: sync.lastSyncAt
-                  ? dateTimeOf(sync.lastSyncAt)
+                  ? dateTimeOf(sync.lastSyncAt, i18n.language)
                   : t('backendStatus.sync.never'),
               })}
             </div>
@@ -51,7 +54,7 @@ export function BackendStatusDetails({ status }: { status: BackendStatus }) {
             {sync.nextRetryAt !== null && (
               <div>
                 {t('backendStatus.sync.nextTry', {
-                  time: timeOf(sync.nextRetryAt),
+                  time: timeOf(sync.nextRetryAt, i18n.language),
                 })}
               </div>
             )}
