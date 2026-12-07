@@ -121,7 +121,9 @@ test.describe
       await page.getByTestId('library-curator-google').click()
       const window = await popup
       await window.waitForURL(/\/api\/sync\/cloud\/owner\/callback/)
-      await expect(window.locator('body')).toContainText('Signed in as')
+      await expect(window.locator('body')).toContainText(
+        'Signed in to Church Hub Cloud as',
+      )
 
       const card = page.getByTestId('library-submission')
       await expect(card).toHaveCount(1, { timeout: 15_000 })

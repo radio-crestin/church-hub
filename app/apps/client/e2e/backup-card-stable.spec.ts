@@ -49,14 +49,28 @@ test.describe('Local backup card', () => {
     const panel = page.getByTestId('local-backup-panel')
     const choose = page.getByTestId('local-backup-choose')
     await expect(choose).toBeDisabled()
-    const panelBefore = await panel.boundingBox()
-    const chooseBefore = await choose.boundingBox()
+    // The card sits below Church Hub Cloud and Google Drive, which load on
+    // their own: what must not move is the card's size and its buttons.
+    const layout = async () => {
+      const card = await panel.boundingBox()
+      const button = await choose.boundingBox()
+      if (!card || !button) throw new Error('the local backup card is hidden')
+      return {
+        card: { width: card.width, height: card.height },
+        choose: {
+          x: button.x - card.x,
+          y: button.y - card.y,
+          width: button.width,
+          height: button.height,
+        },
+      }
+    }
+    const before = await layout()
 
     releaseStatus()
     await expect(page.getByTestId('local-backup-row')).toHaveCount(2)
     await expect(page.getByTestId('local-backup-path')).toHaveText(folder)
-    expect(await panel.boundingBox()).toEqual(panelBefore)
-    expect(await choose.boundingBox()).toEqual(chooseBefore)
+    expect(await layout()).toEqual(before)
 
     // Remove opens a confirmation; cancelling keeps the folder.
     await page.getByTestId('local-backup-clear').click()

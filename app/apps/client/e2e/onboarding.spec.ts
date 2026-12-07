@@ -59,6 +59,21 @@ async function fakeCloud(
   await page.route('**/api/sync/status', (route) =>
     route.fulfill({ json: { data: syncStatus(state.cloudOn) } }),
   )
+  // The same sign-in signs in to cloud backup too.
+  await page.route('**/api/backup/cloud/status', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          available: true,
+          signedIn: state.cloudOn,
+          email: state.cloudOn ? OWNER_EMAIL : null,
+          autoBackupEnabled: false,
+          intervalHours: 24,
+          lastBackupAt: null,
+        },
+      },
+    }),
+  )
   await page.route('**/api/sync/cloud/owner/sign-in', (route) => {
     state.signInBodies.push(route.request().postDataJSON())
     return route.fulfill({ status: signIn.status, json: signIn.body })
@@ -78,7 +93,7 @@ async function openCloudStep(page: Page) {
   )
   await expect(
     onboarding.getByRole('heading', {
-      name: /^(Sync and online access|Sincronizare și acces online)$/,
+      name: /^Church Hub Cloud$/,
     }),
   ).toBeVisible()
   return onboarding
@@ -302,6 +317,9 @@ test.describe('first-run onboarding', () => {
     cloud.cloudOn = true
     const connected = onboarding.getByTestId('onboarding-cloud-connected')
     await expect(connected).toContainText(OWNER_EMAIL)
+    await expect(
+      connected.getByTestId('onboarding-cloud-backups-on'),
+    ).toBeVisible()
     await expect(
       onboarding.getByRole('button', { name: LOCAL_ONLY }),
     ).toHaveCount(0)

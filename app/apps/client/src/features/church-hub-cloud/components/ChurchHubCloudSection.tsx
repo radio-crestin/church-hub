@@ -28,6 +28,9 @@ export function ChurchHubCloudSection() {
 
   const cloud = status.cloud
   const backupSignedIn = backup.data?.signedIn ?? false
+  // A build still on the legacy backend says cloud backups aren't there yet.
+  const showBackups =
+    cloud !== null || backupSignedIn || backup.data?.available === false
   const email = backup.data?.email ?? cloud?.ownerEmail ?? null
   const ownerEmail = status.ownerSession?.email ?? null
 
@@ -49,7 +52,7 @@ export function ChurchHubCloudSection() {
           signedIn={backupSignedIn}
         />
       )}
-      {(cloud || backupSignedIn) && <CloudBackupPanel />}
+      {showBackups && <CloudBackupPanel />}
       {waitingFor && (
         <p className="text-xs text-fg-hint">
           {t('sections.cloudSync.signIn.waiting')}
