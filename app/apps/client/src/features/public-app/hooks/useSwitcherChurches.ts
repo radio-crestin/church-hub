@@ -11,6 +11,7 @@ import { fetchMemberChurches, type MemberChurch } from '../service/webSignIn'
 export interface SwitcherChurch {
   churchId: string
   name: string
+  slug: string | null
   city: string | null
   /** This browser keeps a device of it: it opens at once. */
   kept: boolean
@@ -19,6 +20,7 @@ export interface SwitcherChurch {
 const fromBinding = (binding: ChurchBinding): SwitcherChurch => ({
   churchId: binding.churchId,
   name: binding.churchName ?? '',
+  slug: binding.slug ?? null,
   city: null,
   kept: true,
 })
@@ -29,6 +31,7 @@ const fromMember = (
 ): SwitcherChurch => ({
   churchId: church.churchId,
   name: church.name,
+  slug: church.slug,
   city: church.city,
   kept: kept.has(church.churchId),
 })

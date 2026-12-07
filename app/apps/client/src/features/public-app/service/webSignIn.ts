@@ -143,9 +143,7 @@ export async function openMemberChurch({
   churchId,
   name,
   slug,
-}: Pick<MemberChurch, 'churchId' | 'name'> & {
-  slug?: string | null
-}): Promise<void> {
+}: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>): Promise<void> {
   markStep('device-requested')
   const device = await memberRequest<OpenedDevice>(
     `/churches/${encodeURIComponent(churchId)}/devices`,
@@ -155,7 +153,7 @@ export async function openMemberChurch({
   const binding = {
     ...(await bindOpenedDevice(device)),
     churchName: name,
-    slug: slug ?? null,
+    slug,
   }
   saveChurchBinding(binding)
   activateChurch(binding.churchId)

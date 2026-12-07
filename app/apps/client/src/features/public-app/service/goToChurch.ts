@@ -8,7 +8,7 @@ import { type MemberChurch, openMemberChurch } from './webSignIn'
  * the first time, a new device of the account's user there.
  */
 export async function goToChurch(
-  church: Pick<MemberChurch, 'churchId' | 'name'>,
+  church: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>,
 ): Promise<void> {
   const kept = listChurchBindings().find(
     (binding) => binding.churchId === church.churchId,

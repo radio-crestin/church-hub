@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next'
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { ChurchSwitcherRow } from './ChurchSwitcherRow'
-import { useSwitcherChurches } from '../../hooks/useSwitcherChurches'
+import {
+  type SwitcherChurch,
+  useSwitcherChurches,
+} from '../../hooks/useSwitcherChurches'
 import { goToChurch } from '../../service/goToChurch'
 import { endWebSignIn } from '../../service/webSession'
 import { ADD_CHURCH_PATH, LOGIN_PATH } from '../../service/webSignIn'
@@ -31,10 +34,10 @@ export function ChurchSwitcherPanel({
   const { debouncedValue: search } = useDebouncedValue(query.trim(), 250)
   const list = useSwitcherChurches(search, true)
 
-  const open = (churchId: string, name: string) => {
-    setOpeningId(churchId)
+  const open = (church: SwitcherChurch) => {
+    setOpeningId(church.churchId)
     setOpenFailed(false)
-    goToChurch({ churchId, name }).catch(() => {
+    goToChurch(church).catch(() => {
       setOpeningId(null)
       setOpenFailed(true)
     })
@@ -75,7 +78,7 @@ export function ChurchSwitcherPanel({
               church={church}
               current={church.churchId === currentId}
               opening={church.churchId === openingId}
-              onOpen={() => open(church.churchId, church.name)}
+              onOpen={() => open(church)}
             />
           </div>
         ))}

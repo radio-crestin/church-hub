@@ -62,7 +62,7 @@ export function LoginPage({
 
   const fail = () => setState({ kind: 'start', failed: true })
 
-  const open = (church: Pick<MemberChurch, 'churchId' | 'name'>) => {
+  const open = (church: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>) => {
     setState({ kind: 'loading' })
     openMemberChurch(church).catch(fail)
   }
