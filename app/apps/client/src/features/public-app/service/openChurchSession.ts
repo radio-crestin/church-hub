@@ -6,6 +6,8 @@ import {
   getChurchBinding,
   getLeftChurchIds,
   listChurchBindings,
+  noteChurchRemoved,
+  takeChurchRemoved,
   takeFreshBinding,
 } from './churchBinding'
 import { DeviceRefusedError } from './fetchReadUrl'
@@ -53,20 +55,47 @@ async function openJoinLink(hash: string): Promise<ChurchSession> {
 }
 
 /**
+ * The service's answer about a binding the app already started with (its
+ * read path, name and address, its device's user), kept for the next
+ * start; a device the church removed is forgotten, and the app starts
+ * again saying so.
+ */
+async function confirmBinding(saved: ChurchBinding): Promise<void> {
+  if (await refreshBinding(saved)) return
+  noteChurchRemoved()
+  window.location.reload()
+}
+
+/**
+ * The binding a church starts with: one joined a moment ago as it is; one
+ * with its device and user at once, checked with the service meanwhile
+ * (never on the way: its database answers, its sync finds a moved read
+ * path); one bound before it had a device, checked first.
+ */
+async function startingBinding(
+  saved: ChurchBinding,
+): Promise<ChurchBinding | null> {
+  const fresh = takeFreshBinding(saved)
+  if (fresh) return fresh
+  if (!saved.deviceId || !saved.userId) return refreshBinding(saved)
+  void confirmBinding(saved)
+  return saved
+}
+
+/**
  * The web app's church, as it starts: joining with the link it was opened
- * with, the church its address names or else the active one (checked with
- * the service, unless it was joined a moment ago), or none (never joined,
- * or removed).
+ * with, the church its address names or else the active one, or none
+ * (never joined, or removed, here or while the app ran).
  */
 export async function openChurchSession(): Promise<ChurchSession> {
   const { pathname, hash } = window.location
   if (pathname === `${BASE}join` && hash.length > 1) return openJoinLink(hash)
   const saved = requestedChurch() ?? getChurchBinding()
-  const binding =
-    saved && (takeFreshBinding(saved) ?? (await refreshBinding(saved)))
+  const removedMeanwhile = takeChurchRemoved()
+  const binding = !removedMeanwhile && saved && (await startingBinding(saved))
   await forgetLeftChurches()
   if (binding) return { kind: 'joined', binding }
-  return saved ? { kind: 'removed' } : { kind: 'notJoined' }
+  return saved || removedMeanwhile ? { kind: 'removed' } : { kind: 'notJoined' }
 }
 
 /** Churches this device left or was removed from (and didn't join again): nothing of them stays. */
