@@ -25,6 +25,7 @@ import type {
   NativeWindowSettings,
 } from '../../features/sidebar-config/types'
 import { groupSidebarItems } from '../../features/sidebar-config/utils/sidebarGroups'
+import { LibraryLoadingIndicator } from '../../features/sync'
 import { usePermissions } from '../../provider/permissions-provider'
 import { useContextMenu } from '../menu'
 
@@ -266,6 +267,8 @@ export function Sidebar({
 
             {/* Only while the backend doesn't answer: changes not synced */}
             <BackendStatusIndicator isCollapsed={isCollapsed} />
+            {/* Only while the database still fills in (a browser's first sync) */}
+            <LibraryLoadingIndicator isCollapsed={isCollapsed} />
 
             {/* Settings */}
             {canViewSettings && (

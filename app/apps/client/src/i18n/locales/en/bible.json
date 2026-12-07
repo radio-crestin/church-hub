@@ -60,6 +60,8 @@
   "empty": {
     "title": "No Bible translations",
     "description": "Import a Bible translation in USFX XML format to get started.",
+    "loadingTitle": "The Bible is downloading",
+    "loadingDescription": "It opens here as soon as it is ready. Songs and programs work meanwhile.",
     "noTranslationsSelected": "No translations selected",
     "noTranslationsSelectedDescription": "Go to Settings > Bible Translations to select which translations to use."
   },

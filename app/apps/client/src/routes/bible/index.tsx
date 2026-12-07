@@ -65,6 +65,7 @@ import {
   useScheduleFlatNavigation,
   useSelectedScheduleId,
 } from '~/features/schedules'
+import { useLibraryLoading } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
@@ -165,6 +166,7 @@ function BiblePage() {
     translations,
     isLoading: translationsLoading,
   } = useSelectedBibleTranslations()
+  const libraryLoading = useLibraryLoading()
   const { data: primaryBooks = [] } = useBooks(primaryTranslation?.id)
   const presentTemporaryBible = usePresentTemporaryBible()
   const clearSlide = useClearSlide()
@@ -1700,6 +1702,23 @@ function BiblePage() {
               className="w-8 h-8 animate-spin text-fg-hint"
               strokeWidth={1}
             />
+          </div>
+        ) : libraryLoading.bible ? (
+          // A browser's first start: the Bible downloads behind the app.
+          <div
+            className="text-center py-12 flex-1 flex flex-col items-center justify-center"
+            data-testid="bible-library-loading"
+          >
+            <Book
+              className="w-16 h-16 mx-auto mb-4 text-fg-hint"
+              strokeWidth={1}
+            />
+            <h2 className="text-base font-semibold text-fg mb-2">
+              {t('empty.loadingTitle')}
+            </h2>
+            <p className="text-sm text-fg-hint mb-4">
+              {t('empty.loadingDescription')}
+            </p>
           </div>
         ) : selectedTranslations.length > 0 ? (
           <>

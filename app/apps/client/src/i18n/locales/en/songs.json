@@ -210,6 +210,11 @@
       }
     }
   },
+  "libraryLoading": {
+    "title": "The church’s songs are on their way",
+    "hint": "They show here as soon as they arrive. The rest of the app works meanwhile.",
+    "more": "more on their way"
+  },
   "noSongs": "No songs yet",
   "noSongsDescription": "Create your first song to get started",
   "pptxImport": {
