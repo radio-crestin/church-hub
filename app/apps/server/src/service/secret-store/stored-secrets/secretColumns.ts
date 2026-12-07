@@ -1,4 +1,5 @@
 import { renewSystemToken, renewUserToken } from './renewToken'
+import { stripSystemToken, stripUserToken } from './stripTokens'
 import type { Database } from 'bun:sqlite'
 
 /** What the user has to set up again after a restore from another computer. */
@@ -27,6 +28,11 @@ export interface SecretColumn {
   feature: (rowKey: string | undefined) => SecretFeature | null
   /** Puts the row back to "not set up" (or renews the secret). */
   forget: (db: Database, rowid: number, rowKey: string | undefined) => void
+  /**
+   * Takes the secret out of a copy that leaves this computer, when forget
+   * would put a new one in its place (stripTokens). Default: forget.
+   */
+  strip?: SecretColumn['forget']
 }
 
 const SERVER_SECRET_FEATURES: Record<string, SecretFeature> = {
@@ -106,6 +112,7 @@ export const SECRET_COLUMNS: readonly SecretColumn[] = [
     rowKey: 'token_hash',
     feature: () => 'users',
     forget: renewUserToken,
+    strip: stripUserToken,
   },
   {
     table: 'app_sessions',
@@ -113,6 +120,7 @@ export const SECRET_COLUMNS: readonly SecretColumn[] = [
     rowKey: 'name',
     feature: () => null,
     forget: (db, rowid, name = '') => renewSystemToken(db, rowid, name),
+    strip: stripSystemToken,
   },
 ]
 

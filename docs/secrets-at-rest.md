@@ -99,9 +99,17 @@ It also seals the copies the app keeps next to `app.db`: `app-v<version>.db` fro
 
 ## Backups and restores
 
-A backup is a copy of `app.db`, so it holds only sealed values. That applies to local backups, Google Drive backups, Church Hub Cloud backups (#287, which also encrypt the whole file under the account key) and exports. Cloud sync uploads songs, schedules and the user list without tokens, never secrets.
+**What leaves the computer holds no secret, not even sealed.**
 
-- **Same computer:** a restore opens everything, because the key is still in the OS store or the key file.
+- **Church Hub Cloud and Google Drive backups** are made from a copy with every secret taken out (`stripSecrets`, called by `backup/withoutSecrets.ts`): sign-ins are removed, keys and passwords emptied, and user and system tokens replaced by a `stripped:<row>` marker. The copy is then compacted, so no freed page keeps one. It records the features it left out in `secret_store_reset_features`, so a restore lists them.
+- **Cloud sync** uploads songs, schedules and the user list without tokens, never secrets.
+- **A backup saved on this computer** (a local backup or an export to a file) is a copy of `app.db`: it is the only full backup, its secrets sealed with this computer's key.
+
+The Backup page and both restore confirmations say so (`NotSavedInCloudNote`). `e2e/no-secrets-in-cloud.api.spec.ts` seeds every secret as a known value and checks that neither upload holds one, in plain text or sealed.
+
+**Restoring a cloud or Drive backup** (`importKeepingSignIns`) keeps this computer's own sign-ins: each user (by uuid) and the system token keep the token they have here, and the Drive or cloud backup sign-in the restore ran with stays. A user only the backup knows gets a new token at start (`renewStrippedTokens`). Everything else is listed to set up again, as after a restore from another computer.
+
+- **Same computer:** a restore of a local backup opens everything, because the key is still in the OS store or the key file.
 - **Another computer:** the secrets can't be opened, and each one is reset so its feature asks to be set up again:
 
   | Feature | What the user does |
@@ -119,7 +127,7 @@ A backup is a copy of `app.db`, so it holds only sealed values. That applies to 
 
   The Backup page, and the Developer page where a database is imported, list what was reset until the user dismisses it. Each row links to the page where that feature is set up again (`GET /api/secret-store`, `DELETE /api/secret-store/reset-features`). A restore reloads the window on the page it ran from, so the list shows right away.
 
-Secrets stay on the computer that saved them, by decision: there is no passphrase export for moving them. Setting the features up again takes a few minutes, while a portable secrets file would be one more thing to leak.
+Secrets stay on the computer that saved them, by decision: there is no passphrase export for moving them, and a local backup restored on another computer resets them like a cloud one. Setting the features up again takes a few minutes, while a portable secrets file would be one more thing to leak.
 
 ## Downgrades
 

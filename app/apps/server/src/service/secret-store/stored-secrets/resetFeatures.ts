@@ -33,5 +33,17 @@ export function recordResetFeatures(
 
 export const getResetFeatures = () => readFrom(getRawDatabase())
 
+/** A feature set up again by the restore itself (the sign-in it kept). */
+export function dismissResetFeature(feature: SecretFeature): void {
+  const db = getRawDatabase()
+  const rest = readFrom(db).filter((each) => each !== feature)
+  if (rest.length === 0) dismissResetFeatures()
+  else
+    db.run('UPDATE app_settings SET value = ? WHERE key = ?', [
+      JSON.stringify(rest),
+      KEY,
+    ])
+}
+
 export const dismissResetFeatures = () =>
   getRawDatabase().run('DELETE FROM app_settings WHERE key = ?', [KEY])

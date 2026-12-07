@@ -1,11 +1,10 @@
 import { unlink } from 'node:fs/promises'
-import { join } from 'node:path'
 
+import { backupTempPath } from './backupTempPath'
 import { downloadBackupToTemp } from './downloadBackupToTemp'
 import { getDriveService, isInsufficientScopeError } from './getDriveService'
 import { Database } from 'bun:sqlite'
 import { createLogger } from '../../utils/logger'
-import { getDataDir } from '../../utils/paths'
 
 const logger = createLogger('backup')
 
@@ -75,7 +74,7 @@ export async function inspectBackup(
     return { success: false, error: 'not_connected' }
   }
 
-  const tempPath = join(getDataDir(), `.backup-inspect-${Date.now()}.db`)
+  const tempPath = backupTempPath('backup-inspect', 'db')
 
   try {
     await downloadBackupToTemp(drive, fileId, tempPath)

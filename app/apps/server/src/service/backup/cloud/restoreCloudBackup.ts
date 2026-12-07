@@ -12,7 +12,6 @@ import {
   saveCloudBackupCredential,
 } from './cloudBackupCredential'
 import { cloudBackupRequest } from './cloudBackupRequest'
-import { cloudTempPath } from './cloudTempPath'
 import { getAccountKey } from './getAccountKey'
 import { applyResourceBlob } from './resources/applyResourceBlob'
 import { RESOURCE_TABLES } from './resources/planResources'
@@ -23,8 +22,10 @@ import { sha256File } from './sha256File'
 import { Database } from 'bun:sqlite'
 import { createLogger } from '../../../utils/logger'
 import { rebuildSearchIndex as rebuildBibleSearchIndex } from '../../bible'
-import { importDatabase } from '../../database'
+import { dismissResetFeature } from '../../secret-store/stored-secrets'
 import { rebuildSearchIndex as rebuildSongSearchIndex } from '../../songs'
+import { backupTempPath } from '../backupTempPath'
+import { importKeepingSignIns } from '../importKeepingSignIns'
 
 const logger = createLogger('backup')
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000
@@ -73,13 +74,14 @@ async function downloadBlobs(
  * match its own hash. Any difference fails as backup_unreadable before
  * anything is replaced. The church's data and the resources are put back
  * together in a temp copy (triggers and foreign keys left out), swapped in
- * with importDatabase (the current database is kept to fall back on), and
+ * with importKeepingSignIns (the current database is kept to fall back on,
+ * the users keep their sign-ins), and
  * the search indexes are rebuilt. This PC stays signed in as it was.
  */
 export function restoreCloudBackup(backupId: string) {
   return runExclusive(async () => {
-    const sealedPath = cloudTempPath('cloud-restore', 'chb')
-    const plainPath = cloudTempPath('cloud-restore', 'db')
+    const sealedPath = backupTempPath('cloud-restore', 'chb')
+    const plainPath = backupTempPath('cloud-restore', 'db')
     let blobPaths: string[] = []
     try {
       const urls = await cloudBackupRequest<DownloadUrls>(
@@ -112,7 +114,7 @@ export function restoreCloudBackup(backupId: string) {
       blobPaths = await downloadBlobs(
         manifest.blobs.map((blob) => blob.hash),
         new Map(urls.blobs.map((blob) => [blob.hash, blob.url])),
-        (hash) => cloudTempPath(`cloud-restore-${hash.slice(0, 16)}`, 'gz'),
+        (hash) => backupTempPath(`cloud-restore-${hash.slice(0, 16)}`, 'gz'),
       )
 
       const db = new Database(plainPath)
@@ -129,8 +131,9 @@ export function restoreCloudBackup(backupId: string) {
       }
 
       const signedIn = readCloudBackupCredential()
-      const result = await importDatabase(plainPath)
+      const result = await importKeepingSignIns(plainPath)
       saveCloudBackupCredential(signedIn)
+      if (signedIn) dismissResetFeature('cloud-backup')
       if (!result.success) {
         logger.error(`Cloud restore failed: ${result.message}`)
         throw new CloudBackupError('restore_failed', 500)

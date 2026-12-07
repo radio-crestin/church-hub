@@ -1,19 +1,22 @@
 import { createReadStream } from 'node:fs'
 import { stat, unlink } from 'node:fs/promises'
-import { join } from 'node:path'
 
+import { backupTempPath } from './backupTempPath'
 import {
   APP_DATA_FOLDER,
   BACKUP_MIME_TYPE,
   buildBackupFileName,
 } from './constants'
-import { getDriveService, isInsufficientScopeError } from './getDriveService'
+import {
+  DRIVE_ROOT_URL,
+  getDriveService,
+  isInsufficientScopeError,
+} from './getDriveService'
 import { getStorageInfo } from './getStorageInfo'
 import type { BackupFile } from './listBackups'
 import { pruneOldBackups } from './pruneOldBackups'
+import { exportWithoutSecrets } from './withoutSecrets'
 import { createLogger } from '../../utils/logger'
-import { getDataDir } from '../../utils/paths'
-import { checkpointAndExport } from '../database'
 
 const logger = createLogger('backup')
 
@@ -29,12 +32,10 @@ export interface BackupUploadResult {
 }
 
 /**
- * Creates a fresh, WAL-checkpointed copy of the database and uploads it to the
- * user's private Google Drive app-data folder, then prunes old backups.
- *
- * Reuses `checkpointAndExport` (the same WAL-safe copy used by the local export
- * feature) so backups are always consistent. Streams the file to Drive to avoid
- * loading the whole database into memory.
+ * Creates a fresh, WAL-checkpointed copy of the database without its saved
+ * sign-ins and keys (exportWithoutSecrets) and uploads it to the user's
+ * private Google Drive app-data folder, then prunes old backups. Streams the
+ * file to Drive to avoid loading the whole database into memory.
  */
 export async function uploadBackup(): Promise<BackupUploadResult> {
   const drive = await getDriveService()
@@ -44,13 +45,10 @@ export async function uploadBackup(): Promise<BackupUploadResult> {
 
   const appVersion = process.env.APP_VERSION || 'dev'
   const fileName = buildBackupFileName(appVersion)
-  const tempPath = join(getDataDir(), `.backup-upload-${Date.now()}.db`)
+  const tempPath = backupTempPath('backup-upload', 'db')
 
   try {
-    const exportResult = await checkpointAndExport(tempPath)
-    if (!exportResult.success) {
-      return { success: false, error: exportResult.error || 'export_failed' }
-    }
+    await exportWithoutSecrets(tempPath)
 
     const createdAtMs = Date.now()
     const sizeBytes = await stat(tempPath)
@@ -71,21 +69,24 @@ export async function uploadBackup(): Promise<BackupUploadResult> {
       return { success: false, error: 'insufficient_drive_space' }
     }
 
-    const res = await drive.files.create({
-      requestBody: {
-        name: fileName,
-        parents: [APP_DATA_FOLDER],
-        appProperties: {
-          appVersion,
-          createdAtMs: String(createdAtMs),
+    const res = await drive.files.create(
+      {
+        requestBody: {
+          name: fileName,
+          parents: [APP_DATA_FOLDER],
+          appProperties: {
+            appVersion,
+            createdAtMs: String(createdAtMs),
+          },
         },
+        media: {
+          mimeType: BACKUP_MIME_TYPE,
+          body: createReadStream(tempPath),
+        },
+        fields: 'id, name',
       },
-      media: {
-        mimeType: BACKUP_MIME_TYPE,
-        body: createReadStream(tempPath),
-      },
-      fields: 'id, name',
-    })
+      { rootUrl: DRIVE_ROOT_URL },
+    )
 
     logger.info(
       `Backup uploaded to Drive appDataFolder: ${res.data.name} (${res.data.id})`,
