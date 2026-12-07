@@ -11,11 +11,15 @@
  *   SCREENSHOT_PORT=3199 node scripts/readme-screenshots.ts [name ...]
  *
  * The client must be built for that port (VITE_API_PORT / VITE_SERVER_PORT).
+ * The landing page's shots (docs/landing-page.md says which) take
+ * the same scenes in either theme and language, into a folder of their own:
+ *   SCREENSHOT_THEME=light SCREENSHOT_LANG=ro SCREENSHOT_OUT=<dir> node …
  */
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   type APIRequestContext,
+  type Browser,
   type BrowserContext,
   chromium,
   type Page,
@@ -23,11 +27,13 @@ import {
 
 const PORT = process.env.SCREENSHOT_PORT ?? '3199'
 const BASE_URL = `http://localhost:${PORT}`
-const OUT_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '../../../../docs/screenshots',
-)
+const OUT_DIR =
+  process.env.SCREENSHOT_OUT ??
+  join(dirname(fileURLToPath(import.meta.url)), '../../../../docs/screenshots')
+const THEME = process.env.SCREENSHOT_THEME === 'light' ? 'light' : 'dark'
+const LANGUAGE = process.env.SCREENSHOT_LANG ?? 'en'
 const VIEWPORT = { width: 1920, height: 1080 }
+const PHONE_VIEWPORT = { width: 390, height: 844 }
 
 const DEMO_SONGS = [
   'Cât de mare eşti Isus',
@@ -40,6 +46,8 @@ const DEMO_SONGS = [
 interface Shot {
   name: string
   take: (page: Page, demo: Demo) => Promise<void>
+  /** A phone's screen instead of the desktop window. */
+  phone?: boolean
 }
 
 interface Demo {
@@ -61,6 +69,12 @@ async function signIn(context: BrowserContext) {
   await json(
     await context.request.post('/api/auth/login', {
       data: { userId: admin.id },
+    }),
+  )
+  // A fresh database opens on its first-run onboarding, in front of every page.
+  await json(
+    await context.request.post('/api/settings/app_settings', {
+      data: { key: 'onboarding_pending', value: 'false' },
     }),
   )
 }
@@ -184,7 +198,21 @@ const SHOTS: Shot[] = [
       await open(p, '/present')
     },
   },
-  { name: 'songs-view', take: (p, d) => open(p, `/songs/${d.songIds[0]}`) },
+  {
+    name: 'songs-view',
+    take: async (p, d) => {
+      await present(p.request, d.songIds[0])
+      await open(p, `/songs/${d.songIds[0]}`)
+    },
+  },
+  {
+    name: 'phone-songs',
+    phone: true,
+    take: async (p, d) => {
+      await present(p.request, d.songIds[0])
+      await open(p, `/songs/${d.songIds[0]}`)
+    },
+  },
   {
     name: 'song-editor',
     take: (p, d) => open(p, `/songs/${d.songIds[0]}?edit=slides`),
@@ -225,32 +253,46 @@ const SHOTS: Shot[] = [
     name: 'bible',
     take: async (p) => {
       await open(p, '/bible')
-      const search = p.getByPlaceholder(/search/i).first()
+      const search = p.getByPlaceholder(/search|caută/i).first()
       await search.fill('Ioan 3:16')
-      await p.locator('button.ring-indigo-500').waitFor()
+      // A reference opens its chapter with the verse selected.
+      await p.waitForTimeout(2000)
       await search.press('Enter')
       await p.waitForTimeout(2000)
     },
   },
 ]
 
+/** A signed-in page: the desktop window, or a phone at its own pixel density. */
+async function openPage(browser: Browser, phone: boolean) {
+  const context = await browser.newContext({
+    baseURL: BASE_URL,
+    colorScheme: THEME,
+    ...(phone
+      ? { viewport: PHONE_VIEWPORT, deviceScaleFactor: 3, isMobile: true }
+      : { viewport: VIEWPORT }),
+  })
+  await signIn(context)
+  // The README is in English; the saved language would win over localStorage.
+  await context.route('**/api/settings/app_settings/language', (route) =>
+    route.fulfill({ json: { data: { key: 'language', value: LANGUAGE } } }),
+  )
+  // A fresh database saves the dark theme, which would win over colorScheme.
+  await context.route('**/api/settings/app_settings/theme', (route) =>
+    route.fulfill({ json: { data: { key: 'theme', value: THEME } } }),
+  )
+  return context.newPage()
+}
+
 async function main() {
   const only = process.argv.slice(2)
   const browser = await chromium.launch()
-  const context = await browser.newContext({
-    baseURL: BASE_URL,
-    viewport: VIEWPORT,
-    colorScheme: 'dark',
-  })
-  await signIn(context)
-  const demo = await seedDemo(context.request)
-  // The README is in English; the saved language would win over localStorage.
-  await context.route('**/api/settings/app_settings/language', (route) =>
-    route.fulfill({ json: { data: { key: 'language', value: 'en' } } }),
-  )
-  const page = await context.newPage()
+  const desktop = await openPage(browser, false)
+  const phone = await openPage(browser, true)
+  const demo = await seedDemo(desktop.request)
   for (const shot of SHOTS) {
     if (only.length && !only.includes(shot.name)) continue
+    const page = shot.phone ? phone : desktop
     await shot.take(page, demo)
     await page.screenshot({ path: join(OUT_DIR, `${shot.name}.png`) })
     process.stdout.write(`✓ ${shot.name}\n`)
