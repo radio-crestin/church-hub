@@ -225,5 +225,31 @@
     "copy": "Copiază versetul",
     "copied": "Versetul a fost copiat",
     "copyFailed": "Versetul nu a putut fi copiat"
+  },
+  "settingsPages": {
+    "overview": {
+      "description": "Traducerile, prezentarea versetelor și căutarea.",
+      "translations": "Traducerile instalate, descărcări și import din fișier",
+      "presenting": "Afișarea versetului la alegere și viteza de citire",
+      "search": "Căutarea versetelor cu AI"
+    },
+    "translations": {
+      "title": "Traduceri",
+      "description": "Traducerile pe care le poți afișa și cum adaugi altele."
+    },
+    "presenting": {
+      "title": "Prezentare",
+      "description": "Cum ajung versetele pe ecran."
+    },
+    "search": {
+      "title": "Căutare",
+      "description": "Ajută căutarea să găsească versetul potrivit."
+    },
+    "status": {
+      "translations_zero": "Nicio traducere",
+      "translations_one": "{{count}} traducere",
+      "translations_few": "{{count}} traduceri",
+      "translations_other": "{{count}} de traduceri"
+    }
   }
 }

@@ -233,7 +233,7 @@ test.describe
       page,
       request,
     }) => {
-      await page.goto('/settings/songs')
+      await page.goto('/settings/songs/share-songs')
       const section = page.getByTestId('share-my-songs')
       await expect(section.getByText('Nothing shared yet.')).toBeVisible()
       await section.getByRole('button', { name: 'New share' }).click()
@@ -311,7 +311,7 @@ test.describe
       page,
       request,
     }) => {
-      await page.goto('/settings/songs')
+      await page.goto('/settings/songs/share-songs')
       const section = page.getByTestId('share-my-songs')
       await section
         .getByTestId('library-share')
@@ -372,7 +372,7 @@ test.describe
       })
       expect(nothing.status()).toBe(400)
 
-      await page.goto('/settings/songs')
+      await page.goto('/settings/songs/share-songs')
       const section = page.getByTestId('share-my-songs')
       await section.getByRole('button', { name: 'New share' }).click()
       const form = section.getByTestId('share-form')

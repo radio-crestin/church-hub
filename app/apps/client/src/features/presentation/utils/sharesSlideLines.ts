@@ -70,11 +70,8 @@ export function sharesSlideLines(
     sameValue(prev.data.styleOverrides, next.data.styleOverrides) &&
     MORPHING_TEXTS.some(
       ([text, mode]) =>
-        diffSlideLines(
-          linesOf(prev.data[text]),
-          linesOf(next.data[text]),
-          mode,
-        ).shared > 0,
+        diffSlideLines(linesOf(prev.data[text]), linesOf(next.data[text]), mode)
+          .shared > 0,
     )
   )
 }

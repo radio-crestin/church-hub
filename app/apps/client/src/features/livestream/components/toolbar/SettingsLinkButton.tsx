@@ -25,7 +25,9 @@ export function SettingsLinkButton({ subpage }: SettingsLinkButtonProps) {
 function LinkWithStatus({
   subpage,
   useStatus,
-}: SettingsLinkButtonProps & { useStatus: () => SettingsStatus }) {
+}: SettingsLinkButtonProps & {
+  useStatus: NonNullable<SettingsSubpageDef['useStatus']>
+}) {
   return <LinkButton subpage={subpage} status={useStatus()} />
 }
 

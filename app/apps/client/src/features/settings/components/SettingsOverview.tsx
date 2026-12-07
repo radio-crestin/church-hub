@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '~/ui/page'
 import { SettingsSubpageRow } from './SettingsSubpageRow'
-import { findItemById } from '../registry'
+import { useSettingsVisibilityContext } from '../hooks/useSettingsVisibilityContext'
+import { findItemById, getVisibleSubpages } from '../registry'
 
 interface SettingsOverviewProps {
   /** The registry item whose subpages are listed. */
@@ -13,13 +14,17 @@ interface SettingsOverviewProps {
   actions?: ReactNode
 }
 
-/** A settings item's own page: its subpages, each with its state. */
+/**
+ * A settings item's own page: the subpages the user may open, each with its
+ * state.
+ */
 export function SettingsOverview({
   itemId,
   description,
   actions,
 }: SettingsOverviewProps) {
   const { t } = useTranslation('settings')
+  const ctx = useSettingsVisibilityContext()
   const item = findItemById(itemId)
   if (!item) throw new Error(`No settings item "${itemId}"`)
 
@@ -34,7 +39,7 @@ export function SettingsOverview({
         aria-label={t('nav.subpages.label', { page: t(item.labelKey) })}
         className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel"
       >
-        {item.subpages?.map((subpage) => (
+        {getVisibleSubpages(item, ctx).map((subpage) => (
           <SettingsSubpageRow key={subpage.id} subpage={subpage} />
         ))}
       </nav>

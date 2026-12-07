@@ -31,7 +31,7 @@ test('changing the AI provider asks for the key again', async ({ page }) => {
           })
         : route.continue(),
   )
-  await page.goto('/settings/songs')
+  await page.goto('/settings/songs/song-search')
   // The songs AI search key: its field shows "sk-..." when empty.
   const key = page.getByPlaceholder('sk-...')
   await expect(key).toHaveValue(MASK)

@@ -27,12 +27,15 @@ import {
 } from 'lucide-react'
 
 import { isWebApp } from '~/config'
+import { BIBLE_SETTINGS_SUBPAGES } from '~/features/bible/components/settings-pages/bibleSettingsSubpages'
+import { DEVELOPER_SETTINGS_SUBPAGES } from '~/features/developer-tools/components/developerSettingsSubpages'
 import {
   useMixerSettingsStatus,
   useOBSSettingsStatus,
   useScenesSettingsStatus,
   useYouTubeSettingsStatus,
 } from '~/features/livestream/hooks/useSettingsStatus'
+import { SONGS_SETTINGS_SUBPAGES } from '~/features/songs/components/settings-pages/songsSettingsSubpages'
 import type { Permission } from '~/features/users/types'
 
 /**
@@ -70,10 +73,17 @@ export interface SettingsSubpageDef {
   icon?: LucideIcon
   /** TanStack `to`, below the parent item's. */
   to: string
-  /** A hook giving the state of what it sets up, shown beside its name. */
-  useStatus?: () => SettingsStatus
+  /**
+   * A hook giving the state of what it sets up, shown beside its name; none
+   * while it is not known yet.
+   */
+  useStatus?: () => SettingsStatus | undefined
   /** As on an item: the settings on it, for the search. */
   settings?: string[]
+  /** As on an item: shown only to whom it returns true for. */
+  visible?: (ctx: SettingsVisibilityContext) => boolean
+  /** As on an item: the web app hides it. */
+  pcOnly?: boolean
 }
 
 export interface SettingsNavItemDef {
@@ -199,28 +209,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         icon: Music,
         to: '/settings/songs',
         visible: canEdit,
-        settings: [
-          'songs:settingsGroups.yours.title',
-          'songs:settingsGroups.receive.title',
-          'songs:settingsGroups.share.title',
-          'songDiscovery:catalog.title',
-          'songDiscovery:songSources.share.title',
-          'songLibrary:submit.title',
-          'songs:editorLayout.title',
-          'settings:sections.categories.title',
-          'settings:sections.tags.title',
-          'settings:sections.importExport.title',
-          'settings:sections.importExport.import.title',
-          'settings:sections.importExport.resurseCrestine.title',
-          'settings:sections.importExport.export.title',
-          'songDiscovery:settings.title',
-          'songDiscovery:settings.enableLabel',
-          'songDiscovery:songSources.links.title',
-          'songDiscovery:songSources.storage.title',
-          'songDiscovery:songSources.publish.title',
-          'settings:sections.synonyms.title',
-          'settings:sections.aiSearch.title',
-        ],
+        subpages: SONGS_SETTINGS_SUBPAGES,
       },
       {
         id: 'bible',
@@ -228,12 +217,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         icon: BookOpen,
         to: '/settings/bible',
         visible: canEdit,
-        settings: [
-          'settings:sections.bible.title',
-          'bible:settings.download.title',
-          'bible:settings.import.title',
-          'settings:sections.bibleAiSearch.title',
-        ],
+        subpages: BIBLE_SETTINGS_SUBPAGES,
       },
     ],
   },
@@ -411,14 +395,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         icon: Wrench,
         to: '/settings/developer',
         visible: canEdit,
-        settings: [
-          'settings:sections.debug.title',
-          'settings:sections.apiDocs.title',
-          'settings:sections.systemToken.title',
-          'settings:sections.searchIndex.card.title',
-          'settings:sections.database.title',
-          'settings:sections.factoryReset.title',
-        ],
+        subpages: DEVELOPER_SETTINGS_SUBPAGES,
       },
       {
         // Downloading and installing a new version is driven by the sidecar,
@@ -448,19 +425,37 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
   },
 ]
 
+/** Whether an item or a subpage is shown to the user `ctx` describes. */
 export function isItemVisible(
-  item: SettingsNavItemDef,
+  item: Pick<SettingsNavItemDef, 'visible' | 'pcOnly'>,
   ctx: SettingsVisibilityContext,
 ): boolean {
   if (isWebApp && item.pcOnly) return false
   return item.visible ? item.visible(ctx) : true
 }
 
-/** Groups (with their items) the user is allowed to see, empty groups dropped. */
+/** The subpages of `item` the user may open. */
+export function getVisibleSubpages(
+  item: SettingsNavItemDef,
+  ctx: SettingsVisibilityContext,
+): SettingsSubpageDef[] {
+  return (item.subpages ?? []).filter((subpage) => isItemVisible(subpage, ctx))
+}
+
+/**
+ * Groups (with their items and subpages) the user is allowed to see, empty
+ * groups dropped.
+ */
 export function getVisibleGroups(ctx: SettingsVisibilityContext) {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => isItemVisible(item, ctx)),
+    items: group.items
+      .filter((item) => isItemVisible(item, ctx))
+      .map((item) =>
+        item.subpages
+          ? { ...item, subpages: getVisibleSubpages(item, ctx) }
+          : item,
+      ),
   })).filter((group) => group.items.length > 0)
 }
 
@@ -493,6 +488,14 @@ export function findItemForPath(
   return undefined
 }
 
+/** The subpage of `item` that `pathname` is, or sits in. */
+export function findSubpageForPath(
+  item: SettingsNavItemDef,
+  pathname: string,
+): SettingsSubpageDef | undefined {
+  return item.subpages?.find((subpage) => isAtOrBelow(pathname, subpage.to))
+}
+
 /**
  * Whether `pathname` is a settings page the user is currently allowed to see.
  * Used to validate a remembered section before redirecting to it (permissions
@@ -503,7 +506,9 @@ export function isVisibleLeafPath(
   ctx: SettingsVisibilityContext,
 ): boolean {
   const item = findItemForPath(pathname)
-  return !!item && isItemVisible(item, ctx)
+  if (!item || !isItemVisible(item, ctx)) return false
+  const subpage = findSubpageForPath(item, pathname)
+  return !subpage || isItemVisible(subpage, ctx)
 }
 
 /**

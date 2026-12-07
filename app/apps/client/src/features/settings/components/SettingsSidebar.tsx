@@ -1,9 +1,8 @@
 import { useState } from 'react'
 
-import { isLocalhost, isMobile } from '~/config'
-import { usePermissions } from '~/provider/permissions-provider'
 import { SettingsNavGroup } from './SettingsNavGroup'
 import { SettingsSearch } from './SettingsSearch'
+import { useSettingsVisibilityContext } from '../hooks/useSettingsVisibilityContext'
 import { getVisibleGroups } from '../registry'
 
 /**
@@ -12,14 +11,8 @@ import { getVisibleGroups } from '../registry'
  * it holds a query.
  */
 export function SettingsSidebar() {
-  const { hasPermission } = usePermissions()
   const [query, setQuery] = useState('')
-
-  const groups = getVisibleGroups({
-    hasPermission,
-    isMobile: isMobile(),
-    isLocalhost: isLocalhost(),
-  })
+  const groups = getVisibleGroups(useSettingsVisibilityContext())
 
   return (
     <nav className="space-y-3 pt-1">

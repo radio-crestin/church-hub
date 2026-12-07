@@ -1767,7 +1767,7 @@ function BiblePage() {
               {t('empty.description')}
             </p>
             <Link
-              to="/settings/bible"
+              to="/settings/bible/translations"
               className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors"
             >
               <Settings className="w-4 h-4" strokeWidth={1.5} />

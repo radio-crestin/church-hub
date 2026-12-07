@@ -1,22 +1,22 @@
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
-import { SettingsGroup } from '~/features/settings/components/SettingsGroup'
+import { SettingsSubpage } from '~/features/settings'
 import { ReceiveSongsSettings } from '~/features/song-sources'
 
-/** Songs from other churches; the church PC's job, so not in the web app. */
-export function GetSongsGroup() {
+/**
+ * Settings › Songs › Get songs: songs from other churches. The church PC's
+ * job, so the registry keeps it out of the web app.
+ */
+export function GetSongsSettingsPage() {
   const { t } = useTranslation('songs')
-  if (isWebApp) return null
 
   return (
-    <SettingsGroup
-      id="get-songs"
+    <SettingsSubpage
       title={t('settingsGroups.receive.title')}
       description={t('settingsGroups.receive.description')}
       testId="songs-settings-get-songs"
     >
       <ReceiveSongsSettings />
-    </SettingsGroup>
+    </SettingsSubpage>
   )
 }

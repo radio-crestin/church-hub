@@ -126,7 +126,11 @@
         "placeholder": "https://api.example.com/v1"
       },
       "save": "Save Settings",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "status": {
+        "on": "AI search on",
+        "off": "AI search off"
+      }
     },
     "bibleAiSearch": {
       "title": "Bible AI Search",
@@ -1722,6 +1726,26 @@
     },
     "themes": {
       "title": "Themes"
+    }
+  },
+  "developerPages": {
+    "overview": {
+      "description": "Tools for finding problems and connecting other apps.",
+      "debugging": "Debug mode and the logs folder",
+      "api": "API docs and the system token",
+      "database": "Search index, import, export and factory reset"
+    },
+    "debugging": {
+      "title": "Debugging",
+      "description": "See what the app is doing, to find the cause of a problem."
+    },
+    "api": {
+      "title": "API",
+      "description": "Connect other apps to Church Hub."
+    },
+    "database": {
+      "title": "Database",
+      "description": "The database on this computer: search index, import, export and reset."
     }
   }
 }

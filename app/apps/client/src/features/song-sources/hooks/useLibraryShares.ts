@@ -12,10 +12,11 @@ const SHARES_KEY = ['song-sources', 'shares'] as const
 const WHILE_SYNCING_MS = 1_000
 
 /** The shares; read again every second while one publishes in the background. */
-export function useLibraryShares() {
+export function useLibraryShares(enabled = true) {
   return useQuery({
     queryKey: SHARES_KEY,
     queryFn: getLibraryShares,
+    enabled,
     refetchInterval: (query) =>
       query.state.data?.shares.some((share) => share.syncing)
         ? WHILE_SYNCING_MS

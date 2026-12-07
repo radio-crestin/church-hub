@@ -468,5 +468,22 @@
     "discard": "Close without saving",
     "saveFailed": "The slide wasn't saved. Your text is still here.",
     "notFound": "This slide no longer exists."
+  },
+  "settingsPages": {
+    "overview": {
+      "description": "Your songs, where new ones come from, sharing them, and how search finds them.",
+      "yours": "Editor, categories, tags, import and export",
+      "receive": "Other churches' libraries, links and song updates",
+      "share": "Shares, the Church Hub Library and song files",
+      "search": "Synonyms and AI search"
+    },
+    "status": {
+      "sources_zero": "No sources",
+      "sources_one": "{{count}} source",
+      "sources_other": "{{count}} sources",
+      "shares_zero": "Not shared",
+      "shares_one": "{{count}} share",
+      "shares_other": "{{count}} shares"
+    }
   }
 }

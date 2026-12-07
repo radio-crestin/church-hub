@@ -29,7 +29,7 @@ test('after a restore from another computer it lists what to set up again, one t
   })
 
   // Where a database import runs, too.
-  await page.goto('/settings/developer')
+  await page.goto('/settings/developer/database')
   await expect(page.getByTestId('secret-store-reset')).toBeVisible()
 
   await page.goto('/settings/backup')

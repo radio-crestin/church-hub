@@ -25,7 +25,9 @@ export function SettingsSubpageRow({ subpage }: SettingsSubpageRowProps) {
 function RowWithStatus({
   subpage,
   useStatus,
-}: SettingsSubpageRowProps & { useStatus: () => SettingsStatus }) {
+}: SettingsSubpageRowProps & {
+  useStatus: () => SettingsStatus | undefined
+}) {
   return <Row subpage={subpage} status={useStatus()} />
 }
 

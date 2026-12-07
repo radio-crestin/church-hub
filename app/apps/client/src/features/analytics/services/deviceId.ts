@@ -1,3 +1,5 @@
+import { randomUUID } from '~/utils/randomUUID'
+
 const KEY = 'church-hub:analytics-device-id'
 
 /**
@@ -9,7 +11,7 @@ const KEY = 'church-hub:analytics-device-id'
 export function getDeviceId(token: string): string {
   const saved = localStorage.getItem(KEY)
   if (saved) return saved
-  const id = previousPostHogId(token) ?? crypto.randomUUID()
+  const id = previousPostHogId(token) ?? randomUUID()
   localStorage.setItem(KEY, id)
   return id
 }

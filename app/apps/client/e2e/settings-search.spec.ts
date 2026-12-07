@@ -23,7 +23,7 @@ test.describe('Settings search', () => {
     ).toHaveCount(0)
 
     await result.click()
-    await expect(page).toHaveURL(/\/settings\/developer$/)
+    await expect(page).toHaveURL(/\/settings\/developer\/debugging$/)
     const highlighted = page
       .getByTestId('settings-panel')
       .locator('[data-search-highlight]')

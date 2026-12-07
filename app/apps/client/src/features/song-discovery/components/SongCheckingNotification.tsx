@@ -35,7 +35,7 @@ export function SongCheckingNotification() {
           </NotificationAction>
           <NotificationAction
             icon={Settings2}
-            onClick={() => void navigate({ to: '/settings/songs' })}
+            onClick={() => void navigate({ to: '/settings/songs/get-songs' })}
           >
             {t('notification.syncSettings')}
           </NotificationAction>

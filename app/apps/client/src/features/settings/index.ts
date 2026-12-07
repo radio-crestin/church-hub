@@ -7,6 +7,7 @@ export {
   SettingsStatusDot,
   SettingsSubpage,
 } from './components'
+export { useSettingsVisibilityContext } from './hooks/useSettingsVisibilityContext'
 export { getLastSettingsSection, setLastSettingsSection } from './lastSection'
 export type {
   SettingsNavGroupDef,

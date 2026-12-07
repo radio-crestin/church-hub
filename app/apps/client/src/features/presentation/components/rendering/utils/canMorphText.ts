@@ -20,7 +20,6 @@ export function canMorphText(
     from.top === to.top &&
     from.contentScale === to.contentScale &&
     JSON.stringify(from.style) === JSON.stringify(to.style) &&
-    diffSlideLines(from.text.split('\n'), to.text.split('\n'), mode).shared >
-      0
+    diffSlideLines(from.text.split('\n'), to.text.split('\n'), mode).shared > 0
   )
 }

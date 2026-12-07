@@ -88,5 +88,6 @@ function FoldedStatus({
 }: {
   useStatus: NonNullable<SettingsSubpageDef['useStatus']>
 }) {
-  return <SettingsStatusDot tone={useStatus().tone} />
+  const status = useStatus()
+  return status ? <SettingsStatusDot tone={status.tone} /> : null
 }
