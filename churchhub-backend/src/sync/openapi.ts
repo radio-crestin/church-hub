@@ -2,6 +2,7 @@
  * OpenAPI 3.1 document of the cloud sync service (served at
  * /sync/openapi.json, rendered by Scalar at /sync/docs).
  */
+import { cdnOpenApiPaths } from '../cdn/cdnOpenApi'
 import {
   churchProfileOpenApiPaths,
   churchProfileSchemas,
@@ -566,6 +567,7 @@ export const syncOpenApi = {
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,
     ...memberOpenApiPaths,
+    ...cdnOpenApiPaths,
     '/sync/openapi.json': {
       get: {
         summary: 'This document',
