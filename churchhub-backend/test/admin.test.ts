@@ -3,8 +3,9 @@ import app from '../src/index'
 import { BackupHarness, backupEnv } from './support/backupHarness'
 
 /**
- * The internal admin panel: only allowlisted Google accounts, only on its
- * own listener (the public app has no /admin routes), CSRF on every change,
+ * The admin panel, as its own listener serves it (the public bases'
+ * copy: admin-public-base.test.ts): only allowlisted Google accounts, never
+ * on the Worker, CSRF on every change,
  * every call in the append-only audit log, and quota overrides that the
  * upload checks obey. Run with `bun test` from churchhub-backend/.
  */
@@ -84,7 +85,7 @@ test('the admin listener counts sign-ins by result, without emails', async () =>
   expect(after.text).not.toContain('@')
 })
 
-test('the public listener has no admin routes', async () => {
+test('the Worker has no admin routes', async () => {
   for (const path of ['/admin', '/admin/sign-in', '/admin/api/accounts', '/admin/api/session', '/metrics']) {
     const response = await app.request(`https://backend.test${path}`, {}, harness.env)
     expect(`${path} ${response.status}`).toBe(`${path} 404`)

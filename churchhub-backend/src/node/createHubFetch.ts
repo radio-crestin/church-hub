@@ -20,15 +20,19 @@ function atPath(request: Request, url: URL, path: string): Request {
   } as RequestInit)
 }
 
+/** The admin panel's paths: `/admin` and anything under it. */
+const isAdminPath = (path: string) => path === '/admin' || path.startsWith('/admin/')
+
 /**
  * One entry for every public base the service answers on (readPublicBases):
  * a request on `https://hub.example.org/api/sync/…` reaches the routes as
  * `/sync/…`, with its links and Google callbacks on that base
  * (bindingsForBase); one on an alias host (or no known base) is served as it
- * came. `/cdn/…` goes to the public bucket objects, everything else to the
- * API, so the routes themselves never know a prefix.
+ * came. `/cdn/…` goes to the public bucket objects, `/admin…` on a known
+ * base to the admin panel, everything else to the API, so the routes
+ * themselves never know a prefix.
  */
-export function createHubFetch(apps: { api: FetchApp; cdn: FetchApp }) {
+export function createHubFetch(apps: { api: FetchApp; cdn: FetchApp; admin: FetchApp }) {
   return (request: Request, env: Bindings): Response | Promise<Response> => {
     const url = new URL(request.url)
     const match = matchPublicBase(readPublicBases(env), url)
@@ -37,7 +41,11 @@ export function createHubFetch(apps: { api: FetchApp; cdn: FetchApp }) {
       : request
     const bindings = match ? bindingsForBase(env, match.base) : env
     const path = match?.innerPath ?? url.pathname
-    const app = path.startsWith('/cdn/') ? apps.cdn : apps.api
+    const app = path.startsWith('/cdn/')
+      ? apps.cdn
+      : match && isAdminPath(path)
+        ? apps.admin
+        : apps.api
     return app.fetch(inner, bindings)
   }
 }

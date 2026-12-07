@@ -9,6 +9,7 @@ import {
 } from '../churchProfile/churchProfileOpenApi'
 import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
+import { adminOpenApiPaths } from '../admin/adminOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
 import { ENTITY_TYPES } from './types'
@@ -68,6 +69,13 @@ export const syncOpenApi = {
         description:
           'LIBRARY_PUBLISH_TOKEN: the build that publishes the libraries Church Hub manages.',
       },
+      adminSession: {
+        type: 'apiKey',
+        in: 'cookie',
+        name: '__Host-chadmin',
+        description:
+          'The admin panel’s session (GET /admin/sign-in): an hour, HttpOnly, Secure, SameSite=Strict. Changing calls also send its CSRF token (X-CSRF-Token, from GET /admin/api/session) from the panel’s own origin.',
+      },
       ownerTicket: {
         type: 'http',
         scheme: 'bearer',
@@ -106,6 +114,8 @@ export const syncOpenApi = {
               'slug_taken',
               'not_named',
               'not_member',
+              'not_admin',
+              'no_super_admin',
             ],
           },
         },
@@ -567,6 +577,7 @@ export const syncOpenApi = {
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,
     ...memberOpenApiPaths,
+    ...adminOpenApiPaths,
     ...cdnOpenApiPaths,
     '/sync/openapi.json': {
       get: {

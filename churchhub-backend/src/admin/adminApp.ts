@@ -20,10 +20,11 @@ import { createBackupBucket } from '../backup/storage/createBackupBucket'
 import { readJsonBody } from '../sync/readJsonBody'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
+import { clientIp } from '../utils/clientIp'
 import type { AdminContext, AdminEnv } from './AdminEnv'
 import adminLibrary from './adminLibraryRoutes'
 import { isAllowedAdmin } from './adminAllowlist'
-import { countAdminSignIn, renderAdminMetrics } from './adminMetrics'
+import { countAdminSignIn } from './adminMetrics'
 import { adminPage } from './adminPage'
 import {
   ADMIN_SESSION_TTL_SECONDS,
@@ -62,18 +63,27 @@ function isSameOrigin(c: AdminContext): boolean {
 }
 
 /**
- * The internal admin panel of Church Hub Cloud: backup accounts and the
- * Church Hub Library's curation (adminLibraryRoutes). Mounted only on the
- * Node runtime's admin listener (ADMIN_PORT), never on the public one nor
- * on the Worker. Admins sign in with Google and must be on the allowlist
- * (ADMIN_GOOGLE_SUBS / ADMIN_EMAILS); sessions last an hour in an
+ * The admin panel of Church Hub Cloud: backup accounts, the Church Hub
+ * Library's curation (adminLibraryRoutes) and the audit log. Served by the
+ * Node runtime at /admin on every public base (createHubFetch) and on its
+ * own listener (ADMIN_PORT, adminListenerApp), never on the Worker. Admins
+ * sign in with Google and must be on the allowlist (ADMIN_GOOGLE_SUBS /
+ * ADMIN_EMAILS), checked on every call; sessions last an hour in an
  * HttpOnly, Secure, SameSite=Strict cookie; every changing call needs the
- * session's CSRF token and a same-origin request; every API call is
- * written to the append-only audit log.
+ * session's CSRF token and a same-origin request; every request counts
+ * against the per-IP public rate limit; every API call is written to the
+ * append-only audit log.
  */
 const adminApp = new Hono<AdminEnv>()
 
 adminApp.onError(handleBackupError)
+adminApp.use('*', async (c, next) => {
+  const limiter = c.env.PUBLIC_RATE_LIMITER
+  if (limiter && !(await limiter.limit({ key: `admin:${clientIp(c)}` })).success) {
+    return c.json({ error: 'Too many requests', code: 'rate_limited' }, 429)
+  }
+  await next()
+})
 adminApp.use(
   '*',
   secureHeaders({
@@ -93,16 +103,6 @@ adminApp.use('/admin/*', async (c, next) => {
   await next()
   c.header('Cache-Control', 'no-store')
 })
-
-/**
- * GET /metrics: Prometheus counters for the infra's alerts (repeated
- * admin sign-in failures). Only on this admin listener, never public.
- */
-adminApp.get('/metrics', (c) =>
-  c.text(renderAdminMetrics(), 200, {
-    'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
-  })
-)
 
 /** GET /admin: the panel (static: it reads everything through /admin/api). */
 adminApp.get('/admin', (c) => {
@@ -131,8 +131,9 @@ adminApp.get('/admin/sign-in', async (c) => {
 
 /**
  * GET /admin/callback: Google's answer. An allowlisted account gets a
- * session cookie; the page then navigates to /admin itself, so the Strict
- * cookie is sent (it isn't on the redirect chain that started at Google).
+ * session cookie; the page then navigates to the panel itself (`../admin`,
+ * relative, so under any base's prefix), so the Strict cookie is sent (it
+ * isn't on the redirect chain that started at Google).
  */
 adminApp.get('/admin/callback', async (c) => {
   const { settings, bucket } = storage(c)
@@ -169,7 +170,7 @@ adminApp.get('/admin/callback', async (c) => {
     maxAge: ADMIN_SESSION_TTL_SECONDS,
   })
   return c.html(
-    '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/admin"><title>Signed in</title><a href="/admin">Continue</a>'
+    '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../admin"><title>Signed in</title><a href="../admin">Continue</a>'
   )
 })
 

@@ -1,0 +1,71 @@
+/**
+ * The OpenAPI paths of the admin panel (adminApp), merged into the
+ * service's document (sync/openapi.ts): served at /admin on every public
+ * base (e.g. https://hub.example.org/api/admin) and on the internal admin
+ * listener (ADMIN_PORT), never on the Worker.
+ */
+const TAG = ['Admin panel']
+const PANEL =
+  'Needs a signed-in admin on the allowlist (ADMIN_EMAILS / ADMIN_GOOGLE_SUBS, checked on every call); otherwise 403. Changing calls also need the CSRF token and a same-origin request (403 csrf). Every call is written to the audit log. Rate limited per IP (429).'
+
+const error = (description: string) => ({
+  description,
+  content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+})
+const ok = (description: string) => ({ description, content: { 'application/json': {} } })
+const accountId = { name: 'accountId', in: 'path', required: true, schema: { type: 'string', pattern: '^[0-9a-f]{64}$' } }
+const refused = { '403': error('Not a signed-in admin, or no CSRF token (forbidden, csrf)'), '429': error('Too many requests (rate_limited)') }
+
+const call = (summary: string, extra: Record<string, unknown> = {}) => ({
+  tags: TAG,
+  summary,
+  description: PANEL,
+  security: [{ adminSession: [] }],
+  responses: { '200': ok(summary), ...refused },
+  ...extra,
+})
+
+const page = (summary: string, description: string, responses: Record<string, unknown>) => ({
+  get: { tags: TAG, summary, description, responses },
+})
+
+export const adminOpenApiPaths = {
+  '/admin': page('The admin panel’s page', 'A static page (its script under a per-response CSP nonce) that reads and changes everything through admin/api, relative to itself.', { '200': { description: 'HTML' }, '429': refused['429'] }),
+  '/admin/sign-in': page('Sign in with Google', 'Redirects to Google (PKCE, openid email) with a flow cookie (__Host-chadmin-flow, Lax, 10 minutes), so only this browser can finish the sign-in. The callback is <the base the request came through>/admin/callback.', { '302': { description: 'To Google' }, '429': refused['429'] }),
+  '/admin/callback': page('Google’s answer', 'An allowlisted, Google-verified account gets the session cookie (__Host-chadmin) and is sent back to the panel; anyone else gets 403. Both outcomes are audited and counted in /metrics on the internal listener.', { '200': { description: 'Signed in: back to the panel' }, '403': { description: 'Not an admin' }, '429': refused['429'] }),
+  '/admin/api/session': { get: call('The signed-in admin, its CSRF token and the quota bounds') },
+  '/admin/api/sign-out': { post: call('Sign out') },
+  '/admin/api/accounts': {
+    get: call('Cloud backup accounts, searchable by email, 25 a page', {
+      parameters: [
+        { name: 'query', in: 'query', schema: { type: 'string' } },
+        { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+      ],
+    }),
+  },
+  '/admin/api/accounts/{accountId}': {
+    get: call('An account’s usage, quota and backups', { parameters: [accountId] }),
+    delete: call('Delete an account and everything it has (body: { confirm: its email or id })', { parameters: [accountId] }),
+  },
+  '/admin/api/accounts/{accountId}/quota': { put: call('Set its quota (body: { quotaBytes: 0-50 GiB or null })', { parameters: [accountId] }) },
+  '/admin/api/accounts/{accountId}/suspended': { put: call('Pause or resume its uploads (body: { suspended })', { parameters: [accountId] }) },
+  '/admin/api/accounts/{accountId}/reconcile': { post: call('Recompute its usage from the bucket', { parameters: [accountId] }) },
+  '/admin/api/tombstones': { get: call('What deleted accounts keep (limits only), until purged') },
+  '/admin/api/tombstones/{accountId}': { delete: call('Purge a deleted account’s limits now', { parameters: [accountId] }) },
+  '/admin/api/audit': {
+    get: call('The newest audit entries: panel calls, sign-ins and super admins’ church openings (open_church)', {
+      parameters: [{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 500 } }],
+    }),
+  },
+  '/admin/api/library/submissions': { get: call('The Church Hub Library’s queue of submitted songs, with likely duplicates') },
+  '/admin/api/library/submissions/{id}/decision': {
+    post: call('Approve, merge or reject a submission', {
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+    }),
+  },
+  '/admin/api/library/songs': { get: call('Search the curated library’s songs by title', { parameters: [{ name: 'q', in: 'query', schema: { type: 'string' } }] }) },
+  '/admin/api/library/featured': {
+    get: call('The sources every app is offered'),
+    put: call('Change the sources every app is offered'),
+  },
+}

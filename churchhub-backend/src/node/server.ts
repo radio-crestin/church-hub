@@ -8,6 +8,7 @@
  */
 import { serve } from '@hono/node-server'
 import adminApp from '../admin/adminApp'
+import adminListenerApp from '../admin/adminListenerApp'
 import app from '../index'
 import cdn from '../routes/cdn'
 import { runBackupMaintenance } from '../backup/runBackupMaintenance'
@@ -51,22 +52,23 @@ const serveApp =
     return target.fetch(withClientIp(request, clientIp), bindingsFor())
   }
 
-// The API (with HTTP caching and gzip) and the public bucket objects, on every
-// public base (PUBLIC_BASE_URL and its aliases, e.g. https://hub.example.org/api
-// and an older host).
-const publicApp = createHubFetch({ api: createApiApp(app), cdn })
+// The API (with HTTP caching and gzip), the public bucket objects and the admin
+// panel (/admin), on every public base (PUBLIC_BASE_URL and its aliases, e.g.
+// https://hub.example.org/api and an older host).
+const publicApp = createHubFetch({ api: createApiApp(app), cdn, admin: adminApp })
 const server = serve({ port, hostname, fetch: serveApp({ fetch: publicApp }) })
 console.log(`[server] Church Hub backend listening on http://${hostname}:${port}`)
 
-// The internal admin panel (src/admin): only on its own listener, which the
-// cluster exposes internally; the public app above has no /admin routes.
+// The internal admin listener: the panel too (signed in on its own address,
+// e.g. http://localhost:8788/admin through a port-forward) and /metrics,
+// which no public base serves.
 const adminPort = settings.ADMIN_PORT ? Number(settings.ADMIN_PORT) : null
 if (adminPort === port) throw new Error('ADMIN_PORT must differ from PORT')
 const adminServer = adminPort
   ? serve({
       port: adminPort,
       hostname: settings.ADMIN_HOST ?? '127.0.0.1',
-      fetch: serveApp(adminApp),
+      fetch: serveApp(adminListenerApp),
     })
   : null
 if (adminServer) {
