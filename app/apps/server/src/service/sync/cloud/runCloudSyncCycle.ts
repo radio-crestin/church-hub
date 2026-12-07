@@ -77,9 +77,10 @@ async function syncRound(
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
 
   const remote = await fetchRemoteChanges(identity, { notice })
+  const joining = remote?.fromSnapshot === true && identity.seq === 0
   // A server joining a church that already has a library matches its own
   // rows to the church's first, so nothing is duplicated.
-  if (remote?.fromSnapshot && identity.seq === 0) {
+  if (joining && remote) {
     adoptRemoteIdentities(remote.library)
   }
   const sentUpTo = getLatestPendingSeq()
@@ -113,7 +114,11 @@ async function syncRound(
     dirtyKeys,
     cycleStartSeconds,
   )
-  const { appliedCount, reportedCount } = await applyRemoteChanges(applyOps)
+  // Joining, the whole library is new here: nothing changed elsewhere to
+  // report (no "updated on another device" on every song).
+  const { appliedCount, reportedCount } = await applyRemoteChanges(
+    joining ? applyOps.map((op) => ({ ...op, silent: true })) : applyOps,
+  )
   if (remote) {
     setSyncVersions(remote.versions)
     await updateCloudIdentity({ seq: remote.seq, headEtag: remote.headEtag })
@@ -225,7 +230,11 @@ async function cloudSyncCycle(): Promise<SyncCycleResult> {
       if (result.outcome === 'conflict') continue
 
       await recordSyncSuccess()
-      if (reported > 0) broadcastSyncApplied(reported)
+      // The pages read again what changed: a join's silent rows too, and
+      // the rows a refused change put back.
+      if (applied > 0 || reported > 0) {
+        broadcastSyncApplied(Math.max(applied, reported))
+      }
       if (result.outcome === 'unchanged' && applied === 0) {
         return { success: true, skipped: 'no_changes' }
       }
