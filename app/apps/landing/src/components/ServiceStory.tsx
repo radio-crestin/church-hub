@@ -4,6 +4,15 @@ import { usePage } from './PageContext'
 import { Screenshot } from './Screenshot'
 import type { ScreenshotName } from '../screenshots'
 
+/** Each chapter's anchor (the header's Product menu links them), in order. */
+const CHAPTER_IDS = [
+  'story-programs',
+  'story-songs',
+  'story-phones',
+  'story-bible',
+  'story-live',
+]
+
 /** The screen of each chapter, in the order of the story's chapters. */
 const CHAPTER_SCREENS: ScreenshotName[] = [
   'schedule-song',
@@ -99,7 +108,8 @@ export function ServiceStory() {
             {story.chapters.map((chapter, index) => (
               <li
                 key={chapter.title}
-                className="story-chapter"
+                id={CHAPTER_IDS[index]}
+                className="story-chapter scroll-mt-24"
                 data-chapter={index}
                 data-active={index === 0 ? '' : undefined}
               >

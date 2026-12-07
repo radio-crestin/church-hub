@@ -344,92 +344,7 @@
     box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
   }
 
-  /* The hero slab: the app mark's blue square, scaled up, carrying the
-     operator's window and the live card. */
-  .hero-slab {
-    position: relative;
-    border-radius: 1.75rem;
-    background: var(--color-primary);
-    padding: 1.25rem 1.25rem 1.5rem;
-  }
-
-  .hero-window {
-    overflow: hidden;
-    border-radius: 0.625rem;
-    box-shadow: var(--shadow-on-blue);
-  }
-
-  .live-card {
-    position: relative;
-    width: min(100%, 26rem);
-    margin: -2.5rem 0 0 auto;
-    overflow: hidden;
-    border-radius: 1rem;
-    background: var(--color-panel);
-    box-shadow: var(--shadow-on-blue);
-  }
-
-  @media (width >= 48rem) {
-    .hero-slab {
-      aspect-ratio: 21 / 10;
-      padding: 0;
-    }
-
-    .hero-window-clip {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      border-radius: inherit;
-    }
-
-    /* The window runs off the slab's bottom edge, as if it rose from it. */
-    .hero-window {
-      position: absolute;
-      top: 7.5%;
-      left: 4.5%;
-      width: 80%;
-    }
-
-    .live-card {
-      position: absolute;
-      right: 4%;
-      bottom: 7%;
-      width: 40%;
-      margin: 0;
-    }
-  }
-
-  /* Wide screens: the live card rises out of the slab into the hero's empty
-     right side, so the slide and its keys sit in the first viewport. */
-  @media (width >= 80rem) {
-    .live-card {
-      top: -4.5rem;
-      bottom: auto;
-      width: 38%;
-    }
-  }
-
-  .live-card-body {
-    padding: 0.875rem 1rem 1rem;
-  }
-
-  .live-caption {
-    display: none;
-    flex-wrap: wrap;
-    column-gap: 0.5rem;
-  }
-
-  .live-caption[data-active] {
-    display: flex;
-  }
-
-  .button-primary .keycap {
-    color: #ffffff;
-    background: rgb(255 255 255 / 0.16);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
-  }
-
-  /* The slide: the church's screen, red-outlined as the live card's is. */
+  /* The slide: the church's screen, as the app's projection renders it. */
   .stage {
     display: grid;
     aspect-ratio: 16 / 9;
@@ -439,7 +354,6 @@
     color: var(--color-slide-fg);
     font-family: var(--font-slide);
     font-weight: 600;
-    box-shadow: inset 0 0 0 2px var(--color-live);
   }
 
   .slide {
@@ -466,39 +380,6 @@
     flex-direction: column;
     font-size: 5.6cqi;
     line-height: 1.28;
-  }
-
-  .slide-verse cite {
-    display: block;
-    font-style: normal;
-    font-size: 3.6cqi;
-    color: var(--color-slide-reference);
-    margin-bottom: 1.6cqi;
-  }
-
-  .slide-verse p {
-    font-size: 4.8cqi;
-    line-height: 1.3;
-    text-wrap: pretty;
-  }
-
-  .slide-announcement {
-    text-align: center;
-    align-items: center;
-  }
-
-  .slide-announcement-title {
-    font-size: 8cqi;
-    line-height: 1.1;
-  }
-
-  .slide-announcement p:last-child {
-    margin-top: 2.4cqi;
-    font-size: 4.4cqi;
-    line-height: 1.3;
-    color: var(--color-slide-hint);
-    max-width: 26ch;
-    margin-inline: auto;
   }
 
   /* The run-of-show: a rail of chapters beside one sticky screen. On

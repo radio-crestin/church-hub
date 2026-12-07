@@ -124,31 +124,80 @@
   },
   "stage": {
     "label": "Ecranul bisericii, ca în aplicație",
-    "onScreen": "Pe proiector",
-    "previous": "Anteriorul",
-    "next": "Următorul",
-    "position": "{{current}} / {{total}}",
-    "alt": "Church Hub cu cântarea „Cât de mare ești Isus”: strofele în stânga, refrenul afișat în mijloc, marcajele în dreapta",
+    "laptop": "Calculatorul de la proiecție",
+    "screen": "Ecranul din sală",
+    "tour": {
+      "label": "Turul aplicației",
+      "play": "Redă",
+      "pause": "Pauză",
+      "resume": "Continuă turul",
+      "replay": "Din nou",
+      "restart": "De la început",
+      "previous": "Pasul anterior",
+      "next": "Pasul următor",
+      "step": "{{current}}/{{total}}",
+      "goTo": "Pasul {{current}}: {{caption}}",
+      "keys": "Spațiu: pauză · ← →: pașii",
+      "phoneAlt": "Church Hub pe telefon: refrenul pe ecran și butoanele Anteriorul și Următorul"
+    },
+    "steps": [
+      {
+        "caption": "Deschizi Cântări: biblioteca are peste 26.000 de cântări.",
+        "alt": "Church Hub: pagina Cântări, cu biblioteca de cântări și marcajele pentru serviciu"
+      },
+      {
+        "caption": "Cauți „Cât de mare”, cu sau fără diacritice.",
+        "alt": "Church Hub: căutarea „Cât de mare” în lista de cântări"
+      },
+      {
+        "caption": "Alegi cântarea: prima strofă apare pe ecranul din sală.",
+        "alt": "Church Hub: cântarea „Cât de mare ești Isus”, cu prima strofă pe ecran, conturată cu roșu în listă"
+      },
+      {
+        "caption": "Următorul: refrenul trece pe ecran, iar conturul roșu coboară în listă.",
+        "alt": "Church Hub: cântarea „Cât de mare ești Isus”, cu refrenul pe ecran, conturat cu roșu în listă"
+      },
+      {
+        "caption": "Încă o dată Următorul: strofa a doua.",
+        "alt": "Church Hub: cântarea „Cât de mare ești Isus”, cu strofa a doua pe ecran, conturată cu roșu în listă"
+      },
+      {
+        "caption": "Sau de pe telefon, de lângă amvon: același Următorul.",
+        "alt": "Church Hub: refrenul pe ecran, trimis de pe telefonul folosit ca telecomandă"
+      },
+      {
+        "caption": "Biblia: scrii „Ioan 3:16” și versetul e pe ecran.",
+        "alt": "Church Hub: Biblia, cu Ioan 3:16 pe ecran"
+      },
+      {
+        "caption": "Live pe YouTube: scenele din OBS urmează ce e pe ecran.",
+        "alt": "Church Hub: pagina Live Stream, cu setările OBS și scenele serviciului"
+      }
+    ],
     "song": {
-      "caption": "Refren",
       "title": "Cât de mare ești Isus",
       "key": "Do major",
-      "lines": [
+      "keyOnSlide": "Do major"
+    },
+    "slides": {
+      "verse1": [
+        "Cât de mare ești Isus, cât ești Tu de frumos!",
+        "Tu domnești în slavă sus, în Cerul glorios."
+      ],
+      "chorus": [
         "Serafimii laude Îți cântă-n cor,",
         "Ne-ncetat ei Te slăvesc;",
         "Sfânt ești Doamne, Domnul oștirilor,",
         "Fii lăudat, o, Miel Ceresc!"
+      ],
+      "verse2": [
+        "Vrednic ești să fi slăvit, Domnul meu minunat,",
+        "Că din Ceruri ai venit, ca eu să fiu salvat."
       ]
     },
-    "verse": {
-      "caption": "Biblia",
+    "bible": {
       "reference": "Ioan 3:16",
       "text": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viața veșnică."
-    },
-    "announcement": {
-      "caption": "Anunț",
-      "title": "Bine ați venit!",
-      "text": "Joi, la ora 19, ne rugăm împreună. Sunteți așteptați cu drag."
     }
   },
   "story": {

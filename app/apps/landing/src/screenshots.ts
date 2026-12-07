@@ -28,10 +28,14 @@ const LAPTOP: ScreenshotSpec = {
 }
 
 export const SCREENSHOTS = {
+  'app-songs': LAPTOP,
+  'app-search': LAPTOP,
   'app-slide-0': LAPTOP,
   'app-slide-1': LAPTOP,
   'app-slide-2': LAPTOP,
   'app-slide-3': LAPTOP,
+  'app-bible': LAPTOP,
+  'app-live': LAPTOP,
   'songs-list': DESKTOP,
   bible: DESKTOP,
   'schedule-song': DESKTOP,

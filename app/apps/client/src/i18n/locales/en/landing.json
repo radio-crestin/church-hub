@@ -124,31 +124,80 @@
   },
   "stage": {
     "label": "The church’s screen, as in the app",
-    "onScreen": "On the projector",
-    "previous": "Previous",
-    "next": "Next",
-    "position": "{{current}} / {{total}}",
-    "alt": "Church Hub showing the song “Cât de mare ești Isus”: its verses on the left, the chorus on screen in the middle, the bookmarks on the right",
+    "laptop": "The projection computer",
+    "screen": "The screen in the church",
+    "tour": {
+      "label": "A tour of the app",
+      "play": "Play",
+      "pause": "Pause",
+      "resume": "Resume tour",
+      "replay": "Again",
+      "restart": "Restart",
+      "previous": "Previous step",
+      "next": "Next step",
+      "step": "{{current}}/{{total}}",
+      "goTo": "Step {{current}}: {{caption}}",
+      "keys": "Space: pause · ← →: steps",
+      "phoneAlt": "Church Hub on a phone: the chorus on screen and the Previous and Next buttons"
+    },
+    "steps": [
+      {
+        "caption": "Open Songs: the library has over 26,000 songs.",
+        "alt": "Church Hub: the Songs page, with the song library and the service bookmarks"
+      },
+      {
+        "caption": "Search “Cât de mare”, with or without diacritics.",
+        "alt": "Church Hub: searching “Cât de mare” in the songs list"
+      },
+      {
+        "caption": "Pick the song: its first verse appears on the church’s screen.",
+        "alt": "Church Hub: the song “Cât de mare ești Isus”, its first verse on screen, outlined in red in the list"
+      },
+      {
+        "caption": "Next: the chorus goes on screen, and the red outline moves down the list.",
+        "alt": "Church Hub: the song “Cât de mare ești Isus”, the chorus on screen, outlined in red in the list"
+      },
+      {
+        "caption": "Next again: the second verse.",
+        "alt": "Church Hub: the song “Cât de mare ești Isus”, the second verse on screen, outlined in red in the list"
+      },
+      {
+        "caption": "Or from a phone, by the pulpit: the same Next.",
+        "alt": "Church Hub: the chorus on screen, sent from a phone used as a remote"
+      },
+      {
+        "caption": "The Bible: type “John 3:16” and the verse is on screen.",
+        "alt": "Church Hub: the Bible, with John 3:16 on screen"
+      },
+      {
+        "caption": "Live on YouTube: the OBS scenes follow what is on screen.",
+        "alt": "Church Hub: the Live Stream page, with the OBS settings and the service’s scenes"
+      }
+    ],
     "song": {
-      "caption": "Chorus",
       "title": "Cât de mare ești Isus",
       "key": "C major",
-      "lines": [
+      "keyOnSlide": "Do major"
+    },
+    "slides": {
+      "verse1": [
+        "Cât de mare ești Isus, cât ești Tu de frumos!",
+        "Tu domnești în slavă sus, în Cerul glorios."
+      ],
+      "chorus": [
         "Serafimii laude Îți cântă-n cor,",
         "Ne-ncetat ei Te slăvesc;",
         "Sfânt ești Doamne, Domnul oștirilor,",
         "Fii lăudat, o, Miel Ceresc!"
+      ],
+      "verse2": [
+        "Vrednic ești să fi slăvit, Domnul meu minunat,",
+        "Că din Ceruri ai venit, ca eu să fiu salvat."
       ]
     },
-    "verse": {
-      "caption": "Bible",
-      "reference": "John 3:16",
-      "text": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
-    },
-    "announcement": {
-      "caption": "Announcement",
-      "title": "Welcome!",
-      "text": "We pray together on Thursday at 7 pm. Everyone is welcome."
+    "bible": {
+      "reference": "Ioan 3:16",
+      "text": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viața veșnică."
     }
   },
   "story": {

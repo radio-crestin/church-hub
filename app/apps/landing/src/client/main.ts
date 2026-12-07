@@ -5,9 +5,9 @@ import { setUpDownloads } from './downloads'
 import { rememberLanguageChoice } from './language'
 import { setUpNavigation } from './navigation'
 import { readPageData } from './pageData'
-import { setUpStage } from './stage'
 import { showStars } from './stars'
 import { setUpStory } from './story'
+import { setUpTour } from './tour'
 import { followSystemTheme } from './theme'
 
 /** The landing page's only script: a few kilobytes of behaviour. */
@@ -16,7 +16,7 @@ followSystemTheme()
 rememberLanguageChoice()
 setUpNavigation()
 setUpDownloadMenus()
-setUpStage()
+setUpTour()
 setUpStory()
 void setUpDownloads(data)
 void showStars(data.text.stars)

@@ -15,6 +15,7 @@
  * the same scenes in either theme and language, into a folder of their own:
  *   SCREENSHOT_THEME=light SCREENSHOT_LANG=ro SCREENSHOT_OUT=<dir> node …
  */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -22,6 +23,7 @@ import {
   type Browser,
   type BrowserContext,
   chromium,
+  type Locator,
   type Page,
 } from '@playwright/test'
 
@@ -52,6 +54,11 @@ interface Shot {
   take: (page: Page, demo: Demo) => Promise<void>
   /** The screen it is taken on; the desktop window by default. */
   device?: 'phone' | 'laptop'
+  /**
+   * Where the operator clicks on it: its centre is saved, as a share of the
+   * screen, in targets.json beside the shots (the landing's tour cursor).
+   */
+  target?: (page: Page) => Locator
 }
 
 interface Demo {
@@ -196,9 +203,39 @@ async function openSongAction(page: Page, songId: number, action: string) {
   await page.waitForTimeout(1000)
 }
 
+/** Ioan 3:16 on the screens: a reference opens its chapter, Enter presents. */
+async function showJohn316(p: Page) {
+  await open(p, '/bible')
+  const search = p.getByPlaceholder(/search|caută/i).first()
+  await search.fill('Ioan 3:16')
+  await p.waitForTimeout(2000)
+  await search.press('Enter')
+  await p.waitForTimeout(2000)
+}
+
 const SHOTS: Shot[] = [
   // Before anything is live: /songs opens the live song when there is one.
   { name: 'songs-list', take: (p) => open(p, '/songs') },
+  // The landing's tour, on the laptop: Songs, then a search.
+  {
+    name: 'app-songs',
+    device: 'laptop',
+    take: (p) => open(p, '/songs'),
+    target: (p) => p.getByRole('link', { name: /^(Cântări|Songs)/ }).first(),
+  },
+  {
+    name: 'app-search',
+    device: 'laptop',
+    take: async (p) => {
+      await open(p, '/songs')
+      await p
+        .getByPlaceholder(/caută|search/i)
+        .first()
+        .fill('Cât de mare')
+      await p.waitForTimeout(1500)
+    },
+    target: (p) => p.getByPlaceholder(/caută|search/i).first(),
+  },
   {
     name: 'control-room',
     take: async (p, d) => {
@@ -223,11 +260,17 @@ const SHOTS: Shot[] = [
         await present(p.request, d.songIds[0], slideIndex)
         await open(p, `/songs/${d.songIds[0]}`)
       },
+      // The first verse is clicked; the others come with Next.
+      target: (p) =>
+        slideIndex === 0
+          ? p.getByText(/cât ești Tu de frumos/).first()
+          : p.getByRole('button', { name: /^(Următorul|Next)/ }).first(),
     }),
   ),
   {
     name: 'phone-songs',
     device: 'phone',
+    target: (p) => p.getByRole('button', { name: /Următorul|Next/ }).last(),
     take: async (p, d) => {
       await present(p.request, d.songIds[0])
       await open(p, `/songs/${d.songIds[0]}`)
@@ -269,18 +312,15 @@ const SHOTS: Shot[] = [
   { name: 'backup', take: (p) => open(p, '/settings/backup') },
   { name: 'settings', take: (p) => open(p, '/settings/users') },
   // Last: presenting a verse takes the song off the screens.
+  { name: 'bible', take: showJohn316 },
+  // The landing's tour, on the laptop: the verse, then the live stream.
   {
-    name: 'bible',
-    take: async (p) => {
-      await open(p, '/bible')
-      const search = p.getByPlaceholder(/search|caută/i).first()
-      await search.fill('Ioan 3:16')
-      // A reference opens its chapter with the verse selected.
-      await p.waitForTimeout(2000)
-      await search.press('Enter')
-      await p.waitForTimeout(2000)
-    },
+    name: 'app-bible',
+    device: 'laptop',
+    take: showJohn316,
+    target: (p) => p.getByPlaceholder(/search|caută/i).first(),
   },
+  { name: 'app-live', device: 'laptop', take: (p) => open(p, '/livestream') },
 ]
 
 const DEVICES = {
@@ -308,6 +348,22 @@ async function openPage(browser: Browser, device: keyof typeof DEVICES) {
   return context.newPage()
 }
 
+/** The centre of a shot's target, as a share of the screen, into targets.json. */
+async function saveTarget(page: Page, shot: Shot) {
+  if (!shot.target) return
+  const box = await shot.target(page).boundingBox()
+  const size = page.viewportSize()
+  if (!box || !size)
+    throw new Error(`${shot.name}: its target is not on screen`)
+  const file = join(OUT_DIR, 'targets.json')
+  const targets = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+  targets[shot.name] = {
+    x: Number(((box.x + box.width / 2) / size.width).toFixed(4)),
+    y: Number(((box.y + box.height / 2) / size.height).toFixed(4)),
+  }
+  writeFileSync(file, `${JSON.stringify(targets, null, 2)}\n`)
+}
+
 async function main() {
   const only = process.argv.slice(2)
   const browser = await chromium.launch()
@@ -322,6 +378,7 @@ async function main() {
     const page = pages[shot.device ?? 'desktop']
     await shot.take(page, demo)
     await page.screenshot({ path: join(OUT_DIR, `${shot.name}.png`) })
+    await saveTarget(page, shot)
     process.stdout.write(`✓ ${shot.name}\n`)
   }
   await browser.close()

@@ -1,8 +1,7 @@
 import { Check } from 'lucide-react'
 
 import { DownloadCta } from './DownloadCta'
-import { GitHubButton } from './GitHubButton'
-import { HeroStage } from './HeroStage'
+import { HeroScene } from './HeroScene'
 import { usePage } from './PageContext'
 
 /** What Church Hub is, the download for this computer, and the app at work. */
@@ -17,9 +16,7 @@ export function Hero() {
         <div className="mt-5 lg:col-span-8 lg:mt-7">
           <p className="lead">{hero.subtitle}</p>
           <div className="mt-7 md:mt-8">
-            <DownloadCta>
-              <GitHubButton size="large" />
-            </DownloadCta>
+            <DownloadCta />
           </div>
           <ul className="hero-facts max-sm:hidden">
             {hero.facts.map((fact) => (
@@ -33,7 +30,7 @@ export function Hero() {
           </ul>
         </div>
       </div>
-      <HeroStage />
+      <HeroScene />
     </section>
   )
 }
