@@ -102,6 +102,7 @@ export const syncOpenApi = {
               'invalid_slug',
               'reserved_slug',
               'slug_taken',
+              'not_named',
             ],
           },
         },

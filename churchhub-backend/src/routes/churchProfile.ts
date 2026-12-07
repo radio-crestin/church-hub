@@ -1,16 +1,31 @@
 import { type Context, Hono } from 'hono'
 import { parseProfileInput } from '../churchProfile/parseProfileInput'
-import { readPublicChurch } from '../churchProfile/publicChurch'
+import { parsePublicContent } from '../churchProfile/parsePublicContent'
+import {
+  readPublicChurch,
+  writePublicContent,
+} from '../churchProfile/publicChurch'
 import { setChurchProfile } from '../churchProfile/setChurchProfile'
+import { authenticate } from '../sync/authenticate'
+import { checkInstallation } from '../sync/checkInstallation'
 import { handleSyncError } from '../sync/handleSyncError'
 import { ticketFromHeader, verifyOwnerTicket } from '../sync/owner/ownerTicket'
+import { readInstallation } from '../sync/readInstallation'
 import { readJsonBody } from '../sync/readJsonBody'
+import { requirePermission } from '../sync/requirePermission'
 import { createSyncStore } from '../sync/state/createSyncStore'
+import { readChurch } from '../sync/state/readChurch'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
 import { clientIp } from '../utils/clientIp'
 
 type ProfileContext = Context<{ Bindings: Bindings }>
+
+/**
+ * Choosing what anyone may see is choosing a user's permissions (the
+ * church's "Public" user): the church PC, or a device whose user may.
+ */
+const PUBLISH_PERMISSION = 'users.edit'
 
 /**
  * Who a church is and its public page: the owner names it (name, city,
@@ -39,6 +54,28 @@ churchProfile.put('/sync/owner/churches/:churchId/profile', async (c) => {
   return c.json(
     await setChurchProfile(store, c.req.param('churchId'), owner, input)
   )
+})
+
+/**
+ * PUT /sync/churches/:churchId/public-page: what the church's page shows
+ * (its own song libraries, its programs). An empty body takes it all down.
+ */
+churchProfile.put('/sync/churches/:churchId/public-page', async (c) => {
+  const store = createSyncStore(c.env)
+  const found = await readChurch(store, c.req.param('churchId'))
+  const who = await authenticate(store, found, c.req.header('Authorization'))
+  // authenticate refuses an unknown church, so it was found.
+  const church = await checkInstallation(
+    store,
+    found as NonNullable<typeof found>,
+    who,
+    readInstallation((name) => c.req.header(name)),
+    false
+  )
+  requirePermission(church.state, who, PUBLISH_PERMISSION)
+  const content = parsePublicContent(await readJsonBody(c), church.state.id)
+  const page = await writePublicContent(store, church.state.id, content)
+  return c.json({ slug: page.slug, updatedAt: page.updatedAt })
 })
 
 /**
