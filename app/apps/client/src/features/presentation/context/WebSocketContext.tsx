@@ -28,6 +28,7 @@ import { presentationStateQueryKey } from '../hooks/usePresentationState'
 import { screensQueryKey } from '../hooks/useScreens'
 import { slideHighlightsQueryKey } from '../hooks/useSlideHighlights'
 import type { PresentationState } from '../types'
+import { refreshLibraryAfterGap } from '../utils/refreshLibraryAfterGap'
 import { reloadQueries } from '../utils/reloadQueries'
 
 const logger = createLogger('WebSocket')
@@ -254,6 +255,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   const missedPongsRef = useRef(0)
   const disconnectCountRef = useRef(0)
   const hasCountedDisconnectRef = useRef(false)
+  /** Whether a socket was open before: the next open follows a gap. */
+  const hasConnectedRef = useRef(false)
   const [status, setStatus] = useState<WebSocketStatus>('disconnected')
   const [songUpdateTimestamp, setSongUpdateTimestamp] = useState<number | null>(
     null,
@@ -588,6 +591,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         // while it was down): a screen config saved in that gap was broadcast
         // to nobody here, so the window would keep the old one. Reload them.
         reloadQueries(queryClient, screensQueryKey)
+        if (hasConnectedRef.current) refreshLibraryAfterGap(queryClient)
+        hasConnectedRef.current = true
 
         // Start ping interval with 3-strike rule
         pingIntervalRef.current = setInterval(() => {
@@ -764,6 +769,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
 
       // Same gap as the browser socket: reload the screens once listening.
       reloadQueries(queryClient, screensQueryKey)
+      if (hasConnectedRef.current) refreshLibraryAfterGap(queryClient)
+      hasConnectedRef.current = true
 
       // Listen for messages and connection events
       ws.addListener((message) => {
