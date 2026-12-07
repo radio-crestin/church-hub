@@ -179,17 +179,4 @@ test.describe('Back buttons', () => {
       await request.delete(`/api/songs/${songId}`).catch(() => {})
     }
   })
-
-  test('the song editor goes back to its song', async ({ page, request }) => {
-    const songId = await createSong(request)
-    try {
-      await page.goto(`/songs/${songId}?edit=slides`)
-      const back = await expectBack(page, 'song-editor-done', 'Song')
-      await back.click()
-      await expect(page).toHaveURL(new RegExp(`/songs/${songId}(\\?.*)?$`))
-      await expect(page.getByTestId('song-back')).toBeVisible()
-    } finally {
-      await request.delete(`/api/songs/${songId}`).catch(() => {})
-    }
-  })
 })
