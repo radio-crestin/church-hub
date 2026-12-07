@@ -41,7 +41,7 @@ export const libraryPanels = `
       <h2 id="rTitle"></h2>
       <p class="hint" id="rMeta"></p>
       <p class="note" id="rNote" hidden></p>
-      <div class="lyrics" id="rSlides"></div>
+      <div class="lyrics" id="rSlides" tabindex="0" role="region" aria-label="Lyrics"></div>
       <div class="row"><button type="button" class="primary" id="approve">Approve as a new song</button></div>
       <div id="rMatchesBlock" hidden><h3>Possible duplicates</h3><ul class="plain" id="rMatches"></ul></div>
       <h3>Merge into a library song</h3>
