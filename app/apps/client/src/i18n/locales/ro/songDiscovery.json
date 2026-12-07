@@ -160,7 +160,8 @@
       "failed": "Partajarea a eșuat: {{error}}",
       "newShare": "Partajare nouă",
       "empty": "Nu partajezi încă nimic.",
-      "cancel": "Renunță"
+      "cancel": "Renunță",
+      "copyPage": "Copiază linkul paginii"
     },
     "advanced": {
       "title": "Distribuie prin stocarea ta S3",

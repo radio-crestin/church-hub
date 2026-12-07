@@ -40,6 +40,7 @@ import {
   zipBundleFiles,
 } from '../service/song-sources'
 import { getCategoryById } from '../service/songs'
+import { churchPageUrl } from '../service/sync/cloud/church-profile/churchPageUrl'
 import { getCloudIdentity } from '../service/sync/cloud/cloudIdentityStore'
 import type { Permission } from '../service/users'
 import { createLogger } from '../utils/logger'
@@ -332,9 +333,15 @@ export async function handleSongSourceRoutes(
     if (req.method === 'GET') {
       const denied = deny('settings.view')
       if (denied) return denied
+      const identity = await getCloudIdentity()
+      const slug = identity?.churchSlug ?? null
       return respond(200, {
-        data: listShares(),
-        cloudSync: (await getCloudIdentity()) !== null,
+        // A share's page under the church's, once the church is named.
+        data: listShares().map((share) => ({
+          ...share,
+          pageUrl: slug ? churchPageUrl(slug, 's', share.sourceId) : null,
+        })),
+        cloudSync: identity !== null,
       })
     }
     if (req.method === 'POST') {

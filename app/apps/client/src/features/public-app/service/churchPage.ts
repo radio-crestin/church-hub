@@ -26,8 +26,22 @@ export interface PublicChurch {
   programs: PublicProgram[]
 }
 
+/** One of the church's shared libraries (a set of songs), on its page. */
+export interface ChurchLibrary {
+  sourceId: string
+  manifestUrl: string
+}
+
 export type ChurchPageResult =
-  | { kind: 'found'; church: PublicChurch }
+  | {
+      kind: 'found'
+      church: PublicChurch
+      /**
+       * A set of songs the address asked for (`/<slug>/s/<sourceId>`):
+       * null when it is no longer shared; absent when none was asked for.
+       */
+      library?: ChurchLibrary | null
+    }
   | { kind: 'notFound'; slug: string }
   | { kind: 'offline'; slug: string }
 
@@ -57,6 +71,21 @@ export async function fetchPublicChurch(
     return { kind: 'found', church: (await response.json()) as PublicChurch }
   } catch {
     return { kind: 'offline', slug }
+  }
+}
+
+/** A set of songs the church shared, by its id; null when it isn't (any more). */
+export async function fetchChurchLibrary(
+  slug: string,
+  sourceId: string,
+): Promise<ChurchLibrary | null> {
+  try {
+    const response = await fetch(
+      `${CURRENT_BACKEND_URL}/sync/public/churches/${encodeURIComponent(slug)}/libraries/${encodeURIComponent(sourceId)}`,
+    )
+    return response.ok ? ((await response.json()) as ChurchLibrary) : null
+  } catch {
+    return null
   }
 }
 

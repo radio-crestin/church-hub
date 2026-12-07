@@ -1,4 +1,4 @@
-import { AlertTriangle, Copy, Pencil, Trash2 } from 'lucide-react'
+import { AlertTriangle, Copy, Globe, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
@@ -28,11 +28,13 @@ export function ShareStatus({ share, onEdit }: ShareStatusProps) {
   const fail = (error: Error) =>
     showToast(t('songSources.share.failed', { error: error.message }), 'error')
 
-  const copyLink = async () => {
-    if (!share.manifestUrl) return
-    await navigator.clipboard.writeText(share.manifestUrl)
+  const copy = async (url: string | null | undefined) => {
+    if (!url) return
+    await navigator.clipboard.writeText(url)
     showToast(t('songSources.publish.copied'), 'success')
   }
+  // Its web page, once the church is named and the songs are out.
+  const pageUrl = share.manifestUrl ? share.pageUrl : null
 
   return (
     <div
@@ -69,6 +71,20 @@ export function ShareStatus({ share, onEdit }: ShareStatusProps) {
           {share.manifestUrl}
         </p>
       )}
+      {pageUrl && (
+        <p className="flex items-center gap-1.5 text-xs text-fg-label">
+          <Globe strokeWidth={2} className="h-3 w-3 shrink-0" />
+          <a
+            href={pageUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="break-all underline decoration-line underline-offset-2 hover:decoration-fg"
+            data-testid="library-share-page"
+          >
+            {pageUrl}
+          </a>
+        </p>
+      )}
       {share.lastError && !share.syncing && (
         <p className="flex items-start gap-1.5 text-xs text-fg-body">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -78,13 +94,24 @@ export function ShareStatus({ share, onEdit }: ShareStatusProps) {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={copyLink}
+          onClick={() => copy(share.manifestUrl)}
           disabled={!share.manifestUrl}
           className={secondaryButton}
         >
           <Copy className="h-4 w-4" />
           {t('songSources.publish.copyLink')}
         </button>
+        {pageUrl && (
+          <button
+            type="button"
+            onClick={() => copy(pageUrl)}
+            className={secondaryButton}
+            data-testid="library-share-copy-page"
+          >
+            <Globe className="h-4 w-4" />
+            {t('songSources.share.copyPage')}
+          </button>
+        )}
         <button type="button" onClick={onEdit} className={secondaryButton}>
           <Pencil className="h-4 w-4" />
           {t('songSources.share.edit')}

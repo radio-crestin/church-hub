@@ -48,6 +48,8 @@ export interface LibraryShare {
   listed: boolean
   /** The link others add as a song source; null until the first publish. */
   manifestUrl: string | null
+  /** Its page on the web app, under the church's; null until the church is named. */
+  pageUrl?: string | null
   songCount: number
   /** Unix ms. */
   lastSyncedAt: number | null

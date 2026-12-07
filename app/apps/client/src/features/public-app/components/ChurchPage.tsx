@@ -13,6 +13,7 @@ import { ChurchSongView } from './ChurchSongView'
 import { SessionNotice } from './SessionNotice'
 import { getChurchBinding } from '../service/churchBinding'
 import {
+  type ChurchLibrary,
   type ChurchPageResult,
   churchMatchOf,
   type PublicChurch,
@@ -59,10 +60,19 @@ function useIsOwnChurch(church: PublicChurch) {
   return own
 }
 
-function ChurchContent({ church }: { church: PublicChurch }) {
+interface ChurchContentProps {
+  church: PublicChurch
+  /** A set of songs the address asked for (null: no longer shared). */
+  library?: ChurchLibrary | null
+}
+
+function ChurchContent({ church, library }: ChurchContentProps) {
   const { t, i18n } = useTranslation('publicApp')
-  const source = church.sources[0] ?? null
-  const hasPrograms = church.programs.length > 0
+  const inSet = library !== undefined
+  const source = inSet
+    ? library && { ...library, name: '' }
+    : (church.sources[0] ?? null)
+  const hasPrograms = !inSet && church.programs.length > 0
   const [tab, setTab] = useState<Tab>(source ? 'songs' : 'programs')
   const [songId, openSong] = useOpenSong()
   const own = useIsOwnChurch(church)
@@ -135,8 +145,24 @@ function ChurchContent({ church }: { church: PublicChurch }) {
             >
               {place}
             </p>
+            {inSet && library && (
+              <p
+                className="mt-4 text-sm text-fg-label"
+                data-testid="church-set"
+              >
+                {t('church.sharedSet')}{' '}
+                <a
+                  href={`${BASE}${church.slug}`}
+                  className="text-fg underline decoration-line underline-offset-2 hover:decoration-fg"
+                >
+                  {t('church.seePage')}
+                </a>
+              </p>
+            )}
             {nothing ? (
-              <SessionNotice notice="church.nothingPublic" />
+              <SessionNotice
+                notice={inSet ? 'church.setGone' : 'church.nothingPublic'}
+              />
             ) : (
               <>
                 {source && hasPrograms && (
@@ -181,8 +207,9 @@ function ChurchContent({ church }: { church: PublicChurch }) {
 /**
  * A church's page on the web app (`<web app>/<slug>`): its name and place,
  * and what it made public (its Public user's choices): its songs, to
- * search and read, and its programs. A device of the church gets a way
- * into the app.
+ * search and read, and its programs; or one set of songs it shared
+ * (`/<slug>/s/<sourceId>`). A device of the church gets a way into the
+ * app.
  */
 export function ChurchPage({ result }: { result: ChurchPageResult }) {
   if (result.kind !== 'found') {
@@ -203,7 +230,7 @@ export function ChurchPage({ result }: { result: ChurchPageResult }) {
   }
   return (
     <QueryClientProvider client={queryClient}>
-      <ChurchContent church={result.church} />
+      <ChurchContent church={result.church} library={result.library} />
     </QueryClientProvider>
   )
 }

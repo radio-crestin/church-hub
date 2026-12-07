@@ -58,6 +58,7 @@ test.describe
       songs: [] as number[],
       categories: [] as number[],
       programs: [] as number[],
+      shares: [] as number[],
     }
 
     test.beforeAll(async ({ request }) => {
@@ -116,6 +117,8 @@ test.describe
         await request.put('/api/public-page', {
           data: { songs: null, programIds: [] },
         })
+        for (const id of created.shares)
+          await request.delete(`/api/song-sources/shares/${id}`)
         for (const id of created.programs)
           await request.delete(`/api/schedules/${id}`)
         for (const id of created.songs) await request.delete(`/api/songs/${id}`)
@@ -220,6 +223,95 @@ test.describe
       const program = visit.getByTestId('church-program')
       await expect(program).toContainText(PROGRAM)
       await expect(program).toContainText(PUBLIC_SONG)
+      await visitor.close()
+    })
+
+    test('a song shared by link lives under the church page; its old address moves there', async ({
+      browser,
+      request,
+    }) => {
+      const shared = await json(
+        request.post(`/api/song-links/${created.songs[0]}`),
+      )
+      const url = shared.url as string
+      expect(url).toMatch(
+        new RegExp(`^${publicApp.url}/${SLUG}/song/[0-9a-f]{32}\\?s=`),
+      )
+      const linkId = url.match(/song\/([0-9a-f]{32})/)?.[1] as string
+
+      const visitor = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      const page = await visitor.newPage()
+      await page.goto(url)
+      await expect(
+        page.getByTestId('shared-song').getByRole('heading', { level: 1 }),
+      ).toHaveText(PUBLIC_SONG)
+
+      // A link handed out before the church was named still opens, under it.
+      const service = encodeURIComponent(
+        new URL(url).searchParams.get('s') ?? '',
+      )
+      await page.goto(`${publicApp.url}/song/${linkId}?s=${service}`)
+      await expect(
+        page.getByTestId('shared-song').getByRole('heading', { level: 1 }),
+      ).toHaveText(PUBLIC_SONG)
+      expect(new URL(page.url()).pathname).toBe(`/${SLUG}/song/${linkId}`)
+
+      // Stopped, the link shows nothing any more.
+      await request.delete(`/api/song-links/${created.songs[0]}`)
+      await page.goto(url)
+      await expect(page.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'song.notFound',
+      )
+      await visitor.close()
+    })
+
+    test('a set of songs shared from Settings › Songs has its page under the church page', async ({
+      browser,
+      request,
+    }) => {
+      const saved = await request.post('/api/song-sources/shares', {
+        data: {
+          name: `E2E Set ${RUN}`,
+          categoryIds: [created.categories[0]],
+          songIds: [],
+          listed: false,
+        },
+      })
+      expect(saved.ok()).toBe(true)
+      created.shares.push((await saved.json()).data.id)
+      let pageUrl = ''
+      await expect
+        .poll(
+          async () => {
+            const shares = (await (
+              await request.get('/api/song-sources/shares')
+            ).json()) as {
+              data: {
+                id: number
+                manifestUrl: string | null
+                pageUrl: string | null
+              }[]
+            }
+            const share = shares.data.find((s) => s.id === created.shares[0])
+            pageUrl = share?.manifestUrl ? (share.pageUrl ?? '') : ''
+            return pageUrl
+          },
+          { timeout: 60_000 },
+        )
+        .toMatch(new RegExp(`^${publicApp.url}/${SLUG}/s/`))
+
+      const visitor = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      const page = await visitor.newPage()
+      await page.goto(pageUrl)
+      await expect(page.getByTestId('church-set')).toBeVisible()
+      await expect(page.getByTestId('church-song')).toHaveText([PUBLIC_SONG])
       await visitor.close()
     })
 

@@ -24,5 +24,11 @@ export async function shareSongLink(songId: number): Promise<SongLink> {
     toSharedSong(song),
   )
   if (response.status >= 400) throw serviceError(response)
-  return { url: songLinkUrl(response.body.linkId, identity.serviceUrl) }
+  return {
+    url: songLinkUrl(
+      response.body.linkId,
+      identity.serviceUrl,
+      identity.churchSlug,
+    ),
+  }
 }

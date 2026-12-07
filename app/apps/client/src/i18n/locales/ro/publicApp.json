@@ -85,6 +85,12 @@
     "nothingPublic": {
       "title": "Încă nimic public",
       "body": "Biserica nu a făcut încă publice cântări sau programe aici."
+    },
+    "sharedSet": "Cântări pe care biserica ți le-a trimis.",
+    "seePage": "Vezi pagina bisericii",
+    "setGone": {
+      "title": "Aceste cântări nu mai sunt trimise",
+      "body": "Biserica a oprit trimiterea lor sau linkul nu e complet."
     }
   }
 }

@@ -83,6 +83,12 @@
     "nothingPublic": {
       "title": "Nothing public yet",
       "body": "This church hasn't shared any songs or programs here yet."
+    },
+    "sharedSet": "Songs the church shared with you.",
+    "seePage": "See the church's page",
+    "setGone": {
+      "title": "These songs are no longer shared",
+      "body": "The church stopped sharing them, or the link is incomplete."
     }
   }
 }
