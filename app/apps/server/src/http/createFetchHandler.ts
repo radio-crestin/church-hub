@@ -7927,7 +7927,11 @@ export function createFetchHandler(): (
     // Serve client app (static files in production, proxy to Vite in development)
     if (canServeStaticFiles && clientDistPath) {
       // Production: serve from bundled static files
-      const staticResponse = await serveStaticFile(url.pathname, clientDistPath)
+      const staticResponse = await serveStaticFile(
+        url,
+        clientDistPath,
+        req.headers,
+      )
       if (staticResponse) {
         return handleCors(req, staticResponse)
       }
