@@ -2,6 +2,7 @@ import { listCloudDevices, revokeCloudDevice } from './cloudDevices'
 import { getCloudIdentity } from './cloudIdentityStore'
 import { createLogger } from '../../../utils/logger'
 import { toErrorMessage } from '../../../utils/toErrorMessage'
+import { SERVICE_UNREACHABLE } from '../recordSyncFailure'
 import { runSyncCycle } from '../runSyncCycle'
 import { getSyncConfig } from '../syncConfigStore'
 
@@ -36,6 +37,9 @@ export async function signOutUserDevices(userId: number): Promise<void> {
   try {
     await signOut(userId)
   } catch (error) {
+    // The service not answering is reported once by the sync cycles; the
+    // change goes out with the next cycle that reaches it.
+    if (toErrorMessage(error) === SERVICE_UNREACHABLE) return
     logger.error(
       `Signing out user ${userId}'s devices failed: ${toErrorMessage(error)}`,
     )

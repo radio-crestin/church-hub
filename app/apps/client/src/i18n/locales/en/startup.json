@@ -17,6 +17,8 @@
   "longHint": "This is taking longer than usual…",
   "errorUnreachable": "Couldn't reach the local server",
   "errorRemote": "Couldn't reach the server",
+  "pcUnreachable": "The church computer can't be reached right now",
+  "pcUnreachableHint": "Trying again on its own. On the church Wi-Fi it connects directly.",
   "errorBootFailed": "Church Hub could not finish starting",
   "errorServerStopped": "Church Hub's local server stopped",
   "retry": "Retry",

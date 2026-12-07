@@ -59,5 +59,22 @@
     "moveDown": "Mută mai jos",
     "hide": "Ascunde din bara laterală",
     "customize": "Personalizează bara laterală…"
+  },
+  "backendStatus": {
+    "notSynced": "Modificări nesincronizate",
+    "remoteOffline": "Accesul de la distanță nu merge",
+    "sync": {
+      "title": "Modificările nu sunt sincronizate — serviciul cloud nu răspunde",
+      "description": "Restul aplicației merge ca de obicei. Modificările rămân pe acest calculator și se trimit singure când serviciul revine.",
+      "lastSync": "Ultima sincronizare: {{time}}",
+      "never": "niciodată",
+      "pending": "Modificări în așteptare: {{count}}",
+      "nextTry": "Următoarea încercare la {{time}}",
+      "retry": "Încearcă acum"
+    },
+    "relay": {
+      "title": "Telefoanele din afara bisericii nu se pot conecta",
+      "description": "Telefoanele și ecranele din rețeaua Wi-Fi a bisericii se conectează în continuare direct. Cele pe date mobile se reconectează când serviciul revine."
+    }
   }
 }

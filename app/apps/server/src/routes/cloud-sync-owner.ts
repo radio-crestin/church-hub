@@ -1,3 +1,5 @@
+import { serviceUnreachable } from './serviceUnreachable'
+import { isServiceUnreachable } from '../service/backend'
 import {
   acceptCloudChurch,
   completeOwnerSignIn,
@@ -32,9 +34,11 @@ const STATUS_BY_ERROR: Record<string, number> = {
 /**
  * The answer to a failed owner action: the user's own errors as mapped, the
  * service's refusals of the owner (401 sign in again, 403 not the owner,
- * 409…) with their status, anything else 502.
+ * 409…) with their status, a service that doesn't answer 503
+ * service_unreachable, anything else 502.
  */
 function failure(error: unknown): Response {
+  if (isServiceUnreachable(error)) return serviceUnreachable(error)
   const message = toErrorMessage(error)
   const refused = Number(message.match(/^Sync service (4\d\d) /)?.[1])
   const status = STATUS_BY_ERROR[message] ?? (refused || 502)

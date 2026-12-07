@@ -67,6 +67,9 @@ async function clearInvalidAuth(): Promise<void> {
   log('info', 'Cleared invalid YouTube authentication from database')
 }
 
+/** The backend answers a token refresh well within this. */
+const REFRESH_TIMEOUT_MS = 15_000
+
 interface RefreshTokenResponse {
   success?: boolean
   tokens?: {
@@ -94,6 +97,7 @@ async function refreshTokensViaWorker(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ refreshToken }),
+        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
       },
     )
 

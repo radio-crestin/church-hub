@@ -16,6 +16,14 @@ Every caller goes through it:
 
 The desktop client never names the backend: it asks the server (the YouTube sign-in URL, the listener link). The public web app keeps the legacy backend as the default for join links without `s=`: released versions leave `s` out for it, so it must not change; current versions always write `s`.
 
+## When the backend is down
+The church never waits on the backend: it can be down, hang or answer 5xx at any moment, and everything but sync and phones away from the church works as before. A feature that calls it follows the same rules:
+- **A deadline on every call** (`AbortSignal.timeout`): reads 15 s, writes 60 s, relay calls 10 s. Nothing at start-up and no page request waits on the backend; a sign-in first asks `GET /api/backend/check` (3 s).
+- **Background work retries with backoff** (`retryDelay`): sync cycles 15 s doubling to 5 min, relay polls up to 30 s.
+- **An outage is reported, not thrown:** `isServiceUnreachable(error)` tells it from a refusal; `markUnreachable` / `markReachable` (`service/backend/reachability.ts`) log it once at warning level, then every 10 min, and feed `GET /api/backend/status` and the `backend_status` WebSocket event behind the sidebar's "Changes not synced" row.
+- **Phones on the church Wi-Fi use the computer's own address**, never the relay; the relay room re-registers as soon as the relay answers again.
+- `e2e/backend-down.spec.ts` takes the backend down, makes it hang and fail (`helpers/backend-switch.ts`); a new call to the backend belongs in it.
+
 ## Switching new versions to the new backend
 1. Check the new backend is live: its secrets are filled and `https://church-hub-api.radiocrestin.ro/health/ready` answers.
 2. Give it the same configuration as the Worker, with its own host: `PUBLIC_BASE_URL=https://church-hub-api.radiocrestin.ro`, `YOUTUBE_REDIRECT_URI`, `DRIVE_REDIRECT_URI`, `OWNER_REDIRECT_URI` on that host, and the Worker's `ALLOWED_ORIGINS`.

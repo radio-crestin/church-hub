@@ -1,6 +1,10 @@
 import { Cloud, Loader2, LogIn, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  isServiceUnreachable,
+  ServiceUnreachableText,
+} from '~/features/backend-status'
 import { Button } from '~/ui/button'
 import { OwnerChurchList } from './OwnerChurchList'
 import { useCloudAction } from '../hooks'
@@ -87,11 +91,14 @@ export function CloudSyncOff({
                 {t('sections.cloudSync.off.ownerHint')}
               </p>
             )}
-            {guest.error && (
-              <p className="mt-1 text-xs text-live">
-                {t('sections.cloudSync.off.failed')}
-              </p>
-            )}
+            {guest.error &&
+              (isServiceUnreachable(guest.error) ? (
+                <ServiceUnreachableText />
+              ) : (
+                <p className="mt-1 text-xs text-fg" role="alert">
+                  {t('sections.cloudSync.off.failed')}
+                </p>
+              ))}
           </div>
         </div>
       </div>

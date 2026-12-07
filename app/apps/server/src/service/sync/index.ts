@@ -46,6 +46,7 @@ export {
 } from './pendingPreviewLimit'
 export { runSyncCycle } from './runSyncCycle'
 export {
+  nextSyncRetryAt,
   runScheduledSyncIfDue,
   startSyncScheduler,
   stopSyncScheduler,

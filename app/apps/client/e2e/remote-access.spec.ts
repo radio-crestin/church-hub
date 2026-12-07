@@ -1,12 +1,12 @@
 import {
   type APIRequestContext,
-  type Browser,
   expect,
   type Page,
   test,
 } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { openPairedPhone } from './helpers/paired-phone'
 import { startSignalingRelay } from './helpers/signaling-relay'
 import { SERVER_PORT, SIGNALING_RELAY_URL } from '../playwright.config'
 
@@ -26,9 +26,6 @@ test.use({
   launchOptions: { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] },
 })
 
-const PHONE = { width: 390, height: 844 }
-const IPHONE_UA =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 /** The computer's address on the church Wi-Fi, out of reach from here. */
 const UNREACHABLE_COMPUTER = 'http://127.0.0.1:9'
 
@@ -44,101 +41,6 @@ async function setRemoteAccess(page: Page, enabled: boolean) {
   })
   expect(res.ok()).toBe(true)
   return (await res.json()).data as { secret: string; relay: string }
-}
-
-/** The account's token and the room its phone was paired with. */
-interface PhonePairing {
-  token: string
-  pairing: { relay: string; secret: string }
-}
-
-/**
- * The paired Church Hub app on an iPhone, away from the church Wi-Fi: its
- * HTTP client does real requests, and the computer's Wi-Fi address refuses.
- */
-async function openPairedPhone(
-  browser: Browser,
-  { token, pairing }: PhonePairing,
-  baseURL?: string,
-) {
-  const phone = await browser.newContext({
-    ...(baseURL && { baseURL }),
-    storageState: { cookies: [], origins: [] },
-    viewport: PHONE,
-    userAgent: IPHONE_UA,
-  })
-  const app = await phone.newPage()
-  await app.addInitScript(
-    ({ computer, token, pairing }) => {
-      localStorage.setItem('church-hub-api-url', computer)
-      localStorage.setItem('church-hub-user-auth', token)
-      localStorage.setItem('church-hub-remote-pairing', JSON.stringify(pairing))
-      const requests = new Map<number, { url: string; init: RequestInit }>()
-      const bodies = new Map<number, Uint8Array>()
-      let nextRid = 1
-      Object.assign(window, {
-        __TAURI_INTERNALS__: {
-          metadata: {
-            currentWindow: { label: 'main' },
-            currentWebview: { windowLabel: 'main', label: 'main' },
-          },
-          transformCallback: () => 0,
-          unregisterCallback: () => undefined,
-          convertFileSrc: (path: string) => path,
-          invoke: async (command: string, args?: Record<string, unknown>) => {
-            if (command === 'plugin:http|fetch') {
-              const config = args?.clientConfig as {
-                url: string
-                method: string
-                headers: Array<[string, string]>
-                data?: number[]
-              }
-              const rid = nextRid++
-              requests.set(rid, {
-                url: config.url,
-                init: {
-                  method: config.method,
-                  headers: config.headers,
-                  body: config.data ? new Uint8Array(config.data) : undefined,
-                },
-              })
-              return rid
-            }
-            if (command === 'plugin:http|fetch_send') {
-              const request = requests.get(args?.rid as number)
-              if (!request) throw new Error('unknown request')
-              const res = await fetch(request.url, request.init)
-              const rid = nextRid++
-              bodies.set(rid, new Uint8Array(await res.arrayBuffer()))
-              const headers: Array<[string, string]> = []
-              res.headers.forEach((value, key) => headers.push([key, value]))
-              return {
-                status: res.status,
-                statusText: res.statusText,
-                url: request.url,
-                headers,
-                rid,
-              }
-            }
-            if (command === 'plugin:http|fetch_read_body') {
-              // The plugin's body stream: chunks end in 0, the end is [1].
-              const channel = args?.streamChannel as {
-                onmessage: (chunk: Uint8Array) => void
-              }
-              const body = bodies.get(args?.rid as number) ?? new Uint8Array()
-              channel.onmessage(Uint8Array.from([...body, 0]))
-              channel.onmessage(Uint8Array.from([1]))
-              return null
-            }
-            return null
-          },
-        },
-      })
-    },
-    { computer: UNREACHABLE_COMPUTER, token, pairing },
-  )
-  await app.goto('/')
-  return { phone, app }
 }
 
 /** The account the phone's requests reach the computer as, through the tunnel. */
@@ -191,6 +93,7 @@ test.describe('Remote access', () => {
       const { phone, app } = await openPairedPhone(browser, {
         token: data.token as string,
         pairing: { relay: room.relay, secret: room.secret },
+        computer: UNREACHABLE_COMPUTER,
       })
 
       // Requests reach the computer through the tunnel, as the phone's account…
@@ -288,6 +191,7 @@ test.describe('Remote access after a move to a new backend', () => {
           {
             token: data.token as string,
             pairing: { relay, secret: room.secret },
+            computer: UNREACHABLE_COMPUTER,
           },
           server.baseURL,
         )

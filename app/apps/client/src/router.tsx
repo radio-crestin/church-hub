@@ -23,12 +23,12 @@ try {
 import { getApiUrl, isMobile, needsApiUrlConfiguration } from './config'
 import { trackPageView } from './features/analytics'
 import { ApiUrlSetup } from './features/api-url-config'
+import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
   hideLoadingScreen,
   setLoadingError,
   updateLoadingMessage,
 } from './features/startup/loadingScreen'
-import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
   pollServerHealth,
   type StartupResult,
@@ -269,6 +269,12 @@ async function runDesktopStartup(): Promise<void> {
   showStartupFailure(result, () => void runDesktopStartup())
 }
 
+/** A phone says this soon that the church computer can't be reached… */
+const PHONE_UNREACHABLE_BUDGET_MS = 15_000
+/** …and tries again this often until it can. */
+const PHONE_RETRY_MS = 10_000
+let phoneFailureReported = false
+
 /**
  * Mobile startup: connect to the configured remote server (or show the setup
  * screen when none is configured yet).
@@ -294,6 +300,7 @@ async function runMobileStartup(): Promise<void> {
   const result = await pollServerHealth(apiUrl, {
     fetchFn: apiFetch,
     retryDelayMs,
+    unreachableBudgetMs: PHONE_UNREACHABLE_BUDGET_MS,
   })
 
   if (result.status === 'ready') {
@@ -302,13 +309,33 @@ async function runMobileStartup(): Promise<void> {
     return
   }
 
-  reportStartupFailure(result, 'remote')
-  const detail = result.status === 'boot_failed' ? result.message : undefined
+  // Retried on its own: reported once, not on every try.
+  if (!phoneFailureReported) reportStartupFailure(result, 'remote')
+  phoneFailureReported = true
+  if (result.status === 'boot_failed') {
+    setLoadingError(
+      startupText('errorRemote'),
+      startupText('retryHint'),
+      { label: startupText('retry'), onClick: () => void runMobileStartup() },
+      result.message,
+    )
+    return
+  }
+  // Off the church Wi-Fi with Church Hub's backend down there is no way to
+  // the computer: say so plainly and keep trying on our own.
+  const retry = setTimeout(() => void runMobileStartup(), PHONE_RETRY_MS)
   setLoadingError(
-    startupText('errorRemote'),
-    startupText('retryHint'),
-    { label: startupText('retry'), onClick: () => void runMobileStartup() },
-    detail,
+    startupText('pcUnreachable'),
+    startupText('pcUnreachableHint'),
+    {
+      label: startupText('retry'),
+      onClick: () => {
+        clearTimeout(retry)
+        void runMobileStartup()
+      },
+    },
+    undefined,
+    false,
   )
 }
 

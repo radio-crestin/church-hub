@@ -2,6 +2,7 @@ import { runSyncCycle } from './runSyncCycle'
 import { getSyncConfig } from './syncConfigStore'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
+import { retryDelay } from '../backend'
 
 const logger = createLogger('sync')
 
@@ -24,12 +25,46 @@ const CLOUD_POLL_SECONDS = 30
 /** Delay before the on-startup sync, letting the app finish booting first. */
 const STARTUP_DELAY_MS = 10 * 1000
 
-/** After a failed cycle, wait this long before trying again. */
-const RETRY_AFTER_FAILURE_MS = 60 * 1000
+/**
+ * After failed cycles, wait 15 s, 30 s, 1 min … at most 5 min before trying
+ * again: a backend that is down is asked less and less, and one that comes
+ * back is noticed within minutes.
+ */
+const RETRY_BACKOFF = { firstMs: 15 * 1000, maxMs: 5 * 60 * 1000 }
 
 let timer: ReturnType<typeof setInterval> | null = null
 let retryAt = 0
+let failuresInARow = 0
+let cycleInFlight = false
 let startupTimer: ReturnType<typeof setTimeout> | null = null
+
+/** When the scheduler tries again after a failed cycle; null when none failed. */
+export function nextSyncRetryAt(): number | null {
+  return failuresInARow > 0 ? retryAt : null
+}
+
+/**
+ * Runs a cycle and keeps the backoff: longer after each failure in a row.
+ * One at a time, so a cycle hanging on a backend that never answers holds
+ * back the next instead of being counted as a success skipped.
+ */
+async function runCycleWithBackoff(): Promise<void> {
+  if (cycleInFlight) return
+  cycleInFlight = true
+  const result = await runSyncCycle().finally(() => {
+    cycleInFlight = false
+  })
+  if (result.success) {
+    failuresInARow = 0
+    return
+  }
+  if (result.skipped) return
+  failuresInARow++
+  retryAt = Date.now() + retryDelay(failuresInARow, RETRY_BACKOFF)
+  logger.debug(
+    `Sync cycle failed (${result.error}); next try in ${Math.round((retryAt - Date.now()) / 1000)} s`,
+  )
+}
 
 /**
  * Runs a sync cycle when one is due: local edits are pending (and the burst of
@@ -60,11 +95,7 @@ export async function runScheduledSyncIfDue(): Promise<void> {
   if (!hasSettledEdits && !pollDue) return
   if (Date.now() < retryAt) return
 
-  const result = await runSyncCycle()
-  if (!result.success && !result.skipped) {
-    retryAt = Date.now() + RETRY_AFTER_FAILURE_MS
-    logger.warning(`Scheduled sync failed: ${result.error}`)
-  }
+  await runCycleWithBackoff()
 }
 
 /**
@@ -82,7 +113,7 @@ export function startSyncScheduler(): void {
   startupTimer = setTimeout(() => {
     void (async () => {
       const config = await getSyncConfig()
-      if (config.syncEnabled) await runSyncCycle()
+      if (config.syncEnabled) await runCycleWithBackoff()
     })()
   }, STARTUP_DELAY_MS)
   startupTimer.unref?.()

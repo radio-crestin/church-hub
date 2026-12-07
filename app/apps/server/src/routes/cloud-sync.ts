@@ -1,5 +1,7 @@
 import { handleCloudSyncOwnerRoutes } from './cloud-sync-owner'
+import { serviceUnreachable } from './serviceUnreachable'
 import type { CheckAdmin } from '../middleware/route-permissions'
+import { isServiceUnreachable } from '../service/backend'
 import {
   addCloudDevice,
   connectCloudSync,
@@ -17,6 +19,7 @@ const logger = createLogger('sync')
 const DEVICE_PATH = /^\/api\/sync\/cloud\/devices\/([A-Za-z0-9_-]{1,64})$/
 
 function failure(error: unknown): Response {
+  if (isServiceUnreachable(error)) return serviceUnreachable(error)
   const message = toErrorMessage(error)
   const status =
     message === 'already_connected' ||

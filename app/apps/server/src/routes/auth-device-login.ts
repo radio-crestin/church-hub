@@ -1,9 +1,11 @@
+import { isServiceUnreachable } from '../service/backend'
 import {
   deviceLoginRetryAfter,
   recordDeviceLoginFailure,
 } from '../service/sync/cloud/deviceLoginLimiter'
 import { openDeviceSession } from '../service/sync/cloud/deviceSessions'
 import { identifyCloudDevice } from '../service/sync/cloud/identifyCloudDevice'
+import { recallVerifiedDevice } from '../service/sync/cloud/verifiedDevices'
 import { getUserById } from '../service/users'
 import { ALL_PERMISSIONS } from '../service/users/types'
 import { authLogger } from '../utils/fileLogger'
@@ -16,7 +18,9 @@ import { toErrorMessage } from '../utils/toErrorMessage'
  * server over WebRTC (T-174) signs in with its cloud device token: the sync
  * service says whose it is, and the phone gets a session of that device,
  * sent back as `X-User-Auth` (a tunnel carries no cookies). The session
- * ends when the device is revoked (deviceSessions). A revoked token, an
+ * ends when the device is revoked (deviceSessions). While the service
+ * doesn't answer, a token it confirmed lately still signs in
+ * (verifiedDevices); any other answers 503 service_unreachable. A revoked token, an
  * unknown user or an inactive one is refused; five refusals a minute from
  * one address answer 429.
  */
@@ -40,10 +44,16 @@ export async function handleDeviceLogin(req: Request): Promise<Response> {
   try {
     owner = await identifyCloudDevice(body.token)
   } catch (error) {
-    authLogger.warn('Device login: sync service unreachable', {
-      error: toErrorMessage(error),
-    })
-    return Response.json({ error: 'Sync service unreachable' }, { status: 502 })
+    // Through an outage, a device the service confirmed lately still signs in.
+    owner = isServiceUnreachable(error)
+      ? recallVerifiedDevice(body.token)
+      : null
+    if (!owner) {
+      authLogger.warn('Device login: sync service unreachable', {
+        error: toErrorMessage(error),
+      })
+      return Response.json({ error: 'service_unreachable' }, { status: 503 })
+    }
   }
   const user = owner ? getUserById(owner.userId) : null
   if (!owner || !user?.isActive) {

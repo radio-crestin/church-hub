@@ -28,6 +28,7 @@ import { createFetchHandler } from './http/createFetchHandler'
 import { isLongRunningRequest } from './http/isLongRunningRequest'
 import { upsertSetting } from './service'
 import { getOrCreateSystemToken } from './service/app-sessions'
+import { startBackendStatusBroadcast } from './service/backend-status'
 import {
   BACKGROUND_MEDIA_MAX_REQUEST_BODY_BYTES,
   seedDefaultBackgroundMedia,
@@ -337,6 +338,10 @@ async function main() {
   // in its bucket.
   setCloudSyncFollowUp(publishCloudMedia)
   startSyncScheduler()
+
+  // Pages learn at once when the sync service or the relay goes down or
+  // comes back (the quiet "not synced" indicator).
+  startBackendStatusBroadcast()
 
   // Keep the categories published to the user's S3 bucket up to date
   // (no-op until a bucket and a published category exist).

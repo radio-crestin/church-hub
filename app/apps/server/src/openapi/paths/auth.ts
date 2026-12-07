@@ -139,7 +139,10 @@ export const authPaths = {
         '400': { description: 'No token' },
         '401': { description: 'The sync service refused the token' },
         '429': { description: 'Too many failed device logins (Retry-After)' },
-        '502': { description: 'The sync service did not answer' },
+        '503': {
+          description:
+            'service_unreachable: the sync service did not answer and has not confirmed this device lately',
+        },
       },
     },
   },

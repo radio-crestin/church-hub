@@ -1,6 +1,10 @@
 import { Youtube } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  isServiceUnreachable,
+  ServiceUnreachableText,
+} from '~/features/backend-status'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button/Button'
 import { useYouTubeAuth } from '../../hooks'
@@ -15,6 +19,7 @@ export function YouTubeAccountSection() {
     logout,
     isLoggingOut,
     isAuthenticating,
+    authError,
   } = useYouTubeAuth()
 
   return (
@@ -48,6 +53,7 @@ export function YouTubeAccountSection() {
           </Button>
         )}
       </div>
+      {isServiceUnreachable(authError) && <ServiceUnreachableText />}
     </SettingsSection>
   )
 }

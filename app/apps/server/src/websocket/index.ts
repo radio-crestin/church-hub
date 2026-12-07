@@ -1,5 +1,6 @@
 import type { ServerWebSocket } from 'bun'
 
+import type { BackendStatus } from '../service/backend-status'
 import {
   getPresentationState,
   setOnSongPresentedCallback,
@@ -81,6 +82,11 @@ export type SyncAppliedMessage = {
     appliedCount: number
     updatedAt: number
   }
+}
+
+export type BackendStatusMessage = {
+  type: 'backend_status'
+  payload: BackendStatus
 }
 
 // Store connected clients with last activity timestamp
@@ -515,6 +521,22 @@ export function broadcastSyncApplied(appliedCount: number) {
 
   wsLogger.debug(`Broadcasting sync_applied to ${clients.size} clients`)
 
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/** The sync service or the relay went down or came back (backend-status). */
+export function broadcastBackendStatus(status: BackendStatus) {
+  const message = JSON.stringify({
+    type: 'backend_status',
+    payload: status,
+  } satisfies BackendStatusMessage)
   for (const [clientId, conn] of clients) {
     try {
       conn.ws.send(message)

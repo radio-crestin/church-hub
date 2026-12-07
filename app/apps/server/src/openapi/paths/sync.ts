@@ -218,6 +218,109 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  '/api/backend/status': {
+    get: {
+      tags: ['Sync'],
+      summary: 'Whether Church Hub’s backend answers',
+      description:
+        'For the quiet "changes not synced" indicator: since when the cloud sync service and the signaling relay have not answered this computer (null while they do), the last successful sync, the local changes waiting to go out and when the next try is due. Answered from memory, never by calling the backend; everything else in the app works the same while it is down. Changes arrive as the `backend_status` WebSocket event. Only accessible from localhost.',
+      responses: {
+        '200': {
+          description: 'Backend status',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'object',
+                    properties: {
+                      sync: {
+                        type: 'object',
+                        properties: {
+                          enabled: {
+                            type: 'boolean',
+                            description: 'Sync is on and connected.',
+                          },
+                          unreachableSince: {
+                            type: ['integer', 'null'],
+                            description:
+                              'Epoch ms since the sync service stopped answering; null while it answers.',
+                          },
+                          lastSyncAt: { type: ['integer', 'null'] },
+                          pendingCount: {
+                            type: 'integer',
+                            description: 'Local changes waiting to go out.',
+                          },
+                          nextRetryAt: {
+                            type: ['integer', 'null'],
+                            description:
+                              'Epoch ms of the next try after failed cycles (15 s, doubling, at most 5 min).',
+                          },
+                        },
+                      },
+                      relay: {
+                        type: 'object',
+                        properties: {
+                          enabled: {
+                            type: 'boolean',
+                            description: 'Remote access is on.',
+                          },
+                          unreachableSince: {
+                            type: ['integer', 'null'],
+                            description:
+                              'Epoch ms since the signaling relay stopped answering; phones on the church network still connect directly.',
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '403': localhostError,
+      },
+    },
+  },
+  '/api/backend/check': {
+    get: {
+      tags: ['Sync'],
+      summary: 'Whether the backend a sign-in needs answers now',
+      description:
+        'A 3-second health check of Church Hub’s backend, asked before a sign-in (Church Hub Cloud, YouTube, Google Drive) opens its page there: when it does not answer, the app says so next to the button instead of opening a page that never loads.',
+      parameters: [
+        {
+          name: 'part',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', enum: ['sync', 'auth'], default: 'auth' },
+          description:
+            'sync: the church’s sync service (Church Hub Cloud); auth: the backend of the Google sign-ins (YouTube, Drive).',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Whether it answered',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'object',
+                    properties: { answers: { type: 'boolean' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '403': { description: 'Missing settings.view permission' },
+      },
+    },
+  },
   '/api/sync/now': {
     post: {
       tags: ['Sync'],

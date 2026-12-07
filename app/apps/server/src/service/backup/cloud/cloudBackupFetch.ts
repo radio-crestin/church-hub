@@ -1,7 +1,12 @@
 import { CloudBackupError } from './CloudBackupError'
 
-/** Calls to the backup service give up after this long. */
-const REQUEST_TIMEOUT_MS = 60_000
+/**
+ * Calls to the backup service give up after this long: a list or a check
+ * is answered at once, so a page showing it never waits a minute on a
+ * service that doesn't answer.
+ */
+const READ_TIMEOUT_MS = 15_000
+const WRITE_TIMEOUT_MS = 60_000
 /** Service refusals the user can act on keep their status. */
 const KEPT_STATUSES = new Set([401, 404, 409, 413, 429, 503])
 
@@ -34,7 +39,9 @@ export async function cloudBackupFetch<T>(
       ...(options.token && { Authorization: `Bearer ${options.token}` }),
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(
+      method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS,
+    ),
   }).catch(() => {
     throw new CloudBackupError('service_unreachable')
   })

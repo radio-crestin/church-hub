@@ -1,4 +1,6 @@
 import { identifyCloudDevice } from './identifyCloudDevice'
+import { OFFLINE_GRACE_MS } from './offlineGrace'
+import { forgetVerifiedDevice } from './verifiedDevices'
 import { log } from '../../../utils/fileLogger'
 import { toErrorMessage } from '../../../utils/toErrorMessage'
 
@@ -9,8 +11,6 @@ const logger = {
 
 /** A session asks the sync service again, at most this often. */
 const RECHECK_MS = 30_000
-/** The service unreachable, a session lives on this long after its check. */
-const OFFLINE_GRACE_MS = 10 * 60_000
 /** Marks a session token, so other tokens skip the lookup. */
 const PREFIX = 'dev_'
 
@@ -54,12 +54,15 @@ async function recheck(key: string, session: DeviceSession) {
     session.checkedAt = Date.now()
     return session.userId
   } catch (error) {
+    // Not logged each time: the sync cycles report an outage, once.
     const stale = Date.now() - session.checkedAt > OFFLINE_GRACE_MS
-    logger.warn('Device session not checked: sync service unreachable', {
-      error: toErrorMessage(error),
-      stale,
-    })
-    if (stale) sessions.delete(key)
+    if (stale) {
+      sessions.delete(key)
+      logger.warn('Device session ended: not checked for too long', {
+        deviceId: session.deviceId,
+        error: toErrorMessage(error),
+      })
+    }
     return stale ? null : session.userId
   } finally {
     session.check = undefined
@@ -68,7 +71,9 @@ async function recheck(key: string, session: DeviceSession) {
 
 /**
  * The user behind a device session token, or null when it isn't one or its
- * device was revoked (checked with the sync service every 30 s).
+ * device was revoked. The sync service is asked again every 30 s in the
+ * background: a request never waits on it, so a slow or hanging service
+ * doesn't slow the phone down.
  */
 export async function deviceSessionUserId(
   token: string,
@@ -76,13 +81,15 @@ export async function deviceSessionUserId(
   if (!token.startsWith(PREFIX)) return null
   const session = sessions.get(token)
   if (!session) return null
-  if (Date.now() - session.checkedAt < RECHECK_MS) return session.userId
-  session.check ??= recheck(token, session)
-  return session.check
+  if (Date.now() - session.checkedAt >= RECHECK_MS) {
+    session.check ??= recheck(token, session)
+  }
+  return session.userId
 }
 
 /** Ends a revoked device's sessions at once (revoked from this PC). */
 export function closeDeviceSessions(deviceId: string) {
+  forgetVerifiedDevice({ deviceId })
   for (const [key, session] of sessions) {
     if (session.deviceId === deviceId) sessions.delete(key)
   }

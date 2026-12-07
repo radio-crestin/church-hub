@@ -14,6 +14,13 @@ const CORNILESCU_URL =
   'https://github.com/radio-crestin/Holy-Bible-XML-Format/raw/refs/tags/v1.0.1/data/RomanianBible.xml'
 
 /**
+ * The first start waits for this download at most: a host that never
+ * answers leaves the app starting without a Bible (the next start tries
+ * again, or one is downloaded in Settings) instead of never starting.
+ */
+const DOWNLOAD_TIMEOUT_MS = 60_000
+
+/**
  * Seeds the Romanian Cornilescu Bible
  * Only runs if no translations exist in the database
  */
@@ -36,7 +43,9 @@ export async function seedRCCV(): Promise<boolean> {
   try {
     // Fetch the OSIS XML from Holy-Bible-XML-Format
     log('info', `Fetching Cornilescu from ${CORNILESCU_URL}`)
-    const response = await fetch(CORNILESCU_URL)
+    const response = await fetch(CORNILESCU_URL, {
+      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+    })
 
     if (!response.ok) {
       throw new Error(

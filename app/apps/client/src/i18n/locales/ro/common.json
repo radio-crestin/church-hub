@@ -63,7 +63,8 @@
     "connectionLostTitle": "Conexiune pierdută",
     "connectionLost": "Nu s-a putut face conexiunea la server. Verifică rețeaua și încearcă din nou.",
     "needsChurchPcTitle": "E nevoie de calculatorul bisericii",
-    "needsChurchPc": "Funcția aceasta merge doar pe calculatorul bisericii."
+    "needsChurchPc": "Funcția aceasta merge doar pe calculatorul bisericii.",
+    "serviceUnreachable": "Serviciul nu răspunde. Încearcă mai târziu."
   },
   "theme": {
     "system": "Sistem",
