@@ -1,8 +1,9 @@
 import { isLiveState } from './isLiveState'
-import type { LiveTarget } from './liveRequest'
+import type { LiveTarget } from './liveUrl'
 import {
   type LiveEvent,
   LiveStreamRefused,
+  type LiveStreamRequest,
   readLiveStream,
 } from './readLiveStream'
 import type { LiveChange, LiveLease, LiveSnapshot } from './types'
@@ -62,6 +63,7 @@ function dispatch(event: LiveEvent, handlers: LiveStreamHandlers) {
  */
 export async function followLiveStream(
   target: LiveTarget,
+  request: LiveStreamRequest,
   handlers: LiveStreamHandlers,
   signal: AbortSignal,
 ): Promise<void> {
@@ -71,6 +73,7 @@ export async function followLiveStream(
     try {
       await readLiveStream(
         target,
+        request,
         (event) => {
           heard = true
           dispatch(event, handlers)

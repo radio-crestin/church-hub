@@ -40,6 +40,7 @@ import {
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
 import { publishCloudMedia } from './service/cloud-media/publishCloudMedia'
+import { openPcMesh } from './service/live-mesh/openPcMesh'
 import { startLiveSync, stopLiveSync } from './service/live-sync'
 import {
   initializeOBSAutoConnect,
@@ -342,8 +343,9 @@ async function main() {
   startSyncScheduler()
 
   // Phones and browsers follow the PC's slides through the backend, and the
-  // PC holds the live state while it is on (T-3044).
-  startLiveSync()
+  // PC holds the live state while it is on (T-3044); over WebRTC too, the
+  // PC the hub of its church's devices online.
+  startLiveSync({ openMesh: openPcMesh })
 
   // Pages learn at once when the sync service or the relay goes down or
   // comes back (the quiet "not synced" indicator).

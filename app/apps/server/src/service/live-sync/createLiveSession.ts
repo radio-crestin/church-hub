@@ -1,16 +1,21 @@
 import { applyLiveState } from './applyLiveState'
 import { createLivePublisher, type PublishOutcome } from './createLivePublisher'
+import { catchUp, followChangeNotices } from './followChangeNotices'
 import { followLiveStream } from './followLiveStream'
 import { holdLiveLease } from './holdLiveLease'
 import { isLiveState } from './isLiveState'
-import type { LiveTarget } from './liveRequest'
+import { liveHeaders } from './liveRequest'
 import { isOwnLive, markOwnLive, setShownLive, shownLive } from './liveShown'
+import type { LiveTarget } from './liveUrl'
 import { sendLiveState } from './sendLiveState'
 import { LIVE_STATE_MAX_AGE_MS, shouldAdoptLive } from './shouldAdoptLive'
+import { pcHoldsLease, shouldShowMeshLive } from './shouldShowMeshLive'
 import { toLiveState } from './toLiveState'
 import type { LiveChange, LiveLease, LiveSnapshot, LiveState } from './types'
 import { createLogger } from '../../utils/logger'
+import type { LiveMeshPort, MeshMessage, MeshPeer } from '../live-mesh/types'
 import { getPresentationState } from '../presentation/presentation-state'
+import type { ChangeNotice } from '../sync/cloud/committedChanges'
 
 const logger = createLogger('live-sync')
 
@@ -19,6 +24,12 @@ export interface LiveSessionOptions {
   isPc: boolean
   /** A browser hears the PC holds the live state: its page moves to the PC. */
   onPcLive: (lease: LiveLease | null) => void
+  /**
+   * The church's WebRTC mesh (live-mesh), when this device is in it: live
+   * states and change notices go to the devices online at once, ahead of
+   * the backend, which stays the truth.
+   */
+  mesh?: LiveMeshPort
 }
 
 type KnownState = Pick<LiveChange, 'seq' | 'id' | 'state'>
@@ -36,8 +47,10 @@ export function createLiveSession(
   const abort = new AbortController()
   /** The newest state the backend confirmed, ours or another device's. */
   let confirmed: KnownState | null = null
+  /** The church PC's lease, as the stream last told it. */
+  let lease: LiveLease | null = null
 
-  function show(known: KnownState) {
+  function show(known: Pick<KnownState, 'id' | 'state'>) {
     // Shown first: what hears the broadcast sees it follows another device.
     setShownLive({ id: known.id })
     applyLiveState(known.state)
@@ -88,6 +101,7 @@ export function createLiveSession(
    * because it just couldn't reach the PC.
    */
   function onHello(snapshot: LiveSnapshot) {
+    lease = snapshot.lease
     if (snapshot.seq < shownLive().seq) return followRestartedBackend(snapshot)
     if (options.isPc) return
     if (!snapshot.state || !snapshot.id || snapshot.updatedAt === null) return
@@ -130,31 +144,54 @@ export function createLiveSession(
 
   function publishLocal(state: LiveState) {
     const id = crypto.randomUUID().replaceAll('-', '')
+    const prevSeq = shownLive().seq
     markOwnLive(id)
     publisher.publish(id, state)
+    if (options.isPc || !pcHoldsLease(lease)) {
+      options.mesh?.broadcast({ type: 'live', id, state, prevSeq })
+    }
+  }
+
+  /** A peer's state over the mesh: shown now; the backend's echo only confirms it. */
+  function onMeshMessage(message: MeshMessage, from: MeshPeer) {
+    if (message.type !== 'live') return
+    if (!shouldShowMeshLive(message, from, { isPc: options.isPc, lease }))
+      return
+    publisher.dropPending()
+    show(message)
   }
 
   const stream = followLiveStream(
     target,
+    { headers: liveHeaders(target) },
     {
       onHello,
       onChange,
-      onLease: (lease) => {
-        if (!options.isPc && lease) options.onPcLive(lease)
+      onLease: (next) => {
+        lease = next
+        if (!options.isPc && next) options.onPcLive(next)
+      },
+      onOther: (event) => {
+        if (event.event === 'changes') catchUp(event.data as ChangeNotice)
       },
     },
     abort.signal,
   )
-  const lease = options.isPc
+  const held = options.isPc
     ? holdLiveLease(target, onLeaseTaken, abort.signal)
     : null
+  const stopMesh = [
+    options.mesh?.onMessage(onMeshMessage),
+    followChangeNotices(options.mesh),
+  ]
 
   return {
     publishLocal,
     async stop(): Promise<void> {
       abort.abort()
       publisher.stop()
-      await Promise.all([stream, lease?.release()])
+      for (const stop of stopMesh) stop?.()
+      await Promise.all([stream, held?.release()])
     },
   }
 }

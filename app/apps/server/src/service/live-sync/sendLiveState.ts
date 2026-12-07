@@ -1,5 +1,6 @@
 import type { PublishOutcome } from './createLivePublisher'
-import { type LiveTarget, liveRequest } from './liveRequest'
+import { liveRequest } from './liveRequest'
+import type { LiveTarget } from './liveUrl'
 import type { LiveLease, LiveState } from './types'
 import { createLogger } from '../../utils/logger'
 

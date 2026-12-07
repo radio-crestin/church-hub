@@ -1,3 +1,8 @@
+import type {
+  MeshMessage,
+  MeshPeer,
+} from '../../../../../server/src/service/live-mesh/types'
+
 /**
  * How the page starts the browser server (browserServer.worker.ts) and
  * hears it boot. Once it is ready, the page and the worker speak the
@@ -50,6 +55,22 @@ export interface ForgetMessage {
   churchId: string
 }
 
+/**
+ * The church's WebRTC mesh runs in the page (a worker has none): what the
+ * worker's live sync broadcasts goes to the page (`meshSend`), and what the
+ * page's peers sent comes to the worker (`meshReceive`), T-3044.
+ */
+export interface MeshSendMessage {
+  type: 'meshSend'
+  message: MeshMessage
+}
+
+export interface MeshReceiveMessage {
+  type: 'meshReceive'
+  message: MeshMessage
+  from: MeshPeer
+}
+
 /** A first start's steps, shown on the loading screen. */
 export type BootStep = 'download' | 'seed' | 'sync' | 'search' | 'save'
 
@@ -69,3 +90,4 @@ export type BootMessage =
   | { type: 'revoked' }
   /** The church PC holds the live state: the page moves to the PC (T-3044). */
   | { type: 'pcLive' }
+  | MeshSendMessage

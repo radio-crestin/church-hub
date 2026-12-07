@@ -1,11 +1,12 @@
 import { isApplyingLiveState } from './applyLiveState'
 import { createLiveSession, type LiveSession } from './createLiveSession'
-import type { LiveTarget } from './liveRequest'
 import { resetShownLive } from './liveShown'
+import type { LiveTarget } from './liveUrl'
 import { toLiveState } from './toLiveState'
 import type { LiveLease } from './types'
 import { createLogger } from '../../utils/logger'
 import { onPresentationStateBroadcast } from '../../websocket'
+import type { LiveMeshPort } from '../live-mesh/types'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
 import { getInstallation } from '../sync/cloud/getInstallation'
 import { getSyncConfig } from '../sync/syncConfigStore'
@@ -17,10 +18,25 @@ const CHECK_EVERY_MS = 15_000
 /** How long a PC shutting down waits to let its lease go. */
 const RELEASE_TIMEOUT_MS = 1500
 
+/** A church's mesh as its host opens it: the PC's own, or the page's bridged. */
+export type OpenMesh = (
+  target: LiveTarget,
+) => LiveMeshPort & { stop?: () => Promise<void> }
+
 let session: LiveSession | null = null
+let mesh: ReturnType<OpenMesh> | null = null
 let sessionKey: string | null = null
 let timer: ReturnType<typeof setInterval> | null = null
 let onPcLive: (lease: LiveLease | null) => void = () => {}
+let openMesh: OpenMesh | null = null
+
+/** Closes the church's session and mesh; nothing reaches them once called. */
+function stopSession(): Promise<unknown> {
+  const stopping = Promise.all([session?.stop(), mesh?.stop?.()])
+  session = null
+  mesh = null
+  return stopping
+}
 
 /** The church this device syncs with in the cloud, or null when none. */
 async function currentTarget(): Promise<LiveTarget | null> {
@@ -42,15 +58,16 @@ async function follow(): Promise<void> {
     ? `${target.serviceUrl}|${target.churchId}|${target.token}`
     : null
   if (key === sessionKey) return
-  await session?.stop()
-  session = null
+  await stopSession()
   sessionKey = key
   resetShownLive()
   if (!target) return
+  mesh = openMesh?.(target) ?? null
   // A PC has an installation of its own; a browser server has none.
   session = createLiveSession(target, {
     isPc: getInstallation() !== null,
     onPcLive,
+    mesh: mesh ?? undefined,
   })
   logger.info('Following the church’s live state')
 }
@@ -60,13 +77,18 @@ async function follow(): Promise<void> {
  * through the backend (T-3044): every change shown here is published, and
  * what the others publish is shown here. Runs once cloud sync is on; on the
  * church PC it also holds the lease that makes the PC the one presenting.
- * `options.onPcLive`: a browser server hears the PC took over.
+ * `options.onPcLive`: a browser server hears the PC took over;
+ * `options.openMesh`: the church's WebRTC mesh, opened with each session.
  */
 export function startLiveSync(
-  options: { onPcLive?: (lease: LiveLease | null) => void } = {},
+  options: {
+    onPcLive?: (lease: LiveLease | null) => void
+    openMesh?: OpenMesh
+  } = {},
 ): void {
   if (timer) return
   if (options.onPcLive) onPcLive = options.onPcLive
+  if (options.openMesh) openMesh = options.openMesh
   onPresentationStateBroadcast((state) => {
     if (!session || isApplyingLiveState()) return
     session.publishLocal(toLiveState(state))
@@ -81,8 +103,7 @@ export function startLiveSync(
 export async function stopLiveSync(): Promise<void> {
   if (timer) clearInterval(timer)
   timer = null
-  const stopping = session?.stop()
-  session = null
+  const stopping = stopSession()
   sessionKey = null
   await Promise.race([
     stopping,

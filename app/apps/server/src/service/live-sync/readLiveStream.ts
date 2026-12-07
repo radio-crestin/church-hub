@@ -1,4 +1,4 @@
-import { type LiveTarget, liveHeaders, liveUrl } from './liveRequest'
+import { type LiveTarget, liveUrl } from './liveUrl'
 
 /** The backend answered the stream with an error status. */
 export class LiveStreamRefused extends Error {
@@ -31,6 +31,12 @@ function parseBlock(block: string): LiveEvent | null {
  */
 const IDLE_MS = 45_000
 
+/** How a stream is opened: its headers (the token's), and a query after it. */
+export interface LiveStreamRequest {
+  headers: Record<string, string>
+  query?: string
+}
+
 /**
  * Reads the church's live stream (GET /live/churches/:id/stream, `query`
  * after it) with fetch, since it needs the token's header: calls `onEvent`
@@ -40,9 +46,9 @@ const IDLE_MS = 45_000
  */
 export async function readLiveStream(
   target: LiveTarget,
+  { headers, query = '' }: LiveStreamRequest,
   onEvent: (event: LiveEvent) => void,
   signal: AbortSignal,
-  query = '',
 ): Promise<void> {
   const silent = new AbortController()
   let idle: ReturnType<typeof setTimeout> | undefined
@@ -53,7 +59,7 @@ export async function readLiveStream(
   heard()
   try {
     const response = await fetch(liveUrl(target, `/stream${query}`), {
-      headers: { ...liveHeaders(target), Accept: 'text/event-stream' },
+      headers: { ...headers, Accept: 'text/event-stream' },
       signal: AbortSignal.any([signal, silent.signal]),
     })
     if (!response.ok || !response.body) {

@@ -8,6 +8,8 @@ import type {
   BootStep,
   ConnectMessage,
   ForgetMessage,
+  MeshReceiveMessage,
+  MeshSendMessage,
   PrefetchMessage,
   StartMessage,
 } from '../worker/protocol'
@@ -67,6 +69,11 @@ export interface BrowserServer {
   persistent: boolean
   /** A channel of its own to the server, for another page (a display). */
   openPort: () => MessagePort
+  /** The worker's side of the church's mesh, which the page runs (live-mesh). */
+  mesh: {
+    onSend: (listener: (message: MeshSendMessage['message']) => void) => void
+    receive: (received: Omit<MeshReceiveMessage, 'type'>) => void
+  }
 }
 
 /**
@@ -94,6 +101,8 @@ export async function startBrowserServer(
     onclose: null as ((event: Event) => void) | null,
   }
 
+  let onMeshSend: (message: MeshSendMessage['message']) => void = () => {}
+
   return new Promise((resolve, reject) => {
     worker.onerror = (event) => {
       reject(new Error(event.message || 'The browser server stopped'))
@@ -108,6 +117,7 @@ export async function startBrowserServer(
       if (message.type === 'progress') onStep(message.step)
       if (message.type === 'revoked') onRevoked()
       if (message.type === 'pcLive') onPcLive()
+      if (message.type === 'meshSend') onMeshSend(message.message)
       if (message.type === 'failed') {
         worker.terminate()
         reject(new Error(message.message))
@@ -123,6 +133,16 @@ export async function startBrowserServer(
               port1,
             ])
             return port2
+          },
+          mesh: {
+            onSend: (listener) => {
+              onMeshSend = listener
+            },
+            receive: (received) =>
+              worker.postMessage({
+                type: 'meshReceive',
+                ...received,
+              } satisfies MeshReceiveMessage),
           },
         })
       }

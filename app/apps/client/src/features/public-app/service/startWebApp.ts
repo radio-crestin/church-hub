@@ -8,6 +8,7 @@ import {
   shareServer,
   startBrowserServer,
 } from '~/features/browser-server'
+import { startLiveMesh } from '~/features/live-mesh'
 import { installTunnel, type Tunnel } from '~/features/remote-access'
 import {
   parseScreenLinkUrl,
@@ -127,6 +128,8 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
     (server) => {
       // Founded and sent up: the next start is a member's like any other.
       if (founded) saveChurchBinding({ ...binding, founded: undefined })
+      // Its slides and edits reach the church's devices online over WebRTC.
+      startLiveMesh(server, binding)
       // Other devices show its screens through it while the PC is off (T-214).
       startScreenHost(server, {
         relay: binding.relayUrl,

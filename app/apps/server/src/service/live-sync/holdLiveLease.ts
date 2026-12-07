@@ -1,4 +1,5 @@
-import { type LiveTarget, liveRequest } from './liveRequest'
+import { liveRequest } from './liveRequest'
+import type { LiveTarget } from './liveUrl'
 import type { LiveSnapshot } from './types'
 import { createLogger } from '../../utils/logger'
 
