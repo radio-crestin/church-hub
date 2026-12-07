@@ -2,9 +2,11 @@ import { devices, expect, type Page, test } from '@playwright/test'
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { connectedTo, meshProbe } from './helpers/mesh-probe'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
-import { waitForApp } from './helpers/web-app'
+import { pageApi, waitForApp } from './helpers/web-app'
+import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
 
 /**
  * The web app runs each church under its address (`/<slug>/…`): opening a
@@ -12,8 +14,10 @@ import { waitForApp } from './helpers/web-app'
  * church switcher in the sidebar goes to another of the account's churches
  * without signing in again, the address following, and back at once (the
  * browser keeps each church's device). A church's page offers its devices
- * the app at its address; an app route never passes for a church. Against
- * the self-hosted backend, Google and the bucket stood in for.
+ * the app at its address; an app route never passes for a church. The live
+ * session and the WebRTC mesh follow the church open: switching leaves the
+ * old church's and joins the new one's. Against the self-hosted backend,
+ * Google and the bucket stood in for.
  */
 
 const ACCOUNT = { sub: 'google-addr-user', email: 'addresses.user@example.com' }
@@ -26,6 +30,9 @@ const google = new FakeGoogle()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
 
+/** Each founded church's id, by its slug. */
+const churchIds = new Map<string, string>()
+
 /** A church the account founds on the hub (named, so it has an address). */
 async function found(church: typeof GRACE): Promise<string> {
   const response = await fetch(`${service.url}/sync/member/churches`, {
@@ -37,7 +44,35 @@ async function found(church: typeof GRACE): Promise<string> {
     body: JSON.stringify({ ...church, country: 'RO', userName: 'E2E Elder' }),
   })
   expect(response.status).toBe(201)
-  return ((await response.json()) as { slug: string }).slug
+  const { slug, churchId } = (await response.json()) as {
+    slug: string
+    churchId: string
+  }
+  churchIds.set(slug, churchId)
+  return slug
+}
+
+/** Another device of the account's user in the church at `slug`. */
+async function deviceOf(slug: string): Promise<LiveTarget> {
+  const churchId = churchIds.get(slug) ?? ''
+  const response = await fetch(
+    `${service.url}/sync/member/churches/${churchId}/devices`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mintOwnerTicket(ACCOUNT)}` },
+    },
+  )
+  expect(response.status).toBe(201)
+  const { token } = (await response.json()) as { token: string }
+  return { serviceUrl: service.url, churchId, token }
+}
+
+/** The church's live state on the backend, as text. */
+async function liveStateOf({ churchId, token }: LiveTarget): Promise<string> {
+  const response = await fetch(`${service.url}/live/churches/${churchId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  return response.ok ? JSON.stringify(await response.json()) : ''
 }
 
 const pathOf = (page: Page) => new URL(page.url()).pathname
@@ -140,6 +175,68 @@ test.describe
         GRACE.name,
       )
       await context.close()
+    })
+
+    test('switching churches leaves the old church’s live session and mesh, and joins the new one’s', async ({
+      browser,
+    }) => {
+      const targets = {
+        grace: await deviceOf(grace),
+        hope: await deviceOf(hope),
+      }
+      const probes = {
+        grace: meshProbe(targets.grace),
+        hope: meshProbe(targets.hope),
+      }
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 860 },
+      })
+      try {
+        const page = await context.newPage()
+        google.account = ACCOUNT
+        await page.goto(`${publicApp.url}/login`)
+        await page.getByTestId('web-sign-in').click()
+        await page
+          .getByTestId('web-sign-in-church')
+          .filter({ hasText: GRACE.name })
+          .click()
+        await waitForApp(page)
+        // Grace open: the browser is in Grace's mesh, not Hope's.
+        await connectedTo(probes.grace, 1)
+        expect(probes.hope.connected()).toHaveLength(0)
+
+        await switchTo(page, HOPE.name)
+        await expect(page).toHaveURL(new RegExp(`/${hope}/`))
+        await waitForApp(page)
+        await expect
+          .poll(() => probes.grace.connected().length, { timeout: 60_000 })
+          .toBe(0)
+        await connectedTo(probes.hope, 1)
+
+        // Hope's live session: a slide presented now is Hope's, never Grace's.
+        const title = `E2E Hope Live ${RUN}`
+        const song = await pageApi(page, 'POST', '/api/songs', {
+          title,
+          slides: [{ content: '<p>Hope verse</p>', sortOrder: 0 }],
+        })
+        expect(song.status, JSON.stringify(song.json)).toBe(201)
+        const songId = (song.json?.data as { id: number }).id
+        const shown = await pageApi(
+          page,
+          'POST',
+          '/api/presentation/temporary-song',
+          { songId, slideIndex: 0 },
+        )
+        expect(shown.status).toBe(200)
+        await expect
+          .poll(() => liveStateOf(targets.hope), { timeout: 30_000 })
+          .toContain(title)
+        expect(await liveStateOf(targets.grace)).not.toContain(title)
+      } finally {
+        await probes.grace.stop()
+        await probes.hope.stop()
+        await context.close()
+      }
     })
 
     test('a visitor at a church’s app address gets its page; app routes never pass for a church', async ({
