@@ -89,9 +89,11 @@ describe('publishing', () => {
 
   test('each change gets the next seq; GET answers the newest with its writer', async () => {
     const { churchId, operator, viewer } = await church()
+    const stream = await follow(churchId, operator)
+    const { peerId } = (await stream.next()).data as { peerId: string }
     const seqs: number[] = []
     for (let slide = 1; slide <= 5; slide++) {
-      const response = await put(churchId, operator, { slide }, { peerId: 'peer-of-operator' })
+      const response = await put(churchId, operator, { slide }, { peerId })
       expect(response.status).toBe(200)
       const body = (await response.json()) as { seq: number; updatedAt: number }
       expect(body.updatedAt).toBeNumber()
@@ -102,9 +104,10 @@ describe('publishing', () => {
     expect(snapshot).toMatchObject({
       seq: 5,
       state: { slide: 5 },
-      writer: { isServer: false, peerId: 'peer-of-operator' },
+      writer: { isServer: false, peerId },
       lease: null,
     })
+    await stream.cancel()
   })
 
   test('a bad id or a state that is not an object: 400 invalid_request', async () => {

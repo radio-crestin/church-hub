@@ -232,6 +232,11 @@ change, and every other device follows one stream. Routes in
   (`control_room.view`): server-sent events, `hello` (the snapshot and this
   connection's `peerId`) first, then `state` for each change in seq order (the
   writer's own too), `lease`, and `: ping` every 15 s. Errors are `{ error, code }`.
+  A PUT's `peerId` is kept as the writer's only when it names an open stream of
+  the same device.
+- **The state** is checked for the shape the app's screens draw from
+  (`parseLiveState`: lists are lists, texts texts, numbers numbers; unknown fields
+  pass), else 400 `invalid_request`. The app checks what it receives the same way.
 - **Order**: each church has a `seq`, +1 per accepted change, kept in memory and
   loaded from the bucket on first use.
 - **The PC's lease** lasts 30 s from each `POST` (the PC renews it every 10 s and
@@ -248,14 +253,21 @@ change, and every other device follows one stream. Routes in
   On SIGTERM the pending writes are flushed before the exit.
 - **Auth without the bucket**: production reads the church state from the bucket
   at 100-400 ms a call, so these routes check tokens against a copy cached for
-  15 s (`readCachedChurch`), dropped whenever this process writes the church. A
-  revoked device (or one revoked on another replica) keeps live access for up to
-  15 s.
-- **One replica**: seq, the lease and the cache live in the process
+  15 s (`readCachedChurch`, existing churches only, 1,000 at most), dropped
+  whenever this process writes the church. An open stream's caller is checked
+  again every 5 s and the stream ends once the device is revoked or its user may
+  no longer view: within 5 s of a revocation made through this process, within
+  20 s of one made elsewhere. Other calls see a revocation within 15 s.
+- **One replica**: seq, the lease, the open streams and the cache live in the process
   (`LIVE_REGISTRY`, built by the Node entry). Several replicas would need a shared
   seq and lease (e.g. in Redis); the stream already fans out through the shared
-  screens' hub (`live:<churchId>`), Redis Pub/Sub when `REDIS_URL` is set.
-- **Limits**: a body of 128 KiB at most (413 `too_large`); 200 streams per church;
+  screens' hub (`live:<churchId>`), Redis Pub/Sub when `REDIS_URL` is set. Each
+  message is parsed, and its event serialized, once for all the streams. A restart
+  can lose the states of its last 250 ms: the apps then start again from the seq
+  the stream's `hello` gives. Roll out with `maxSurge: 0`, so two processes never
+  run `/live` at once.
+- **Limits**: a body of 128 KiB at most (413 `too_large`); 200 streams per church,
+  4 per device (a device's next stream closes its oldest);
   `LIVE_RATE_LIMIT_PER_MINUTE` (default 600): `PUT`s and lease calls per device,
   stream opens per IP (429 `rate_limited`).
 - **Behind a proxy**, as the shared screens: the stream sends

@@ -48,7 +48,7 @@ export const liveSchemas = {
     properties: {
       seq: { type: 'integer', minimum: 1, description: '+1 per accepted change, per church' },
       id: { type: 'string', description: 'The writer’s nonce of this state' },
-      state: { type: 'object', description: 'Opaque to the backend: the app’s LiveState' },
+      state: { type: 'object', description: 'The app’s LiveState (its shape checked, its contents not read)' },
       writer: writer,
       updatedAt: { type: 'integer', description: 'Epoch ms the backend accepted it' },
     },
@@ -97,8 +97,8 @@ export const liveOpenApiPaths = {
               type: 'object',
               properties: {
                 id: { type: 'string', pattern: '^[A-Za-z0-9_-]{8,64}$', description: 'The writer’s nonce of this state' },
-                state: { type: 'object', description: 'The live state, at most 128 KiB with the rest of the body' },
-                peerId: { type: 'string', pattern: '^[A-Za-z0-9_-]{8,64}$', description: 'The writer’s stream peerId (from its hello)' },
+                state: { type: 'object', description: 'The app’s LiveState, at most 128 KiB with the rest of the body: v 1, isPresenting, isHidden, temporaryContent, slideHighlights, currentSongSlide, lastSongSlide, refs (parseLiveState)' },
+                peerId: { type: 'string', pattern: '^[A-Za-z0-9_-]{8,64}$', description: 'The writer’s stream peerId (from its hello); kept only when it is an open stream of the same device' },
               },
               required: ['id', 'state'],
             },
@@ -118,7 +118,7 @@ export const liveOpenApiPaths = {
             },
           },
         },
-        '400': error('id or peerId not 8-64 base64url characters, or state not an object (invalid_request)'),
+        '400': error('id or peerId not 8-64 base64url characters, or state not a LiveState (invalid_request)'),
         '403': error('Lacks control_room.control (forbidden, with permission)'),
         '409': error(
           'The church PC holds the lease (pc_live, with `lease`: follow it instead), or another PC holds the church server’s token (server_in_use)'
@@ -151,7 +151,7 @@ export const liveOpenApiPaths = {
     get: {
       summary: 'Follow the live state',
       description:
-        'Server-sent events, read with fetch (the Authorization header): `hello` first (a LiveSnapshot plus `peerId`, this connection’s random base64url id), then `state` (a LiveChange) for every accepted change in seq order, `lease` (`{ lease: LiveLease | null }`) when the PC takes, releases or loses it, and a `: ping` comment every 15 s. Needs control_room.view. At most 200 streams per church; opens limited per address.',
+        'Server-sent events, read with fetch (the Authorization header): `hello` first (a LiveSnapshot plus `peerId`, this connection’s random base64url id), then `state` (a LiveChange) for every accepted change in seq order, `lease` (`{ lease: LiveLease | null }`) when the PC takes, releases or loses it, and a `: ping` comment every 15 s. Needs control_room.view. At most 200 streams per church and 4 per device (its next one closes its oldest); opens limited per address. The caller is checked again every 5 s: the stream ends once the device is revoked or may no longer view.',
       security: [{ deviceToken: [] }],
       parameters: [churchId],
       responses: {

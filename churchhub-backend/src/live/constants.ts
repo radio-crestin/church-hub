@@ -6,6 +6,10 @@ export const LIVE_STATE_MAX_BYTES = 128 * 1024
 export const LIVE_SAVE_INTERVAL_MS = 250
 /** Streams one church takes at once. */
 export const LIVE_MAX_STREAMS = 200
+/** Streams one device keeps open: its next one closes its oldest. */
+export const LIVE_MAX_STREAMS_PER_DEVICE = 4
+/** An open stream's caller is checked again this often (a revoked device's stream ends). */
+export const LIVE_RECHECK_MS = 5_000
 /** A writer's nonce and a stream's peer id: base64url. */
 export const LIVE_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/
 /** Reading the live state and following its stream. */

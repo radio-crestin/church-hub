@@ -3,6 +3,8 @@ import type { SyncStore } from '../sync/state/ChurchState'
 import { SyncError } from '../sync/SyncError'
 import { LIVE_LEASE_TTL_MS, LIVE_SAVE_INTERVAL_MS } from './constants'
 import { createLiveSaver, type LiveSaver } from './createLiveSaver'
+import { createLiveStreams } from './createLiveStreams'
+import { decodeLiveMessage } from './decodeLiveMessage'
 import { readLiveRecord } from './readLiveRecord'
 import type { LiveLease, LiveMessage, LiveRecord, LiveRegistry, LiveSnapshot } from './types'
 import { writeLiveRecord } from './writeLiveRecord'
@@ -47,6 +49,7 @@ export function createLiveRegistry(
   }: { leaseTtlMs?: number; saveIntervalMs?: number } = {}
 ): LiveRegistry {
   const churches = new Map<string, Promise<LiveChurch>>()
+  const openStreams = createLiveStreams()
 
   const announce = (churchId: string, message: LiveMessage) =>
     hub.publish(liveChannel(churchId), JSON.stringify(message))
@@ -140,14 +143,19 @@ export function createLiveRegistry(
     },
 
     subscribe(churchId, listener) {
-      return hub.subscribe(liveChannel(churchId), (raw) =>
-        listener(JSON.parse(raw) as LiveMessage)
-      )
+      return hub.subscribe(liveChannel(churchId), (raw) => {
+        const { message, data } = decodeLiveMessage(raw)
+        listener(message, data)
+      })
     },
 
     streams(churchId) {
       return hub.viewers(liveChannel(churchId))
     },
+
+    openStream: openStreams.open,
+
+    ownsStream: openStreams.owns,
 
     async flush() {
       const loaded = await Promise.allSettled(churches.values())

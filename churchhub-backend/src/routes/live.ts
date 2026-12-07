@@ -9,6 +9,7 @@ import { parseLivePut } from '../live/parseLivePut'
 import { refuseOverLiveLimit } from '../live/refuseOverLiveLimit'
 import { streamLive } from '../live/streamLive'
 import { handleSyncError } from '../sync/handleSyncError'
+import { randomId } from '../sync/randomId'
 import { readCaller } from '../sync/readCaller'
 import { readJsonBody } from '../sync/readJsonBody'
 import { requirePermission } from '../sync/requirePermission'
@@ -35,6 +36,10 @@ live.use('/live/*', async (c, next) => {
   await next()
   c.header('Cache-Control', 'no-store')
 })
+
+/** A refusal of the caller (401, 403), as against the backend failing. */
+const refusesCaller = (error: unknown) =>
+  error instanceof SyncError && (error.status === 401 || error.status === 403)
 
 /** The registry, the store and the caller, in the order their 503s and 401 come. */
 async function liveCaller(c: LiveContext) {
@@ -70,10 +75,12 @@ live.put('/live/churches/:churchId', async (c) => {
   await refuseOverLiveLimit(c, `live:${who.deviceId}`)
   requirePermission(church.state, who, LIVE_CONTROL_PERMISSION)
   const { id, state, peerId } = parseLivePut(await readJsonBody(c, LIVE_STATE_MAX_BYTES))
+  // Only a stream of the writer's own names it: any other is left out.
+  const ownPeerId = peerId && registry.ownsStream(who.churchId, who.deviceId, peerId) ? peerId : null
   const { seq, updatedAt } = await registry.publish(store, who.churchId, {
     id,
     state,
-    writer: { deviceId: who.deviceId, isServer: who.isServer, peerId },
+    writer: { deviceId: who.deviceId, isServer: who.isServer, peerId: ownPeerId },
   })
   return c.json({ seq, updatedAt })
 })
@@ -105,7 +112,19 @@ live.get('/live/churches/:churchId/stream', async (c) => {
   }
   // Loaded before the stream starts: a bucket error answers 500, not a broken stream.
   await registry.snapshot(store, who.churchId)
-  return streamLive(c, registry, store, who.churchId)
+  return streamLive(c, registry, store, who.churchId, randomId(16), {
+    deviceId: who.deviceId,
+    async stillAllowed() {
+      try {
+        const again = await readCaller(c, store, { read: readCachedChurch })
+        requirePermission(again.church.state, again.who, LIVE_VIEW_PERMISSION)
+        return true
+      } catch (error) {
+        // The backend failing (the bucket) is no reason to cut the stream.
+        return !refusesCaller(error)
+      }
+    },
+  })
 })
 
 export default live

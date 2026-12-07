@@ -60,10 +60,21 @@ export interface LiveRegistry {
   takeLease(store: SyncStore, churchId: string, deviceId: string): Promise<LiveSnapshot>
   /** Lets go of the device's lease, if it holds it. */
   releaseLease(store: SyncStore, churchId: string, deviceId: string): Promise<void>
-  /** Calls `listener` with each change and lease of the church; returns the unsubscriber. */
-  subscribe(churchId: string, listener: (message: LiveMessage) => void): () => void
+  /**
+   * Calls `listener` with each change and lease of the church, and its
+   * event's data as JSON (serialized once for every stream); returns the
+   * unsubscriber.
+   */
+  subscribe(churchId: string, listener: (message: LiveMessage, data: string) => void): () => void
   /** The streams open on the church now. */
   streams(churchId: string): Promise<number>
+  /**
+   * Counts a stream the device opened, closing its oldest past the
+   * per-device cap (`close`); returns its removal, for when it ends.
+   */
+  openStream(churchId: string, deviceId: string, peerId: string, close: () => void): () => void
+  /** Whether `peerId` is an open stream of the device. */
+  ownsStream(churchId: string, deviceId: string, peerId: string): boolean
   /** Saves every change not in the bucket yet (shutdown). */
   flush(): Promise<void>
 }
