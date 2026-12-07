@@ -94,7 +94,12 @@
       "fetchError": "Failed to load available Bibles. Please try again later.",
       "loading": "Loading available Bibles...",
       "selectBible": "Select a Bible to download...",
-      "button": "Download"
+      "button": "Download",
+      "success": "Bible downloaded and imported",
+      "error": "Could not download the Bible",
+      "willImport": "Will be imported as:",
+      "language": "Language",
+      "source": "Source:"
     },
     "readingSpeed": {
       "title": "Reading speed",
