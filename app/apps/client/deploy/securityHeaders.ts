@@ -38,7 +38,9 @@ export function securityHeaders(
     `media-src 'self' blob: https:${extra}`,
     "font-src 'self' data:",
     `connect-src 'self' https:${extra}`,
-    "worker-src 'self'",
+    // blob: PostHog's bundled session recorder (rrweb) starts its helper
+    // worker from a blob the page itself makes.
+    "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
