@@ -1,4 +1,4 @@
-import { isWebApp } from '~/config'
+import { isLocalhost, isWebApp } from '~/config'
 import { BUILTIN_ITEMS } from '~/features/sidebar-config/constants'
 import type { BuiltInMenuItemId } from '~/features/sidebar-config/types'
 
@@ -25,6 +25,14 @@ export const ONBOARDING_FEATURES = OFFERED_FEATURES.filter(
   (id) => !(isWebApp && BUILTIN_ITEMS[id].pcOnly),
 )
 
-export const ONBOARDING_STEPS = ['welcome', 'features', 'done'] as const
+const ALL_STEPS = ['welcome', 'features', 'cloud', 'done'] as const
 
-export type OnboardingStep = (typeof ONBOARDING_STEPS)[number]
+export type OnboardingStep = (typeof ALL_STEPS)[number]
+
+/**
+ * The steps this app goes through. Cloud sign-in is set up on the church PC
+ * itself (as in Settings › Backup), so the web app and phones leave it out.
+ */
+export const ONBOARDING_STEPS: OnboardingStep[] = ALL_STEPS.filter(
+  (step) => step !== 'cloud' || isLocalhost(),
+)

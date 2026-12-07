@@ -1,11 +1,88 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 /**
  * T-038: a new install opens on an onboarding (language and theme, the pages
- * to keep in the side menu, a summary) before the app.
+ * to keep in the side menu, signing in for cloud sync, a summary) before the
+ * app.
  */
 
 const SIDEBAR_KEY = 'sidebar_configuration'
+const NEXT = /^(Next|Continuă)$/
+const LOCAL_ONLY =
+  /^(Use only on this computer|Folosește doar pe acest calculator)$/
+const SIGN_IN = /^(Sign in with Google|Conectează-te cu Google)$/
+const OWNER_EMAIL = 'owner@example.com'
+/** Where the mocked sign-in sends the browser; never reached for real. */
+const GOOGLE_URL = 'https://accounts.google.com/o/oauth2/v2/auth?e2e=onboarding'
+
+/** The sync status the page reads: no cloud sync, or on and owned. */
+function syncStatus(connected: boolean) {
+  return {
+    enabled: connected,
+    transport: 'cloud',
+    cloud: connected
+      ? {
+          churchId: 'e2eOnboardChurch',
+          serviceUrl: 'https://sync.example.com',
+          seq: 0,
+          ownerEmail: OWNER_EMAIL,
+          serverConflict: null,
+        }
+      : null,
+    ownerSession: connected
+      ? { email: OWNER_EMAIL, expiresAt: Date.now() + 3_600_000 }
+      : null,
+    connected,
+    accountEmail: null,
+    pollIntervalMinutes: 5,
+    lastSyncAt: null,
+    lastError: null,
+    pendingCount: 0,
+    unseenUpdatesCount: 0,
+  }
+}
+
+/**
+ * Stands in for the cloud: the page sees the status `cloudOn` says, and the
+ * sign-in endpoint answers `signIn`; the requests it got are kept.
+ */
+async function fakeCloud(
+  page: Page,
+  signIn: { status: number; body: unknown },
+) {
+  const state = { cloudOn: false, signInBodies: [] as unknown[] }
+  await page.route('**/api/sync/status', (route) =>
+    route.fulfill({ json: { data: syncStatus(state.cloudOn) } }),
+  )
+  await page.route('**/api/sync/cloud/owner/sign-in', (route) => {
+    state.signInBodies.push(route.request().postDataJSON())
+    return route.fulfill({ status: signIn.status, json: signIn.body })
+  })
+  return state
+}
+
+/** From the welcome step to the sync step. */
+async function openCloudStep(page: Page) {
+  await page.goto('/')
+  const onboarding = page.getByTestId('onboarding')
+  await onboarding.getByRole('button', { name: NEXT }).click()
+  await onboarding.getByRole('button', { name: NEXT }).click()
+  await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
+    'aria-valuenow',
+    '75',
+  )
+  await expect(
+    onboarding.getByRole('heading', {
+      name: /^(Sync and online access|Sincronizare și acces online)$/,
+    }),
+  ).toBeVisible()
+  return onboarding
+}
 
 async function setSetting(
   request: APIRequestContext,
@@ -27,9 +104,13 @@ async function getSidebarConfig(request: APIRequestContext): Promise<string> {
 test.describe('first-run onboarding', () => {
   let sidebarConfig = ''
 
-  test.beforeEach(async ({ request }) => {
+  test.beforeEach(async ({ page, request }) => {
     sidebarConfig = await getSidebarConfig(request)
     await setSetting(request, 'onboarding_pending', 'true')
+    // The sync step reads the cloud status: this PC has no cloud sync.
+    await page.route('**/api/sync/status', (route) =>
+      route.fulfill({ json: { data: syncStatus(false) } }),
+    )
   })
 
   // Leave the shared test database as the other specs expect it.
@@ -45,15 +126,15 @@ test.describe('first-run onboarding', () => {
     const onboarding = page.getByTestId('onboarding')
     await expect(onboarding).toBeVisible()
     const progress = onboarding.getByRole('progressbar')
-    await expect(progress).toHaveAttribute('aria-valuenow', '33')
+    await expect(progress).toHaveAttribute('aria-valuenow', '25')
     await expect(
       onboarding.getByRole('heading', {
         name: /^(Welcome to Church Hub|Bun venit în Church Hub)$/,
       }),
     ).toBeVisible()
 
-    await onboarding.getByRole('button', { name: /^(Next|Continuă)$/ }).click()
-    await expect(progress).toHaveAttribute('aria-valuenow', '67')
+    await onboarding.getByRole('button', { name: NEXT }).click()
+    await expect(progress).toHaveAttribute('aria-valuenow', '50')
     const gallery = onboarding.getByTestId('onboarding-feature-gallery')
     const livestream = onboarding.getByTestId('onboarding-feature-livestream')
     await expect(gallery.getByRole('checkbox')).toBeChecked()
@@ -61,7 +142,9 @@ test.describe('first-run onboarding', () => {
     await livestream.click()
     await expect(gallery.getByRole('checkbox')).not.toBeChecked()
 
-    await onboarding.getByRole('button', { name: /^(Next|Continuă)$/ }).click()
+    await onboarding.getByRole('button', { name: NEXT }).click()
+    await expect(progress).toHaveAttribute('aria-valuenow', '75')
+    await onboarding.getByRole('button', { name: LOCAL_ONLY }).click()
     await expect(progress).toHaveAttribute('aria-valuenow', '100')
     const summary = onboarding.getByTestId('onboarding-summary')
     await expect(summary).toContainText(/(Songs|Cântări)/)
@@ -120,11 +203,11 @@ test.describe('first-run onboarding', () => {
       await page.setViewportSize(viewport)
       await page.goto('/')
       const onboarding = page.getByTestId('onboarding')
-      const next = onboarding.getByRole('button', { name: /^(Next|Continuă)$/ })
+      const next = onboarding.getByRole('button', { name: NEXT })
       await next.click()
       await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
         'aria-valuenow',
-        '67',
+        '50',
       )
 
       const back = onboarding.getByRole('button', { name: /^(Back|Înapoi)$/ })
@@ -147,7 +230,7 @@ test.describe('first-run onboarding', () => {
       await next.click()
       await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
         'aria-valuenow',
-        '100',
+        '75',
       )
     })
   }
@@ -158,7 +241,7 @@ test.describe('first-run onboarding', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     const onboarding = page.getByTestId('onboarding')
-    await onboarding.getByRole('button', { name: /^(Next|Continuă)$/ }).click()
+    await onboarding.getByRole('button', { name: NEXT }).click()
     await expect(
       onboarding.getByTestId('onboarding-feature-gallery'),
     ).toBeVisible()
@@ -167,5 +250,86 @@ test.describe('first-run onboarding', () => {
       (scroller) => scroller.scrollHeight > scroller.clientHeight,
     )
     expect(overflows).toBe(true)
+  })
+  test('the sync step: using only this computer leaves cloud sync off', async ({
+    page,
+    request,
+  }) => {
+    const cloud = await fakeCloud(page, { status: 200, body: {} })
+    const onboarding = await openCloudStep(page)
+    await expect(
+      onboarding.getByRole('button', { name: SIGN_IN }),
+    ).toBeVisible()
+    await expect(onboarding.getByRole('button', { name: NEXT })).toHaveCount(0)
+
+    await onboarding.getByRole('button', { name: LOCAL_ONLY }).click()
+    await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    )
+    await onboarding
+      .getByRole('button', {
+        name: /^(Start using Church Hub|Începe să folosești Church Hub)$/,
+      })
+      .click()
+    await expect(onboarding).toHaveCount(0)
+
+    expect(cloud.signInBodies).toEqual([])
+    const status = (await (await request.get('/api/sync/status')).json()).data
+    expect(status.cloud).toBeNull()
+  })
+
+  test('the sync step: Sign in with Google opens the sign-in and shows sync on', async ({
+    page,
+  }) => {
+    const cloud = await fakeCloud(page, {
+      status: 200,
+      body: { data: { authUrl: GOOGLE_URL } },
+    })
+    await page
+      .context()
+      .route('https://accounts.google.com/**', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<p>Google</p>' }),
+      )
+    const onboarding = await openCloudStep(page)
+
+    const popup = page.waitForEvent('popup')
+    await onboarding.getByRole('button', { name: SIGN_IN }).click()
+    expect((await popup).url()).toBe(GOOGLE_URL)
+    expect(cloud.signInBodies).toEqual([{ intent: 'connect' }])
+
+    // The browser sign-in finished: the server now has cloud sync on.
+    cloud.cloudOn = true
+    const connected = onboarding.getByTestId('onboarding-cloud-connected')
+    await expect(connected).toContainText(OWNER_EMAIL)
+    await expect(
+      onboarding.getByRole('button', { name: LOCAL_ONLY }),
+    ).toHaveCount(0)
+    await onboarding.getByRole('button', { name: NEXT }).click()
+    await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    )
+  })
+
+  test('the sync step: a failed sign-in says so, and this computer alone still works', async ({
+    page,
+  }) => {
+    await fakeCloud(page, { status: 503, body: { error: 'not_configured' } })
+    const onboarding = await openCloudStep(page)
+
+    await onboarding.getByRole('button', { name: SIGN_IN }).click()
+    await expect(onboarding.getByRole('alert')).toContainText(
+      /(Signing in isn't available right now|Conectarea nu este disponibilă acum)/,
+    )
+    await expect(
+      onboarding.getByRole('button', { name: SIGN_IN }),
+    ).toBeEnabled()
+
+    await onboarding.getByRole('button', { name: LOCAL_ONLY }).click()
+    await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    )
   })
 })
