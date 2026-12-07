@@ -7,6 +7,7 @@ import { gzipJson } from './gzipJson'
 import { movePathSecret, type PathMove } from './movePathSecret'
 import { publishHead } from './publishHead'
 import { randomId } from './randomId'
+import { redactChurchPaths } from './redactChurchPaths'
 import { revokeDevicesOfInactiveUsers } from './revokeDevicesOfInactiveUsers'
 import type { ChurchState, SyncStore } from './state/ChurchState'
 import { type ChurchVersion, readChurch } from './state/readChurch'
@@ -122,7 +123,16 @@ export async function commitChanges(
     versions: changes.map(({ type, uuid }) => ({ type, uuid, version: seq })),
   }
   if (state.segments.length >= compactAfter) {
-    return { ...result, state: (await compact(store, state.id)).state }
+    try {
+      return { ...result, state: (await compact(store, state.id)).state }
+    } catch (error) {
+      // The write is committed: answering it with an error would make the
+      // client send it again. The next write compacts.
+      console.error(
+        '[sync] compaction failed, the next write tries again:',
+        redactChurchPaths(String(error))
+      )
+    }
   }
   return { ...result, state }
 }

@@ -118,6 +118,12 @@ likely take more than the free plan's 10 ms of CPU per request.
 
 **Self-hosted**: the whole backend runs on Node or Bun with your own bucket
 (MinIO, AWS S3, R2…); see [Self-hosted (Node)](#self-hosted-node).
+Compaction holds a church's whole library in memory while it writes the
+snapshot (gzipped as it is written, a row at a time): a 28,000-song library
+needs a few hundred MiB, so give the process room for its largest church
+(`--max-old-space-size` and the container's limit). A compaction that
+fails is logged and tried again on the next write; the write itself is
+still answered.
 
 The app points at it with `CHURCH_HUB_SYNC_URL` (or `serviceUrl` in
 `POST /api/sync/cloud`). The e2e spec `app/apps/client/e2e/cloud-sync.api.spec.ts`
