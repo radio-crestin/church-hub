@@ -201,15 +201,6 @@
 }
 
 @layer components {
-  /* The header stays at hand: solid, a hairline under it. */
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background: var(--color-app);
-    border-bottom: 1px solid var(--color-line);
-  }
-
   .language-switch {
     display: inline-flex;
     padding: 2px;
@@ -237,63 +228,6 @@
     background: var(--color-raised);
     color: var(--color-fg);
     box-shadow: inset 0 0 0 1px var(--color-line);
-  }
-
-  /* On phones, the header's switch is a link to the other language. */
-  @media (width < 40rem) {
-    .site-header .language-switch {
-      background: none;
-      padding: 0;
-    }
-
-    .site-header .language-option[aria-current="page"] {
-      display: none;
-    }
-  }
-
-  .github-button {
-    display: inline-flex;
-    height: 2.25rem;
-    align-items: center;
-    gap: 0.5rem;
-    border-radius: 0.5rem;
-    padding-inline: 0.625rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--color-fg);
-    white-space: nowrap;
-    background: var(--color-raised);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-  }
-
-  .github-button:hover {
-    background: var(--color-hover);
-  }
-
-  .github-button-large {
-    height: 3.25rem;
-    gap: 0.625rem;
-    border-radius: 0.75rem;
-    padding-inline: 1.25rem;
-    font-size: 1rem;
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
-  }
-
-  .github-stars {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    margin-left: 0.125rem;
-    padding-left: 0.625rem;
-    border-left: 1px solid var(--color-line-strong);
-    color: var(--color-fg-label);
-    font-variant-numeric: tabular-nums;
-  }
-
-  @media (width < 40rem) {
-    .site-header .github-stars {
-      display: none;
-    }
   }
 
   /* The download button and what it says about itself. */
@@ -766,11 +700,6 @@
     color: var(--color-fg-label);
     background: var(--color-app);
   }
-
-  /* On the blue, the focus ring is white. */
-  .download-slab > div:first-child .focus-ring:focus-visible {
-    outline-color: #ffffff;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -810,8 +739,7 @@
    one, src/components/DownloadCta.tsx). Outside the layers, so it wins over
    the button utilities. */
 @media (width < 40rem) {
-  .cta [data-cta-link],
-  .cta .github-button {
+  .cta [data-cta-link] {
     width: 100%;
     justify-content: center;
   }
@@ -822,6 +750,12 @@
 html:not(.has-church) [data-when="signed-in"],
 .has-church [data-when="signed-out"] {
   display: none !important;
+}
+
+/* On the blue slab the focus ring is white. Outside the layers, so it wins
+   over the focus-ring utility. */
+.download-slab .link-inverse:focus-visible {
+  outline-color: #ffffff;
 }
 
 /* Inside a rounded surface, the focus ring is drawn inward, uncut. */
