@@ -1,5 +1,6 @@
 import { SyncError } from '../sync/SyncError'
 import { LIVE_ID_PATTERN } from './constants'
+import { parseLiveState } from './parseLiveState'
 
 const invalid = (message: string) => new SyncError(400, 'invalid_request', message)
 
@@ -15,5 +16,5 @@ export function parseLivePut(body: unknown): { id: string; state: object; peerId
   if (peerId != null && (typeof peerId !== 'string' || !LIVE_ID_PATTERN.test(peerId))) {
     throw invalid('peerId must be 8 to 64 base64url characters')
   }
-  return { id, state, peerId: (peerId as string | null | undefined) ?? null }
+  return { id, state: parseLiveState(state), peerId: (peerId as string | null | undefined) ?? null }
 }

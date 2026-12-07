@@ -101,9 +101,26 @@ export const call = (path: string, init: RequestInit = {}, token?: string) =>
 export const send = (path: string, method: string, token: string, body?: unknown) =>
   call(path, { method, ...(body !== undefined && { body: JSON.stringify(body) }) }, token)
 
+/** A live state with nothing on the screens: the fields every state has. */
+export const BLANK_STATE = {
+  v: 1,
+  isPresenting: false,
+  isHidden: false,
+  temporaryContent: null,
+  slideHighlights: [],
+  currentSongSlide: null,
+  lastSongSlide: null,
+  refs: {},
+}
+
 let nonce = 0
+/** PUTs a live state: `state`'s fields over a blank one. */
 export const put = (churchId: string, token: string, state: object, extra: object = {}) =>
-  send(`/live/churches/${churchId}`, 'PUT', token, { id: `state-${++nonce}-x`, state, ...extra })
+  send(`/live/churches/${churchId}`, 'PUT', token, {
+    id: `state-${++nonce}-x`,
+    state: { ...BLANK_STATE, ...state },
+    ...extra,
+  })
 
 export const lease = (churchId: string, token: string, method: 'POST' | 'DELETE' = 'POST') =>
   call(`/live/churches/${churchId}/lease`, { method }, token)
