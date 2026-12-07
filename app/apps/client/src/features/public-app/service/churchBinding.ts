@@ -115,7 +115,7 @@ export function activateChurch(churchId: string) {
 /**
  * Forgets a church (left, or the device revoked), and the PC session its
  * device token gave (T-174); its database here goes on the next start
- * (forgetLeftChurches, T-175).
+ * (forgetLeftChurches, T-175). The active one hands over to the next kept.
  */
 export function forgetChurchBinding(churchId: string) {
   const kept = listChurchBindings().filter(
@@ -128,10 +128,12 @@ export function forgetChurchBinding(churchId: string) {
     LEFT_KEY,
     JSON.stringify([...getLeftChurchIds(), churchId]),
   )
-  if (localStorage.getItem(ACTIVE_KEY) === churchId) {
-    localStorage.removeItem(ACTIVE_KEY)
-    clearStoredUserToken()
-  }
+  if (localStorage.getItem(ACTIVE_KEY) !== churchId) return
+  // The next church kept here opens instead, or none (a guest's app).
+  const [next] = kept
+  if (next) localStorage.setItem(ACTIVE_KEY, next.churchId)
+  else localStorage.removeItem(ACTIVE_KEY)
+  clearStoredUserToken()
 }
 
 /** The churches this device left and still keeps a database of. */

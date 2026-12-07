@@ -22,10 +22,15 @@ import {
 import { startupText } from '~/features/startup/startupText'
 import { setStoredUserToken } from '~/service/api-url'
 import { captureError } from '~/utils/error-handler'
-import { type ChurchBinding, saveChurchBinding } from './churchBinding'
+import {
+  activateChurch,
+  type ChurchBinding,
+  saveChurchBinding,
+} from './churchBinding'
 import { connectToPc } from './connectToPc'
 import { moveToChurchPc } from './moveToChurchPc'
 import { type ChurchSession, openChurchSession } from './openChurchSession'
+import { setPageChurch } from './pageChurch'
 import { placeApp } from './placeApp'
 import { reloadIfRemoved } from './reloadIfRemoved'
 import { showBootStep } from './showBootStep'
@@ -99,10 +104,13 @@ async function runBrowserServer(
  */
 async function startChurch(binding: ChurchBinding): Promise<void> {
   placeApp(binding)
+  setPageChurch(binding.churchId)
   updateLoadingMessage(startupText('reachingChurchPc'))
   const tunnel = await connectToPc(binding)
   markStep('pc-tried')
   if (tunnel) {
+    // On the PC, no database here: it can be the browser's church at once.
+    activateChurch(binding.churchId)
     setAppRuntime('churchPc')
     return runApp(tunnel)
   }
@@ -128,6 +136,9 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
     },
     () => void reloadIfRemoved(binding),
     (server) => {
+      // This page holds the server (no other tab runs a church here): its
+      // church becomes the browser's active one only now.
+      activateChurch(binding.churchId)
       // Founded and sent up: the next start is a member's like any other.
       if (founded) saveChurchBinding({ ...binding, founded: undefined })
       // Its slides and edits reach the church's devices online over WebRTC.

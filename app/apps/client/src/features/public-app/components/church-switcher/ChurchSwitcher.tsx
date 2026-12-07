@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ChurchAvatar } from './ChurchAvatar'
 import { ChurchSwitcherPanel } from './ChurchSwitcherPanel'
-import { getChurchBinding } from '../../service/churchBinding'
+import { pageChurch } from '../../service/pageChurch'
 
 const PANEL_MIN_WIDTH = 280
 const PANEL_GAP = 6
@@ -33,7 +33,7 @@ function placeUnder(trigger: HTMLElement) {
  */
 export function ChurchSwitcher({ isCollapsed }: { isCollapsed: boolean }) {
   const { t } = useTranslation('sidebar')
-  const current = getChurchBinding()
+  const current = pageChurch()
   const name = current
     ? (current.churchName ?? t('churchSwitcher.unnamed'))
     : t('churchSwitcher.guest')

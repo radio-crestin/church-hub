@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { LeaveChurchItem } from '~/features/public-app/components/LeaveChurchItem'
-import { getChurchBinding } from '~/features/public-app/service/churchBinding'
+import { pageChurch } from '~/features/public-app/service/pageChurch'
 import { UserEmail } from '~/features/users/components/UserEmail'
 import { getLocalUsers, login, performLogout } from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
@@ -225,7 +225,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
         </div>
 
         {/* A guest web app has nothing under its header */}
-        {(!isWebApp || getChurchBinding()) && (
+        {(!isWebApp || pageChurch()) && (
           <div className="-mx-1 my-1 h-px bg-line" />
         )}
 

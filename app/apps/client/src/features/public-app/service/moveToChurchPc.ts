@@ -1,5 +1,5 @@
 import { createLogger } from '~/utils/logger'
-import { getChurchBinding } from './churchBinding'
+import { pageChurch } from './pageChurch'
 
 const logger = createLogger('public-app')
 
@@ -15,7 +15,7 @@ const RETRY_AFTER_MS = 60_000
  * slides through the backend, until it is worth trying again.
  */
 export function moveToChurchPc(): void {
-  if (!getChurchBinding()?.pcSignalId) return
+  if (!pageChurch()?.pcSignalId) return
   const lastTry = Number(sessionStorage.getItem(LAST_TRY_KEY) ?? 0)
   if (Date.now() - lastTry < RETRY_AFTER_MS) return
   sessionStorage.setItem(LAST_TRY_KEY, String(Date.now()))

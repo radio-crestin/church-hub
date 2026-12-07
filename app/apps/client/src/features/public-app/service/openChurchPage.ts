@@ -1,5 +1,4 @@
 import {
-  activateChurch,
   bindingOfSlug,
   getChurchBinding,
   saveChurchBinding,
@@ -11,6 +10,7 @@ import {
   fetchPublicChurch,
 } from './churchPage'
 import { keptBindingOf } from './keptBindingOf'
+import { requestChurch } from './pageChurch'
 
 const BASE = import.meta.env.BASE_URL
 /** A set of songs under the church's page: `/s/<sourceId>`. */
@@ -24,7 +24,8 @@ const moveTo = (path: string) =>
  * - `/<slug>`: its page, for everyone (with "Open app" on its devices);
  * - `/<slug>/s/<sourceId>`: one of its shared sets of songs;
  * - any other `/<slug>/…`: the app, on a browser that keeps the church
- *   (null: the app starts, that church active); for anyone else, its page.
+ *   (null: the app starts on that church, made active once this page holds
+ *   the server); for anyone else, its page.
  * An old address moves to the current one. Null too when the address is
  * no church's; on a browser with a church of its own, an address that
  * leads nowhere (or offline) starts the app as well.
@@ -37,7 +38,7 @@ export async function openChurchPage(): Promise<ChurchPageResult | null> {
   const appPath = rest !== '' && rest !== '/' && !sourceId
   const kept = bindingOfSlug(slug)
   if (appPath && kept) {
-    activateChurch(kept.churchId)
+    requestChurch(kept.churchId)
     return null
   }
   const result = await fetchPublicChurch(slug)
@@ -48,7 +49,7 @@ export async function openChurchPage(): Promise<ChurchPageResult | null> {
     if (own) {
       // This browser's church, under an address it had before.
       saveChurchBinding({ ...own, slug: current })
-      activateChurch(own.churchId)
+      requestChurch(own.churchId)
       moveTo(`${BASE}${current}${rest}`)
       return null
     }
