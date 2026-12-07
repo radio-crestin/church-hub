@@ -15,7 +15,9 @@
     "sent_few": "{{count}} cântări trimise. Mulțumim!",
     "sent_other": "{{count}} de cântări trimise. Mulțumim!",
     "tooMany": "Se pot trimite cel mult {{max}} de cântări deodată.",
-    "categoryAction": "Trimite în Biblioteca Church Hub"
+    "categoryAction": "Trimite în Biblioteca Church Hub",
+    "sectionDescription": "Trimite cântări echipei Church Hub. După ce le verifică, orice biserică le poate adăuga.",
+    "chooseSongs": "Alege cântările de trimis"
   },
   "curator": {
     "title": "Biblioteca Church Hub",

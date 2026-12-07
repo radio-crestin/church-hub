@@ -10,11 +10,18 @@ import type { SongSource } from '../providers/types'
 /**
  * The shared libraries churches listed in the public catalog, each added as
  * a song source in one click (then checked for songs like any other).
+ * Collapsed until opened, unless `defaultOpen` (Settings › Songs).
  */
-export function LibraryCatalog({ sources }: { sources: SongSource[] }) {
+export function LibraryCatalog({
+  sources,
+  defaultOpen = false,
+}: {
+  sources: SongSource[]
+  defaultOpen?: boolean
+}) {
   const { t } = useTranslation('songDiscovery')
   const { showToast } = useToast()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const catalog = useLibraryCatalog(open)
   const addSource = useAddLinkSource()
   const added = new Set(sources.map((source) => source.id))
