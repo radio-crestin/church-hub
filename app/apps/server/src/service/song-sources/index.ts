@@ -12,11 +12,11 @@ export {
   getPublication,
   listPublications,
 } from './publications/listPublications'
+export { startPublishing } from './publications/publicationJobs'
 export {
   startPublicationSync,
   syncAllPublications,
 } from './publications/startPublicationSync'
-export { syncPublication } from './publications/syncPublication'
 export { toPublicationView } from './publications/toPublicationView'
 export { upsertPublication } from './publications/upsertPublication'
 export { readSourceArchive } from './readSourceArchive'
@@ -28,9 +28,9 @@ export {
   type LibraryShare,
   type LibraryShareInput,
   listShares,
-  publishShare,
   readCatalog,
   saveShare,
+  startShareSync,
 } from './shares'
 export { getS3Storage } from './storage/getS3Storage'
 export { toS3StorageView } from './storage/toS3StorageView'

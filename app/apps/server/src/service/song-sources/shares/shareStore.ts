@@ -1,3 +1,4 @@
+import { shareJobs } from './shareJobs'
 import type { LibraryShare, LibraryShareInput } from './types'
 import { getRawDatabase } from '../../../db'
 
@@ -43,6 +44,7 @@ const toShare = (row: ShareRow): LibraryShare => ({
   songCount: row.song_count,
   lastSyncedAt: row.last_synced_at,
   lastError: row.last_error,
+  syncing: shareJobs.isRunning(row.id),
 })
 
 /** The church's shares, oldest first; empty while it shares nothing. */

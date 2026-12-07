@@ -25,6 +25,7 @@ import { closeDatabase, initializeDatabase } from './db'
 import { runAsRequest } from './db/actingUser'
 import { rebuildStaleSearchIndexes } from './db/rebuildStaleSearchIndexes'
 import { createFetchHandler } from './http/createFetchHandler'
+import { isLongRunningRequest } from './http/isLongRunningRequest'
 import { upsertSetting } from './service'
 import { getOrCreateSystemToken } from './service/app-sessions'
 import {
@@ -473,6 +474,8 @@ async function startRealServer(): Promise<void> {
   // Each request has its own actor: the user its changes are stamped with.
   const handleRequest = serveOptions.fetch
   serveOptions.fetch = function (req, server) {
+    // A backup or an import may send nothing for minutes before it answers.
+    if (isLongRunningRequest(req)) server.timeout(req, 0)
     return runAsRequest(() => handleRequest.call(this, req, server))
   }
   const server = await serveWithRetry<WebSocketData>(serveOptions)

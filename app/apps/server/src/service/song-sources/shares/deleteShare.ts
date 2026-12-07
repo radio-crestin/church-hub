@@ -1,5 +1,6 @@
 import { libraryRequest } from './libraryRequest'
 import { requireCloudIdentity } from './requireCloudIdentity'
+import { shareJobs } from './shareJobs'
 import { deleteShareRow, getShare } from './shareStore'
 
 /**
@@ -8,6 +9,8 @@ import { deleteShareRow, getShare } from './shareStore'
  * songs they imported.
  */
 export async function deleteShare(id: number): Promise<void> {
+  // A publish still running would put the library back after it is removed.
+  await shareJobs.ended(id)
   const share = getShare(id)
   if (!share) return
   if (share.manifestUrl) {

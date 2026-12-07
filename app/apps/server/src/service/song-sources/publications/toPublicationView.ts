@@ -1,3 +1,4 @@
+import { publicationJobs } from './publicationJobs'
 import type { Publication, PublicationView } from './types'
 import { MANIFEST_FILE } from '../bundle/types'
 import { openBucket } from '../storage/openBucket'
@@ -18,5 +19,6 @@ export function toPublicationView(
     songCount: publication.publishedManifest?.songs.length ?? 0,
     lastSyncedAt: publication.lastSyncedAt,
     lastError: publication.lastError,
+    syncing: publicationJobs.isRunning(publication.id),
   }
 }

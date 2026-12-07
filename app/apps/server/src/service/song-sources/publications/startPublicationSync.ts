@@ -1,8 +1,8 @@
 import { listPublications } from './listPublications'
-import { syncPublication } from './syncPublication'
+import { runPublicationSync } from './publicationJobs'
 import { createLogger } from '../../../utils/logger'
-import { publishShare } from '../shares/publishShare'
 import { listShares } from '../shares/shareStore'
+import { syncShare } from '../shares/shareSyncJobs'
 import { getS3Storage } from '../storage/getS3Storage'
 
 const logger = createLogger('song-sources')
@@ -23,7 +23,7 @@ export async function syncAllPublications(): Promise<void> {
   try {
     for (const publication of listPublications()) {
       // A failure is recorded on the publication and retried next round.
-      await syncPublication(publication.id).catch((error) =>
+      await runPublicationSync(publication.id).catch((error) =>
         logger.warning(
           `Publishing "${publication.categoryName}" failed: ${error}`,
         ),
@@ -37,8 +37,9 @@ export async function syncAllPublications(): Promise<void> {
 /** Publishes each of the church's shares again when its songs changed. */
 async function syncShares(): Promise<void> {
   for (const share of listShares()) {
-    // A failure is recorded on the share (lastError) and retried next round.
-    await publishShare(share.id).catch((error) =>
+    // A failure is recorded on the share (lastError) and retried next round;
+    // a publish already running (a click) is joined, never doubled.
+    await syncShare(share.id).catch((error) =>
       logger.warning(`Sharing "${share.name}" failed: ${error}`),
     )
   }
