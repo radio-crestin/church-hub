@@ -122,5 +122,8 @@ COOKIE_MAX_AGE = 600
 #   BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY (+ optional
 #   BACKUP_S3_REGION, BACKUP_S3_PRESIGN_ENDPOINT, BACKUP_MAX_BYTES,
 #   BACKUP_QUOTA_BYTES, BACKUP_RETENTION_DAYS, BACKUP_UPLOADS_PER_DAY).
-#   Unset = /backup/* answers 503. The admin panel (src/admin) is never on
+#   Unset = /backup/* answers 503.
+# - Optional TURN server for WebRTC peers (README "ICE servers"): TURN_URLS,
+#   TURN_SECRET (coturn's static-auth-secret), TURN_TTL_SECONDS; STUN_URLS.
+#   Unset = public STUN only. The admin panel (src/admin) is never on
 #   the Worker: only the Node runtime serves it, on ADMIN_PORT.

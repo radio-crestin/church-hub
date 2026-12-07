@@ -11,7 +11,9 @@ import {
   SECRET_PATTERN,
   SESSION_ID_PATTERN,
 } from '../signal/constants'
+import { iceServersFor, iceServersTtl, offersTurn } from '../signal/iceServers'
 import { listenerPageHtml } from '../signal/listenerPageHtml'
+import { mayUseTurn } from '../signal/mayUseTurn'
 import { listenerPagePolicy } from '../signal/listenerPagePolicy'
 import type { Bindings } from '../types'
 import { publicOrigin } from '../utils/publicOrigin'
@@ -237,6 +239,27 @@ signal.get('/signal/:secret/check', async (c) => {
   if (!secret) return c.json({ active: false })
   const room = await c.env.SIGNALING_KV.get(`room:${secret}`)
   return c.json({ active: !!room })
+})
+
+/**
+ * GET /signal/:secret/ice-servers (host and devices)
+ * The ICE servers to connect with, fetched before each connection: public
+ * STUN for anyone, TURN credentials too when this relay has a TURN server
+ * and the caller may use it (mayUseTurn). Older apps never ask, and keep
+ * their built-in STUN list.
+ * Returns: { iceServers: RTCIceServer[], ttl: seconds they stay valid }
+ */
+signal.get('/signal/:secret/ice-servers', async (c) => {
+  const secret = roomSecret(c)
+  if (!secret) return invalidRoom(c)
+  const limited = await refuseOverLimit(c)
+  if (limited) return limited
+  const withTurn = offersTurn(c.env) && (await mayUseTurn(c, secret))
+  c.header('Cache-Control', 'no-store')
+  return c.json({
+    iceServers: await iceServersFor(c.env, withTurn),
+    ttl: iceServersTtl(c.env),
+  })
 })
 
 /**

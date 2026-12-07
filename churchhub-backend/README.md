@@ -28,10 +28,44 @@ This worker provides a stateless OAuth flow using:
 | `/sync/*` | GET, POST, PUT, DELETE | Cloud sync service (see below); documented at `/sync/openapi.json`, rendered at `/sync/docs` |
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
+| `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
 
 > Drive setup: enable the **Google Drive API** in the same Google Cloud project
 > and register `https://churchub-backend.radiocrestin.ro/auth/drive/callback`
 > as an additional authorized redirect URI on the SAME OAuth client.
+
+## ICE servers (`/signal/:room/ice-servers`)
+
+Every peer asks the relay which ICE servers to connect with before it
+connects: the PC for its STUN, and phones, listeners and screen devices for
+STUN and the TURN server. So a TURN server can be added, moved or removed
+without an app release. A peer whose relay doesn't answer within 1.5 to 3 s,
+or is an older one, uses public STUN.
+
+- **STUN** goes to anyone: Google's and Cloudflare's free public servers, or
+  `STUN_URLS`.
+- **TURN** credentials go only to a hosted room's host (by its key), or to a
+  device while the host has the room open. They are short-lived and in
+  coturn's REST scheme (`use-auth-secret`): the username is
+  `<expiry>:<random id>`, and the password is
+  `base64(HMAC-SHA1(TURN_SECRET, username))`. The TURN server checks them
+  itself, and `TURN_SECRET` never leaves this service. A released app's room
+  gets STUN only.
+- **Limits:** the per-address `SIGNAL_RATE_LIMITER`, and `Cache-Control: no-store`.
+- **The PC's werift peers use STUN only.** werift supports one TURN server
+  without TLS, and an unreachable one throws an unhandled error. The device
+  side relaying is enough for the two to connect.
+
+| Name | |
+|---|---|
+| `STUN_URLS` | Optional: comma-separated STUN URLs replacing the public list |
+| `TURN_URLS` | Optional: comma-separated TURN URLs, e.g. `turn:turn.example.org:3478?transport=udp,turn:turn.example.org:3478?transport=tcp,turns:turn.example.org:443?transport=tcp` |
+| `TURN_SECRET` | coturn's `static-auth-secret` (secret; `openssl rand -hex 32`). Both TURN settings unset = STUN only |
+| `TURN_TTL_SECONDS` | How long credentials last (default 28800, 8 hours: a long service and more) |
+
+Check a deployment end to end with `bun scripts/turnCheck.ts <relay> <host key>`
+(from `app/apps/client`). It opens a room, takes the room's ICE servers, and
+connects two relay-only peers through the TURN server.
 
 ## Cloud sync (`/sync/*`)
 
