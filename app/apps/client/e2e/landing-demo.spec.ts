@@ -1,4 +1,10 @@
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import {
+  type Browser,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { LandingServer } from './helpers/landing-page'
 import { PublicAppServer } from './helpers/public-app'
@@ -44,6 +50,29 @@ async function visit(
   })
   await page.goto(`${landing.url}/en/`)
   return { context, page, violations, demoRequests }
+}
+
+/**
+ * A real pointer click on `target`, in the laptop's frame. The frame is
+ * scaled down (a CSS transform), which Chromium hit-tests through but
+ * Playwright's own click misplaces: aim through the scale.
+ */
+async function clickInLaptop(page: Page, target: Locator) {
+  const frameBox = await page.locator('.laptop-screen iframe').boundingBox()
+  if (!frameBox) throw new Error('the laptop has no frame')
+  const point = await target.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      width: window.innerWidth,
+    }
+  })
+  const scale = frameBox.width / point.width
+  await page.mouse.click(
+    frameBox.x + point.x * scale,
+    frameBox.y + point.y * scale,
+  )
 }
 
 function demoFrame(page: Page) {
@@ -98,10 +127,12 @@ test.describe
       })
 
       // Next, in the app on the laptop: the church's screen moves with it.
-      await demoFrame(page)
-        .getByRole('button', { name: 'Next', exact: true })
-        .first()
-        .click()
+      await clickInLaptop(
+        page,
+        demoFrame(page)
+          .getByRole('button', { name: 'Next', exact: true })
+          .first(),
+      )
       await expect(screen.getByText(SECOND_SLIDE).last()).toBeVisible({
         timeout: 15_000,
       })

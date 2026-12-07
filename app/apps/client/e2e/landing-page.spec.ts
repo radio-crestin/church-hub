@@ -222,9 +222,11 @@ test.describe('Landing page', () => {
     // the download menu (all releases) and as a text link further down.
     await expect(offline.page.locator('main .github-button')).toHaveCount(0)
     await expect(
-      offline.page.locator(
-        '#hero-title + * a[href^="https://github.com"]:not([role="menuitem"])',
-      ),
+      offline.page
+        .locator(
+          '#hero-title + * a[href^="https://github.com"]:not([role="menuitem"])',
+        )
+        .filter({ visible: true }),
     ).toHaveCount(0)
     await expect(
       offline.page.locator('main').getByRole('link', { name: 'Vezi codul' }),
@@ -751,6 +753,7 @@ test.describe('Landing page', () => {
       motion: 'no-preference',
     })
     const play = scene(page).locator('[data-tour-play]')
+    await scene(page).locator('.tour-bar').scrollIntoViewIfNeeded()
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
     await expect(play).toHaveText('Pauză')
     await expect(caption(page)).toContainText('1/8')
@@ -803,6 +806,9 @@ test.describe('Landing page', () => {
       ...WINDOWS_X64,
       motion: 'no-preference',
     })
+    // It starts once its captions are on screen, so no step passes unread.
+    await expect(scene(moving.page)).toHaveAttribute('data-state', 'idle')
+    await scene(moving.page).locator('.tour-bar').scrollIntoViewIfNeeded()
     await expect(scene(moving.page)).toHaveAttribute('data-playing', 'true')
     await moving.page.locator('#questions').scrollIntoViewIfNeeded()
     await expect(scene(moving.page)).toHaveAttribute('data-playing', 'false')
