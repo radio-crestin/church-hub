@@ -1,6 +1,6 @@
-import { lyricsFingerprint } from '../vendor/song-formats/library/lyricsFingerprint'
-import { normalizeLyrics } from '../vendor/song-formats/library/normalizeLyrics'
-import type { LibraryManifest } from '../vendor/song-formats/library/types'
+import { lyricsFingerprint } from '@church-hub/song-formats/library/lyricsFingerprint'
+import { normalizeLyrics } from '@church-hub/song-formats/library/normalizeLyrics'
+import type { LibraryManifest } from '@church-hub/song-formats/library/types'
 
 const MAX_MATCHES = 5
 

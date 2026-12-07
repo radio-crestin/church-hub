@@ -1,5 +1,5 @@
-import { normalizeLyrics } from '../vendor/song-formats/library/normalizeLyrics'
-import type { LibraryManifest } from '../vendor/song-formats/library/types'
+import { normalizeLyrics } from '@church-hub/song-formats/library/normalizeLyrics'
+import type { LibraryManifest } from '@church-hub/song-formats/library/types'
 
 const MAX_RESULTS = 20
 

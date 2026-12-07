@@ -203,8 +203,14 @@ test('an admin edits the featured sources: only published libraries, audited', a
   expect((await put([])).status).toBe(200)
 
   const edits = (await audit(admin)).filter((e) => e.action === 'PUT /admin/api/library/featured' && e.status === 200)
-  expect(edits.map((e) => [e.before, e.after])).toEqual([
-    [[CURATED_SOURCE_ID], []],
-    [[], [CURATED_SOURCE_ID]],
-  ])
+  // Both in the same millisecond have no order in the log: compare as a set.
+  const changes = edits.map((e) => JSON.stringify([e.before, e.after])).sort()
+  expect(changes).toEqual(
+    [
+      [[CURATED_SOURCE_ID], []],
+      [[], [CURATED_SOURCE_ID]],
+    ]
+      .map((change) => JSON.stringify(change))
+      .sort()
+  )
 })

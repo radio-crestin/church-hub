@@ -1,11 +1,11 @@
 import type { Bucket } from '../sync/createBucket'
 import { SyncError } from '../sync/SyncError'
-import { readLibraryShard } from '../vendor/song-formats/library/readLibraryShard'
+import { readLibraryShard } from '@church-hub/song-formats/library/readLibraryShard'
 import type {
   LibraryManifest,
   LibraryManifestShard,
   LibraryShard,
-} from '../vendor/song-formats/library/types'
+} from '@church-hub/song-formats/library/types'
 import { libraryKeys } from './libraryKeys'
 import { readManifest } from './readManifest'
 import { CURATED_SOURCE_ID } from './types'

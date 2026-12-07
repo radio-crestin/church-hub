@@ -1,5 +1,5 @@
-import { parseOpenSongXml } from '../vendor/song-formats/parseOpenSongXml'
-import type { LibraryManifest } from '../vendor/song-formats/library/types'
+import { parseOpenSongXml } from '@church-hub/song-formats/parseOpenSongXml'
+import type { LibraryManifest } from '@church-hub/song-formats/library/types'
 import { findLibraryMatches, type LibraryMatch } from './findLibraryMatches'
 import type { Submission } from './types'
 

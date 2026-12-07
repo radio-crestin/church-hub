@@ -1,0 +1,8 @@
+# Only what the backend image's build reads (context = repository root).
+*
+!churchhub-backend/package.json
+!churchhub-backend/package-lock.json
+!churchhub-backend/tsconfig.json
+!churchhub-backend/tsconfig.node.json
+!churchhub-backend/src
+!app/packages/song-formats/src
