@@ -67,7 +67,7 @@ async function church(store: SyncStore, name: string) {
   return registered.churchId
 }
 
-/** One call on a slow store: its status, time and S3 requests. */
+/** One call on a slow store: its answer, time and S3 requests. */
 async function timed(account: typeof ADMIN, kind: TicketKind, path: string, method = 'GET') {
   const authorization = `Bearer ${(await createTicket(kind, account, SYNC_SECRET)).ticket}`
   harness.s3.latencyMs = STORE_LATENCY_MS
@@ -78,8 +78,10 @@ async function timed(account: typeof ADMIN, kind: TicketKind, path: string, meth
   harness.s3.latencyMs = 0
   const s3 = harness.s3.requests.length - before
   console.log(`${method} ${path.replace(/[A-Za-z0-9_-]{16,}/g, ':id')} → ${response.status} in ${ms} ms, ${s3} S3 requests`)
-  return { response, ms }
+  return { response, ms, s3 }
 }
+
+type Listed = { churches: { churchId: string; deviceCount: number }[] }
 
 test(
   'a member’s churches and their device each answer within budget',
@@ -103,20 +105,30 @@ test(
   'a super admin’s directory and an audited opening each answer within budget',
   async () => {
     const store = createSyncStore(env)
-    const ids: string[] = []
-    for (let n = 0; n < DIRECTORY_PAGE_SIZE + 10; n++) ids.push(await church(store, `PC ${n}`))
+    for (let n = 0; n < DIRECTORY_PAGE_SIZE + 10; n++) await church(store, `PC ${n}`)
 
+    // The first page reads its states at once; the next only lists them.
     const first = await timed(ADMIN, 'admin', '/sync/member/churches')
     expect(first.response.status).toBe(200)
+    expect(first.ms).toBeLessThan(LIST_BUDGET_MS)
     const again = await timed(ADMIN, 'admin', '/sync/member/churches')
-    expect(((await again.response.json()) as { churches: unknown[] }).churches).toHaveLength(DIRECTORY_PAGE_SIZE)
+    const pageOne = ((await again.response.json()) as Listed).churches
+    expect(pageOne).toHaveLength(DIRECTORY_PAGE_SIZE)
     expect(again.ms).toBeLessThan(LIST_BUDGET_MS)
+    expect(again.s3).toBeLessThanOrEqual(3)
     const search = await timed(ADMIN, 'admin', '/sync/member/churches?query=pc%2042')
     expect(search.ms).toBeLessThan(LIST_BUDGET_MS)
 
-    const opened = await timed(ADMIN, 'admin', `/sync/member/churches/${ids[3]}/devices`, 'POST')
+    const churchId = pageOne[3].churchId
+    const opened = await timed(ADMIN, 'admin', `/sync/member/churches/${churchId}/devices`, 'POST')
     expect(opened.response.status).toBe(201)
     expect(opened.ms).toBeLessThan(DEVICE_BUDGET_MS)
+
+    // A church that changed since is read again: its new device counts.
+    const after = await timed(ADMIN, 'admin', '/sync/member/churches')
+    expect(after.s3).toBe(again.s3 + 1)
+    const listed = ((await after.response.json()) as Listed).churches
+    expect(listed.find((church) => church.churchId === churchId)?.deviceCount).toBe(1)
   },
   120_000
 )
