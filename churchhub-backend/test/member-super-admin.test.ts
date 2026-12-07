@@ -471,3 +471,50 @@ test('an admin’s device can’t extend its reach: no path rotation, no new sig
     }
   }
 })
+
+test('a device says whether an admin opened it, the church sees when each was last seen, and the owner is told apart', async () => {
+  const store = createSyncStore(env)
+  const churchId = await church(store, 'Details')
+  const member = await body<{ token: string }>(as(MEMBER, `/sync/member/churches/${churchId}/devices`, 'POST'))
+  const admin = await body<{ token: string; expiresAt: number }>(
+    as(ADMIN, `/sync/member/churches/${churchId}/devices`, 'POST')
+  )
+  const device = (token: string) => body<{ isAdmin: boolean; expiresAt: number | null; isServer: boolean }>(
+    withDevice(token, `/sync/churches/${churchId}/device`)
+  )
+  expect(await device(member.token)).toMatchObject({ isAdmin: false, expiresAt: null, isServer: false })
+  expect(await device(admin.token)).toMatchObject({ isAdmin: true, expiresAt: admin.expiresAt, isServer: false })
+
+  // Both just called: the church's list says when, and the admin's expiry.
+  const listed = async () =>
+    (
+      await body<{ devices: { name: string; lastSeenAt: number | null; expiresAt: number | null }[] }>(
+        withDevice(admin.token, `/sync/churches/${churchId}/devices`)
+      )
+    ).devices
+  const now = Math.floor(Date.now() / 1000)
+  const memberRow = (await listed()).find((d) => d.name.startsWith('Web ('))
+  const adminRow = (await listed()).find((d) => d.name.startsWith('Church Hub admin'))
+  expect(memberRow?.lastSeenAt).toBeGreaterThanOrEqual(now - 5)
+  expect(memberRow?.expiresAt).toBeNull()
+  expect(adminRow?.expiresAt).toBe(admin.expiresAt)
+
+  // Seen again within ten minutes: not written again; later, it is.
+  const before = (await readChurch(store, churchId))?.etag
+  await device(member.token)
+  expect((await readChurch(store, churchId))?.etag).toBe(before)
+  setSystemTime(new Date((now + 11 * 60) * 1000))
+  try {
+    await device(member.token)
+    const later = (await listed()).find((d) => d.name.startsWith('Web ('))
+    expect(later?.lastSeenAt).toBeGreaterThanOrEqual(now + 11 * 60)
+  } finally {
+    setSystemTime()
+  }
+
+  // The owner's list marks the church as theirs; a user's doesn't.
+  const owned = await body<Listed & { churches: { isOwner: boolean }[] }>(as(OWNER, '/sync/member/churches'))
+  const joined = await body<Listed & { churches: { isOwner: boolean }[] }>(as(MEMBER, '/sync/member/churches'))
+  expect(owned.churches.find((c) => c.churchId === churchId)?.isOwner).toBe(true)
+  expect(joined.churches.find((c) => c.churchId === churchId)?.isOwner).toBe(false)
+})

@@ -1,3 +1,4 @@
+import type { OwnerIdentity } from '../owner/OwnerIdentity'
 import type { ChurchState, UserRecord } from '../state/ChurchState'
 
 /**
@@ -17,6 +18,8 @@ export interface MemberChurch {
   /** ISO 3166-1 alpha-2. */
   country: string | null
   access: ChurchAccess
+  /** The signed-in account owns the church. */
+  isOwner: boolean
   /** The user it opens as; null: an admin finds no active super admin to open it as. */
   userName: string | null
   /** Active users. */
@@ -29,11 +32,15 @@ export interface MemberChurch {
   updatedAt: number
 }
 
-/** A church's public facts for the list, read from its (decrypted) state. */
+/**
+ * A church's public facts for the list, read from its (decrypted) state;
+ * `account`: the signed-in one, when it may own the church.
+ */
 export function describeChurch(
   state: ChurchState,
   access: ChurchAccess,
-  user: UserRecord | null
+  user: UserRecord | null,
+  account: OwnerIdentity | null = null
 ): MemberChurch {
   const live = state.devices.filter((device) => device.revokedAt === null)
   const server = live.find((device) => device.isServer)
@@ -44,6 +51,7 @@ export function describeChurch(
     city: state.profile?.city || null,
     country: state.profile?.country || null,
     access,
+    isOwner: account !== null && state.owner?.googleSub === account.googleSub,
     userName: user?.name ?? null,
     userCount: state.users.filter((candidate) => candidate.isActive).length,
     deviceCount: live.filter((device) => !device.isServer).length,

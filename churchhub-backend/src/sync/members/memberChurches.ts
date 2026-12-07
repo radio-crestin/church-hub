@@ -43,7 +43,7 @@ export async function memberChurches(
   const churches = await mapWithLimit(ids, READS_IN_FLIGHT, async (churchId) => {
     const state = (await readChurch(store, churchId))?.state
     const user = state ? memberUser(state, account) : null
-    if (state && user) return describeChurch(state, 'member', user)
+    if (state && user) return describeChurch(state, 'member', user, account)
     if (members.includes(churchId)) await store.states.delete(`${prefix}${churchId}`)
     return null
   })

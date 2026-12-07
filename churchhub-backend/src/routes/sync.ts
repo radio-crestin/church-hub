@@ -133,7 +133,8 @@ sync.get('/sync/churches/:churchId/path', async (c) => {
 /**
  * GET /sync/churches/:churchId/device: the device behind the token, and its
  * user. The church PC asks it with a phone's token before it lets the phone
- * in over WebRTC (T-174): a revoked token is refused here first.
+ * in over WebRTC (T-174): a revoked token is refused here first. A device a
+ * Church Hub super admin opened says so, and when its token expires.
  */
 sync.get('/sync/churches/:churchId/device', async (c) => {
   const store = createSyncStore(c.env)
@@ -143,6 +144,8 @@ sync.get('/sync/churches/:churchId/device', async (c) => {
     deviceId: who.deviceId,
     userId: who.userId,
     isServer: who.isServer,
+    isAdmin: who.admin !== null,
+    expiresAt: who.admin?.expiresAt ?? null,
     // What the web app names it by, and its address (/<slug>/…), followed on a rename.
     church: { name: profile?.name ?? null, slug: profile?.slug ?? null },
   })

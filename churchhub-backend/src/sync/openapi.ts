@@ -265,7 +265,7 @@ export const syncOpenApi = {
       get: {
         summary: 'The device behind a token',
         description:
-          'Any valid token of the church: its device and the user it writes as (null for the church server). The church PC asks it with a phone\'s token before letting the phone in over WebRTC.',
+          'Any valid token of the church: its device and the user it writes as (null for the church server), and whether a Church Hub super admin opened it (isAdmin), with when its token expires. The church PC asks it with a phone\'s token before letting the phone in over WebRTC.',
         security: [{ deviceToken: [] }],
         parameters: [churchId],
         responses: {
@@ -279,6 +279,11 @@ export const syncOpenApi = {
                     deviceId: { type: 'string' },
                     userId: { type: ['string', 'null'] },
                     isServer: { type: 'boolean' },
+                    isAdmin: { type: 'boolean' },
+                    expiresAt: {
+                      type: ['integer', 'null'],
+                      description: 'Unix seconds its token expires (an admin\'s device); null: never',
+                    },
                     church: {
                       type: 'object',
                       description:
@@ -323,6 +328,16 @@ export const syncOpenApi = {
                           isServer: { type: 'boolean' },
                           createdAt: { type: 'integer' },
                           revokedAt: { type: 'integer', nullable: true },
+                          lastSeenAt: {
+                            type: 'integer',
+                            nullable: true,
+                            description: 'Unix seconds it last called the service (to ten minutes)',
+                          },
+                          expiresAt: {
+                            type: 'integer',
+                            nullable: true,
+                            description: 'Unix seconds its token expires (a Church Hub admin\'s); null: never',
+                          },
                         },
                       },
                     },
