@@ -1,5 +1,6 @@
 import { type Context, Hono } from 'hono'
 import { parseProfileInput } from '../churchProfile/parseProfileInput'
+import { readChurchLibrary } from '../churchProfile/readChurchLibrary'
 import { parsePublicContent } from '../churchProfile/parsePublicContent'
 import { requireOwnSources } from '../churchProfile/requireOwnSources'
 import {
@@ -90,5 +91,23 @@ churchProfile.get('/sync/public/churches/:slug', async (c) => {
   c.header('Cache-Control', 'no-store')
   return c.json(page)
 })
+
+/**
+ * GET /sync/public/churches/:slug/libraries/:sourceId: one of the church's
+ * shared libraries, for its page under the church's. Never cached.
+ */
+churchProfile.get(
+  '/sync/public/churches/:slug/libraries/:sourceId',
+  async (c) => {
+    await limitPublicReads(c)
+    const library = await readChurchLibrary(
+      createSyncStore(c.env),
+      c.req.param('slug'),
+      c.req.param('sourceId')
+    )
+    c.header('Cache-Control', 'no-store')
+    return c.json(library)
+  }
+)
 
 export default churchProfile

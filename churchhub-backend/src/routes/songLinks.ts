@@ -9,6 +9,7 @@ import { createSyncStore } from '../sync/state/createSyncStore'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { readChurch } from '../sync/state/readChurch'
 import { SyncError } from '../sync/SyncError'
+import { readStoredPublicChurch } from '../churchProfile/publicChurch'
 import { parseSharedSong } from '../songLinks/parseSharedSong'
 import { publicSharedSong } from '../songLinks/publicSharedSong'
 import { readSharedSong } from '../songLinks/readSharedSong'
@@ -61,14 +62,20 @@ songLinks.delete('/sync/churches/:churchId/song-links/:songUuid', async (c) => {
 })
 
 /**
- * GET /sync/song-links/:linkId: the shared song, for its public page. Never
- * cached, so a stopped link stops at once.
+ * GET /sync/song-links/:linkId: the shared song, for its public page, with
+ * its church's slug once the church is named (its page lives under it).
+ * Never cached, so a stopped link stops at once.
  */
 songLinks.get('/sync/song-links/:linkId', async (c) => {
+  const store = createSyncStore(c.env)
   const linkId = c.req.param('linkId')
-  const song = await readSharedSong(createSyncStore(c.env), linkId)
+  const song = await readSharedSong(store, linkId)
+  const church = await readStoredPublicChurch(store, song.churchId)
   c.header('Cache-Control', 'no-store')
-  return c.json(await publicSharedSong(song, linkId))
+  return c.json({
+    ...(await publicSharedSong(song, linkId)),
+    slug: church?.slug ?? null,
+  })
 })
 
 export default songLinks

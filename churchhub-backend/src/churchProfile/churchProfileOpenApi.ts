@@ -162,6 +162,25 @@ export const churchProfileOpenApiPaths = {
       },
     },
   },
+  '/sync/public/churches/{slug}/libraries/{sourceId}': {
+    get: {
+      summary: 'One of a church’s shared libraries, for its page',
+      description:
+        'Where to read a library the church shared (`<web app>/<slug>/s/<sourceId>`): only one of that church’s, and published. Rate-limited per IP; no-store.',
+      parameters: [
+        { name: 'slug', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'sourceId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': json('The library', {
+          type: 'object',
+          properties: { sourceId: { type: 'string' }, manifestUrl: { type: 'string' } },
+        }),
+        '404': error('No such church, or the library is not its, or not published'),
+        '429': error('Too many requests (rate_limited)'),
+      },
+    },
+  },
   '/sync/public/churches/{slug}': {
     get: {
       summary: 'A church’s public page',
