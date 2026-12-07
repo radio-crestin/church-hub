@@ -23,6 +23,11 @@ export const MAX_DIRECT_VIEWERS = 5
 const GATHER_MS = 2500
 /** A direct viewer that hears nothing for 12 s goes back to the relay. */
 const PING_MS = 4000
+/** Connections a viewer opened without saying what it watches end after this. */
+const WATCH_WITHIN_MS = 15_000
+/** Connections at once, watching or still opening: offers past it are refused. */
+const MAX_CONNECTIONS = 3 * MAX_DIRECT_VIEWERS
+const connections = new Set<RTCPeerConnection>()
 /** Lets the last message reach the viewer before its connection goes. */
 const CLOSE_GRACE_MS = 1000
 
@@ -104,6 +109,10 @@ function receive(viewer: DirectViewer, message: unknown) {
  * channel then carries the shared screen it asks for. Returns the answer.
  */
 export async function answerViewerOffer(offerSdp: string): Promise<string> {
+  // A link holder can make offers; it gets no more of the PC than this.
+  if (connections.size >= MAX_CONNECTIONS) {
+    throw new Error('Too many viewer connections opening at once')
+  }
   ensurePinging()
   const pc = new RTCPeerConnection({
     iceServers: ICE_SERVERS,
@@ -126,10 +135,22 @@ export async function answerViewerOffer(offerSdp: string): Promise<string> {
       if (state === 'closed') viewers.delete(viewer)
     })
   })
-  pc.connectionStateChange.subscribe((state) => {
-    if (state !== 'failed' && state !== 'closed') return
+  connections.add(pc)
+  const forget = () => {
+    connections.delete(pc)
     for (const viewer of viewers) if (viewer.pc === pc) viewers.delete(viewer)
+  }
+  pc.connectionStateChange.subscribe((state) => {
+    if (state === 'failed' || state === 'closed') forget()
   })
+  setTimeout(() => {
+    const watching = [...viewers].some(
+      (viewer) => viewer.pc === pc && viewer.watching !== null,
+    )
+    if (watching) return
+    forget()
+    void pc.close()
+  }, WATCH_WITHIN_MS)
 
   await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
   await pc.setLocalDescription(await pc.createAnswer())
