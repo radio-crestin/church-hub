@@ -2,18 +2,8 @@ import type { OwnerIdentity } from '../owner/OwnerIdentity'
 import { listOwnerMarkers } from '../owner/ownerIndex'
 import type { ChurchState, SyncStore, UserRecord } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
+import { describeChurch, firstSuperAdmin, type MemberChurch } from './describeChurch'
 import { memberPrefix } from './memberIndex'
-
-/** A church the signed-in account may open on the web app, as whom. */
-export interface MemberChurch {
-  churchId: string
-  /** Its name as its owner set it, else its PC's. */
-  name: string
-  /** Its page's slug, once named. */
-  slug: string | null
-  /** The user the account opens it as. */
-  userName: string
-}
 
 /**
  * The user a Google account opens a church as: an active user with its
@@ -24,21 +14,12 @@ export function memberUser(
   state: ChurchState,
   account: OwnerIdentity
 ): UserRecord | null {
-  const active = state.users.filter((user) => user.isActive)
-  const byEmail = active.find((user) => user.email === account.email)
+  const byEmail = state.users.find(
+    (user) => user.isActive && user.email === account.email
+  )
   if (byEmail) return byEmail
   if (state.owner?.googleSub !== account.googleSub) return null
-  return active.find((user) => user.isSuperAdmin) ?? null
-}
-
-function describe(state: ChurchState, user: UserRecord): MemberChurch {
-  const server = state.devices.find((d) => d.isServer && d.revokedAt === null)
-  return {
-    churchId: state.id,
-    name: state.profile?.name ?? server?.name ?? 'Church Hub',
-    slug: state.profile?.slug ?? null,
-    userName: user.name,
-  }
+  return firstSuperAdmin(state)
 }
 
 /**
@@ -60,7 +41,7 @@ export async function memberChurches(
     const state = (await readChurch(store, churchId))?.state
     const user = state ? memberUser(state, account) : null
     if (state && user) {
-      churches.push(describe(state, user))
+      churches.push(describeChurch(state, 'member', user))
     } else if (members.includes(churchId)) {
       await store.states.delete(`${prefix}${churchId}`)
     }

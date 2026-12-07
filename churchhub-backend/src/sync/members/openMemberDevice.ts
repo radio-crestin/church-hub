@@ -1,9 +1,12 @@
+import type { AuditEntry } from '../../admin/auditLog'
 import { addDevice } from '../addDevice'
 import { churchPrefix } from '../churchPrefix'
 import type { OwnerIdentity } from '../owner/OwnerIdentity'
-import type { SyncStore } from '../state/ChurchState'
+import { revokeDevice } from '../revokeDevice'
+import type { ChurchState, SyncStore, UserRecord } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
 import { SyncError } from '../SyncError'
+import { type ChurchAccess, firstSuperAdmin } from './describeChurch'
 import { memberUser } from './memberChurches'
 
 /** What a browser needs to join the church, as a join link would give it. */
@@ -13,28 +16,75 @@ export interface MemberDevice {
   token: string
   readUrl: string
   userName: string
+  access: ChurchAccess
 }
 
 /**
- * A device for this browser, for the user the signed-in Google account is
- * in the church (memberUser): the same as the PC's "Add a device", so it
- * shows in the church's device list and is revoked the same way, and the
- * user's permissions apply to it. 403 not_member for anyone else.
+ * For a Church Hub super admin: the audit log to write the opening to.
+ * Asked for before the device is made, so an unconfigured log (503)
+ * refuses the opening instead of leaving it unrecorded.
+ */
+export type OpenAudit = () => (entry: AuditEntry) => Promise<void>
+
+/** The device's name in the church's list: who opened it, and how. */
+export const deviceName = (access: ChurchAccess, email: string) =>
+  access === 'admin' ? `Church Hub admin — ${email}` : `Web (${email})`
+
+/** Whom the account opens the church as, and how it reaches it. */
+function whoOpens(
+  state: ChurchState,
+  account: OwnerIdentity,
+  isSuperAdmin: boolean
+): { user: UserRecord; access: ChurchAccess } {
+  const member = memberUser(state, account)
+  if (member) return { user: member, access: 'member' }
+  if (!isSuperAdmin) {
+    throw new SyncError(403, 'not_member', 'This account is no user of the church')
+  }
+  const admin = firstSuperAdmin(state)
+  if (!admin) {
+    throw new SyncError(409, 'no_super_admin', 'The church has no active super admin to open it as')
+  }
+  return { user: admin, access: 'admin' }
+}
+
+/**
+ * A device for this browser: as the account's user in the church
+ * (memberUser), or, for a Church Hub super admin who is none, as the
+ * church's first active super admin (full access), named after the admin
+ * and written to the admin audit log; the church sees it in its device
+ * list and revokes it like any other. 403 not_member for anyone else.
  */
 export async function openMemberDevice(
   store: SyncStore,
   churchId: string,
-  account: OwnerIdentity
+  account: OwnerIdentity,
+  admin: { audit: OpenAudit } | null
 ): Promise<MemberDevice> {
   const church = await readChurch(store, churchId)
-  const user = church ? memberUser(church.state, account) : null
-  if (!church || !user) {
-    throw new SyncError(403, 'not_member', 'This account is no user of the church')
+  if (!church) {
+    throw admin
+      ? new SyncError(404, 'not_found', 'No such church')
+      : new SyncError(403, 'not_member', 'This account is no user of the church')
   }
-  const { deviceId, token } = await addDevice(store, churchId, {
-    userId: user.id,
-    name: `Web (${account.email})`,
-  })
+  const { user, access } = whoOpens(church.state, account, admin !== null)
+  const audit = access === 'admin' ? admin?.audit() : null
+  const name = deviceName(access, account.email)
+  const { deviceId, token } = await addDevice(store, churchId, { userId: user.id, name })
+  if (audit) {
+    await audit({
+      at: Date.now(),
+      admin: account.email,
+      action: 'open_church',
+      target: churchId,
+      status: 201,
+      after: { deviceId, deviceName: name, userName: user.name },
+    }).catch(async (error) => {
+      // Unrecorded, the opening doesn't stand.
+      await revokeDevice(store, churchId, deviceId)
+      throw error
+    })
+  }
   const current = (await readChurch(store, churchId))?.state ?? church.state
   return {
     churchId,
@@ -42,5 +92,6 @@ export async function openMemberDevice(
     token,
     readUrl: store.bucket.publicUrl(churchPrefix(churchId, current.pathSecret)),
     userName: user.name,
+    access,
   }
 }
