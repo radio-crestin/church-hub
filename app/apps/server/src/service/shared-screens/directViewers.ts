@@ -128,7 +128,9 @@ export async function answerViewerOffer(offerSdp: string): Promise<string> {
       try {
         unframe(text)
       } catch (error) {
+        // Our viewers never send one: whoever did is cut off.
         logger.warn('Unreadable viewer message', { error: String(error) })
+        channel.close()
       }
     })
     channel.stateChange.subscribe((state) => {
