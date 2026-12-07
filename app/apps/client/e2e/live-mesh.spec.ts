@@ -12,7 +12,12 @@ import { FakeS3 } from './helpers/fake-s3'
 import { connectedTo, joinTarget, meshProbe } from './helpers/mesh-probe'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 import type { LiveMesh } from '../../server/src/service/live-mesh/createLiveMesh'
 import type { LiveState } from '../../server/src/service/live-sync/types'
 
@@ -250,6 +255,8 @@ test.describe
         await pages[key].goto(links[key])
       }
       for (const page of Object.values(pages)) await waitForApp(page)
+      // Measured once each holds the church: it arrives behind the open app.
+      for (const page of Object.values(pages)) await waitForLibrary(page)
 
       // The probe, an admin's device of the spec's own, sees A, B and the
       // viewer in the mesh; never C.

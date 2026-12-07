@@ -79,6 +79,25 @@ export async function keepServerBusy(page: Page) {
   }, WEB_APP_API)
 }
 
+/**
+ * Waits until the page's own server holds its whole library: the church's
+ * first sync and the Bible fill in after the app opens.
+ */
+export async function waitForLibrary(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        const answer = await pageApi(page, 'GET', '/api/sync/library-loading')
+        const loading = answer.json?.data as
+          | { church: boolean; bible: boolean }
+          | undefined
+        return loading ? !loading.church && !loading.bible : false
+      },
+      { timeout: 180_000, intervals: [1000] },
+    )
+    .toBe(true)
+}
+
 /** Waits for the web app to start its server and sign in. */
 export async function waitForApp(page: AppPage) {
   await expect
