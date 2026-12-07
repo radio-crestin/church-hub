@@ -171,4 +171,41 @@ test.describe
       await expect(page.getByTestId('cloud-owner-tools')).toBeVisible(SLOW)
       await expect(page.getByTestId('cloud-owner-elsewhere')).toHaveCount(0)
     })
+
+    test('with no owner signed in, nothing acts as the owner, not even the computer’s own window', async ({
+      request,
+    }) => {
+      await request.post('/api/sync/cloud/owner/sign-out')
+      expect(await ownerSession(request)).toBeNull()
+      const church = `/api/sync/cloud/owner/churches/${churchId}`
+      for (const [name, answer] of [
+        ['churches', await request.get('/api/sync/cloud/owner/churches')],
+        ['reset', await request.post('/api/sync/cloud/owner/reset')],
+        ['recover', await request.post(`${church}/recover`)],
+        [
+          'profile',
+          await request.put('/api/sync/cloud/profile', {
+            data: { name: `E2E Untouched ${RUN}`, city: 'Arad', country: 'RO' },
+          }),
+        ],
+      ] as const) {
+        expect(answer.status(), name).toBe(403)
+        expect((await answer.json()).error, name).toBe('owner_only')
+      }
+      // Signing in again opens the owner's tools again.
+      google.account = OWNER
+      const started = await request.post('/api/sync/cloud/owner/sign-in', {
+        data: { intent: 'manage' },
+      })
+      expect(started.status()).toBe(200)
+      await fetch((await started.json()).data.authUrl)
+      await expect
+        .poll(() => ownerSession(request), SLOW)
+        .toMatchObject({
+          yours: true,
+        })
+      expect(
+        (await request.get('/api/sync/cloud/owner/churches')).status(),
+      ).toBe(200)
+    })
   })
