@@ -55,6 +55,12 @@ export function addUserAuthFields(db: Database): void {
     db.run('ALTER TABLE users ADD COLUMN password_hash TEXT')
   }
 
+  // The Google account a user signs in with on the web app (synced).
+  if (!columns.some((col) => col.name === 'email')) {
+    log('info', 'Adding "email" column...')
+    db.run('ALTER TABLE users ADD COLUMN email TEXT')
+  }
+
   ensureSuperAdmin(db)
 }
 

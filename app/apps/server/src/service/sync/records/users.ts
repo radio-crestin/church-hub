@@ -19,13 +19,14 @@ export function serializeUsers(): LibraryUser[] {
         is_active: number
         is_super_admin: number
         role_uuid: string | null
+        email: string | null
         created_at: number
         updated_at: number
       },
       []
     >(
       `SELECT u.id, u.uuid, u.name, u.is_active, u.is_super_admin,
-              r.uuid AS role_uuid, u.created_at, u.updated_at
+              r.uuid AS role_uuid, u.email, u.created_at, u.updated_at
          FROM users u LEFT JOIN roles r ON r.id = u.role_id
         WHERE u.uuid != ''`,
     )
@@ -36,6 +37,8 @@ export function serializeUsers(): LibraryUser[] {
       isActive: row.is_active,
       isSuperAdmin: row.is_super_admin,
       roleUuid: row.role_uuid,
+      // '' (not null) clears it on the other devices.
+      email: row.email ?? '',
       permissions: permissions.get(row.id) ?? [],
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -55,10 +58,14 @@ export function upsertUser(user: LibraryUser): number | null {
   db.query(
     `INSERT INTO users (
        uuid, name, token, token_hash, is_active, is_super_admin, role_id,
-       created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       email, created_at, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (uuid) DO UPDATE SET
        name = excluded.name, is_active = excluded.is_active,
+       -- An older device sends no email (NULL): the one kept here stays;
+       -- '' clears it.
+       email = CASE WHEN excluded.email IS NULL THEN users.email
+                    ELSE NULLIF(excluded.email, '') END,
        is_super_admin = excluded.is_super_admin, role_id = excluded.role_id,
        updated_at = excluded.updated_at`,
   ).run(
@@ -69,6 +76,7 @@ export function upsertUser(user: LibraryUser): number | null {
     user.isActive,
     user.isSuperAdmin,
     roleId,
+    user.email ?? null,
     user.createdAt,
     user.updatedAt,
   )

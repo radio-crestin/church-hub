@@ -28,6 +28,10 @@ export const userSchemas = {
         type: 'boolean',
         description: 'Whether a login password is set (hash never exposed)',
       },
+      email: {
+        type: ['string', 'null'],
+        description: 'The Google account for the web app’s sign-in',
+      },
       roleId: { type: ['integer', 'null'] },
       roleName: { type: ['string', 'null'] },
       lastUsedAt: { type: ['integer', 'null'] },

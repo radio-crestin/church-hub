@@ -54,6 +54,11 @@ export const usersPaths = {
                 name: { type: 'string' },
                 roleId: { type: 'integer' },
                 permissions: { type: 'array', items: { type: 'string' } },
+                email: {
+                  type: ['string', 'null'],
+                  description:
+                    'The Google account the user signs in with on the web app (`<web app>/login` or the church’s page); null or empty: none',
+                },
                 password: {
                   type: 'string',
                   description:
@@ -99,6 +104,11 @@ export const usersPaths = {
                 name: { type: 'string' },
                 isActive: { type: 'boolean' },
                 roleId: { type: ['integer', 'null'] },
+                email: {
+                  type: ['string', 'null'],
+                  description:
+                    'The Google account the user signs in with on the web app (`<web app>/login` or the church’s page); null or empty: none',
+                },
               },
             },
           },

@@ -61,6 +61,9 @@ export const users = sqliteTable(
       .default(false),
     // Argon2id hash of the optional login password (null = no password set).
     passwordHash: text('password_hash'),
+    // The Google account the user signs in with on the web app (lower case;
+    // null = no web sign-in). Synced: the sync service matches it.
+    email: text('email'),
     roleId: integer('role_id').references(() => roles.id, {
       onDelete: 'set null',
     }),
