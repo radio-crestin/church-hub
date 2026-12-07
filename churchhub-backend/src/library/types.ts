@@ -6,7 +6,15 @@
 
 /** Its folder under libraries/ and its id as a song source. */
 export const CURATED_SOURCE_ID = 'church-hub'
-export const CURATED_SOURCE_NAME = 'Church Hub'
+
+/** How the curated library describes itself in its manifest. */
+export const CURATED_LIBRARY_INFO = {
+  sourceId: CURATED_SOURCE_ID,
+  name: 'Church Hub Library',
+  categoryName: 'Church Hub',
+  listed: true,
+  publisher: 'Church Hub',
+}
 
 /** A song the way a church sent it: the OpenSong file of a song bundle. */
 export interface SubmittedSong {

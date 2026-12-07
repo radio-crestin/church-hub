@@ -66,12 +66,12 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
       tags: ['Sync'],
       summary: 'Start the owner’s Google sign-in',
       description:
-        'The Church Hub Cloud sign-in. Returns the sync service’s sign-in URL to open in the browser. A nonce only this PC knows rides along; the sign-in returns to /api/sync/cloud/owner/callback with a one-hour owner ticket, kept in memory (never in the database or backups). `connect` then turns cloud sync on owned by that account, `claim` makes this guest church theirs, `manage` and `curate` (the Church Hub Library’s curators, T-177) only sign in. For a super admin, except with `curate`, when this PC is not signed in to cloud backup and the sync service is the backend cloud backup lives on, the hash of a verifier this server keeps rides along as `backupChallenge`, and the same sign-in signs this PC in to cloud backup too.',
+        'The Church Hub Cloud sign-in. Returns the sync service’s sign-in URL to open in the browser. A nonce only this PC knows rides along; the sign-in returns to /api/sync/cloud/owner/callback with a one-hour owner ticket, kept in memory (never in the database or backups). `connect` then turns cloud sync on owned by that account, `claim` makes this guest church theirs, `manage` only signs in. For a super admin, when this PC is not signed in to cloud backup and the sync service is the backend cloud backup lives on, the hash of a verifier this server keeps rides along as `backupChallenge`, and the same sign-in signs this PC in to cloud backup too.',
       requestBody: body(
         {
           intent: {
             type: 'string',
-            enum: ['connect', 'claim', 'manage', 'curate'],
+            enum: ['connect', 'claim', 'manage'],
           },
           serviceUrl: {
             type: 'string',

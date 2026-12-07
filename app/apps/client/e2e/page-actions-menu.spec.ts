@@ -156,6 +156,64 @@ test.describe('Page actions menu', () => {
     }
   })
 
+  test('the More button looks like the buttons beside it, and a mouse pick leaves no focus ring on it', async ({
+    page,
+    request,
+  }) => {
+    const song = await createSong(request, `E2E Actions Look ${Date.now()}`)
+
+    try {
+      await openSong(page, song.id)
+      const trigger = page.getByTestId('song-actions-menu')
+      const neighbour = page.getByTestId('song-set-key-line')
+      const look = (locator: typeof trigger) =>
+        locator.evaluate((element) => {
+          const style = getComputedStyle(element)
+          return {
+            background: style.backgroundColor,
+            border: style.boxShadow,
+            color: style.color,
+          }
+        })
+      expect(await look(trigger)).toEqual(await look(neighbour))
+
+      const row = await actionsMenuItem(
+        page,
+        'song-actions-menu',
+        'song-export-pdf',
+      )
+      await row.click()
+      await expect(page.getByTestId('song-actions-menu-panel')).toBeHidden()
+      await expect(trigger).not.toBeFocused()
+    } finally {
+      await request.delete(`/api/songs/${song.id}`).catch(() => {})
+    }
+  })
+
+  test('a keyboard pick puts the focus back on the More button', async ({
+    page,
+    request,
+  }) => {
+    const song = await createSong(request, `E2E Actions Enter ${Date.now()}`)
+
+    try {
+      await openSong(page, song.id)
+      const trigger = page.getByTestId('song-actions-menu')
+      await trigger.focus()
+      await page.keyboard.press('ArrowDown')
+      const panel = page.getByTestId('song-actions-menu-panel')
+      await expect(panel.getByTestId('song-save-to-file')).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowDown')
+      await expect(panel.getByTestId('song-export-docx')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(panel).toBeHidden()
+      await expect(trigger).toBeFocused()
+    } finally {
+      await request.delete(`/api/songs/${song.id}`).catch(() => {})
+    }
+  })
+
   test('the bookmark button beside the menu reports its own on/off state', async ({
     page,
     request,

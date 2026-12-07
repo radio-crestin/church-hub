@@ -1,3 +1,5 @@
+import { libraryPanels, libraryScript, libraryStyles, libraryViews } from './adminLibraryPage'
+
 /**
  * The admin panel's page: one static document (styles and script under a
  * per-response CSP nonce) that reads and changes everything through
@@ -10,7 +12,7 @@ export function adminPage(nonce: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cloud backup admin</title>
+<title>Church Hub admin</title>
 <style nonce="${nonce}">
 :root{--app:#f1f1f1;--panel:#fff;--field:#f1f1f1;--selected:#e6e6e6;--hover:#ececec;--line:#e3e3e3;--line-strong:#ccc;--fg:#111;--body:#222;--label:#444;--hint:#5e5e5e;--primary:#0070dd;--focus:#0070dd;--ok:#1f9d55;--shadow:0 12px 32px rgba(0,0,0,.12)}
 @media (prefers-color-scheme:dark){:root{--app:#111;--panel:#161616;--field:#232323;--selected:#2b2b2b;--hover:#262626;--line:#262626;--line-strong:#3d3d3d;--fg:#fff;--body:#e6e6e6;--label:#a6a6a6;--hint:#999;--focus:#0099ff;--ok:#30d158;--shadow:0 12px 32px rgba(0,0,0,.55)}}
@@ -23,7 +25,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;padding:16p
 @media (max-width:900px){main{grid-template-columns:1fr}}
 section{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
 .hint{color:var(--hint);font-size:12px;line-height:16px}
-.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:8px;background:var(--field)}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:8px;background:var(--field)}
 button,input{font:inherit}
 button{height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--field);color:var(--fg);cursor:pointer}
 button:hover{background:var(--hover)}
@@ -52,11 +54,11 @@ dt{color:var(--hint)}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap
 .message{min-height:16px;margin-top:8px}
 [hidden]{display:none!important}
 .spread{justify-content:space-between}.scroll{overflow-x:auto}.narrow{width:96px}.gap-top{margin-top:12px}
-</style>
+${libraryStyles}</style>
 </head>
 <body>
 <header>
-  <h1>Cloud backup admin</h1>
+  <h1>Church Hub admin</h1>
   <div class="row" id="who" hidden><span class="hint" id="adminEmail"></span><button class="outline" id="signOut">Sign out</button></div>
 </header>
 <main id="signedOut" hidden>
@@ -69,9 +71,12 @@ dt{color:var(--hint)}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap
         <button type="button" id="tabAccounts" aria-pressed="true">Accounts</button>
         <button type="button" id="tabDeleted" aria-pressed="false">Deleted accounts</button>
         <button type="button" id="tabAudit" aria-pressed="false">Audit log</button>
+        <button type="button" id="tabLibrary" aria-pressed="false">Library submissions</button>
+        <button type="button" id="tabFeatured" aria-pressed="false">Featured sources</button>
       </div>
       <input id="search" type="search" placeholder="Search by email" aria-label="Search by email">
     </div>
+    <p class="hint" id="loadError" role="alert" hidden></p>
     <div id="accountsView">
       <div class="scroll"><table><thead><tr><th>Email</th><th>Usage</th><th>Last backup</th><th>Status</th></tr></thead><tbody id="accounts"></tbody></table></div>
       <div class="row"><button type="button" id="prev">Previous</button><span class="hint" id="pageInfo"></span><button type="button" id="next">Next</button></div>
@@ -82,7 +87,7 @@ dt{color:var(--hint)}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap
     </div>
     <div id="auditView" hidden>
       <div class="scroll"><table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Change</th><th>Status</th></tr></thead><tbody id="audit"></tbody></table></div>
-    </div>
+    </div>${libraryViews}
   </section>
   <section id="detail">
     <p class="hint" id="detailEmpty">Pick an account to see its backups and change its quota.</p>
@@ -99,7 +104,7 @@ dt{color:var(--hint)}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap
       <div class="row"><input id="confirmDelete" aria-label="Email to confirm"><button type="button" id="deleteAccount">Delete</button></div>
       <p class="hint message" id="message" role="status"></p>
     </div>
-  </section>
+  </section>${libraryPanels}
 </main>
 <script nonce="${nonce}">
 const GB = 1024 ** 3
@@ -202,18 +207,21 @@ async function loadDeleted() {
   }))
 }
 
-function showTab(tab) {
-  for (const [name, view] of [['Accounts', 'accountsView'], ['Deleted', 'deletedView'], ['Audit', 'auditView']]) {
-    $('tab' + name).setAttribute('aria-pressed', String(tab === name)); $(view).hidden = tab !== name
-  }
-  $('search').hidden = tab !== 'Accounts'
-  if (tab === 'Audit') loadAudit()
-  if (tab === 'Deleted') loadDeleted()
+${libraryScript}
+/** Each tab: its view on the left, its panel on the right, what it loads. */
+const TABS = {
+  Accounts: ['accountsView', 'detail', null], Deleted: ['deletedView', 'detail', loadDeleted], Audit: ['auditView', 'detail', loadAudit],
+  Library: ['libraryView', 'reviewPanel', loadSubmissions], Featured: ['featuredView', 'featuredPanel', loadFeatured],
 }
-
-$('tabAccounts').onclick = () => showTab('Accounts')
-$('tabDeleted').onclick = () => showTab('Deleted')
-$('tabAudit').onclick = () => showTab('Audit')
+function showTab(tab) {
+  for (const [name, [view, panel]] of Object.entries(TABS)) {
+    $('tab' + name).setAttribute('aria-pressed', String(tab === name)); $(view).hidden = tab !== name; $(panel).hidden = true
+  }
+  const [, panel, load] = TABS[tab]
+  $(panel).hidden = false; $('search').hidden = tab !== 'Accounts'; $('loadError').hidden = true
+  load?.()?.catch((error) => { $('loadError').textContent = error.message; $('loadError').hidden = false })
+}
+for (const name of Object.keys(TABS)) $('tab' + name).onclick = () => showTab(name)
 $('prev').onclick = () => { page--; loadAccounts() }
 $('next').onclick = () => { page++; loadAccounts() }
 let searchTimer

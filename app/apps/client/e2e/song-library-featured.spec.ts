@@ -5,9 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { signInCurator } from './helpers/curated-library'
 import { ExtraServer } from './helpers/extra-server'
-import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { checkSource } from './helpers/song-folder-source'
 import { SyncService } from './helpers/sync-service'
@@ -15,19 +13,18 @@ import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
  * The song sources Church Hub offers every app (CH-177): a library the
- * build publishes with its token (scripts/publish-library.ts), listed by
- * a curator on the Church Hub Library page, offered by the app, shipped
- * with the installer (scripts/bundle-song-libraries.ts) and imported from
- * that copy with no internet.
+ * build publishes with its token (scripts/publish-library.ts), listed as
+ * featured (by the build's token here; admins do it in the backend's admin
+ * panel), offered by an app that starts, shipped with the installer
+ * (scripts/bundle-song-libraries.ts) and imported from that copy with no
+ * internet.
  */
 
 const APP_DIR = fileURLToPath(new URL('../../..', import.meta.url))
 const PUBLISH_TOKEN = 'e2e-library-publish-token'
-const CURATOR = { sub: 'google-curator-3', email: 'curator@example.com' }
 const SOURCE_ID = 'e2e-hymns'
 
 const s3 = new FakeS3()
-const google = new FakeGoogle()
 const service = new SyncService()
 
 /**
@@ -62,26 +59,20 @@ test.describe
     let folder = ''
     let s3Running = false
 
-    test.beforeAll(async ({ request }) => {
+    test.beforeAll(async () => {
       folder = makeTempDir('church-hub-e2e-featured-')
       await s3.start()
       s3Running = true
-      await google.start()
       await service.start(s3.endpoint, {
-        ...google.serviceEnv,
-        LIBRARY_CURATORS: CURATOR.email,
         LIBRARY_PUBLISH_TOKEN: PUBLISH_TOKEN,
         LIBRARY_RATE_LIMIT_PER_MINUTE: '1000',
       })
-      await request.post('/api/sync/cloud/owner/sign-out')
     })
 
     test.beforeEach(({ page }) => setAppLanguage(page, 'en'))
 
-    test.afterAll(async ({ request }) => {
-      await request.post('/api/sync/cloud/owner/sign-out')
+    test.afterAll(async () => {
       await service.dispose()
-      await google.stop()
       if (s3Running) await s3.stop()
       removeTempDir(folder)
     })
@@ -135,48 +126,54 @@ test.describe
       ).toContain('unchanged')
     })
 
-    test('a curator lists it, and the app offers it as a song source', async ({
-      page,
-      request,
-    }) => {
-      google.account = CURATOR
-      await signInCurator(request)
-      // This test PC may keep a list from an earlier run.
-      expect(
-        (
-          await request.put('/api/song-library/featured', {
-            data: { sources: [] },
-          })
-        ).ok(),
-      ).toBe(true)
-      await page.goto('/settings/song-library')
-      const editor = page.getByTestId('featured-sources')
-      await expect(editor).toBeVisible({ timeout: 15_000 })
-      await editor.getByTestId('featured-source-id').fill(SOURCE_ID)
-      await editor.getByTestId('featured-source-name').fill('E2E Hymns')
-      await editor.getByTestId('featured-source-category').fill('E2E Hymns')
-      await editor.getByTestId('featured-source-add').click()
-      await editor.getByTestId('featured-sources-save').click()
-      await expect(
-        page.getByText('Sources saved.', { exact: false }),
-      ).toBeVisible()
-      await expect(editor.getByTestId('featured-source')).toHaveCount(1)
-
-      const sources = (await (await request.get('/api/song-sources')).json())
-        .data as Array<{ id: string; format: string; origin: string }>
-      expect(sources.find((source) => source.id === SOURCE_ID)).toMatchObject({
-        format: 'song-bundle-folder',
-        origin: 'built-in',
+    test('listed as featured, it is offered by an app that starts', async () => {
+      const listed = await fetch(`${service.url}/sync/featured-sources`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${PUBLISH_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sources: [
+            {
+              sourceId: SOURCE_ID,
+              name: 'E2E Hymns',
+              categoryName: 'E2E Hymns',
+            },
+          ],
+        }),
       })
-      // The built-in sources it does not name are still offered.
-      expect(sources.some((source) => source.id === 'resurse-crestine')).toBe(
-        true,
-      )
+      expect(listed.status).toBe(200)
+
+      // An app reads the list when it starts (and twice a day).
+      const app = new ExtraServer()
+      await app.start({
+        CHURCH_HUB_SYNC_URL: service.url,
+        CHURCH_HUB_ALLOW_LOOPBACK_LINKS: 'true',
+        CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
+      })
+      try {
+        const api = await app.adminRequest()
+        const offered = async () =>
+          (await (await api.get('/api/song-sources')).json()).data as Array<{
+            id: string
+            format: string
+            origin: string
+          }>
+        await expect
+          .poll(async () => (await offered()).find((s) => s.id === SOURCE_ID))
+          .toMatchObject({ format: 'song-bundle-folder', origin: 'built-in' })
+        // The built-in sources it does not name are still offered.
+        expect(
+          (await offered()).some((source) => source.id === 'resurse-crestine'),
+        ).toBe(true)
+        await api.dispose()
+      } finally {
+        await app.dispose()
+      }
     })
 
-    test('the installer ships it, and a PC with no internet imports it', async ({
-      request,
-    }) => {
+    test('the installer ships it, and a PC with no internet imports it', async () => {
       const bundled = join(folder, 'song-libraries')
       const bundle = await runScript(
         ['scripts/bundle-song-libraries.ts', bundled],
@@ -188,14 +185,7 @@ test.describe
       expect(existsSync(join(bundled, 'featured.json'))).toBe(true)
       expect(existsSync(join(bundled, SOURCE_ID, 'manifest.json'))).toBe(true)
 
-      // This test PC forgets the list; the bucket goes away: no internet.
-      expect(
-        (
-          await request.put('/api/song-library/featured', {
-            data: { sources: [] },
-          })
-        ).ok(),
-      ).toBe(true)
+      // The bucket goes away: no internet.
       await s3.stop()
       s3Running = false
 

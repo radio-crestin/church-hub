@@ -230,6 +230,16 @@ backups and usage against its quota, change its quota (0-50 GiB, or back to
 the default), pause or resume its uploads, reconcile its usage, delete it
 (typing its email to confirm), and read the audit log.
 
+It is also where the Church Hub Library is curated (`adminLibraryRoutes.ts`,
+under `/admin/api/library`): the queue of songs churches sent, each with its
+lyrics, note and likely duplicates; approve one as a new library song, merge
+it into a library song, or reject it; and the featured sources every app
+offers. The service publishes the library itself, with the app's
+song-formats (`app/packages/song-formats`, imported as
+`@church-hub/song-formats/*` through tsconfig `paths`). Admins
+curate; `LIBRARY_CURATORS` still may, through `/sync/libraries/church-hub`,
+for released apps that have the old curator page.
+
 - **Network**: served only by the Node runtime on its own listener
   (`ADMIN_PORT`, `ADMIN_HOST` default `127.0.0.1`), which the cluster must
   expose internally only. The public listener and the Worker have no
@@ -298,9 +308,11 @@ pointing apps at a new deployment.
 **Images** (both for `linux/amd64`, built without emulation on any host):
 
 ```bash
-docker buildx build --platform linux/amd64 -t <registry>/church-hub-backend:<tag> --push churchhub-backend
+# Both from the repository root (the backend imports app/packages/song-formats).
+docker buildx build --platform linux/amd64 -f churchhub-backend/Dockerfile \
+  -t <registry>/church-hub-backend:<tag> --push .
 docker buildx build --platform linux/amd64 -f app/apps/client/deploy/Dockerfile.public \
-  -t <registry>/church-hub-web:<tag> --push .        # from the repository root
+  -t <registry>/church-hub-web:<tag> --push .
 ```
 
 The backend image is distroless Node (user 65532, no shell, port 8787). The

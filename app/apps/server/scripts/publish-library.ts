@@ -4,8 +4,8 @@
  * Creștine and the other sources every app is offered, in the shared
  * library format (manifest + shards), through the sync service, with the
  * build's LIBRARY_PUBLISH_TOKEN. Only shards the bucket lacks are sent.
- * A curator then lists it on the Church Hub Library page (Featured
- * sources), or it stays as it is when already listed.
+ * An admin then lists it in the backend admin panel's Featured sources
+ * tab, or it stays as it is when already listed.
  *
  *   LIBRARY_PUBLISH_TOKEN=… bun scripts/publish-library.ts <song file> <sourceId> [name] [category]
  *
