@@ -1,3 +1,4 @@
+import { isChurchSlug } from './churchPage'
 import { DeviceRefusedError } from './fetchReadUrl'
 
 const TIMEOUT_MS = 15_000
@@ -40,6 +41,6 @@ export async function fetchDevice(input: {
     deviceId,
     userId,
     ...(church?.name && { churchName: church.name }),
-    slug: church?.slug ?? null,
+    slug: isChurchSlug(church?.slug) ? church.slug : null,
   }
 }

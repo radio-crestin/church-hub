@@ -51,6 +51,13 @@ const BASE = import.meta.env.BASE_URL
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)+$/
 
 /**
+ * Whether `slug` is one a church can have; anything else (from a sync
+ * service a link named, say) never goes into an address.
+ */
+export const isChurchSlug = (slug: string | null | undefined): slug is string =>
+  !!slug && slug.length <= 60 && SLUG.test(slug)
+
+/**
  * The slug when the page's path starts with one (`/<slug>`, `/<slug>/…`);
  * never one of the app's own routes, though some look like a slug
  * (`/song-key`).
@@ -61,7 +68,7 @@ export function churchSlugOfPath(
   if (!pathname.startsWith(BASE)) return null
   const first = pathname.slice(BASE.length).split('/')[0] ?? ''
   if (APP_ROUTE_SEGMENTS.has(first)) return null
-  return SLUG.test(first) && first.length <= 60 ? first : null
+  return isChurchSlug(first) ? first : null
 }
 
 /** The church a slug leads to, from the current backend. */
