@@ -34,6 +34,7 @@
   "switchUser": "Switch user",
   "logout": "Log out",
   "superAdmin": "Super Admin",
+  "googleAccount": "Google account: {{email}}",
   "profile": {
     "title": "Account",
     "user": "User",

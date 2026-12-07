@@ -34,6 +34,7 @@
   "switchUser": "Schimbă utilizatorul",
   "logout": "Deconectare",
   "superAdmin": "Super Admin",
+  "googleAccount": "Cont Google: {{email}}",
   "profile": {
     "title": "Cont",
     "user": "Utilizator",

@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { isWebApp } from '~/config'
 import { LeaveChurchItem } from '~/features/public-app/components/LeaveChurchItem'
 import { getChurchBinding } from '~/features/public-app/service/churchBinding'
+import { UserEmail } from '~/features/users/components/UserEmail'
 import { getLocalUsers, login, performLogout } from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -45,7 +46,8 @@ const PANEL_GAP = 8 // space between the trigger and the panel
  */
 export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   const { t } = useTranslation('users')
-  const { userId, userName, isApp, isAuthenticated, refresh } = usePermissions()
+  const { userId, userName, userEmail, isApp, isAuthenticated, refresh } =
+    usePermissions()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -218,6 +220,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
               {displayName}
             </p>
             <p className="truncate text-xs text-fg-hint">{roleLabel}</p>
+            {userEmail ? <UserEmail email={userEmail} /> : null}
           </div>
         </div>
 
@@ -238,9 +241,12 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                 isSuperAdmin={selected.isSuperAdmin}
                 size="sm"
               />
-              <p className="min-w-0 truncate text-sm font-medium text-fg">
-                {selected.name}
-              </p>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-fg">
+                  {selected.name}
+                </p>
+                {selected.email ? <UserEmail email={selected.email} /> : null}
+              </div>
             </div>
             <div className="relative">
               <Lock
@@ -332,15 +338,16 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                         type="button"
                         onClick={() => handleSelect(user)}
                         disabled={submitting}
-                        className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm text-fg-body transition-colors hover:bg-hover disabled:opacity-60"
+                        className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm text-fg-body transition-colors hover:bg-hover disabled:opacity-60"
                       >
                         <UserAvatar
                           name={user.name}
                           isSuperAdmin={user.isSuperAdmin}
                           size="xs"
                         />
-                        <span className="min-w-0 flex-1 truncate">
-                          {user.name}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">{user.name}</span>
+                          {user.email ? <UserEmail email={user.email} /> : null}
                         </span>
                         {user.hasPassword ? (
                           <Lock
