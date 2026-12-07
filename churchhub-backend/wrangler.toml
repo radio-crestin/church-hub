@@ -67,6 +67,18 @@ namespace_id = "1011"
   limit = 30
   period = 60
 
+# Signaling relay (/signal): its unauthenticated writes (a listener's
+# offer; a released app's room, which has no host key), 300 per minute per
+# IP. Generous on purpose: a church's listeners and its PC share one
+# address. A hosted room's host calls are authenticated and never counted.
+[[ratelimits]]
+name = "SIGNAL_RATE_LIMITER"
+namespace_id = "1020"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60
+
 # Cloud backup upkeep (src/backup/runBackupMaintenance.ts): every hour,
 # abort multipart uploads left unfinished and expire backups past 30 days;
 # daily at 03:43 UTC, also recompute every account from the bucket.
