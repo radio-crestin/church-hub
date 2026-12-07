@@ -43,6 +43,7 @@ its token, each change authorized against its author's permissions (a phone's
 own user, or the user the church server names), version-checked, then published to
 an S3-compatible bucket as one segment under `churches/<churchId>-<pathSecret>/`.
 Reads never call the service: clients GET that public, unlisted path directly.
+Who may read what, and how each grant is taken back: [docs/cloud-data-access.md](../docs/cloud-data-access.md).
 
 **No database.** Each church's state (its devices, as token hashes only; its
 roles, users and permissions; every row's version; the segments after the
