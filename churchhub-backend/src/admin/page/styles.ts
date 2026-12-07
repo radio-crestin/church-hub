@@ -53,9 +53,10 @@ input:focus,select:focus{outline:none;box-shadow:inset 0 0 0 1px var(--focus)}
 .search input{width:100%;padding-left:34px}
 .field{display:grid;gap:4px}
 .field>span{color:var(--label);font-size:12px;line-height:16px}
-.field-inline{display:inline-flex;align-items:center;gap:8px}
+.field-inline{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;accent-color:var(--primary)}
 .narrow{width:96px}
-.segmented{display:inline-flex;justify-self:start;gap:2px;padding:2px;border-radius:10px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.segmented{display:inline-flex;justify-self:start;gap:4px;padding:4px;border-radius:10px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
 .segmented button{height:28px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--label);cursor:pointer}
 .segmented button:hover{color:var(--fg)}
 .segmented button[aria-pressed=true]{background:var(--selected);color:var(--fg);font-weight:500}
@@ -105,7 +106,8 @@ const panels = `
 .facts dt{color:var(--hint)}
 .facts dd{margin:0;color:var(--body);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.message{min-height:20px;color:var(--label)}
+.message{color:var(--label)}
+.detail .message:not(:empty){margin-top:4px}
 .list-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px}
 .list-foot .hint{flex:1}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -173,12 +175,14 @@ const phones = `
   .topbar{gap:8px;padding:0 8px 0 4px}
   .content{padding:12px 8px}
   .nav-item{height:44px}
-  .btn,input,select,.segmented button{min-height:44px;font-size:16px}
+  .btn,input:not([type=checkbox]),select,.segmented button{min-height:44px;font-size:16px}
+  .field-inline{min-height:44px}
   .btn.icon{width:44px}
   .search{max-width:none;flex-basis:100%}
   .toolbar .hint{margin-left:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .opt{display:none}
+  .data td.nowrap{white-space:normal}
   .phone-only{display:block!important}
   .title-block{display:grid;justify-content:start;gap:0}
   .title-block h1{font-size:16px;line-height:22px}

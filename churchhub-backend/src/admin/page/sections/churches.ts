@@ -51,8 +51,16 @@ function openChurch(c, row) {
   revealDetail($('churchDetail'))
 }
 
+/** The detail pane shows only a church the list still has. */
+function closeStaleChurch() {
+  if (!openChurchId || churches.some((c) => c.churchId === openChurchId)) return
+  openChurchId = null
+  $('churchEmpty').hidden = false; $('churchBody').hidden = true; $('churchDetail').classList.add('is-empty')
+}
+
 function renderChurches() {
   const query = $('churchSearch').value.trim()
+  closeStaleChurch()
   $('churchFoot').hidden = !churchCursor
   $('churchMore').textContent = query ? 'Search further' : 'Load more'
   $('churchCount').textContent = churches.length ? plural(churches.length, 'church', 'churches') + (churchCursor ? ' so far' : '') : ''

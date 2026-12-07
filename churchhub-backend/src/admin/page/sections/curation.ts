@@ -20,7 +20,7 @@ const markup = `
     <aside class="panel detail is-empty" id="reviewPanel" aria-label="Review">
       <p class="hint" id="reviewEmpty">Pick a song to review it.</p>
       <div class="detail" id="reviewBody" hidden>
-        <div><h2 id="rTitle"></h2><p class="hint" id="rMeta"></p></div>
+        <div><h2 id="rTitle" tabindex="-1"></h2><p class="hint" id="rMeta"></p><p class="message" id="reviewMessage" role="status"></p></div>
         <p class="note" id="rNote" hidden></p>
         <div class="lyrics" id="rSlides" tabindex="0" role="region" aria-label="Lyrics"></div>
         <div class="actions"><button type="button" class="btn primary" id="approve">Approve as a new song</button></div>
@@ -34,7 +34,6 @@ const markup = `
           <h3>Reject</h3>
           <div class="actions"><input id="rejectReason" class="grow" maxlength="1000" placeholder="Reason (optional, kept for the record)" aria-label="Reason for rejecting"><button type="button" class="btn outline" id="reject">Reject</button></div>
         </div>
-        <p class="message" id="reviewMessage" role="status"></p>
       </div>
     </aside>
   </div>
@@ -42,7 +41,7 @@ const markup = `
     <div class="panel">
       <p class="intro">The song sources every Church Hub app offers, in this order. Changes reach the apps once you save.</p>
       <ol class="sources" id="featured"></ol>
-      <div class="list-foot"><button type="button" class="btn primary" id="saveFeatured">Save list</button><span class="hint" id="featuredDirty" hidden>Not saved yet</span></div>
+      <div class="list-foot"><button type="button" class="btn primary" id="saveFeatured" disabled>Save list</button><span class="hint" id="featuredDirty" hidden>Not saved yet</span></div>
       <p class="message" id="featuredMessage" role="status"></p>
     </div>
     <aside class="panel detail" id="featuredPanel" aria-labelledby="addSourceTitle">
@@ -72,10 +71,10 @@ function renderSubmissions() {
   showRows($('submissions'), submissions.map((s) => openableRow(s.title, '', [cell(s.churchName || '—', 'opt'), cell(when(s.submittedAt), 'nowrap opt'), cell(duplicateText(s))], () => openSubmission(s.id, true), reviewing === s.id)))
 }
 
-function mergeItem(song, note) {
+function mergeItem(song, note, primary = false) {
   const name = el('span', { className: 'grow', textContent: song.title })
   if (note) name.append(el('span', { className: 'sub', textContent: note }))
-  return el('li', {}, name, button('Merge into', () => decide({ decision: 'merged', librarySongId: song.id }, 'Merged into “' + song.title + '”'), 'btn outline'))
+  return el('li', {}, name, button('Merge into', () => decide({ decision: 'merged', librarySongId: song.id }, 'Merged into “' + song.title + '”'), primary ? 'btn primary' : 'btn outline'))
 }
 
 function openSubmission(id, reveal) {
@@ -92,7 +91,10 @@ function openSubmission(id, reveal) {
     const text = el('p', { textContent: slide.text })
     return slide.label ? [el('p', { className: 'label', textContent: slide.label }), text] : [text]
   }))
-  $('rMatches').replaceChildren(...s.matches.map((m) => mergeItem(m, m.sameLyrics ? 'same lyrics' : 'same title')))
+  // The same lyrics are most likely the same song: merging, not approving, is the main action.
+  const duplicate = s.matches.some((m) => m.sameLyrics)
+  $('approve').className = duplicate ? 'btn' : 'btn primary'
+  $('rMatches').replaceChildren(...s.matches.map((m) => mergeItem(m, m.sameLyrics ? 'same lyrics' : 'same title', m.sameLyrics)))
   $('rMatchesBlock').hidden = s.matches.length === 0
   $('mergeSearch').value = ''; $('mergeResults').replaceChildren(); $('rejectReason').value = ''; $('reviewMessage').textContent = ''
   if (reveal) revealDetail($('reviewPanel'))
@@ -107,7 +109,8 @@ async function decide(body, done) {
     const next = submissions[submissions.findIndex((s) => s.id === reviewing) + 1]
     ;({ submissions } = await api('/library/submissions'))
     openSubmission(next?.id ?? submissions[0]?.id, false)
-    $('reviewMessage').textContent = done
+    $('reviewMessage').textContent = done + (reviewing ? '. Now reviewing “' + $('rTitle').textContent + '”.' : '. The queue is empty.')
+    if (reviewing) $('rTitle').focus(); else $('reviewEmpty').textContent = done + '. No more songs are waiting.'
   } catch (error) { $('reviewMessage').textContent = error.message }
   finally { buttons.forEach((b) => { b.disabled = false }) }
 }
@@ -120,7 +123,10 @@ $('mergeSearch').addEventListener('input', debounced(async () => {
     $('mergeResults').replaceChildren(...(songs.length ? songs.map((song) => mergeItem(song, '')) : [el('li', { className: 'hint', textContent: 'No library song has this title.' })]))
   } catch (error) { if (!(error instanceof SignedOut)) $('mergeResults').replaceChildren(el('li', { className: 'hint', textContent: error.message })) }
 }, 250))
-$('approve').onclick = () => decide({ decision: 'approved' }, 'Published as a new song')
+$('approve').onclick = () => {
+  if (!confirm('Publish “' + $('rTitle').textContent + '” as a new song in the Church Hub Library?')) return
+  decide({ decision: 'approved' }, 'Published as a new song')
+}
 $('reject').onclick = () => {
   if (!confirm('Reject “' + $('rTitle').textContent + '”? Nothing is published.')) return
   decide({ decision: 'rejected', reason: $('rejectReason').value.trim() || null }, 'Rejected')
@@ -128,7 +134,7 @@ $('reject').onclick = () => {
 `
 
 const featuredScript = `
-let featured = []
+let featured = [], featuredUnsaved = false
 const SOURCE_ID = /^[A-Za-z0-9_-]{1,128}$/
 
 function iconButton(name, label, disabled, onclick) {
@@ -138,7 +144,8 @@ function iconButton(name, label, disabled, onclick) {
 }
 
 function renderFeatured(dirty) {
-  $('featuredDirty').hidden = !dirty
+  featuredUnsaved = dirty
+  $('featuredDirty').hidden = !dirty; $('saveFeatured').disabled = !dirty
   if (!featured.length) return $('featured').replaceChildren(el('li', { className: 'hint', textContent: 'No featured sources yet. Add one on the right.' }))
   $('featured').replaceChildren(...featured.map((source, index) => {
     const move = (by) => { const [item] = featured.splice(index, 1); featured.splice(index + by, 0, item); renderFeatured(true) }
@@ -152,6 +159,7 @@ function renderFeatured(dirty) {
 }
 
 async function loadFeatured() {
+  if (featuredUnsaved) return
   $('featuredMessage').textContent = ''
   $('featured').replaceChildren(...[1, 2, 3].map(() => el('li', {}, el('span', { className: 'skeleton' }))))
   try {
@@ -192,6 +200,9 @@ function showCuration(view) {
 $('queueTab').onclick = () => showCuration('queue')
 $('featuredTab').onclick = () => showCuration('featured')
 SECTIONS.curation = { show: () => showCuration($('featuredView').hidden ? 'queue' : 'featured') }
+// The overview's "Featured sources" opens the section on that view (show() then loads it).
+$('statFeatured').closest('a').addEventListener('click', () => { $('queueView').hidden = true; $('featuredView').hidden = false })
+window.addEventListener('beforeunload', (event) => { if (featuredUnsaved) event.preventDefault() })
 `
 
 export const curationSection = { markup, script: queueScript + featuredScript + switchScript }

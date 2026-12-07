@@ -25,7 +25,7 @@ const markup = `
     <aside class="panel detail is-empty" id="accountDetail" aria-label="Account">
       <p class="hint" id="detailEmpty">Pick an account to see its backups and change its quota.</p>
       <div class="detail" id="detailBody" hidden>
-        <h2 id="dEmail"></h2>
+        <div><h2 id="dEmail"></h2><p class="message" id="message" role="status"></p></div>
         <dl class="facts" id="dFacts"></dl>
         <div class="block">
           <h3>Quota</h3>
@@ -44,7 +44,6 @@ const markup = `
           <p class="hint">Deletes every backup and signs the account out everywhere. Type the account’s email to confirm.</p>
           <div class="actions"><input id="confirmDelete" class="grow" autocomplete="off" aria-label="Email to confirm"><button type="button" class="btn outline" id="deleteAccount" disabled>Delete</button></div>
         </div>
-        <p class="message" id="message" role="status"></p>
       </div>
     </aside>
   </div>
@@ -112,9 +111,12 @@ async function openAccount(id, reveal) {
 
 /** A change to the open account: its message, then the account read again. */
 async function act(work, done) {
+  const buttons = $('detailBody').querySelectorAll('button')
+  buttons.forEach((b) => { b.disabled = true })
   $('message').textContent = 'Saving…'
   try { await work(); await openAccount(current, false); $('message').textContent = done }
   catch (error) { $('message').textContent = error.message }
+  finally { buttons.forEach((b) => { b.disabled = b.id === 'deleteAccount' }) }
 }
 const change = (path, method, body) => () => api('/accounts/' + current + path, { method, body: JSON.stringify(body) })
 
@@ -133,7 +135,8 @@ $('deleteAccount').onclick = async () => {
   try {
     await api('/accounts/' + current, { method: 'DELETE', body: JSON.stringify({ confirm: $('confirmDelete').value.trim() }) })
     current = null; currentAccount = null
-    $('detailBody').hidden = true; $('detailEmpty').hidden = false; $('accountDetail').classList.add('is-empty')
+    $('detailBody').hidden = true; $('detailEmpty').hidden = false
+    $('detailEmpty').textContent = 'Account deleted, with all its backups. Pick another account to see it.'
     loadAccounts()
   } catch (error) { $('message').textContent = error.message }
 }
