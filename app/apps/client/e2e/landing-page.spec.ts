@@ -484,7 +484,7 @@ test.describe('Landing page', () => {
     await context.close()
   })
 
-  test('a phone is told Church Hub runs on the church computer, and nothing overflows', async ({
+  test('a phone is told Church Hub runs on the church computer', async ({
     browser,
   }) => {
     for (const width of [360, 390]) {
@@ -500,10 +500,43 @@ test.describe('Landing page', () => {
       ).toBeVisible()
       await expect(heroLink(page)).toHaveAttribute('href', '#download')
       await expect(page.locator('[data-current]')).toHaveCount(0)
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
+      await context.close()
+    }
+  })
+
+  test('nothing is wider than a 360px window, the longest button names included', async ({
+    browser,
+  }) => {
+    for (const [path, languages] of [
+      ['/', ['ro-RO']],
+      ['/en/', ['en-US']],
+    ] as const) {
+      const { context, page } = await open(
+        browser,
+        {
+          ...WINDOWS_X64,
+          languages: [...languages],
+          viewport: { width: 360, height: 780 },
+        },
+        path,
       )
-      expect(overflow, `${width}px`).toBe(0)
+      await expect(heroLink(page)).toContainText('Windows')
+      const overflowing = await page.evaluate(() =>
+        [...document.querySelectorAll('body *')]
+          .filter(
+            (element) =>
+              element.getBoundingClientRect().right > window.innerWidth + 0.5,
+          )
+          .filter((element) => !element.closest('[hidden], .hidden, code'))
+          .map((element) => element.outerHTML.slice(0, 80)),
+      )
+      expect(overflowing, path).toEqual([])
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+        path,
+      ).toBe(0)
       await context.close()
     }
   })

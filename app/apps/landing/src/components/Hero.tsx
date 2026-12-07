@@ -10,7 +10,7 @@ export function Hero() {
   const { hero } = usePage().strings
   return (
     <section aria-labelledby="hero-title" className="page-x pt-10 md:pt-16">
-      <div className="mx-auto grid max-w-[76rem] gap-x-12 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-[76rem] grid-cols-1 gap-x-12 lg:grid-cols-12">
         <h1 id="hero-title" className="display lg:col-span-10">
           {hero.title}
         </h1>

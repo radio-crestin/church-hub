@@ -11,7 +11,7 @@ export function FaqSection() {
       aria-labelledby="questions-title"
       className="section page-x scroll-mt-16"
     >
-      <div className="mx-auto grid max-w-[76rem] gap-8 lg:grid-cols-12 lg:gap-12">
+      <div className="mx-auto grid max-w-[76rem] grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         <h2 id="questions-title" className="heading-2 lg:col-span-4">
           {faq.title}
         </h2>

@@ -39,7 +39,7 @@ export function SiteFooter() {
   const { footer, nav } = strings
   return (
     <footer className="page-x border-t border-line bg-panel">
-      <div className="mx-auto grid max-w-[76rem] gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-[76rem] grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12">
         <div className="sm:col-span-2 lg:col-span-5">
           <p className="flex items-center gap-2 text-[0.9375rem] font-semibold text-fg">
             <AppMark size={28} />

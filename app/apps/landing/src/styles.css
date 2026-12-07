@@ -327,13 +327,6 @@
     text-decoration-color: rgb(255 255 255 / 0.6);
   }
 
-  @media (width < 40rem) {
-    .cta [data-cta-link],
-    .cta .github-button {
-      width: 100%;
-      justify-content: center;
-    }
-  }
 
   .hero-facts {
     display: flex;
@@ -594,7 +587,7 @@
     place-items: center;
     aspect-ratio: 16 / 11;
     overflow: hidden;
-    padding: 6%;
+    padding: 4.5%;
     border-radius: 1.25rem;
     background: var(--color-selected);
   }
@@ -770,10 +763,11 @@
   /* The close: the download on the brand blue. */
   .download-slab {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
     border-radius: 1.75rem;
     background: var(--color-primary);
-    padding: 2rem 1.25rem 1.25rem;
+    padding: 2rem 1rem 1rem;
   }
 
   @media (width >= 48rem) {
@@ -804,6 +798,15 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 1rem 1.25rem;
+  }
+
+  @media (width < 30rem) {
+    .download-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.75rem;
+      padding: 1rem;
+    }
   }
 
   .your-system {
@@ -853,6 +856,24 @@
 
 .download-row[data-current] [data-download]:hover {
   background: color-mix(in srgb, var(--color-primary) 86%, black);
+}
+
+/* On phones the download buttons take the width, and a long name wraps.
+   Outside the layers, so it wins over the button utilities. */
+@media (width < 40rem) {
+  .cta [data-cta-link],
+  .cta .github-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .cta [data-cta-link] {
+    height: auto;
+    min-height: 3.25rem;
+    padding-block: 0.75rem;
+    white-space: normal;
+    text-align: center;
+  }
 }
 
 /* Inside a rounded surface, the focus ring is drawn inward, uncut. */

@@ -51,7 +51,7 @@ export function TrustSection() {
   const { trust } = usePage().strings
   return (
     <section aria-labelledby="trust-title" className="section page-x">
-      <div className="mx-auto grid max-w-[76rem] gap-12 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-[76rem] grid-cols-1 gap-12 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <h2 id="trust-title" className="heading-2">
             {trust.title}
