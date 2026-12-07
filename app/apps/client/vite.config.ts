@@ -12,6 +12,7 @@ import {
   isPublicAppBuild,
   publicAppBase,
   publicAppPlugins,
+  securityPolicyInHashes,
 } from './publicAppBuild'
 import tauriConf from '../../tauri/tauri.conf.json'
 
@@ -156,7 +157,10 @@ const config = defineConfig(({ mode }) => {
     // in a module worker, on sqlite-wasm.
     worker: {
       format: 'es',
-      plugins: () => [serverInBrowser()],
+      plugins: () => [
+        serverInBrowser(),
+        ...(isPublicAppBuild ? [securityPolicyInHashes()] : []),
+      ],
     },
     // Pre-bundle heavy dependencies for faster dev startup
     optimizeDeps: {
