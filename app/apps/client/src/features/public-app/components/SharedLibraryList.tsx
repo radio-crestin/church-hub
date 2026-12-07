@@ -6,7 +6,7 @@ import { SharedLibraryRow } from './SharedLibraryRow'
 import { useSharedLibraries } from '../hooks/useSharedLibraries'
 
 /** Every shared song library on the service, for a Church Hub super admin, newest publish first. */
-export function SharedLibraryList({ ticket }: { ticket: string }) {
+export function SharedLibraryList() {
   const { t } = useTranslation('publicApp')
   const {
     data,
@@ -15,7 +15,7 @@ export function SharedLibraryList({ ticket }: { ticket: string }) {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useSharedLibraries(ticket)
+  } = useSharedLibraries()
   const libraries = (data?.pages.flatMap((page) => page.libraries) ?? []).sort(
     (a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''),
   )

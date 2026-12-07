@@ -177,6 +177,16 @@
       "failed": "Pornirea bisericii nu a reușit. Încearcă din nou.",
       "rateLimited": "Prea multe biserici au fost pornite de aici chiar acum. Așteaptă un minut și încearcă din nou.",
       "tooMany": "Acest cont a pornit deja câte biserici poate."
+    },
+    "signedInAs": "Conectat ca {{email}}",
+    "signOut": "Deconectează-te",
+    "bound": {
+      "title": "Biserica ta în acest browser",
+      "description": "Acest browser are deja {{church}}. Deschide-o sau treci la altă biserică din care faci parte.",
+      "descriptionUnnamed": "Acest browser are deja biserica ta. Deschide-o sau treci la altă biserică din care faci parte.",
+      "open": "Deschide {{church}}",
+      "openUnnamed": "Deschide biserica",
+      "switch": "Schimbă biserica"
     }
   }
 }

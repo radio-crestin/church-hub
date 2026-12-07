@@ -172,6 +172,16 @@
       "failed": "Starting the church didn't work. Try again.",
       "rateLimited": "Too many churches were started from here just now. Wait a minute and try again.",
       "tooMany": "This account has already started as many churches as it can."
+    },
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out",
+    "bound": {
+      "title": "Your church on this browser",
+      "description": "This browser already has {{church}}. Open it, or switch to another church you belong to.",
+      "descriptionUnnamed": "This browser already has your church. Open it, or switch to another church you belong to.",
+      "open": "Open {{church}}",
+      "openUnnamed": "Open your church",
+      "switch": "Switch church"
     }
   }
 }
