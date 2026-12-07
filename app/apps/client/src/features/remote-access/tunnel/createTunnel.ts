@@ -100,15 +100,25 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
   }
   channel.onclose = shutdown
 
+  // A closed tunnel answers at once, as shutdown does, rather than throwing:
+  // the app may still call it until its owner swaps a new one in.
   return {
     request: (message) =>
       new Promise((resolve) => {
+        if (closed) {
+          resolve({ status: 503, headers: [], body: new Uint8Array() })
+          return
+        }
         const id = ++nextId
         pending.set(id, resolve)
         send({ type: 'http', id, ...message })
       }),
     openSocket: (path, events) => {
       const id = ++nextId
+      if (closed) {
+        queueMicrotask(events.onClose)
+        return { send: () => {}, close: () => {} }
+      }
       sockets.set(id, events)
       send({ type: 'ws-open', id, path })
       return {

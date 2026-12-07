@@ -43,8 +43,11 @@ async function setRemoteAccess(page: Page, enabled: boolean) {
   return (await res.json()).data as { secret: string; relay: string }
 }
 
-/** The account the phone's requests reach the computer as, through the tunnel. */
-async function expectTunnelAs(app: Page, name: string) {
+/**
+ * The account the phone's requests reach the computer as, through the
+ * tunnel; null: they don't reach it.
+ */
+async function expectTunnelAs(app: Page, name: string | null) {
   const me = () =>
     app
       .evaluate(async (computer) => {
@@ -108,6 +111,39 @@ test.describe('Remote access', () => {
         status: 403,
         body: { error: 'Only accessible from localhost' },
       })
+      await phone.close()
+    } finally {
+      await page.request.delete(`/api/users/${data.user.id}`)
+    }
+  })
+
+  test('a phone whose tunnel drops reconnects in place, without starting over', async ({
+    page,
+    browser,
+  }) => {
+    const room = await setRemoteAccess(page, true)
+    const name = `Reconnecting phone ${Date.now()}`
+    const created = await page.request.post('/api/users', {
+      data: { name, permissions: ['songs.view', 'control_room.view'] },
+    })
+    const { data } = await created.json()
+    try {
+      const { phone, app } = await openPairedPhone(browser, {
+        token: data.token as string,
+        pairing: { relay: room.relay, secret: room.secret },
+        computer: UNREACHABLE_COMPUTER,
+      })
+      await expectTunnelAs(app, name)
+      // A mark a reload would wipe.
+      await app.evaluate(() => Object.assign(window, { __sameApp: true }))
+
+      // The computer cuts every tunnel (remote access off), then is back.
+      await setRemoteAccess(page, false)
+      await expectTunnelAs(app, null)
+      await setRemoteAccess(page, true)
+
+      await expectTunnelAs(app, name)
+      expect(await app.evaluate(() => '__sameApp' in window)).toBe(true)
       await phone.close()
     } finally {
       await page.request.delete(`/api/users/${data.user.id}`)
