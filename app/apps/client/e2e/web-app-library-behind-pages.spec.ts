@@ -214,6 +214,8 @@ test.describe
       await expect
         .poll(() => headRead(from), { timeout: 60_000 })
         .toEqual({ status: 304, bytes: 0 })
+      // Its sync done (a change it sent, refused, read the whole library).
+      await s3.settled(5_000)
       expect(libraryReads(from)).toEqual([])
 
       // A song changed on the church PC, then a new snapshot written.
@@ -231,6 +233,7 @@ test.describe
       await expect
         .poll(() => findSong(page, title), { timeout: 60_000 })
         .toBeTruthy()
+      await s3.settled(5_000)
       // That one change, read from its segment: never the whole library.
       expect(libraryReads(from)).toEqual([
         {

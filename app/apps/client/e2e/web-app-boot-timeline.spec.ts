@@ -144,7 +144,7 @@ const songsContent = (page: Page) => page.getByTestId('song-card')
 /** The songs page shown: its songs, or saying they are on their way. */
 const songsShown = (page: Page) =>
   songsContent(page).or(page.getByTestId('songs-library-loading'))
-const songContent = (page: Page) => page.getByTestId('song-edit')
+const songContent = (page: Page) => page.getByTestId('song-bookmark-toggle')
 
 test.describe('The web app’s pages on slow 4G (a measurement)', () => {
   test.setTimeout(2_400_000)
@@ -170,8 +170,13 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
     })
     churchId = registered.churchId
     serverToken = registered.serverToken
-    // A member, as most phones are: a role of the church's own.
-    const singer = churchRole('Cântăreț', MEMBER_PERMISSIONS)
+    // A member, as most phones are: a role of the church's own, made long
+    // before (as a church's roles are).
+    const aYearAgo = Math.floor(Date.now() / 1000) - 365 * 24 * 3600
+    const singer = churchRole('Cântăreț', MEMBER_PERMISSIONS, {
+      createdAt: aYearAgo,
+      updatedAt: aYearAgo,
+    })
     church = await seedRealisticChurch(
       (changes) => writeElsewhere(changes),
       [
@@ -290,6 +295,8 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
     await expect
       .poll(() => headReadSince(start.reads), { timeout: 60_000 })
       .toBe(true)
+    // Its sync done, whatever it went on to read.
+    await s3.settled(15_000)
     recordDownload('warm: nothing changed', start)
 
     // One song changed on the church PC, then a new snapshot (as the
@@ -310,10 +317,12 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
     start = downloadMark()
     since = Date.now()
     await page.goto(`${publicApp.url}/songs`)
+    await until(songsContent(page), since)
     await expect
       .poll(() => findSong(page, title), { timeout: 600_000 })
       .toBeTruthy()
     record('warm: one song changed → shown', Date.now() - since)
+    await s3.settled(15_000)
     recordDownload('warm: one song changed', start)
     await context.close()
   })

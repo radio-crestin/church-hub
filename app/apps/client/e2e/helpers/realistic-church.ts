@@ -51,8 +51,11 @@ function change(type: string, data: Record<string, unknown>): Change {
 }
 
 /** A role of the church's own (not a system one), with `permissions`. */
-export const churchRole = (name: string, permissions: string[]) =>
-  change('role', { name, isSystem: 0, permissions })
+export const churchRole = (
+  name: string,
+  permissions: string[],
+  data: Record<string, unknown> = {},
+) => change('role', { name, isSystem: 0, permissions, ...data })
 
 export const churchUser = (name: string, data: Record<string, unknown>) =>
   change('user', {

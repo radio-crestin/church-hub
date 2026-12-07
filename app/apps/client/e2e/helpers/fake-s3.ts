@@ -26,7 +26,10 @@ export class FakeS3 {
   readonly cacheControl = new Map<string, string>()
   /** Every request, as "METHOD /path", so a spec can see what was sent. */
   readonly requests: string[] = []
-  /** Every GET answered: its path, status and the bytes of its body. */
+  /**
+   * Every unsigned GET answered (a reader's: a browser or a PC, never the
+   * service's own): its path, status and the bytes of its body.
+   */
   readonly reads: { path: string; status: number; bytes: number }[] = []
   /** Paths answered with a redirect to the given location. */
   readonly redirects = new Map<string, string>()
@@ -236,11 +239,11 @@ export class FakeS3 {
         return
       }
       if (req.headers['if-none-match'] === etag) {
-        this.reads.push({ path, status: 304, bytes: 0 })
+        if (!signed) this.reads.push({ path, status: 304, bytes: 0 })
         res.writeHead(304, { ETag: etag }).end()
         return
       }
-      this.reads.push({ path, status: 200, bytes: body.length })
+      if (!signed) this.reads.push({ path, status: 200, bytes: body.length })
       res
         .writeHead(200, { 'Content-Length': body.length, ETag: etag })
         .end(body)
@@ -255,6 +258,18 @@ export class FakeS3 {
       return
     }
     answerLater()
+  }
+
+  /**
+   * Resolves once no reader read anything for `ms` (the service's own
+   * reads go on): what the readers went on to read is in `reads`.
+   */
+  async settled(ms: number): Promise<void> {
+    let seen: number
+    do {
+      seen = this.reads.length
+      await new Promise((resolve) => setTimeout(resolve, ms))
+    } while (this.reads.length !== seen)
   }
 
   /** Answers the GETs held back (holdBack), and holds none from now on. */
