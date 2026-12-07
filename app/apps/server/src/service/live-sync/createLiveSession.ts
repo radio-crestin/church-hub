@@ -2,6 +2,7 @@ import { applyLiveState } from './applyLiveState'
 import { createLivePublisher, type PublishOutcome } from './createLivePublisher'
 import { followLiveStream } from './followLiveStream'
 import { holdLiveLease } from './holdLiveLease'
+import { isLiveState } from './isLiveState'
 import type { LiveTarget } from './liveRequest'
 import { isOwnLive, markOwnLive, setShownLive, shownLive } from './liveShown'
 import { sendLiveState } from './sendLiveState'
@@ -80,24 +81,47 @@ export function createLiveSession(
   }
 
   /**
-   * A browser catching up (the stream's hello): the newest, unless stale.
-   * A lease the PC already held is no reason to move: this browser runs
-   * its own server because it just couldn't reach the PC.
+   * The stream's hello. A seq below the one shown means the backend
+   * restarted and lost its newest states: its own is the church's again.
+   * Else a browser catches up on the newest, unless stale. A lease the PC
+   * already held is no reason to move: this browser runs its own server
+   * because it just couldn't reach the PC.
    */
   function onHello(snapshot: LiveSnapshot) {
+    if (snapshot.seq < shownLive().seq) return followRestartedBackend(snapshot)
+    if (options.isPc) return
     if (!snapshot.state || !snapshot.id || snapshot.updatedAt === null) return
     if (Date.now() - snapshot.updatedAt > LIVE_STATE_MAX_AGE_MS) return
     onChange({ seq: snapshot.seq, id: snapshot.id, state: snapshot.state })
+  }
+
+  /**
+   * The backend counts from an older seq again: the PC sends it what it
+   * shows (it holds the live state), a browser shows the backend's state,
+   * unless one of its own is on its way (it then becomes the newest).
+   */
+  function followRestartedBackend(snapshot: LiveSnapshot) {
+    logger.info(
+      'The backend lost the newest live states: starting from its own',
+    )
+    setShownLive({ seq: snapshot.seq })
+    confirmed = null
+    if (publisher.hasPending()) return
+    if (options.isPc) return publishLocal(toLiveState(getPresentationState()))
+    if (!snapshot.state || !snapshot.id) return
+    confirmed = { seq: snapshot.seq, id: snapshot.id, state: snapshot.state }
+    if (shownLive().id !== snapshot.id) show(confirmed)
   }
 
   /** The PC took the lease: the backend's state, or the PC's own, is the church's. */
   function onLeaseTaken(snapshot: LiveSnapshot) {
     if (publisher.hasPending()) return
     if (snapshot.id && shownLive().id === snapshot.id) return
-    if (snapshot.state && snapshot.id && shouldAdoptLive(snapshot)) {
+    const { id, state } = snapshot
+    if (id && isLiveState(state) && shouldAdoptLive(snapshot)) {
       logger.info('Showing what the church presented while this PC was away')
       setShownLive({ seq: Math.max(shownLive().seq, snapshot.seq) })
-      confirmed = { seq: snapshot.seq, id: snapshot.id, state: snapshot.state }
+      confirmed = { seq: snapshot.seq, id, state }
       show(confirmed)
       return
     }
@@ -113,7 +137,7 @@ export function createLiveSession(
   const stream = followLiveStream(
     target,
     {
-      onHello: options.isPc ? () => {} : onHello,
+      onHello,
       onChange,
       onLease: (lease) => {
         if (!options.isPc && lease) options.onPcLive(lease)

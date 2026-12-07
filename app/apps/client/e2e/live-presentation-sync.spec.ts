@@ -120,14 +120,16 @@ test.describe
     const pages = {} as Record<'a' | 'b' | 'viewer', Page>
     const contexts: BrowserContext[] = []
     const latencies: number[] = []
+    const startService = () =>
+      service.start(s3.endpoint, {
+        ALLOWED_ORIGINS: publicApp.url,
+        SYNC_COMPACT_AFTER: '100000',
+      })
 
     test.beforeAll(async () => {
       test.setTimeout(300_000)
       await s3.start()
-      await service.start(s3.endpoint, {
-        ALLOWED_ORIGINS: publicApp.url,
-        SYNC_COMPACT_AFTER: '100000',
-      })
+      await startService()
       await publicApp.start()
     })
 
@@ -312,7 +314,19 @@ test.describe
         `${service.url}/live/churches/${churchId}`,
         {
           headers: { Authorization: `Bearer ${token}` },
-          data: { id: 'e2e-browser-write', state: { v: 1 } },
+          data: {
+            id: 'e2e-browser-write',
+            state: {
+              v: 1,
+              isPresenting: false,
+              isHidden: false,
+              temporaryContent: null,
+              slideHighlights: [],
+              currentSongSlide: null,
+              lastSongSlide: null,
+              refs: {},
+            },
+          },
         },
       )
       expect(direct.status()).toBe(409)
@@ -348,5 +362,26 @@ test.describe
         ).status,
       ).toBe(200)
       await seen
+    })
+
+    test('the backend starts again without its newest states, and B follows A on', async () => {
+      // A restart can lose the states of its last moments: its seq starts lower.
+      await service.dispose()
+      for (const key of [...s3.objects.keys()]) {
+        if (key.includes('/live/')) s3.objects.delete(key)
+      }
+      await startService()
+      const { a, b } = pages
+      expect(
+        (
+          await pageApi(a, 'POST', '/api/presentation/navigate-temporary', {
+            direction: 'next',
+            requestTimestamp: Date.now(),
+          })
+        ).status,
+      ).toBe(200)
+      await expect
+        .poll(() => liveView(b), { timeout: 60_000 })
+        .toEqual({ title: songTitle, slide: 3 })
     })
   })

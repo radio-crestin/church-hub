@@ -1,3 +1,4 @@
+import { isLiveState } from './isLiveState'
 import type { LiveTarget } from './liveRequest'
 import {
   type LiveEvent,
@@ -31,12 +32,24 @@ const wait = (ms: number, signal: AbortSignal) =>
     })
   })
 
+/** A state that can't be drawn is left out (isLiveState). */
+function drawable<T extends { state: unknown }>(data: T): boolean {
+  if (data.state === null || isLiveState(data.state)) return true
+  logger.warning('A live state from the backend was malformed: left out')
+  return false
+}
+
 function dispatch(event: LiveEvent, handlers: LiveStreamHandlers) {
   const data = event.data
-  if (event.event === 'hello')
-    handlers.onHello(data as LiveSnapshot & { peerId: string })
-  else if (event.event === 'state') handlers.onChange(data as LiveChange)
-  else if (event.event === 'lease') {
+  if (event.event === 'hello') {
+    const hello = data as LiveSnapshot & { peerId: string }
+    handlers.onHello(
+      drawable(hello) ? hello : { ...hello, id: null, state: null },
+    )
+  } else if (event.event === 'state') {
+    const change = data as LiveChange
+    if (drawable(change)) handlers.onChange(change)
+  } else if (event.event === 'lease') {
     handlers.onLease((data as { lease?: LiveLease | null }).lease ?? null)
   } else handlers.onOther?.(event)
 }
