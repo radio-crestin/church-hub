@@ -1,3 +1,4 @@
+import type { ChurchProfile } from '../../churchProfile/ChurchProfile'
 import type { SyncStore } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
 import { listOwnerMarkers, removeOwnerMarker } from './ownerIndex'
@@ -15,6 +16,8 @@ export interface OwnedChurch {
   serverLastSeenAt: number | null
   /** Phones and other devices with a live token. */
   deviceCount: number
+  /** Its name, city, country and slug, once the owner set them. */
+  profile: ChurchProfile | null
 }
 
 /**
@@ -50,6 +53,7 @@ export async function listOwnedChurches(
       updatedAt: state.updatedAt,
       serverLastSeenAt: server?.lastSeenAt ?? null,
       deviceCount: live.filter((device) => !device.isServer).length,
+      profile: state.profile ?? null,
     })
   }
   return churches.sort((a, b) => b.updatedAt - a.updatedAt)

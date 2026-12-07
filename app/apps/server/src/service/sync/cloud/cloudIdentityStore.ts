@@ -60,13 +60,23 @@ export async function saveCloudIdentity(
 
 /**
  * Updates what a cycle learned (seq, head version, read path, the
- * owner) or what the owner changed (a fresh server token).
+ * owner) or what the owner changed (a fresh server token, the church's
+ * profile).
  */
 export async function updateCloudIdentity(
   patch: Partial<
     Pick<
       CloudIdentity,
-      'seq' | 'headEtag' | 'readUrl' | 'ownerEmail' | 'deviceId' | 'serverToken'
+      | 'seq'
+      | 'headEtag'
+      | 'readUrl'
+      | 'ownerEmail'
+      | 'deviceId'
+      | 'serverToken'
+      | 'churchName'
+      | 'churchCity'
+      | 'churchCountry'
+      | 'churchSlug'
     >
   >,
 ): Promise<void> {

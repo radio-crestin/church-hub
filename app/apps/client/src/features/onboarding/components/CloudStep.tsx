@@ -1,7 +1,13 @@
 import { CheckCircle2, Loader2, LogIn } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useCloudBackupStatus } from '~/features/backup'
+import {
+  ChurchProfileFields,
+  type ChurchProfileInput,
+  DEFAULT_COUNTRY,
+} from '~/features/church-profile'
 import { useCloudSyncSignIn } from '~/features/sync'
 import { Button } from '~/ui/button'
 
@@ -11,16 +17,24 @@ interface CloudStepProps {
 }
 
 /**
- * Third step: sign in to Church Hub Cloud with Google, which turns cloud
- * sync on (the songs and programs on every computer and phone, and online)
- * and cloud backups too, or go on with this computer alone. Settings ›
- * Church Hub Cloud does it later too.
+ * Third step: the church's name, city and country, then the sign-in to
+ * Church Hub Cloud with Google, which turns cloud sync on (the songs and
+ * programs on every computer and phone, and online), names the church and
+ * gives it its page on the web (`<web app>/<slug>`, shown once signed in),
+ * and turns cloud backups on too; or go on with this computer alone.
+ * Settings › Church Hub Cloud does it later too.
  */
 export function CloudStep({ onLocalOnly }: CloudStepProps) {
   const { t } = useTranslation(['onboarding', 'settings'])
   const { status, signIn, waitingFor, error } = useCloudSyncSignIn()
   const cloud = status?.cloud
   const backupsOn = useCloudBackupStatus().data?.signedIn ?? false
+  const [profile, setProfile] = useState<ChurchProfileInput>({
+    name: '',
+    city: '',
+    country: DEFAULT_COUNTRY,
+  })
+  const named = Boolean(profile.name.trim() && profile.city.trim())
 
   return (
     <div className="space-y-5" data-testid="onboarding-cloud">
@@ -49,6 +63,14 @@ export function CloudStep({ onLocalOnly }: CloudStepProps) {
                 })}
               </p>
             )}
+            {cloud.profile && (
+              <p
+                className="break-all text-xs text-fg-label"
+                data-testid="onboarding-cloud-page"
+              >
+                {t('cloud.page', { url: cloud.profile.pageUrl })}
+              </p>
+            )}
             {backupsOn && (
               <p
                 className="text-xs text-fg-label"
@@ -61,10 +83,16 @@ export function CloudStep({ onLocalOnly }: CloudStepProps) {
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <ChurchProfileFields
+            idPrefix="onboarding-church"
+            value={profile}
+            onChange={setProfile}
+            disabled={waitingFor !== null}
+          />
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row">
             <Button
-              onClick={() => signIn('connect')}
-              disabled={waitingFor !== null}
+              onClick={() => signIn('connect', profile)}
+              disabled={waitingFor !== null || !named}
               data-testid="onboarding-cloud-sign-in"
             >
               {waitingFor ? (

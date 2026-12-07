@@ -3,6 +3,7 @@ import type { NodeSettings, RateLimitRule } from './types'
 /** The Worker's rate-limit bindings (wrangler.toml), calls a minute. */
 const DEFAULT_PER_MINUTE = {
   SYNC_RATE_LIMITER: 3,
+  PUBLIC_RATE_LIMITER: 120,
   LIBRARY_RATE_LIMITER: 5,
   BACKUP_RATE_LIMITER: 60,
   BACKUP_ACCOUNT_RATE_LIMITER: 30,

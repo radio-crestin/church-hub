@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ensureBackendAnswers } from '~/features/backend-status'
 import { cloudBackupQueryKey } from '~/features/backup'
+import type { ChurchProfileInput } from '~/features/church-profile/service/churchProfile'
 import { openAuthUrl } from '~/features/livestream/utils'
 import { syncStatusQueryKey } from '../../hooks/useSyncStatus'
 import { type OwnerSignInIntent, startOwnerSignIn } from '../service'
@@ -43,18 +44,21 @@ export function useOwnerSignIn(isDone: (intent: OwnerSignInIntent) => boolean) {
     }
   }, [waitingFor, done, queryClient])
 
-  const signIn = useCallback(async (intent: OwnerSignInIntent) => {
-    setError(null)
-    try {
-      await ensureBackendAnswers('sync')
-      const { authUrl } = await startOwnerSignIn(intent)
-      setWaitingFor(intent)
-      await openAuthUrl(authUrl, { popupName: 'church-hub-owner' })
-    } catch (failure) {
-      setWaitingFor(null)
-      setError(failure instanceof Error ? failure.message : 'sign_in_failed')
-    }
-  }, [])
+  const signIn = useCallback(
+    async (intent: OwnerSignInIntent, profile?: ChurchProfileInput) => {
+      setError(null)
+      try {
+        await ensureBackendAnswers('sync')
+        const { authUrl } = await startOwnerSignIn(intent, profile)
+        setWaitingFor(intent)
+        await openAuthUrl(authUrl, { popupName: 'church-hub-owner' })
+      } catch (failure) {
+        setWaitingFor(null)
+        setError(failure instanceof Error ? failure.message : 'sign_in_failed')
+      }
+    },
+    [],
+  )
 
   return { signIn, waitingFor, error }
 }

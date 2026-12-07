@@ -172,6 +172,12 @@ export const ownerOpenApiPaths = {
                 updatedAt: { type: 'integer' },
                 serverLastSeenAt: { type: ['integer', 'null'] },
                 deviceCount: { type: 'integer' },
+                profile: {
+                  oneOf: [
+                    { $ref: '#/components/schemas/ChurchProfile' },
+                    { type: 'null' },
+                  ],
+                },
               },
             },
           },

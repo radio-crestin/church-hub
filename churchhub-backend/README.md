@@ -192,6 +192,33 @@ load doesn't grow with the viewers (`src/routes/sharedScreens.ts`).
 - `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE`: viewer streams per IP and writes per channel
   (default 1200: a whole congregation shares the church's address). 500 viewers per channel at most.
 
+## Church profiles and public pages (`/sync/owner/…/profile`, `/sync/public/*`)
+
+A church's name, city, country and **slug**, its address on the web app
+(`https://hub.radiocrestin.ro/<slug>`). Code: `src/churchProfile/`, routes
+in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
+
+- **Naming**: the owner (`cho_` ticket) sends `PUT /sync/owner/churches/:id/profile`
+  `{ name, city, country, slug? }`. Without a slug the church keeps its
+  own, or gets one from its name and city (`biserica-emanuel-arad`:
+  diacritics dropped, the city left out when the name ends with it, a
+  `-2`…`-10` or random suffix when taken). A slug is 3–60 lower-case
+  letters and digits in at least two hyphenated words, never one of
+  `RESERVED_SLUGS` (`src/churchProfile/reservedSlugs.ts`: every top-level
+  path the hub host uses; import it, don't copy it). A slug another
+  church has answers `409 slug_taken` with a free `suggestion`.
+- **Uniqueness**: `public-slugs/<slug>.json` (state bucket, private) names
+  the church a slug leads to, created with `If-None-Match: *`. The
+  church's last five old slugs keep leading to it; older ones are freed.
+- **Public page**: `public-profiles/<churchId>.json` (state bucket) holds
+  only what the page may show; `GET /sync/public/churches/:slug` reads
+  it (an old slug too: compare its `slug`), rate-limited per IP
+  (`PUBLIC_RATE_LIMITER`, 120/min; `PUBLIC_RATE_LIMIT_PER_MINUTE` on Node)
+  and never cached (`no-store`), so a change or a page taken down shows on
+  the next read. Never the church id (a device of the church recognises
+  its page by `churchMatch`, SHA-256 of `church-page:<churchId>`), read
+  path, tokens, users or owner.
+
 ## Cloud backup (`/backup/*`)
 
 Free backups of a church's database, only for people signed in with Google

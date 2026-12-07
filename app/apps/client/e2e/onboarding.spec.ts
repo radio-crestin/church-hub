@@ -1,6 +1,7 @@
 import {
   type APIRequestContext,
   expect,
+  type Locator,
   type Page,
   test,
 } from '@playwright/test'
@@ -22,6 +23,15 @@ const NEXT = /^(Next|Continuă)$/
 const LOCAL_ONLY =
   /^(Use only on this computer|Folosește doar pe acest calculator)$/
 const SIGN_IN = /^(Sign in with Google|Conectează-te cu Google)$/
+
+/** The church named at the sign-in. */
+const CHURCH = { name: 'Biserica Emanuel', city: 'Arad', country: 'RO' }
+
+/** Fills in the church's name and city (Romania is the default country). */
+async function nameChurch(onboarding: Locator) {
+  await onboarding.getByTestId('church-profile-name').fill(CHURCH.name)
+  await onboarding.getByTestId('church-profile-city').fill(CHURCH.city)
+}
 
 /** From the welcome step to the sync step. */
 async function openCloudStep(page: Page) {
@@ -244,21 +254,38 @@ test.describe('first-run onboarding', () => {
   }) => {
     const cloud = await fakeChurchHubCloud(page)
     const onboarding = await openCloudStep(page)
+    // The sign-in waits for the church's name and city.
+    await expect(
+      onboarding.getByRole('button', { name: SIGN_IN }),
+    ).toBeDisabled()
+    await expect(onboarding.getByTestId('church-profile-country')).toHaveValue(
+      'RO',
+    )
+    await nameChurch(onboarding)
 
     const popup = page.waitForEvent('popup')
     await onboarding.getByRole('button', { name: SIGN_IN }).click()
     expect((await popup).url()).toBe(FAKE_GOOGLE_URL)
-    expect(cloud.signInBodies).toEqual([{ intent: 'connect' }])
+    expect(cloud.signInBodies).toEqual([{ intent: 'connect', profile: CHURCH }])
 
     // The browser sign-in finished: the server now has cloud sync and
     // cloud backups on.
     cloud.sync = 'owned'
     cloud.backupOn = true
+    cloud.profile = {
+      ...CHURCH,
+      slug: 'biserica-emanuel-arad',
+      pageUrl: 'https://hub.example.com/biserica-emanuel-arad',
+    }
     const connected = onboarding.getByTestId('onboarding-cloud-connected')
     await expect(connected).toContainText(CLOUD_OWNER_EMAIL)
     await expect(
       connected.getByTestId('onboarding-cloud-backups-on'),
     ).toBeVisible()
+    // The church's page address, from the slug its name and city gave it.
+    await expect(connected.getByTestId('onboarding-cloud-page')).toContainText(
+      'hub.example.com/biserica-emanuel-arad',
+    )
     await expect(
       onboarding.getByRole('button', { name: LOCAL_ONLY }),
     ).toHaveCount(0)
@@ -277,6 +304,7 @@ test.describe('first-run onboarding', () => {
       body: { error: 'not_configured' },
     })
     const onboarding = await openCloudStep(page)
+    await nameChurch(onboarding)
 
     await onboarding.getByRole('button', { name: SIGN_IN }).click()
     await expect(onboarding.getByRole('alert')).toContainText(

@@ -49,7 +49,8 @@ export async function handleCloudSyncRoutes(
 ): Promise<Response | null> {
   if (
     url.pathname.startsWith('/api/sync/cloud/owner/') ||
-    url.pathname === '/api/sync/cloud/keep'
+    url.pathname === '/api/sync/cloud/keep' ||
+    url.pathname === '/api/sync/cloud/profile'
   ) {
     // The sign-in's return arrives in a browser with no session, bound to
     // the nonce of a sign-in this PC started.

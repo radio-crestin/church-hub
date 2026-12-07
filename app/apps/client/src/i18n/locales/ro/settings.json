@@ -1748,6 +1748,28 @@
     },
     "themes": {
       "title": "Teme"
+    },
+    "churchProfile": {
+      "name": "Numele bisericii",
+      "namePlaceholder": "Biserica Emanuel",
+      "city": "Localitatea",
+      "country": "Țara",
+      "address": "Adresa paginii",
+      "addressHint": "Litere mici și cifre, cuvintele legate prin cratimă. Adresa veche duce în continuare aici.",
+      "promptTitle": "Scrie numele bisericii",
+      "editTitle": "Biserica și pagina ei",
+      "description": "Numele, localitatea și țara dau bisericii propria pagină pe internet, unde alegi ce poate vedea oricine.",
+      "save": "Salvează",
+      "signInToSave": "Conectează-te cu Google ca să salvezi",
+      "edit": "Modifică",
+      "signInToEdit": "Conectează-te cu Google ca să modifici",
+      "cancel": "Anulează",
+      "copy": "Copiază linkul",
+      "open": "Deschide",
+      "copied": "Linkul a fost copiat",
+      "taken": "Altă biserică are deja această adresă.",
+      "useSuggestion": "Folosește {{slug}}",
+      "failed": "Nu s-a putut salva. Verifică conexiunea și încearcă din nou."
     }
   },
   "developerPages": {

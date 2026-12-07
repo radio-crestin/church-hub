@@ -1,3 +1,4 @@
+import type { ChurchProfile } from '~/features/church-profile/service/churchProfile'
 import { fetcher } from '~/utils/fetcher'
 
 export type SyncEntityType =
@@ -38,6 +39,8 @@ export interface CloudSyncInfo {
   /** The Google account owning the church; null for a guest church. */
   ownerEmail: string | null
   serverConflict: CloudServerConflict | null
+  /** Its name, city, country and public page; null until the owner names it. */
+  profile: ChurchProfile | null
 }
 
 export interface SyncStatus {

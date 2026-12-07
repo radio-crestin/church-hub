@@ -146,7 +146,7 @@ The user (Q-5): «allow the user to login using Google and keep in our backend t
 - **Native apps (T-050)** wrap the same build and open the same link as a deep link.
 - **As built (T-168)**:
   - Settings > Phones > *Join with a link*: connect to the cloud (guest), pick the account and a name, get the QR code and link; the device list revokes (`GET /sync/churches/:id/devices` on the service). The link also carries `&s=<service>` when the PC uses a self-hosted service.
-  - The public app is `app/apps/client/src/publicApp.tsx` (`features/public-app/`), built by `bun run build:public` into `dist-public/` (vite-plugin-pwa: precached shell, `head.json` network-first, snapshots and segments cache-first). `bun run deploy:public` publishes it to the Pages project `church-hub` (`https://church-hub.pages.dev`, the PC's default; `CHURCH_HUB_PUBLIC_APP_URL` overrides it). Pages serves `index.html` for `/join` (no `404.html`: SPA mode).
+  - The public app is `app/apps/client/src/publicApp.tsx` (`features/public-app/`), built by `bun run build:public` into `dist-public/` (vite-plugin-pwa: precached shell, `head.json` network-first, snapshots and segments cache-first). It is served at `https://hub.radiocrestin.ro` (the PC's default since church pages, `<web app>/<slug>`; `CHURCH_HUB_PUBLIC_APP_URL` overrides it) by the nginx image in `app/apps/client/deploy/`, which serves `index.html` for any path (SPA mode).
   - It needs the service's `ALLOWED_ORIGINS` to list the public app's origin, and the bucket a CORS rule allowing GET from it.
   - Since T-175 the public app is the full app (section 8, "As built (T-175)"); `p` (the PC's remote access room) is where it reaches the PC (T-174).
 

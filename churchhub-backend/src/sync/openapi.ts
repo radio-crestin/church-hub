@@ -2,6 +2,10 @@
  * OpenAPI 3.1 document of the cloud sync service (served at
  * /sync/openapi.json, rendered by Scalar at /sync/docs).
  */
+import {
+  churchProfileOpenApiPaths,
+  churchProfileSchemas,
+} from '../churchProfile/churchProfileOpenApi'
 import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
@@ -95,12 +99,16 @@ export const syncOpenApi = {
               'not_owner',
               'not_offered',
               'owner_unauthorized',
+              'invalid_slug',
+              'reserved_slug',
+              'slug_taken',
             ],
           },
         },
         required: ['error', 'code'],
       },
       Location: location,
+      ...churchProfileSchemas,
       Change: {
         type: 'object',
         properties: {
@@ -553,6 +561,7 @@ export const syncOpenApi = {
     ...ownerOpenApiPaths,
     ...libraryOpenApiPaths,
     ...songLinksOpenApiPaths,
+    ...churchProfileOpenApiPaths,
     '/sync/openapi.json': {
       get: {
         summary: 'This document',

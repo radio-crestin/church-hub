@@ -1726,6 +1726,28 @@
     },
     "themes": {
       "title": "Themes"
+    },
+    "churchProfile": {
+      "name": "Church name",
+      "namePlaceholder": "Biserica Emanuel",
+      "city": "City",
+      "country": "Country",
+      "address": "Page address",
+      "addressHint": "Lower-case letters and digits, words joined by hyphens. The old address keeps leading here.",
+      "promptTitle": "Name your church",
+      "editTitle": "Church and its page",
+      "description": "Its name, city and country give your church its own page on the web, where you choose what anyone can see.",
+      "save": "Save",
+      "signInToSave": "Sign in with Google to save",
+      "edit": "Edit",
+      "signInToEdit": "Sign in with Google to edit",
+      "cancel": "Cancel",
+      "copy": "Copy link",
+      "open": "Open",
+      "copied": "Link copied",
+      "taken": "Another church has this address.",
+      "useSuggestion": "Use {{slug}}",
+      "failed": "Couldn't save. Check your connection and try again."
     }
   },
   "developerPages": {

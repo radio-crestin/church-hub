@@ -133,6 +133,18 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                               otherPcLastSeenAt: { type: ['integer', 'null'] },
                             },
                           },
+                          profile: {
+                            type: ['object', 'null'],
+                            description:
+                              'The church’s name, city, country and public page address, as its owner set them (PUT /api/sync/cloud/profile); null until named.',
+                            properties: {
+                              name: { type: 'string' },
+                              city: { type: 'string' },
+                              country: { type: 'string' },
+                              slug: { type: 'string' },
+                              pageUrl: { type: 'string' },
+                            },
+                          },
                         },
                       },
                       ownerSession: {

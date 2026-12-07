@@ -1,3 +1,5 @@
+import { restoreChurchProfile } from './church-profile/restoreChurchProfile'
+import type { ChurchProfileInput } from './church-profile/types'
 import {
   getCloudIdentity,
   saveCloudIdentity,
@@ -7,8 +9,12 @@ import { getSyncServiceUrl } from './getSyncServiceUrl'
 import { requireOwnerSession } from './ownerSession'
 import { setServerConflict } from './serverConflict'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
+import { createLogger } from '../../../utils/logger'
+import { toErrorMessage } from '../../../utils/toErrorMessage'
 import { runSyncCycle } from '../runSyncCycle'
 import { upsertSyncConfig } from '../syncConfigStore'
+
+const logger = createLogger('sync')
 
 /** A church server the signed-in owner owns, or is offered by a transfer. */
 export interface OwnedChurch {
@@ -19,6 +25,8 @@ export interface OwnedChurch {
   updatedAt: number
   serverLastSeenAt: number | null
   deviceCount: number
+  /** Its name, city, country and slug, once the owner set them. */
+  profile: ChurchProfileInput | null
 }
 
 interface ServerCredentials {
@@ -89,6 +97,18 @@ export async function recoverCloudChurch(
     serverToken,
     ownerEmail: session.email,
   })
+  await listOwnerChurches()
+    .then(({ churches }) =>
+      restoreChurchProfile(
+        churches.find((church) => church.churchId === churchId)?.profile ??
+          null,
+      ),
+    )
+    .catch((error) =>
+      logger.warning(
+        `Recovered church's profile not kept: ${toErrorMessage(error)}`,
+      ),
+    )
   setServerConflict(null)
   await upsertSyncConfig({
     transport: 'cloud',

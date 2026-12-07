@@ -189,6 +189,13 @@ export const cloudSync = sqliteTable('cloud_sync', {
   headEtag: text('head_etag'),
   /** The Google account owning the church (T-172); null for a guest church. */
   ownerEmail: text('owner_email'),
+  /** The church's profile as its owner set it (null: not named yet). */
+  churchName: text('church_name'),
+  churchCity: text('church_city'),
+  /** ISO 3166-1 alpha-2. */
+  churchCountry: text('church_country'),
+  /** Its public page's address: `<web app>/<slug>`. */
+  churchSlug: text('church_slug'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(unixepoch())`),

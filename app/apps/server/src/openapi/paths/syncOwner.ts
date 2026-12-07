@@ -53,6 +53,36 @@ const ownedChurch = {
     updatedAt: { type: 'integer', description: 'Unix seconds' },
     serverLastSeenAt: { type: ['integer', 'null'] },
     deviceCount: { type: 'integer' },
+    profile: {
+      type: ['object', 'null'],
+      properties: {
+        name: { type: 'string' },
+        city: { type: 'string' },
+        country: { type: 'string' },
+        slug: { type: 'string' },
+      },
+    },
+  },
+}
+
+const profileInput = {
+  name: { type: 'string', minLength: 1, maxLength: 120 },
+  city: { type: 'string', minLength: 1, maxLength: 80 },
+  country: {
+    type: 'string',
+    pattern: '^[A-Z]{2}$',
+    description: 'ISO 3166-1 alpha-2',
+  },
+}
+
+const churchProfile = {
+  name: { type: 'string' },
+  city: { type: 'string' },
+  country: { type: 'string' },
+  slug: { type: 'string' },
+  pageUrl: {
+    type: 'string',
+    description: 'The church’s public page: `<web app>/<slug>`',
   },
 }
 
@@ -61,6 +91,47 @@ const ownedChurch = {
  * service, and what the owner does with it. Every route is localhost only.
  */
 export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
+  '/api/sync/cloud/profile': {
+    put: {
+      tags: ['Sync'],
+      summary: 'Name the church and choose its page address',
+      description:
+        'As the signed-in owner, sets the connected church’s name, city and country on Church Hub Cloud. Without `slug`, it keeps its slug (or gets one derived from the name and city); with one, it gets that one when free. The old address keeps leading to the church.',
+      requestBody: body(
+        {
+          ...profileInput,
+          slug: {
+            type: 'string',
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)+$',
+            maxLength: 60,
+          },
+        },
+        ['name', 'city', 'country'],
+      ),
+      responses: {
+        '200': json('The church’s profile', churchProfile),
+        '400': error('invalid_request, invalid_slug or reserved_slug'),
+        '401': ownerErrors['401'],
+        '403': ownerErrors['403'],
+        '409': {
+          description:
+            'slug_taken (another church has it; `suggestion` is a free one), or not_connected',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  error: { type: 'string' },
+                  suggestion: { type: ['string', 'null'] },
+                },
+              },
+            },
+          },
+        },
+        '502': ownerErrors['502'],
+      },
+    },
+  },
   '/api/sync/cloud/owner/sign-in': {
     post: {
       tags: ['Sync'],
@@ -72,6 +143,13 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
           intent: {
             type: 'string',
             enum: ['connect', 'claim', 'manage'],
+          },
+          profile: {
+            type: 'object',
+            description:
+              'The church’s name, city and country: once the sign-in has connected (or claimed) a church this account owns, it is named with them and gets its slug.',
+            properties: profileInput,
+            required: ['name', 'city', 'country'],
           },
           serviceUrl: {
             type: 'string',

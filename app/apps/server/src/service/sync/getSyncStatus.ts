@@ -1,3 +1,5 @@
+import { readChurchProfile } from './cloud/church-profile/readChurchProfile'
+import type { ChurchProfile } from './cloud/church-profile/types'
 import { getCloudIdentity } from './cloud/cloudIdentityStore'
 import { getOwnerSession } from './cloud/ownerSession'
 import { getServerConflict, type ServerConflict } from './cloud/serverConflict'
@@ -23,6 +25,8 @@ export interface SyncStatus {
     ownerEmail: string | null
     /** Another PC holds this church's token: the user picks which keeps it. */
     serverConflict: ServerConflict | null
+    /** Its name, city, country and page address; null until named. */
+    profile: ChurchProfile | null
   } | null
   /** The owner signed in on this PC (an hour), for owner actions. */
   ownerSession: { email: string; expiresAt: number } | null
@@ -64,6 +68,7 @@ export async function getSyncStatus(): Promise<SyncStatus> {
           seq: identity.seq,
           ownerEmail: identity.ownerEmail,
           serverConflict: getServerConflict(),
+          profile: readChurchProfile(identity),
         }
       : null,
     ownerSession: session && {

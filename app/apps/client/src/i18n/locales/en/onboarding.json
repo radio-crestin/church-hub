@@ -30,12 +30,13 @@
   },
   "cloud": {
     "title": "Church Hub Cloud",
-    "description": "Sign in to have the same songs and programs on all your computers and phones, to open them online even when this computer is off, and to back them up for free.",
+    "description": "Name your church and sign in, to have the same songs and programs on all your computers and phones, to open them online even when this computer is off, to give your church its own page on the web, and to back everything up for free.",
     "signIn": "Sign in with Google",
     "localOnly": "Use only on this computer",
     "later": "You can sign in later in Settings › Church Hub Cloud.",
     "failed": "Signing in isn't available right now. Try again, or use Church Hub only on this computer.",
-    "backupsOn": "Cloud backups are on"
+    "backupsOn": "Cloud backups are on",
+    "page": "Your church's page: {{url}}"
   },
   "done": {
     "title": "All set",
