@@ -224,6 +224,16 @@ backups and usage against its quota, change its quota (0-50 GiB, or back to
 the default), pause or resume its uploads, reconcile its usage, delete it
 (typing its email to confirm), and read the audit log.
 
+It is also where the Church Hub Library is curated (`adminLibraryRoutes.ts`,
+under `/admin/api/library`): the queue of songs churches sent, each with its
+lyrics, note and likely duplicates; approve one as a new library song, merge
+it into a library song, or reject it; and the featured sources every app
+offers. The service publishes the library itself, with the song-formats
+files vendored in `src/vendor/song-formats/` (refresh them with
+`bun scripts/syncSongFormats.ts`; a test fails when they drift). Admins
+curate; `LIBRARY_CURATORS` still may, through `/sync/libraries/church-hub`,
+for released apps that have the old curator page.
+
 - **Network**: served only by the Node runtime on its own listener
   (`ADMIN_PORT`, `ADMIN_HOST` default `127.0.0.1`), which the cluster must
   expose internally only. The public listener and the Worker have no
