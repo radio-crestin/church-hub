@@ -171,4 +171,25 @@ test.describe
       // The other church keeps its address.
       expect((await publicPage('betel-oradea')).body.name).toBe('Betel')
     })
+
+    test('a shared screen’s link lives under the church’s address', async ({
+      request,
+    }) => {
+      const screens = (await (await request.get('/api/screens')).json())
+        .data as { id: number }[]
+      const shared = await request.post('/api/shared-screens', {
+        data: {
+          screenId: screens[0]?.id,
+          expiresInHours: 1,
+          followHidden: false,
+        },
+      })
+      expect(shared.status()).toBe(201)
+      const { id, url } = (await shared.json()).data as {
+        id: string
+        url: string
+      }
+      expect(url).toMatch(/\/betel-oradea-2\/watch#c=v1[\w-]{43}&r=/)
+      await request.delete(`/api/shared-screens/${id}`)
+    })
   })

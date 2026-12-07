@@ -34,6 +34,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'songs',
   'listen',
   'screen',
+  'watch',
+  'shared-screens',
   'assets',
   'static',
   'download',

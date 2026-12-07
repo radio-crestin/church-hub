@@ -27,7 +27,7 @@ async function describe(share: SharedScreen): Promise<SharedScreenInfo> {
   const { publishKey: _, ...rest } = share
   return {
     ...rest,
-    url: sharedScreenUrl(share),
+    url: await sharedScreenUrl(share),
     viewers: (relay ?? 0) + directViewerCount(channel),
   }
 }
