@@ -21,7 +21,7 @@ ARG VITE_SYNC_SERVICE_URL=""
 ENV VITE_SYNC_SERVICE_URL=$VITE_SYNC_SERVICE_URL
 WORKDIR /src/app/apps/client
 RUN bun run build:public \
-  && bun deploy/writeSecurityHeaders.ts dist-public/index.html /src/security-headers.conf
+  && bun deploy/writeSecurityHeaders.ts dist-public/index.html /src/security-headers.conf /src/demo-security-headers.conf
 
 # nginx (slim: no curl, xml or image libraries, so fewer CVEs) as user 101 on
 # port 8080; its entrypoint scripts are skipped (they would edit files under
@@ -29,6 +29,7 @@ RUN bun run build:public \
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
 COPY app/apps/client/deploy/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /src/security-headers.conf /etc/nginx/security-headers.conf
+COPY --from=build /src/demo-security-headers.conf /etc/nginx/demo-security-headers.conf
 COPY --from=build /src/app/apps/client/dist-public /usr/share/nginx/html
 USER 101:101
 EXPOSE 8080
