@@ -37,29 +37,39 @@ export function NoChurchHome({
           </h1>
           <p className="text-sm text-fg-label">{t('login.noChurch.body')}</p>
         </div>
-        <div
-          role="tablist"
-          className="inline-flex rounded-[10px] bg-field p-0.5"
-        >
-          {(['join', 'found'] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={tab === name}
-              onClick={() => setTab(name)}
-              className="min-h-11 rounded-lg px-4 text-sm font-medium text-fg-label md:min-h-9 aria-selected:bg-selected aria-selected:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-              data-testid={`no-church-tab-${name}`}
-            >
-              {t(`login.noChurch.tabs.${name}`)}
-            </button>
-          ))}
+        <div className="space-y-5 rounded-xl border border-line bg-panel p-4">
+          <div
+            role="tablist"
+            className="inline-flex rounded-[10px] bg-field p-0.5"
+          >
+            {(['join', 'found'] as const).map((name) => (
+              <button
+                key={name}
+                type="button"
+                role="tab"
+                id={`no-church-tab-${name}`}
+                aria-selected={tab === name}
+                aria-controls="no-church-panel"
+                onClick={() => setTab(name)}
+                className="min-h-11 rounded-lg px-4 text-sm font-medium text-fg-label md:min-h-9 aria-selected:bg-selected aria-selected:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+                data-testid={`no-church-tab-${name}`}
+              >
+                {t(`login.noChurch.tabs.${name}`)}
+              </button>
+            ))}
+          </div>
+          <div
+            id="no-church-panel"
+            role="tabpanel"
+            aria-labelledby={`no-church-tab-${tab}`}
+          >
+            {tab === 'join' ? (
+              <JoinChurchPanel email={email} onCheckAgain={onCheckAgain} />
+            ) : (
+              <FoundChurchForm ticket={ticket} />
+            )}
+          </div>
         </div>
-        {tab === 'join' ? (
-          <JoinChurchPanel email={email} onCheckAgain={onCheckAgain} />
-        ) : (
-          <FoundChurchForm ticket={ticket} />
-        )}
       </section>
     </QueryClientProvider>
   )

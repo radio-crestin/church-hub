@@ -51,7 +51,7 @@ export function JoinChurchPanel({ email, onCheckAgain }: JoinChurchPanelProps) {
   }
 
   return (
-    <div className="space-y-6" data-testid="join-church">
+    <div className="space-y-5" data-testid="join-church">
       <div className="space-y-3">
         <Label htmlFor="join-church-search">{t('login.join.findLabel')}</Label>
         <div className="relative">
@@ -89,7 +89,10 @@ export function JoinChurchPanel({ email, onCheckAgain }: JoinChurchPanelProps) {
         onCheckAgain={onCheckAgain}
       />
 
-      <form className="space-y-1.5" onSubmit={openLink}>
+      <form
+        className="space-y-1.5 border-t border-line pt-5"
+        onSubmit={openLink}
+      >
         <Label htmlFor="join-church-link">{t('login.join.linkLabel')}</Label>
         <div className="flex gap-2">
           <Input

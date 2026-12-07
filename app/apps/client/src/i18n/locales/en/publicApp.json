@@ -100,7 +100,7 @@
     "failed": "Signing in didn't work. Try again.",
     "asUser": "as {{name}}",
     "noChurch": {
-      "title": "{{email}} is not on any church yet",
+      "title": "{{email}} isn't in a church yet",
       "body": "Join the church you go to, or start one for your church. Church Hub then runs right here in your browser.",
       "tabs": {
         "join": "Join a church",
@@ -152,7 +152,7 @@
       "copy": "Copy message",
       "copied": "Copied",
       "checkAgain": "Check again",
-      "notYet": "{{email}} isn't on a church yet. Once they've added it, check again.",
+      "notYet": "{{email}} isn't in a church yet. Once they've added it, check again.",
       "checkFailed": "Checking didn't work. Try again.",
       "linkLabel": "Got a join link?",
       "linkPlaceholder": "Paste the join link",

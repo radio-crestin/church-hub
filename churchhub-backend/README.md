@@ -138,7 +138,7 @@ the church to another account (`…/transfer`), which accepts it
 
 **A church founded on the web app.** Someone signed in on the web app who is
 in no church can start one: `POST /sync/member/churches` (an owner ticket;
-`{ name, city?, country?, userName }`, rate-limited by `SYNC_RATE_LIMITER`)
+`{ name, city, country, userName }`, rate-limited by `SYNC_RATE_LIMITER`)
 registers it owned by the ticket's account (at most 10 owned churches per
 account, `409 too_many_churches`), names it (its public page, as below),
 adds the founder as its super admin user with the ticket's email, and

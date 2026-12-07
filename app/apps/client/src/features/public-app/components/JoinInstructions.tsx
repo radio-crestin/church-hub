@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { createLogger } from '~/utils/logger'
 import type { FoundChurch } from '../service/searchPublicChurches'
 import { LOGIN_PATH } from '../service/webSignIn'
 
 const BASE = import.meta.env.BASE_URL
+const logger = createLogger('public-app')
 
 interface JoinInstructionsProps {
   email: string
@@ -36,10 +38,12 @@ export function JoinInstructions({
   const link = `${window.location.origin}${church ? `${BASE}${church.slug}` : LOGIN_PATH}`
   const message = t('login.join.message', { church: churchName, email, link })
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(message)
-    setCopied(true)
-  }
+  // Without clipboard access the message stays on screen to select.
+  const copy = () =>
+    navigator.clipboard
+      .writeText(message)
+      .then(() => setCopied(true))
+      .catch((error) => logger.warn('Copying the join message failed', error))
   const checkAgain = () => {
     setCheck('busy')
     onCheckAgain()
@@ -49,7 +53,7 @@ export function JoinInstructions({
 
   return (
     <section
-      className="space-y-4 rounded-xl border border-line bg-panel p-4"
+      className="space-y-4 border-t border-line pt-5"
       aria-labelledby="join-instructions-title"
       data-testid="join-instructions"
     >
@@ -78,7 +82,7 @@ export function JoinInstructions({
           type="button"
           variant="outline"
           className="min-h-11 flex-1 md:min-h-9"
-          onClick={() => void copy()}
+          onClick={copy}
           data-testid="join-copy"
         >
           {copied ? (
