@@ -210,7 +210,7 @@ export function batchUpdateSearchIndex(songIds: number[]): void {
 
   try {
     const totalStart = performance.now()
-    logger.info(`Batch updating search index for ${songIds.length} songs`)
+    logger.debug(`Batch updating search index for ${songIds.length} songs`)
 
     const db = getRawDatabase()
 
@@ -274,7 +274,7 @@ export function batchUpdateSearchIndex(songIds: number[]): void {
       resetVocabulary(SONGS_FTS_TABLE)
       for (const songId of songIds) refreshLibrarySong(songId)
 
-      logger.info(
+      logger.debug(
         `[PERF] Search index update: ${totalTime.toFixed(2)}ms | Delete: ${deleteTime.toFixed(0)}ms | FTS: ${ftsTime.toFixed(0)}ms`,
       )
     } catch (error) {

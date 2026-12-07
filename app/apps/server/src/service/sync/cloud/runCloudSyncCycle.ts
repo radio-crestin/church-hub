@@ -113,7 +113,7 @@ async function syncRound(
     dirtyKeys,
     cycleStartSeconds,
   )
-  const { appliedCount, reportedCount } = applyRemoteChanges(applyOps)
+  const { appliedCount, reportedCount } = await applyRemoteChanges(applyOps)
   if (remote) {
     setSyncVersions(remote.versions)
     await updateCloudIdentity({ seq: remote.seq, headEtag: remote.headEtag })

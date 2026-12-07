@@ -41,5 +41,5 @@ export async function rollBackRejected(
       detail: permission,
     }
   })
-  return applyRemoteChanges(ops).reportedCount
+  return (await applyRemoteChanges(ops)).reportedCount
 }
