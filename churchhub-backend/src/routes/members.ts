@@ -1,7 +1,11 @@
 import { type Context, Hono } from 'hono'
 import { adminPublicBase } from '../admin/adminPublicBase'
 import { openAuditLog } from '../admin/openAuditLog'
+import { parseProfileInput } from '../churchProfile/parseProfileInput'
+import { compactAfter } from '../sync/compactAfter'
 import { handleSyncError } from '../sync/handleSyncError'
+import { foundChurch } from '../sync/members/foundChurch'
+import { readJsonBody } from '../sync/readJsonBody'
 import { foldText, listChurchDirectory } from '../sync/members/listChurchDirectory'
 import { listSharedLibraries } from '../sync/members/listSharedLibraries'
 import type { MemberChurch } from '../sync/members/describeChurch'
@@ -114,6 +118,29 @@ members.post('/sync/member/churches/:churchId/devices', async (c) => {
     ),
     201
   )
+})
+
+/**
+ * POST /sync/member/churches { name, city, country, userName }: the
+ * signed-in account founds a church on the web app (foundChurch) and this
+ * browser joins it as its super admin. Guarded like registering a church
+ * from a PC (SYNC_RATE_LIMITER, per IP).
+ */
+members.post('/sync/member/churches', async (c) => {
+  if (c.env.SYNC_RATE_LIMITER) {
+    const { success } = await c.env.SYNC_RATE_LIMITER.limit({ key: `sync-register:${clientIp(c)}` })
+    if (!success) throw new SyncError(429, 'rate_limited', 'Too many requests')
+  }
+  const { store, account } = await signedIn(c)
+  const body = await readJsonBody(c)
+  const profile = parseProfileInput({ ...(body as object), slug: undefined })
+  const userName = typeof (body as { userName?: unknown })?.userName === 'string'
+    ? (body as { userName: string }).userName.trim().replace(/\s+/g, ' ')
+    : ''
+  if (!userName || userName.length > 80) {
+    throw new SyncError(400, 'invalid_request', 'A userName of 1-80 characters is required')
+  }
+  return c.json(await foundChurch(store, account, { profile, userName }, compactAfter(c.env)), 201)
 })
 
 /** GET /sync/member/libraries: every shared song library, for a super admin only. */
