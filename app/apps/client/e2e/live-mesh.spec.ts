@@ -401,6 +401,52 @@ test.describe
       expect(await liveView(pages.b)).toEqual({ title: songTitle, slide: 3 })
     })
 
+    test('a newer state from the backend is shown at once over one from the mesh', async ({
+      request,
+    }) => {
+      const [probe] = probes
+      const { churchId, token } = joinTarget(service.url, links.probe)
+      const live = `${service.url}/live/churches/${churchId}`
+      const headers = { Authorization: `Bearer ${token}` }
+      const snapshot = (await (
+        await request.get(live, { headers })
+      ).json()) as {
+        seq: number
+        state: LiveState
+      }
+      const onSlide = (slide: number) => {
+        const state = structuredClone(snapshot.state)
+        ;(
+          state.temporaryContent?.data as { currentSlideIndex: number }
+        ).currentSlideIndex = slide
+        return state
+      }
+      // A state over the mesh the backend never takes…
+      const meshShown = seenAt(pages.b, { title: songTitle, slide: 0 })
+      probe?.broadcast({
+        type: 'live',
+        id: `meshonly${stamp}`,
+        state: onSlide(0),
+        prevSeq: snapshot.seq,
+      })
+      await meshShown
+      // …holds back the one the backend may have had before it, never a
+      // newer one.
+      for (const [id, slide] of [
+        [`before${stamp}`, 1],
+        [`after${stamp}`, 2],
+      ] as const) {
+        const put = await request.put(live, {
+          headers,
+          data: { id, state: onSlide(slide) },
+        })
+        expect(put.status()).toBe(200)
+      }
+      const start = Date.now()
+      const newer = await seenAt(pages.b, { title: songTitle, slide: 2 })
+      expect(newer - start).toBeLessThan(1000)
+    })
+
     test('a state over the mesh the screens can’t draw is left out', async ({
       request,
     }) => {
@@ -426,7 +472,7 @@ test.describe
         prevSeq: snapshot.seq,
       })
       await sleep(1500)
-      expect(await liveView(pages.b)).toEqual({ title: songTitle, slide: 3 })
+      expect(await liveView(pages.b)).toEqual({ title: songTitle, slide: 2 })
     })
 
     test('a viewer’s device can’t change the slide over the mesh', async ({
@@ -454,7 +500,7 @@ test.describe
       })
       await sleep(2000)
       for (const page of [pages.a, pages.b]) {
-        expect(await liveView(page)).toEqual({ title: songTitle, slide: 3 })
+        expect(await liveView(page)).toEqual({ title: songTitle, slide: 2 })
       }
     })
 

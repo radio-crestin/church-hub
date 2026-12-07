@@ -35,11 +35,11 @@ export interface LiveSessionOptions {
 type KnownState = Pick<LiveChange, 'seq' | 'id' | 'state'>
 
 /**
- * A state shown from the mesh waits this long for the backend to take it;
- * one the backend never takes (refused, or never sent there) then gives way
- * to what the backend has.
+ * A state shown from the mesh holds back the backend's older ones this long
+ * at most; one the backend never takes (refused, or never sent there) then
+ * gives way to what the backend has.
  */
-const MESH_ECHO_MS = 5000
+const MESH_ECHO_MS = 2000
 
 /**
  * This device's part in its church's live state (the backend's /live): it
@@ -56,18 +56,25 @@ export function createLiveSession(
   let confirmed: KnownState | null = null
   /** The church PC's lease, as the stream last told it. */
   let lease: LiveLease | null = null
-  /** A state shown from the mesh, until the backend's stream brings it. */
-  let fromMesh: { id: string; timer: ReturnType<typeof setTimeout> } | null =
-    null
+  /**
+   * A state shown from the mesh, until the backend's stream brings it:
+   * `before`, the last seq the backend can have given a state older than it
+   * (its sender showed `prevSeq`, so its own comes after one more at most).
+   */
+  let fromMesh: {
+    id: string
+    before: number
+    timer: ReturnType<typeof setTimeout>
+  } | null = null
 
-  function awaitEcho(id: string) {
+  function awaitEcho({ id, prevSeq }: { id: string; prevSeq: number }) {
     clearTimeout(fromMesh?.timer)
     const timer = setTimeout(() => {
       fromMesh = null
       logger.debug('A live state from the mesh never reached the backend')
       showConfirmed()
     }, MESH_ECHO_MS)
-    fromMesh = { id, timer }
+    fromMesh = { id, before: prevSeq + 1, timer }
   }
 
   function forgetMeshState() {
@@ -110,16 +117,17 @@ export function createLiveSession(
 
   /**
    * A change the backend accepted, from any device (the stream). While a
-   * state from the mesh waits for its own, the ones before it are older
-   * (the backend's order): never shown over it.
+   * state from the mesh waits for its own, a change that can be older than
+   * it is never shown over it; a newer one is shown at once.
    */
   function onChange(change: KnownState) {
     if (change.seq <= shownLive().seq) return
     setShownLive({ seq: change.seq })
     confirmed = change
     if (fromMesh) {
-      if (fromMesh.id === change.id) forgetMeshState()
-      return
+      const older = change.seq <= fromMesh.before && change.id !== fromMesh.id
+      if (older) return
+      forgetMeshState()
     }
     if (isOwnLive(change.id) || shownLive().id === change.id) return
     publisher.dropPending()
@@ -194,7 +202,7 @@ export function createLiveSession(
       return
     publisher.dropPending()
     show(message)
-    awaitEcho(message.id)
+    awaitEcho(message)
   }
 
   const stream = followLiveStream(
