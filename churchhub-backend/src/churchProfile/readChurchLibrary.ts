@@ -1,4 +1,4 @@
-import { churchOfSource } from '../library/churchOfSource'
+import { churchOfLibrary } from '../library/churchOfLibrary'
 import { isSourceId } from '../library/isSourceId'
 import { libraryKeys } from '../library/libraryKeys'
 import type { SyncStore } from '../sync/state/ChurchState'
@@ -20,7 +20,9 @@ export async function readChurchLibrary(
   const notFound = new SyncError(404, 'not_found', 'No such shared library')
   if (!isSlug(slug) || !isSourceId(sourceId)) throw notFound
   const churchId = await slugOwner(store, slug)
-  if (!churchId || churchOfSource(sourceId) !== churchId) throw notFound
+  if (!churchId || (await churchOfLibrary(store, sourceId)) !== churchId) {
+    throw notFound
+  }
   const manifest = libraryKeys.manifest(sourceId)
   if (!(await store.bucket.etag(manifest))) throw notFound
   return { sourceId, manifestUrl: store.bucket.publicUrl(manifest) }

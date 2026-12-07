@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import app from '../src/index'
 import { libraryKeys } from '../src/library/libraryKeys'
+import { claimLibrary } from '../src/library/libraryOwner'
 import { createOwnerTicket } from '../src/sync/owner/ownerTicket'
 import { registerChurch } from '../src/sync/registerChurch'
 import { createSyncStore } from '../src/sync/state/createSyncStore'
@@ -100,4 +101,22 @@ test('a library resolves under its own church’s slug only, once published', as
   // Another church's library is never shown under this church's page.
   const other = `/sync/public/churches/biserica-emanuel-arad/libraries/AAAAAAAAAAAAAAAA-theirs`
   expect((await call(other)).status).toBe(404)
+})
+
+test('a current share (lib_…) resolves under the church recorded as its owner', async () => {
+  const { store, churchId } = await church(true)
+  const ours = 'lib_0123456789abcdefOURS01'
+  const theirs = 'lib_0123456789abcdefTHEIR0'
+  await claimLibrary(store, ours, churchId)
+  await claimLibrary(store, theirs, 'AAAAAAAAAAAAAAAA')
+  for (const sourceId of [ours, theirs]) {
+    await store.bucket.put(libraryKeys.manifest(sourceId), new TextEncoder().encode('{}'), {
+      contentType: 'application/json',
+      cacheControl: 'no-cache',
+    })
+  }
+  const at = (sourceId: string) =>
+    call(`/sync/public/churches/biserica-emanuel-arad/libraries/${sourceId}`)
+  expect((await at(ours)).status).toBe(200)
+  expect((await at(theirs)).status).toBe(404)
 })
