@@ -22,6 +22,25 @@ const ts = Date.now()
 const categoryName = `E2E Shared ${ts}`
 const titles = [`Shared Song A ${ts}`, `Shared Song B ${ts}`]
 
+/**
+ * Uploads a publication's changes now and waits for the upload, which runs
+ * in the background: the request answers 202 at once.
+ */
+async function syncPublication(request: APIRequestContext, id: number) {
+  const started = await request.post(
+    `/api/song-sources/publications/${id}/sync`,
+  )
+  expect(started.status()).toBe(202)
+  await expect
+    .poll(async () => {
+      const { data } = await (
+        await request.get('/api/song-sources/publications')
+      ).json()
+      return data.find((p: { id: number }) => p.id === id)?.syncing
+    })
+    .toBe(false)
+}
+
 async function createSong(
   request: APIRequestContext,
   title: string,
@@ -179,13 +198,13 @@ test.describe('Song sources', () => {
       await (await request.get('/api/song-sources/publications')).json()
     ).data as { id: number; categoryId: number }[]
     publicationId = publications.find((p) => p.categoryId === categoryId)?.id
-    await request.post(`/api/song-sources/publications/${publicationId}/sync`)
+    await syncPublication(request, publicationId as number)
     expect(s3.requests.filter((r) => r.startsWith('PUT'))).toHaveLength(2)
     expect(s3.requests.some((r) => r.endsWith('/manifest.json'))).toBe(true)
 
     // Nothing changed: nothing is sent.
     s3.requests.length = 0
-    await request.post(`/api/song-sources/publications/${publicationId}/sync`)
+    await syncPublication(request, publicationId as number)
     expect(s3.requests).toHaveLength(0)
   })
 

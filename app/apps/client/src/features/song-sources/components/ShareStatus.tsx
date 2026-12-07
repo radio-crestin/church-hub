@@ -1,15 +1,10 @@
-import {
-  AlertTriangle,
-  Copy,
-  Loader2,
-  Pencil,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react'
+import { AlertTriangle, Copy, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { secondaryButton } from './buttonStyles'
+import { SyncNowButton } from './SyncNowButton'
+import { useAnnounceSyncEnd } from '../hooks/useAnnounceSyncEnd'
 import {
   useStopLibraryShare,
   useSyncLibraryShare,
@@ -27,6 +22,8 @@ export function ShareStatus({ share, onEdit }: ShareStatusProps) {
   const { showToast } = useToast()
   const sync = useSyncLibraryShare()
   const stop = useStopLibraryShare()
+  const syncing = share.syncing || sync.isPending
+  useAnnounceSyncEnd(share.name, share.syncing, share.lastError)
 
   const fail = (error: Error) =>
     showToast(t('songSources.share.failed', { error: error.message }), 'error')
@@ -53,13 +50,15 @@ export function ShareStatus({ share, onEdit }: ShareStatusProps) {
         </p>
         <p className="text-xs text-fg-hint">
           {t('songSources.publish.songs', { count: share.songCount })} ·{' '}
-          {share.lastSyncedAt
-            ? t('songSources.publish.syncedAt', {
-                time: new Date(share.lastSyncedAt).toLocaleString(
-                  i18n.language,
-                ),
-              })
-            : t('songSources.publish.notSynced')}
+          {share.syncing
+            ? t('songSources.publish.syncing')
+            : share.lastSyncedAt
+              ? t('songSources.publish.syncedAt', {
+                  time: new Date(share.lastSyncedAt).toLocaleString(
+                    i18n.language,
+                  ),
+                })
+              : t('songSources.publish.notSynced')}
         </p>
       </div>
       {share.manifestUrl && (
@@ -70,7 +69,7 @@ export function ShareStatus({ share, onEdit }: ShareStatusProps) {
           {share.manifestUrl}
         </p>
       )}
-      {share.lastError && (
+      {share.lastError && !share.syncing && (
         <p className="flex items-start gap-1.5 text-xs text-fg-body">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {share.lastError}
@@ -90,19 +89,10 @@ export function ShareStatus({ share, onEdit }: ShareStatusProps) {
           <Pencil className="h-4 w-4" />
           {t('songSources.share.edit')}
         </button>
-        <button
-          type="button"
-          onClick={() => sync.mutateAsync(share.id).catch(fail)}
-          disabled={sync.isPending}
-          className={secondaryButton}
-        >
-          {sync.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw className="h-4 w-4" />
-          )}
-          {t('songSources.publish.syncNow')}
-        </button>
+        <SyncNowButton
+          syncing={syncing}
+          onSync={() => sync.mutateAsync(share.id).catch(fail)}
+        />
         <button
           type="button"
           onClick={() => stop.mutateAsync(share.id).catch(fail)}

@@ -29,6 +29,8 @@ export interface Publication {
   songCount: number
   lastSyncedAt: number | null
   lastError: string | null
+  /** Being uploaded right now, in the background. */
+  syncing: boolean
 }
 
 /** "Share my songs": mirrors the server's `LibraryShare`. */
@@ -50,6 +52,8 @@ export interface LibraryShare {
   /** Unix ms. */
   lastSyncedAt: number | null
   lastError: string | null
+  /** Being published right now, in the background. */
+  syncing: boolean
 }
 
 export interface LibraryShareInput {

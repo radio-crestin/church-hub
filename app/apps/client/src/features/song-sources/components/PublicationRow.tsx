@@ -1,8 +1,10 @@
-import { AlertTriangle, Copy, Loader2, RefreshCw, Trash2 } from 'lucide-react'
+import { AlertTriangle, Copy, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { dangerButton, secondaryButton } from './buttonStyles'
+import { SyncNowButton } from './SyncNowButton'
+import { useAnnounceSyncEnd } from '../hooks/useAnnounceSyncEnd'
 import { useSyncPublication, useUnpublish } from '../hooks/usePublications'
 import type { Publication } from '../types'
 
@@ -12,14 +14,21 @@ export function PublicationRow({ publication }: { publication: Publication }) {
   const { showToast } = useToast()
   const sync = useSyncPublication()
   const stop = useUnpublish()
+  useAnnounceSyncEnd(
+    publication.categoryName,
+    publication.syncing,
+    publication.lastError,
+  )
 
-  const syncedAt = publication.lastSyncedAt
-    ? t('songSources.publish.syncedAt', {
-        time: new Date(publication.lastSyncedAt * 1000).toLocaleString(
-          i18n.language,
-        ),
-      })
-    : t('songSources.publish.notSynced')
+  const syncedAt = publication.syncing
+    ? t('songSources.publish.syncing')
+    : publication.lastSyncedAt
+      ? t('songSources.publish.syncedAt', {
+          time: new Date(publication.lastSyncedAt * 1000).toLocaleString(
+            i18n.language,
+          ),
+        })
+      : t('songSources.publish.notSynced')
 
   const copyLink = async () => {
     if (!publication.shareUrl) return
@@ -53,8 +62,8 @@ export function PublicationRow({ publication }: { publication: Publication }) {
           {publication.shareUrl}
         </p>
       )}
-      {publication.lastError && (
-        <p className="flex items-start gap-1.5 text-xs text-red-600 dark:text-red-400">
+      {publication.lastError && !publication.syncing && (
+        <p className="flex items-start gap-1.5 text-xs text-fg-body">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {publication.lastError}
         </p>
@@ -64,19 +73,10 @@ export function PublicationRow({ publication }: { publication: Publication }) {
           <Copy className="h-4 w-4" />
           {t('songSources.publish.copyLink')}
         </button>
-        <button
-          type="button"
-          onClick={() => run(sync, publication.id)}
-          disabled={sync.isPending}
-          className={secondaryButton}
-        >
-          {sync.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw className="h-4 w-4" />
-          )}
-          {t('songSources.publish.syncNow')}
-        </button>
+        <SyncNowButton
+          syncing={publication.syncing || sync.isPending}
+          onSync={() => run(sync, publication.id)}
+        />
         <button
           type="button"
           onClick={() => run(stop, publication.id)}
