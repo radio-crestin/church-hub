@@ -26,6 +26,7 @@ import { requirePermission } from '../sync/requirePermission'
 import { revokeDevice } from '../sync/revokeDevice'
 import { rotatePath } from '../sync/rotatePath'
 import type { ChurchState, SyncStore } from '../sync/state/ChurchState'
+import { deviceAccount } from '../sync/deviceAccount'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
@@ -159,6 +160,7 @@ sync.get('/sync/churches/:churchId/device', async (c) => {
     expiresAt: who.admin?.expiresAt ?? null,
     // What the web app names it by, and its address (/<slug>/…), followed on a rename.
     church: { name: profile?.name ?? null, slug: profile?.slug ?? null },
+    account: deviceAccount(church.state, who.userId),
   })
 })
 

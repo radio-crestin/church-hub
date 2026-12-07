@@ -17,7 +17,12 @@ import {
   writeSidebar,
 } from './helpers/sidebar-setting'
 import { SyncService } from './helpers/sync-service'
-import { findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 import { SIGNALING_RELAY_URL } from '../playwright.config'
 
 /**
@@ -235,10 +240,12 @@ test.describe
       expect(await onThePc(page)).toBe(true)
 
       // Remote access off closes the PC's room and its tunnels: the app
-      // starts over on its own server, the church's library synced to it.
+      // starts over on its own server, the church's library synced to it
+      // behind the open app.
       await setRemoteAccess(request, false)
       await expect.poll(() => onThePc(page), { timeout: 150_000 }).toBe(false)
       await waitForApp(page)
+      await waitForLibrary(page)
       const songs = await pageApi(page, 'GET', '/api/songs?limit=1')
       expect((songs.json?.data as { songs: unknown[] }).songs.length).toBe(1)
 

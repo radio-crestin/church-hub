@@ -11,7 +11,12 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 
 /**
  * The church's live presentation state goes through the backend (T-3044):
@@ -242,6 +247,8 @@ test.describe
         await waitForApp(page)
         expect(await onThePc(page)).toBe(false)
       }
+      // Each phone's library arrives behind its open app: measured once in.
+      for (const page of Object.values(pages)) await waitForLibrary(page)
       const { a, b } = pages
       const songId = await findSong(a, songTitle)
       expect(songId).toBeTruthy()

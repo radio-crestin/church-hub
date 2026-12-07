@@ -11,8 +11,8 @@ export const HEAD_CACHE_CONTROL = 'no-cache'
 const MAX_PUBLISHES = 8
 
 /**
- * Writes head.json from the church's state (at `etag`): the snapshot and
- * the segments after it. Two writers may PUT out of order, so each checks
+ * Writes head.json from the church's state (at `etag`): the snapshot, the
+ * segments after it, and the history before it (delta reads). Two writers may PUT out of order, so each checks
  * the state's ETag after its PUT and writes again from the newer state if
  * it changed: the last one standing leaves the current head. Under a
  * sustained burst it stops after MAX_PUBLISHES; the burst's own later
@@ -30,6 +30,7 @@ export async function publishHead(
       seq: church.state.seq,
       snapshot: church.state.snapshot,
       segments: church.state.segments,
+      history: church.state.history ?? [],
     }
     const prefix = churchPrefix(church.state.id, church.state.pathSecret)
     await store.bucket.put(

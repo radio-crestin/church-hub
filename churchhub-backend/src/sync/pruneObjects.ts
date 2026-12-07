@@ -11,20 +11,21 @@ function seqOf(key: string): number | null {
 
 /**
  * Deletes what readers no longer need under `prefix`: snapshots older than
- * `keepFrom`, and segments up to it (that snapshot holds them), lost
- * writes' segments included. The snapshot at `keepFrom` and the segments
- * after it stay, for a reader still holding the previous head.json. Returns
- * how many objects were deleted (the rest go next time).
+ * `snapshotsBefore` (the previous one stays, for a reader still holding
+ * the previous head.json), and segments up to `segmentsUpTo` (the history
+ * and the segments after the previous snapshot stay), lost writes'
+ * segments included. Returns how many objects were deleted (the rest go
+ * next time).
  */
 export async function pruneObjects(
   bucket: Bucket,
   prefix: string,
-  keepFrom: number
+  { snapshotsBefore, segmentsUpTo }: { snapshotsBefore: number; segmentsUpTo: number }
 ): Promise<number> {
   const stale = (await bucket.list(`${prefix}/`)).filter((key) => {
     const seq = seqOf(key)
     if (seq === null) return false
-    return key.includes('/snap/') ? seq < keepFrom : seq <= keepFrom
+    return key.includes('/snap/') ? seq < snapshotsBefore : seq <= segmentsUpTo
   })
   for (const key of stale.slice(0, MAX_DELETES)) await bucket.delete(key)
   return Math.min(stale.length, MAX_DELETES)

@@ -26,10 +26,21 @@ export class FakeS3 {
   readonly cacheControl = new Map<string, string>()
   /** Every request, as "METHOD /path", so a spec can see what was sent. */
   readonly requests: string[] = []
+  /**
+   * Every unsigned GET answered (a reader's: a browser or a PC, never the
+   * service's own): its path, status and the bytes of its body.
+   */
+  readonly reads: { path: string; status: number; bytes: number }[] = []
   /** Paths answered with a redirect to the given location. */
   readonly redirects = new Map<string, string>()
   /** Paths never answered, like a stalled server. */
   readonly stalled = new Set<string>()
+  /**
+   * GETs of the paths it matches wait until release(): a download a spec
+   * holds back while it looks at the app meanwhile.
+   */
+  holdBack: RegExp | null = null
+  private held: (() => void)[] = []
   /** Paths answered only after this many ms, like a slow server. */
   readonly delays = new Map<string, number>()
   /** Reads of every path under a prefix answered only after this many ms. */
@@ -228,9 +239,11 @@ export class FakeS3 {
         return
       }
       if (req.headers['if-none-match'] === etag) {
+        if (!signed) this.reads.push({ path, status: 304, bytes: 0 })
         res.writeHead(304, { ETag: etag }).end()
         return
       }
+      if (!signed) this.reads.push({ path, status: 200, bytes: body.length })
       res
         .writeHead(200, { 'Content-Length': body.length, ETag: etag })
         .end(body)
@@ -238,7 +251,31 @@ export class FakeS3 {
     const underPrefix = [...this.readDelays]
       .filter(([prefix]) => path.startsWith(prefix))
       .map(([, ms]) => ms)
-    setTimeout(answer, Math.max(this.delays.get(path) ?? 0, ...underPrefix))
+    const answerLater = () =>
+      setTimeout(answer, Math.max(this.delays.get(path) ?? 0, ...underPrefix))
+    if (req.method === 'GET' && this.holdBack?.test(path)) {
+      this.held.push(answerLater)
+      return
+    }
+    answerLater()
+  }
+
+  /**
+   * Resolves once no reader read anything for `ms` (the service's own
+   * reads go on): what the readers went on to read is in `reads`.
+   */
+  async settled(ms: number): Promise<void> {
+    let seen: number
+    do {
+      seen = this.reads.length
+      await new Promise((resolve) => setTimeout(resolve, ms))
+    } while (this.reads.length !== seen)
+  }
+
+  /** Answers the GETs held back (holdBack), and holds none from now on. */
+  release(): void {
+    this.holdBack = null
+    for (const answer of this.held.splice(0)) answer()
   }
 
   get endpoint(): string {

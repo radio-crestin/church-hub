@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
-import { useSyncUpdatesMap } from '~/features/sync'
+import { useLibraryLoading, useSyncUpdatesMap } from '~/features/sync'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import {
@@ -337,8 +337,8 @@ export function SongList({
 
   // Alphabet fast-scroll is the natural companion of the A–Z sort: it only
   // engages while browsing the full list in title order (no search / bookmarks
-  // filter). When it does, the infinite query is disabled and the whole list is
-  // loaded at once via useAllSongsAlphabetical so any letter is reachable.
+  // filter). The whole list is loaded at once via useAllSongsAlphabetical so
+  // any letter is reachable; the infinite query's first page shows meanwhile.
   const alphabetEligible =
     sortBy === 'title' && debouncedQuery.length === 0 && !bookmarkedOnly
 
@@ -349,7 +349,7 @@ export function SongList({
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useSongsInfinite(songFilters, !alphabetEligible)
+  } = useSongsInfinite(songFilters)
 
   // Search query for search mode
   const {
@@ -540,11 +540,18 @@ export function SongList({
 
   // Alphabet mode also requires that no AI search is showing its own results.
   const alphabetMode = alphabetEligible && !isAISearchActive
-  const { data: alphabetData, isLoading: alphabetLoading } =
-    useAllSongsAlphabetical(songFilters, alphabetMode)
+  const libraryLoading = useLibraryLoading()
+  // Not while a first sync fills the library: the list refreshes as it goes.
+  const { data: alphabetData } = useAllSongsAlphabetical(
+    songFilters,
+    alphabetMode && !libraryLoading.church,
+  )
+  // Until the whole list is in (tens of thousands of songs), the first page
+  // shows: the page never waits for the rail.
+  const showsAlphabet = alphabetMode && alphabetData !== undefined
 
-  const isLoading = alphabetMode
-    ? alphabetLoading
+  const isLoading = showsAlphabet
+    ? false
     : hasSearchQuery
       ? searchLoading || isFetching
       : songsLoading
@@ -578,7 +585,7 @@ export function SongList({
   // Server order is binary-collated, so we re-sort client-side here (see
   // buildAlphabetSections). Null when not in alphabet mode.
   const alphabetGrouping = useMemo(() => {
-    if (!alphabetMode) return null
+    if (!showsAlphabet) return null
     // Resolve category names via a Map — a per-song `.find()` over the category
     // list is O(songs × categories), which is painful across 25k+ songs.
     const categoryNameById = new Map(
@@ -597,12 +604,12 @@ export function SongList({
       tagNames: song.tagNames,
     }))
     return buildAlphabetSections(mapped)
-  }, [alphabetMode, alphabetData, categories])
+  }, [showsAlphabet, alphabetData, categories])
 
   const { displaySongs, totalCount } = useMemo(() => {
     // Alphabet mode renders the fully-loaded, re-sorted list so the flat index
     // stays aligned with the rail sections and keyboard navigation.
-    if (alphabetMode) {
+    if (showsAlphabet) {
       const sorted = alphabetGrouping?.sortedSongs ?? []
       return { displaySongs: sorted, totalCount: sorted.length }
     }
@@ -709,7 +716,7 @@ export function SongList({
       totalCount: total,
     }
   }, [
-    alphabetMode,
+    showsAlphabet,
     alphabetGrouping,
     hasSearchQuery,
     searchResults,
@@ -1091,6 +1098,14 @@ export function SongList({
             <div key={i} className="h-20 bg-field rounded-lg animate-pulse" />
           ))}
         </div>
+      ) : displaySongs.length === 0 && libraryLoading.church ? (
+        <div className="flex-1 mt-4" data-testid="songs-library-loading">
+          <EmptyState
+            icon={Music}
+            title={t('libraryLoading.title')}
+            hint={t('libraryLoading.hint')}
+          />
+        </div>
       ) : displaySongs.length === 0 ? (
         <div className="flex-1 mt-4">
           <EmptyState
@@ -1132,8 +1147,16 @@ export function SongList({
                 {t('search.sortLastPlayed')}
               </span>
             )}
+            {libraryLoading.church && (
+              <span
+                className="text-xs text-fg-hint"
+                data-testid="songs-library-loading-more"
+              >
+                · {t('libraryLoading.more')}
+              </span>
+            )}
           </p>
-          {alphabetMode && alphabetGrouping ? (
+          {showsAlphabet && alphabetGrouping ? (
             <AlphabetSongScroller
               songs={displaySongs}
               sections={alphabetGrouping.sections}

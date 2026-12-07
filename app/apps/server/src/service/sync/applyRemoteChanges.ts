@@ -1,4 +1,5 @@
-import { MAX_SYNC_UPDATES, SEARCH_INDEX_BATCH } from './constants'
+import { MAX_SYNC_UPDATES } from './constants'
+import { getLatestPendingSeq } from './getLatestPendingSeq'
 import { COLLECTION_BY_TYPE } from './libraryCollections'
 import { adoptByName } from './records/adoptByName'
 import { idByUuid } from './records/idByUuid'
@@ -14,6 +15,7 @@ import type {
 import type { SQLQueryBindings } from 'bun:sqlite'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
+import { inSlices } from '../../utils/requestPriority'
 import { nestingProblem } from '../schedules/nestingLimits'
 import {
   type ResolvedLegacyBiblePassage,
@@ -24,7 +26,7 @@ import {
   removeFromScheduleSearchIndex,
   updateScheduleSearchIndex,
 } from '../schedules/search'
-import { batchUpdateSearchIndex, removeFromSearchIndex } from '../songs/search'
+import { removeFromSearchIndex, writeSongsSearchIndex } from '../songs/search'
 
 const logger = createLogger('sync')
 
@@ -342,90 +344,121 @@ export interface ApplyResult {
   reportedCount: number
 }
 
-/**
- * Applies remote-driven changes to the local database in one transaction with
- * the change-tracking triggers suppressed, then refreshes the search indexes
- * and records user-facing entries in the sync_updates feed.
- */
-export function applyRemoteChanges(ops: ApplyOp[]): ApplyResult {
-  if (ops.length === 0) return { appliedCount: 0, reportedCount: 0 }
+const pendingKey = (entityType: string, uuid: string) => `${entityType}:${uuid}`
 
+/**
+ * The rows edited on this device since the apply started (queued after
+ * `since`): the merge never saw those edits, so they stay as they are and
+ * go out with the next cycle, never overwritten by an older remote row.
+ */
+function editedSince(since: number): Set<string> {
+  const rows = getRawDatabase()
+    .query<{ entity_type: string; entity_uuid: string }, [number]>(
+      'SELECT entity_type, entity_uuid FROM sync_pending WHERE seq > ?',
+    )
+    .all(since)
+  return new Set(
+    rows.map((row) => pendingKey(row.entity_type, row.entity_uuid)),
+  )
+}
+
+/**
+ * Applies remote-driven changes to the local database with the
+ * change-tracking triggers suppressed, then refreshes the search indexes
+ * and records user-facing entries in the sync_updates feed. A large apply
+ * (a church's whole library on a first join) runs in slices, a transaction
+ * each and its rows indexed for search, letting the app's requests in
+ * between (requestPriority): a row edited here meanwhile keeps the edit.
+ * One that fits a slice is one transaction, as before. `commit` runs in
+ * the last transaction (where the reads got to): never before the rows.
+ */
+export async function applyRemoteChanges(
+  ops: ApplyOp[],
+  commit: () => void = () => {},
+): Promise<ApplyResult> {
   const db = getRawDatabase()
+  if (ops.length === 0) {
+    db.transaction(commit)()
+    return { appliedCount: 0, reportedCount: 0 }
+  }
+
+  const startedAt = getLatestPendingSeq()
   let appliedCount = 0
   let reportedCount = 0
-  const songFtsUpdates: number[] = []
-  const scheduleFtsUpdates: number[] = []
+  let edited = new Set<string>()
+  const sliceSongs: number[] = []
   const groupPrimaryFixups: LibraryGroup[] = []
 
-  const run = db.transaction(() => {
-    for (const op of ops) {
-      const { table, uuidColumn, records } = COLLECTION_BY_TYPE[op.entityType]
-      let localId: number | null = null
+  const applyOp = (op: ApplyOp) => {
+    if (edited.has(pendingKey(op.entityType, op.uuid))) return
+    const { table, uuidColumn, records } = COLLECTION_BY_TYPE[op.entityType]
+    let localId: number | null = null
 
-      if (op.op === 'delete') {
-        localId = idByUuid(table, op.uuid, uuidColumn)
-        if (localId !== null) {
-          if (op.entityType === 'song') removeFromSearchIndex(localId)
-          if (op.entityType === 'schedule') {
-            removeFromScheduleSearchIndex(localId)
-          }
-          db.query(`DELETE FROM ${table} WHERE id = ?`).run(localId)
+    if (op.op === 'delete') {
+      localId = idByUuid(table, op.uuid, uuidColumn)
+      if (localId !== null) {
+        if (op.entityType === 'song') removeFromSearchIndex(localId)
+        if (op.entityType === 'schedule') {
+          removeFromScheduleSearchIndex(localId)
         }
-        localId = null
-      } else if (op.op === 'keep') {
-        localId = idByUuid(table, op.uuid, uuidColumn)
-      } else if (op.data) {
-        switch (op.entityType) {
-          case 'song_category':
-            localId = upsertCategory(op.data as LibraryCategory)
-            break
-          case 'song_group': {
-            const group = op.data as LibraryGroup
-            localId = upsertGroup(group)
-            groupPrimaryFixups.push(group)
-            break
-          }
-          case 'song':
-            localId = upsertSong(op.data as LibrarySong)
-            if (localId !== null) songFtsUpdates.push(localId)
-            break
-          case 'schedule':
-            localId = upsertSchedule(op.data as LibrarySchedule)
-            if (localId !== null) scheduleFtsUpdates.push(localId)
-            break
-          default:
-            localId = records?.upsert(op.data as never) ?? null
-        }
-        // The local row now equals the applied remote version; a resurrected
-        // entity must also drop its local tombstone.
-        db.query(
-          'DELETE FROM sync_tombstones WHERE entity_type = ? AND entity_uuid = ?',
-        ).run(op.entityType, op.uuid)
+        db.query(`DELETE FROM ${table} WHERE id = ?`).run(localId)
       }
-
-      // Either way the local state now matches the merged file for this key.
+      localId = null
+    } else if (op.op === 'keep') {
+      localId = idByUuid(table, op.uuid, uuidColumn)
+    } else if (op.data) {
+      switch (op.entityType) {
+        case 'song_category':
+          localId = upsertCategory(op.data as LibraryCategory)
+          break
+        case 'song_group': {
+          const group = op.data as LibraryGroup
+          localId = upsertGroup(group)
+          groupPrimaryFixups.push(group)
+          break
+        }
+        case 'song':
+          localId = upsertSong(op.data as LibrarySong)
+          if (localId !== null) sliceSongs.push(localId)
+          break
+        case 'schedule':
+          localId = upsertSchedule(op.data as LibrarySchedule)
+          if (localId !== null) updateScheduleSearchIndex(localId)
+          break
+        default:
+          localId = records?.upsert(op.data as never) ?? null
+      }
+      // The local row now equals the applied remote version; a resurrected
+      // entity must also drop its local tombstone.
       db.query(
-        'DELETE FROM sync_pending WHERE entity_type = ? AND entity_uuid = ?',
+        'DELETE FROM sync_tombstones WHERE entity_type = ? AND entity_uuid = ?',
       ).run(op.entityType, op.uuid)
-
-      appliedCount++
-      if (!op.silent) {
-        reportedCount++
-        db.query(
-          `INSERT INTO sync_updates (entity_type, entity_uuid, local_id, change_kind, title, source_device, detail, occurred_at, seen)
-           VALUES (?, ?, ?, ?, ?, ?, ?, unixepoch(), 0)`,
-        ).run(
-          op.entityType,
-          op.uuid,
-          localId,
-          op.changeKind,
-          op.title,
-          op.sourceDevice ?? null,
-          op.detail ?? null,
-        )
-      }
     }
 
+    // Either way the local state now matches the merged file for this key.
+    db.query(
+      'DELETE FROM sync_pending WHERE entity_type = ? AND entity_uuid = ?',
+    ).run(op.entityType, op.uuid)
+
+    appliedCount++
+    if (!op.silent) {
+      reportedCount++
+      db.query(
+        `INSERT INTO sync_updates (entity_type, entity_uuid, local_id, change_kind, title, source_device, detail, occurred_at, seen)
+         VALUES (?, ?, ?, ?, ?, ?, ?, unixepoch(), 0)`,
+      ).run(
+        op.entityType,
+        op.uuid,
+        localId,
+        op.changeKind,
+        op.title,
+        op.sourceDevice ?? null,
+        op.detail ?? null,
+      )
+    }
+  }
+
+  const finish = () => {
     // Second pass: group -> primary song links may target songs inserted above.
     for (const group of groupPrimaryFixups) {
       const primaryId = group.primarySongUuid
@@ -443,16 +476,24 @@ export function applyRemoteChanges(ops: ApplyOp[]): ApplyResult {
          SELECT id FROM sync_updates ORDER BY id DESC LIMIT ?
        )`,
     ).run(MAX_SYNC_UPDATES)
+    commit()
+  }
+
+  // The triggers' flag set and cleared inside the transaction: another
+  // connection (the PC's workers) never sees it on, and a slice is one
+  // commit.
+  const inTransaction = (run: () => void) =>
+    db.transaction(() => withTriggersSuppressed(run))()
+
+  await inSlices(ops, applyOp, (run) => {
+    edited = editedSince(startedAt)
+    inTransaction(() => {
+      run()
+      // Its songs' search index, in the same transaction: one commit.
+      writeSongsSearchIndex(sliceSongs.splice(0))
+    })
   })
-
-  withTriggersSuppressed(() => run())
-
-  for (let i = 0; i < songFtsUpdates.length; i += SEARCH_INDEX_BATCH) {
-    batchUpdateSearchIndex(songFtsUpdates.slice(i, i + SEARCH_INDEX_BATCH))
-  }
-  for (const scheduleId of scheduleFtsUpdates) {
-    updateScheduleSearchIndex(scheduleId)
-  }
+  inTransaction(finish)
 
   logger.info(`Applied ${appliedCount} remote change(s) from library sync`)
   return { appliedCount, reportedCount }

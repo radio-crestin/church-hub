@@ -18,9 +18,9 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
  * `logs.clear` is intentionally NOT backfilled: clearing logs is a new,
  * destructive capability that an admin grants explicitly.
  *
- * Idempotent: `INSERT OR IGNORE` against the unique
- * `(user_id, permission)` / `(role_id, permission)` constraints, so it's safe
- * to re-run on every boot.
+ * Idempotent (`INSERT OR IGNORE` against the unique `(user_id, permission)`
+ * / `(role_id, permission)` constraints), and run once per database
+ * (runOnce): a church's roles synced here later are the church's.
  */
 export function addLogsPermissions(db: Database): void {
   // Role-level backfill: any role that already has `settings.edit` gets

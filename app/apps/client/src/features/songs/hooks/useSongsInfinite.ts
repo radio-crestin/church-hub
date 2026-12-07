@@ -11,8 +11,8 @@ const PAGE_SIZE = 50
 export function useSongsInfinite(filters?: SongFilters, enabled = true) {
   // Note: Prefetching is handled by the IntersectionObserver in SongList.tsx
   // which triggers fetchNextPage() with a 200px rootMargin for preloading.
-  // `enabled` is turned off in alphabet fast-scroll mode, where the full list
-  // is loaded in one request instead (see useAllSongsAlphabetical).
+  // In alphabet fast-scroll mode its first page shows until the full list,
+  // loaded in one request (useAllSongsAlphabetical), is in.
   return useInfiniteQuery<PaginatedSongsResult>({
     queryKey: ['songs', 'infinite', filters],
     queryFn: ({ pageParam, signal }) =>

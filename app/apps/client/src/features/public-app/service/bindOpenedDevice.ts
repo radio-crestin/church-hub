@@ -1,3 +1,4 @@
+import type { DeviceAccount } from '~/features/browser-server'
 import type { ChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { joinChurch } from './joinChurch'
@@ -10,6 +11,8 @@ export interface OpenedDevice {
   deviceId: string
   /** Absent from a backend older than the web app. */
   userId?: string
+  /** The user and its role; absent from an older backend. */
+  account?: DeviceAccount | null
 }
 
 /**
@@ -34,6 +37,7 @@ export async function bindOpenedDevice(
     readUrl: device.readUrl,
     deviceId: device.deviceId,
     userId: device.userId,
+    account: device.account ?? null,
     verifiedAt: Date.now(),
   }
 }

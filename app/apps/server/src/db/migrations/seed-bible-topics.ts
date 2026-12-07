@@ -16,6 +16,9 @@ import { readFixtureFile } from '../fixtures/readFixtureFile'
  */
 export function seedBibleTopics(db: Database): void {
   const fixtures = readFixtureFile<BibleTopicFixture[]>(defaultBibleTopicsFile)
+  // Not loaded (a browser's database opening again): none to compare with,
+  // so the bundled topics stay as they are instead of being removed.
+  if (fixtures.length === 0) return
   const { added, updated, removed } = upsertDefaultBibleTopics(db, fixtures)
   // biome-ignore lint/suspicious/noConsole: seed logging
   console.log(

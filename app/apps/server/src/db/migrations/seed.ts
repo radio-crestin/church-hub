@@ -109,37 +109,9 @@ export function seedSystemRoles(db: Database): void {
   log('debug', 'Seeding system roles and permissions...')
 
   try {
-    for (const [roleName, permissions] of Object.entries(ROLE_TEMPLATES)) {
-      // Insert role if it doesn't exist
-      db.run('INSERT OR IGNORE INTO roles (name, is_system) VALUES (?, 1)', [
-        roleName,
-      ])
-
-      // Get the role ID
-      const role = db
-        .query('SELECT id FROM roles WHERE name = ?')
-        .get(roleName) as { id: number } | null
-
-      if (!role) {
-        throw new Error(
-          `[seed] Failed to insert or retrieve role '${roleName}'. The roles table may be missing or corrupted.`,
-        )
-      }
-
-      // Insert permissions for this role
-      for (const permission of permissions) {
-        db.run(
-          'INSERT OR IGNORE INTO role_permissions (role_id, permission) VALUES (?, ?)',
-          [role.id, permission],
-        )
-      }
-      log(
-        'debug',
-        `Seeded role: ${roleName} with ${permissions.length} permissions`,
-      )
-    }
-
-    log('debug', 'System roles seeding complete')
+    // One transaction: every boot runs it, and each write on its own is a
+    // commit (milliseconds each on a browser's OPFS database).
+    db.transaction(seedRoleTemplates)(db)
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Unknown error during seeding'
@@ -147,4 +119,38 @@ export function seedSystemRoles(db: Database): void {
       `[seed] Failed to seed system roles: ${message}. Ensure the 'roles' and 'role_permissions' tables exist and have the correct schema.`,
     )
   }
+}
+
+function seedRoleTemplates(db: Database): void {
+  for (const [roleName, permissions] of Object.entries(ROLE_TEMPLATES)) {
+    // Insert role if it doesn't exist
+    db.run('INSERT OR IGNORE INTO roles (name, is_system) VALUES (?, 1)', [
+      roleName,
+    ])
+
+    // Get the role ID
+    const role = db
+      .query('SELECT id FROM roles WHERE name = ?')
+      .get(roleName) as { id: number } | null
+
+    if (!role) {
+      throw new Error(
+        `[seed] Failed to insert or retrieve role '${roleName}'. The roles table may be missing or corrupted.`,
+      )
+    }
+
+    // Insert permissions for this role
+    for (const permission of permissions) {
+      db.run(
+        'INSERT OR IGNORE INTO role_permissions (role_id, permission) VALUES (?, ?)',
+        [role.id, permission],
+      )
+    }
+    log(
+      'debug',
+      `Seeded role: ${roleName} with ${permissions.length} permissions`,
+    )
+  }
+
+  log('debug', 'System roles seeding complete')
 }

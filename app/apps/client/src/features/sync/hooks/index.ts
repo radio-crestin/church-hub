@@ -1,3 +1,8 @@
+export {
+  type LibraryLoading,
+  libraryLoadingQueryKey,
+  useLibraryLoading,
+} from './useLibraryLoading'
 export { useMarkEntitySeen } from './useMarkEntitySeen'
 export { useMarkSyncUpdatesSeen } from './useMarkSyncUpdatesSeen'
 export { syncConfigQueryKey, useSyncConfig } from './useSyncConfig'

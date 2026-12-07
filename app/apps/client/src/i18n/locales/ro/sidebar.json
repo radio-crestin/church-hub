@@ -60,6 +60,10 @@
     "hide": "Ascunde din bara laterală",
     "customize": "Personalizează bara laterală…"
   },
+  "libraryLoading": {
+    "church": "Se sincronizează biblioteca bisericii…",
+    "bible": "Se descarcă Biblia…"
+  },
   "backendStatus": {
     "notSynced": "Modificări nesincronizate",
     "remoteOffline": "Accesul de la distanță nu merge",

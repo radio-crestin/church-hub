@@ -9,6 +9,24 @@ import type {
  * tunnel's protocol (remote-access/tunnel), as with the church PC.
  */
 
+/**
+ * The user a device writes as and its role, as the sync service answers
+ * them (churchhub-backend deviceAccount.ts): a first start signs in with
+ * them and shows its pages while the church's library syncs behind.
+ */
+export interface DeviceAccount {
+  user: {
+    id: string
+    name: string
+    roleId: string | null
+    isSuperAdmin: boolean
+    isActive: boolean
+    permissions: string[]
+    email?: string | null
+  }
+  role: { id: string; name: string; permissions: string[] } | null
+}
+
 /** The church a joined browser syncs with (its join binding). */
 export interface ChurchConnection {
   serviceUrl: string
@@ -21,6 +39,11 @@ export interface ChurchConnection {
   userId: string
   /** This browser founded the church just now: it starts it like a new PC. */
   founded?: boolean
+  /**
+   * The device's account, when the service named it (a backend older than
+   * it doesn't): a first start then syncs the library in the background.
+   */
+  account?: DeviceAccount | null
 }
 
 /**

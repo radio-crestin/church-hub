@@ -7,7 +7,7 @@ import { expect, type Frame, type Page } from '@playwright/test'
  */
 
 /** The address the web app calls its server at (config WEB_APP_API_ORIGIN). */
-const WEB_APP_API = 'http://church-pc.invalid'
+export const WEB_APP_API = 'http://church-pc.invalid'
 
 /** A page running the web app, or a frame of one (the landing's demo). */
 type AppPage = Page | Frame
@@ -77,6 +77,25 @@ export async function keepServerBusy(page: Page) {
       fetch(`${api}/api/songs/search?q=isus+${i}`).catch(() => {})
     }
   }, WEB_APP_API)
+}
+
+/**
+ * Waits until the page's own server holds its whole library: the church's
+ * first sync and the Bible fill in after the app opens.
+ */
+export async function waitForLibrary(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        const answer = await pageApi(page, 'GET', '/api/sync/library-loading')
+        const loading = answer.json?.data as
+          | { church: boolean; bible: boolean }
+          | undefined
+        return loading ? !loading.church && !loading.bible : false
+      },
+      { timeout: 180_000, intervals: [1000] },
+    )
+    .toBe(true)
 }
 
 /** Waits for the web app to start its server and sign in. */

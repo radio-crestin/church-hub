@@ -211,6 +211,11 @@
       }
     }
   },
+  "libraryLoading": {
+    "title": "Cântările bisericii sunt pe drum",
+    "hint": "Apar aici imediat ce sosesc. Restul aplicației merge între timp.",
+    "more": "mai sosesc și altele"
+  },
   "noSongs": "Încă nu ai cântări",
   "noSongsDescription": "Creează prima cântare ca să începi",
   "pptxImport": {

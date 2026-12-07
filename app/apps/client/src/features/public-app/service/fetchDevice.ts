@@ -1,3 +1,4 @@
+import type { DeviceAccount } from '~/features/browser-server'
 import { isChurchSlug } from './churchPage'
 import { DeviceRefusedError } from './fetchReadUrl'
 
@@ -10,6 +11,8 @@ export interface CloudDevice {
   /** Absent: the church isn't named yet (no page, no address of its own). */
   churchName?: string
   slug: string | null
+  /** The user and its role; null from an older backend. */
+  account: DeviceAccount | null
 }
 
 /**
@@ -31,10 +34,11 @@ export async function fetchDevice(input: {
   )
   if (response.status === 401) throw new DeviceRefusedError()
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  const { deviceId, userId, church } = (await response.json()) as {
+  const { deviceId, userId, church, account } = (await response.json()) as {
     deviceId: string
     userId: string | null
     church?: { name: string | null; slug: string | null }
+    account?: DeviceAccount | null
   }
   if (!userId) throw new DeviceRefusedError()
   return {
@@ -42,5 +46,6 @@ export async function fetchDevice(input: {
     userId,
     ...(church?.name && { churchName: church.name }),
     slug: isChurchSlug(church?.slug) ? church.slug : null,
+    account: account ?? null,
   }
 }

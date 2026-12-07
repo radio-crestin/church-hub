@@ -21,6 +21,7 @@ import {
   type TemplateDesign,
 } from '~/features/slide-templates/utils/applyTemplatePreview'
 import type { ChordMapping, SlideStyleOverride } from '~/features/songs/types'
+import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
 import { getStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
@@ -28,6 +29,8 @@ import { presentationStateQueryKey } from '../hooks/usePresentationState'
 import { screensQueryKey } from '../hooks/useScreens'
 import { slideHighlightsQueryKey } from '../hooks/useSlideHighlights'
 import type { PresentationState } from '../types'
+import { applyLibraryLoading } from '../utils/applyLibraryLoading'
+import { applyLibraryProgress } from '../utils/applyLibraryProgress'
 import { refreshLibraryAfterGap } from '../utils/refreshLibraryAfterGap'
 import { reloadQueries } from '../utils/reloadQueries'
 
@@ -188,6 +191,17 @@ interface BackendStatusMessage {
   payload: BackendStatus
 }
 
+/** More of the church's library went in during its first sync. */
+interface LibraryProgressMessage {
+  type: 'library_progress'
+}
+
+/** What the database still fills in behind the pages (useLibraryLoading). */
+interface LibraryLoadingMessage {
+  type: 'library_loading'
+  payload: LibraryLoading
+}
+
 /** A pairing code to show in the desktop app (local sockets only). */
 interface LoginPairingRequestMessage {
   type: 'login_pairing_request'
@@ -214,6 +228,8 @@ type MessageData =
   | SidebarNavigationMessage
   | SyncAppliedMessage
   | BackendStatusMessage
+  | LibraryLoadingMessage
+  | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
@@ -474,6 +490,14 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         if (data.type === 'backend_status') {
           // The sync service or the relay went down or came back.
           queryClient.setQueryData(backendStatusQueryKey, data.payload)
+        }
+
+        if (data.type === 'library_loading') {
+          applyLibraryLoading(queryClient, data.payload)
+        }
+
+        if (data.type === 'library_progress') {
+          applyLibraryProgress(queryClient)
         }
 
         if (data.type === 'sync_applied') {

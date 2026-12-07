@@ -1,3 +1,4 @@
+import { addDeviceAccount } from './addDeviceAccount'
 import type { ChurchConnection } from './protocol'
 import { getRawDatabase } from '../../../../../server/src/db'
 import { saveCloudIdentity } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
@@ -49,17 +50,17 @@ function keepSeededLibrary(): void {
 
 /**
  * Turns a new database into the church's: its identity on the sync service
- * (this browser's device token), cloud sync on, and a first sync that reads
- * the church's snapshot and segments straight from its bucket (and, for a
- * church founded here, sends its first library up). The page confirmed the
- * read path and the device just before (joining, or openChurchSession), so
- * that sync doesn't check in first: the next one does.
+ * (this browser's device token), cloud sync on, and the device's user when
+ * the service named it (the page signs in before the library arrives). The
+ * page confirmed the read path and the device just before (joining, or
+ * openChurchSession), so the first sync doesn't check in: the next does.
  */
 export async function joinChurchDatabase(
   church: ChurchConnection,
 ): Promise<void> {
   if (church.founded) keepSeededLibrary()
   else dropSeededLibrary()
+  if (church.account && !church.founded) addDeviceAccount(church.account)
   await saveCloudIdentity({
     serviceUrl: church.serviceUrl,
     churchId: church.churchId,
@@ -70,6 +71,14 @@ export async function joinChurchDatabase(
   })
   await upsertSyncConfig({ syncEnabled: true, transport: 'cloud' })
   skipNextCheckIn()
+}
+
+/**
+ * The first sync, before the page opens: it reads the church's snapshot and
+ * segments straight from its bucket (and, for a church founded here, sends
+ * its first library up).
+ */
+export async function syncChurchDatabase(): Promise<void> {
   const result = await runCloudSyncCycle()
   if (!result.success) {
     throw new Error(`First sync failed: ${result.error ?? 'unknown error'}`)

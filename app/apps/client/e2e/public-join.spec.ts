@@ -9,6 +9,7 @@ import {
   keepServerBusy,
   pageApi,
   waitForApp,
+  waitForLibrary,
 } from './helpers/web-app'
 
 /**
@@ -134,7 +135,11 @@ test.describe
       await page.goto(joinUrl)
       await waitForApp(page)
       await expect(page).toHaveURL(new RegExp(`^${publicApp.url}/(?!join)`))
-      expect(await findSong(page, title)).toBeTruthy()
+      // The library arrives behind the open app (its first sync: 26,000
+      // songs take half a minute, longer beside other specs).
+      await expect
+        .poll(() => findSong(page, title), { timeout: 120_000 })
+        .toBeTruthy()
       // Signed in for this visit only: the phone stores no login.
       expect(
         await page.evaluate(() => localStorage.getItem('church-hub-user-auth')),
@@ -165,6 +170,8 @@ test.describe
       const phonePage = await phone.newPage()
       await phonePage.goto(joinUrl)
       await waitForApp(phonePage)
+      // Its first sync done: the revoke shows on the next call it makes.
+      await waitForLibrary(phonePage)
 
       await setAppLanguage(page, 'en')
       await page.goto('/settings/phones')

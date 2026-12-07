@@ -82,6 +82,12 @@ export interface ChurchState {
   snapshot: ObjectRef | null
   /** The segments after the snapshot, oldest first (head.json lists them). */
   segments: ObjectRef[]
+  /**
+   * The latest segments the snapshot holds, kept in the bucket for readers
+   * behind it (head.json lists them): they read only what changed since
+   * their seq. Absent before delta reads.
+   */
+  history?: ObjectRef[]
   devices: DeviceRecord[]
   roles: RoleRecord[]
   users: UserRecord[]

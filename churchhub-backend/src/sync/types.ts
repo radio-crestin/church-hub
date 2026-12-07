@@ -68,6 +68,13 @@ export interface Head {
   seq: number
   snapshot: ObjectRef | null
   segments: ObjectRef[]
+  /**
+   * Segments the snapshot already holds, still in the bucket, oldest first:
+   * a reader whose seq is among them reads the segments after it instead
+   * of the whole snapshot. Absent before delta reads; readers that don't
+   * know it read the snapshot, as before.
+   */
+  history?: ObjectRef[]
 }
 
 export interface LibraryTombstone {

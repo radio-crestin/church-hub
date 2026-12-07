@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite'
+import { inSlices } from '../../utils/requestPriority'
 import defaultBiblesFile from '../fixtures/default-bibles.json' with {
   type: 'file',
 }
@@ -34,6 +35,134 @@ interface BibleTranslationFixture {
   books: BibleBookFixture[]
 }
 
+/** The prepared inserts a seed runs, for one database. */
+function bibleInserts(db: Database) {
+  // Created at 0 until its last book is in (unfinished).
+  const insertTranslation = db.prepare(
+    `INSERT INTO bible_translations
+      (name, abbreviation, language, source_filename, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, unixepoch())`,
+  )
+  const finishTranslation = db.prepare(
+    'UPDATE bible_translations SET created_at = unixepoch() WHERE id = ?',
+  )
+  const insertBook = db.prepare(
+    `INSERT INTO bible_books
+      (translation_id, book_code, book_name, book_order, chapter_count, created_at)
+      VALUES (?, ?, ?, ?, ?, unixepoch())`,
+  )
+  const insertVerse = db.prepare(
+    `INSERT INTO bible_verses
+      (translation_id, book_id, chapter, verse, text, created_at)
+      VALUES (?, ?, ?, ?, ?, unixepoch())`,
+  )
+  const indexVerse = db.prepare(
+    'INSERT INTO bible_verses_fts (rowid, text) VALUES (?, ?)',
+  )
+  const findTranslationByAbbrev = db.prepare<{ id: number }, [string]>(
+    'SELECT id FROM bible_translations WHERE abbreviation = ?',
+  )
+
+  return {
+    /**
+     * The translation's row; null when it is there already. `unfinished`:
+     * dated 0 until `finish`, so a seed cut short is found (unfinishedBibleIds).
+     */
+    translation(
+      translation: BibleTranslationFixture,
+      { unfinished = false } = {},
+    ): number | null {
+      if (findTranslationByAbbrev.get(translation.abbreviation)) {
+        log(
+          'debug',
+          `Bible translation already exists: ${translation.abbreviation}, skipping`,
+        )
+        return null
+      }
+      const tResult = insertTranslation.run(
+        translation.name,
+        translation.abbreviation,
+        translation.language,
+        translation.sourceFilename,
+        unfinished ? 0 : Math.floor(Date.now() / 1000),
+      )
+      const translationId = Number(tResult.lastInsertRowid)
+      if (!translationId) {
+        throw new Error(
+          `[seed-bibles] Failed to insert Bible translation '${translation.name}' (${translation.abbreviation}). The bible_translations table may be missing required columns.`,
+        )
+      }
+      return translationId
+    },
+    /** A book's row; its verses go in after (verses). */
+    book(translationId: number, book: BibleBookFixture): number {
+      const bResult = insertBook.run(
+        translationId,
+        book.bookCode,
+        book.bookName,
+        book.bookOrder,
+        book.chapterCount,
+      )
+      const bookId = Number(bResult.lastInsertRowid)
+      if (!bookId) {
+        throw new Error(
+          `[seed-bibles] Failed to insert book '${book.bookName}'. The bible_books table may be missing required columns.`,
+        )
+      }
+      return bookId
+    },
+    /** Verses of a book; `indexed`: in the search index too, as they go in. */
+    verses(
+      translationId: number,
+      bookId: number,
+      verses: BibleVerseFixture[],
+      { indexed = false } = {},
+    ): void {
+      for (const verse of verses) {
+        const { lastInsertRowid } = insertVerse.run(
+          translationId,
+          bookId,
+          verse.chapter,
+          verse.verse,
+          verse.text,
+        )
+        if (indexed) indexVerse.run(lastInsertRowid, verse.text)
+      }
+    },
+    finish(translationId: number): void {
+      finishTranslation.run(translationId)
+    },
+  }
+}
+
+/** The fixture's translations (none when it wasn't loaded). */
+function fixtureTranslations(): BibleTranslationFixture[] {
+  const translations =
+    readFixtureFile<BibleTranslationFixture[]>(defaultBiblesFile)
+  if (!Array.isArray(translations) || translations.length === 0) {
+    log('info', 'No Bible fixtures available, skipping seed')
+    return []
+  }
+  return translations
+}
+
+/** The fixture's translations, when the database has none yet. */
+function translationsToSeed(db: Database): BibleTranslationFixture[] {
+  const existingCount = db
+    .query<{ count: number }, []>(
+      'SELECT COUNT(*) as count FROM bible_translations',
+    )
+    .get()?.count
+  if (existingCount && existingCount > 0) {
+    log(
+      'info',
+      `Bible translations already seeded (${existingCount} translations), skipping`,
+    )
+    return []
+  }
+  return fixtureTranslations()
+}
+
 /**
  * Seeds default bible translations with books and verses from fixture file.
  * Uses abbreviation uniqueness to avoid duplicates on subsequent runs.
@@ -45,27 +174,8 @@ interface BibleTranslationFixture {
  */
 export function seedBibleTranslations(db: Database): void {
   try {
-    // Check if translations already exist in database
-    const existingCount = db
-      .query<{ count: number }, []>(
-        'SELECT COUNT(*) as count FROM bible_translations',
-      )
-      .get()?.count
-    if (existingCount && existingCount > 0) {
-      log(
-        'info',
-        `Bible translations already seeded (${existingCount} translations), skipping`,
-      )
-      return
-    }
-
-    const translations =
-      readFixtureFile<BibleTranslationFixture[]>(defaultBiblesFile)
-
-    if (!Array.isArray(translations) || translations.length === 0) {
-      log('info', 'No Bible fixtures available, skipping seed')
-      return
-    }
+    const translations = translationsToSeed(db)
+    if (translations.length === 0) return
 
     log(
       'info',
@@ -77,81 +187,20 @@ export function seedBibleTranslations(db: Database): void {
     // 100 s and blew the smoke test budget — same shape of bug seed-
     // songs hit. lastInsertRowid avoids the redundant SELECT after each
     // INSERT.
-    const insertTranslation = db.prepare(
-      `INSERT INTO bible_translations
-        (name, abbreviation, language, source_filename, created_at, updated_at)
-        VALUES (?, ?, ?, ?, unixepoch(), unixepoch())`,
-    )
-    const insertBook = db.prepare(
-      `INSERT INTO bible_books
-        (translation_id, book_code, book_name, book_order, chapter_count, created_at)
-        VALUES (?, ?, ?, ?, ?, unixepoch())`,
-    )
-    const insertVerse = db.prepare(
-      `INSERT INTO bible_verses
-        (translation_id, book_id, chapter, verse, text, created_at)
-        VALUES (?, ?, ?, ?, ?, unixepoch())`,
-    )
-    const findTranslationByAbbrev = db.prepare<{ id: number }, [string]>(
-      'SELECT id FROM bible_translations WHERE abbreviation = ?',
-    )
-
+    const insert = bibleInserts(db)
     let seededCount = 0
     const seedAll = db.transaction(() => {
       for (const translation of translations) {
-        if (findTranslationByAbbrev.get(translation.abbreviation)) {
-          log(
-            'debug',
-            `Bible translation already exists: ${translation.abbreviation}, skipping`,
-          )
-          continue
-        }
-
-        const tResult = insertTranslation.run(
-          translation.name,
-          translation.abbreviation,
-          translation.language,
-          translation.sourceFilename,
-        )
-        const translationId = Number(tResult.lastInsertRowid)
-        if (!translationId) {
-          throw new Error(
-            `[seed-bibles] Failed to insert Bible translation '${translation.name}' (${translation.abbreviation}). The bible_translations table may be missing required columns.`,
-          )
-        }
-
-        let totalVerses = 0
+        const translationId = insert.translation(translation)
+        if (translationId === null) continue
         for (const book of translation.books) {
-          const bResult = insertBook.run(
+          insert.verses(
             translationId,
-            book.bookCode,
-            book.bookName,
-            book.bookOrder,
-            book.chapterCount,
+            insert.book(translationId, book),
+            book.verses,
           )
-          const bookId = Number(bResult.lastInsertRowid)
-          if (!bookId) {
-            throw new Error(
-              `[seed-bibles] Failed to insert book '${book.bookName}' for translation '${translation.name}'. The bible_books table may be missing required columns.`,
-            )
-          }
-
-          for (const verse of book.verses) {
-            insertVerse.run(
-              translationId,
-              bookId,
-              verse.chapter,
-              verse.verse,
-              verse.text,
-            )
-          }
-          totalVerses += book.verses.length
         }
-
-        log(
-          'debug',
-          `Seeded bible: ${translation.name} (${translation.books.length} books, ${totalVerses} verses)`,
-        )
+        log('debug', `Seeded bible: ${translation.name}`)
         seededCount++
       }
     })
@@ -173,5 +222,73 @@ export function seedBibleTranslations(db: Database): void {
     throw new Error(
       `[seed-bibles] Failed to seed Bible translations: ${message}. Ensure the 'bible_translations', 'bible_books', and 'bible_verses' tables exist with correct schema.`,
     )
+  }
+}
+
+/** Verses per step of a sliced seed: a step never outlasts its slice much. */
+const VERSES_PER_STEP = 200
+
+/** A translation's seed as small steps: each book's row, then its verses. */
+function seedSteps(translation: BibleTranslationFixture) {
+  return translation.books.flatMap((book) => {
+    const steps: {
+      book: BibleBookFixture
+      verses: BibleVerseFixture[] | null
+    }[] = [{ book, verses: null }]
+    for (let at = 0; at < book.verses.length; at += VERSES_PER_STEP) {
+      steps.push({ book, verses: book.verses.slice(at, at + VERSES_PER_STEP) })
+    }
+    return steps
+  })
+}
+
+/**
+ * Translations a sliced seed started and never finished (the page closed):
+ * deleted, then seeded again.
+ */
+export function unfinishedBibleIds(db: Database): number[] {
+  return db
+    .query<{ id: number }, []>(
+      'SELECT id FROM bible_translations WHERE created_at = 0',
+    )
+    .all()
+    .map((row) => row.id)
+}
+
+/**
+ * The same seed behind pages the app already answers (a browser's database,
+ * whose Bible downloads after it opened): a few hundred verses per transaction,
+ * each indexed for search as it goes in, yielding to requests between them.
+ * Every translation missing is put in first, unfinished until its last book
+ * is in: a seed cut short always leaves one to find.
+ */
+export async function seedBibleTranslationsInSlices(
+  db: Database,
+): Promise<void> {
+  const insert = bibleInserts(db)
+  const started = db.transaction(() =>
+    fixtureTranslations().map(
+      (translation) =>
+        [
+          translation,
+          insert.translation(translation, { unfinished: true }),
+        ] as const,
+    ),
+  )()
+  for (const [translation, translationId] of started) {
+    if (translationId === null) continue
+    let bookId = 0
+    await inSlices(
+      seedSteps(translation),
+      (step) => {
+        if (step.verses === null) bookId = insert.book(translationId, step.book)
+        else {
+          insert.verses(translationId, bookId, step.verses, { indexed: true })
+        }
+      },
+      (run) => db.transaction(run)(),
+    )
+    insert.finish(translationId)
+    log('info', `Seeded bible: ${translation.name}`)
   }
 }

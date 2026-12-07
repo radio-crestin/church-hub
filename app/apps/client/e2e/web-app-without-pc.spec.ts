@@ -145,9 +145,16 @@ test.describe
       await waitForApp(phonePage)
       await expect(phonePage).toHaveURL(new RegExp(`^${publicApp.url}/`))
 
-      // The church's library, from its bucket: its song and its program.
-      expect(await findSong(phonePage, songTitleOnPc)).toBeTruthy()
-      expect(await findSchedule(phonePage, scheduleTitleOnPc)).toBeTruthy()
+      // The church's library, from its bucket: its song and its program,
+      // arriving behind the open app (its first sync).
+      await expect
+        .poll(() => findSong(phonePage, songTitleOnPc), { timeout: 60_000 })
+        .toBeTruthy()
+      await expect
+        .poll(() => findSchedule(phonePage, scheduleTitleOnPc), {
+          timeout: 60_000,
+        })
+        .toBeTruthy()
       // Signed in as the device's user, with their permissions.
       const me = await pageApi(phonePage, 'GET', '/api/auth/me')
       expect(me.json?.data).toMatchObject({ name: 'Super Admin' })

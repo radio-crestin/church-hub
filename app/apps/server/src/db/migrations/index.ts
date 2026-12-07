@@ -47,6 +47,7 @@ import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
+import { runOnce } from './runOnce'
 import { seedSystemRoles } from './seed'
 import { seedBibleTopics } from './seed-bible-topics'
 import { seedBibleTranslations } from './seed-bibles'
@@ -207,7 +208,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep(
     'add_song_versions_permissions',
     'Running add song_versions permissions migration',
-    () => addSongVersionsPermissions(rawDb),
+    () =>
+      runOnce(rawDb, 'add_song_versions_permissions_v1', () =>
+        addSongVersionsPermissions(rawDb),
+      ),
   )
 
   // Backfill the new logs.view permission onto roles + users that already had
@@ -217,7 +221,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep(
     'add_logs_permissions',
     'Running add logs permissions migration',
-    () => addLogsPermissions(rawDb),
+    () =>
+      runOnce(rawDb, 'add_logs_permissions_v1', () =>
+        addLogsPermissions(rawDb),
+      ),
   )
 
   // Add screen behavior columns BEFORE seeding default screens so the seed can

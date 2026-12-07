@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 
 import { clearSyncVersions } from './syncVersionsStore'
-import { getDatabase } from '../../../db'
+import { getDatabase, getRawDatabase } from '../../../db'
 import { cloudSync } from '../../../db/schema'
 import { openSecret, sealSecret, secretPlaces } from '../../secret-store'
 
@@ -84,6 +84,19 @@ export async function updateCloudIdentity(
     .update(cloudSync)
     .set({ ...patch, ...sealSecrets(patch), updatedAt: new Date() })
     .where(eq(cloudSync.id, 1))
+}
+
+/**
+ * Where this server's reads of the bucket got to (its seq, and head.json's
+ * version), synchronously: written in the transaction that applies what
+ * was read, so a server stopped midway never has a seq ahead of its rows.
+ */
+export function saveReadCursor(seq: number, headEtag: string | null): void {
+  getRawDatabase()
+    .query(
+      'UPDATE cloud_sync SET seq = ?, head_etag = ?, updated_at = unixepoch() WHERE id = 1',
+    )
+    .run(seq, headEtag)
 }
 
 /** Forgets the church (disconnecting), and the central versions with it. */

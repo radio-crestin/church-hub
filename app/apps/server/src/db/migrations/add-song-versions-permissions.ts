@@ -21,9 +21,9 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
  *                     (edit historically implied all version writes)
  *  - `songs.delete` → `song_versions.delete`
  *
- * Idempotent: `INSERT OR IGNORE` against the unique
- * `(user_id, permission)` / `(role_id, permission)` constraints, so it's
- * safe to re-run on every boot.
+ * Idempotent (`INSERT OR IGNORE` against the unique `(user_id, permission)`
+ * / `(role_id, permission)` constraints), and run once per database
+ * (runOnce): a church's roles synced here later are the church's.
  */
 export function addSongVersionsPermissions(db: Database): void {
   // The mapping is applied for both roles and users so the seeded role

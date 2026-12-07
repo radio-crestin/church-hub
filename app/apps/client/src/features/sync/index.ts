@@ -10,12 +10,16 @@ export {
   type OwnerSignInIntent,
   signOutOfChurchHubCloud,
 } from './cloud/service'
+export { LibraryLoadingIndicator } from './components/LibraryLoadingIndicator'
 export { SyncSettingsSection } from './components/SyncSettingsSection'
 export { SyncUpdateBadge } from './components/SyncUpdateBadge'
 export {
+  type LibraryLoading,
+  libraryLoadingQueryKey,
   syncConfigQueryKey,
   syncStatusQueryKey,
   syncUpdatesQueryKey,
+  useLibraryLoading,
   useMarkEntitySeen,
   useMarkSyncUpdatesSeen,
   useSyncConfig,

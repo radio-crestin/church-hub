@@ -89,7 +89,7 @@ export async function runSyncCycle(
     )
     const uploadNeeded = libraryChanged(merged, remote)
 
-    const { reportedCount, appliedCount } = applyRemoteChanges(applyOps)
+    const { reportedCount, appliedCount } = await applyRemoteChanges(applyOps)
 
     let newRef = remoteRef
     if (uploadNeeded) {

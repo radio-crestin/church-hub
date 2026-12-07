@@ -7,11 +7,20 @@ import { updateChurch } from './state/updateChurch'
 import { writeSnapshot } from './writeSnapshot'
 
 /**
+ * How many segments a snapshot holds stay readable after it (history): a
+ * device behind by up to this many writes downloads them, not the whole
+ * library (a song's edit is a few kB; a church's library, megabytes).
+ */
+export const HISTORY_SEGMENTS = 200
+
+/**
  * Writes a snapshot of the whole library at the latest segment and points
  * head.json at it, so a new device downloads one file instead of every
- * segment. Then deletes what the previous snapshot already replaced: the
- * service cleans up after itself, so no lifecycle rule can remove a segment
- * head.json still lists. Returns the snapshot's seq.
+ * segment; the segments it holds move to the history, the latest
+ * HISTORY_SEGMENTS kept for devices behind it. Then deletes what neither
+ * head.json nor the previous one still lists: the service cleans up after
+ * itself, so no lifecycle rule can remove a segment a reader may need.
+ * Returns the snapshot's seq.
  */
 export async function compact(
   store: SyncStore,
@@ -29,6 +38,10 @@ export async function compact(
       const prefix = churchPrefix(church.id, church.pathSecret)
       const key = await writeSnapshot(store.bucket, prefix, snapshot)
       church.snapshot = { seq: snapshot.seq, key }
+      church.history = [
+        ...(church.history ?? []),
+        ...church.segments.filter((ref) => ref.seq <= snapshot.seq),
+      ].slice(-HISTORY_SEGMENTS)
       church.segments = church.segments.filter((ref) => ref.seq > snapshot.seq)
       church.updatedAt = Math.floor(Date.now() / 1000)
       return {
@@ -39,10 +52,10 @@ export async function compact(
     }
   )
   await publishHead(store, state, etag)
-  await pruneObjects(
-    store.bucket,
-    churchPrefix(state.id, state.pathSecret),
-    previous
-  )
+  const oldestKept = state.history?.[0]?.seq ?? previous + 1
+  await pruneObjects(store.bucket, churchPrefix(state.id, state.pathSecret), {
+    snapshotsBefore: previous,
+    segmentsUpTo: Math.min(previous, oldestKept - 1),
+  })
   return { snapshotSeq: state.snapshot?.seq ?? 0, state }
 }

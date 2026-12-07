@@ -5,6 +5,7 @@ import {
   closeDatabase,
   connectDatabase,
   getRawDatabase,
+  initializeDatabase,
 } from './shims/connection'
 import { createLogger } from '../../../../../server/src/utils/logger'
 
@@ -102,4 +103,35 @@ export async function saveToFile(
   await storage.pool.importDb(file, bytes)
   useDatabaseFile(storage, file)
   connectDatabase()
+}
+
+/** sqlite found the file isn't a whole database: damaged, or not one. */
+const isUnreadable = (error: unknown) =>
+  /SQLITE_(CORRUPT|NOTADB)|malformed|not a database/i.test(String(error))
+
+/**
+ * Opens the database kept in `file`, `readFirst` reading it before its
+ * migrations and seeds run: what it read, once the database answers. A
+ * file sqlite can't read is deleted (null): the start builds a new one,
+ * and a church reads its whole library again. Any other failure is thrown.
+ */
+export async function openDatabaseFile<T>(
+  storage: Storage,
+  file: string,
+  readFirst: () => T,
+): Promise<{ before: T } | null> {
+  useDatabaseFile(storage, file)
+  try {
+    connectDatabase()
+    const before = readFirst()
+    closeDatabase()
+    await initializeDatabase()
+    return { before }
+  } catch (error) {
+    if (!isUnreadable(error)) throw error
+    logger.warning(`${file} can't be read, starting it again: ${error}`)
+    closeDatabase()
+    storage.pool?.unlink(file)
+    return null
+  }
 }

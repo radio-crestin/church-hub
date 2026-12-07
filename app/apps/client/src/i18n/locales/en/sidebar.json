@@ -59,6 +59,10 @@
     "hide": "Hide from sidebar",
     "customize": "Customize sidebar…"
   },
+  "libraryLoading": {
+    "church": "Syncing the church’s library…",
+    "bible": "Downloading the Bible…"
+  },
   "backendStatus": {
     "notSynced": "Changes not synced",
     "remoteOffline": "Remote access unavailable",

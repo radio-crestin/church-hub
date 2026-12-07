@@ -61,6 +61,8 @@
   "empty": {
     "title": "Nicio traducere a Bibliei",
     "description": "Importă o traducere a Bibliei în format USFX XML ca să începi.",
+    "loadingTitle": "Biblia se descarcă",
+    "loadingDescription": "Se deschide aici imediat ce e gata. Între timp, cântările și programele merg.",
     "noTranslationsSelected": "Nicio traducere selectată",
     "noTranslationsSelectedDescription": "Mergi la Setări > Traduceri Biblie și alege traducerile pe care le folosești."
   },

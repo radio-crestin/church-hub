@@ -15,7 +15,7 @@ export interface PathMove {
 /**
  * Moves `church` (changed in place, inside an updateChurch) to a fresh path
  * secret: the whole library is written as one snapshot under the new
- * prefix, and the state points at it with no segments.
+ * prefix, and the state points at it with no segments and no history.
  */
 export async function movePathSecret(
   bucket: Bucket,
@@ -32,6 +32,8 @@ export async function movePathSecret(
   church.pathSecret = pathSecret
   church.snapshot = { seq: church.seq, key }
   church.segments = []
+  // The old prefix goes: a reader behind reads the new snapshot.
+  church.history = []
   church.updatedAt = Math.floor(Date.now() / 1000)
   return { oldPrefix, undo: () => bucket.delete(`${prefix}/${key}`) }
 }
