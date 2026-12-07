@@ -1,5 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
+import {
+  isServiceUnreachable,
+  ServiceUnreachableText,
+} from '~/features/backend-status'
 import { CloudBackupPanel, useCloudBackupStatus } from '~/features/backup'
 import { CloudSyncOff, CloudSyncOn, useCloudSyncSignIn } from '~/features/sync'
 import { CloudAccountBar } from './CloudAccountBar'
@@ -58,11 +62,14 @@ export function ChurchHubCloudSection() {
           {t('sections.cloudSync.signIn.waiting')}
         </p>
       )}
-      {error && (
-        <p className="text-xs text-live">
-          {t('sections.cloudSync.signIn.failed')}
-        </p>
-      )}
+      {error &&
+        (isServiceUnreachable(error) ? (
+          <ServiceUnreachableText />
+        ) : (
+          <p className="text-xs text-fg" role="alert">
+            {t('sections.cloudSync.signIn.failed')}
+          </p>
+        ))}
     </div>
   )
 }

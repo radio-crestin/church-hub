@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
+import { ensureBackendAnswers } from '~/features/backend-status'
 import { openAuthUrl } from '~/features/livestream/utils'
 import {
   type BackupActionResult,
@@ -127,6 +128,12 @@ export function useBackup() {
 
   const connect = useCallback(async () => {
     setConnectError(null)
+    try {
+      await ensureBackendAnswers('auth')
+    } catch (error) {
+      setConnectError(error instanceof Error ? error.message : 'connect_failed')
+      return
+    }
     const result = await connectGoogleDrive()
     if (result.error || !result.authUrl) {
       setConnectError(result.error || 'connect_failed')

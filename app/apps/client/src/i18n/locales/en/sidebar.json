@@ -58,5 +58,22 @@
     "moveDown": "Move down",
     "hide": "Hide from sidebar",
     "customize": "Customize sidebar…"
+  },
+  "backendStatus": {
+    "notSynced": "Changes not synced",
+    "remoteOffline": "Remote access unavailable",
+    "sync": {
+      "title": "Changes aren't synced — the cloud service isn't responding",
+      "description": "Everything else works as usual. Your changes stay on this computer and go out on their own once the service is back.",
+      "lastSync": "Last synced: {{time}}",
+      "never": "never",
+      "pending": "Changes waiting: {{count}}",
+      "nextTry": "Next try at {{time}}",
+      "retry": "Try now"
+    },
+    "relay": {
+      "title": "Phones away from the church can't connect",
+      "description": "Phones and screens on the church Wi-Fi still connect directly. Phones on mobile data reconnect once the service is back."
+    }
   }
 }

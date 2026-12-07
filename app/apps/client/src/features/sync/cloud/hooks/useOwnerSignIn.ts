@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
+import { ensureBackendAnswers } from '~/features/backend-status'
 import { cloudBackupQueryKey } from '~/features/backup'
 import { openAuthUrl } from '~/features/livestream/utils'
 import { syncStatusQueryKey } from '../../hooks/useSyncStatus'
@@ -45,6 +46,7 @@ export function useOwnerSignIn(isDone: (intent: OwnerSignInIntent) => boolean) {
   const signIn = useCallback(async (intent: OwnerSignInIntent) => {
     setError(null)
     try {
+      await ensureBackendAnswers('sync')
       const { authUrl } = await startOwnerSignIn(intent)
       setWaitingFor(intent)
       await openAuthUrl(authUrl, { popupName: 'church-hub-owner' })

@@ -11,6 +11,8 @@ import {
 } from 'react'
 
 import { getApiUrl, getWsUrl, isMobile } from '~/config'
+import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
+import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
@@ -179,6 +181,12 @@ interface SyncAppliedMessage {
   }
 }
 
+/** The sync service or the relay went down or came back (backend-status). */
+interface BackendStatusMessage {
+  type: 'backend_status'
+  payload: BackendStatus
+}
+
 /** A pairing code to show in the desktop app (local sockets only). */
 interface LoginPairingRequestMessage {
   type: 'login_pairing_request'
@@ -204,6 +212,7 @@ type MessageData =
   | MusicStateMessage
   | SidebarNavigationMessage
   | SyncAppliedMessage
+  | BackendStatusMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
@@ -457,6 +466,11 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
 
         if (data.type === 'music_state') {
           queryClient.setQueryData(['music', 'playerState'], data.payload)
+        }
+
+        if (data.type === 'backend_status') {
+          // The sync service or the relay went down or came back.
+          queryClient.setQueryData(backendStatusQueryKey, data.payload)
         }
 
         if (data.type === 'sync_applied') {

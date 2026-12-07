@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ensureBackendAnswers } from '~/features/backend-status'
 import { useToast } from '~/ui/toast'
 import {
   getYouTubeAuthStatus,
@@ -74,6 +75,7 @@ export function useYouTubeAuth() {
     setAuthError(null)
 
     try {
+      await ensureBackendAnswers('auth')
       const mode = isTauri() ? 'redirect' : 'postMessage'
       const { state, authUrl } = await startYouTubeSignIn(mode)
 

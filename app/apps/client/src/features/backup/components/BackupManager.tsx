@@ -14,6 +14,10 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  isServiceUnreachable,
+  ServiceUnreachableText,
+} from '~/features/backend-status'
 import { NotSavedInCloudNote } from '~/features/secret-store'
 import { useToast } from '~/ui/toast'
 import { BackupContentsModal } from './BackupContentsModal'
@@ -264,6 +268,9 @@ export function BackupManager() {
               </button>
             </div>
           </div>
+          {isServiceUnreachable(backup.connectError) && (
+            <ServiceUnreachableText />
+          )}
           {connectUrl && (
             <div className="mt-3">
               <div className="flex items-center gap-2">

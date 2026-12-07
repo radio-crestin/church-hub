@@ -10,6 +10,7 @@ import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
 import { useSidebarPageMenu } from './useSidebarPageMenu'
 import { CurrentUserButton } from '../../features/auth'
+import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import {
@@ -258,6 +259,9 @@ export function Sidebar({
 
             {/* Divider */}
             <div className="my-1.5 border-t border-line" />
+
+            {/* Only while the backend doesn't answer: changes not synced */}
+            <BackendStatusIndicator isCollapsed={isCollapsed} />
 
             {/* Settings */}
             {canViewSettings && (

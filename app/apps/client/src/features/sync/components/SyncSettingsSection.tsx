@@ -2,6 +2,7 @@ import { AlertTriangle, Clock, Loader2, RefreshCw } from 'lucide-react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isServiceUnreachable } from '~/features/backend-status/utils/isServiceUnreachable'
 import { useToast } from '~/ui/toast'
 import { SyncChangesList } from './SyncChangesList'
 import { SyncPendingList } from './SyncPendingList'
@@ -195,12 +196,15 @@ export function SyncSettingsSection() {
             </p>
           )}
           {status?.lastError && (
-            <p className="mt-1 flex items-start gap-1.5 text-xs text-red-600 dark:text-red-400">
+            <p className="mt-1 flex items-start gap-1.5 text-xs text-fg">
               <AlertTriangle
                 strokeWidth={1.75}
-                className="mt-0.5 h-3.5 w-3.5 flex-shrink-0"
+                className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-fg-label"
               />
-              {t('sections.sync.status.lastError')}: {status.lastError}
+              {t('sections.sync.status.lastError')}:{' '}
+              {isServiceUnreachable(status.lastError)
+                ? t('common:errors.serviceUnreachable')
+                : status.lastError}
             </p>
           )}
         </div>
