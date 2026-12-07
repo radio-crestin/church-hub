@@ -1,0 +1,56 @@
+import { createHash } from 'node:crypto'
+
+/**
+ * The public web app's security headers, for its index.html: a CSP that
+ * allows the page's inline scripts by their sha256 hashes only (no
+ * 'unsafe-inline' for scripts). nginx sends them (writeSecurityHeaders.ts),
+ * and the e2e suite's web app server too (e2e/helpers/public-app.ts), so
+ * every web app spec runs under the policy production has. `extraSources`
+ * adds sources to connect-src, img-src and media-src: the specs' own
+ * services, which listen on plain http on this machine.
+ */
+export function securityHeaders(
+  indexHtml: string,
+  extraSources: string[] = [],
+): Record<string, string> {
+  const extra = extraSources.map((source) => ` ${source}`).join('')
+  const hashes = [
+    ...indexHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g),
+  ]
+    .map((match) => match[1])
+    .filter((body) => body.trim() !== '')
+    .map(
+      (body) =>
+        `'sha256-${createHash('sha256').update(body).digest('base64')}'`,
+    )
+
+  // 'wasm-unsafe-eval': the browser server (T-175) runs sqlite-wasm; it
+  // allows compiling WebAssembly only, never eval of script.
+  // connect-src https: a join link may name a self-hosted sync service and its
+  // bucket, so the hosts are not known at build time. img-src and media-src
+  // https: likewise for the backgrounds a church publishes to its bucket, which
+  // a shared screen's viewer draws (T-3028).
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}`.trim(),
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: https:${extra}`,
+    `media-src 'self' blob: https:${extra}`,
+    "font-src 'self' data:",
+    `connect-src 'self' https:${extra}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+
+  return {
+    'Content-Security-Policy': csp,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Strict-Transport-Security': 'max-age=31536000',
+  }
+}
