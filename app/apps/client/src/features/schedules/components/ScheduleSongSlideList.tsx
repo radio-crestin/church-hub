@@ -2,6 +2,7 @@ import { AlertTriangle } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useSongSlideMenu } from '~/features/songs/hooks/useSongSlideMenu'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
 import type { ScheduleItem } from '../types'
@@ -20,7 +21,9 @@ interface ScheduleSongSlideListProps {
 /**
  * The slides of a program's song, chorus-expanded exactly the way the projector
  * expands them, so row N here is step N of the program. Shared by the program
- * page's item list and the Programe panel on the song/Bible pages.
+ * page's item list, the Control Room queue and the Programe panel on the
+ * song/Bible pages. A click or double-click shows a slide; its right-click menu
+ * shows it or opens it in the slide editor.
  */
 export function ScheduleSongSlideList({
   item,
@@ -30,6 +33,7 @@ export function ScheduleSongSlideList({
   onSlideClick,
 }: ScheduleSongSlideListProps) {
   const { t } = useTranslation('schedules')
+  const slideMenu = useSongSlideMenu()
 
   const expandedSlides = useMemo(
     () => expandSongSlidesWithChoruses(item.slides),
@@ -64,11 +68,20 @@ export function ScheduleSongSlideList({
 
         return (
           <button
+            {...(item.songId === null
+              ? {}
+              : slideMenu.triggerProps({
+                  songId: item.songId,
+                  slideId: slide.id,
+                  number: index + 1,
+                  onPresent: () => onSlideClick(item, index),
+                }))}
             key={`${slide.id}-${index}`}
             ref={isPresented ? highlightedRef : null}
             type="button"
             data-testid={`schedule-sub-item-${itemStartFlatIndex + index}`}
             onClick={() => onSlideClick(item, index)}
+            onDoubleClick={() => !isPresented && onSlideClick(item, index)}
             className={`w-full text-left px-3 py-2 rounded-lg outline-none transition-colors ${
               isPresented
                 ? 'bg-live-tint ring-1 ring-inset ring-live'
@@ -99,6 +112,7 @@ export function ScheduleSongSlideList({
           </button>
         )
       })}
+      {slideMenu.element}
     </>
   )
 }

@@ -483,8 +483,9 @@ function SongPreviewPage() {
     [previewMode, isThisSongLive, presentSlide],
   )
 
-  // Preview mode: double-click projects the slide immediately. Keep the stage
-  // showing it until the projection lands, then clear (live now mirrors it).
+  // A double-click, or "Present" in a slide's menu, projects the slide now,
+  // in preview mode too. Keep the stage showing it until the projection lands,
+  // then clear (live now mirrors it).
   const handleSlideProject = useCallback(
     async (_slide: SongSlide, index: number) => {
       await presentSlide(index)
@@ -974,7 +975,7 @@ function SongPreviewPage() {
                     onSlideClick={handleSlideClick}
                     previewMode={previewMode}
                     stagedSlideIndex={stagedSlideIndex}
-                    onSlideDoubleClick={handleSlideProject}
+                    onPresentSlide={handleSlideProject}
                   />
                 )}
               </div>

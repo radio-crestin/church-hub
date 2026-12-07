@@ -40,6 +40,8 @@ interface StageCanvasProps {
   textVersion?: number
   /** Told when the in-place editor opens and closes. */
   onEditingChange?: (editing: boolean) => void
+  /** Opens with the caret already in the slide's text (the slide editor dialog). */
+  startEditing?: boolean
 }
 
 /** Room under the stage for the nav row and the frame's padding and border. */
@@ -76,6 +78,7 @@ export function StageCanvas({
   onEditText,
   textVersion,
   onEditingChange,
+  startEditing = false,
 }: StageCanvasProps) {
   const { t } = useTranslation('songs')
 
@@ -84,7 +87,7 @@ export function StageCanvas({
 
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(startEditing)
 
   // Leave edit mode the instant the shown slide changes. Runs before paint so
   // the editor for the new slide never flashes a caret. Typing (same slide)
@@ -103,19 +106,31 @@ export function StageCanvas({
   const showEditor = canEdit && editing
 
   // When entering edit mode, focus the freshly-mounted editor (caret at end).
+  // A canvas that opens editing draws its text only once the stage has been
+  // measured, so the editor is waited for.
   useLayoutEffect(() => {
-    if (!editing) return
-    const el = stageRef.current?.querySelector<HTMLElement>(
-      '[data-testid="slide-canvas-editable"]',
-    )
-    if (!el) return
-    el.focus()
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    range.collapse(false)
-    const sel = window.getSelection()
-    sel?.removeAllRanges()
-    sel?.addRange(range)
+    const stage = stageRef.current
+    if (!editing || !stage) return
+    const focusEditor = () => {
+      const el = stage.querySelector<HTMLElement>(
+        '[data-testid="slide-canvas-editable"]',
+      )
+      if (!el) return false
+      el.focus()
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      range.collapse(false)
+      const sel = window.getSelection()
+      sel?.removeAllRanges()
+      sel?.addRange(range)
+      return true
+    }
+    if (focusEditor()) return
+    const observer = new MutationObserver(() => {
+      if (focusEditor()) observer.disconnect()
+    })
+    observer.observe(stage, { childList: true, subtree: true })
+    return () => observer.disconnect()
   }, [editing])
 
   const handleMouseDown = useCallback(

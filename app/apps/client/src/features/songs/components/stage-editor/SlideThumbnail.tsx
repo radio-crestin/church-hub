@@ -31,6 +31,8 @@ interface SlideThumbnailProps {
   onDelete: () => void
   /** Project this slide to the screen, without changing the edited slide. */
   onProject?: () => void
+  /** What opens the slide's right-click menu. */
+  menuTriggerProps?: React.ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 /**
@@ -53,6 +55,7 @@ export function SlideThumbnail({
   onClone,
   onDelete,
   onProject,
+  menuTriggerProps,
 }: SlideThumbnailProps) {
   const { t } = useTranslation('songs')
   const slide = slides[index]
@@ -105,10 +108,17 @@ export function SlideThumbnail({
 
       {/* Mini preview */}
       <button
+        {...menuTriggerProps}
         ref={previewRef}
         type="button"
         data-testid="stage-thumbnail"
         onClick={onSelect}
+        onDoubleClick={(event) => {
+          // A double-click on its own buttons (copy, delete) is theirs.
+          const target = event.target as Element
+          if (target.closest('[role="button"]')) return
+          onProject?.()
+        }}
         className={`relative flex-1 aspect-video rounded-lg overflow-hidden border transition-colors ${
           isActive
             ? 'border-fg-label ring-1 ring-fg-label'

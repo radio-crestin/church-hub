@@ -2,6 +2,7 @@ import { CaseLower, CaseSensitive, CaseUpper, Type } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { portalTargetFor } from '~/utils/portalTargetFor'
 import type { TextTransform } from './transformSlideText'
 import { useToolbarMenu } from './useToolbarMenu'
 
@@ -75,7 +76,7 @@ export function TextTransformMenu({
               </li>
             ))}
           </ul>,
-          document.body,
+          portalTargetFor(anchorRef.current),
         )}
     </>
   )

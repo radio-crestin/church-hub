@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { portalTargetFor } from '~/utils/portalTargetFor'
 import { useToolbarMenu } from './useToolbarMenu'
 
 /**
@@ -143,7 +144,7 @@ export function FontSizeField({
               </li>
             ))}
           </ul>,
-          document.body,
+          portalTargetFor(fieldRef.current),
         )}
     </div>
   )

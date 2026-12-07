@@ -169,9 +169,12 @@ export interface UpsertSlideInput {
   id?: number
   songId: number
   content: string
+  /** Omitted or null clears them: send the slide's own to keep them. */
+  chords?: ChordMapping[] | null
   sortOrder?: number
   label?: string | null
   notes?: string | null
+  styleOverrides?: SlideStyleOverride | null
 }
 
 export interface UpsertCategoryInput {

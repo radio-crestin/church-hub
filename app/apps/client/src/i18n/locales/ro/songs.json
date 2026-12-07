@@ -460,5 +460,18 @@
       "title": "Căutare",
       "description": "Ajută căutarea să găsească mai ușor cântarea potrivită."
     }
+  },
+  "slideMenu": {
+    "present": "Prezintă",
+    "edit": "Editează",
+    "label": "Slide-ul {{number}}"
+  },
+  "slideEditor": {
+    "title": "Editează slide-ul",
+    "done": "Gata",
+    "retry": "Încearcă din nou",
+    "discard": "Închide fără salvare",
+    "saveFailed": "Slide-ul nu s-a salvat. Textul tău a rămas aici.",
+    "notFound": "Slide-ul nu mai există."
   }
 }

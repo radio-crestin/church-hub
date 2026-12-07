@@ -17,6 +17,7 @@ import { SongStageEditor } from './SongStageEditor'
 import { StageSaveStatus } from './StageSaveStatus'
 import { StageTimer } from './StageTimer'
 import { useSongKeyboardShortcuts, useUpsertSong } from '../../hooks'
+import { useSongSlideEditor } from '../../hooks/useSongSlideEditor'
 import type {
   LocalSlide,
   SlideStyleOverride,
@@ -484,6 +485,21 @@ export function SongStageBoard({
     [flushSave, displayIndexByPosition, onPresentSlide],
   )
 
+  // "Edit" in a thumbnail's menu: the slide opens in the slide editor dialog,
+  // which saves it on its own. What the board has not saved yet goes first, so
+  // the dialog starts from it and a later save of the board cannot undo the
+  // dialog's; a slide just added gets its stored id that way too.
+  const slideEditor = useSongSlideEditor()
+  const { openEditor } = slideEditor
+  const handleEditSlide = useCallback(
+    async (index: number) => {
+      await flushSave()
+      const slideId = slidesRef.current[index]?.id
+      if (typeof slideId === 'number') openEditor(song.id, slideId)
+    },
+    [flushSave, openEditor, song.id],
+  )
+
   // The page's own "show the selected slide" shortcut (Settings → Shortcuts →
   // Songs): project the slide on the canvas, like its green button.
   const activeIndexRef = useRef(0)
@@ -559,6 +575,7 @@ export function SongStageBoard({
           followSeq={followSeq}
           restartSeq={restartSeq}
           onProjectSlide={handleProjectSlide}
+          onEditSlide={(index) => void handleEditSlide(index)}
           onActiveSlideChange={setActiveSlideIndex}
           onSlidesChange={setSlides}
           textVersion={textVersion}
@@ -658,6 +675,7 @@ export function SongStageBoard({
           }
         />
       </div>
+      {slideEditor.element}
     </div>
   )
 }

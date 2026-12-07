@@ -7,6 +7,7 @@ import { useFollowPresentedScroll } from '../../../hooks/useFollowPresentedScrol
 import { useFontScale } from '../../../hooks/useFontScale'
 import { FontSizeButtons } from '../../../ui/button'
 import { isTypingTarget } from '../../../utils/isTypingTarget'
+import { useSongSlideMenu } from '../hooks/useSongSlideMenu'
 import type { SongSlide, SongWithSlides } from '../types'
 import { expandSongSlidesWithChoruses } from '../utils/expandSongSlides'
 
@@ -20,8 +21,11 @@ interface SongSlidesPanelProps {
   previewMode?: boolean
   /** Index of the slide staged for preview (indigo, not yet projected). */
   stagedSlideIndex?: number | null
-  /** Double-click handler (preview mode): projects the slide immediately. */
-  onSlideDoubleClick?: (slide: SongSlide, index: number) => void
+  /**
+   * Projects the slide now, whatever the mode: a double-click on it, or
+   * "Present" in its right-click menu.
+   */
+  onPresentSlide: (slide: SongSlide, index: number) => void
 }
 
 // Font size of the view-mode lyrics list; the base matches Tailwind's `text-sm`.
@@ -41,8 +45,9 @@ export function SongSlidesPanel({
   onSlideClick,
   previewMode = false,
   stagedSlideIndex = null,
-  onSlideDoubleClick,
+  onPresentSlide,
 }: SongSlidesPanelProps) {
+  const slideMenu = useSongSlideMenu()
   const fontScale = useFontScale(SLIDE_FONT_SCALE_KEY, SLIDE_FONT_BASE_REM)
   const highlightedRef = useRef<HTMLButtonElement>(null)
   const selectedRef = useRef<HTMLButtonElement>(null)
@@ -151,13 +156,20 @@ export function SongSlidesPanel({
           presentedRef={highlightedRef}
           highlightedRef={selectedRef}
           onSlideClick={(index) => onSlideClick(expandedSlides[index], index)}
-          onSlideDoubleClick={
-            previewMode
-              ? (index) => onSlideDoubleClick?.(expandedSlides[index], index)
-              : undefined
+          onSlideDoubleClick={(index) =>
+            onPresentSlide(expandedSlides[index], index)
+          }
+          rowProps={(index) =>
+            slideMenu.triggerProps({
+              songId: song.id,
+              slideId: expandedSlides[index].id,
+              number: index + 1,
+              onPresent: () => onPresentSlide(expandedSlides[index], index),
+            })
           }
         />
       </div>
+      {slideMenu.element}
     </div>
   )
 }
