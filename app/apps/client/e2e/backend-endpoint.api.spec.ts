@@ -129,7 +129,7 @@ test.describe('The backend set on this machine', () => {
 })
 
 test.describe('A build with no backend set', () => {
-  test('keeps the legacy backend every released version uses', async () => {
+  test('uses the current backend, not the legacy one released versions call', async () => {
     test.setTimeout(300_000)
     // The same install restarted with no backend set (the suite's own
     // servers point at a stand-in).
@@ -145,7 +145,7 @@ test.describe('A build with no backend set', () => {
       await api.post('/api/livestream/youtube/sign-in'),
     )
     expect(pageOf(youtube.authUrl)).toBe(
-      'https://churchub-backend.radiocrestin.ro/auth/youtube',
+      'https://church-hub-api.radiocrestin.ro/auth/youtube',
     )
   })
 })
