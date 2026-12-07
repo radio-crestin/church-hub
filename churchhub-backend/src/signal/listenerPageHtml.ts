@@ -108,6 +108,7 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
   var modeTextOnlyBtn = document.getElementById('modeTextOnly');
 
   var audioCtx = null;
+  var audioFrames = 0;
   var nextPlayTime = 0;
   var currentDc = null;
   var selectedTargetId = null;
@@ -277,6 +278,7 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
       try { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch(_) {}
     }
     try { localStorage.setItem(PREF_KEY, listenerMode); } catch(_) {}
+    sendPreferences();
   }
 
   modeAudioTextBtn.addEventListener('click', function() {
@@ -290,16 +292,47 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
     applyListenerMode();
   });
 
+  // Released PCs send base64 PCM16 in JSON.
   function playPcm(base64) {
-    if (listenerMode === 'text_only') return;
-    if (!audioCtx || audioCtx.state === 'suspended') return;
     var raw = atob(base64);
     var bytes = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-    var int16 = new Int16Array(bytes.buffer);
+    var int16 = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
     var float32 = new Float32Array(int16.length);
     for (var i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+    playSamples(float32);
+  }
 
+  // IMA ADPCM frames (the PC's live-translation/imaAdpcm.ts): a 4-byte
+  // header (predictor int16 LE, step index), then 2 samples a byte.
+  var ADPCM_STEPS = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+  var ADPCM_INDEX_STEP = [-1,-1,-1,-1,2,4,6,8];
+  function playAdpcm(frame) {
+    var view = new DataView(frame.buffer, frame.byteOffset, frame.byteLength);
+    var predictor = view.getInt16(0, true);
+    var index = view.getUint8(2);
+    var float32 = new Float32Array((frame.length - 4) * 2);
+    for (var i = 0; i < float32.length; i++) {
+      var byte = frame[4 + (i >> 1)];
+      var nibble = (i & 1) ? byte >> 4 : byte & 15;
+      var step = ADPCM_STEPS[index];
+      var delta = step >> 3;
+      if (nibble & 4) delta += step;
+      if (nibble & 2) delta += step >> 1;
+      if (nibble & 1) delta += step >> 2;
+      predictor += (nibble & 8) ? -delta : delta;
+      predictor = Math.max(-32768, Math.min(32767, predictor));
+      index = Math.max(0, Math.min(88, index + ADPCM_INDEX_STEP[nibble & 7]));
+      float32[i] = predictor / 32768;
+    }
+    playSamples(float32);
+  }
+
+  function playSamples(float32) {
+    audioFrames++;
+    volumeWrap.dataset.audioFrames = String(audioFrames);
+    if (listenerMode === 'text_only') return;
+    if (!audioCtx || audioCtx.state === 'suspended') return;
     var buffer = audioCtx.createBuffer(1, float32.length, 24000);
     buffer.getChannelData(0).set(float32);
     var source = audioCtx.createBufferSource();
@@ -317,6 +350,19 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
     var level = Math.min(100, Math.max(0, (20 * Math.log10(Math.max(rms, 0.000001)) + 60) / 60 * 100));
     volumeBar.style.width = level + '%';
     setTimeout(function() { volumeBar.style.width = '0%'; }, 200);
+  }
+
+  // Tells the PC how to send: no audio at all in text-only mode, and audio
+  // as ADPCM frames (a fifth of the bytes). Released PCs ignore it.
+  function sendPreferences() {
+    if (!currentDc || currentDc.readyState !== 'open') return;
+    try {
+      currentDc.send(JSON.stringify({
+        type: 'preferences',
+        audio: listenerMode !== 'text_only',
+        audioFormats: ['ima-adpcm']
+      }));
+    } catch (_) {}
   }
 
   function setStatus(cls, text) {
@@ -426,6 +472,7 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
     var pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     currentPc = pc;
     var dc = pc.createDataChannel('audio');
+    dc.binaryType = 'arraybuffer';
     currentDc = dc;
     var startedAt = Date.now();
     var openTimer = setTimeout(function() { restart(gen); }, OPEN_TIMEOUT_MS);
@@ -436,6 +483,7 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
       failures = 0;
       console.info('listener: connected in ' + (Date.now() - startedAt) + ' ms');
       setStatus('connected', 'Connected');
+      sendPreferences();
       // Re-send the previously chosen language if we already have one
       sendLanguageSelection();
     };
@@ -443,6 +491,7 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
     dc.onclose = function() { restart(gen); };
 
     dc.onmessage = function(evt) {
+      if (typeof evt.data !== 'string') return playAdpcm(new Uint8Array(evt.data));
       try {
         var msg = JSON.parse(evt.data);
         if (msg.type === 'audio') playPcm(msg.data);
