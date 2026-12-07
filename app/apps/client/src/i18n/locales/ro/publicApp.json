@@ -47,5 +47,44 @@
     "screenShare": "Pe ecran se arată o fereastră partajată, care încă nu poate fi urmărită aici.",
     "fullscreen": "Ecran complet",
     "exitFullscreen": "Ieșire din ecran complet"
+  },
+  "church": {
+    "description": "{{name}}, {{place}}: cântări și programe pe Church Hub.",
+    "openApp": "Deschide Church Hub",
+    "tabs": {
+      "songs": "Cântări",
+      "programs": "Programe"
+    },
+    "searchSongs_one": "Caută într-o cântare",
+    "searchSongs_few": "Caută în {{count}} cântări",
+    "searchSongs_other": "Caută în {{count}} de cântări",
+    "noSongs": "Nicio cântare nu se potrivește.",
+    "moreSongs_one": "Încă o cântare: caut-o ca s-o găsești.",
+    "moreSongs_few": "Încă {{count}} cântări: caută ca să le găsești.",
+    "moreSongs_other": "Încă {{count}} de cântări: caută ca să le găsești.",
+    "songsUnavailable": "Cântările nu sunt disponibile acum. Încearcă din nou în câteva minute.",
+    "allSongs": "Toate cântările",
+    "songGone": "Această cântare nu mai este publică.",
+    "verse": {
+      "V": "Strofa",
+      "C": "Refren",
+      "B": "Punte",
+      "P": "Pre-refren",
+      "T": "Final",
+      "E": "Încheiere",
+      "I": "Introducere"
+    },
+    "notFound": {
+      "title": "Nicio biserică la această adresă",
+      "body": "Verifică adresa sau cere bisericii linkul ei."
+    },
+    "offline": {
+      "title": "Pagina bisericii nu s-a putut încărca",
+      "body": "Verifică conexiunea la internet și încearcă din nou."
+    },
+    "nothingPublic": {
+      "title": "Încă nimic public",
+      "body": "Biserica nu a făcut încă publice cântări sau programe aici."
+    }
   }
 }

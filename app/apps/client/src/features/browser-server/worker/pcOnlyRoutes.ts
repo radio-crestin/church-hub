@@ -2,7 +2,8 @@
  * What only the church PC can do: its hardware (OBS, the mixer, MIDI,
  * audio, screen share), its files (music, backups, the database file, logs,
  * PowerPoint conversion), its network (remote access, LAN addresses), live
- * translation and the song sources' bucket publishing. In a browser these
+ * translation, the song sources' bucket publishing and the church's public
+ * page (published from the PC, which holds its songs share). In a browser these
  * routes answer 503 `needs_church_pc`, and the app hides what leads to them.
  */
 const PC_ONLY_PREFIXES = [
@@ -15,6 +16,7 @@ const PC_ONLY_PREFIXES = [
   '/api/midi',
   '/api/music',
   '/api/network',
+  '/api/public-page',
   '/api/remote-access',
   '/api/screen-links/endpoints',
   '/api/screen-share',

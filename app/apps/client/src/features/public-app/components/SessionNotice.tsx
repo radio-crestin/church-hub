@@ -12,6 +12,9 @@ interface SessionNoticeProps {
     | 'joinFailed.offline'
     | 'song.notFound'
     | 'song.offline'
+    | 'church.notFound'
+    | 'church.offline'
+    | 'church.nothingPublic'
   onRetry?: () => void
   /** What else the user can do from here, under the notice. */
   children?: ReactNode

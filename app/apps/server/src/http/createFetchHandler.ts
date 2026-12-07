@@ -36,6 +36,7 @@ import { handleMIDIRoutes } from '../routes/midi'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
+import { handlePublicPageRoutes } from '../routes/public-page'
 import { handleRemoteAccessRoutes } from '../routes/remote-access'
 import { handleScheduleItemRoutes } from '../routes/schedule-items'
 import { handleScheduleMidiRoutes } from '../routes/schedule-midi'
@@ -2175,6 +2176,14 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (songLinkResponse) return handleCors(req, songLinkResponse)
+
+    // The church's Public user: what its page shows anyone
+    const publicPageResponse = await handlePublicPageRoutes(
+      req,
+      url,
+      checkPermission,
+    )
+    if (publicPageResponse) return handleCors(req, publicPageResponse)
 
     // Cloud sync: this server's church on the sync service (T-171)
     if (url.pathname.startsWith('/api/sync/cloud')) {

@@ -1748,6 +1748,30 @@
       "taken": "Another church has this address.",
       "useSuggestion": "Use {{slug}}",
       "failed": "Couldn't save. Check your connection and try again."
+    },
+    "publicAccess": {
+      "title": "Public",
+      "choose": "Choose what's public",
+      "songs": "Songs",
+      "songsOn": "Anyone can read the songs",
+      "allSongs": "All songs",
+      "chosenCategories": "Only these categories",
+      "programs": "Programs",
+      "programsHint": "The programs you tick show on the church's page: their titles and the songs and readings in them.",
+      "noPrograms": "No programs yet.",
+      "save": "Save and publish",
+      "failed": "Couldn't save. Check your connection and try again.",
+      "publishFailed": "The church's page couldn't be updated. It is tried again in a few minutes.",
+      "nameFirst": "Name your church in Settings › Backup › Church Hub Cloud to give it a page.",
+      "cloudFirst": "Turn on Church Hub Cloud in Settings › Backup to give your church a page.",
+      "summary": {
+        "nothing": "Anyone on the web: nothing is public yet",
+        "allSongs": "All songs",
+        "categories_one": "Songs in {{count}} category",
+        "categories_other": "Songs in {{count}} categories",
+        "programs_one": "{{count}} program",
+        "programs_other": "{{count}} programs"
+      }
     }
   },
   "developerPages": {

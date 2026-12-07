@@ -5,6 +5,8 @@ import { registerSW } from 'virtual:pwa-register'
 import './styles.css'
 
 import {
+  ChurchPage,
+  openChurchPage,
   openSharedSong,
   SharedSongPage,
   startWebApp,
@@ -21,7 +23,8 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * browser, or as a guest (startWebApp). Its service worker keeps it working
  * offline and updates it in the background. A song's link opens its
  * public page (or the song, on a device of its church); a shared screen's
- * link, that screen live.
+ * link, that screen live; a church's address (`/<slug>`) opens the
+ * church's page.
  */
 registerSW({ immediate: true })
 
@@ -47,6 +50,8 @@ void (async () => {
   // A song's link: its page, or the song in the app on its church's device.
   const shared = await openSharedSong()
   if (shared) return renderPage(<SharedSongPage result={shared} />)
+  const church = await openChurchPage()
+  if (church) return renderPage(<ChurchPage result={church} />)
   const notice = await startWebApp()
   if (notice) await renderPage(<WebAppNoticePage notice={notice} />)
 })()

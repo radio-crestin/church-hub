@@ -47,5 +47,42 @@
     "screenShare": "The screen is showing a shared window, which can't be watched here yet.",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen"
+  },
+  "church": {
+    "description": "{{name}}, {{place}}: songs and programs on Church Hub.",
+    "openApp": "Open Church Hub",
+    "tabs": {
+      "songs": "Songs",
+      "programs": "Programs"
+    },
+    "searchSongs_one": "Search {{count}} song",
+    "searchSongs_other": "Search {{count}} songs",
+    "noSongs": "No song matches.",
+    "moreSongs_one": "{{count}} more song: search to find it.",
+    "moreSongs_other": "{{count}} more songs: search to find them.",
+    "songsUnavailable": "The songs aren't available right now. Try again in a few minutes.",
+    "allSongs": "All songs",
+    "songGone": "This song is no longer public.",
+    "verse": {
+      "V": "Verse",
+      "C": "Chorus",
+      "B": "Bridge",
+      "P": "Pre-chorus",
+      "T": "Tag",
+      "E": "Ending",
+      "I": "Intro"
+    },
+    "notFound": {
+      "title": "No church at this address",
+      "body": "Check the address, or ask the church for its link."
+    },
+    "offline": {
+      "title": "Could not load the church's page",
+      "body": "Check the internet connection and try again."
+    },
+    "nothingPublic": {
+      "title": "Nothing public yet",
+      "body": "This church hasn't shared any songs or programs here yet."
+    }
   }
 }

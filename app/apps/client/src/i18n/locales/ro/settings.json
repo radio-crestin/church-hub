@@ -1770,6 +1770,32 @@
       "taken": "Altă biserică are deja această adresă.",
       "useSuggestion": "Folosește {{slug}}",
       "failed": "Nu s-a putut salva. Verifică conexiunea și încearcă din nou."
+    },
+    "publicAccess": {
+      "title": "Public",
+      "choose": "Alege ce e public",
+      "songs": "Cântări",
+      "songsOn": "Oricine poate citi cântările",
+      "allSongs": "Toate cântările",
+      "chosenCategories": "Doar aceste categorii",
+      "programs": "Programe",
+      "programsHint": "Programele bifate apar pe pagina bisericii: titlul lor, cântările și citirile din ele.",
+      "noPrograms": "Încă nu ai programe.",
+      "save": "Salvează și publică",
+      "failed": "Nu s-a putut salva. Verifică conexiunea și încearcă din nou.",
+      "publishFailed": "Pagina bisericii nu s-a putut actualiza. Se încearcă din nou în câteva minute.",
+      "nameFirst": "Scrie numele bisericii în Setări › Backup › Church Hub Cloud ca să aibă o pagină.",
+      "cloudFirst": "Pornește Church Hub Cloud în Setări › Backup ca biserica să aibă o pagină.",
+      "summary": {
+        "nothing": "Oricine de pe internet: încă nimic nu e public",
+        "allSongs": "Toate cântările",
+        "categories_one": "Cântările dintr-o categorie",
+        "categories_few": "Cântările din {{count}} categorii",
+        "categories_other": "Cântările din {{count}} de categorii",
+        "programs_one": "Un program",
+        "programs_few": "{{count}} programe",
+        "programs_other": "{{count}} de programe"
+      }
     }
   },
   "developerPages": {
