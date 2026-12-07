@@ -1,36 +1,17 @@
 import { mapWithLimit } from '../../utils/mapWithLimit'
-import type { ChurchState, SyncStore } from '../state/ChurchState'
-import { readChurch } from '../state/readChurch'
-import { describeChurch, firstSuperAdmin, type MemberChurch } from './describeChurch'
+import type { SyncStore } from '../state/ChurchState'
+import { churchSummary, keepChurchSummaries } from './churchSummaries'
+import type { MemberChurch } from './describeChurch'
+import { foldText } from './foldText'
 
 const STATES_PREFIX = 'sync-state/'
 const STATE_SUFFIX = '.bin'
 /** A plain page: this many churches. */
 export const DIRECTORY_PAGE_SIZE = 50
-/** A search reads this many states per call, and returns what matched. */
+/** A search looks at this many churches per call, and returns what matched. */
 export const DIRECTORY_SEARCH_WINDOW = 500
-const READS_IN_FLIGHT = 16
-
-/** Lower case, without diacritics: "Biserica Învierea" finds "invierea". */
-export const foldText = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
-/** What a search looks in: the church's names and place, its id, its owner's and users' emails. */
-function searchText(state: ChurchState, church: MemberChurch): string {
-  return foldText(
-    [
-      church.name,
-      church.slug,
-      church.city,
-      church.country,
-      church.churchId,
-      state.owner?.email,
-      ...state.users.map((user) => user.email),
-    ]
-      .filter(Boolean)
-      .join(' ')
-  )
-}
+/** A page none of whose churches were read yet reads in one go. */
+const READS_IN_FLIGHT = DIRECTORY_PAGE_SIZE
 
 export interface DirectoryPage {
   churches: MemberChurch[]
@@ -40,20 +21,23 @@ export interface DirectoryPage {
 
 /**
  * Every church on the service, for a Church Hub super admin, a page at a
- * time in church-id order: the listing names them without reading them, and
- * only the page's states are read (a search reads a wider window and
- * returns what matched in it). `skip`: churches already listed (the
- * admin's own, as a member).
+ * time in church-id order: one listing names them with their states'
+ * ETags, and only the states that changed since this process last read
+ * them are read again (churchSummaries). A search looks at a wider window
+ * and returns what matched in it.
  */
 export async function listChurchDirectory(
   store: SyncStore,
-  options: { cursor: string | null; query: string; skip: Set<string> }
+  options: { cursor: string | null; query: string }
 ): Promise<DirectoryPage> {
-  const ids = (await store.states.list(STATES_PREFIX))
-    .filter((key) => key.endsWith(STATE_SUFFIX))
-    .map((key) => key.slice(STATES_PREFIX.length, -STATE_SUFFIX.length))
-    .sort()
-  const { cursor, skip } = options
+  const etags = new Map(
+    (await store.states.listWithEtags(STATES_PREFIX))
+      .filter(({ key }) => key.endsWith(STATE_SUFFIX))
+      .map(({ key, etag }) => [key.slice(STATES_PREFIX.length, -STATE_SUFFIX.length), etag])
+  )
+  keepChurchSummaries(new Set(etags.keys()))
+  const ids = [...etags.keys()].sort()
+  const { cursor } = options
   const needle = foldText(options.query.trim())
   const start = cursor ? ids.findIndex((id) => id > cursor) : 0
   const from = start === -1 ? ids.length : start
@@ -61,16 +45,10 @@ export async function listChurchDirectory(
     from,
     from + (needle ? DIRECTORY_SEARCH_WINDOW : DIRECTORY_PAGE_SIZE)
   )
-  const found = await mapWithLimit(
-    window.filter((id) => !skip.has(id)),
-    READS_IN_FLIGHT,
-    async (churchId) => {
-      const state = (await readChurch(store, churchId))?.state
-      if (!state) return null
-      const church = describeChurch(state, 'admin', firstSuperAdmin(state))
-      return !needle || searchText(state, church).includes(needle) ? church : null
-    }
-  )
+  const found = await mapWithLimit(window, READS_IN_FLIGHT, async (churchId) => {
+    const summary = await churchSummary(store, churchId, etags.get(churchId) ?? '')
+    return summary && (!needle || summary.searchText.includes(needle)) ? summary.church : null
+  })
   const last = window.at(-1)
   return {
     churches: found.filter((church): church is MemberChurch => church !== null),

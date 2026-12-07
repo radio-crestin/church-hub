@@ -65,6 +65,8 @@ export class MemoryS3 {
   readonly requests: string[] = []
   /** Answer every request with this status (a failing store). */
   failWith: number | null = null
+  /** Answer every request this late, as a remote store does (benchmarks). */
+  latencyMs = 0
   /** Presigned requests refused (bad signature, other length, expired). */
   refusedPresigned = 0
   private nextUpload = 1
@@ -83,6 +85,7 @@ export class MemoryS3 {
       .join('/')
     const query = url.searchParams
     this.requests.push(`${request.method} /${path}${url.search}`)
+    if (this.latencyMs) await new Promise((resolve) => setTimeout(resolve, this.latencyMs))
     if (this.failWith) {
       return new Response(
         `<Error><Code>InternalError</Code><Key>${path}</Key></Error>`,
@@ -104,7 +107,7 @@ export class MemoryS3 {
         .slice(0, Number(query.get('max-keys') ?? 1000))
         .map(
           (key) =>
-            `<Contents><Key>${key.slice(bucket.length + 1)}</Key><Size>${this.objects.get(key)?.length ?? 0}</Size><LastModified>${new Date(this.modified.get(key) ?? Date.now()).toISOString()}</LastModified></Contents>`
+            `<Contents><Key>${key.slice(bucket.length + 1)}</Key><ETag>${etagOf(this.objects.get(key) ?? new Uint8Array()).replace(/"/g, '&quot;')}</ETag><Size>${this.objects.get(key)?.length ?? 0}</Size><LastModified>${new Date(this.modified.get(key) ?? Date.now()).toISOString()}</LastModified></Contents>`
         )
       return new Response(
         `<ListBucketResult><IsTruncated>false</IsTruncated>${keys.join('')}</ListBucketResult>`

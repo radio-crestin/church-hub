@@ -28,6 +28,8 @@ export interface Bucket {
   etag(key: string): Promise<string | null>
   /** Every key under `prefix` (listing needs the service's keys). */
   list(prefix: string): Promise<string[]>
+  /** Every object under `prefix` with its ETag as the listing gives it ('' when it gives none). */
+  listWithEtags(prefix: string): Promise<ListedObject[]>
   delete(key: string): Promise<void>
   /** Where readers GET `key` from, without credentials. */
   publicUrl(key: string): string
@@ -36,6 +38,11 @@ export interface Bucket {
    * and cache rule are signed) for `ttlSeconds`, without the service's keys.
    */
   presignPut(key: string, object: PresignedObject, ttlSeconds: number): Promise<string>
+}
+
+export interface ListedObject {
+  key: string
+  etag: string
 }
 
 /** What a presigned PUT must send: the signed headers. */
@@ -118,6 +125,29 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
     return response.status === 404 ? null : (response.headers.get('ETag') ?? '')
   }
 
+  const listObjects = async (prefix: string): Promise<ListedObject[]> => {
+    const objects: ListedObject[] = []
+    let token: string | undefined
+    do {
+      const query = new URLSearchParams({ 'list-type': '2', prefix })
+      if (token) query.set('continuation-token', token)
+      const response = await send(`${base}?${query}`, { method: 'GET' })
+      const xml = await response.text()
+      for (const [contents] of xml.matchAll(/<Contents>[\s\S]*?<\/Contents>/g)) {
+        objects.push({
+          key: decodeXml(contents.match(/<Key>([^<]*)<\/Key>/)?.[1] ?? ''),
+          etag: decodeXml(contents.match(/<ETag>([^<]*)<\/ETag>/)?.[1] ?? ''),
+        })
+      }
+      token = /<IsTruncated>true<\/IsTruncated>/.test(xml)
+        ? decodeXml(
+            xml.match(/<NextContinuationToken>([^<]*)</)?.[1] ?? ''
+          ) || undefined
+        : undefined
+    } while (token)
+    return objects
+  }
+
   return {
     async put(key, body, options) {
       const write = (condition: Record<string, string>) =>
@@ -158,24 +188,9 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
     },
     etag: headEtag,
     async list(prefix) {
-      const keys: string[] = []
-      let token: string | undefined
-      do {
-        const query = new URLSearchParams({ 'list-type': '2', prefix })
-        if (token) query.set('continuation-token', token)
-        const response = await send(`${base}?${query}`, { method: 'GET' })
-        const xml = await response.text()
-        for (const match of xml.matchAll(/<Key>([^<]*)<\/Key>/g)) {
-          keys.push(decodeXml(match[1]))
-        }
-        token = /<IsTruncated>true<\/IsTruncated>/.test(xml)
-          ? decodeXml(
-              xml.match(/<NextContinuationToken>([^<]*)</)?.[1] ?? ''
-            ) || undefined
-          : undefined
-      } while (token)
-      return keys
+      return (await listObjects(prefix)).map((object) => object.key)
     },
+    listWithEtags: (prefix) => listObjects(prefix),
     async delete(key) {
       await send(objectUrl(key), { method: 'DELETE' })
     },

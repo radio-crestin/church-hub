@@ -6,7 +6,8 @@ import { compactAfter } from '../sync/compactAfter'
 import { handleSyncError } from '../sync/handleSyncError'
 import { foundChurch } from '../sync/members/foundChurch'
 import { readJsonBody } from '../sync/readJsonBody'
-import { foldText, listChurchDirectory } from '../sync/members/listChurchDirectory'
+import { foldText } from '../sync/members/foldText'
+import { listChurchDirectory } from '../sync/members/listChurchDirectory'
 import { listSharedLibraries } from '../sync/members/listSharedLibraries'
 import type { MemberChurch } from '../sync/members/describeChurch'
 import { memberChurches } from '../sync/members/memberChurches'
@@ -17,6 +18,7 @@ import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
 import { clientIp } from '../utils/clientIp'
+import { debugTimer } from '../utils/debugTimer'
 
 type MemberContext = Context<{ Bindings: Bindings }>
 
@@ -78,9 +80,19 @@ const matches = (query: string) => (church: MemberChurch) =>
  * searchable (`query`).
  */
 members.get('/sync/member/churches', async (c) => {
+  const timer = debugTimer(c.env, 'GET /sync/member/churches')
   const { store, account, superAdmin } = await signedIn(c)
-  const own = await memberChurches(store, account)
-  if (!superAdmin) {
+  const query = (c.req.query('query') ?? '').slice(0, MAX_QUERY_LENGTH)
+  const cursor = superAdmin ? readCursor(c) : null
+  // The account's own churches and the directory are read side by side.
+  const [own, directory] = await Promise.all([
+    memberChurches(store, account).finally(() => timer.mark('own churches')),
+    superAdmin
+      ? listChurchDirectory(store, { cursor, query }).finally(() => timer.mark('directory'))
+      : null,
+  ])
+  timer.done()
+  if (!directory) {
     return c.json({
       email: account.email,
       superAdmin,
@@ -89,35 +101,33 @@ members.get('/sync/member/churches', async (c) => {
       nextCursor: null,
     })
   }
-  const query = (c.req.query('query') ?? '').slice(0, MAX_QUERY_LENGTH)
-  const cursor = readCursor(c)
-  const directory = await listChurchDirectory(store, {
-    cursor,
-    query,
-    skip: new Set(own.map((church) => church.churchId)),
-  })
+  const ownIds = new Set(own.map((church) => church.churchId))
   const panelBase = adminPublicBase(c.env)
   return c.json({
     email: account.email,
     superAdmin,
     adminPanelUrl: panelBase && `${panelBase}/admin`,
-    churches: [...(cursor ? [] : own.filter(matches(query))), ...directory.churches],
+    churches: [
+      ...(cursor ? [] : own.filter(matches(query))),
+      ...directory.churches.filter((church) => !ownIds.has(church.churchId)),
+    ],
     nextCursor: directory.nextCursor,
   })
 })
 
 /** POST /sync/member/churches/:churchId/devices: this browser joins as the account's user (or, for a super admin, the church's). */
 members.post('/sync/member/churches/:churchId/devices', async (c) => {
+  const timer = debugTimer(c.env, 'POST /sync/member/churches/:churchId/devices')
   const { store, account, superAdmin } = await signedIn(c)
-  return c.json(
-    await openMemberDevice(
-      store,
-      c.req.param('churchId'),
-      account,
-      superAdmin ? { audit: adminAudit(c.env) } : null
-    ),
-    201
+  const device = await openMemberDevice(
+    store,
+    c.req.param('churchId'),
+    account,
+    superAdmin ? { audit: adminAudit(c.env) } : null,
+    timer
   )
+  timer.done()
+  return c.json(device, 201)
 })
 
 /**

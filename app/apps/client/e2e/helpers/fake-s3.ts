@@ -128,7 +128,7 @@ export class FakeS3 {
           .filter((key) => key.startsWith(prefix))
           .map(
             (key) =>
-              `<Contents><Key>${key.slice(path.length + 1)}</Key></Contents>`,
+              `<Contents><Key>${key.slice(path.length + 1)}</Key><ETag>${etagOf(this.objects.get(key) as Buffer).replace(/"/g, '&quot;')}</ETag></Contents>`,
           )
         res
           .writeHead(200, { 'Content-Type': 'application/xml' })

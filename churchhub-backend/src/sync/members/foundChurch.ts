@@ -64,17 +64,16 @@ export async function foundChurch(
     compactAfter,
     registered
   )
-  const { deviceId, token } = await addDevice(store, churchId, {
+  const { deviceId, token, state } = await addDevice(store, churchId, {
     userId: founder.uuid,
     name: deviceName('member', account.email),
   })
-  const church = await readChurch(store, churchId)
-  if (!church) throw new SyncError(404, 'not_found', 'No such church')
   return {
     churchId,
     deviceId,
     token,
-    readUrl: store.bucket.publicUrl(churchPrefix(churchId, church.state.pathSecret)),
+    readUrl: store.bucket.publicUrl(churchPrefix(churchId, state.pathSecret)),
+    userId: founder.uuid,
     userName: input.userName,
     access: 'member',
     expiresAt: null,

@@ -5,6 +5,7 @@ import type { OwnerIdentity } from '../owner/OwnerIdentity'
 import type { ChurchState, SyncStore, UserRecord } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
 import { SyncError } from '../SyncError'
+import type { DebugTimer } from '../../utils/debugTimer'
 import { type ChurchAccess, firstSuperAdmin } from './describeChurch'
 import { addAdminDevice } from './addAdminDevice'
 import { memberUser } from './memberChurches'
@@ -18,6 +19,8 @@ export interface MemberDevice {
   deviceId: string
   token: string
   readUrl: string
+  /** The user it is bound to: what the device's own `GET …/device` answers. */
+  userId: string
   userName: string
   access: ChurchAccess
   /** Unix seconds its token expires at; null: never (a user's own device). */
@@ -66,9 +69,11 @@ export async function openMemberDevice(
   store: SyncStore,
   churchId: string,
   account: OwnerIdentity,
-  admin: { audit: OpenAudit } | null
+  admin: { audit: OpenAudit } | null,
+  timer: Pick<DebugTimer, 'mark'> = { mark: () => {} }
 ): Promise<MemberDevice> {
   const church = await readChurch(store, churchId)
+  timer.mark('state read')
   if (!church) {
     throw admin
       ? new SyncError(404, 'not_found', 'No such church')
@@ -78,23 +83,29 @@ export async function openMemberDevice(
   const audit = access === 'admin' ? admin?.audit() : null
   const name = deviceName(access, account.email)
   const expiresAt = audit ? Math.floor(Date.now() / 1000) + ADMIN_DEVICE_TTL_SECONDS : null
-  const { deviceId, token } =
+  const { deviceId, token, state } =
     audit && expiresAt
-      ? await addAdminDevice(store, churchId, {
-          userId: user.id,
-          name,
-          admin: { account, expiresAt },
-          audit,
-          action: 'open_church',
-          after: { userName: user.name },
-        })
-      : await addDevice(store, churchId, { userId: user.id, name })
-  const current = (await readChurch(store, churchId))?.state ?? church.state
+      ? await addAdminDevice(
+          store,
+          churchId,
+          {
+            userId: user.id,
+            name,
+            admin: { account, expiresAt },
+            audit,
+            action: 'open_church',
+            after: { userName: user.name },
+          },
+          church
+        )
+      : await addDevice(store, churchId, { userId: user.id, name }, church)
+  timer.mark(audit ? 'device written, marked and audited' : 'device written')
   return {
     churchId,
     deviceId,
     token,
-    readUrl: store.bucket.publicUrl(churchPrefix(churchId, current.pathSecret)),
+    readUrl: store.bucket.publicUrl(churchPrefix(churchId, state.pathSecret)),
+    userId: user.id,
     userName: user.name,
     access,
     expiresAt,
