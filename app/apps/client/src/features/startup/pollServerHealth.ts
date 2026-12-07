@@ -37,6 +37,12 @@ export interface PollOptions {
   retryDelayMs: number
   /** Desktop: true once the bundled server process failed or exited. */
   isServerStopped?: () => Promise<boolean>
+  /**
+   * How long a server that never answered is waited for (90 s: the desktop
+   * app's own server starting on a cold disk). A phone reaching a computer
+   * elsewhere says much sooner that it can't, and keeps trying.
+   */
+  unreachableBudgetMs?: number
 }
 
 async function fetchHealth(
@@ -70,7 +76,12 @@ async function fetchHealth(
  */
 export async function pollServerHealth(
   apiUrl: string,
-  { fetchFn, retryDelayMs, isServerStopped }: PollOptions,
+  {
+    fetchFn,
+    retryDelayMs,
+    isServerStopped,
+    unreachableBudgetMs = UNREACHABLE_BUDGET_MS,
+  }: PollOptions,
 ): Promise<StartupResult> {
   const start = performance.now()
   let everReachable = false
@@ -124,7 +135,7 @@ export async function pollServerHealth(
       updateLoadingHint(startupText('longHint'))
       longHintShown = true
     }
-    if (!everReachable && elapsed > UNREACHABLE_BUDGET_MS) {
+    if (!everReachable && elapsed > unreachableBudgetMs) {
       return {
         status: 'unreachable',
         totalWaitMs,

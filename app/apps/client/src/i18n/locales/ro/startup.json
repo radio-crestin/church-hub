@@ -17,6 +17,8 @@
   "longHint": "Durează mai mult decât de obicei…",
   "errorUnreachable": "Nu s-a putut contacta serverul local",
   "errorRemote": "Nu s-a putut contacta serverul",
+  "pcUnreachable": "Calculatorul bisericii nu poate fi contactat acum",
+  "pcUnreachableHint": "Se reîncearcă automat. Pe Wi-Fi-ul bisericii se conectează direct.",
   "errorBootFailed": "Church Hub nu a putut finaliza pornirea",
   "errorServerStopped": "Serverul local Church Hub s-a oprit",
   "retry": "Reîncearcă",
