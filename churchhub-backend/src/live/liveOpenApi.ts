@@ -35,15 +35,13 @@ const writer = {
 export const liveSchemas = {
   PeerInfo: {
     type: 'object',
-    description: 'A mesh peer (a stream opened with `?mesh=1`), as the backend checked it.',
+    description: 'A mesh peer (a stream opened with `?mesh=1`), as the backend checked it; never which device or user is behind it.',
     properties: {
       peerId: { type: 'string', description: 'Its stream’s peerId' },
-      deviceId: { type: 'string' },
-      userId: { type: ['string', 'null'] },
       isServer: { type: 'boolean', description: 'The church PC' },
       canControl: { type: 'boolean', description: 'Its user holds control_room.control (or it is the PC, or a super admin)' },
     },
-    required: ['peerId', 'deviceId', 'userId', 'isServer', 'canControl'],
+    required: ['peerId', 'isServer', 'canControl'],
   },
   LiveLease: {
     type: 'object',
@@ -163,7 +161,7 @@ export const liveOpenApiPaths = {
     get: {
       summary: 'Follow the live state',
       description:
-        'Server-sent events, read with fetch (the Authorization header): `hello` first (a LiveSnapshot plus `peerId`, this connection’s random base64url id), then `state` (a LiveChange) for every accepted change in seq order, `lease` (`{ lease: LiveLease | null }`) when the PC takes, releases or loses it, `changes` (`{ seq, prevSeq, segment, deviceId }`) after each accepted POST /sync/churches/{churchId}/changes (`segment` null when the write moved the path: read from the start), and a `: ping` comment every 15 s. With `mesh=1` the stream is a mesh peer (a page or the PC running WebRTC): its hello also has `peers` (PeerInfo of the other mesh peers, the most recent first), `ticket` (its peer ticket, 10 min), `ticketKey` (the Ed25519 public key, raw 32 bytes base64url) and `iceServers` (STUN only), and it alone gets `peer-join` (PeerInfo), `peer-leave` (`{ peerId }`) and `signal` (`{ from: PeerInfo, data }`). Needs control_room.view. At most 200 streams per church and 4 per device (its next one closes its oldest), 30 mesh peers per church; opens limited per address. The caller is checked again every 5 s: the stream ends once the device is revoked or may no longer view.',
+        'Server-sent events, read with fetch (the Authorization header): `hello` first (a LiveSnapshot plus `peerId`, this connection’s random base64url id), then `state` (a LiveChange) for every accepted change in seq order, `lease` (`{ lease: LiveLease | null }`) when the PC takes, releases or loses it, `changes` (`{ seq, prevSeq, segment, deviceId }`) after each accepted POST /sync/churches/{churchId}/changes (`segment` null when the write moved the path: read from the start), and a `: ping` comment every 15 s. With `mesh=1` the stream is a mesh peer (a page or the PC running WebRTC): its hello also has `peers` (PeerInfo of the other mesh peers, the most recent first), `ticket` (its peer ticket, 10 min), `ticketKey` (the Ed25519 public key, raw 32 bytes base64url), `iceServers` (STUN only) and `now` (the backend’s clock, epoch ms), and it alone gets `peer-join` (PeerInfo), `peer-leave` (`{ peerId }`) and `signal` (`{ from: PeerInfo, data }`). Needs control_room.view. At most 200 streams per church and 4 per device (its next one closes its oldest); one mesh peer per device (its newer one closes the older), 30 per church with one place kept for the PC (too_many_peers); opens limited per address. The caller is checked again every 5 s: the stream ends once the device is revoked or may no longer view.',
       security: [{ deviceToken: [] }],
       parameters: [
         churchId,
@@ -183,7 +181,7 @@ export const liveOpenApiPaths = {
     post: {
       summary: 'Signal a mesh peer',
       description:
-        'Hands `data` (an offer, an answer) to the mesh peer `to`, as its stream’s `signal` event `{ from: PeerInfo, data }`, where `from` is the backend’s own record of the sender’s stream. Limited per device (LIVE_RATE_LIMIT_PER_MINUTE).',
+        'Hands `data` (an offer, an answer) to the mesh peer `to`, as its stream’s `signal` event `{ from: PeerInfo, data }`, where `from` is the backend’s own record of the sender’s stream. Needs control_room.view. Limited per device (LIVE_RATE_LIMIT_PER_MINUTE).',
       security: [{ deviceToken: [] }],
       parameters: [churchId],
       requestBody: {
@@ -217,7 +215,7 @@ export const liveOpenApiPaths = {
     post: {
       summary: 'Refresh a peer ticket',
       description:
-        'A new ticket (10 min) for the caller’s own mesh stream, before the one from its hello expires, with the user’s permissions as they are now. The ticket is base64url(JSON claims `{ v: 1, churchId, peerId, deviceId, userId, isServer, canControl, exp }`, exp in epoch ms) + "." + base64url(its Ed25519 signature over the first part’s ASCII). Peers verify it with `ticketKey`, and check churchId, peerId and exp.',
+        'A new ticket (10 min) for the caller’s own mesh stream (control_room.view), before the one from its hello expires, with the user’s permissions as they are now. The ticket is base64url(JSON claims `{ v: 1, churchId, peerId, isServer, canControl, exp }`, exp in epoch ms) + "." + base64url(its Ed25519 signature over the first part’s ASCII). Peers verify it with `ticketKey`, and check churchId, peerId and exp.',
       security: [{ deviceToken: [] }],
       parameters: [churchId],
       requestBody: {

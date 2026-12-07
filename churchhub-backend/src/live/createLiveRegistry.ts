@@ -5,6 +5,7 @@ import { LIVE_LEASE_TTL_MS, LIVE_SAVE_INTERVAL_MS } from './constants'
 import { createLiveSaver, type LiveSaver } from './createLiveSaver'
 import { createLiveStreams } from './createLiveStreams'
 import { decodeLiveMessage } from './decodeLiveMessage'
+import { publicPeer } from './publicPeer'
 import { createMeshPeers } from './createMeshPeers'
 import { readLiveRecord } from './readLiveRecord'
 import type { LiveLease, LiveMessage, LiveRecord, LiveRegistry, LiveSnapshot } from './types'
@@ -161,19 +162,25 @@ export function createLiveRegistry(
 
     ownsStream: openStreams.owns,
     joinMesh(churchId, peer) {
-      if (!peers.add(churchId, peer)) {
+      const replaced = peers.add(churchId, peer)
+      if (!replaced) {
         throw new SyncError(429, 'too_many_peers', 'This church has as many mesh peers as it takes')
       }
       const told = (step: string) => (error: Error) =>
         console.error(`[live] announcing a peer ${step} failed:`, error.message)
-      announce(churchId, { type: 'peer-join', peer }).catch(told('join'))
+      const leave = (peerId: string) =>
+        announce(churchId, { type: 'peer-leave', peerId }).catch(told('leave'))
+      for (const old of replaced) {
+        leave(old.peerId)
+        openStreams.close(churchId, old.peerId)
+      }
+      announce(churchId, { type: 'peer-join', peer: publicPeer(peer) }).catch(told('join'))
       return () => {
-        peers.remove(churchId, peer.peerId)
-        announce(churchId, { type: 'peer-leave', peerId: peer.peerId }).catch(told('leave'))
+        if (peers.remove(churchId, peer.peerId)) leave(peer.peerId)
       }
     },
 
-    meshPeers: (churchId) => peers.list(churchId),
+    meshPeers: (churchId) => peers.list(churchId).map(publicPeer),
 
     meshPeer: (churchId, peerId) => peers.find(churchId, peerId),
 

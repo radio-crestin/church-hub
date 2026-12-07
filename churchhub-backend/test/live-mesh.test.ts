@@ -3,8 +3,23 @@ import { signPeerTicket } from '../src/live/signPeerTicket'
 import { verifyPeerTicket } from '../src/live/verifyPeerTicket'
 import { peerTicketKey } from '../src/live/peerTicketKey'
 import type { PeerInfo } from '../src/live/types'
+import { addDevice } from '../src/sync/addDevice'
+import { authenticate } from '../src/sync/authenticate'
+import { commitChanges } from '../src/sync/commitChanges'
 import { toBase64url } from '../src/sync/owner/base64url'
-import { call, church, follow, type LiveEvent, live, put, send, useLiveHarness } from './support/liveHarness'
+import { createSyncStore } from '../src/sync/state/createSyncStore'
+import { readChurch } from '../src/sync/state/readChurch'
+import {
+  call,
+  church,
+  follow,
+  type LiveEvent,
+  live,
+  put,
+  send,
+  useLiveHarness,
+  user,
+} from './support/liveHarness'
 
 /**
  * The live mesh (T-3044, PR 2): pages and the PC that run WebRTC join the
@@ -18,10 +33,18 @@ useLiveHarness()
 const SECRET = 'test-sync-secret'
 const PEER: PeerInfo = {
   peerId: 'peer-aaaaaaaaaaaa',
-  deviceId: 'device-1',
-  userId: 'operator',
   isServer: false,
   canControl: true,
+}
+
+/** `count` more devices of the church's viewer: one mesh peer each. */
+async function viewerDevices(churchId: string, count: number): Promise<string[]> {
+  const store = createSyncStore(live.env)
+  const tokens = []
+  for (let i = 0; i < count; i++) {
+    tokens.push((await addDevice(store, churchId, { userId: 'viewer', name: `viewer ${i}` })).token)
+  }
+  return tokens
 }
 
 /** The events of a stream until (and with) the first one named `event`. */
@@ -93,10 +116,19 @@ describe('mesh peers', () => {
       churchId,
       peerId: String(hello.peerId),
     })
-    expect(claims).toMatchObject({ churchId, userId: 'operator', isServer: false, canControl: true })
+    expect(claims).toEqual({
+      v: 1,
+      churchId,
+      peerId: hello.peerId,
+      isServer: false,
+      canControl: true,
+      exp: expect.any(Number),
+    })
+    // The backend's clock, for the tickets' expiry.
+    expect(Math.abs(Number(hello.now) - Date.now())).toBeLessThan(5_000)
 
     // The PC's stream hears the operator join; the plain one never hears of peers.
-    expect(await until(first, 'peer-join')).toMatchObject({ peerId: hello.peerId, userId: 'operator' })
+    expect(await until(first, 'peer-join')).toEqual({ peerId: hello.peerId, isServer: false, canControl: true })
     await second.cancel()
     expect(await until(first, 'peer-leave')).toEqual({ peerId: hello.peerId })
     await put(churchId, operator, { slide: 1 })
@@ -113,20 +145,39 @@ describe('mesh peers', () => {
       churchId,
       peerId: String(hello.peerId),
     })
-    expect(claims).toMatchObject({ userId: 'viewer', canControl: false })
+    expect(claims).toMatchObject({ canControl: false })
     await stream.cancel()
   })
 
-  test('30 mesh peers at most; plain streams are not counted', async () => {
-    const { churchId, viewer } = await church()
+  test('one mesh peer per device: its newer one closes the older, announced as leaving', async () => {
+    const { churchId, pc, operator } = await church()
+    const watcher = await follow(churchId, pc, '?mesh=1')
+    await watcher.next()
+    const first = await follow(churchId, operator, '?mesh=1')
+    const firstId = (await first.next()).data.peerId
+    expect(await until(watcher, 'peer-join')).toEqual({ peerId: firstId, isServer: false, canControl: true })
+    const second = await follow(churchId, operator, '?mesh=1')
+    const secondId = (await second.next()).data.peerId
+
+    expect(await until(watcher, 'peer-leave')).toEqual({ peerId: firstId })
+    expect(await until(watcher, 'peer-join')).toMatchObject({ peerId: secondId })
+    await expect(until(first, 'never-sent')).rejects.toThrow('the stream ended')
+    for (const stream of [watcher, second]) await stream.cancel()
+  })
+
+  test('29 browsers at most, the PC’s place kept; plain streams are not counted', async () => {
+    const { churchId, pc } = await church()
+    const devices = await viewerDevices(churchId, 30)
     const streams = []
-    for (let i = 0; i < 30; i++) streams.push(await follow(churchId, viewer, '?mesh=1'))
-    const refused = await call(`/live/churches/${churchId}/stream?mesh=1`, {}, viewer)
+    for (const token of devices.slice(0, 29)) streams.push(await follow(churchId, token, '?mesh=1'))
+    const refused = await call(`/live/churches/${churchId}/stream?mesh=1`, {}, devices[29])
     expect(refused.status).toBe(429)
     expect(await refused.json()).toMatchObject({ code: 'too_many_peers' })
-    const plain = await follow(churchId, viewer)
+    const pcStream = await follow(churchId, pc, '?mesh=1')
+    expect((await pcStream.next()).data.peers).toHaveLength(29)
+    const plain = await follow(churchId, devices[29]!)
     expect((await plain.next()).event).toBe('hello')
-    for (const stream of [...streams, plain]) await stream.cancel()
+    for (const stream of [...streams, pcStream, plain]) await stream.cancel()
   })
 
   test('a ticket is refreshed for the caller’s own mesh stream only', async () => {
@@ -140,6 +191,29 @@ describe('mesh peers', () => {
     expect((await send(`/live/churches/${churchId}/ticket`, 'POST', viewer, { peerId })).status).toBe(403)
     expect((await send(`/live/churches/${churchId}/ticket`, 'POST', operator, { peerId: 'nobody-here' })).status).toBe(403)
     await stream.cancel()
+  })
+
+  test('a user who may no longer view gets no ticket and sends no signal', async () => {
+    const { churchId, pc, viewer } = await church()
+    const target = await follow(churchId, pc, '?mesh=1')
+    const targetId = (await target.next()).data.peerId
+    const stream = await follow(churchId, viewer, '?mesh=1')
+    const { peerId } = (await stream.next()).data
+
+    const store = createSyncStore(live.env)
+    const found = (await readChurch(store, churchId))!
+    const server = await authenticate(store, found, `Bearer ${pc}`)
+    await commitChanges(store, server, [{ ...user('viewer', []), baseVersion: found.state.seq }], 40, found)
+
+    const ticket = await send(`/live/churches/${churchId}/ticket`, 'POST', viewer, { peerId })
+    expect(ticket.status).toBe(403)
+    const signal = await send(`/live/churches/${churchId}/signal`, 'POST', viewer, {
+      from: peerId,
+      to: targetId,
+      data: { type: 'offer', sdp: 'x' },
+    })
+    expect(signal.status).toBe(403)
+    for (const each of [target, stream]) await each.cancel()
   })
 })
 
@@ -161,7 +235,7 @@ describe('the signal relay', () => {
     expect(delivered.status).toBe(204)
     const signal = await until(target, 'signal')
     expect(signal).toEqual({
-      from: { peerId: senderId, deviceId: expect.any(String), userId: 'viewer', isServer: false, canControl: false },
+      from: { peerId: senderId, isServer: false, canControl: false },
       data: { sdp: 'offer', from: { canControl: true } },
     })
 

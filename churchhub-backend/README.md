@@ -285,20 +285,23 @@ changes and change notices also travel peer to peer; the backend only introduces
 them. The clients' side is in the app's `service/live-mesh/`.
 
 - **Peers**: `GET …/stream?mesh=1` makes the stream a mesh peer (`PeerInfo`:
-  `peerId`, `deviceId`, `userId`, `isServer`, `canControl`). Its `hello` adds
-  `peers` (the others, the most recent first), its `ticket`, `ticketKey` and
-  `iceServers` (STUN only); it alone gets `peer-join`, `peer-leave` and its
-  `signal`s. Plain streams (the browser server's worker) are never peers. 30 mesh
-  peers per church: the 31st gets 429 `too_many_peers`.
-- **Signals**: `POST …/signal { from, to, data }` (16 KiB at most, limited per
-  device): `from` must be a mesh stream of the caller's own device (else 403), `to`
+  `peerId`, `isServer`, `canControl`; peers never learn which device or user is
+  behind one). Its `hello` adds `peers` (the others, the most recent first), its
+  `ticket`, `ticketKey`, `iceServers` (STUN only) and `now` (the backend's clock,
+  which tickets expire by); it alone gets `peer-join`, `peer-leave` and its
+  `signal`s. Plain streams (the browser server's worker) are never peers. One mesh
+  peer per device (its newer one closes the older, announced as leaving); 30 per
+  church, with one place kept for the church PC: the 30th browser gets 429
+  `too_many_peers`.
+- **Signals**: `POST …/signal { from, to, data }` (`control_room.view`, 16 KiB at
+  most, limited per device): `from` must be a mesh stream of the caller's own device (else 403), `to`
   a mesh peer of the church (else 404 `no_such_peer`). The target's stream gets
   `signal { from, data }`, where `from` is the backend's record of the sender, never
   what it claims.
 - **Tickets**: each peer shows its peers a ticket, `base64url(JSON claims)` +
-  `.` + `base64url(Ed25519 signature)`, claims `{ v: 1, churchId, peerId, deviceId,
-  userId, isServer, canControl, exp }` (10 min; `POST …/ticket { peerId }` gives a
-  fresh one for the caller's own stream). Peers check the signature with
+  `.` + `base64url(Ed25519 signature)`, claims `{ v: 1, churchId, peerId, isServer,
+  canControl, exp }` (10 min; `POST …/ticket { peerId }`, `control_room.view`, gives
+  a fresh one for the caller's own stream). Peers check the signature with
   `ticketKey` (also public at `GET /live/ticket-key`, cached an hour), the church,
   the signaling peer id and `exp` (`verifyPeerTicket` is the reference). The key's
   seed is HMAC-SHA256(`SYNC_SECRET`, `live-peer-ticket-v1`): the same on every

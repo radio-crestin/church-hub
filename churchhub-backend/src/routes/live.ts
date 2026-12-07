@@ -10,6 +10,7 @@ import { ownMeshPeer } from '../live/ownMeshPeer'
 import { parseLivePut } from '../live/parseLivePut'
 import { peerInfoOf } from '../live/peerInfoOf'
 import { peerTicketKey } from '../live/peerTicketKey'
+import { publicPeer } from '../live/publicPeer'
 import { refuseOverLiveLimit } from '../live/refuseOverLiveLimit'
 import { signPeerTicket } from '../live/signPeerTicket'
 import { type MeshStream, streamLive } from '../live/streamLive'
@@ -165,6 +166,7 @@ live.get('/live/churches/:churchId/stream', async (c) => {
 live.post('/live/churches/:churchId/ticket', async (c) => {
   const { registry, store, who, church } = await liveCaller(c)
   await refuseOverLiveLimit(c, `live:${who.deviceId}`)
+  requirePermission(church.state, who, LIVE_VIEW_PERMISSION)
   const body = (await readJsonBody(c, LIVE_SIGNAL_MAX_BYTES)) as { peerId?: unknown } | null
   const { peerId } = ownMeshPeer(registry, who, body?.peerId)
   const peer = peerInfoOf(church.state, who, peerId)
@@ -180,8 +182,9 @@ live.post('/live/churches/:churchId/ticket', async (c) => {
  * mesh stream `from`, as the backend knows it.
  */
 live.post('/live/churches/:churchId/signal', async (c) => {
-  const { registry, who } = await liveCaller(c)
+  const { registry, who, church } = await liveCaller(c)
   await refuseOverLiveLimit(c, `live:${who.deviceId}`)
+  requirePermission(church.state, who, LIVE_VIEW_PERMISSION)
   const body = (await readJsonBody(c, LIVE_SIGNAL_MAX_BYTES)) as Record<string, unknown> | null
   const from = ownMeshPeer(registry, who, body?.from)
   const { to, data } = body ?? {}
@@ -191,7 +194,7 @@ live.post('/live/churches/:churchId/signal', async (c) => {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new SyncError(400, 'invalid_request', 'data must be a JSON object')
   }
-  await registry.signal(who.churchId, from, to, data)
+  await registry.signal(who.churchId, publicPeer(from), to, data)
   return c.body(null, 204)
 })
 

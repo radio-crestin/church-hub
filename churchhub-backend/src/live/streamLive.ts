@@ -3,7 +3,7 @@ import type { IceServer } from '../signal/iceServers'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { serveEventStream } from '../utils/serveEventStream'
 import { LIVE_RECHECK_MS } from './constants'
-import type { LiveMessage, LiveRegistry, PeerInfo } from './types'
+import type { LiveMessage, LiveRegistry, MeshPeerRecord } from './types'
 
 /** Who opened the stream, and whether they still may follow it. */
 export interface LiveStreamCaller {
@@ -14,7 +14,7 @@ export interface LiveStreamCaller {
 
 /** What a mesh stream (`?mesh=1`) carries besides a plain one's. */
 export interface MeshStream {
-  peer: PeerInfo
+  peer: MeshPeerRecord
   ticket: string
   ticketKey: string
   iceServers: IceServer[]
@@ -88,6 +88,8 @@ export function streamLive(
         peerId,
         ...(mesh && {
           peers: registry.meshPeers(churchId).filter((peer) => peer.peerId !== peerId),
+          // The backend's clock, which tickets' expiry is told by.
+          now: Date.now(),
           ticket: mesh.ticket,
           ticketKey: mesh.ticketKey,
           iceServers: mesh.iceServers,
