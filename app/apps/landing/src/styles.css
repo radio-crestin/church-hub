@@ -3,6 +3,9 @@
 @import "@fontsource/fira-sans/latin-ext-600.css";
 @import "tailwindcss";
 @import "../../client/src/styles/tokens.css";
+@import "./styles/navigation.css";
+@import "./styles/download-menu.css";
+@import "./styles/hero-scene.css";
 
 /* The landing page: the app's tokens (DESIGN.md) at a persuasive scale.
    The brand blue (the app mark's square) carries two slabs, the hero's and

@@ -14,7 +14,55 @@
     "stars": "Stele pe GitHub: {{count}}",
     "signIn": "Conectează-te",
     "language": "Limba",
-    "home": "Church Hub, pagina principală"
+    "home": "Church Hub, pagina principală",
+    "product": "Produs",
+    "resources": "Resurse",
+    "menu": "Meniu",
+    "closeMenu": "Închide meniul",
+    "productItems": {
+      "songs": {
+        "title": "Cântări",
+        "body": "Peste 26.000 de cântări, cu gama fiecăreia."
+      },
+      "bible": {
+        "title": "Biblia",
+        "body": "Versetul după trimitere sau după cuvânt."
+      },
+      "programs": {
+        "title": "Prezentări",
+        "body": "Programul serviciului, gata de duminică."
+      },
+      "live": {
+        "title": "Live Stream",
+        "body": "YouTube cu scenele din OBS, dintr-un clic."
+      },
+      "phones": {
+        "title": "Telecomandă pe telefon",
+        "body": "Schimbi strofele de oriunde din sală."
+      },
+      "church": {
+        "title": "Pagina bisericii",
+        "body": "Cântările și programele bisericii, în browser."
+      }
+    },
+    "resourceItems": {
+      "start": {
+        "title": "Cum începi",
+        "body": "Patru pași până la primul serviciu."
+      },
+      "faq": {
+        "title": "Întrebări",
+        "body": "Ce întreabă bisericile înainte să instaleze."
+      },
+      "releases": {
+        "title": "Versiuni",
+        "body": "Ce e nou în fiecare versiune, pe GitHub."
+      },
+      "github": {
+        "title": "GitHub",
+        "body": "Codul aplicației, deschis tuturor."
+      }
+    }
   },
   "hero": {
     "title": "Cântările și Biblia, pe ecranul bisericii.",
@@ -31,14 +79,16 @@
     "meta": "Versiunea {{version}} · {{format}}",
     "metaSized": "Versiunea {{version}} · {{size}} · {{format}}",
     "metaDefault": "Gratuit pentru macOS, Windows și Linux",
-    "otherSystems": "Alte sisteme",
     "notes": {
       "macIntel": "Ai un Mac cu procesor Intel?",
       "macIntelLink": "Descarcă pentru Intel",
       "windowsArm": "Încă nu există o versiune pentru ARM: Windows 11 pe ARM rulează această versiune de 64 de biți prin emulare.",
       "linuxArm": "Încă nu există o versiune pentru Linux pe ARM.",
       "phone": "Church Hub se instalează pe calculatorul bisericii. Deschide pagina aceasta pe el ca să-l descarci."
-    }
+    },
+    "moreSystems": "Alte sisteme",
+    "menuLabel": "Descarcă pentru alt sistem",
+    "allReleases": "Toate versiunile, pe GitHub"
   },
   "systems": {
     "macos-arm64": {

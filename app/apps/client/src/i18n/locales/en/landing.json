@@ -14,7 +14,55 @@
     "stars": "{{count}} stars on GitHub",
     "signIn": "Sign in",
     "language": "Language",
-    "home": "Church Hub, home"
+    "home": "Church Hub, home",
+    "product": "Product",
+    "resources": "Resources",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "productItems": {
+      "songs": {
+        "title": "Songs",
+        "body": "Over 26,000 songs, each with its key."
+      },
+      "bible": {
+        "title": "Bible",
+        "body": "A verse by reference or by word."
+      },
+      "programs": {
+        "title": "Presentations",
+        "body": "The service program, ready for Sunday."
+      },
+      "live": {
+        "title": "Live stream",
+        "body": "YouTube with your OBS scenes, in one click."
+      },
+      "phones": {
+        "title": "Phone remote",
+        "body": "Move the verses from anywhere in the room."
+      },
+      "church": {
+        "title": "Church page",
+        "body": "The church’s songs and programs, in a browser."
+      }
+    },
+    "resourceItems": {
+      "start": {
+        "title": "Get started",
+        "body": "Four steps to your first service."
+      },
+      "faq": {
+        "title": "Questions",
+        "body": "What churches ask before installing."
+      },
+      "releases": {
+        "title": "Releases",
+        "body": "What’s new in each version, on GitHub."
+      },
+      "github": {
+        "title": "GitHub",
+        "body": "The app’s code, open to everyone."
+      }
+    }
   },
   "hero": {
     "title": "Songs and the Bible, on your church’s screen.",
@@ -31,14 +79,16 @@
     "meta": "Version {{version}} · {{format}}",
     "metaSized": "Version {{version}} · {{size}} · {{format}}",
     "metaDefault": "Free for macOS, Windows and Linux",
-    "otherSystems": "Other systems",
     "notes": {
       "macIntel": "A Mac with an Intel processor?",
       "macIntelLink": "Download for Intel",
       "windowsArm": "There is no ARM build yet: Windows 11 on ARM runs this 64-bit version through emulation.",
       "linuxArm": "There is no build for Linux on ARM yet.",
       "phone": "Church Hub is installed on the church’s computer. Open this page there to download it."
-    }
+    },
+    "moreSystems": "Other systems",
+    "menuLabel": "Download for another system",
+    "allReleases": "All releases, on GitHub"
   },
   "systems": {
     "macos-arm64": {

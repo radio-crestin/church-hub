@@ -3,8 +3,9 @@
  * Turns the raw screenshots into the page's AVIF and WebP files, at each
  * width in SCREENSHOTS. Needs ImageMagick 7 (`magick`) with AVIF support.
  *
- *   bun scripts/optimizeScreenshots.ts <raw dir>
+ *   bun scripts/optimizeScreenshots.ts <raw dir> [name ...]
  *
+ * With names, only those screenshots are encoded (the others keep theirs).
  * <raw dir> holds one folder per locale and theme (`ro-dark`, `en-light`, …),
  * each with the PNGs readme-screenshots.ts wrote (`songs-view.png`, …).
  */
@@ -25,8 +26,12 @@ import { LOCALES } from '../src/site'
 const QUALITY = { avif: '62', webp: '82' }
 const ASSETS = join(import.meta.dir, '../src/assets')
 
-const rawDir = process.argv[2]
-if (!rawDir) throw new Error('usage: optimizeScreenshots.ts <raw dir>')
+const [rawDir, ...only] = process.argv.slice(2)
+if (!rawDir)
+  throw new Error('usage: optimizeScreenshots.ts <raw dir> [name ...]')
+const names = (Object.keys(SCREENSHOTS) as ScreenshotName[]).filter(
+  (name) => only.length === 0 || only.includes(name),
+)
 
 function encode(
   input: string,
@@ -58,7 +63,7 @@ function encode(
 
 for (const locale of LOCALES) {
   for (const theme of THEMES) {
-    for (const name of Object.keys(SCREENSHOTS) as ScreenshotName[]) {
+    for (const name of names) {
       const input = join(rawDir, `${locale}-${theme}`, `${name}.png`)
       for (const width of SCREENSHOTS[name].widths) {
         for (const format of FORMATS) {
