@@ -52,7 +52,8 @@
     "retry": "Retry",
     "remove": "Remove",
     "settings": "Settings",
-    "done": "Done"
+    "done": "Done",
+    "close": "Close"
   },
   "errors": {
     "pageNotFound": "The page you are looking for does not exist.",

@@ -52,7 +52,8 @@
     "retry": "Reîncearcă",
     "remove": "Elimină",
     "settings": "Setări",
-    "done": "Gata"
+    "done": "Gata",
+    "close": "Închide"
   },
   "errors": {
     "pageNotFound": "Pagina căutată nu există.",

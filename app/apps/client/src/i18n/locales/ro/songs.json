@@ -16,7 +16,8 @@
     "saveToFile": "Salvează în fișier",
     "exportPdf": "Exportă ca PDF",
     "exportDocx": "Exportă ca Word",
-    "setKeyLine": "Setează gama"
+    "setKeyLine": "Setează gama",
+    "addSlide": "Adaugă slide"
   },
   "editor": {
     "titlePlaceholder": "Introdu titlul cântării...",
@@ -32,8 +33,7 @@
     "cloneSlide": "Duplică slide-ul",
     "deleteSlide": "Șterge slide-ul",
     "saving": "Se salvează…",
-    "saved": "Salvat",
-    "unsaved": "Modificări nesalvate",
+    "saveFailed": "Modificările nu s-au salvat",
     "present": "Prezintă de la început",
     "hide": "Ascunde",
     "elapsed": "Timp de prezentare",
@@ -154,7 +154,8 @@
     "reorderFailed": "Nu s-au putut reordona slide-urile",
     "categoryCreated": "Categoria a fost creată",
     "savedToFile": "Cântarea a fost salvată în fișier",
-    "presentationCountReset": "Contorul de prezentări a fost resetat"
+    "presentationCountReset": "Contorul de prezentări a fost resetat",
+    "titleRequired": "Scrie întâi titlul cântării"
   },
   "modal": {
     "deleteTitle": "Șterge cântarea",
@@ -305,7 +306,14 @@
     "foundMessage": "O cântare cu acest titlu există deja în bibliotecă:",
     "clickToPreview": "Apasă pe titlul de mai sus ca să vezi cântarea existentă într-o fereastră nouă.",
     "replaceExisting": "Înlocuiește cântarea existentă",
-    "replaceExistingDescription": "Șterge cântarea existentă și salvează-o pe aceasta în locul ei. Toate referințele din prezentări și din coadă vor folosi automat această cântare."
+    "replaceExistingDescription": "Șterge cântarea existentă și salvează-o pe aceasta în locul ei. Toate referințele din prezentări și din coadă vor folosi automat această cântare.",
+    "description": "În bibliotecă există deja o cântare cu titlul „{{title}}”. Ce vrei să faci?",
+    "openExisting": "Deschide cântarea existentă",
+    "openExistingDescription": "Biblioteca rămâne neschimbată și se deschide cântarea care există deja.",
+    "overwrite": "Înlocuiește cântarea existentă",
+    "overwriteDescription": "Cântarea existentă primește versurile din acest fișier.",
+    "createNew": "Adaug-o ca o cântare nouă",
+    "createNewDescription": "Ambele cântări rămân în bibliotecă; cea nouă primește alt titlu."
   },
   "categoryDialog": {
     "title": "Setează categoria",
@@ -407,7 +415,6 @@
     "remove": "Scoate {{title}}"
   },
   "songEditor": {
-    "done": "Gata",
     "details": "Detaliile cântării",
     "noLabel": "Fără etichetă",
     "mode": {

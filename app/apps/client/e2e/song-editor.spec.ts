@@ -60,9 +60,10 @@ async function openTextEditor(page: Page, songId: number): Promise<Locator> {
   return textarea
 }
 
+/** Save stores the song and closes the editor. */
 async function save(page: Page) {
   await page.getByTestId('song-editor-save').click()
-  await expect(page.getByTestId('song-editor-save')).toBeDisabled({
+  await expect(page.getByTestId('song-editor')).toHaveCount(0, {
     timeout: 10000,
   })
 }
@@ -110,8 +111,8 @@ test.describe('Song editor', () => {
         'true',
       )
 
-      // Done goes back to the song page.
-      await page.getByTestId('song-editor-done').click()
+      // Cancel, with nothing changed, goes straight back to the song page.
+      await page.getByTestId('song-editor-cancel').click()
       await expect(page).toHaveURL(new RegExp(`/songs/${song.id}$`))
       await expect(page.getByTestId('song-edit')).toBeVisible()
     } finally {
@@ -241,7 +242,7 @@ test.describe('Song editor', () => {
     }
   })
 
-  test('a new song is written in the same editor and keeps it once saved', async ({
+  test('a new song is written in the same editor and opens once saved', async ({
     page,
     request,
   }) => {
@@ -258,12 +259,12 @@ test.describe('Song editor', () => {
     await page.getByTestId('song-text-input').fill('Prima\n\nA doua')
     await page.getByTestId('song-editor-save').click()
 
-    await expect(page).toHaveURL(/\/songs\/\d+\?.*edit=/, {
-      timeout: 10000,
-    })
+    // Saved, the editor closes onto the new song's page.
+    await expect(page).toHaveURL(/\/songs\/\d+(\?|$)/, { timeout: 10000 })
     const songId = Number(new URL(page.url()).pathname.split('/').pop())
     try {
-      await expect(page.getByTestId('song-editor-save')).toBeDisabled()
+      expect(page.url()).not.toContain('edit=')
+      await expect(page.getByTestId('song-edit')).toBeVisible()
       const slides = await storedSlides(request, songId)
       expect(slides.map((s) => s.content)).toEqual([
         '<p>Prima</p>',

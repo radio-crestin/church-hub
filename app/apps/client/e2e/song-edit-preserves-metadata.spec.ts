@@ -128,11 +128,11 @@ test.describe('Song partial update preserves metadata', () => {
       await textarea.fill('Verse one edited\n\nVerse two edited')
 
       // Save, then go back to the song page
+      // Save stores the song and closes the editor.
       await page.getByTestId('song-editor-save').click()
-      await expect(page.getByTestId('song-editor-save')).toBeDisabled({
+      await expect(page.getByTestId('song-editor')).toHaveCount(0, {
         timeout: 10000,
       })
-      await page.getByTestId('song-editor-done').click()
 
       // The keyLine chip must still be there
       await expect(page.getByText('Do Major').first()).toBeVisible()

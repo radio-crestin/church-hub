@@ -61,20 +61,11 @@ export function BibleDownloadSection({
         language: bible.languageCode,
       })
 
-      showToast(
-        t('settings.download.success', {
-          defaultValue: 'Bible downloaded and imported successfully!',
-        }),
-        'success',
-      )
+      showToast(t('settings.download.success'), 'success')
       setSelectedBible('')
     } catch (error) {
       showToast(
-        error instanceof Error
-          ? error.message
-          : t('settings.download.error', {
-              defaultValue: 'Failed to download Bible',
-            }),
+        error instanceof Error ? error.message : t('settings.download.error'),
         'error',
       )
     } finally {
@@ -162,15 +153,13 @@ export function BibleDownloadSection({
           {selectedBibleInfo && (
             <div className="text-xs text-fg-hint mt-2 space-y-1">
               <p>
-                {t('settings.download.willImport', {
-                  defaultValue: 'Will import as:',
-                })}{' '}
+                {t('settings.download.willImport')}{' '}
                 {selectedBibleInfo.filename
                   .replace(/\.xml$/i, '')
                   .substring(0, 15)
                   .toUpperCase()}
                 {selectedBibleInfo.languageCode &&
-                  ` (${t('settings.download.language', { defaultValue: 'Language' })}: ${selectedBibleInfo.languageCode.toUpperCase()})`}
+                  ` (${t('settings.download.language')}: ${selectedBibleInfo.languageCode.toUpperCase()})`}
               </p>
               {selectedBibleInfo.copyright && (
                 <p className="italic">{selectedBibleInfo.copyright}</p>
@@ -181,7 +170,7 @@ export function BibleDownloadSection({
       )}
 
       <p className="text-xs text-fg-hint mt-3">
-        {t('settings.download.source', { defaultValue: 'Source:' })}{' '}
+        {t('settings.download.source')}{' '}
         <a
           href="https://github.com/radio-crestin/Holy-Bible-XML-Format"
           target="_blank"

@@ -95,7 +95,12 @@
       "fetchError": "Nu s-au putut încărca Bibliile disponibile. Încearcă din nou mai târziu.",
       "loading": "Se încarcă Bibliile disponibile...",
       "selectBible": "Alege o Biblie de descărcat...",
-      "button": "Descarcă"
+      "button": "Descarcă",
+      "success": "Biblia a fost descărcată și importată",
+      "error": "Biblia nu a putut fi descărcată",
+      "willImport": "Va fi importată ca:",
+      "language": "Limba",
+      "source": "Sursa:"
     },
     "readingSpeed": {
       "title": "Viteza de citire",

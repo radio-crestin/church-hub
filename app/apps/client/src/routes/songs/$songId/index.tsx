@@ -214,7 +214,7 @@ function SongEditorPage({ mode }: { mode: SongEditorMode }) {
           navigate({
             to: '/songs/$songId',
             params: { songId: String(id) },
-            search: { q, edit: mode },
+            search: { q },
             replace: true,
           })
         }
@@ -966,7 +966,9 @@ function SongPreviewPage() {
                 ) : (
                   <SongSlidesPanel
                     song={song}
-                    presentedSlideIndex={presentedSlideIndex}
+                    presentedSlideIndex={
+                      isThisSongLive ? presentedSlideIndex : null
+                    }
                     selectedSlideIndex={selectedSlideIndex}
                     isLoading={isLoading}
                     onSlideClick={handleSlideClick}
