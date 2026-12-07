@@ -1,6 +1,7 @@
 import { handleCloudSyncOwnerRoutes } from './cloud-sync-owner'
 import { serviceUnreachable } from './serviceUnreachable'
 import type { CheckAdmin } from '../middleware/route-permissions'
+import type { RequestContext } from '../middleware/types'
 import { isServiceUnreachable } from '../service/backend'
 import {
   addCloudDevice,
@@ -48,6 +49,7 @@ export async function handleCloudSyncRoutes(
   localhostGuard: () => Response | null,
   checkPermission: (permission: Permission) => Response | null,
   checkAdmin: CheckAdmin,
+  context: RequestContext | null = null,
 ): Promise<Response | null> {
   if (
     url.pathname.startsWith('/api/sync/cloud/owner/') ||
@@ -63,7 +65,10 @@ export async function handleCloudSyncRoutes(
       (isReturn ? null : checkPermission('users.edit')) ??
       // Signing in to cloud backup along the way picks the account the
       // database goes to: a super admin's call, as on its own route.
-      handleCloudSyncOwnerRoutes(req, url, { isAdmin: checkAdmin() === null })
+      handleCloudSyncOwnerRoutes(req, url, {
+        isAdmin: checkAdmin() === null,
+        context,
+      })
     )
   }
 

@@ -231,7 +231,7 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
       tags: ['Sync'],
       summary: 'The owner account’s churches on the web app',
       description:
-        'The churches the signed-in owner’s Google account opens on the web app: those it owns and those where it is a user (the sync service’s member list).',
+        'The churches the signed-in owner’s Google account opens on the web app: those it owns and those where it is a user (the sync service’s member list). For the owner only: the church computer’s own window, or a user whose Google email is the owner’s (403 owner_only for anyone else).',
       responses: {
         '200': json('Their churches', {
           email: { type: 'string' },

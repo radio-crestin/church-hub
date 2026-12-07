@@ -37,11 +37,15 @@ export function CloudDeviceList({
   const { showToast } = useToast()
   const { data: users = [] } = useUsers()
   const [toRevoke, setToRevoke] = useState<CloudDevice | null>(null)
+  // A Church Hub admin's device past its expiry no longer opens anything.
+  const live = (devices.data ?? []).filter(
+    (device) => !device.expiresAt || device.expiresAt * 1000 > Date.now(),
+  )
   const joined = allActive
-    ? (devices.data ?? [])
+    ? live
         .filter((device) => !device.revokedAt)
         .sort((a, b) => Number(b.isServer) - Number(a.isServer))
-    : (devices.data ?? []).filter((device) => !device.isServer)
+    : live.filter((device) => !device.isServer)
 
   const confirmRevoke = () => {
     if (!toRevoke) return

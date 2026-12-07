@@ -390,11 +390,34 @@ test.describe
           .getByTestId('cloud-device-revoke'),
       ).toBeVisible()
 
+      // The owner's other churches are the owner's alone: not this signed-in
+      // user's, though they manage users here…
       const others = page.getByTestId('cloud-other-church')
-      await expect(others).toHaveCount(1)
-      await expect(others).toContainText(OTHER.name)
-      await expect(
-        others.getByTestId('cloud-other-church-open'),
-      ).toHaveAttribute('href', `${PUBLIC_APP_URL}/${other.slug}`)
+      await expect(others).toHaveCount(0)
+      const listed = '/api/sync/cloud/owner/account-churches'
+      expect((await request.get(listed)).status()).toBe(403)
+
+      // …until their Google email is the owner's.
+      const me = (await (await request.get('/api/auth/me')).json()).data as {
+        id: number
+        email: string | null
+      }
+      const owned = await request.put(`/api/users/${me.id}`, {
+        data: { email: OWNER.email },
+      })
+      expect(owned.ok(), await owned.text()).toBe(true)
+      try {
+        expect((await request.get(listed)).status()).toBe(200)
+        await page.reload()
+        await expect(others).toHaveCount(1)
+        await expect(others).toContainText(OTHER.name)
+        await expect(
+          others.getByTestId('cloud-other-church-open'),
+        ).toHaveAttribute('href', `${PUBLIC_APP_URL}/${other.slug}`)
+      } finally {
+        await request.put(`/api/users/${me.id}`, {
+          data: { email: me.email ?? '' },
+        })
+      }
     })
   })

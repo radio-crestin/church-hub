@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { pageChurch } from '~/features/public-app/service/pageChurch'
 import { useSyncStatus } from '~/features/sync'
 import { usePermissions } from '~/provider/permissions-provider'
 import { CloudOverview } from './CloudOverview'
@@ -37,6 +38,7 @@ export function WebCloudPage() {
         accountEmail={account.data?.email ?? null}
         accountChurches={account.data?.churches}
         device={device.data}
+        ownDeviceId={pageChurch()?.deviceId ?? null}
         accountAction={<WebAccountAction signedIn={Boolean(account.data)} />}
       />
     </div>

@@ -20,6 +20,8 @@ interface CloudOverviewProps {
   accountChurches: AccountChurch[] | undefined
   /** This app's own device (the web app's). */
   device: ThisCloudDevice | undefined
+  /** The browser's own device (the web app's, on the PC too): never revoked from here. */
+  ownDeviceId?: string | null
   accountAction?: ReactNode
 }
 
@@ -50,6 +52,7 @@ export function CloudOverview({
   accountEmail,
   accountChurches,
   device,
+  ownDeviceId = null,
   accountAction,
 }: CloudOverviewProps) {
   const { hasPermission, userName } = usePermissions()
@@ -83,7 +86,9 @@ export function CloudOverview({
       />
       {churchId && hasPermission('users.edit') && (
         <ChurchDevicesSection
-          thisDeviceId={device && !device.isServer ? device.deviceId : null}
+          thisDeviceId={
+            ownDeviceId ?? (device && !device.isServer ? device.deviceId : null)
+          }
         />
       )}
       <OtherChurchesSection churches={others} webRoot={webRoot} />

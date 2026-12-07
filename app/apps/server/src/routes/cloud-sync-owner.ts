@@ -1,4 +1,5 @@
 import { serviceUnreachable } from './serviceUnreachable'
+import type { RequestContext } from '../middleware/types'
 import { isServiceUnreachable } from '../service/backend'
 import {
   acceptCloudChurch,
@@ -16,6 +17,7 @@ import {
 import { parseChurchProfileInput } from '../service/sync/cloud/church-profile/parseChurchProfileInput'
 import { saveChurchProfile } from '../service/sync/cloud/church-profile/saveChurchProfile'
 import { SlugTakenError } from '../service/sync/cloud/church-profile/types'
+import { isCloudOwnerCaller } from '../service/sync/cloud/isCloudOwnerCaller'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { createLogger } from '../utils/logger'
 import { toErrorMessage } from '../utils/toErrorMessage'
@@ -81,7 +83,7 @@ function callbackPage(english: string, romanian: string): Response {
  * GET  /api/sync/cloud/owner/callback             the sign-in's return (HTML)
  * POST /api/sync/cloud/owner/sign-out
  * GET  /api/sync/cloud/owner/churches             the owner's church servers
- * GET  /api/sync/cloud/owner/account-churches     the churches the owner's account opens on the web
+ * GET  /api/sync/cloud/owner/account-churches     the churches the owner's account opens on the web (the owner only)
  * POST /api/sync/cloud/owner/churches/:id/recover this PC becomes its server
  * POST /api/sync/cloud/owner/churches/:id/transfer { email }
  * POST /api/sync/cloud/owner/churches/:id/accept
@@ -91,7 +93,10 @@ function callbackPage(english: string, romanian: string): Response {
 export async function handleCloudSyncOwnerRoutes(
   req: Request,
   url: URL,
-  { isAdmin }: { isAdmin: boolean },
+  {
+    isAdmin,
+    context = null,
+  }: { isAdmin: boolean; context?: RequestContext | null },
 ): Promise<Response | null> {
   const { pathname } = url
   const post = req.method === 'POST'
@@ -172,6 +177,10 @@ export async function handleCloudSyncOwnerRoutes(
     pathname === '/api/sync/cloud/owner/account-churches' &&
     req.method === 'GET'
   ) {
+    // The owner's own churches: for the owner only, not whoever manages users.
+    if (!(await isCloudOwnerCaller(context))) {
+      return Response.json({ error: 'owner_only' }, { status: 403 })
+    }
     return answer(listAccountChurches)
   }
 
