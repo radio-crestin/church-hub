@@ -1,1 +1,5 @@
-export { SecretStoreResetNotice, SecretStoreStatus } from './components'
+export {
+  NotSavedInCloudNote,
+  SecretStoreResetNotice,
+  SecretStoreStatus,
+} from './components'

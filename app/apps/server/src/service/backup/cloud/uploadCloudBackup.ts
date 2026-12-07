@@ -7,7 +7,6 @@ import { sealManifest } from './backupManifest'
 import type { CloudBackupFile } from './CloudBackupFile'
 import { createEncryptStream } from './cipher/createEncryptStream'
 import { updateCloudBackupSchedule } from './cloudBackupSchedule'
-import { cloudTempPath } from './cloudTempPath'
 import { getAccountKey } from './getAccountKey'
 import {
   buildResourceBlobs,
@@ -25,6 +24,8 @@ import { uploadBackupFiles } from './uploadBackupFiles'
 import { Database } from 'bun:sqlite'
 import { createLogger } from '../../../utils/logger'
 import { checkpointAndExport } from '../../database'
+import { backupTempPath } from '../backupTempPath'
+import { removeSecrets } from '../withoutSecrets'
 
 const logger = createLogger('backup')
 
@@ -32,14 +33,16 @@ const logger = createLogger('backup')
  * Splits a WAL-safe copy of the database into resource blobs (Bible texts,
  * the slides of songs exactly as a public source publishes them: plaintext,
  * content-addressed) and the church's own data (resources/planResources),
- * written as temp files; the copy keeps only the church's data.
+ * written as temp files; the copy keeps only the church's data, without its
+ * saved sign-ins and keys (removeSecrets).
  */
 async function splitCopy(plainPath: string, published: PublishedLibrary) {
   const db = new Database(plainPath)
   try {
+    removeSecrets(db)
     const plan = planResources(db, published)
     const blobs = await buildResourceBlobs(db, plan, (hash) =>
-      cloudTempPath(`cloud-blob-${hash.slice(0, 16)}`, 'gz'),
+      backupTempPath(`cloud-blob-${hash.slice(0, 16)}`, 'gz'),
     )
     stripResources(db, plan)
     return blobs
@@ -57,8 +60,8 @@ async function splitCopy(plainPath: string, published: PublishedLibrary) {
  */
 export function uploadCloudBackup(): Promise<CloudBackupFile> {
   return runExclusive(async () => {
-    const plainPath = cloudTempPath('cloud-backup', 'db')
-    const userPath = cloudTempPath('cloud-backup', 'chb')
+    const plainPath = backupTempPath('cloud-backup', 'db')
+    const userPath = backupTempPath('cloud-backup', 'chb')
     let blobs: ResourceBlob[] = []
     try {
       const { key, keyVersion } = await getAccountKey()

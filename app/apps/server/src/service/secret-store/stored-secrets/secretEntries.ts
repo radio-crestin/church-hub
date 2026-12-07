@@ -20,6 +20,8 @@ export interface SecretEntry {
   replace: (value: string) => void
   /** Only when the value can't be opened: back to "not set up". */
   forget: () => void
+  /** Only in a copy that leaves this computer: no secret left in its place. */
+  strip: () => void
 }
 
 interface ColumnRow {
@@ -55,6 +57,7 @@ function* columnEntries(db: Database): Generator<SecretEntry> {
             [next, id],
           ),
         forget: () => slot.forget(db, id, row),
+        strip: () => (slot.strip ?? slot.forget)(db, id, row),
       }
     }
   }
@@ -86,6 +89,7 @@ function* settingEntries(db: Database): Generator<SecretEntry> {
         feature: SETTING_FEATURES[key] ?? null,
         replace: (next) => write(field, next),
         forget: () => write(field, ''),
+        strip: () => write(field, ''),
       }
     }
   }

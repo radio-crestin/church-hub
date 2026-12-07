@@ -10,6 +10,11 @@ import { getBackendBaseUrl } from '../backend'
 
 const logger = createLogger('backup')
 
+// Where the Drive API lives; the e2e suite points it at a stand-in. Uploads
+// take it per call: googleapis applies a service-wide rootUrl to plain
+// requests only, not to media uploads.
+export const DRIVE_ROOT_URL = `${process.env.DRIVE_API_ORIGIN || 'https://www.googleapis.com'}/`
+
 interface WorkerRefreshResponse {
   success?: boolean
   tokens?: { accessToken: string; refreshToken: string; expiresAt: number }
@@ -122,7 +127,11 @@ async function getAuthenticatedDriveClient(): Promise<Common.OAuth2Client | null
 export async function getDriveService(): Promise<drive_v3.Drive | null> {
   const client = await getAuthenticatedDriveClient()
   if (!client) return null
-  return google.drive({ version: 'v3', auth: client })
+  return google.drive({
+    version: 'v3',
+    auth: client,
+    rootUrl: DRIVE_ROOT_URL,
+  })
 }
 
 /**
