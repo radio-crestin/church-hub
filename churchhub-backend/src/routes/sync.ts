@@ -17,6 +17,7 @@ import { verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { syncOpenApi } from '../sync/openapi'
 import { parseChanges } from '../sync/parseChanges'
 import { readInstallation } from '../sync/readInstallation'
+import { noteDeviceSeen } from '../sync/noteDeviceSeen'
 import { readCaller } from '../sync/readCaller'
 import { readJsonBody } from '../sync/readJsonBody'
 import { refuseAdminDevice } from '../sync/refuseAdminDevice'
@@ -43,6 +44,16 @@ sync.onError(handleSyncError)
 // Every /sync route, the owner's (/sync/owner/*) included. Each body is
 // capped where it is read (readJsonBody, or a route's own limit).
 sync.use('/sync/*', advertiseGzipBodies)
+
+/**
+ * The caller and its church (readCaller), with a phone's or browser's call
+ * noted as when it was last seen. Only here: the /live routes write no
+ * church state.
+ */
+async function syncCaller(...args: Parameters<typeof readCaller>) {
+  const { who, church } = await readCaller(...args)
+  return { who, church: await noteDeviceSeen(args[1], church, who) }
+}
 
 /** Where the church is read from now, after a write or a rotation. */
 function readLocation(store: SyncStore, state: ChurchState) {
@@ -96,7 +107,7 @@ sync.post('/sync/churches/:churchId/owner', async (c) => {
     typeof body?.ownerTicket === 'string' ? body.ownerTicket : null,
     store.secret
   )
-  const { who } = await readCaller(c, store)
+  const { who } = await syncCaller(c, store)
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server can claim it')
   }
@@ -109,7 +120,7 @@ sync.post('/sync/churches/:churchId/owner', async (c) => {
  */
 sync.post('/sync/churches/:churchId/takeover', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await readCaller(c, store, { takeover: true })
+  const { who, church } = await syncCaller(c, store, { takeover: true })
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server can')
   }
@@ -123,7 +134,7 @@ sync.post('/sync/churches/:churchId/takeover', async (c) => {
  */
 sync.get('/sync/churches/:churchId/path', async (c) => {
   const store = createSyncStore(c.env)
-  const { church, who } = await readCaller(c, store)
+  const { church, who } = await syncCaller(c, store)
   return c.json({
     ...readLocation(store, church.state),
     ownerEmail: who.isServer ? (church.state.owner?.email ?? null) : null,
@@ -138,7 +149,7 @@ sync.get('/sync/churches/:churchId/path', async (c) => {
  */
 sync.get('/sync/churches/:churchId/device', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await readCaller(c, store)
+  const { who, church } = await syncCaller(c, store)
   const { profile } = church.state
   return c.json({
     deviceId: who.deviceId,
@@ -154,7 +165,7 @@ sync.get('/sync/churches/:churchId/device', async (c) => {
 /** GET /sync/churches/:churchId/devices: every device, revoked ones too. */
 sync.get('/sync/churches/:churchId/devices', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await readCaller(c, store)
+  const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   return c.json({ devices: listDevices(church.state) })
 })
@@ -162,7 +173,7 @@ sync.get('/sync/churches/:churchId/devices', async (c) => {
 /** POST /sync/churches/:churchId/devices: a token for one of the users. */
 sync.post('/sync/churches/:churchId/devices', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await readCaller(c, store)
+  const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   const body = (await readJsonBody(c)) as { userId?: unknown; name?: unknown }
   if (typeof body?.userId !== 'string' || typeof body.name !== 'string') {
@@ -186,7 +197,7 @@ sync.post('/sync/churches/:churchId/devices', async (c) => {
 /** DELETE /sync/churches/:churchId/devices/:deviceId: revoke, rotate the path. */
 sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await readCaller(c, store)
+  const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   const state = await revokeDevice(store, who.churchId, c.req.param('deviceId'))
   return c.json({ revoked: true, ...readLocation(store, state) })
@@ -199,7 +210,7 @@ sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
  */
 sync.post('/sync/churches/:churchId/media', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await readCaller(c, store)
+  const { who, church } = await syncCaller(c, store)
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server publishes media')
   }
@@ -217,7 +228,7 @@ sync.post('/sync/churches/:churchId/media', async (c) => {
 sync.post('/sync/churches/:churchId/changes', async (c) => {
   // The caller first: an unknown one never gets a body decompressed.
   const store = createSyncStore(c.env)
-  const { who, church } = await readCaller(c, store)
+  const { who, church } = await syncCaller(c, store)
   const changes = parseChanges(await readJsonBody(c))
   const { state, ...result } = await commitChanges(
     store,
@@ -241,7 +252,7 @@ sync.post('/sync/churches/:churchId/changes', async (c) => {
 /** POST /sync/churches/:churchId/compact: write a snapshot now. */
 sync.post('/sync/churches/:churchId/compact', async (c) => {
   const store = createSyncStore(c.env)
-  const { who } = await readCaller(c, store)
+  const { who } = await syncCaller(c, store)
   const { snapshotSeq } = await compact(store, who.churchId)
   return c.json({ snapshotSeq })
 })
@@ -249,7 +260,7 @@ sync.post('/sync/churches/:churchId/compact', async (c) => {
 /** POST /sync/churches/:churchId/rotate: move to a fresh path secret. */
 sync.post('/sync/churches/:churchId/rotate', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await readCaller(c, store)
+  const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   refuseAdminDevice(who, 'A Church Hub admin’s device can’t move the church’s read path')
   return c.json(readLocation(store, await rotatePath(store, who.churchId)))
