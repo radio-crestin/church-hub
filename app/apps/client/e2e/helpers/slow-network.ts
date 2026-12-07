@@ -44,7 +44,8 @@ class Pipe {
   delayFor(bytes: number): number {
     if (!this.slow()) return 0
     const now = Date.now()
-    this.freeAt = Math.max(this.freeAt, now) + (bytes / this.bytesPerSecond) * 1000
+    this.freeAt =
+      Math.max(this.freeAt, now) + (bytes / this.bytesPerSecond) * 1000
     return Math.max(0, this.freeAt - now - TICK_MS)
   }
 
@@ -91,10 +92,13 @@ export class SlowNetwork {
         headers: req.headers,
       },
       (answer) => {
-        setTimeout(() => {
-          res.writeHead(answer.statusCode ?? 502, answer.headers)
-          answer.pipe(this.down.throttle()).pipe(res)
-        }, this.slow ? this.profile.latencyMs : 0)
+        setTimeout(
+          () => {
+            res.writeHead(answer.statusCode ?? 502, answer.headers)
+            answer.pipe(this.down.throttle()).pipe(res)
+          },
+          this.slow ? this.profile.latencyMs : 0,
+        )
       },
     )
     outgoing.on('error', () => {

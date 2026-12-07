@@ -63,18 +63,28 @@ async function until(target: Locator, since: number): Promise<number> {
   return Date.now() - since
 }
 
-/** Ms until the page's own server holds the whole church. */
-async function untilSynced(page: Page, since: number): Promise<number> {
+/**
+ * Ms until the page's own server holds the whole church, and the slowest
+ * of the page's queries meanwhile (asked every 250 ms): how long a page
+ * waits on its server while the library goes in.
+ */
+async function untilSynced(
+  page: Page,
+  since: number,
+): Promise<{ ms: number; slowestQueryMs: number }> {
+  let slowestQueryMs = 0
   await expect
     .poll(
       async () => {
+        const asked = Date.now()
         const answer = await pageApi(page, 'GET', '/api/songs?limit=1')
+        slowestQueryMs = Math.max(slowestQueryMs, Date.now() - asked)
         return (answer.json?.data as { total?: number } | undefined)?.total
       },
-      { timeout: 1_500_000, intervals: [1000] },
+      { timeout: 1_500_000, intervals: [250] },
     )
     .toBeGreaterThanOrEqual(church.songCount)
-  return Date.now() - since
+  return { ms: Date.now() - since, slowestQueryMs }
 }
 
 const presentContent = (page: Page) => page.getByTestId('control-room-panel')
@@ -165,7 +175,7 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
       .filter({ hasText: CHURCH })
     await pick.waitFor()
 
-    network.slow = true
+    network.slow = !process.env.E2E_BOOT_TIMELINE_FAST
     const picked = Date.now()
     await pick.click()
     record('cold: pick → /present', await until(presentContent(page), picked))
@@ -181,12 +191,17 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
     let since = Date.now()
     await page.getByTestId('sidebar-link-songs').click()
     record('cold: → /songs shown', await until(songsShown(page), since))
-    record('cold: pick → first song listed', await until(songsContent(page), picked))
+    const [listed, synced] = await Promise.all([
+      until(songsContent(page), picked),
+      untilSynced(page, picked),
+    ])
+    record('cold: pick → first song listed', listed)
+    record('cold: pick → whole church in', synced.ms)
+    record('cold:   slowest page query meanwhile', synced.slowestQueryMs)
 
     since = Date.now()
     await page.getByTestId('song-card-open').first().click()
     record('cold: → /songs/<id> content', await until(songContent(page), since))
-    record('cold: pick → whole church in', await untilSynced(page, picked))
     const songPath = new URL(page.url()).pathname
 
     for (const [name, path, content] of [
@@ -194,9 +209,19 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
       ['warm: reload /songs', '/songs', songsContent],
       ['warm: reload /songs/<id>', songPath, songContent],
     ] as const) {
+      marks.clear()
       since = Date.now()
       await page.goto(`${publicApp.url}${path}`)
       record(name, await until(content(page), since))
+      for (const mark of [
+        'app-start',
+        'session-opened',
+        'server-ready',
+        'app-loaded',
+      ]) {
+        const at = marks.get(mark)
+        if (at) record(`warm:   ${mark}`, at - since)
+      }
     }
     await context.close()
   })
