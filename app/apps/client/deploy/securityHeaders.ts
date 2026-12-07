@@ -54,3 +54,17 @@ export function securityHeaders(
     'Strict-Transport-Security': 'max-age=31536000',
   }
 }
+
+/**
+ * A short fingerprint of the headers (without index.html's script hashes,
+ * which follow the build). The public build mixes it into every script's
+ * file name (publicAppBuild.ts): files under /assets/ are cached for a year
+ * with the headers they were served with, so a policy change must rename
+ * them, or browsers and the service worker keep the old policy.
+ */
+export function securityPolicyVersion(): string {
+  return createHash('sha256')
+    .update(JSON.stringify(securityHeaders('')))
+    .digest('hex')
+    .slice(0, 12)
+}

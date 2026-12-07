@@ -1,6 +1,8 @@
 import type { Plugin, PluginOption } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+import { securityPolicyVersion } from './deploy/securityHeaders'
+
 /**
  * The public web app (T-168): the same client, built with its own entry
  * (`src/publicApp.tsx`) as a PWA for static hosting on Cloudflare Pages.
@@ -34,9 +36,25 @@ function publicEntry(): Plugin {
   }
 }
 
+/**
+ * Mixes the security headers' fingerprint into every script's hash: a
+ * worker obeys the CSP its own file was served with, and that file is
+ * cached for a year (Cloudflare, the browser, the service worker's
+ * precache), so a policy change gives every script a new name. Also in the
+ * worker build (vite.config.ts).
+ */
+export function securityPolicyInHashes(): Plugin {
+  const version = securityPolicyVersion()
+  return {
+    name: 'church-hub-security-policy-in-hashes',
+    augmentChunkHash: () => version,
+  }
+}
+
 export function publicAppPlugins(): PluginOption[] {
   return [
     publicEntry(),
+    securityPolicyInHashes(),
     VitePWA({
       registerType: 'autoUpdate',
       // index.html already links public/site.webmanifest.
