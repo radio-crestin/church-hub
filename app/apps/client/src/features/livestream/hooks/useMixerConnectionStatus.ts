@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 
 import { useMixerConfig } from './useMixerConfig'
 import { testMixerConnection } from '../service/mixer'
@@ -8,40 +8,28 @@ const RECONNECT_RETRY_INTERVAL_MS = 1000
 
 /**
  * Whether the enabled mixer answers: checked every 5 s while it does, every
- * second while it doesn't. Never connected while the mixer is off.
+ * second while it doesn't. Never connected while the mixer is off. One check
+ * serves every component showing it.
  */
 export function useMixerConnectionStatus() {
   const { config } = useMixerConfig()
-  const [isConnected, setIsConnected] = useState(false)
   const isEnabled = config?.isEnabled ?? false
   const host = config?.host
 
-  useEffect(() => {
-    if (!isEnabled || !host) {
-      setIsConnected(false)
-      return
-    }
-
-    let isMounted = true
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const runCheck = async () => {
-      const connected = await testMixerConnection()
+  const { data: isConnected = false } = useQuery({
+    queryKey: ['livestream', 'mixer', 'connection', host],
+    queryFn: () =>
+      testMixerConnection()
         .then((result) => result.success)
-        .catch(() => false)
-      if (!isMounted) return
-      setIsConnected(connected)
-      timer = setTimeout(
-        runCheck,
-        connected ? CONNECTION_CHECK_INTERVAL_MS : RECONNECT_RETRY_INTERVAL_MS,
-      )
-    }
-    runCheck()
+        .catch(() => false),
+    enabled: isEnabled && !!host,
+    refetchInterval: (query) =>
+      query.state.data
+        ? CONNECTION_CHECK_INTERVAL_MS
+        : RECONNECT_RETRY_INTERVAL_MS,
+    // The operator is often in OBS while the stream runs.
+    refetchIntervalInBackground: true,
+  })
 
-    return () => {
-      isMounted = false
-      clearTimeout(timer)
-    }
-  }, [isEnabled, host])
-
-  return { isEnabled, isConnected }
+  return { isEnabled, isConnected: isEnabled && !!host && isConnected }
 }
