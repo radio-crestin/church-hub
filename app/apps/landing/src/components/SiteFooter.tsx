@@ -1,4 +1,3 @@
-import { GitHubButton } from './GitHubButton'
 import { LanguageSwitch } from './LanguageSwitch'
 import { usePage } from './PageContext'
 import { AppMark } from '../../../client/src/ui/brand/AppMark'
@@ -48,9 +47,6 @@ export function SiteFooter() {
           <p className="mt-4 max-w-[22rem] text-sm leading-relaxed text-fg-label">
             {footer.tagline}
           </p>
-          <div className="mt-6">
-            <GitHubButton size="large" />
-          </div>
         </div>
         <div className="lg:col-span-2">
           <LinkColumn

@@ -1,7 +1,6 @@
 import { WEB_APP_API_ORIGIN } from '~/config'
 import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import {
-  type BootStep,
   type BrowserServer,
   connectToOpener,
   OtherTabError,
@@ -19,17 +18,14 @@ import {
   setLoadingError,
   updateLoadingMessage,
 } from '~/features/startup/loadingScreen'
-import {
-  type StartupStepKey,
-  startupStepText,
-  startupText,
-} from '~/features/startup/startupText'
+import { startupText } from '~/features/startup/startupText'
 import { setStoredUserToken } from '~/service/api-url'
 import { captureError } from '~/utils/error-handler'
 import { type ChurchBinding, saveChurchBinding } from './churchBinding'
 import { connectToPc } from './connectToPc'
 import { type ChurchSession, openChurchSession } from './openChurchSession'
 import { reloadIfRemoved } from './reloadIfRemoved'
+import { showBootStep } from './showBootStep'
 import { markStep } from '../utils/markStep'
 
 /** A start that stops at a notice: a failed link, or a removed device. */
@@ -37,15 +33,6 @@ export type WebAppNotice = Exclude<
   ChurchSession,
   { kind: 'joined' } | { kind: 'notJoined' }
 >
-
-/** What each first-start step of the browser server shows. */
-const STEP_TEXT: Record<BootStep, StartupStepKey> = {
-  download: 'download',
-  seed: 'database',
-  sync: 'sync',
-  search: 'search',
-  save: 'save',
-}
 
 /** The full app, on the server the tunnel reaches (the router mounts it). */
 async function runApp(tunnel: Tunnel, userToken?: string): Promise<void> {
@@ -85,7 +72,7 @@ async function runBrowserServer(
       start,
       (step) => {
         markStep(`server-${step}`)
-        updateLoadingMessage(startupStepText(STEP_TEXT[step]))
+        showBootStep(step)
       },
       onRevoked,
     )

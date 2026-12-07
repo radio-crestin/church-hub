@@ -1,4 +1,5 @@
 import { clearStoredUserToken } from '~/service/api-url'
+import { CHURCH_BINDING_KEY } from './churchBindingKey'
 
 /**
  * What binds this browser or phone to one church server (T-168): saved when
@@ -50,7 +51,7 @@ export function takeFreshBinding(binding: ChurchBinding): ChurchBinding | null {
   return Date.now() - verifiedAt < FRESH_MS ? fresh : null
 }
 
-const STORAGE_KEY = 'church-hub-church-binding'
+const STORAGE_KEY = CHURCH_BINDING_KEY
 /** A church this device left: its database is deleted on the next start. */
 const LEFT_KEY = 'church-hub-left-church'
 

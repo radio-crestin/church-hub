@@ -15,6 +15,7 @@
  * the same scenes in either theme and language, into a folder of their own:
  *   SCREENSHOT_THEME=light SCREENSHOT_LANG=ro SCREENSHOT_OUT=<dir> node …
  */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -22,6 +23,7 @@ import {
   type Browser,
   type BrowserContext,
   chromium,
+  type Locator,
   type Page,
 } from '@playwright/test'
 
@@ -34,6 +36,10 @@ const THEME = process.env.SCREENSHOT_THEME === 'light' ? 'light' : 'dark'
 const LANGUAGE = process.env.SCREENSHOT_LANG ?? 'en'
 const VIEWPORT = { width: 1920, height: 1080 }
 const PHONE_VIEWPORT = { width: 390, height: 844 }
+/** The landing hero's laptop: a 1440 × 900 screen at 2x, crisp at any width. */
+const LAPTOP_VIEWPORT = { width: 1440, height: 900 }
+/** The slides of the demo song the landing hero steps through, in order. */
+const HERO_SLIDES = [0, 1, 2, 3]
 
 const DEMO_SONGS = [
   'Cât de mare eşti Isus',
@@ -46,8 +52,13 @@ const DEMO_SONGS = [
 interface Shot {
   name: string
   take: (page: Page, demo: Demo) => Promise<void>
-  /** A phone's screen instead of the desktop window. */
-  phone?: boolean
+  /** The screen it is taken on; the desktop window by default. */
+  device?: 'phone' | 'laptop'
+  /**
+   * Where the operator clicks on it: its centre is saved, as a share of the
+   * screen, in targets.json beside the shots (the landing's tour cursor).
+   */
+  target?: (page: Page) => Locator
 }
 
 interface Demo {
@@ -89,10 +100,14 @@ async function findSong(request: APIRequestContext, title: string) {
 
 const DEMO_KEYS = ['Do major', 'Sol major', 'Re major', 'La minor', 'Fa major']
 
-async function present(request: APIRequestContext, songId: number) {
+async function present(
+  request: APIRequestContext,
+  songId: number,
+  slideIndex = 1,
+) {
   await json(
     await request.post('/api/presentation/temporary-song', {
-      data: { songId, slideIndex: 1 },
+      data: { songId, slideIndex },
     }),
   )
 }
@@ -188,9 +203,39 @@ async function openSongAction(page: Page, songId: number, action: string) {
   await page.waitForTimeout(1000)
 }
 
+/** Ioan 3:16 on the screens: a reference opens its chapter, Enter presents. */
+async function showJohn316(p: Page) {
+  await open(p, '/bible')
+  const search = p.getByPlaceholder(/search|caută/i).first()
+  await search.fill('Ioan 3:16')
+  await p.waitForTimeout(2000)
+  await search.press('Enter')
+  await p.waitForTimeout(2000)
+}
+
 const SHOTS: Shot[] = [
   // Before anything is live: /songs opens the live song when there is one.
   { name: 'songs-list', take: (p) => open(p, '/songs') },
+  // The landing's tour, on the laptop: Songs, then a search.
+  {
+    name: 'app-songs',
+    device: 'laptop',
+    take: (p) => open(p, '/songs'),
+    target: (p) => p.getByRole('link', { name: /^(Cântări|Songs)/ }).first(),
+  },
+  {
+    name: 'app-search',
+    device: 'laptop',
+    take: async (p) => {
+      await open(p, '/songs')
+      await p
+        .getByPlaceholder(/caută|search/i)
+        .first()
+        .fill('Cât de mare')
+      await p.waitForTimeout(1500)
+    },
+    target: (p) => p.getByPlaceholder(/caută|search/i).first(),
+  },
   {
     name: 'control-room',
     take: async (p, d) => {
@@ -205,9 +250,27 @@ const SHOTS: Shot[] = [
       await open(p, `/songs/${d.songIds[0]}`)
     },
   },
+  // The landing hero: the song view with each slide live in turn, as the
+  // operator moves through it (app/apps/landing, src/screenshots.ts).
+  ...HERO_SLIDES.map(
+    (slideIndex): Shot => ({
+      name: `app-slide-${slideIndex}`,
+      device: 'laptop',
+      take: async (p, d) => {
+        await present(p.request, d.songIds[0], slideIndex)
+        await open(p, `/songs/${d.songIds[0]}`)
+      },
+      // The first verse is clicked; the others come with Next.
+      target: (p) =>
+        slideIndex === 0
+          ? p.getByText(/cât ești Tu de frumos/).first()
+          : p.getByRole('button', { name: /^(Următorul|Next)/ }).first(),
+    }),
+  ),
   {
     name: 'phone-songs',
-    phone: true,
+    device: 'phone',
+    target: (p) => p.getByRole('button', { name: /Următorul|Next/ }).last(),
     take: async (p, d) => {
       await present(p.request, d.songIds[0])
       await open(p, `/songs/${d.songIds[0]}`)
@@ -249,28 +312,29 @@ const SHOTS: Shot[] = [
   { name: 'backup', take: (p) => open(p, '/settings/backup') },
   { name: 'settings', take: (p) => open(p, '/settings/users') },
   // Last: presenting a verse takes the song off the screens.
+  { name: 'bible', take: showJohn316 },
+  // The landing's tour, on the laptop: the verse, then the live stream.
   {
-    name: 'bible',
-    take: async (p) => {
-      await open(p, '/bible')
-      const search = p.getByPlaceholder(/search|caută/i).first()
-      await search.fill('Ioan 3:16')
-      // A reference opens its chapter with the verse selected.
-      await p.waitForTimeout(2000)
-      await search.press('Enter')
-      await p.waitForTimeout(2000)
-    },
+    name: 'app-bible',
+    device: 'laptop',
+    take: showJohn316,
+    target: (p) => p.getByPlaceholder(/search|caută/i).first(),
   },
+  { name: 'app-live', device: 'laptop', take: (p) => open(p, '/livestream') },
 ]
 
-/** A signed-in page: the desktop window, or a phone at its own pixel density. */
-async function openPage(browser: Browser, phone: boolean) {
+const DEVICES = {
+  desktop: { viewport: VIEWPORT },
+  laptop: { viewport: LAPTOP_VIEWPORT, deviceScaleFactor: 2 },
+  phone: { viewport: PHONE_VIEWPORT, deviceScaleFactor: 3, isMobile: true },
+}
+
+/** A signed-in page on a device: its window and pixel density. */
+async function openPage(browser: Browser, device: keyof typeof DEVICES) {
   const context = await browser.newContext({
     baseURL: BASE_URL,
     colorScheme: THEME,
-    ...(phone
-      ? { viewport: PHONE_VIEWPORT, deviceScaleFactor: 3, isMobile: true }
-      : { viewport: VIEWPORT }),
+    ...DEVICES[device],
   })
   await signIn(context)
   // The README is in English; the saved language would win over localStorage.
@@ -284,17 +348,37 @@ async function openPage(browser: Browser, phone: boolean) {
   return context.newPage()
 }
 
+/** The centre of a shot's target, as a share of the screen, into targets.json. */
+async function saveTarget(page: Page, shot: Shot) {
+  if (!shot.target) return
+  const box = await shot.target(page).boundingBox()
+  const size = page.viewportSize()
+  if (!box || !size)
+    throw new Error(`${shot.name}: its target is not on screen`)
+  const file = join(OUT_DIR, 'targets.json')
+  const targets = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+  targets[shot.name] = {
+    x: Number(((box.x + box.width / 2) / size.width).toFixed(4)),
+    y: Number(((box.y + box.height / 2) / size.height).toFixed(4)),
+  }
+  writeFileSync(file, `${JSON.stringify(targets, null, 2)}\n`)
+}
+
 async function main() {
   const only = process.argv.slice(2)
   const browser = await chromium.launch()
-  const desktop = await openPage(browser, false)
-  const phone = await openPage(browser, true)
-  const demo = await seedDemo(desktop.request)
+  const pages = {
+    desktop: await openPage(browser, 'desktop'),
+    laptop: await openPage(browser, 'laptop'),
+    phone: await openPage(browser, 'phone'),
+  }
+  const demo = await seedDemo(pages.desktop.request)
   for (const shot of SHOTS) {
     if (only.length && !only.includes(shot.name)) continue
-    const page = shot.phone ? phone : desktop
+    const page = pages[shot.device ?? 'desktop']
     await shot.take(page, demo)
     await page.screenshot({ path: join(OUT_DIR, `${shot.name}.png`) })
+    await saveTarget(page, shot)
     process.stdout.write(`✓ ${shot.name}\n`)
   }
   await browser.close()

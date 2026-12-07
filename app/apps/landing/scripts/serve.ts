@@ -3,13 +3,13 @@
  * Serves dist/ the way the host should: pages revalidated on every visit,
  * the hashed files under /landing/ cached for a year, gzip as nginx does.
  *
- *   PORT=4173 bun scripts/serve.ts
+ *   PORT=4173 bun scripts/serve.ts   (LANDING_OUT_DIR: serve another build)
  */
 import { join, normalize } from 'node:path'
 
 import { ASSETS_DIR } from '../src/site'
 
-const DIST = join(import.meta.dir, '../dist')
+const DIST = process.env.LANDING_OUT_DIR ?? join(import.meta.dir, '../dist')
 const port = Number(process.env.PORT ?? 4173)
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 const COMPRESSIBLE = /\.(html|css|js|xml|txt|svg)$/

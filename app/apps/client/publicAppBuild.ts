@@ -23,6 +23,11 @@ export const publicAppBase = process.env.VITE_PUBLIC_BASE || '/'
 const OTHER_SERVICES = /^\/(api|cdn)(\/|$)/
 /** The landing page's own pages on the hub; the web app's root elsewhere. */
 const LANDING_PAGES = /^\/(en\/?)?$/
+/**
+ * The landing page's demo (features/demo): always from the network, whose
+ * headers let the landing frame it; the precached page's forbid framing.
+ */
+const DEMO_PAGES = /^\/demo(\/|$)/
 
 /** The desktop entry in index.html, swapped for the public app's. */
 function publicEntry(): Plugin {
@@ -87,7 +92,7 @@ export function publicAppPlugins(): PluginOption[] {
         // The app's largest chunks and the browser server are a few MB.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [OTHER_SERVICES, LANDING_PAGES],
+        navigateFallbackDenylist: [OTHER_SERVICES, LANDING_PAGES, DEMO_PAGES],
         // `/` is not the app's page by default: on the hub it is the landing.
         directoryIndex: null,
         runtimeCaching: [

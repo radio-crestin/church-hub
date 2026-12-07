@@ -42,6 +42,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'downloads',
   'login',
   'logout',
+  'demo',
   'signin',
   'signup',
   'register',

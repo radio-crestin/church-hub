@@ -3,6 +3,9 @@
 @import "@fontsource/fira-sans/latin-ext-600.css";
 @import "tailwindcss";
 @import "../../client/src/styles/tokens.css";
+@import "./styles/navigation.css";
+@import "./styles/download-menu.css";
+@import "./styles/hero-scene.css";
 
 /* The landing page: the app's tokens (DESIGN.md) at a persuasive scale.
    The brand blue (the app mark's square) carries two slabs, the hero's and
@@ -198,15 +201,6 @@
 }
 
 @layer components {
-  /* The header stays at hand: solid, a hairline under it. */
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background: var(--color-app);
-    border-bottom: 1px solid var(--color-line);
-  }
-
   .language-switch {
     display: inline-flex;
     padding: 2px;
@@ -234,63 +228,6 @@
     background: var(--color-raised);
     color: var(--color-fg);
     box-shadow: inset 0 0 0 1px var(--color-line);
-  }
-
-  /* On phones, the header's switch is a link to the other language. */
-  @media (width < 40rem) {
-    .site-header .language-switch {
-      background: none;
-      padding: 0;
-    }
-
-    .site-header .language-option[aria-current="page"] {
-      display: none;
-    }
-  }
-
-  .github-button {
-    display: inline-flex;
-    height: 2.25rem;
-    align-items: center;
-    gap: 0.5rem;
-    border-radius: 0.5rem;
-    padding-inline: 0.625rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--color-fg);
-    white-space: nowrap;
-    background: var(--color-raised);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-  }
-
-  .github-button:hover {
-    background: var(--color-hover);
-  }
-
-  .github-button-large {
-    height: 3.25rem;
-    gap: 0.625rem;
-    border-radius: 0.75rem;
-    padding-inline: 1.25rem;
-    font-size: 1rem;
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
-  }
-
-  .github-stars {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    margin-left: 0.125rem;
-    padding-left: 0.625rem;
-    border-left: 1px solid var(--color-line-strong);
-    color: var(--color-fg-label);
-    font-variant-numeric: tabular-nums;
-  }
-
-  @media (width < 40rem) {
-    .site-header .github-stars {
-      display: none;
-    }
   }
 
   /* The download button and what it says about itself. */
@@ -341,92 +278,7 @@
     box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
   }
 
-  /* The hero slab: the app mark's blue square, scaled up, carrying the
-     operator's window and the live card. */
-  .hero-slab {
-    position: relative;
-    border-radius: 1.75rem;
-    background: var(--color-primary);
-    padding: 1.25rem 1.25rem 1.5rem;
-  }
-
-  .hero-window {
-    overflow: hidden;
-    border-radius: 0.625rem;
-    box-shadow: var(--shadow-on-blue);
-  }
-
-  .live-card {
-    position: relative;
-    width: min(100%, 26rem);
-    margin: -2.5rem 0 0 auto;
-    overflow: hidden;
-    border-radius: 1rem;
-    background: var(--color-panel);
-    box-shadow: var(--shadow-on-blue);
-  }
-
-  @media (width >= 48rem) {
-    .hero-slab {
-      aspect-ratio: 21 / 10;
-      padding: 0;
-    }
-
-    .hero-window-clip {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      border-radius: inherit;
-    }
-
-    /* The window runs off the slab's bottom edge, as if it rose from it. */
-    .hero-window {
-      position: absolute;
-      top: 7.5%;
-      left: 4.5%;
-      width: 80%;
-    }
-
-    .live-card {
-      position: absolute;
-      right: 4%;
-      bottom: 7%;
-      width: 40%;
-      margin: 0;
-    }
-  }
-
-  /* Wide screens: the live card rises out of the slab into the hero's empty
-     right side, so the slide and its keys sit in the first viewport. */
-  @media (width >= 80rem) {
-    .live-card {
-      top: -4.5rem;
-      bottom: auto;
-      width: 38%;
-    }
-  }
-
-  .live-card-body {
-    padding: 0.875rem 1rem 1rem;
-  }
-
-  .live-caption {
-    display: none;
-    flex-wrap: wrap;
-    column-gap: 0.5rem;
-  }
-
-  .live-caption[data-active] {
-    display: flex;
-  }
-
-  .button-primary .keycap {
-    color: #ffffff;
-    background: rgb(255 255 255 / 0.16);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
-  }
-
-  /* The slide: the church's screen, red-outlined as the live card's is. */
+  /* The slide: the church's screen, as the app's projection renders it. */
   .stage {
     display: grid;
     aspect-ratio: 16 / 9;
@@ -436,7 +288,6 @@
     color: var(--color-slide-fg);
     font-family: var(--font-slide);
     font-weight: 600;
-    box-shadow: inset 0 0 0 2px var(--color-live);
   }
 
   .slide {
@@ -463,39 +314,6 @@
     flex-direction: column;
     font-size: 5.6cqi;
     line-height: 1.28;
-  }
-
-  .slide-verse cite {
-    display: block;
-    font-style: normal;
-    font-size: 3.6cqi;
-    color: var(--color-slide-reference);
-    margin-bottom: 1.6cqi;
-  }
-
-  .slide-verse p {
-    font-size: 4.8cqi;
-    line-height: 1.3;
-    text-wrap: pretty;
-  }
-
-  .slide-announcement {
-    text-align: center;
-    align-items: center;
-  }
-
-  .slide-announcement-title {
-    font-size: 8cqi;
-    line-height: 1.1;
-  }
-
-  .slide-announcement p:last-child {
-    margin-top: 2.4cqi;
-    font-size: 4.4cqi;
-    line-height: 1.3;
-    color: var(--color-slide-hint);
-    max-width: 26ch;
-    margin-inline: auto;
   }
 
   /* The run-of-show: a rail of chapters beside one sticky screen. On
@@ -882,11 +700,6 @@
     color: var(--color-fg-label);
     background: var(--color-app);
   }
-
-  /* On the blue, the focus ring is white. */
-  .download-slab > div:first-child .focus-ring:focus-visible {
-    outline-color: #ffffff;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -926,11 +739,23 @@
    one, src/components/DownloadCta.tsx). Outside the layers, so it wins over
    the button utilities. */
 @media (width < 40rem) {
-  .cta [data-cta-link],
-  .cta .github-button {
+  .cta [data-cta-link] {
     width: 100%;
     justify-content: center;
   }
+}
+
+/* A browser with a church in the web app sees the dashboard link, others
+   sign-in (src/pages/churchScript.ts sets has-church before the first paint). */
+html:not(.has-church) [data-when="signed-in"],
+.has-church [data-when="signed-out"] {
+  display: none !important;
+}
+
+/* On the blue slab the focus ring is white. Outside the layers, so it wins
+   over the focus-ring utility. */
+.download-slab .link-inverse:focus-visible {
+  outline-color: #ffffff;
 }
 
 /* Inside a rounded surface, the focus ring is drawn inward, uncut. */

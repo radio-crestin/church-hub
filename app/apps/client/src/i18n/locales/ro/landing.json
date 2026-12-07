@@ -13,8 +13,57 @@
     "github": "GitHub",
     "stars": "Stele pe GitHub: {{count}}",
     "signIn": "Conectează-te",
+    "openApp": "Deschide aplicația",
     "language": "Limba",
-    "home": "Church Hub, pagina principală"
+    "home": "Church Hub, pagina principală",
+    "product": "Produs",
+    "resources": "Resurse",
+    "menu": "Meniu",
+    "closeMenu": "Închide meniul",
+    "productItems": {
+      "songs": {
+        "title": "Cântări",
+        "body": "Peste 26.000 de cântări, cu gama fiecăreia."
+      },
+      "bible": {
+        "title": "Biblia",
+        "body": "Versetul după trimitere sau după cuvânt."
+      },
+      "programs": {
+        "title": "Prezentări",
+        "body": "Programul serviciului, gata de duminică."
+      },
+      "live": {
+        "title": "Live Stream",
+        "body": "YouTube cu scenele din OBS, dintr-un clic."
+      },
+      "phones": {
+        "title": "Telecomandă pe telefon",
+        "body": "Schimbi strofele de oriunde din sală."
+      },
+      "church": {
+        "title": "Pagina bisericii",
+        "body": "Cântările și programele bisericii, în browser."
+      }
+    },
+    "resourceItems": {
+      "start": {
+        "title": "Cum începi",
+        "body": "Patru pași până la primul serviciu."
+      },
+      "faq": {
+        "title": "Întrebări",
+        "body": "Ce întreabă bisericile înainte să instaleze."
+      },
+      "releases": {
+        "title": "Versiuni",
+        "body": "Ce e nou în fiecare versiune, pe GitHub."
+      },
+      "github": {
+        "title": "GitHub",
+        "body": "Codul aplicației, deschis tuturor."
+      }
+    }
   },
   "hero": {
     "title": "Cântările și Biblia, pe ecranul bisericii.",
@@ -31,14 +80,16 @@
     "meta": "Versiunea {{version}} · {{format}}",
     "metaSized": "Versiunea {{version}} · {{size}} · {{format}}",
     "metaDefault": "Gratuit pentru macOS, Windows și Linux",
-    "otherSystems": "Alte sisteme",
     "notes": {
       "macIntel": "Ai un Mac cu procesor Intel?",
       "macIntelLink": "Descarcă pentru Intel",
       "windowsArm": "Încă nu există o versiune pentru ARM: Windows 11 pe ARM rulează această versiune de 64 de biți prin emulare.",
       "linuxArm": "Încă nu există o versiune pentru Linux pe ARM.",
       "phone": "Church Hub se instalează pe calculatorul bisericii. Deschide pagina aceasta pe el ca să-l descarci."
-    }
+    },
+    "moreSystems": "Alte sisteme",
+    "menuLabel": "Descarcă pentru alt sistem",
+    "allReleases": "Toate versiunile, pe GitHub"
   },
   "systems": {
     "macos-arm64": {
@@ -74,31 +125,88 @@
   },
   "stage": {
     "label": "Ecranul bisericii, ca în aplicație",
-    "onScreen": "Pe proiector",
-    "previous": "Anteriorul",
-    "next": "Următorul",
-    "position": "{{current}} / {{total}}",
-    "alt": "Church Hub cu cântarea „Cât de mare ești Isus”: strofele în stânga, refrenul afișat în mijloc, marcajele în dreapta",
+    "laptop": "Calculatorul de la proiecție",
+    "screen": "Ecranul din sală",
+    "tour": {
+      "label": "Turul aplicației",
+      "play": "Redă",
+      "pause": "Pauză",
+      "resume": "Continuă turul",
+      "replay": "Din nou",
+      "restart": "De la început",
+      "previous": "Pasul anterior",
+      "next": "Pasul următor",
+      "step": "{{current}}/{{total}}",
+      "goTo": "Pasul {{current}}: {{caption}}",
+      "keys": "Spațiu: pauză · ← →: pașii",
+      "phoneAlt": "Church Hub pe telefon: refrenul pe ecran și butoanele Anteriorul și Următorul"
+    },
+    "demo": {
+      "start": "Încearcă aplicația",
+      "back": "Înapoi la tur",
+      "frame": "Church Hub, aplicația adevărată, de încercat",
+      "screen": "Ecranul bisericii, cu ce proiectează aplicația",
+      "loading": "Aplicația pornește în browser (circa 15 MB)…",
+      "ready": "E aplicația adevărată: alege o cântare, apasă Următorul și urmărește ecranul bisericii."
+    },
+    "steps": [
+      {
+        "caption": "Deschizi Cântări: biblioteca are peste 26.000 de cântări.",
+        "alt": "Church Hub: pagina Cântări, cu biblioteca de cântări și marcajele pentru serviciu"
+      },
+      {
+        "caption": "Cauți „Cât de mare”, cu sau fără diacritice.",
+        "alt": "Church Hub: căutarea „Cât de mare” în lista de cântări"
+      },
+      {
+        "caption": "Alegi cântarea: prima strofă apare pe ecranul din sală.",
+        "alt": "Church Hub: cântarea „Cât de mare ești Isus”, cu prima strofă pe ecran, conturată cu roșu în listă"
+      },
+      {
+        "caption": "Următorul: refrenul trece pe ecran, iar conturul roșu coboară în listă.",
+        "alt": "Church Hub: cântarea „Cât de mare ești Isus”, cu refrenul pe ecran, conturat cu roșu în listă"
+      },
+      {
+        "caption": "Încă o dată Următorul: strofa a doua.",
+        "alt": "Church Hub: cântarea „Cât de mare ești Isus”, cu strofa a doua pe ecran, conturată cu roșu în listă"
+      },
+      {
+        "caption": "Sau de pe telefon, de lângă amvon: același Următorul.",
+        "alt": "Church Hub: refrenul pe ecran, trimis de pe telefonul folosit ca telecomandă"
+      },
+      {
+        "caption": "Biblia: scrii „Ioan 3:16” și versetul e pe ecran.",
+        "alt": "Church Hub: Biblia, cu Ioan 3:16 pe ecran"
+      },
+      {
+        "caption": "Live pe YouTube: scenele din OBS urmează ce e pe ecran.",
+        "alt": "Church Hub: pagina Live Stream, cu setările OBS și scenele serviciului"
+      }
+    ],
     "song": {
-      "caption": "Refren",
       "title": "Cât de mare ești Isus",
       "key": "Do major",
-      "lines": [
+      "keyOnSlide": "Do major"
+    },
+    "slides": {
+      "verse1": [
+        "Cât de mare ești Isus, cât ești Tu de frumos!",
+        "Tu domnești în slavă sus, în Cerul glorios."
+      ],
+      "chorus": [
         "Serafimii laude Îți cântă-n cor,",
         "Ne-ncetat ei Te slăvesc;",
         "Sfânt ești Doamne, Domnul oștirilor,",
         "Fii lăudat, o, Miel Ceresc!"
+      ],
+      "verse2": [
+        "Vrednic ești să fi slăvit, Domnul meu minunat,",
+        "Că din Ceruri ai venit, ca eu să fiu salvat."
       ]
     },
-    "verse": {
-      "caption": "Biblia",
+    "bible": {
       "reference": "Ioan 3:16",
       "text": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viața veșnică."
-    },
-    "announcement": {
-      "caption": "Anunț",
-      "title": "Bine ați venit!",
-      "text": "Joi, la ora 19, ne rugăm împreună. Sunteți așteptați cu drag."
     }
   },
   "story": {

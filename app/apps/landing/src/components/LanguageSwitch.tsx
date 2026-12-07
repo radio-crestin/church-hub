@@ -3,7 +3,7 @@ import { LOCALES, pagePath } from '../site'
 
 /**
  * RO | EN. The choice is remembered (src/client/language.ts) and wins over
- * the browser's languages. On phones only the other language shows.
+ * the browser's languages. On narrow screens the header's is in its menu.
  */
 export function LanguageSwitch() {
   const { locale, strings } = usePage()

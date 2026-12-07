@@ -16,10 +16,18 @@ export function setUpStory() {
     }
   }
 
+  // The chapter across the middle line: two can touch the band at once.
+  function chapterAtMiddle() {
+    const middle = window.innerHeight / 2
+    return chapters.find((chapter) => {
+      const box = chapter.getBoundingClientRect()
+      return box.top <= middle && box.bottom > middle
+    })
+  }
+
   const observer = new IntersectionObserver(
-    (entries) => {
-      const entry = entries.find((candidate) => candidate.isIntersecting)
-      const index = (entry?.target as HTMLElement | undefined)?.dataset.chapter
+    () => {
+      const index = chapterAtMiddle()?.dataset.chapter
       if (index !== undefined) activate(index)
     },
     { rootMargin: '-45% 0px -45% 0px' },

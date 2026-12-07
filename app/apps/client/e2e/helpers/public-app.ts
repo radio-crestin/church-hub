@@ -10,6 +10,8 @@ import { PUBLIC_APP_URL, SYNC_SERVICE_PORT } from '../../playwright.config'
 
 const CLIENT_DIR = fileURLToPath(new URL('../..', import.meta.url))
 const BUILD_TIMEOUT_MS = 300_000
+/** The landing page's demo, which the hub's pages may frame (nginx.conf). */
+const DEMO_PAGES = /^\/demo(\/screen)?\/?$/
 
 /** Hashed build output, cached as nginx.conf has it served. */
 const IMMUTABLE = 'public, max-age=31536000, immutable'
@@ -41,7 +43,7 @@ const TYPES: Record<string, string> = {
  * SPA fallback), every answer with production's security headers (CSP)
  * and its hashed assets cached for good, as nginx.conf serves them,
  * plus plain http to this machine, where the spec's services listen
- * (production's are https).
+ * (production's are https); the demo's pages with the demo's.
  * Built against the spec's sync service, its default.
  */
 export class PublicAppServer {
@@ -76,12 +78,13 @@ export class PublicAppServer {
 
   async start(): Promise<void> {
     const dist = this.build()
-    const headers = securityHeaders(
-      await readFile(join(dist, 'index.html'), 'utf8'),
-      ['http://127.0.0.1:*'],
-    )
+    const indexHtml = await readFile(join(dist, 'index.html'), 'utf8')
+    const ownServices = ['http://127.0.0.1:*']
+    const appHeaders = securityHeaders(indexHtml, ownServices)
+    const demoHeaders = securityHeaders(indexHtml, ownServices, "'self'")
     this.server = createServer(async (req, res) => {
       const path = normalize(decodeURIComponent(req.url ?? '/').split('?')[0])
+      const headers = DEMO_PAGES.test(path) ? demoHeaders : appHeaders
       // Any path that isn't a file is the app's (the SPA fallback).
       const file = join(dist, extname(path) ? path : 'index.html')
       try {

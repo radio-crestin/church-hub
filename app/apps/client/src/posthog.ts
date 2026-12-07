@@ -14,6 +14,7 @@ import {
   isRouteKnown,
 } from './features/analytics/utils/currentRoute'
 import { sanitizeEvent } from './features/analytics/utils/sanitizeEvent'
+import { isDemoPage } from './features/demo'
 
 export const POSTHOG_TOKEN =
   (import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN as string | undefined) ||
@@ -59,10 +60,11 @@ function isNoise(event: CaptureResult | null): boolean {
  *
  * We don't merely hide the widget on these routes; we skip `posthog.init`
  * entirely so no token, no replay, no events are set up. A reload
- * onto a non-screen route gets a fresh init.
+ * onto a non-screen route gets a fresh init. The landing page's demo
+ * (`/demo`, its screen too) sends nothing either.
  */
 function isPostHogDisabledRoute(): boolean {
-  return window.location.pathname.startsWith('/screen/')
+  return window.location.pathname.startsWith('/screen/') || isDemoPage()
 }
 
 /**

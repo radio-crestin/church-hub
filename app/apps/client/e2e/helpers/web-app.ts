@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Frame, type Page } from '@playwright/test'
 
 /**
  * The web app (`bun run build:public`) in specs: its API is the server it
@@ -9,6 +9,9 @@ import { expect, type Page } from '@playwright/test'
 /** The address the web app calls its server at (config WEB_APP_API_ORIGIN). */
 const WEB_APP_API = 'http://church-pc.invalid'
 
+/** A page running the web app, or a frame of one (the landing's demo). */
+type AppPage = Page | Frame
+
 export interface ApiAnswer {
   status: number
   json: { data?: unknown } | null
@@ -16,7 +19,7 @@ export interface ApiAnswer {
 
 /** A call to the page's own server, as the app makes it (through its tunnel). */
 export async function pageApi(
-  page: Page,
+  page: AppPage,
   method: string,
   path: string,
   body?: unknown,
@@ -77,7 +80,7 @@ export async function keepServerBusy(page: Page) {
 }
 
 /** Waits for the web app to start its server and sign in. */
-export async function waitForApp(page: Page) {
+export async function waitForApp(page: AppPage) {
   await expect
     .poll(async () => (await pageApi(page, 'GET', '/api/auth/me')).status, {
       timeout: 150_000,

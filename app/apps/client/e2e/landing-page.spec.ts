@@ -46,6 +46,8 @@ interface Visitor {
   /** GitHub's API: unreachable unless given (latest release, star count). */
   latestRelease?: object
   stars?: number
+  /** The hero's tour plays on its own only without reduced motion (default: reduced, so pages hold still). */
+  motion?: 'reduce' | 'no-preference'
 }
 
 const WINDOWS_X64: Visitor = {
@@ -72,6 +74,7 @@ test.describe('Landing page', () => {
     const context = await browser.newContext({
       userAgent: visitor.userAgent,
       viewport: visitor.viewport ?? { width: 1440, height: 900 },
+      reducedMotion: visitor.motion ?? 'reduce',
     })
     await context.addInitScript(
       ({ hints, languages }) => {
@@ -204,33 +207,36 @@ test.describe('Landing page', () => {
     await context.close()
   })
 
-  test('the GitHub buttons link to the repository and show its stars once GitHub answers', async ({
+  test('GitHub is a button in the header only, with its stars once GitHub answers', async ({
     browser,
   }) => {
     const offline = await open(browser, WINDOWS_X64)
     const headerButton = offline.page
       .getByRole('banner')
       .getByRole('link', { name: /GitHub/ })
-    await expect(headerButton).toHaveAttribute('href', REPO)
-    const heroButton = offline.page
-      .locator('main')
-      .getByRole('link', { name: /^GitHub/ })
       .first()
-    await expect(heroButton).toBeVisible()
-    await expect(heroButton).toHaveAttribute('href', REPO)
+    await expect(headerButton).toHaveAttribute('href', REPO)
     // No answer from GitHub: no count, no empty badge.
     await expect(offline.page.locator('[data-stars]').first()).toBeHidden()
+    // The download is the page's one call to action (its installers are on
+    // GitHub's releases): the repository is a text link further down.
+    await expect(offline.page.locator('main .github-button')).toHaveCount(0)
+    await expect(
+      offline.page.locator(`#hero-title + * a[href="${REPO}"]`),
+    ).toHaveCount(0)
+    await expect(
+      offline.page.locator('main').getByRole('link', { name: 'Vezi codul' }),
+    ).toHaveAttribute('href', REPO)
     await offline.context.close()
 
     const { context, page } = await open(browser, { ...WINDOWS_X64, stars: 42 })
-    const stars = page.locator('main [data-stars]').first()
+    const stars = page.getByRole('banner').locator('[data-stars]').first()
     await expect(stars).toBeVisible()
     await expect(stars).toContainText('42')
     await expect(
       page
-        .locator('main')
-        .getByRole('link', { name: 'GitHub Stele pe GitHub: 42' })
-        .first(),
+        .getByRole('banner')
+        .getByRole('link', { name: /Stele pe GitHub: 42/ }),
     ).toHaveAttribute('href', REPO)
     await context.close()
   })
@@ -496,7 +502,7 @@ test.describe('Landing page', () => {
         ),
       ).toBeVisible()
       await expect(heroLink(page)).toHaveAttribute('href', '#download')
-      await expect(page.locator('[data-current]')).toHaveCount(0)
+      await expect(page.locator('#download [data-current]')).toHaveCount(0)
       await context.close()
     }
   })
@@ -635,34 +641,183 @@ test.describe('Landing page', () => {
     })
   })
 
-  test('Previous, Next and the arrow keys move the slide, as in the app', async ({
+  const scene = (page: Page) => page.locator('[data-tour]')
+  const activeStep = (page: Page, what: string) =>
+    scene(page).locator(`${what}[data-active]`)
+  const caption = (page: Page) => activeStep(page, '.tour-caption-row')
+  const projected = (page: Page) => activeStep(page, '.stage [data-step]')
+  const appScreen = (page: Page) => activeStep(page, '.app-state')
+
+  test('the hero shows the whole app window, its sidebar included, on a laptop', async ({
     browser,
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
-    const stage = page.locator('[data-stage]')
-    const position = stage.locator('[data-position]')
-    const activeSlide = stage.locator('[data-slide][data-active]')
-    await expect(position).toHaveText('1 / 3')
-    await expect(activeSlide).toContainText('Serafimii laude Îți cântă-n cor')
-    await expect(stage.locator('[data-caption][data-active]')).toContainText(
-      'Do major',
-    )
-
-    await stage.getByRole('button', { name: 'Următorul' }).click()
-    await expect(position).toHaveText('2 / 3')
-    await expect(activeSlide).toContainText('Ioan 3:16')
-
-    await page.keyboard.press('ArrowRight')
-    await expect(position).toHaveText('3 / 3')
-    await expect(activeSlide).toContainText('Bine ați venit!')
-
-    await page.keyboard.press('ArrowRight')
-    await expect(position).toHaveText('1 / 3')
-    await stage.getByRole('button', { name: 'Anteriorul' }).click()
-    await expect(position).toHaveText('3 / 3')
-    await page.keyboard.press('ArrowLeft')
-    await expect(position).toHaveText('2 / 3')
+    const screen = scene(page).locator('.laptop-screen')
+    const box = await screen.boundingBox()
+    expect(box?.width).toBeGreaterThan(560)
+    // The window at its normal 16:10 shape, nothing cropped off its edges.
+    expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(1.6, 1)
+    const image = appScreen(page).getByRole('img')
+    await expect(image).toHaveAttribute('alt', /Church Hub: pagina Cântări/)
+    await expect
+      .poll(() =>
+        image.evaluate((img: HTMLImageElement) => [
+          // To the hundredth: an encoded width rounds to whole pixels.
+          Math.round((img.naturalWidth / img.naturalHeight) * 100) / 100,
+          img.getBoundingClientRect().width,
+        ]),
+      )
+      .toEqual([1.6, box?.width])
+    // Crisp: the source the browser picks has a pixel for each it fills
+    // (its width is in its name; naturalWidth is scaled by the srcset).
+    await expect
+      .poll(() =>
+        image.evaluate((img: HTMLImageElement) => {
+          const source = /-(\d+)-[0-9a-f]+\.(?:avif|webp)$/.exec(img.currentSrc)
+          const filled = img.getBoundingClientRect().width * devicePixelRatio
+          return Number(source?.[1] ?? 0) - filled
+        }),
+      )
+      .toBeGreaterThanOrEqual(0)
     await context.close()
+  })
+
+  test("the church's screen shows the app's live slide, step by step", async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, WINDOWS_X64)
+    const steps = [
+      { caption: 'Deschizi Cântări', slide: '', screen: /pagina Cântări/ },
+      { caption: 'Cauți „Cât de mare”', slide: '', screen: /căutarea/ },
+      {
+        caption: 'prima strofă',
+        slide: 'Cât de mare ești Isus, cât ești Tu de frumos!',
+        screen: /prima strofă pe ecran/,
+      },
+      {
+        caption: 'refrenul trece pe ecran',
+        slide: 'Serafimii laude Îți cântă-n cor,',
+        screen: /refrenul pe ecran/,
+      },
+      {
+        caption: 'strofa a doua',
+        slide: 'Vrednic ești să fi slăvit',
+        screen: /strofa a doua pe ecran/,
+      },
+      {
+        caption: 'de pe telefon',
+        slide: 'Serafimii laude Îți cântă-n cor,',
+        screen: /trimis de pe telefon/,
+      },
+      {
+        caption: 'Ioan 3:16',
+        slide: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
+        screen: /Biblia, cu Ioan 3:16/,
+      },
+      { caption: 'Live pe YouTube', slide: 'Ioan 3:16', screen: /Live Stream/ },
+    ]
+    for (const [index, step] of steps.entries()) {
+      await expect(caption(page)).toContainText(`${index + 1}/8`)
+      await expect(caption(page)).toContainText(step.caption)
+      await expect(appScreen(page).getByRole('img')).toHaveAttribute(
+        'alt',
+        step.screen,
+      )
+      // The app's screen and the church's change together.
+      await expect(appScreen(page)).toHaveAttribute('data-step', String(index))
+      await expect(projected(page)).toHaveAttribute('data-step', String(index))
+      if (step.slide) await expect(projected(page)).toContainText(step.slide)
+      else await expect(projected(page)).toHaveText('')
+      if (index < steps.length - 1) {
+        await scene(page).getByRole('button', { name: 'Pasul următor' }).click()
+      }
+    }
+    await expect(activeStep(page, '.tour-phone').getByRole('img')).toHaveCount(
+      0,
+    )
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect(caption(page)).toContainText('6/8')
+    await expect(activeStep(page, '.tour-phone')).toBeVisible()
+    await page.keyboard.press('ArrowRight')
+    await expect(caption(page)).toContainText('7/8')
+    // A chapter of the progress bar jumps to its step.
+    await scene(page)
+      .getByRole('button', { name: /^Pasul 4: Următorul: refrenul/ })
+      .click()
+    await expect(caption(page)).toContainText('4/8')
+    await context.close()
+  })
+
+  test('the tour plays on its own, like a video: pause, Space, take over, resume', async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, {
+      ...WINDOWS_X64,
+      motion: 'no-preference',
+    })
+    const play = scene(page).locator('[data-tour-play]')
+    await scene(page).locator('.tour-bar').scrollIntoViewIfNeeded()
+    await expect(scene(page)).toHaveAttribute('data-state', 'playing')
+    await expect(play).toHaveText('Pauză')
+    await expect(caption(page)).toContainText('1/8')
+    // Each step stays about five seconds.
+    await expect(caption(page)).toContainText('2/8', { timeout: 9_000 })
+
+    await play.click()
+    await expect(scene(page)).toHaveAttribute('data-state', 'paused')
+    await expect(play).toHaveText('Continuă turul')
+    const fill = scene(page).locator('.tour-chapter[data-current] .tour-fill')
+    await expect
+      .poll(() =>
+        fill.evaluate(
+          (element) => getComputedStyle(element, '::after').animationPlayState,
+        ),
+      )
+      .toBe('paused')
+
+    // Space plays and pauses while the player is on screen.
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await page.keyboard.press('Space')
+    await expect(scene(page)).toHaveAttribute('data-state', 'playing')
+    await page.keyboard.press('Space')
+    await expect(scene(page)).toHaveAttribute('data-state', 'paused')
+    await page.keyboard.press('Space')
+
+    // Clicking into the app hands control to the visitor.
+    await scene(page).locator('.laptop-screen').click()
+    await expect(scene(page)).toHaveAttribute('data-state', 'paused')
+    await play.click()
+    await expect(scene(page)).toHaveAttribute('data-state', 'playing')
+
+    // Restart goes back to the first step and plays.
+    await scene(page).getByRole('button', { name: 'De la început' }).click()
+    await expect(caption(page)).toContainText('1/8')
+    await expect(scene(page)).toHaveAttribute('data-state', 'playing')
+    await context.close()
+  })
+
+  test('the tour waits for the visitor under reduced motion and off screen', async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, WINDOWS_X64)
+    await expect(scene(page)).toHaveAttribute('data-state', 'idle')
+    await expect(scene(page).locator('[data-tour-play]')).toHaveText('Redă')
+    await expect(caption(page)).toContainText('1/8')
+    await context.close()
+
+    const moving = await open(browser, {
+      ...WINDOWS_X64,
+      motion: 'no-preference',
+    })
+    // It starts once its captions are on screen, so no step passes unread.
+    await expect(scene(moving.page)).toHaveAttribute('data-state', 'idle')
+    await scene(moving.page).locator('.tour-bar').scrollIntoViewIfNeeded()
+    await expect(scene(moving.page)).toHaveAttribute('data-playing', 'true')
+    await moving.page.locator('#questions').scrollIntoViewIfNeeded()
+    await expect(scene(moving.page)).toHaveAttribute('data-playing', 'false')
+    await expect(scene(moving.page)).toHaveAttribute('data-state', 'playing')
+    await moving.context.close()
   })
 
   test('the Sunday story shows the screen of the chapter being read', async ({
@@ -706,10 +861,8 @@ test.describe('Landing page', () => {
       page.locator('main picture source[media="(prefers-color-scheme: dark)"]'),
     ).toHaveCount(2 * (await images.count()))
 
-    // The hero's window is fetched at once; the rest wait until scrolled to.
-    const operator = page.getByRole('img', {
-      name: /refrenul afișat în mijloc/,
-    })
+    // The hero's first screen is fetched at once; the rest wait their turn.
+    const operator = page.getByRole('img', { name: /pagina Cântări/ })
     await expect(operator).toHaveAttribute('loading', 'eager')
     await expect
       .poll(() =>

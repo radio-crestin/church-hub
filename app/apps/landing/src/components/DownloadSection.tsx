@@ -73,7 +73,7 @@ export function DownloadSection() {
             {download.body}
           </p>
           <div className="mt-8">
-            <DownloadCta tone="inverse" otherSystems={false} />
+            <DownloadCta tone="inverse" />
           </div>
           <p className="mt-8 text-sm text-white">
             {latest && (

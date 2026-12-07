@@ -1,0 +1,423 @@
+/* The site header: a slim translucent bar, two dropdowns and the mobile
+   menu (src/components/SiteHeader.tsx, src/client/navigation.ts). The
+   script marks the header: data-enhanced once it runs, data-scrolled once
+   the page has moved, data-menu-open with the menu; an open dropdown is
+   data-open on its .nav-dropdown. */
+@layer components {
+  .site-nav {
+    --nav-height: 3.5rem;
+    --nav-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  /* The glass is its own layer: a backdrop-filter on the header itself
+     would trap the fixed mobile menu inside the bar. */
+  .site-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--color-app) 80%, transparent);
+    -webkit-backdrop-filter: saturate(1.8) blur(16px);
+    backdrop-filter: saturate(1.8) blur(16px);
+    border-bottom: 1px solid transparent;
+    transition: border-color 200ms ease-out;
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .site-nav::before {
+      background: var(--color-app);
+    }
+  }
+
+  .site-nav[data-scrolled]::before {
+    border-bottom-color: var(--color-line);
+  }
+
+  .site-nav[data-menu-open]::before {
+    background: var(--color-app);
+    border-bottom-color: var(--color-line);
+  }
+
+  .site-nav-bar {
+    display: flex;
+    height: var(--nav-height);
+    max-width: 76rem;
+    margin-inline: auto;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .site-nav-home {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: var(--color-fg);
+  }
+
+  /* ---- Wide screens: the links and the dropdowns ---- */
+
+  .site-nav-links {
+    display: none;
+  }
+
+  .site-nav-links > ul {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .nav-dropdown {
+    position: relative;
+  }
+
+  .nav-trigger {
+    display: inline-flex;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0.5rem;
+    padding-inline: 0.75rem 0.625rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    color: var(--color-fg-label);
+    cursor: default;
+  }
+
+  .nav-trigger:hover,
+  .nav-trigger[aria-expanded="true"] {
+    background: var(--color-hover);
+    color: var(--color-fg);
+  }
+
+  .nav-trigger-chevron {
+    color: var(--color-fg-hint);
+    transition: transform 150ms var(--nav-ease);
+  }
+
+  .nav-trigger[aria-expanded="true"] .nav-trigger-chevron {
+    transform: rotate(180deg);
+  }
+
+  .nav-panel {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: -0.25rem;
+    z-index: 10;
+    padding: 0.375rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-panel);
+    box-shadow: var(--shadow-popover);
+    transform-origin: top left;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity 100ms ease-out,
+      transform 100ms ease-out,
+      visibility 0s linear 100ms;
+  }
+
+  /* A bridge over the gap, so the pointer can travel from the trigger. */
+  .nav-panel::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: 0.625rem;
+  }
+
+  .nav-dropdown[data-open] > .nav-panel,
+  .site-nav:not([data-enhanced])
+    .nav-dropdown:is(:hover, :focus-within)
+    > .nav-panel {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 150ms var(--nav-ease),
+      transform 150ms var(--nav-ease),
+      visibility 0s;
+  }
+
+  .nav-panel-product {
+    width: 38rem;
+  }
+
+  .nav-panel-product .nav-panel-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.125rem;
+  }
+
+  .nav-panel-resources {
+    width: 22rem;
+  }
+
+  .nav-panel-resources .nav-panel-list {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  /* One row: a line icon on a quiet square, a title and a line under it. */
+  .nav-entry {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.625rem 0.5rem 0.5rem;
+    color: var(--color-fg);
+    outline-offset: -2px !important;
+  }
+
+  .nav-entry:hover,
+  .nav-entry:focus-visible {
+    background: var(--color-hover);
+  }
+
+  .nav-entry-icon {
+    display: grid;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border-radius: 0.5rem;
+    background: var(--color-panel);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    color: var(--color-fg-label);
+  }
+
+  .nav-entry:hover .nav-entry-icon,
+  .nav-entry:focus-visible .nav-entry-icon {
+    color: var(--color-fg);
+  }
+
+  .nav-entry-text {
+    display: grid;
+    min-width: 0;
+    gap: 0.0625rem;
+  }
+
+  .nav-entry-title {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .nav-entry-body {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--color-fg-hint);
+    text-wrap: pretty;
+  }
+
+  /* ---- The right side ---- */
+
+  .site-nav-actions {
+    display: flex;
+    margin-left: auto;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .site-nav-wide {
+    display: none;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .site-nav-wide .language-switch {
+    margin-right: 0.25rem;
+  }
+
+  .site-nav-wide .language-option {
+    height: 1.75rem;
+    min-width: 2.25rem;
+    font-size: 0.75rem;
+  }
+
+  /* In dark, the raised pill is the field's own grey: the selected one shows. */
+  :where(.dark) .site-nav .language-option[aria-current="page"] {
+    background: var(--color-selected);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .site-nav-divider {
+    width: 1px;
+    height: 1.25rem;
+    margin-inline: 0.25rem;
+    background: var(--color-line-strong);
+  }
+
+  .nav-github {
+    display: inline-flex;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    padding-inline: 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-fg-label);
+  }
+
+  .nav-github:hover {
+    background: var(--color-hover);
+    color: var(--color-fg);
+  }
+
+  .nav-github-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 36px to the eye, 44px to the finger. */
+  .site-nav-download {
+    position: relative;
+    height: 2.25rem;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .site-nav-download::after,
+  .menu-button::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  .menu-button {
+    position: relative;
+    display: inline-grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-right: -0.375rem;
+    place-items: center;
+    border-radius: 0.5rem;
+    color: var(--color-fg);
+  }
+
+  @media (hover: hover) {
+    .menu-button:hover {
+      background: var(--color-hover);
+    }
+  }
+
+  .menu-icon-close,
+  .menu-button[aria-expanded="true"] .menu-icon-open {
+    display: none;
+  }
+
+  .menu-button[aria-expanded="true"] .menu-icon-close {
+    display: block;
+  }
+
+  /* ---- Narrow screens: the menu, a sheet under the bar ---- */
+
+  .site-menu {
+    position: fixed;
+    inset: var(--nav-height) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.75rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+    background: var(--color-app);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity 100ms ease-out,
+      transform 100ms ease-out,
+      visibility 0s linear 100ms;
+  }
+
+  .site-nav[data-menu-open] .site-menu {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 180ms var(--nav-ease),
+      transform 180ms var(--nav-ease),
+      visibility 0s;
+  }
+
+  .site-menu-group + .site-menu-group {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .site-menu-title {
+    padding: 0.25rem 0.5rem 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-fg-hint);
+  }
+
+  .site-menu-actions {
+    display: grid;
+    gap: 0.625rem;
+    margin-top: auto;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .site-menu .language-switch {
+    display: flex;
+  }
+
+  .site-menu .language-option {
+    flex: 1;
+    height: 2.5rem;
+    font-size: 0.875rem;
+  }
+
+  @media (width >= 48rem) {
+    .site-menu {
+      padding-inline: 2rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .site-nav-links,
+    .site-nav-wide {
+      display: flex;
+    }
+
+    .menu-button,
+    .site-menu {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-nav::before,
+    .nav-trigger-chevron,
+    .nav-panel,
+    .site-menu,
+    .nav-dropdown[data-open] > .nav-panel,
+    .site-nav[data-menu-open] .site-menu {
+      transition: none;
+      transform: none;
+    }
+  }
+}
+
+/* The page under the open menu stays put. */
+html[data-menu-open] {
+  overflow: hidden;
+}

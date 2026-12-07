@@ -20,8 +20,22 @@ const DESKTOP: ScreenshotSpec = {
   widths: [640, 960, 1920],
 }
 
+/** The hero's laptop: a 1440 × 900 screen taken at 2x, one per live slide. */
+const LAPTOP: ScreenshotSpec = {
+  width: 2880,
+  height: 1800,
+  widths: [960, 1440, 2160],
+}
+
 export const SCREENSHOTS = {
-  'songs-view': DESKTOP,
+  'app-songs': LAPTOP,
+  'app-search': LAPTOP,
+  'app-slide-0': LAPTOP,
+  'app-slide-1': LAPTOP,
+  'app-slide-2': LAPTOP,
+  'app-slide-3': LAPTOP,
+  'app-bible': LAPTOP,
+  'app-live': LAPTOP,
   'songs-list': DESKTOP,
   bible: DESKTOP,
   'schedule-song': DESKTOP,

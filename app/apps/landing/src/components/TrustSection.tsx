@@ -37,9 +37,8 @@ function RepoCard() {
       </p>
       <a
         href={GITHUB_URL}
-        className="github-button github-button-large focus-ring mt-8 w-full justify-center"
+        className="text-link focus-ring mt-6 inline-block text-[0.9375rem] font-medium text-fg"
       >
-        <GitHubMark size={20} />
         {trust.repo.cta}
       </a>
     </div>

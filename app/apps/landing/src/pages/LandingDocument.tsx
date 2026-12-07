@@ -1,3 +1,4 @@
+import { CHURCH_SCRIPT } from './churchScript'
 import { CLIENT_DATA_ID, serializeClientData } from './clientData'
 import { LANGUAGE_SCRIPT } from './languageScript'
 import { THEME_SCRIPT } from './themeScript'
@@ -69,6 +70,7 @@ function Head({ page, assets }: { page: PageData; assets: PageAssets }) {
       />
       <script dangerouslySetInnerHTML={{ __html: LANGUAGE_SCRIPT }} />
       <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      <script dangerouslySetInnerHTML={{ __html: CHURCH_SCRIPT }} />
       {assets.preloadFonts.map((href) => (
         <link
           key={href}
