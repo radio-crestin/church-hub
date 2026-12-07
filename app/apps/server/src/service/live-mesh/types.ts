@@ -5,13 +5,11 @@ import type { ChangeNotice } from '../sync/cloud/committedChanges'
 /**
  * A device in its church's mesh: a page or PC with the live stream open as
  * a mesh peer (`?mesh=1`), as the backend checked it (churchhub-backend
- * src/live/types.ts PeerInfo).
+ * src/live/types.ts PeerInfo); never which device or user it is.
  */
 export interface MeshPeer {
   /** Its stream's id: new each time the stream opens. */
   peerId: string
-  deviceId: string
-  userId: string | null
   /** The church PC: the others connect to it alone (star) when it is there. */
   isServer: boolean
   /** Its user may change what the church shows (control_room.control). */
@@ -59,6 +57,8 @@ export interface MeshHello {
   /** The backend's Ed25519 public key (raw, base64url). */
   ticketKey: string
   iceServers?: IceServer[]
+  /** The backend's clock (epoch ms) when it sent the hello: tickets expire by it. */
+  now?: number
 }
 
 /** A connection's events, from the platform's WebRTC to the mesh. */

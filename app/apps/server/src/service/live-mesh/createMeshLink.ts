@@ -11,6 +11,9 @@ import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('live-mesh')
 
+/** What one peer may send in a window; beyond it, its messages are dropped. */
+const RATE = { messages: 100, windowMs: 10_000 }
+
 export interface MeshLinkOptions {
   /** The other side, as the backend named it (its stream). */
   peer: MeshPeer
@@ -18,6 +21,8 @@ export interface MeshLinkOptions {
   verify: (ticket: string) => Promise<PeerClaims | null>
   /** This device's current ticket, shown first on every channel. */
   ownTicket: () => string
+  /** The time by the backend's clock, which tickets expire by. */
+  now: () => number
   /** A message from the verified peer (a ticket is handled here). */
   onMessage: (message: PeerMessage, claims: PeerClaims) => void
   onOpen: () => void
@@ -37,6 +42,18 @@ export function createMeshLink(options: MeshLinkOptions) {
   let opened = false
   let closed = false
   let queue = Promise.resolve()
+  let sent = { since: 0, count: 0 }
+
+  /** Whether the peer is within its rate (RATE), counting this message. */
+  function withinRate(): boolean {
+    const now = Date.now()
+    if (now - sent.since >= RATE.windowMs) sent = { since: now, count: 0 }
+    sent.count++
+    if (sent.count === RATE.messages + 1) {
+      logger.warning(`A mesh peer sends too much: ${options.peer.peerId}`)
+    }
+    return sent.count <= RATE.messages
+  }
 
   const raw = (message: WireMessage) => {
     if (opened && !closed) rtc?.send(JSON.stringify(message))
@@ -61,7 +78,7 @@ export function createMeshLink(options: MeshLinkOptions) {
       claims = verified
       return
     }
-    if (!claims || claims.exp <= Date.now()) {
+    if (!claims || claims.exp <= options.now()) {
       logger.debug(`Mesh message before a valid ticket: dropped`)
       return
     }
@@ -82,6 +99,7 @@ export function createMeshLink(options: MeshLinkOptions) {
       options.onOpen()
     },
     onMessage(text) {
+      if (!withinRate()) return
       queue = queue
         .then(() => receive(text))
         .catch((error) => logger.error(`Mesh message failed: ${error}`))
@@ -100,7 +118,7 @@ export function createMeshLink(options: MeshLinkOptions) {
     },
     /** Sends to a verified peer only: nothing leaves before its ticket checked out. */
     send(message: WireMessage): void {
-      if (claims && claims.exp > Date.now()) raw(message)
+      if (claims && claims.exp > options.now()) raw(message)
     },
     showTicket,
     claims: () => claims,

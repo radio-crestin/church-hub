@@ -29,6 +29,8 @@ const ANSWER_MS = 15_000
 const OPEN_MS = 20_000
 /** A lost connection is offered again after this, doubling up to a minute. */
 const RECONNECT = { firstMs: 2000, maxMs: 60_000 }
+/** A peer's offers are answered this often at most (each builds a connection). */
+const ANSWER_EVERY_MS = 3000
 
 type Listener = (message: MeshMessage, from: MeshPeer) => void
 type Signal = { type: 'offer' | 'answer'; sdp: string }
@@ -57,12 +59,17 @@ export function createLiveMesh(target: LiveTarget, host: MeshHost) {
   const answers = new Map<string, (sdp: string) => void>()
   const failures = new Map<string, number>()
   const reconnects = new Map<string, ReturnType<typeof setTimeout>>()
+  const answeredAt = new Map<string, number>()
   let hello: MeshHello | null = null
+  /** How far the backend's clock is ahead of this device's. */
+  let clockOffset = 0
   let self: MeshPeer | null = null
   let ticket = ''
   let stopRenewing = () => {}
 
   const iceServers = () => hello?.iceServers ?? ICE_SERVERS
+  /** The time by the backend's clock, which tickets expire by. */
+  const backendNow = () => Date.now() + clockOffset
   const isTarget = (peerId: string) =>
     self !== null &&
     meshTargets(self, [...peers.values()]).some((p) => p.peerId === peerId)
@@ -106,11 +113,14 @@ export function createLiveMesh(target: LiveTarget, host: MeshHost) {
     const link: MeshLink = createMeshLink({
       peer,
       verify: (shown) =>
-        verifyPeerTicket(shown, hello?.ticketKey ?? '', {
-          churchId: target.churchId,
-          peerId: peer.peerId,
-        }),
+        verifyPeerTicket(
+          shown,
+          hello?.ticketKey ?? '',
+          { churchId: target.churchId, peerId: peer.peerId },
+          backendNow(),
+        ),
       ownTicket: () => ticket,
+      now: backendNow,
       onMessage: (message, claims) => onLinkMessage(link, message, claims),
       onOpen: () => {
         clearTimeout(opening)
@@ -208,6 +218,12 @@ export function createLiveMesh(target: LiveTarget, host: MeshHost) {
       logger.debug(`Mesh offer from ${from.peerId} not taken`)
       return
     }
+    const now = Date.now()
+    if (now - (answeredAt.get(from.peerId) ?? 0) < ANSWER_EVERY_MS) {
+      logger.debug(`Mesh offer from ${from.peerId} too soon: not taken`)
+      return
+    }
+    answeredAt.set(from.peerId, now)
     void answer(from, data.sdp)
   }
 
@@ -228,15 +244,22 @@ export function createLiveMesh(target: LiveTarget, host: MeshHost) {
     closeAll()
     stopRenewing()
     hello = data
+    clockOffset = typeof data.now === 'number' ? data.now - Date.now() : 0
     ticket = data.ticket
     self = peerOf(ticketClaims(ticket))
     peers.clear()
     for (const peer of data.peers) peers.set(peer.peerId, peerOf(peer))
     failures.clear()
-    stopRenewing = keepTicketFresh(target, host.headers, data, (fresh) => {
-      ticket = fresh
-      for (const link of links.values()) if (link.isOpen()) link.showTicket()
-    })
+    stopRenewing = keepTicketFresh(
+      target,
+      host.headers,
+      data,
+      (fresh) => {
+        ticket = fresh
+        for (const link of links.values()) if (link.isOpen()) link.showTicket()
+      },
+      backendNow,
+    )
     logger.debug(`Mesh peer ${data.peerId} with ${peers.size} other(s)`)
     reconcile()
   }
@@ -249,6 +272,7 @@ export function createLiveMesh(target: LiveTarget, host: MeshHost) {
       const { peerId } = data as { peerId: string }
       peers.delete(peerId)
       failures.delete(peerId)
+      answeredAt.delete(peerId)
       clearTimeout(reconnects.get(peerId))
       reconnects.delete(peerId)
     } else if (event === 'signal') {

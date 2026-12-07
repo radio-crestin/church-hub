@@ -16,11 +16,13 @@ export interface MeshRoute {
 
 export const peerOf = ({
   peerId,
-  deviceId,
-  userId,
   isServer,
   canControl,
-}: MeshPeer): MeshPeer => ({ peerId, deviceId, userId, isServer, canControl })
+}: MeshPeer): MeshPeer => ({
+  peerId,
+  isServer,
+  canControl,
+})
 
 /** A live state only from a peer whose user may change what the church shows. */
 const allowed = (message: MeshMessage, from: MeshPeer) =>

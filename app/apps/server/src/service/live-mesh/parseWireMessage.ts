@@ -1,4 +1,5 @@
 import type { MeshMessage, MeshPeer, WireMessage } from './types'
+import { isLiveState } from '../live-sync/isLiveState'
 
 const LIVE_ID = /^[A-Za-z0-9_-]{8,64}$/
 /** Above the backend's 128 KiB live state, with room for a relay's envelope. */
@@ -30,8 +31,7 @@ function isMeshMessage(value: unknown): value is MeshMessage {
     return (
       typeof value.id === 'string' &&
       LIVE_ID.test(value.id) &&
-      isObject(value.state) &&
-      value.state.v === 1 &&
+      isLiveState(value.state) &&
       isSeq(value.prevSeq)
     )
   }
@@ -52,8 +52,6 @@ function isPeer(value: unknown): value is MeshPeer {
   return (
     isObject(value) &&
     typeof value.peerId === 'string' &&
-    typeof value.deviceId === 'string' &&
-    (value.userId === null || typeof value.userId === 'string') &&
     typeof value.isServer === 'boolean' &&
     typeof value.canControl === 'boolean'
   )

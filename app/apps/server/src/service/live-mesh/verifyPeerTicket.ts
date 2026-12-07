@@ -22,13 +22,15 @@ function importTicketKey(ticketKey: string): Promise<CryptoKey> {
 /**
  * A peer's ticket's claims when the backend signed it (Ed25519,
  * `ticketKey`) for this church and the peer the signaling named, and it
- * hasn't expired; else null. A ticket that can't be read is no ticket.
- * Mirrors churchhub-backend src/live/verifyPeerTicket.ts.
+ * hasn't expired by `now` (the backend's clock); else null. A ticket that
+ * can't be read is no ticket. Mirrors churchhub-backend
+ * src/live/verifyPeerTicket.ts.
  */
 export async function verifyPeerTicket(
   ticket: unknown,
   ticketKey: string,
   expected: { churchId: string; peerId: string },
+  now: number,
 ): Promise<PeerClaims | null> {
   if (typeof ticket !== 'string') return null
   const [body, signature, extra] = ticket.split('.')
@@ -51,6 +53,6 @@ export async function verifyPeerTicket(
     claims.churchId === expected.churchId &&
     claims.peerId === expected.peerId &&
     typeof claims.exp === 'number' &&
-    claims.exp > Date.now()
+    claims.exp > now
   return valid && matches ? claims : null
 }

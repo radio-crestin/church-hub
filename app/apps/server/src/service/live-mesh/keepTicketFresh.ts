@@ -20,11 +20,12 @@ export function keepTicketFresh(
   headers: Record<string, string>,
   first: { peerId: string; ticket: string },
   onTicket: (ticket: string) => void,
+  now: () => number,
 ): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const schedule = (ticket: string) => {
-    const due = ticketClaims(ticket).exp - RENEW_BEFORE_MS - Date.now()
+    const due = ticketClaims(ticket).exp - RENEW_BEFORE_MS - now()
     timer = setTimeout(renew, Math.max(due, RETRY_MS))
   }
 
