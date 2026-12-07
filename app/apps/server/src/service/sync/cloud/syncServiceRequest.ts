@@ -1,11 +1,19 @@
 import type { CloudIdentity } from './cloudIdentityStore'
 import { getInstallation } from './getInstallation'
+import { gzipJsonStream } from './gzipJsonStream'
 import { oneWriteAtATime } from './oneWriteAtATime'
 import { setServerConflict } from './serverConflict'
 import { reportTokenRefused } from './tokenRefused'
 
 /** Requests to the sync service give up after this long. */
 const REQUEST_TIMEOUT_MS = 60_000
+
+/**
+ * Services that take gzipped request bodies: each says so on its answers
+ * (`Accept-Encoding: gzip`, RFC 7694); one that never has (an older
+ * service) gets them plain.
+ */
+const gzipServices = new Set<string>()
 
 /** The sync service's answer: its HTTP status and JSON body. */
 export interface SyncServiceResponse<T> {
@@ -47,13 +55,15 @@ export async function syncServiceRequest<T>(
       : `${base}/sync${path}`
   const token = identity?.serverToken ?? ownerTicket
   const installation = getInstallation()
-  // A gzipped file (a library shard) goes as it is; anything else as JSON.
+  // A gzipped file (a library shard) goes as it is; anything else as JSON,
+  // gzipped and streamed when the service takes it.
   const binary = body instanceof Uint8Array
-  const send = () =>
+  const send = (gzip: boolean) =>
     fetch(url, {
       method,
       headers: {
         'Content-Type': binary ? 'application/gzip' : 'application/json',
+        ...(gzip && { 'Content-Encoding': 'gzip' }),
         ...(installation && {
           'X-Church-Hub-Installation': installation.id,
           'X-Church-Hub-Installation-Name': encodeURIComponent(
@@ -66,10 +76,26 @@ export async function syncServiceRequest<T>(
         ? (body as BodyInit)
         : body === undefined
           ? undefined
-          : JSON.stringify(body),
+          : gzip
+            ? gzipJsonStream(body)
+            : JSON.stringify(body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
-  const response = await (method === 'GET' ? send() : oneWriteAtATime(send))
+  const gzip = !binary && body !== undefined && gzipServices.has(base)
+  const request = (compressed: boolean) =>
+    method === 'GET'
+      ? send(compressed)
+      : oneWriteAtATime(() => send(compressed))
+  let response = await request(gzip)
+  if (gzip && response.status === 415) {
+    // The service behind this address changed: send it plain from now on.
+    gzipServices.delete(base)
+    await response.body?.cancel()
+    response = await request(false)
+  }
+  if (/\bgzip\b/i.test(response.headers.get('Accept-Encoding') ?? '')) {
+    gzipServices.add(base)
+  }
   const json = (await response.json().catch(() => ({}))) as T & {
     error?: string
     code?: string

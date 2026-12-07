@@ -14,12 +14,14 @@ export interface LibraryInfo {
  * A library from its songs: songs sorted by id into a power-of-two number
  * of shards by the hash of their id, each shard named by the SHA-256 of its
  * JSON and gzipped, and the manifest listing every song with its shard.
+ * The songs may come as they are read (an async iterable): each is hashed
+ * on arrival and only its shard form is kept.
  */
 export async function buildLibrary(
   info: LibraryInfo,
-  songs: LibrarySongInput[],
+  songs: Iterable<LibrarySongInput> | AsyncIterable<LibrarySongInput>,
 ): Promise<LibraryFiles> {
   const hashed = []
-  for (const song of songs) hashed.push(await toShardSong(song))
+  for await (const song of songs) hashed.push(await toShardSong(song))
   return shardSongs(info, hashed)
 }
