@@ -47,7 +47,19 @@ function writeCache(downloads: Downloads) {
 async function latestDownloads(): Promise<Downloads> {
   const cached = readCache()
   if (cached) return cached
-  const downloads = pickDownloads([await fetchLatestRelease()])
+  // A failure is remembered too, so GitHub is asked at most once an hour;
+  // the links of the build still work, only a newer release is missed.
+  const downloads: Downloads = await fetchLatestRelease().then(
+    (release) => pickDownloads([release]),
+    (error) => {
+      // biome-ignore lint/suspicious/noConsole: the one place a visitor's console helps
+      console.warn(
+        'Church Hub: could not check GitHub for a newer release',
+        error,
+      )
+      return { byPlatform: {} }
+    },
+  )
   writeCache(downloads)
   return downloads
 }
@@ -111,15 +123,6 @@ export async function setUpDownloads(
 ) {
   const visitor = await platform
   markVisitorPlatform(visitor)
-  try {
-    showRelease(await latestDownloads())
-    markVisitorPlatform(visitor)
-  } catch (error) {
-    // The links of the build still work; only a newer release is missed.
-    // biome-ignore lint/suspicious/noConsole: the one place a visitor's console helps
-    console.warn(
-      'Church Hub: could not check GitHub for a newer release',
-      error,
-    )
-  }
+  showRelease(await latestDownloads())
+  markVisitorPlatform(visitor)
 }

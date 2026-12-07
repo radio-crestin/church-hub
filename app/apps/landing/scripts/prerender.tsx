@@ -105,13 +105,13 @@ function publishAssets() {
   }
 }
 
-/** The fonts the first viewport draws with, for <link rel="preload">. */
+/** The first viewport's fonts (the slide's and the page's), for <link rel="preload">. */
 function preloadFonts(entry: ManifestChunk, locale: Locale) {
   // Romanian needs latin-ext too: ă â î ș ț.
   const subsets = locale === 'ro' ? ['latin', 'latin-ext'] : ['latin']
   const wanted = subsets.flatMap((subset) => [
-    `inter-${subset}-wght-normal-`,
     `fira-sans-${subset}-600-normal-`,
+    `inter-${subset}-wght-normal-`,
   ])
   return (entry.assets ?? [])
     .filter(

@@ -17,7 +17,7 @@ export interface ScreenshotSpec {
 const DESKTOP: ScreenshotSpec = {
   width: 1920,
   height: 1080,
-  widths: [960, 1920],
+  widths: [640, 960, 1920],
 }
 
 export const SCREENSHOTS = {
