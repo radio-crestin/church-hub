@@ -74,6 +74,10 @@ async function fakeCloud(
       },
     }),
   )
+  // The sign-in asks first whether the backend answers: this one does.
+  await page.route('**/api/backend/check?*', (route) =>
+    route.fulfill({ json: { data: { answers: true } } }),
+  )
   await page.route('**/api/sync/cloud/owner/sign-in', (route) => {
     state.signInBodies.push(route.request().postDataJSON())
     return route.fulfill({ status: signIn.status, json: signIn.body })
