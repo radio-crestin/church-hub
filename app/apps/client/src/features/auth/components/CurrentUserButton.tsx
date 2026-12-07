@@ -310,7 +310,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
               <button
                 type="submit"
                 disabled={submitting || password.length === 0}
-                className="flex h-8 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-60"
+                className="flex h-8 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-60"
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
