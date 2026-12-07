@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import './styles.css'
 
+import { isDemoPage, isDemoScreenPage } from './features/demo'
 import {
   ChurchPage,
   LOGIN_PATH,
@@ -27,9 +28,11 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * offline and updates it in the background. A song's link opens its
  * public page (or the song, on a device of its church); a shared screen's
  * link, that screen live; a church's address (`/<slug>`) opens the
- * church's page, and `/login` the sign-in of a church's users.
+ * church's page, and `/login` the sign-in of a church's users. `/demo` is
+ * the landing page's embedded app, apart from all of that (features/demo).
  */
-registerSW({ immediate: true })
+// The demo installs nothing: it is a page inside another.
+if (!isDemoPage()) registerSW({ immediate: true })
 
 /** Shows a page of the web app's own: no church server behind it. */
 async function renderPage(page: React.ReactNode) {
@@ -41,7 +44,20 @@ async function renderPage(page: React.ReactNode) {
   ReactDOM.createRoot(root).render(<React.StrictMode>{page}</React.StrictMode>)
 }
 
+/** The landing page's embedded app, or what it projects. */
+async function startDemoPage(): Promise<void> {
+  if (isDemoScreenPage()) {
+    const { startDemoScreen } = await import(
+      './features/demo/service/startDemoScreen'
+    )
+    return startDemoScreen()
+  }
+  const { startDemo } = await import('./features/demo/service/startDemo')
+  return startDemo()
+}
+
 void (async () => {
+  if (isDemoPage()) return startDemoPage()
   // A shared screen's link (T-3028): that screen live, nothing else.
   const watch = parseWatchUrl(new URL(window.location.href))
   if (watch) {

@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client'
 import './styles.css'
 import './features/presentation/utils/bundledFonts'
 
+import { demoHistory } from './features/demo'
 import { reachComputer } from './features/remote-access'
 // Initialize PostHog early for error tracking
 import { initPostHog, posthog } from './posthog'
@@ -44,6 +45,8 @@ const router = createRouter({
   routeTree,
   // The web app can be served under a path (a preview); elsewhere `/`.
   basepath: import.meta.env.BASE_URL,
+  // The landing page's demo moves between pages in memory (features/demo).
+  history: demoHistory(),
   defaultPreload: 'intent',
   // Catch + report render errors thrown inside route components.
   defaultErrorComponent: DefaultCatchBoundary,
