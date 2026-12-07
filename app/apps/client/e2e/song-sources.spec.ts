@@ -119,6 +119,13 @@ test.describe('Song sources', () => {
     request,
   }) => {
     await page.goto('/settings/songs')
+    // The bucket is the advanced way to share: folded under Share songs.
+    await page
+      .getByTestId('songs-settings-share')
+      .getByRole('button', {
+        name: /Share through your own S3 storage|Distribuie prin stocarea ta S3/,
+      })
+      .click()
     await page.getByLabel(/S3 endpoint|Endpoint S3/).fill(s3.endpoint)
     await page.getByLabel(/^(Bucket)$/).fill('church')
     await page.getByLabel(/Folder in the bucket|Folder în bucket/).fill('e2e')

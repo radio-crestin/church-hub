@@ -271,10 +271,11 @@ test.describe('Song updates: review each change', () => {
     await page.goto('/settings/songs')
     await expect(page.getByText('Recover the original titles')).toBeVisible()
     await expect(page.getByText('Import from Resurse Crestine')).toHaveCount(0)
-    // The recovery sits in the song updates card, beside the sources.
+    // The recovery sits in the song updates card, under Get songs.
     const card = page
-      .getByTestId('recover-original-titles')
-      .locator('xpath=ancestor::div[contains(@class, "rounded-lg")][1]')
+      .getByTestId('songs-settings-receive')
+      .getByTestId('song-updates-settings')
+    await expect(card.getByTestId('recover-original-titles')).toBeVisible()
     await expect(card.getByText('Song updates', { exact: true })).toBeVisible()
   })
 })
