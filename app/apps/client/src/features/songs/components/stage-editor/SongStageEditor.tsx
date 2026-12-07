@@ -15,6 +15,7 @@ import { ConfirmModal } from '~/ui/modal'
 import { isTypingTarget } from '~/utils/isTypingTarget'
 import { SlideFilmstrip } from './SlideFilmstrip'
 import { StageCanvas } from './StageCanvas'
+import { useSlidePermissions } from '../../hooks/useSlidePermissions'
 import { useSongSlideMenuItems } from '../../hooks/useSongSlideMenuItems'
 import type { LocalSlide } from '../../types'
 import { plainTextToSlideHtml } from '../../utils/plainTextToSlideHtml'
@@ -421,13 +422,16 @@ export function SongStageEditor({
   // copy and delete its own buttons offer.
   const slideMenu = useContextMenu('slide-context-menu')
   const slideMenuItems = useSongSlideMenuItems()
+  // Showing a slide (its button, a double-click) is for those who run the
+  // presentation; the server refuses anyone else.
+  const { canPresent } = useSlidePermissions()
   const thumbnailMenuProps = (index: number) =>
     slideMenu.triggerProps(() => ({
       label: t('slideMenu.label', { number: index + 1 }),
       items: slideMenuItems({
         onPresent: onProjectSlide && (() => onProjectSlide(index)),
         onEdit: onEditSlide && (() => onEditSlide(index)),
-        extraItems: [
+        editItems: [
           {
             id: 'duplicate',
             label: t('stageEditor.cloneSlide'),
@@ -493,7 +497,7 @@ export function SongStageEditor({
           onClone={handleClone}
           onDelete={setSlideToDelete}
           onAdd={handleAdd}
-          onProject={onProjectSlide}
+          onProject={canPresent ? onProjectSlide : undefined}
           menuTriggerProps={thumbnailMenuProps}
         />
       </div>

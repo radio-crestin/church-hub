@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useContextMenu } from '~/ui/menu'
+import { useSlidePermissions } from './useSlidePermissions'
 import { useSongSlideEditor } from './useSongSlideEditor'
 import { useSongSlideMenuItems } from './useSongSlideMenuItems'
 
@@ -16,7 +17,8 @@ export interface SongSlideMenuTarget {
 
 /**
  * The right-click menu of a song's slide list, with its slide editor dialog:
- * `triggerProps` goes on every row, `element` once in the list.
+ * `triggerProps` goes on every row, `element` once in the list. `canPresent`
+ * says whether a double-click on a row may show it.
  */
 export function useSongSlideMenu() {
   const { t } = useTranslation('songs')
@@ -38,6 +40,8 @@ export function useSongSlideMenu() {
     [menuTriggerProps, t, slideMenuItems, openEditor],
   )
 
+  const { canPresent } = useSlidePermissions()
+
   const element = (
     <>
       {menu.element}
@@ -45,5 +49,5 @@ export function useSongSlideMenu() {
     </>
   )
 
-  return { triggerProps, element }
+  return { triggerProps, element, canPresent }
 }

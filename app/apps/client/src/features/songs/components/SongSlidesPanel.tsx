@@ -156,8 +156,10 @@ export function SongSlidesPanel({
           presentedRef={highlightedRef}
           highlightedRef={selectedRef}
           onSlideClick={(index) => onSlideClick(expandedSlides[index], index)}
-          onSlideDoubleClick={(index) =>
-            onPresentSlide(expandedSlides[index], index)
+          onSlideDoubleClick={
+            slideMenu.canPresent
+              ? (index) => onPresentSlide(expandedSlides[index], index)
+              : undefined
           }
           rowProps={(index) =>
             slideMenu.triggerProps({

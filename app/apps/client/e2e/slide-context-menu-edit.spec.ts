@@ -363,4 +363,68 @@ test.describe('slide right-click menu and editor dialog', () => {
       await cleanUp(request, song.id)
     }
   })
+
+  for (const role of [
+    {
+      name: 'runs the presentation',
+      permissions: ['songs.view', 'control_room.view', 'control_room.control'],
+      canPresent: true,
+    },
+    {
+      name: 'only views songs',
+      permissions: ['songs.view'],
+      canPresent: false,
+    },
+  ]) {
+    test(`a user who ${role.name} but cannot edit songs gets no Edit`, async ({
+      browser,
+      request,
+    }, testInfo) => {
+      const song = await createSong(request, `E2E Slide Role ${Date.now()}`)
+      const created = await request.post('/api/users', {
+        data: {
+          name: `E2E Slide Role ${Date.now()}`,
+          permissions: role.permissions,
+        },
+      })
+      const userId = (await created.json()).data.user.id as number
+      const context = await browser.newContext({
+        baseURL: testInfo.project.use.baseURL as string,
+        storageState: { cookies: [], origins: [] },
+      })
+      const page = await context.newPage()
+      try {
+        const signedIn = await page.request.post('/api/auth/login', {
+          data: { userId },
+        })
+        expect(signedIn.ok()).toBeTruthy()
+        await openSong(page, song.id, 'normal')
+        const row = page.getByTestId('song-slide-2')
+        await expect(row).toBeVisible({ timeout: 10000 })
+
+        await row.click({ button: 'right' })
+        if (role.canPresent) {
+          await expect(slideMenu(page)).toBeVisible()
+          await expect(page.getByTestId('slide-menu-present')).toBeVisible()
+          await expect(page.getByTestId('slide-menu-edit')).toHaveCount(0)
+          await page.keyboard.press('Escape')
+          await expect(slideMenu(page)).toHaveCount(0)
+        } else {
+          // Nothing it could do: no menu at all.
+          await expect(slideMenu(page)).toHaveCount(0)
+        }
+        await page.getByTestId('song-slide-3').dblclick()
+        if (role.canPresent) {
+          await expect.poll(() => liveSlideIndex(request)).toBe(3)
+        } else {
+          await page.waitForTimeout(500)
+          expect(await liveSlideIndex(request)).not.toBe(3)
+        }
+      } finally {
+        await context.close()
+        await request.delete(`/api/users/${userId}`).catch(() => {})
+        await cleanUp(request, song.id)
+      }
+    })
+  }
 })
