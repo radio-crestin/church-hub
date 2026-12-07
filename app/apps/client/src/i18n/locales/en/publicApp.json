@@ -186,6 +186,10 @@
     "churches": {
       "title": "Your churches",
       "description": "Open Church Hub as your user in one of them."
+    },
+    "addChurch": {
+      "title": "Add a church",
+      "body": "Join another church you go to, or start a new one. It opens in this browser beside the ones you have."
     }
   }
 }

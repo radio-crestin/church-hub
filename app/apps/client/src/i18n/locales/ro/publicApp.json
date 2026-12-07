@@ -191,6 +191,10 @@
     "churches": {
       "title": "Bisericile tale",
       "description": "Deschide Church Hub ca utilizatorul tău într-una dintre ele."
+    },
+    "addChurch": {
+      "title": "Adaugă o biserică",
+      "body": "Alătură-te altei biserici la care mergi sau pornește una nouă. Se deschide în acest browser, alături de cele pe care le ai."
     }
   }
 }

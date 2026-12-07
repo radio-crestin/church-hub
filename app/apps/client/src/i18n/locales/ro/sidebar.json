@@ -76,5 +76,20 @@
       "title": "Telefoanele din afara bisericii nu se pot conecta",
       "description": "Telefoanele și ecranele din rețeaua Wi-Fi a bisericii se conectează în continuare direct. Cele pe date mobile se reconectează când serviciul revine."
     }
+  },
+  "churchSwitcher": {
+    "label": "Schimbă biserica",
+    "unnamed": "Biserica ta",
+    "guest": "Încă nicio biserică",
+    "search": "Caută printre bisericile tale",
+    "searchAll": "Caută în toate bisericile",
+    "kept": "În acest browser",
+    "current": "Deschisă acum",
+    "empty": "Nicio biserică nu se potrivește.",
+    "failed": "Bisericile tale nu s-au putut încărca. Încearcă din nou.",
+    "signIn": "Conectează-te ca să vezi toate bisericile tale",
+    "add": "Pornește o biserică sau alătură-te uneia",
+    "signOut": "Deconectează-te ({{email}})",
+    "opening": "Se deschide…"
   }
 }

@@ -44,16 +44,19 @@ type State =
 export function LoginPage({
   signIn,
   church,
+  adding,
 }: {
   signIn: SignInReturn | null
   /** Asked for from this church's page: it opens when the account is its user. */
   church: string | null
+  /** Asked for to start or join one more church (the app's switcher). */
+  adding: boolean
 }) {
   const { t } = useTranslation('publicApp')
   const [session, setSession] = useState<WebSession | null>(null)
   const [state, setState] = useState<State>(() => {
     if (signIn?.kind === 'failed') return { kind: 'start', failed: true }
-    const binding = signIn || church ? null : getChurchBinding()
+    const binding = signIn || church || adding ? null : getChurchBinding()
     return binding ? { kind: 'bound', binding } : { kind: 'loading' }
   })
 
@@ -102,14 +105,14 @@ export function LoginPage({
           return resumed ? showChurches(church) : startWebSignIn(church)
         }
         // A browser with a church stays on its "Open" until asked to switch.
-        if (getChurchBinding()) return
+        if (getChurchBinding() && !adding) return
         if (resumed) showChurches(null)
         else setState({ kind: 'start', failed: false })
       })
       .catch(() => {
         if (!getChurchBinding()) setState({ kind: 'start', failed: false })
       })
-  }, [signIn, church, showChurches])
+  }, [signIn, church, adding, showChurches])
 
   const switchChurch = () =>
     session ? showChurches(null) : startWebSignIn(null)
@@ -134,9 +137,11 @@ export function LoginPage({
     return true
   }
 
-  const admin = state.kind === 'churches' && state.page.superAdmin
+  const admin = state.kind === 'churches' && state.page.superAdmin && !adding
   const noChurch =
-    state.kind === 'churches' && !admin && state.page.churches.length === 0
+    state.kind === 'churches' &&
+    !admin &&
+    (adding || state.page.churches.length === 0)
   const boundName =
     state.kind === 'bound' ? state.binding.churchName : undefined
   const heading = admin
@@ -182,7 +187,7 @@ export function LoginPage({
         )}
 
         {state.kind === 'bound' && (
-          <BoundChurch churchName={boundName} onSwitch={switchChurch} />
+          <BoundChurch binding={state.binding} onSwitch={switchChurch} />
         )}
 
         {state.kind === 'loading' && (
@@ -221,7 +226,11 @@ export function LoginPage({
         {state.kind === 'churches' &&
           !admin &&
           (noChurch ? (
-            <NoChurchHome email={state.page.email} onCheckAgain={checkAgain} />
+            <NoChurchHome
+              email={state.page.email}
+              adding={adding}
+              onCheckAgain={checkAgain}
+            />
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
               {state.page.churches.map((church) => (

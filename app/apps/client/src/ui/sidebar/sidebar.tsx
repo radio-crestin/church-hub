@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Monitor, Settings, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isWebApp } from '~/config'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
@@ -13,6 +14,7 @@ import { CurrentUserButton } from '../../features/auth'
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
+import { ChurchSwitcher } from '../../features/public-app/components/church-switcher/ChurchSwitcher'
 import {
   usePageUnreadCounts,
   useSidebarConfig,
@@ -183,6 +185,8 @@ export function Sidebar({
             </>
           }
         />
+
+        {isWebApp && <ChurchSwitcher isCollapsed={isCollapsed} />}
 
         <nav className="flex-1 flex flex-col p-2 overflow-y-auto scrollbar-thin">
           {groupSidebarItems(menuItems).map((group, index) => (

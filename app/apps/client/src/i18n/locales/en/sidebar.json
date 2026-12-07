@@ -75,5 +75,20 @@
       "title": "Phones away from the church can't connect",
       "description": "Phones and screens on the church Wi-Fi still connect directly. Phones on mobile data reconnect once the service is back."
     }
+  },
+  "churchSwitcher": {
+    "label": "Switch church",
+    "unnamed": "Your church",
+    "guest": "No church yet",
+    "search": "Search your churches",
+    "searchAll": "Search all churches",
+    "kept": "On this browser",
+    "current": "Open now",
+    "empty": "No church matches.",
+    "failed": "Couldn't load your churches. Try again.",
+    "signIn": "Sign in to see all your churches",
+    "add": "Start or join a church",
+    "signOut": "Sign out of {{email}}",
+    "opening": "Opening…"
   }
 }
