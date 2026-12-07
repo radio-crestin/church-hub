@@ -193,9 +193,12 @@ test.describe
         locale: 'en-US',
       })
       const visit = await visitor.newPage()
-      await visit.goto(`${publicApp.url}/${SLUG}`)
       const songs = visit.getByTestId('church-song')
-      await expect(songs).toHaveCount(1)
+      // The page lists the share once its upload is done.
+      await expect(async () => {
+        await visit.goto(`${publicApp.url}/${SLUG}`)
+        await expect(songs).toHaveCount(1, { timeout: 2_000 })
+      }).toPass({ timeout: 60_000 })
       await expect(songs).toHaveText(PUBLIC_SONG)
       await visit.getByTestId('church-song-search').fill('private')
       await expect(songs).toHaveCount(0)

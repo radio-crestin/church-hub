@@ -5,15 +5,20 @@ import {
 } from './publicAccessStore'
 import { publishPublicPage } from './publishPublicPage'
 import type { PublicAccess } from './types'
+import { createLogger } from '../../utils/logger'
 import { deleteShare } from '../song-sources/shares/deleteShare'
 import { saveShare } from '../song-sources/shares/saveShare'
 import { getShare } from '../song-sources/shares/shareStore'
+import { syncShare } from '../song-sources/shares/shareSyncJobs'
 import { readChurchProfile } from '../sync/cloud/church-profile/readChurchProfile'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
 
+const logger = createLogger('public-page')
+
 /**
  * Creates or changes the share that publishes the public songs: a share
- * like any other, which updates when the songs change.
+ * like any other, which updates when the songs change. Once its upload
+ * (started by saveShare, in the background) is done, the page lists it.
  */
 async function saveSongsShare(
   songs: NonNullable<PublicAccess['songs']>,
@@ -33,6 +38,12 @@ async function saveSongsShare(
     shareId,
   )
   setPublicShareId(saved?.id ?? null)
+  if (!saved) return
+  syncShare(saved.id)
+    .then(() => publishPublicPage())
+    .catch((error) =>
+      logger.warning(`Sharing the public songs failed: ${error}`),
+    )
 }
 
 /**

@@ -25,13 +25,20 @@ export function getLastPublish() {
   return { publishedAt: last.publishedAt, error: last.error }
 }
 
-/** What the page shows now: the public songs' share and the chosen programs. */
+/**
+ * What the page shows now: the public songs' share, once uploaded (the
+ * service knows it is this church's from its first upload), and the chosen
+ * programs.
+ */
 function readContent() {
   const access = getPublicAccess()
   const shareId = getPublicShareId()
   const share = access.songs && shareId ? getShare(shareId) : null
+  const uploaded = share?.lastSyncedAt ? share : null
   return {
-    sources: share ? [{ sourceId: share.sourceId, name: share.name }] : [],
+    sources: uploaded
+      ? [{ sourceId: uploaded.sourceId, name: uploaded.name }]
+      : [],
     programs: readPublicPrograms(access.programIds),
   }
 }
