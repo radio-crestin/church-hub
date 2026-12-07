@@ -67,16 +67,37 @@ async function syncUntilRead(): Promise<void> {
   }
 }
 
-/** True when the database has a whole Bible (a seed cut short is dropped). */
-function hasBible(): boolean {
+/** Set once this database's Bible seed finished (app_settings, not synced). */
+const BIBLE_SEEDED_KEY = 'browser_bible_seeded_v1'
+
+/**
+ * True when the database's Bible still has to be seeded: never seeded yet,
+ * or a seed cut short (its unfinished translations dropped first, the
+ * finished ones kept). Bibles the user deleted after the seed stay deleted.
+ */
+function needsBible(): boolean {
   const db = getRawDatabase()
-  for (const id of unfinishedBibleIds(db)) deleteTranslation(id)
-  const row = db
-    .query<{ count: number }, []>(
-      'SELECT COUNT(*) AS count FROM bible_translations',
+  const unfinished = unfinishedBibleIds(db)
+  for (const id of unfinished) deleteTranslation(id)
+  if (unfinished.length > 0) return true
+  const seeded = db
+    .query<{ n: number }, [string]>(
+      'SELECT COUNT(*) AS n FROM app_settings WHERE key = ?',
     )
-    .get()
-  return (row?.count ?? 0) > 0
+    .get(BIBLE_SEEDED_KEY)?.n
+  if (seeded) return false
+  const translations = db
+    .query<{ n: number }, []>('SELECT COUNT(*) AS n FROM bible_translations')
+    .get()?.n
+  // Seeded before this marker: whole, as that seed was never cut short.
+  return !translations
+}
+
+function markBibleSeeded(): void {
+  getRawDatabase().run(
+    'INSERT OR REPLACE INTO app_settings (key, value, created_at, updated_at) VALUES (?, ?, unixepoch(), unixepoch())',
+    [BIBLE_SEEDED_KEY, JSON.stringify({ success: true })],
+  )
 }
 
 /** The Bibles a database starts with, downloaded and seeded behind the pages. */
@@ -84,9 +105,11 @@ async function seedBible(): Promise<void> {
   setLibraryLoading({ bible: true })
   try {
     await loadFixtures(BIBLE_FIXTURES)
+    // The fixture translations missing (a seed cut short left the rest).
     await seedBibleTranslationsInSlices(getRawDatabase())
     seedBibleTopics(getRawDatabase())
     resetVerseSearchState()
+    markBibleSeeded()
   } catch (error) {
     // Offline: the next start tries again.
     logger.warning(
@@ -109,5 +132,5 @@ export async function fillLibrary(start: StartMessage): Promise<void> {
   if (start.mode === 'church' && !(await hasReadChurch())) {
     await readChurchLibrary()
   }
-  if (!hasBible()) await seedBible()
+  if (needsBible()) await seedBible()
 }

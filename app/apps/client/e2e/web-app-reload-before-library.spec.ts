@@ -10,7 +10,7 @@ import {
   seedRealisticChurch,
 } from './helpers/realistic-church'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
-import { pageApi, waitForLibrary } from './helpers/web-app'
+import { pageApi, WEB_APP_API, waitForLibrary } from './helpers/web-app'
 
 /**
  * An admin's phone reopened before its first sync finished (a reload, the
@@ -67,6 +67,53 @@ function changedTypes(key: string): string[] {
   return segment.changes.map((change) => change.type)
 }
 
+/**
+ * Reloads `page` the moment its second Bible is partly in, watching from
+ * the page (a seed takes seconds); the page's own start navigations are
+ * waited out. The books it held then.
+ */
+async function reloadDuringSecondBible(page: Page): Promise<number> {
+  for (;;) {
+    const cutAt = await page
+      .evaluate(async (api) => {
+        for (;;) {
+          try {
+            const answer = await fetch(`${api}/api/bible/translations`)
+            const { data } = (await answer.json()) as {
+              data?: { abbreviation: string; bookCount: number }[]
+            }
+            const nlt = data?.find(
+              (translation) => translation.abbreviation === 'ENGLISHNLTBIBLE',
+            )
+            if (nlt && nlt.bookCount > 0 && nlt.bookCount < 66) {
+              setTimeout(() => window.location.reload(), 0)
+              return nlt.bookCount
+            }
+          } catch {
+            // Not started yet.
+          }
+          await new Promise((resolve) => setTimeout(resolve, 10))
+        }
+      }, WEB_APP_API)
+      .catch(() => null)
+    if (cutAt !== null) return cutAt
+  }
+}
+
+/** How many books the device's translation `abbreviation` holds (0: none). */
+async function bookCount(page: Page, abbreviation: string): Promise<number> {
+  const answer = await pageApi(page, 'GET', '/api/bible/translations')
+  const translations = (answer.json?.data ?? []) as {
+    abbreviation: string
+    bookCount: number
+  }[]
+  return (
+    translations.find(
+      (translation) => translation.abbreviation === abbreviation,
+    )?.bookCount ?? 0
+  )
+}
+
 /** The church's own setting and role on the device `page` runs. */
 async function expectChurchRows(page: Page) {
   const synonyms = await pageApi(
@@ -86,112 +133,138 @@ async function expectChurchRows(page: Page) {
   ])
 }
 
-test.describe('An admin reopening the web app before its library arrives', () => {
-  test.setTimeout(240_000)
+test.describe
+  .serial('An admin reopening the web app before its library arrives', () => {
+    test.setTimeout(240_000)
 
-  test.beforeAll(async () => {
-    test.setTimeout(300_000)
-    await s3.start()
-    await google.start()
-    await service.start(s3.endpoint, {
-      ...google.serviceEnv,
-      ALLOWED_ORIGINS: publicApp.url,
-    })
-    await publicApp.start()
-    const registered = await call('/sync/churches', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: CHURCH,
-        ownerTicket: mintOwnerTicket({ sub: 'owner', email: 'o@example.com' }),
-      }),
-    })
-    churchId = registered.churchId
-    const now = Math.floor(Date.now() / 1000)
-    await seedRealisticChurch(
-      (changes) =>
-        call(`/sync/churches/${churchId}/changes`, {
-          method: 'POST',
-          token: registered.serverToken,
-          body: JSON.stringify({ changes }),
+    test.beforeAll(async () => {
+      test.setTimeout(300_000)
+      await s3.start()
+      await google.start()
+      await service.start(s3.endpoint, {
+        ...google.serviceEnv,
+        ALLOWED_ORIGINS: publicApp.url,
+      })
+      await publicApp.start()
+      const registered = await call('/sync/churches', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: CHURCH,
+          ownerTicket: mintOwnerTicket({
+            sub: 'owner',
+            email: 'o@example.com',
+          }),
         }),
-      [
-        churchUser('E2E Admin', { isSuperAdmin: 1, email: ADMIN.email }),
-        // A template role the church changed: fewer permissions.
-        churchRole('presenter', ['songs.view'], { isSystem: 1 }),
-        {
-          type: 'setting',
-          uuid: 'search_synonyms',
-          op: 'upsert',
-          author: null,
-          baseVersion: 0,
-          data: {
+      })
+      churchId = registered.churchId
+      const now = Math.floor(Date.now() / 1000)
+      await seedRealisticChurch(
+        (changes) =>
+          call(`/sync/churches/${churchId}/changes`, {
+            method: 'POST',
+            token: registered.serverToken,
+            body: JSON.stringify({ changes }),
+          }),
+        [
+          churchUser('E2E Admin', { isSuperAdmin: 1, email: ADMIN.email }),
+          // A template role the church changed: fewer permissions.
+          churchRole('presenter', ['songs.view'], { isSystem: 1 }),
+          {
+            type: 'setting',
             uuid: 'search_synonyms',
-            value: SYNONYMS,
-            createdAt: now,
-            updatedAt: now,
+            op: 'upsert',
+            author: null,
+            baseVersion: 0,
+            data: {
+              uuid: 'search_synonyms',
+              value: SYNONYMS,
+              createdAt: now,
+              updatedAt: now,
+            },
           },
-        },
-      ],
-      { songLimit: 30 },
-    )
-  })
-
-  test.afterAll(async () => {
-    await publicApp.stop()
-    await service.dispose()
-    await google.stop()
-    await s3.stop()
-  })
-
-  test('its start’s seeds never reach the church', async ({ browser }) => {
-    google.account = ADMIN
-    const context = await browser.newContext({ locale: 'en-US' })
-    const page = await context.newPage()
-    await page.goto(`${publicApp.url}/login`)
-    await page.getByTestId('web-sign-in').click()
-    const pick = page
-      .getByTestId('web-sign-in-church')
-      .filter({ hasText: CHURCH })
-    await pick.waitFor()
-    const before = new Set(segmentKeys())
-
-    s3.holdBack = LIBRARY_FILES
-    await pick.click()
-    await expect(page.getByTestId('control-room-panel')).toBeVisible({
-      timeout: 60_000,
-    })
-    // Reopened while the first sync waits: its database opens again.
-    await page.reload()
-    await expect(page.getByTestId('control-room-panel')).toBeVisible({
-      timeout: 60_000,
+        ],
+        { songLimit: 30 },
+      )
     })
 
-    s3.release()
-    await waitForLibrary(page)
-    await pageApi(page, 'POST', '/api/sync/now')
-    await s3.settled(5_000)
+    test.afterAll(async () => {
+      await publicApp.stop()
+      await service.dispose()
+      await google.stop()
+      await s3.stop()
+    })
 
-    // Nothing the seeds made went up.
-    const sent = segmentKeys()
-      .filter((key) => !before.has(key))
-      .flatMap(changedTypes)
-    expect(sent.filter((type) => SEEDED_TYPES.includes(type))).toEqual([])
+    test('its start’s seeds never reach the church', async ({ browser }) => {
+      google.account = ADMIN
+      const context = await browser.newContext({ locale: 'en-US' })
+      const page = await context.newPage()
+      await page.goto(`${publicApp.url}/login`)
+      await page.getByTestId('web-sign-in').click()
+      const pick = page
+        .getByTestId('web-sign-in-church')
+        .filter({ hasText: CHURCH })
+      await pick.waitFor()
+      const before = new Set(segmentKeys())
 
-    // The phone holds the church's own rows, not the defaults.
-    await expectChurchRows(page)
-    await context.close()
+      s3.holdBack = LIBRARY_FILES
+      await pick.click()
+      await expect(page.getByTestId('control-room-panel')).toBeVisible({
+        timeout: 60_000,
+      })
+      // Reopened while the first sync waits: its database opens again.
+      await page.reload()
+      await expect(page.getByTestId('control-room-panel')).toBeVisible({
+        timeout: 60_000,
+      })
 
-    // So does another device opening the church now.
-    const other = await browser.newContext({ locale: 'en-US' })
-    const second = await other.newPage()
-    await second.goto(`${publicApp.url}/login`)
-    await second.getByTestId('web-sign-in').click()
-    await second
-      .getByTestId('web-sign-in-church')
-      .filter({ hasText: CHURCH })
-      .click()
-    await waitForLibrary(second)
-    await expectChurchRows(second)
-    await other.close()
+      s3.release()
+      await waitForLibrary(page)
+      await pageApi(page, 'POST', '/api/sync/now')
+      await s3.settled(5_000)
+
+      // Nothing the seeds made went up.
+      const sent = segmentKeys()
+        .filter((key) => !before.has(key))
+        .flatMap(changedTypes)
+      expect(sent.filter((type) => SEEDED_TYPES.includes(type))).toEqual([])
+
+      // The phone holds the church's own rows, not the defaults.
+      await expectChurchRows(page)
+      await context.close()
+
+      // So does another device opening the church now.
+      const other = await browser.newContext({ locale: 'en-US' })
+      const second = await other.newPage()
+      await second.goto(`${publicApp.url}/login`)
+      await second.getByTestId('web-sign-in').click()
+      await second
+        .getByTestId('web-sign-in-church')
+        .filter({ hasText: CHURCH })
+        .click()
+      await waitForLibrary(second)
+      await expectChurchRows(second)
+      await other.close()
+    })
+    test('a Bible seed cut short is finished on the next start', async ({
+      browser,
+    }) => {
+      google.account = ADMIN
+      const context = await browser.newContext({ locale: 'en-US' })
+      const page = await context.newPage()
+      await page.goto(`${publicApp.url}/login`)
+      await page.getByTestId('web-sign-in').click()
+      await page
+        .getByTestId('web-sign-in-church')
+        .filter({ hasText: CHURCH })
+        .click()
+      // Reloaded while the second translation goes in (the first is
+      // whole), watched from the page itself: a seed takes seconds.
+      const cutAt = await reloadDuringSecondBible(page)
+      expect(cutAt).toBeLessThan(66)
+
+      await waitForLibrary(page)
+      expect(await bookCount(page, 'RCCV')).toBe(66)
+      expect(await bookCount(page, 'ENGLISHNLTBIBLE')).toBe(66)
+      await context.close()
+    })
   })
-})

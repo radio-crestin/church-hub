@@ -7,7 +7,7 @@ import { expect, type Frame, type Page } from '@playwright/test'
  */
 
 /** The address the web app calls its server at (config WEB_APP_API_ORIGIN). */
-const WEB_APP_API = 'http://church-pc.invalid'
+export const WEB_APP_API = 'http://church-pc.invalid'
 
 /** A page running the web app, or a frame of one (the landing's demo). */
 type AppPage = Page | Frame
