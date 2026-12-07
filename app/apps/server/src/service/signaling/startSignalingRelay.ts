@@ -17,7 +17,7 @@ const logger = {
 /** The relay forgets a room after an hour (ROOM_TTL): register again before. */
 const REGISTER_EVERY_MS = 30 * 60 * 1000
 /** A relay that restarted forgot the room: checked this often, and reopened. */
-const CHECK_ROOM_EVERY_MS = 60 * 1000
+const CHECK_ROOM_EVERY_MS = 30 * 1000
 /** A relay that doesn't answer within this is taken as down. */
 const REQUEST_TIMEOUT_MS = 10_000
 /** Closing the room never holds up turning remote access off. */

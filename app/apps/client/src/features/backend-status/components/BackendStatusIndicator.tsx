@@ -72,6 +72,7 @@ export function BackendStatusIndicator({
         data-testid="backend-status-indicator"
         aria-expanded={anchor !== null}
         title={isCollapsed ? label : undefined}
+        aria-label={label}
         onClick={() =>
           setAnchor((open) =>
             open ? null : (buttonRef.current?.getBoundingClientRect() ?? null),
