@@ -115,7 +115,7 @@ test.describe
         )
         .toBe(OWNER.email)
 
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const form = page.getByTestId('church-profile-form')
       await expect(form).toBeVisible(SLOW)
       // Cloud sync works meanwhile: the prompt blocks nothing.
@@ -148,7 +148,7 @@ test.describe
       page,
     }) => {
       await otherChurchWithSlug('betel-oradea')
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const card = page.getByTestId('church-profile')
       await card.getByTestId('church-profile-edit').click()
 

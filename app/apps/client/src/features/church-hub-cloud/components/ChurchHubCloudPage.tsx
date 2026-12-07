@@ -129,9 +129,7 @@ export function ChurchHubCloudPage() {
       {status.cloud?.ownerEmail && (
         <ChurchProfileCard
           profile={status.cloud.profile}
-          ownerSignedIn={
-            status.ownerSession?.email === status.cloud.ownerEmail
-          }
+          ownerSignedIn={status.ownerSession?.email === status.cloud.ownerEmail}
           signIn={(profile) => signIn('manage', profile)}
           signingIn={waitingFor === 'manage'}
           statusQueryKey={syncStatusQueryKey}
