@@ -34,11 +34,18 @@ export function DownloadCta({
           data-cta-link
         >
           <Download size={20} strokeWidth={2} aria-hidden="true" />
-          <span data-cta-label>{cta.download}</span>
+          {/* On phones the chip moves to the line below: the name stays on one line. */}
+          <span className="max-sm:hidden" data-cta-label>
+            {cta.download}
+          </span>
+          <span className="sm:hidden" data-cta-label-short>
+            {cta.download}
+          </span>
         </a>
         {children}
       </div>
       <p className="cta-meta">
+        <span className="sm:hidden" data-cta-detail />
         <span className="tabular-nums" data-cta-meta>
           {cta.metaDefault}
         </span>

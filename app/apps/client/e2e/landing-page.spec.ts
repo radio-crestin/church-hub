@@ -116,6 +116,7 @@ test.describe('Landing page', () => {
 
   const hero = (page: Page) => page.locator('#hero-title + * [data-cta]')
   const heroLink = (page: Page) => hero(page).locator('[data-cta-link]')
+  const heroLabel = (page: Page) => hero(page).locator('[data-cta-label]')
 
   test("runs under production's security headers: nothing it loads is blocked", async ({
     browser,
@@ -271,9 +272,7 @@ test.describe('Landing page', () => {
     // No release builds for Windows on ARM: no row for it.
     await expect(page.locator('[data-platform="windows-arm64"]')).toBeHidden()
     await expect(
-      page
-        .locator('#download')
-        .getByText('Versiunea 9.9.1, publicată pe 2 martie 2026.'),
+      page.locator('#download').getByText('Publicată pe 2 martie 2026.'),
     ).toBeVisible()
     await expect(
       page.locator('#download').getByRole('link', {
@@ -349,7 +348,7 @@ test.describe('Landing page', () => {
     for (const expected of cases) {
       await test.step(expected.name, async () => {
         const { context, page } = await open(browser, expected.visitor)
-        await expect(heroLink(page)).toHaveText(expected.label)
+        await expect(heroLabel(page)).toHaveText(expected.label)
         await expect(heroLink(page)).toHaveAttribute('href', expected.href)
         await expect(hero(page).locator('[data-cta-meta]')).toHaveText(
           expected.meta,
@@ -377,7 +376,7 @@ test.describe('Landing page', () => {
       userAgent: AGENTS.macSafari,
       hints: null,
     })
-    await expect(heroLink(page)).toHaveText(
+    await expect(heroLabel(page)).toHaveText(
       'Descarcă pentru macOS (Apple Silicon)',
     )
     await expect(heroLink(page)).toHaveAttribute(
@@ -423,7 +422,7 @@ test.describe('Landing page', () => {
         ],
       },
     })
-    await expect(heroLink(page)).toHaveText('Descarcă pentru Windows (ARM)')
+    await expect(heroLabel(page)).toHaveText('Descarcă pentru Windows (ARM)')
     await expect(heroLink(page)).toHaveAttribute(
       'href',
       arm('church-hub-windows-arm64-v-9.9.3.exe'),
@@ -473,9 +472,7 @@ test.describe('Landing page', () => {
     await expect(hero(page).locator('[data-cta-meta]')).toHaveText(
       'Version 9.9.3 · .exe',
     )
-    await expect(
-      page.getByText('Version 9.9.3, released on 1 April 2026.'),
-    ).toBeVisible()
+    await expect(page.getByText('Released on 1 April 2026.')).toBeVisible()
     // An installer the new release lacks keeps the build's link.
     await expect(page.locator('[data-download="linux-x64"]')).toHaveAttribute(
       'href',
@@ -520,14 +517,39 @@ test.describe('Landing page', () => {
         },
         path,
       )
-      await expect(heroLink(page)).toContainText('Windows')
+      // The top bar keeps Download on a phone; sign-in is in the footer.
+      const isRo = path === '/'
+      await expect(
+        page.getByRole('banner').getByRole('link', {
+          name: isRo ? 'Descarcă' : 'Download',
+          exact: true,
+        }),
+      ).toBeVisible()
+      await expect(
+        page
+          .getByRole('contentinfo')
+          .getByRole('link', { name: isRo ? 'Conectează-te' : 'Sign in' }),
+      ).toHaveAttribute('href', '/login')
+      // The phone's button names the system; the chip goes to the line below.
+      await expect(hero(page).locator('[data-cta-label-short]')).toHaveText(
+        path === '/' ? 'Descarcă pentru Windows' : 'Download for Windows',
+      )
+      await expect(hero(page).locator('.cta-meta')).toContainText(
+        path === '/'
+          ? '64 de biți (x64) · Versiunea 9.9.1'
+          : '64-bit (x64) · Version 9.9.1',
+      )
       const overflowing = await page.evaluate(() =>
         [...document.querySelectorAll('body *')]
           .filter(
             (element) =>
               element.getBoundingClientRect().right > window.innerWidth + 0.5,
           )
-          .filter((element) => !element.closest('[hidden], .hidden, code'))
+          // Not the hidden, the scrolling code, nor a screen zoomed inside its clipping window.
+          .filter(
+            (element) =>
+              !element.closest('[hidden], .hidden, code, .story-window'),
+          )
           .map((element) => element.outerHTML.slice(0, 80)),
       )
       expect(overflowing, path).toEqual([])

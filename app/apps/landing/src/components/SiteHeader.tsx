@@ -39,12 +39,13 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <LanguageSwitch />
           <GitHubButton />
-          <a href={SIGN_IN_URL} className="nav-link focus-ring">
+          {/* On phones the footer has it: the bar keeps Download. */}
+          <a href={SIGN_IN_URL} className="nav-link focus-ring max-md:hidden">
             {nav.signIn}
           </a>
           <a
             href="#download"
-            className="button-primary focus-ring hidden h-9 px-4 text-sm md:inline-flex"
+            className="button-primary focus-ring h-9 px-3.5 text-sm sm:px-4"
           >
             {nav.download}
           </a>

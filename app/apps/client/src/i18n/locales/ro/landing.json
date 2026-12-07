@@ -228,7 +228,7 @@
     "listLabel": "Toate sistemele",
     "yourSystem": "Sistemul tău",
     "button": "Descarcă {{format}}",
-    "release": "Versiunea {{version}}, publicată pe {{date}}.",
+    "release": "Publicată pe {{date}}.",
     "allReleases": "Toate versiunile, pe GitHub",
     "testVersion": "versiune de test",
     "unavailable": "Vezi pe GitHub",

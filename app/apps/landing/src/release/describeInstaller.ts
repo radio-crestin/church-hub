@@ -11,6 +11,11 @@ export function installerLabel(text: InstallerText, platform: Platform) {
   return fill(text.cta.downloadFor, { system: text.systems[platform].label })
 }
 
+/** "Download for macOS": the phone's shorter button. */
+export function installerShortLabel(text: InstallerText, platform: Platform) {
+  return fill(text.cta.downloadFor, { system: text.systems[platform].name })
+}
+
 /** "Version 0.1.102 · 59 MB · .dmg". */
 export function installerMeta(
   text: InstallerText,

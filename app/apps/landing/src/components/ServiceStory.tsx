@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import { usePage } from './PageContext'
 import { Screenshot } from './Screenshot'
 import type { ScreenshotName } from '../screenshots'
@@ -11,25 +13,64 @@ const CHAPTER_SCREENS: ScreenshotName[] = [
   'livestream',
 ]
 
-/** How wide each screen shows in the frame: phones and the crop are narrower. */
-const SIZES: Partial<Record<ScreenshotName, string>> = {
-  'phone-songs': '(min-width: 768px) 280px, 60vw',
-  livestream:
-    '(min-width: 1248px) 600px, (min-width: 768px) 50vw, calc(100vw - 64px)',
+/**
+ * A desktop screen is shown through a window onto the part the chapter is
+ * about, so it reads at the frame's size: `zoom` is the image's width in the
+ * window, `x` and `y` move it (share of the image), `ratio` is the window's.
+ */
+interface Zoom {
+  zoom: number
+  x: number
+  y: number
+  ratio: number
 }
-const DESKTOP_SIZES =
-  '(min-width: 1248px) 620px, (min-width: 768px) 52vw, calc(100vw - 64px)'
+
+const ZOOMS: Partial<Record<ScreenshotName, Zoom>> = {
+  // The search field and the first songs.
+  'songs-list': { zoom: 1.6, x: -0.115, y: 0, ratio: 16 / 11 },
+  // The search, the highlighted verse and the slide.
+  bible: { zoom: 1.6, x: -0.115, y: 0, ratio: 16 / 11 },
+  // The program and the slide, without the sidebar.
+  'schedule-song': { zoom: 1.15, x: -0.13, y: 0, ratio: 1.546 },
+}
 
 function ChapterScreen({ index, alt }: { index: number; alt: string }) {
   const name = CHAPTER_SCREENS[index]
   if (!name) throw new Error(`story chapter ${index} has no screenshot`)
+  const zoom = ZOOMS[name]
+  if (!zoom) {
+    return (
+      <Screenshot
+        name={name}
+        alt={alt}
+        sizes={
+          name === 'phone-songs'
+            ? '(min-width: 768px) 280px, 60vw'
+            : '(min-width: 1248px) 620px, (min-width: 768px) 52vw, calc(100vw - 64px)'
+        }
+        className={`story-shot story-shot-${name}`}
+      />
+    )
+  }
   return (
-    <Screenshot
-      name={name}
-      alt={alt}
-      sizes={SIZES[name] ?? DESKTOP_SIZES}
-      className={`story-shot story-shot-${name}`}
-    />
+    <div
+      className="story-window"
+      style={
+        {
+          '--zoom': `${zoom.zoom * 100}%`,
+          '--x': `${zoom.x * 100}%`,
+          '--y': `${zoom.y * 100}%`,
+          aspectRatio: zoom.ratio,
+        } as CSSProperties
+      }
+    >
+      <Screenshot
+        name={name}
+        alt={alt}
+        sizes={`(min-width: 1248px) ${Math.round(620 * zoom.zoom)}px, (min-width: 768px) ${Math.round(52 * zoom.zoom)}vw, ${Math.round(100 * zoom.zoom)}vw`}
+        className="story-window-shot"
+      />
+    </div>
   )
 }
 
@@ -62,8 +103,12 @@ export function ServiceStory() {
                 data-chapter={index}
                 data-active={index === 0 ? '' : undefined}
               >
-                <p className="story-time tabular-nums">{chapter.time}</p>
-                <h3 className="story-title">{chapter.title}</h3>
+                <h3 className="story-title">
+                  <span className="story-time tabular-nums">
+                    {chapter.time}
+                  </span>{' '}
+                  {chapter.title}
+                </h3>
                 <p className="body-text mt-2">{chapter.body}</p>
                 <figure className="story-frame mt-6 md:hidden">
                   <ChapterScreen index={index} alt={chapter.alt} />

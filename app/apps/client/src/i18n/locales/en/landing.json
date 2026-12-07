@@ -228,7 +228,7 @@
     "listLabel": "Every system",
     "yourSystem": "Your system",
     "button": "Download {{format}}",
-    "release": "Version {{version}}, released on {{date}}.",
+    "release": "Released on {{date}}.",
     "allReleases": "All releases, on GitHub",
     "testVersion": "test version",
     "unavailable": "See on GitHub",

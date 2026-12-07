@@ -160,14 +160,17 @@ export function HeroStage() {
   return (
     <div className="mx-auto mt-8 max-w-[76rem] md:mt-10">
       <div className="hero-slab">
-        <figure className="hero-window">
-          <Screenshot
-            name="songs-view"
-            alt={stage.alt}
-            eager
-            sizes="(min-width: 1248px) 950px, (min-width: 768px) 78vw, calc(100vw - 64px)"
-          />
-        </figure>
+        {/* Clips the window where it runs off the slab; the live card is free to rise out of it. */}
+        <div className="hero-window-clip">
+          <figure className="hero-window">
+            <Screenshot
+              name="songs-view"
+              alt={stage.alt}
+              eager
+              sizes="(min-width: 1248px) 975px, (min-width: 768px) 80vw, calc(100vw - 64px)"
+            />
+          </figure>
+        </div>
         <LiveCard />
       </div>
     </div>

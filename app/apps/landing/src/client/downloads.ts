@@ -11,6 +11,7 @@ import {
 import {
   installerLabel,
   installerMeta,
+  installerShortLabel,
   installerVersion,
 } from '../release/describeInstaller'
 import { fetchLatestRelease } from '../release/fetchReleases'
@@ -103,6 +104,8 @@ function showButtons(
   for (const cta of document.querySelectorAll<HTMLElement>('[data-cta]')) {
     const link = cta.querySelector<HTMLAnchorElement>('[data-cta-link]')
     const label = cta.querySelector('[data-cta-label]')
+    const shortLabel = cta.querySelector('[data-cta-label-short]')
+    const detail = cta.querySelector('[data-cta-detail]')
     const meta = cta.querySelector('[data-cta-meta]')
     const noteLine = cta.querySelector<HTMLElement>('[data-cta-note]')
     const alternative = cta.querySelector<HTMLAnchorElement>('[data-cta-alt]')
@@ -110,6 +113,9 @@ function showButtons(
       link.href = installer.url
       label.textContent = installerLabel(text, platform)
       meta.textContent = installerMeta(text, platform, installer, lang())
+      if (shortLabel)
+        shortLabel.textContent = installerShortLabel(text, platform)
+      if (detail) detail.textContent = `${text.systems[platform].detail} · `
     }
     if (!noteLine) continue
     noteLine.hidden = !note
