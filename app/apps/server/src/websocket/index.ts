@@ -89,6 +89,10 @@ export type SyncAppliedMessage = {
 }
 
 /** What the database still fills in behind the pages (libraryLoading.ts). */
+export type LibraryProgressMessage = {
+  type: 'library_progress'
+}
+
 export type LibraryLoadingMessage = {
   type: 'library_loading'
   payload: LibraryLoading
@@ -572,6 +576,25 @@ export function broadcastSyncApplied(appliedCount: number) {
 
   wsLogger.debug(`Broadcasting sync_applied to ${clients.size} clients`)
 
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * More of the church's library went in during its first sync: the pages
+ * read again only the songs lists still at their first page.
+ */
+export function broadcastLibraryProgress() {
+  const message = JSON.stringify({
+    type: 'library_progress',
+  } satisfies LibraryProgressMessage)
+  wsLogger.debug(`Broadcasting library_progress to ${clients.size} clients`)
   for (const [clientId, conn] of clients) {
     try {
       conn.ws.send(message)

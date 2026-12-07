@@ -13,7 +13,7 @@ import { getCloudIdentity } from '../../../../../server/src/service/sync/cloud/c
 import { runCloudSyncCycle } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { setLibraryLoading } from '../../../../../server/src/service/sync/libraryLoading'
 import { createLogger } from '../../../../../server/src/utils/logger'
-import { broadcastSyncApplied } from '../../../../../server/src/websocket'
+import { broadcastLibraryProgress } from '../../../../../server/src/websocket'
 
 const logger = createLogger('browser-server')
 
@@ -25,8 +25,8 @@ export const BIBLE_FIXTURES = [
 
 /**
  * How often the pages read again what a first sync committed so far: its
- * slices go in as they come, and the lists fill in with them (saying more
- * are on their way) instead of all at the end.
+ * slices go in as they come, and a songs list still at its first page
+ * fills in with them (saying more are on their way), not all at the end.
  */
 const SHOW_PROGRESS_MS = 4_000
 
@@ -46,7 +46,7 @@ export async function hasReadChurch(): Promise<boolean> {
  */
 async function readChurchLibrary(): Promise<void> {
   setLibraryLoading({ church: true })
-  const progress = setInterval(() => broadcastSyncApplied(0), SHOW_PROGRESS_MS)
+  const progress = setInterval(broadcastLibraryProgress, SHOW_PROGRESS_MS)
   try {
     await syncUntilRead()
   } finally {
@@ -55,13 +55,17 @@ async function readChurchLibrary(): Promise<void> {
   setLibraryLoading({ church: false })
 }
 
+/**
+ * Syncs until the church was read: a cycle that succeeded read all there
+ * is (nothing at all for a church whose first library never went up).
+ */
 async function syncUntilRead(): Promise<void> {
   for (let failures = 0; ; ) {
     const result = await runCloudSyncCycle({ waitsItsTurn: true })
-    if (await hasReadChurch()) break
+    if (result.success || (await hasReadChurch())) break
     failures++
     logger.warning(
-      `The church's first sync failed (${result.error ?? 'nothing read'}): trying again`,
+      `The church's first sync failed (${result.error ?? 'unknown error'}): trying again`,
     )
     await wait(retryDelay(failures, RETRY))
   }

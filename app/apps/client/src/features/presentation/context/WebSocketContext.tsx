@@ -30,6 +30,7 @@ import { screensQueryKey } from '../hooks/useScreens'
 import { slideHighlightsQueryKey } from '../hooks/useSlideHighlights'
 import type { PresentationState } from '../types'
 import { applyLibraryLoading } from '../utils/applyLibraryLoading'
+import { applyLibraryProgress } from '../utils/applyLibraryProgress'
 import { refreshLibraryAfterGap } from '../utils/refreshLibraryAfterGap'
 import { reloadQueries } from '../utils/reloadQueries'
 
@@ -190,6 +191,11 @@ interface BackendStatusMessage {
   payload: BackendStatus
 }
 
+/** More of the church's library went in during its first sync. */
+interface LibraryProgressMessage {
+  type: 'library_progress'
+}
+
 /** What the database still fills in behind the pages (useLibraryLoading). */
 interface LibraryLoadingMessage {
   type: 'library_loading'
@@ -223,6 +229,7 @@ type MessageData =
   | SyncAppliedMessage
   | BackendStatusMessage
   | LibraryLoadingMessage
+  | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
@@ -487,6 +494,10 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
 
         if (data.type === 'library_loading') {
           applyLibraryLoading(queryClient, data.payload)
+        }
+
+        if (data.type === 'library_progress') {
+          applyLibraryProgress(queryClient)
         }
 
         if (data.type === 'sync_applied') {
