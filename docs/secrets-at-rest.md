@@ -21,16 +21,18 @@ One random 256-bit key per data folder seals everything. It never enters the dat
 
 | Where | Key kept in |
 |---|---|
-| macOS | Keychain: service "Church Hub", account `data-key-<id>` |
+| macOS | `secret-key.json` in the data folder, mode 0600, kept out of Time Machine (never the Keychain: see below) |
 | Windows | Credential Manager, under the same name |
 | Linux desktop | Secret Service (GNOME Keyring, KWallet) via libsecret |
 | No secret store (headless Linux, a locked-down PC) | `secret-key.json` in the data folder, mode 0600 |
 
 - **How the server reaches the store.** The server talks to the OS store through `Bun.secrets`, which is built into the Bun runtime. The compiled sidecar therefore needs no native module, and `bun run smoke:sidecar` checks that it works.
-- **The key file.** `secret-key.json` names the key's id and where the key lives (`"store": "os"`). Only when there is no store does it hold the key itself.
-- **Choosing the store.** `CHURCH_HUB_SECRET_STORE=file` keeps the key in the file; the e2e suite always does. `CHURCH_HUB_SECRET_STORE=os` insists on the OS store.
+- **The key file.** `secret-key.json` names the key's id and where the key lives (`"store": "os"`). On macOS, and when there is no store, it holds the key itself.
+- **Choosing the store.** `CHURCH_HUB_SECRET_STORE=file` keeps the key in the file; the e2e suite always does. `CHURCH_HUB_SECRET_STORE=os` insists on the OS store. macOS ignores both and always uses the file.
 - **What the user sees.** The Backup settings page and `GET /api/secret-store` say where the key is kept.
-- **macOS access.** The macOS item allows any app of this user to read it without a prompt (`allowUnrestrictedAccess`). The app is not code-signed: an item tied to one binary would ask for the user's password after every update, and a church PC can't stop for that at start. The key still stays out of the data folder, out of Time Machine copies of it, and out of every backup.
+- **Why not the macOS Keychain.** The app is not code-signed, so every update (and every review build) is a new binary, and the Keychain asks for the user's password ("wants to use your confidential information") before it gives an item to a binary that didn't create it. A church PC can't stop for that at start. `Bun.secrets`' `allowUnrestrictedAccess` doesn't help: it calls `SecAccessCreate` with no trusted-app list, which Apple reads as "the creating app only", and the item's partition list names the binary's cdhash too (`data-key/osStoreAllowed.ts`).
+  - So on macOS the key lives in `secret-key.json`, readable by this user only. `tmutil addexclusion` keeps it out of Time Machine, so a copy of the data folder never holds both the database and its key.
+  - An install whose key is still in the Keychain (`"store": "os"`) never reads it: the next start makes a new key in the file, and the secrets sealed with the old one are cleared and listed to set up again, as after a restore from another computer. The old Keychain items stay; deleting "Church Hub" items in Keychain Access is safe.
 - **A locked store.** If the store holds the key but can't be reached at start (a locked Linux keyring, a 20 s timeout), the server starts "locked":
   - sealed secrets read as missing;
   - saving one fails;
@@ -89,7 +91,7 @@ The AI and S3 forms ask for the key again as soon as the address changes.
 `initializeDatabase` runs the check after the migrations, on every start and after every restore (`importDatabase`, and the configurations part of a selective import). It runs as one transaction, so an interrupted run is simply done again on the next start.
 
 - **Plain text** (stored by an older version) is sealed. The file is then rewritten (`VACUUM` and a WAL checkpoint), so no plain copy stays in freed pages or the WAL.
-- **Sealed with another data folder's key on this computer** (a backup from the installed app restored into a review build, say): the key is found in the OS store by its id, and the value is sealed again with this folder's key.
+- **Sealed with another data folder's key on this computer** (a backup from the installed app restored into a review build, say): the key is found in the OS store by its id, and the value is sealed again with this folder's key. On macOS each data folder's key is in its own file, so such a value is cleared, as one from another computer.
 - **Sealed on another computer** (its key is nowhere here): the value is forgotten, so its feature is set up again (next section).
 - **Key store unreachable:** the value is kept as it is, for a later start.
 

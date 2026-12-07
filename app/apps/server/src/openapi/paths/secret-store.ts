@@ -48,14 +48,9 @@ export const secretStorePaths = {
                       keptIn: {
                         type: 'string',
                         nullable: true,
-                        enum: [
-                          'keychain',
-                          'credential-manager',
-                          'secret-service',
-                          'file',
-                        ],
+                        enum: ['credential-manager', 'secret-service', 'file'],
                         description:
-                          'The OS secret store, or `file` (secret-key.json in the data folder, readable by this user only) when the computer has none; null while locked',
+                          'The OS secret store, or `file` (secret-key.json in the data folder, readable by this user only) on macOS (the Keychain would ask for the password after every update) and on computers with no store; null while locked',
                       },
                       locked: {
                         type: 'boolean',
