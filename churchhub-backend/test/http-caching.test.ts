@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { streamSSE } from 'hono/streaming'
 import app from '../src/index'
 import { createApiApp } from '../src/node/createApiApp'
 import {
@@ -89,3 +91,30 @@ describe('compression', () => {
     expect((await get('/sync/openapi.json')).headers.get('Content-Encoding')).toBeNull()
   })
 })
+
+describe('event streams', () => {
+  /** A stream that never ends, like a shared screen's live stream. */
+  const live = new Hono<{ Bindings: Bindings }>()
+  live.get('/live', (c) =>
+    streamSSE(c, async (stream) => {
+      await stream.writeSSE({ event: 'snapshot', data: '{}' })
+      await new Promise(() => {})
+    })
+  )
+  const liveApi = createApiApp(live)
+
+  test('arrive at once: no ETag hashing, no gzip buffering', async () => {
+    const answer = await Promise.race([
+      liveApi.request('https://backend.test/live', { headers: { 'Accept-Encoding': 'gzip' } }, env),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1000)),
+    ])
+    expect(answer).not.toBeNull()
+    expect(answer?.headers.get('ETag')).toBeNull()
+    expect(answer?.headers.get('Content-Encoding')).toBeNull()
+    const reader = answer?.body?.getReader()
+    const first = await reader?.read()
+    expect(new TextDecoder().decode(first?.value)).toContain('event: snapshot')
+    await reader?.cancel()
+  })
+})
+
