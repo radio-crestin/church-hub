@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  isServiceUnreachable,
+  ServiceUnreachableText,
+} from '~/features/backend-status'
 import { CloudBackupPanel, useCloudBackupStatus } from '~/features/backup'
+import { NotSavedInCloudNote } from '~/features/secret-store'
 import { SettingsSection } from '~/features/settings'
 import {
   CloudGuestOption,
@@ -12,7 +17,6 @@ import { CloudBenefits } from './CloudBenefits'
 import { CloudSyncSection } from './CloudSyncSection'
 import { DataLocationPicker } from './DataLocationPicker'
 import { KeepLocalConfirm } from './KeepLocalConfirm'
-import { NotStoredInCloudNotice } from './NotStoredInCloudNotice'
 import { cloudSetupOf } from '../cloudSetup'
 
 /**
@@ -50,7 +54,7 @@ export function ChurchHubCloudPage() {
   const about = (
     <div className="space-y-5">
       <CloudBenefits />
-      <NotStoredInCloudNotice />
+      <NotSavedInCloudNote />
     </div>
   )
   const syncSection = (
@@ -97,11 +101,14 @@ export function ChurchHubCloudPage() {
                 {t('sections.cloudSync.signIn.waiting')}
               </p>
             )}
-            {error && (
-              <p className="text-xs text-live" role="alert">
-                {t('sections.cloudSync.signIn.failed')}
-              </p>
-            )}
+            {error &&
+              (isServiceUnreachable(error) ? (
+                <ServiceUnreachableText />
+              ) : (
+                <p className="text-xs text-fg" role="alert">
+                  {t('sections.cloudSync.signIn.failed')}
+                </p>
+              ))}
           </div>
           {isLocal && about}
           {isLocal && (

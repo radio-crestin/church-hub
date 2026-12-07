@@ -1164,7 +1164,6 @@
         "alwaysOn": "Telefoanele și pagina web văd cântările chiar și când calculatorul e închis.",
         "newComputer": "Pe un calculator nou, recuperezi totul cu contul Google."
       },
-      "notStored": "Nu se salvează în cloud: cheile API, parolele (OBS) și conturile conectate (YouTube, Google Drive). După o restaurare le introduci din nou. Doar un fișier de rezervă exportat de tine le păstrează pe toate.",
       "guest": {
         "title": "Fără cont Google?"
       },

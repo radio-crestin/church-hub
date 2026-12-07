@@ -1156,7 +1156,6 @@
         "alwaysOn": "Phones and the web page see the songs even when the computer is off.",
         "newComputer": "On a new computer, get everything back with your Google account."
       },
-      "notStored": "Not saved in the cloud: API keys, passwords (OBS) and connected accounts (YouTube, Google Drive). After a restore, enter them again. Only a backup file you export keeps them all.",
       "guest": {
         "title": "No Google account?"
       },

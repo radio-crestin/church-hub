@@ -70,7 +70,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     await expect(benefits.getByRole('listitem')).toHaveCount(4)
     await expect(benefits).toContainText('2 GB')
     await expect(benefits).toContainText(/30 (days|de zile)/)
-    await expect(cloudPage.getByTestId('not-stored-in-cloud')).toContainText(
+    await expect(cloudPage.getByTestId('not-saved-in-cloud')).toContainText(
       /OBS.*YouTube.*Google Drive/,
     )
 
@@ -107,6 +107,22 @@ test.describe('Settings › Church Hub Cloud', () => {
       CLOUD_OWNER_EMAIL,
     )
     await expect(cloudPage.getByTestId('cloud-backup-now')).toBeVisible()
+  })
+
+  test('with the backend down, choosing Church Hub Cloud says so in place', async ({
+    page,
+  }) => {
+    const cloud = await fakeChurchHubCloud(page)
+    await page.route('**/api/backend/check?*', (route) =>
+      route.fulfill({ json: { data: { answers: false } } }),
+    )
+    const cloudPage = await openCloudPage(page)
+    const choice = cloudPage.getByTestId('data-location-cloud')
+    await choice.click()
+    await expect(cloudPage.getByTestId('service-unreachable')).toBeVisible()
+    expect(cloud.signInBodies).toEqual([])
+    await expect(choice).toHaveAttribute('aria-checked', 'false')
+    await expect(choice).toBeEnabled()
   })
 
   test('choosing this computer asks first, then signs out', async ({
