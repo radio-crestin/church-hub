@@ -1,9 +1,7 @@
 import { getBackendBaseUrl } from '../../backend'
+import { getLocalOrigin } from '../../backup/oauth/config'
 
 export type YouTubeAuthMode = 'redirect' | 'postMessage'
-
-/** The installed app: the backend sends Google's answer back to it. */
-const CALLBACK_ORIGIN = 'http://localhost:3000'
 
 /**
  * The page that signs the church into YouTube, on Church Hub's backend (it
@@ -16,10 +14,12 @@ export function createYouTubeAuthUrl(
   state: string,
 ): string {
   const url = new URL('/auth/youtube', getBackendBaseUrl())
-  url.searchParams.set('origin', CALLBACK_ORIGIN)
+  // This server, on its own port: the backend sends Google's answer back here.
+  const origin = getLocalOrigin()
+  url.searchParams.set('origin', origin)
   url.searchParams.set('mode', mode)
   if (mode === 'redirect') {
-    const returnUrl = new URL('/auth/youtube/callback', CALLBACK_ORIGIN)
+    const returnUrl = new URL('/auth/youtube/callback', origin)
     returnUrl.searchParams.set('state', state)
     url.searchParams.set('returnUrl', returnUrl.toString())
   }
