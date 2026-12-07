@@ -432,5 +432,23 @@
   "contextMenu": {
     "open": "Open",
     "openInNewWindow": "Open in new window"
+  },
+  "settingsGroups": {
+    "yours": {
+      "title": "Your songs",
+      "description": "How songs are edited and sorted: categories, tags, import and export."
+    },
+    "receive": {
+      "title": "Get songs",
+      "description": "Add the songs other churches share. New songs and corrections then arrive on their own."
+    },
+    "share": {
+      "title": "Share songs",
+      "description": "Give your songs to other churches, or send them to the Church Hub Library for everyone."
+    },
+    "search": {
+      "title": "Search",
+      "description": "Help the search find the right song."
+    }
   }
 }

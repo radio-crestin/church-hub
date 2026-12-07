@@ -11,6 +11,7 @@ export {
   type SyncEntityType,
   type SyncNowResult,
   type SyncPendingEntry,
+  type SyncPendingSummary,
   type SyncStatus,
   type SyncUpdate,
   syncNow,

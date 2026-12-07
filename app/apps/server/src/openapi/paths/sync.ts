@@ -1,4 +1,8 @@
 import { SYNC_ENTITY_TYPES } from '../../db/schema/sync'
+import {
+  PENDING_PREVIEW_DEFAULT,
+  PENDING_PREVIEW_MAX,
+} from '../../service/sync/pendingPreviewLimit'
 
 const localhostError = {
   description: 'Only accessible from localhost',
@@ -270,12 +274,25 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
   '/api/sync/pending': {
     get: {
       tags: ['Sync'],
-      summary: 'List local changes waiting to upload',
+      summary: 'Summarize local changes waiting to upload',
       description:
-        'Local edits queued for the next sync cycle (the "to send from this computer" half of the sync changes list), newest first. Deletions are not listed. Only accessible from localhost.',
+        'How many local edits are queued for the next sync cycle, in total and per kind, plus the newest few of them (the "to send from this computer" panel). A first upload queues the whole library, so the list is a short preview, never the whole queue. Deletions are not counted or listed. Only accessible from localhost.',
+      parameters: [
+        {
+          name: 'limit',
+          in: 'query',
+          schema: {
+            type: 'integer',
+            minimum: 1,
+            maximum: PENDING_PREVIEW_MAX,
+            default: PENDING_PREVIEW_DEFAULT,
+          },
+          description: `How many of the newest changes to list; above ${PENDING_PREVIEW_MAX} it lists ${PENDING_PREVIEW_MAX}.`,
+        },
+      ],
       responses: {
         '200': {
-          description: 'Pending local changes',
+          description: 'Pending local changes: counts and the newest few',
           content: {
             'application/json': {
               schema: {
@@ -283,9 +300,22 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                 properties: {
                   data: {
                     type: 'object',
+                    required: ['total', 'counts', 'pending'],
                     properties: {
+                      total: {
+                        type: 'integer',
+                        description: 'Every queued change',
+                      },
+                      counts: {
+                        type: 'object',
+                        description:
+                          'Queued changes per kind; kinds with none are left out',
+                        propertyNames: { enum: [...SYNC_ENTITY_TYPES] },
+                        additionalProperties: { type: 'integer' },
+                      },
                       pending: {
                         type: 'array',
+                        description: 'The newest `limit` changes, newest first',
                         items: pendingChangeEntrySchema,
                       },
                     },
