@@ -1,6 +1,6 @@
-import { publishShare } from './publishShare'
 import { requireCloudIdentity } from './requireCloudIdentity'
 import { getShare, upsertShare } from './shareStore'
+import { startShareSync } from './shareSyncJobs'
 import type { LibraryShare, LibraryShareInput } from './types'
 import { getInstallation } from '../../sync/cloud/getInstallation'
 
@@ -12,7 +12,8 @@ function randomPart(): string {
 }
 
 /**
- * Creates a share (no `id`) or changes what one shares, then publishes it.
+ * Creates a share (no `id`) or changes what one shares, and starts
+ * publishing it (`syncing` on the share it returns).
  * A new share's folder is `<churchId>-<random>`: the service lets only this
  * church write it. Null when there is no share with this `id`.
  */
@@ -33,8 +34,8 @@ export async function saveShare(
       ? { id }
       : { sourceId: `${identity.churchId}-${randomPart()}` },
   )
-  await publishShare(savedId, { force: true }).catch(() => {
-    // Recorded on the share (lastError) and retried by the periodic sync.
-  })
+  // In the background: a large library takes longer than the request may
+  // stay open. The outcome is recorded on the share (lastSyncedAt, lastError).
+  startShareSync(savedId, { force: true })
   return getShare(savedId)
 }

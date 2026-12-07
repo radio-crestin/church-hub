@@ -16,7 +16,6 @@ import {
   listPublications,
   listShares,
   listSongSources,
-  publishShare,
   readCatalog,
   readChangedForReview,
   readLackingSongs,
@@ -30,8 +29,9 @@ import {
   SONG_BUNDLE_EXTENSION,
   saveShare,
   setAutoUpdateSongs,
+  startPublishing,
+  startShareSync,
   syncPendingSongs,
-  syncPublication,
   toPublicationView,
   toS3StorageView,
   upsertLinkSource,
@@ -350,13 +350,10 @@ export async function handleSongSourceRoutes(
     if (denied) return denied
     const id = Number(shareSyncMatch[1])
     if (!getShare(id)) return respond(404, { error: 'Share not found' })
-    try {
-      await publishShare(id, { force: true })
-    } catch (error) {
-      logger.warning(`Sharing the songs failed: ${error}`)
-      return respond(502, { error: errorMessage(error), data: getShare(id) })
-    }
-    return respond(200, { data: getShare(id) })
+    // In the background (a large library takes minutes); a click while it
+    // runs gets the same publish. The share says `syncing` until it ends.
+    startShareSync(id, { force: true })
+    return respond(202, { data: getShare(id) })
   }
 
   const shareMatch = pathname.match(SHARE_PATH)
@@ -403,14 +400,10 @@ export async function handleSongSourceRoutes(
       if (!getS3Storage()) {
         return respond(400, { error: 'No S3 storage is configured' })
       }
-      try {
-        const id = upsertPublication(categoryId)
-        await syncPublication(id)
-      } catch (error) {
-        logger.warning(`Publishing category ${categoryId} failed: ${error}`)
-        return respond(502, { error: errorMessage(error) })
-      }
-      return respond(200, { data: publicationsView() })
+      // Uploaded in the background (one file per song): the publication
+      // says `syncing` until it ends, then its link or its error.
+      startPublishing(upsertPublication(categoryId))
+      return respond(202, { data: publicationsView() })
     }
   }
 
@@ -422,13 +415,9 @@ export async function handleSongSourceRoutes(
     if (!getPublication(id)) {
       return respond(404, { error: 'Publication not found' })
     }
-    try {
-      await syncPublication(id)
-    } catch (error) {
-      logger.warning(`Syncing publication ${id} failed: ${error}`)
-      return respond(502, { error: errorMessage(error) })
-    }
-    return respond(200, { data: publicationsView() })
+    // In the background; a click while it runs gets the same upload.
+    startPublishing(id)
+    return respond(202, { data: publicationsView() })
   }
 
   const publicationMatch = pathname.match(PUBLICATION_PATH)

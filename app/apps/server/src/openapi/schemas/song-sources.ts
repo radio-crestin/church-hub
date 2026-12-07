@@ -81,6 +81,11 @@ export const songSourceSchemas = {
       songCount: { type: 'integer' },
       lastSyncedAt: { type: 'integer', nullable: true },
       lastError: { type: 'string', nullable: true },
+      syncing: {
+        type: 'boolean',
+        description:
+          'Being uploaded right now, in the background; lastSyncedAt or lastError tell how it ended',
+      },
     },
   },
 }

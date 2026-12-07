@@ -124,14 +124,23 @@ interface Share {
   manifestUrl: string | null
   listed: boolean
   songCount: number
+  syncing: boolean
 }
 
 async function shares(request: APIRequestContext): Promise<Share[]> {
   return (await (await request.get('/api/song-sources/shares')).json()).data
 }
 
+/** The share once its publish (in the background) has ended. */
 async function share(request: APIRequestContext, name = shareName) {
-  return (await shares(request)).find((s) => s.name === name) ?? null
+  let found: Share | null = null
+  await expect
+    .poll(async () => {
+      found = (await shares(request)).find((s) => s.name === name) ?? null
+      return found?.syncing ?? false
+    })
+    .toBe(false)
+  return found as Share | null
 }
 
 /** The listed libraries' names, as the bucket's public catalog has them. */

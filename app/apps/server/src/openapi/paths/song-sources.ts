@@ -114,6 +114,11 @@ const share = {
     songCount: { type: 'integer' },
     lastSyncedAt: { type: 'integer', nullable: true },
     lastError: { type: 'string', nullable: true },
+    syncing: {
+      type: 'boolean',
+      description:
+        'Being published right now, in the background (one publish at a time per share); lastSyncedAt or lastError tell how it ended',
+    },
   },
 }
 
@@ -172,14 +177,16 @@ export const songSourcesPaths = {
       tags,
       summary: 'Share a group of songs',
       description:
-        'Publishes the whole library (categoryIds null) or chosen categories and songs as a shared library through the sync service, in a new folder with its own link: hash-named gzipped shards of about 500 songs plus a manifest under libraries/<sourceId>/, unlisted by default or listed in the public catalog. Kept in sync every 5 minutes. Requires `settings.edit`.',
+        'Publishes the whole library (categoryIds null) or chosen categories and songs as a shared library through the sync service, in a new folder with its own link: hash-named gzipped shards of about 500 songs plus a manifest under libraries/<sourceId>/, unlisted by default or listed in the public catalog. Kept in sync every 5 minutes. Answers once the share is saved; it is published in the background (`syncing` until it ends, then its link or `lastError`). Requires `settings.edit`.',
       security,
       requestBody: shareBody,
       responses: {
-        '201': { description: 'The new share', content: dataOf(share) },
+        '201': {
+          description: 'The new share, being published (`syncing`)',
+          content: dataOf(share),
+        },
         '400': { description: 'No category or song chosen' },
         '409': { description: 'Cloud sync is off (cloud_sync_off)' },
-        '502': { description: 'The sync service failed' },
         ...errors,
       },
     },
@@ -189,16 +196,18 @@ export const songSourcesPaths = {
       tags,
       summary: 'Change what a share shares',
       description:
-        'Saves its name, contents and listing, then publishes it again at the same link. Requires `settings.edit`.',
+        'Saves its name, contents and listing, then publishes it again at the same link, in the background (`syncing` until it ends). Requires `settings.edit`.',
       security,
       parameters: [idParameter('integer')],
       requestBody: shareBody,
       responses: {
-        '200': { description: 'The share', content: dataOf(share) },
+        '200': {
+          description: 'The share, being published (`syncing`)',
+          content: dataOf(share),
+        },
         '400': { description: 'No category or song chosen' },
         '404': { description: 'Share not found' },
         '409': { description: 'Cloud sync is off (cloud_sync_off)' },
-        '502': { description: 'The sync service failed' },
         ...errors,
       },
     },
@@ -206,7 +215,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Stop a share',
       description:
-        'The service deletes its library from the catalog and the bucket, so its link stops working. Requires `settings.edit`.',
+        'Waits for a publish still running, then the service deletes its library from the catalog and the bucket, so its link stops working. Requires `settings.edit`.',
       security,
       parameters: [idParameter('integer')],
       responses: {
@@ -221,13 +230,15 @@ export const songSourcesPaths = {
       tags,
       summary: 'Publish a share again now',
       description:
-        'Uploads only the shards the bucket lacks, then the manifest. Requires `settings.edit`.',
+        'Starts publishing it in the background and answers at once: only the shards the bucket lacks, then the manifest. One publish at a time per share: a request while one runs starts nothing and answers with the running one. Read the outcome from the share (`syncing`, then `lastSyncedAt` or `lastError`). Requires `settings.edit`.',
       security,
       parameters: [idParameter('integer')],
       responses: {
-        '200': { description: 'The share', content: dataOf(share) },
+        '202': {
+          description: 'Publishing (`syncing` true)',
+          content: dataOf(share),
+        },
         '404': { description: 'Share not found' },
-        '502': { description: 'The sync service failed' },
         ...errors,
       },
     },
@@ -698,7 +709,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Publish a category to the S3 storage',
       description:
-        'Uploads one object per song plus manifest.json, and keeps them in sync (every 5 minutes, only what changed). Requires `settings.edit`.',
+        'Uploads one object per song plus manifest.json, in the background (`syncing` until it ends), and keeps them in sync (every 5 minutes, only what changed). Requires `settings.edit`.',
       security,
       requestBody: {
         required: true,
@@ -713,12 +724,12 @@ export const songSourcesPaths = {
         },
       },
       responses: {
-        '200': {
-          description: 'Published categories',
+        '202': {
+          description:
+            'Published categories, the new one uploading (`syncing`)',
           content: dataOf(arrayOf('SongSourcePublication')),
         },
         '400': { description: 'No storage configured' },
-        '502': { description: 'The upload failed' },
         ...errors,
       },
     },
@@ -727,16 +738,16 @@ export const songSourcesPaths = {
     post: {
       tags,
       summary: 'Upload a published category’s changes now',
-      description: 'Requires `settings.edit`.',
+      description:
+        'Starts the upload in the background and answers at once; a request while one runs starts nothing. Read the outcome from the publication (`syncing`, then `lastSyncedAt` or `lastError`). Requires `settings.edit`.',
       security,
       parameters: [idParameter('integer')],
       responses: {
-        '200': {
-          description: 'Published categories',
+        '202': {
+          description: 'Published categories, this one uploading (`syncing`)',
           content: dataOf(arrayOf('SongSourcePublication')),
         },
         '404': { description: 'Publication not found' },
-        '502': { description: 'The upload failed' },
         ...errors,
       },
     },
@@ -746,7 +757,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Stop publishing a category',
       description:
-        'Deletes the files this app uploaded (manifest first, so the link stops working). Requires `settings.edit`.',
+        'Waits for an upload still running, then deletes the files this app uploaded (manifest first, so the link stops working). Requires `settings.edit`.',
       security,
       parameters: [idParameter('integer')],
       responses: {

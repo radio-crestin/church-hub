@@ -130,6 +130,8 @@
       "copyLink": "Copy link",
       "copied": "Link copied",
       "syncNow": "Sync now",
+      "syncing": "Syncing…",
+      "synced": "“{{name}}” is synced.",
       "stop": "Stop sharing",
       "failed": "Sharing failed: {{error}}"
     },

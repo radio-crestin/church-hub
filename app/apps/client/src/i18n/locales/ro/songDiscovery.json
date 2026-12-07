@@ -136,6 +136,8 @@
       "copyLink": "Copiază linkul",
       "copied": "Link copiat",
       "syncNow": "Sincronizează acum",
+      "syncing": "Se sincronizează…",
+      "synced": "„{{name}}” s-a sincronizat.",
       "stop": "Oprește distribuirea",
       "failed": "Distribuirea a eșuat: {{error}}"
     },

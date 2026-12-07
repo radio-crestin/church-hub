@@ -28,6 +28,8 @@ export interface LibraryShare {
   songCount: number
   lastSyncedAt: number | null
   lastError: string | null
+  /** Being published right now (in the background); the outcome lands above. */
+  syncing: boolean
 }
 
 /** What the user chooses. */

@@ -24,6 +24,35 @@ import { checksTimingBudgets } from './helpers/timing-budgets'
 
 /** The slowest /api/health answer allowed while an upload runs. */
 const HEALTH_BUDGET_MS = 500
+/** A share's save or "Sync now" answers within this, whatever its size. */
+const ANSWER_BUDGET_MS = 1_000
+const SHARE_NAME = 'Toate cântările'
+
+interface ShareState {
+  id: number
+  manifestUrl: string | null
+  songCount: number
+  lastError: string | null
+  syncing: boolean
+}
+
+async function readShare(api: APIRequestContext): Promise<ShareState> {
+  const { data } = await (await api.get('/api/song-sources/shares')).json()
+  return data[0]
+}
+
+/** Waits for the share's background publish to end, and checks it worked. */
+async function waitForPublished(api: APIRequestContext): Promise<ShareState> {
+  await expect
+    .poll(async () => (await readShare(api)).syncing, {
+      timeout: 600_000,
+      intervals: [500],
+    })
+    .toBe(false)
+  const share = await readShare(api)
+  expect(share.lastError).toBeNull()
+  return share
+}
 
 interface Phase {
   name: string
@@ -123,16 +152,20 @@ test.describe
           .toBe(true)
         phases.push(sampler.phase('first sync'))
 
+        // Saved at once; the library is published in the background.
+        const sent = performance.now()
         const shared = await api.post('/api/song-sources/shares', {
           data: {
-            name: 'Toate cântările',
+            name: SHARE_NAME,
             categoryIds: null,
             songIds: [],
             listed: false,
           },
-          timeout: 600_000,
         })
+        expect(performance.now() - sent).toBeLessThan(ANSWER_BUDGET_MS)
         expect(shared.status(), await shared.text()).toBe(201)
+        expect((await shared.json()).data.syncing).toBe(true)
+        await waitForPublished(api)
         phases.push(sampler.phase('whole-library share'))
       } finally {
         await sampler.stop()
@@ -161,10 +194,9 @@ test.describe
           `(${commits[0]?.contentEncoding ?? 'plain'})`,
       })
 
-      const { data: shares } = await (
-        await api.get('/api/song-sources/shares')
-      ).json()
-      expect(shares[0]).toMatchObject({ songCount: LARGE_LIBRARY_SONGS })
+      expect(await readShare(api)).toMatchObject({
+        songCount: LARGE_LIBRARY_SONGS,
+      })
       expect(commits.length).toBeGreaterThanOrEqual(
         Math.ceil(LARGE_LIBRARY_SONGS / 500),
       )
@@ -184,6 +216,64 @@ test.describe
             `${phase.name}: slowest /api/health`,
           ).toBeLessThan(HEALTH_BUDGET_MS)
         }
+      }
+    })
+
+    test('"Sync now" answers at once, shows the share syncing, and a second click starts no second publish', async ({
+      browser,
+    }) => {
+      const manifestPuts = () =>
+        proxy.requests.filter(
+          (r) => r.method === 'PUT' && r.path.endsWith('/manifest'),
+        ).length
+      const before = manifestPuts()
+      const { id } = await readShare(api)
+
+      const sent = performance.now()
+      const first = await api.post(`/api/song-sources/shares/${id}/sync`)
+      expect(performance.now() - sent).toBeLessThan(ANSWER_BUDGET_MS)
+      expect(first.status()).toBe(202)
+      expect((await first.json()).data.syncing).toBe(true)
+      // A second request while it runs joins it.
+      const second = await api.post(`/api/song-sources/shares/${id}/sync`)
+      expect(second.status()).toBe(202)
+      expect((await second.json()).data.syncing).toBe(true)
+      await waitForPublished(api)
+      expect(manifestPuts() - before).toBe(1)
+
+      // The page: "Sync now" reads "Syncing…" while it runs, then the share
+      // shows its link and no error.
+      const context = await browser.newContext({
+        baseURL: server.baseURL,
+        storageState: { cookies: [], origins: [] },
+      })
+      try {
+        const users = (
+          await (await context.request.get('/api/auth/local-users')).json()
+        ).data as { id: number; isSuperAdmin: boolean }[]
+        const admin = users.find((user) => user.isSuperAdmin)
+        await context.request.post('/api/auth/login', {
+          data: { userId: admin?.id },
+        })
+        const page = await context.newPage()
+        await page.goto('/settings/songs')
+        const row = page.getByTestId('library-share')
+        await row
+          .getByRole('button', { name: /^(Sync now|Sincronizează acum)$/ })
+          .click()
+        const syncing = row.getByRole('button', {
+          name: /^(Syncing…|Se sincronizează…)$/,
+        })
+        await expect(syncing).toBeVisible()
+        await expect(syncing).toBeDisabled()
+        await expect(
+          row.getByRole('button', { name: /^(Sync now|Sincronizează acum)$/ }),
+        ).toBeEnabled({ timeout: 600_000 })
+        await expect(row.getByTestId('library-share-link')).toBeVisible()
+        await expect(row).not.toContainText('Sync service')
+        expect(manifestPuts() - before).toBe(2)
+      } finally {
+        await context.close()
       }
     })
   })
