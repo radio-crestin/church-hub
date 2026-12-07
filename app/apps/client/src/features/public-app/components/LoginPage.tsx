@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
-import { AccountBar } from './AccountBar'
 import { BoundChurch } from './BoundChurch'
 import { NoChurchHome } from './NoChurchHome'
+import { SignedInAs } from './SignedInAs'
+import { SignOutButton } from './SignOutButton'
 import { SuperAdminHome } from './SuperAdminHome'
 import { type ChurchBinding, getChurchBinding } from '../service/churchBinding'
 import {
@@ -138,6 +139,21 @@ export function LoginPage({
     state.kind === 'churches' && !admin && state.page.churches.length === 0
   const boundName =
     state.kind === 'bound' ? state.binding.churchName : undefined
+  const heading = admin
+    ? { title: 'login.admin.title', description: 'login.admin.description' }
+    : state.kind === 'bound'
+      ? {
+          title: 'login.bound.title',
+          description: boundName
+            ? 'login.bound.description'
+            : 'login.bound.descriptionUnnamed',
+        }
+      : state.kind === 'churches'
+        ? {
+            title: 'login.churches.title',
+            description: 'login.churches.description',
+          }
+        : { title: 'login.title', description: 'login.description' }
 
   return (
     <div className="min-h-dvh bg-app pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -149,26 +165,19 @@ export function LoginPage({
             <AppMark size={24} />
             {t('appName')}
           </span>
-          {session && <AccountBar email={session.email} onSignOut={signOut} />}
+          {session && <SignOutButton onSignOut={signOut} />}
         </div>
         {!noChurch && (
           <div className="space-y-2">
             <h1 className="text-lg font-semibold text-fg">
-              {admin
-                ? t('login.admin.title')
-                : state.kind === 'bound'
-                  ? t('login.bound.title')
-                  : t('login.title')}
+              {t(heading.title)}
             </h1>
             <p className="text-sm text-fg-label">
-              {state.kind === 'churches' && admin
-                ? t('login.admin.description', { email: state.page.email })
-                : state.kind === 'bound'
-                  ? boundName
-                    ? t('login.bound.description', { church: boundName })
-                    : t('login.bound.descriptionUnnamed')
-                  : t('login.description')}
+              {admin
+                ? t('login.admin.description', { email: session?.email })
+                : t(heading.description, { church: boundName })}
             </p>
+            {session && !admin && <SignedInAs email={session.email} />}
           </div>
         )}
 

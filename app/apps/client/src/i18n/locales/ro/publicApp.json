@@ -187,6 +187,10 @@
       "open": "Deschide {{church}}",
       "openUnnamed": "Deschide biserica",
       "switch": "Schimbă biserica"
+    },
+    "churches": {
+      "title": "Bisericile tale",
+      "description": "Deschide Church Hub ca utilizatorul tău într-una dintre ele."
     }
   }
 }

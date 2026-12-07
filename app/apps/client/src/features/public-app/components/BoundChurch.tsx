@@ -21,7 +21,7 @@ export function BoundChurch({
       <Button
         type="button"
         size="lg"
-        className="w-full"
+        className="h-auto min-h-11 w-full py-2.5 text-balance"
         onClick={() => window.location.assign(APP_HOME)}
         data-testid="web-open-church"
       >
@@ -31,7 +31,7 @@ export function BoundChurch({
       </Button>
       <Button
         type="button"
-        variant="secondary"
+        variant="outline"
         size="lg"
         className="w-full"
         onClick={onSwitch}

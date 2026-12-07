@@ -182,6 +182,10 @@
       "open": "Open {{church}}",
       "openUnnamed": "Open your church",
       "switch": "Switch church"
+    },
+    "churches": {
+      "title": "Your churches",
+      "description": "Open Church Hub as your user in one of them."
     }
   }
 }
