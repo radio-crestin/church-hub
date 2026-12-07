@@ -18,7 +18,7 @@ export interface OpenerServer {
   tunnel: Tunnel
   userToken: string
 }
-/** The opener answers at once; past this, the window starts on its own. */
+/** A page sharing its server answers at once; past this, it has none. */
 const ANSWER_MS = 3000
 
 /**
@@ -50,17 +50,25 @@ function portTunnel(port: MessagePort): Tunnel {
 }
 
 /**
- * A window the app opened (a display) reaches the server running in its
- * opener, when there is one; null otherwise.
+ * A window reaches the server running in `host` (a page that shares it,
+ * shareServer), or null when `host` doesn't answer within `answerMs`.
  */
-export function connectToOpener(): Promise<OpenerServer | null> {
-  const opener = window.opener as Window | null
-  if (!opener || opener === window) return Promise.resolve(null)
+export function connectToServerIn(
+  host: Window,
+  answerMs = ANSWER_MS,
+): Promise<OpenerServer | null> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), ANSWER_MS)
-    window.addEventListener('message', function answered(event) {
+    const timer = setTimeout(() => {
+      window.removeEventListener('message', answered)
+      resolve(null)
+    }, answerMs)
+    function answered(event: MessageEvent) {
       const answer = event.data as Answer | null
-      if (event.origin !== window.location.origin || answer?.type !== ANSWER) {
+      if (
+        event.origin !== window.location.origin ||
+        event.source !== host ||
+        answer?.type !== ANSWER
+      ) {
         return
       }
       clearTimeout(timer)
@@ -69,12 +77,24 @@ export function connectToOpener(): Promise<OpenerServer | null> {
       resolve(
         port ? { tunnel: portTunnel(port), userToken: answer.userToken } : null,
       )
-    })
+    }
+    window.addEventListener('message', answered)
     try {
-      opener.postMessage(ASK, window.location.origin)
+      host.postMessage(ASK, window.location.origin)
     } catch {
       clearTimeout(timer)
+      window.removeEventListener('message', answered)
       resolve(null)
     }
   })
+}
+
+/**
+ * A window the app opened (a display) reaches the server running in its
+ * opener, when there is one; null otherwise.
+ */
+export function connectToOpener(): Promise<OpenerServer | null> {
+  const opener = window.opener as Window | null
+  if (!opener || opener === window) return Promise.resolve(null)
+  return connectToServerIn(opener)
 }

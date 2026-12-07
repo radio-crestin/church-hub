@@ -17,15 +17,15 @@ import { setBootReady } from '../../../../../server/src/utils/bootState'
 
 /** The Bibles every database starts with: not synced, the PC's own seed. */
 const BIBLE_FIXTURES = ['default-bibles.json', 'default-bible-topics.json']
-/** A guest gets the Church Hub dataset a new PC starts with: songs too. */
+/** A guest (and the demo) gets the dataset a new PC starts with: songs too. */
 const GUEST_FIXTURES = [...BIBLE_FIXTURES, 'default-songs.json']
 
 export const churchDatabaseFile = (churchId: string) => `/church-${churchId}.db`
 
 function databaseFile(start: StartMessage): string {
-  return start.mode === 'guest'
-    ? '/guest.db'
-    : churchDatabaseFile(start.church.churchId)
+  return start.mode === 'church'
+    ? churchDatabaseFile(start.church.churchId)
+    : '/guest.db'
 }
 
 /**
@@ -38,7 +38,7 @@ export async function bootBrowserServer(
   start: StartMessage,
   report: (step: BootStep) => void,
 ): Promise<{ userToken: string; persistent: boolean }> {
-  const storage = await openStorage()
+  const storage = await openStorage(start.mode !== 'demo')
   const file = databaseFile(start)
 
   if (hasDatabaseFile(storage, file)) {
@@ -54,7 +54,9 @@ export async function bootBrowserServer(
   } else {
     useDatabaseFile(storage, null)
     report('download')
-    await loadFixtures(start.mode === 'guest' ? GUEST_FIXTURES : BIBLE_FIXTURES)
+    await loadFixtures(
+      start.mode === 'church' ? BIBLE_FIXTURES : GUEST_FIXTURES,
+    )
     report('seed')
     await initializeDatabase()
     unloadFixtures()
