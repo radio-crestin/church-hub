@@ -56,8 +56,8 @@ function bibleInserts(db: Database) {
       (translation_id, book_id, chapter, verse, text, created_at)
       VALUES (?, ?, ?, ?, ?, unixepoch())`,
   )
-  const indexBook = db.prepare(
-    'INSERT INTO bible_verses_fts (rowid, text) SELECT id, text FROM bible_verses WHERE book_id = ?',
+  const indexVerse = db.prepare(
+    'INSERT INTO bible_verses_fts (rowid, text) VALUES (?, ?)',
   )
   const findTranslationByAbbrev = db.prepare<{ id: number }, [string]>(
     'SELECT id FROM bible_translations WHERE abbreviation = ?',
@@ -94,12 +94,8 @@ function bibleInserts(db: Database) {
       }
       return translationId
     },
-    /** A book and its verses; `indexed`: in the search index too. */
-    book(
-      translationId: number,
-      book: BibleBookFixture,
-      { indexed = false } = {},
-    ): void {
+    /** A book's row; its verses go in after (verses). */
+    book(translationId: number, book: BibleBookFixture): number {
       const bResult = insertBook.run(
         translationId,
         book.bookCode,
@@ -113,16 +109,25 @@ function bibleInserts(db: Database) {
           `[seed-bibles] Failed to insert book '${book.bookName}'. The bible_books table may be missing required columns.`,
         )
       }
-      for (const verse of book.verses) {
-        insertVerse.run(
+      return bookId
+    },
+    /** Verses of a book; `indexed`: in the search index too, as they go in. */
+    verses(
+      translationId: number,
+      bookId: number,
+      verses: BibleVerseFixture[],
+      { indexed = false } = {},
+    ): void {
+      for (const verse of verses) {
+        const { lastInsertRowid } = insertVerse.run(
           translationId,
           bookId,
           verse.chapter,
           verse.verse,
           verse.text,
         )
+        if (indexed) indexVerse.run(lastInsertRowid, verse.text)
       }
-      if (indexed) indexBook.run(bookId)
     },
     finish(translationId: number): void {
       finishTranslation.run(translationId)
@@ -188,7 +193,13 @@ export function seedBibleTranslations(db: Database): void {
       for (const translation of translations) {
         const translationId = insert.translation(translation)
         if (translationId === null) continue
-        for (const book of translation.books) insert.book(translationId, book)
+        for (const book of translation.books) {
+          insert.verses(
+            translationId,
+            insert.book(translationId, book),
+            book.verses,
+          )
+        }
         log('debug', `Seeded bible: ${translation.name}`)
         seededCount++
       }
@@ -214,6 +225,23 @@ export function seedBibleTranslations(db: Database): void {
   }
 }
 
+/** Verses per step of a sliced seed: a step never outlasts its slice much. */
+const VERSES_PER_STEP = 200
+
+/** A translation's seed as small steps: each book's row, then its verses. */
+function seedSteps(translation: BibleTranslationFixture) {
+  return translation.books.flatMap((book) => {
+    const steps: {
+      book: BibleBookFixture
+      verses: BibleVerseFixture[] | null
+    }[] = [{ book, verses: null }]
+    for (let at = 0; at < book.verses.length; at += VERSES_PER_STEP) {
+      steps.push({ book, verses: book.verses.slice(at, at + VERSES_PER_STEP) })
+    }
+    return steps
+  })
+}
+
 /**
  * Translations a sliced seed started and never finished (the page closed):
  * deleted, then seeded again.
@@ -229,8 +257,8 @@ export function unfinishedBibleIds(db: Database): number[] {
 
 /**
  * The same seed behind pages the app already answers (a browser's database,
- * whose Bible downloads after it opened): a few books per transaction, each
- * indexed for search as it goes in, yielding to requests between them.
+ * whose Bible downloads after it opened): a few hundred verses per transaction,
+ * each indexed for search as it goes in, yielding to requests between them.
  * Every translation missing is put in first, unfinished until its last book
  * is in: a seed cut short always leaves one to find.
  */
@@ -249,9 +277,15 @@ export async function seedBibleTranslationsInSlices(
   )()
   for (const [translation, translationId] of started) {
     if (translationId === null) continue
+    let bookId = 0
     await inSlices(
-      translation.books,
-      (book) => insert.book(translationId, book, { indexed: true }),
+      seedSteps(translation),
+      (step) => {
+        if (step.verses === null) bookId = insert.book(translationId, step.book)
+        else {
+          insert.verses(translationId, bookId, step.verses, { indexed: true })
+        }
+      },
       (run) => db.transaction(run)(),
     )
     insert.finish(translationId)
