@@ -16,6 +16,7 @@ import sharedScreens from './routes/sharedScreens'
 import songLinks from './routes/songLinks'
 import signal from './routes/signal'
 import sync from './routes/sync'
+import { notFound, onError } from './appHandlers'
 import syncOwner from './routes/syncOwner'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -44,14 +45,8 @@ app.route('/', churchProfile)
 app.route('/', members)
 app.route('/', backup)
 
-// 404 handler
-app.notFound((c) => c.json({ error: 'Not found' }, 404))
-
-// Error handler
-app.onError((err, c) => {
-  console.error('Unhandled error:', err)
-  return c.json({ error: 'Internal server error' }, 500)
-})
+app.notFound(notFound)
+app.onError(onError)
 
 /** Cron triggers (wrangler.toml): the backup service's scheduled upkeep. */
 const DAILY_BACKUP_CRON = '43 3 * * *'
