@@ -38,7 +38,7 @@ export async function sealDatabaseSecrets(
   const report = await sealStoredSecrets(db, { forgetUnreadable })
   if (report.sealed + report.rewrapped + report.forgotten.size > 0) {
     logger.info(
-      `Secrets: ${report.sealed} sealed, ${report.rewrapped} moved to this computer's key, from another computer: ${[...report.forgotten].join(', ') || 'none'}`,
+      `Secrets: ${report.sealed} sealed, ${report.rewrapped} moved to this computer's key, cleared (their key isn't here: another computer, or a macOS Keychain key): ${[...report.forgotten].join(', ') || 'none'}`,
     )
   }
   if (forgetUnreadable && report.forgotten.size > 0) {
