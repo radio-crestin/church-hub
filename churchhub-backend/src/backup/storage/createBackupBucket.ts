@@ -1,5 +1,6 @@
 import { AwsClient } from 'aws4fetch'
 import type { BackupBucketSettings } from '../backupSettings'
+import { putIfMatch } from '../../utils/putIfMatch'
 
 /** How long a presigned upload-part or download URL works. */
 export const PRESIGN_TTL_SECONDS = 15 * 60
@@ -152,6 +153,11 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     return signed.url
   }
 
+  const headEtag = async (key: string): Promise<string | null> => {
+    const response = await send('HeadObject', objectUrl(key), { method: 'HEAD' })
+    return response.status === 404 ? null : (response.headers.get('ETag') ?? '')
+  }
+
   return {
     async get(key) {
       const response = await send('GetObject', objectUrl(key), { method: 'GET' })
@@ -162,22 +168,30 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
       }
     },
     async put(key, body, condition) {
-      const response = await send(
-        'PutObject',
-        objectUrl(key),
-        {
-          method: 'PUT',
-          body,
-          headers: {
-            'Content-Type': 'application/json',
-            ...('ifMatch' in condition
-              ? { 'If-Match': condition.ifMatch }
-              : { 'If-None-Match': condition.ifNoneMatch }),
+      const write = (header: Record<string, string>) =>
+        send(
+          'PutObject',
+          objectUrl(key),
+          {
+            method: 'PUT',
+            body,
+            headers: { 'Content-Type': 'application/json', ...header },
           },
-        },
-        (status) => CONDITION_FAILED.has(status)
-      )
-      if (CONDITION_FAILED.has(response.status)) return null
+          (status) => CONDITION_FAILED.has(status)
+        )
+      const response =
+        'ifMatch' in condition
+          ? await putIfMatch(
+              urlOf(settings.endpoint),
+              condition.ifMatch,
+              (ifMatch) => write({ 'If-Match': ifMatch }),
+              () => headEtag(key)
+            )
+          : await write({ 'If-None-Match': condition.ifNoneMatch })
+      if (CONDITION_FAILED.has(response.status)) {
+        await response.body?.cancel()
+        return null
+      }
       return response.headers.get('ETag') ?? ''
     },
     async size(key) {

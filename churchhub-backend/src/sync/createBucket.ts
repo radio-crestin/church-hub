@@ -1,5 +1,6 @@
 import { AwsClient } from 'aws4fetch'
 import { SyncError } from './SyncError'
+import { putIfMatch } from '../utils/putIfMatch'
 import type { Bindings } from '../types'
 
 export interface PutOptions {
@@ -9,6 +10,8 @@ export interface PutOptions {
   ifMatch?: string
   /** Write only if no object has this key yet. */
   ifNoneMatch?: '*'
+  /** Told the status and S3's error code of a refused write (diagnostics). */
+  onRefused?: (status: number, code: string) => void
 }
 
 /** A bucket only this service writes to (with its keys). */
@@ -110,25 +113,39 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
     throw new Error(`S3 ${init.method} failed: ${response.status} ${code}`)
   }
 
+  const headEtag = async (key: string): Promise<string | null> => {
+    const response = await send(objectUrl(key), { method: 'HEAD' })
+    return response.status === 404 ? null : (response.headers.get('ETag') ?? '')
+  }
+
   return {
     async put(key, body, options) {
-      const response = await send(
-        objectUrl(key),
-        {
-          method: 'PUT',
-          body,
-          headers: {
-            'Content-Type': options.contentType,
-            'Cache-Control': options.cacheControl,
-            ...(options.ifMatch ? { 'If-Match': options.ifMatch } : {}),
-            ...(options.ifNoneMatch
-              ? { 'If-None-Match': options.ifNoneMatch }
-              : {}),
+      const write = (condition: Record<string, string>) =>
+        send(
+          objectUrl(key),
+          {
+            method: 'PUT',
+            body,
+            headers: {
+              'Content-Type': options.contentType,
+              'Cache-Control': options.cacheControl,
+              ...condition,
+            },
           },
-        },
-        (status) => CONDITION_FAILED.has(status)
-      )
-      if (CONDITION_FAILED.has(response.status)) return null
+          (status) => CONDITION_FAILED.has(status)
+        )
+      const response = options.ifMatch
+        ? await putIfMatch(
+            base,
+            options.ifMatch,
+            (ifMatch) => write({ 'If-Match': ifMatch }),
+            () => headEtag(key)
+          )
+        : await write(options.ifNoneMatch ? { 'If-None-Match': options.ifNoneMatch } : {})
+      if (CONDITION_FAILED.has(response.status)) {
+        options.onRefused?.(response.status, await errorCode(response))
+        return null
+      }
       return response.headers.get('ETag') ?? ''
     },
     async get(key) {
@@ -139,12 +156,7 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
         etag: response.headers.get('ETag') ?? '',
       }
     },
-    async etag(key) {
-      const response = await send(objectUrl(key), { method: 'HEAD' })
-      return response.status === 404
-        ? null
-        : (response.headers.get('ETag') ?? '')
-    },
+    etag: headEtag,
     async list(prefix) {
       const keys: string[] = []
       let token: string | undefined

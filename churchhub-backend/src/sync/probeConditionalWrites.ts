@@ -1,14 +1,20 @@
-import { createBucket } from './createBucket'
+import { createBucket, type PutOptions } from './createBucket'
 import type { Bindings } from '../types'
 
-const OPTIONS = { contentType: 'text/plain', cacheControl: 'no-store' }
 const bytes = (text: string) => new TextEncoder().encode(text)
+
+/** An ETag's form, for a failure message: quoted or not, and its length. */
+function describeEtag(etag: string): string {
+  const form = /^".*"$/.test(etag) ? 'quoted' : 'bare'
+  return `${form}, ${etag.length} chars`
+}
 
 /**
  * The conditional writes cloud sync relies on, tried on one bucket: a new
  * key with `If-None-Match: *` is written, the same again is refused (412),
  * a stale `If-Match` is refused, the current one is accepted. Uses one
- * object under `probe/`, deleted afterwards. Returns what went wrong.
+ * object under `probe/`, deleted afterwards. Returns what went wrong, with
+ * the store's status and error code (never the object's key).
  */
 export async function probeConditionalWrites(
   env: Bindings,
@@ -17,17 +23,26 @@ export async function probeConditionalWrites(
   const bucket = createBucket(env, bucketName)
   const key = `probe/conditional-writes-${crypto.randomUUID()}.txt`
   const failures: string[] = []
+  let refusal = ''
+  const options = (condition: Partial<PutOptions>): PutOptions => ({
+    contentType: 'text/plain',
+    cacheControl: 'no-store',
+    onRefused: (status, code) => (refusal = `${status} ${code}`),
+    ...condition,
+  })
   try {
-    const first = await bucket.put(key, bytes('1'), { ...OPTIONS, ifNoneMatch: '*' })
-    if (!first) failures.push('If-None-Match: * refused a new key')
-    if (await bucket.put(key, bytes('2'), { ...OPTIONS, ifNoneMatch: '*' })) {
+    const first = await bucket.put(key, bytes('1'), options({ ifNoneMatch: '*' }))
+    if (!first) failures.push(`If-None-Match: * refused a new key (${refusal})`)
+    if (await bucket.put(key, bytes('2'), options({ ifNoneMatch: '*' }))) {
       failures.push('If-None-Match: * overwrote an existing key')
     }
-    if (await bucket.put(key, bytes('3'), { ...OPTIONS, ifMatch: '"0000"' })) {
+    if (await bucket.put(key, bytes('3'), options({ ifMatch: '"0000"' }))) {
       failures.push('If-Match accepted a wrong ETag')
     }
-    if (first && !(await bucket.put(key, bytes('4'), { ...OPTIONS, ifMatch: first }))) {
-      failures.push('If-Match refused the current ETag')
+    if (first && !(await bucket.put(key, bytes('4'), options({ ifMatch: first })))) {
+      failures.push(
+        `If-Match refused the current ETag (${refusal}; ETag ${describeEtag(first)})`
+      )
     }
   } finally {
     await bucket.delete(key)
