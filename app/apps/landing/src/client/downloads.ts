@@ -1,5 +1,18 @@
-import type { VisitorPlatform } from './detectPlatform'
+import { cachedFetch } from './cachedFetch'
+import { detectSystem } from './detectSystem'
+import { readPageData } from './pageData'
 import { fill } from '../i18n/fill'
+import type { ClientData } from '../pages/clientData'
+import {
+  chooseInstaller,
+  type InstallerChoice,
+  type VisitorSystem,
+} from '../release/chooseInstaller'
+import {
+  installerLabel,
+  installerMeta,
+  installerVersion,
+} from '../release/describeInstaller'
 import { fetchLatestRelease } from '../release/fetchReleases'
 import { formatReleaseDate } from '../release/formatReleaseDate'
 import {
@@ -8,69 +21,32 @@ import {
   pickDownloads,
 } from '../release/pickDownloads'
 
-const CACHE_KEY = 'church-hub-landing-downloads'
-/** GitHub allows 60 unauthenticated calls an hour per address: ask once. */
-const CACHE_MS = 60 * 60 * 1000
-
-interface CachedDownloads {
-  savedAt: number
-  downloads: Downloads
-}
-
-function readCache(): Downloads | null {
-  try {
-    const cached: CachedDownloads = JSON.parse(
-      localStorage.getItem(CACHE_KEY) ?? 'null',
-    )
-    return cached && Date.now() - cached.savedAt < CACHE_MS
-      ? cached.downloads
-      : null
-  } catch {
-    return null
-  }
-}
-
-function writeCache(downloads: Downloads) {
-  const cached: CachedDownloads = { savedAt: Date.now(), downloads }
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(cached))
-  } catch {
-    // Private mode: the next visit asks GitHub again.
-  }
-}
-
 /**
  * The page as built has the release of its build; GitHub may have a newer
  * one. Only the latest stable release is asked for: an installer it lacks
  * keeps the build's link.
  */
-async function latestDownloads(): Promise<Downloads> {
-  const cached = readCache()
-  if (cached) return cached
-  // A failure is remembered too, so GitHub is asked at most once an hour;
-  // the links of the build still work, only a newer release is missed.
-  const downloads: Downloads = await fetchLatestRelease().then(
-    (release) => pickDownloads([release]),
-    (error) => {
-      // biome-ignore lint/suspicious/noConsole: the one place a visitor's console helps
-      console.warn(
-        'Church Hub: could not check GitHub for a newer release',
-        error,
-      )
-      return { byPlatform: {} }
-    },
+function latestDownloads(): Promise<Downloads> {
+  return cachedFetch<Downloads>(
+    'church-hub-landing-downloads',
+    async () => pickDownloads([await fetchLatestRelease()]),
+    { byPlatform: {} },
   )
-  writeCache(downloads)
-  return downloads
 }
 
-function showRelease(downloads: Downloads) {
+function merge(build: Downloads, latest: Downloads): Downloads {
+  return {
+    latest: latest.latest ?? build.latest,
+    byPlatform: { ...build.byPlatform, ...latest.byPlatform },
+  }
+}
+
+const lang = () => document.documentElement.lang
+
+function showReleaseLines(downloads: Downloads) {
   const latest = downloads.latest
   if (!latest) return
-  const date = formatReleaseDate(
-    latest.publishedAt,
-    document.documentElement.lang,
-  )
+  const date = formatReleaseDate(latest.publishedAt, lang())
   for (const line of document.querySelectorAll<HTMLElement>(
     '[data-release-line]',
   )) {
@@ -80,49 +56,85 @@ function showRelease(downloads: Downloads) {
       date,
     })
   }
+}
+
+/** Each system's row: its link, version and size; the visitor's row marked. */
+function showRows(downloads: Downloads, choice: InstallerChoice | null) {
   for (const platform of PLATFORMS) {
-    const installer = downloads.byPlatform[platform]
-    const link = document.querySelector<HTMLAnchorElement>(
-      `[data-download="${platform}"]`,
+    const row = document.querySelector<HTMLElement>(
+      `[data-platform="${platform}"]`,
     )
-    if (!installer || !link) continue
-    link.href = installer.url
-    if (link.dataset.label) link.textContent = link.dataset.label
-    const version = link
-      .closest('[data-platform]')
-      ?.querySelector('[data-download-version]')
-    if (version) version.textContent = ` · v${installer.version}`
+    const installer = downloads.byPlatform[platform]
+    if (!row) continue
+    row.toggleAttribute('data-current', choice?.platform === platform)
+    if (!installer) continue
+    row.hidden = false
+    const link = row.querySelector<HTMLAnchorElement>('[data-download]')
+    const version = row.querySelector('[data-download-version]')
+    if (link) {
+      link.href = installer.url
+      if (link.dataset.label) link.textContent = link.dataset.label
+    }
+    if (version) version.textContent = installerVersion(installer, lang())
   }
 }
 
-/** The visitor's row is marked, and the hero button downloads its installer. */
-function markVisitorPlatform(platform: VisitorPlatform | null) {
-  if (platform === 'phone') {
-    document.querySelector('[data-phone-note]')?.removeAttribute('hidden')
-    return
-  }
-  if (!platform) return
-  const row = document.querySelector<HTMLElement>(
-    `[data-platform="${platform}"]`,
-  )
-  const link = row?.querySelector<HTMLAnchorElement>('[data-download]')
-  if (!row || !link) return
-  row.setAttribute('data-current', '')
-  row.querySelector('[data-your-system]')?.removeAttribute('hidden')
-  const hero = document.querySelector<HTMLAnchorElement>('[data-hero-download]')
-  const label = hero?.querySelector('[data-hero-download-label]')
-  if (!hero || !label || !hero.dataset.template) return
-  hero.href = link.href
-  label.textContent = fill(hero.dataset.template, {
-    os: link.dataset.osName ?? '',
-  })
-}
-
-export async function setUpDownloads(
-  platform: Promise<VisitorPlatform | null>,
+function noteFor(
+  { text }: ClientData,
+  system: VisitorSystem | null,
+  choice: InstallerChoice | null,
 ) {
-  const visitor = await platform
-  markVisitorPlatform(visitor)
-  showRelease(await latestDownloads())
-  markVisitorPlatform(visitor)
+  if (system?.os === 'phone') return text.cta.notes.phone
+  return choice?.note ? text.cta.notes[choice.note] : ''
+}
+
+/** Every download button points at the visitor's installer and says which. */
+function showButtons(
+  data: ClientData,
+  downloads: Downloads,
+  system: VisitorSystem | null,
+  choice: InstallerChoice | null,
+) {
+  const { text } = data
+  const platform = choice?.platform
+  const installer = platform && downloads.byPlatform[platform]
+  const intel = downloads.byPlatform['macos-x64']
+  const note = noteFor(data, system, choice)
+  for (const cta of document.querySelectorAll<HTMLElement>('[data-cta]')) {
+    const link = cta.querySelector<HTMLAnchorElement>('[data-cta-link]')
+    const label = cta.querySelector('[data-cta-label]')
+    const meta = cta.querySelector('[data-cta-meta]')
+    const noteLine = cta.querySelector<HTMLElement>('[data-cta-note]')
+    const alternative = cta.querySelector<HTMLAnchorElement>('[data-cta-alt]')
+    if (link && label && meta && platform && installer) {
+      link.href = installer.url
+      label.textContent = installerLabel(text, platform)
+      meta.textContent = installerMeta(text, platform, installer, lang())
+    }
+    if (!noteLine) continue
+    noteLine.hidden = !note
+    const noteText = noteLine.querySelector('[data-cta-note-text]')
+    if (noteText) noteText.textContent = note
+    if (alternative && choice?.note === 'macIntel' && intel) {
+      alternative.href = intel.url
+      alternative.hidden = false
+    }
+  }
+}
+
+function show(
+  data: ClientData,
+  downloads: Downloads,
+  system: VisitorSystem | null,
+) {
+  const choice = chooseInstaller(system, downloads.byPlatform)
+  showReleaseLines(downloads)
+  showRows(downloads, choice)
+  showButtons(data, downloads, system, choice)
+}
+
+export async function setUpDownloads(data = readPageData()) {
+  const system = await detectSystem()
+  show(data, data.downloads, system)
+  show(data, merge(data.downloads, await latestDownloads()), system)
 }

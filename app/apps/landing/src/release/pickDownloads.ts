@@ -8,9 +8,13 @@ export const PLATFORMS = [
   'macos-arm64',
   'macos-x64',
   'windows-x64',
+  'windows-arm64',
   'linux-x64',
 ] as const
 export type Platform = (typeof PLATFORMS)[number]
+
+/** Listed only when a release has one: no build makes it yet. */
+export const OPTIONAL_PLATFORMS: readonly Platform[] = ['windows-arm64']
 
 /** The fields of GitHub's release JSON the page uses. */
 export interface GitHubRelease {
@@ -19,13 +23,15 @@ export interface GitHubRelease {
   prerelease: boolean
   published_at: string | null
   html_url: string
-  assets: { name: string; browser_download_url: string }[]
+  assets: { name: string; browser_download_url: string; size?: number }[]
 }
 
 export interface Download {
   url: string
   version: string
   publishedAt: string
+  /** In bytes, when GitHub says. */
+  size?: number
   /** From a pre-release: the page says it is a test version. */
   prerelease: boolean
 }
@@ -86,6 +92,7 @@ export function pickDownloads(releases: GitHubRelease[]): Downloads {
       byPlatform[platform] = {
         url: asset.browser_download_url,
         version: versionOf(release),
+        size: asset.size,
         publishedAt: release.published_at ?? '',
         prerelease: release.prerelease,
       }

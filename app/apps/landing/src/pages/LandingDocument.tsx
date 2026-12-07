@@ -1,14 +1,16 @@
+import { CLIENT_DATA_ID, serializeClientData } from './clientData'
+import { LANGUAGE_SCRIPT } from './languageScript'
 import { THEME_SCRIPT } from './themeScript'
-import { BeyondTheProjector } from '../components/BeyondTheProjector'
 import { DownloadSection } from '../components/DownloadSection'
 import { FaqSection } from '../components/FaqSection'
-import { FeaturesSection } from '../components/FeaturesSection'
+import { Hero } from '../components/Hero'
 import { HowItWorks } from '../components/HowItWorks'
-import { OperatorSection } from '../components/OperatorSection'
+import { MoreFeatures } from '../components/MoreFeatures'
 import { type PageData, PageProvider } from '../components/PageContext'
-import { ProjectorStage } from '../components/ProjectorStage'
+import { ServiceStory } from '../components/ServiceStory'
 import { SiteFooter } from '../components/SiteFooter'
 import { SiteHeader } from '../components/SiteHeader'
+import { TrustSection } from '../components/TrustSection'
 import { LOCALES, pageUrl, SITE_URL } from '../site'
 
 /** The built files a page links: its stylesheet, script and fonts to preload. */
@@ -65,6 +67,7 @@ function Head({ page, assets }: { page: PageData; assets: PageAssets }) {
         content="#111111"
         media="(prefers-color-scheme: dark)"
       />
+      <script dangerouslySetInnerHTML={{ __html: LANGUAGE_SCRIPT }} />
       <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       {assets.preloadFonts.map((href) => (
         <link
@@ -132,16 +135,30 @@ export function LandingDocument({
         <PageProvider value={page}>
           <SiteHeader />
           <main>
-            <ProjectorStage />
-            <OperatorSection />
-            <FeaturesSection />
-            <BeyondTheProjector />
+            <Hero />
+            <ServiceStory />
+            <MoreFeatures />
+            <TrustSection />
             <HowItWorks />
-            <DownloadSection />
             <FaqSection />
+            <DownloadSection />
           </main>
           <SiteFooter />
         </PageProvider>
+        <script
+          type="application/json"
+          id={CLIENT_DATA_ID}
+          dangerouslySetInnerHTML={{
+            __html: serializeClientData({
+              downloads: page.downloads,
+              text: {
+                cta: page.strings.cta,
+                systems: page.strings.systems,
+                stars: page.strings.nav.stars,
+              },
+            }),
+          }}
+        />
       </body>
     </html>
   )

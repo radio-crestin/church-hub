@@ -6,14 +6,17 @@ import { createHash } from 'node:crypto'
  * them (writeSecurityHeaders.ts), and so does the e2e suite's landing server
  * (e2e/helpers/landing-page.ts), so the specs run under production's policy.
  * connect-src api.github.com: the download buttons ask GitHub for the
- * newest release (src/client/downloads.ts).
+ * newest release (src/client/downloads.ts) and the GitHub buttons for the
+ * star count (src/client/stars.ts). The inline scripts are the language
+ * redirect and the theme (src/pages/languageScript.ts, themeScript.ts).
  */
 export function securityHeaders(pageHtml: string): Record<string, string> {
   const hashes = [
     ...pageHtml.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g),
   ]
     .filter(
-      ([, attributes]) => !/type="application\/ld\+json"/.test(attributes),
+      // Data, never run: structured data and the page's release JSON.
+      ([, attributes]) => !/type="application\/(ld\+)?json"/.test(attributes),
     )
     .map(([, , body]) => body)
     .filter((body) => body.trim() !== '')

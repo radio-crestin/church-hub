@@ -12,18 +12,21 @@ interface ScreenshotProps {
   /** The `sizes` attribute: how wide it shows at each breakpoint. */
   sizes: string
   className?: string
+  /** In the first viewport: fetched at once, first. */
+  eager?: boolean
 }
 
 /**
  * A real screenshot of the app in the visitor's theme and the page's
  * language: AVIF, else WebP, at the width the layout needs. Lazy, with its
- * size set, so nothing moves when it arrives.
+ * size set, so nothing moves when it arrives (eager in the first viewport).
  */
 export function Screenshot({
   name,
   alt,
   sizes,
   className = '',
+  eager = false,
 }: ScreenshotProps) {
   const { locale, asset } = usePage()
   const spec = SCREENSHOTS[name]
@@ -57,9 +60,10 @@ export function Screenshot({
         alt={alt}
         width={spec.width}
         height={spec.height}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
+        fetchPriority={eager ? 'high' : undefined}
         decoding="async"
-        className={`block h-auto w-full ${className}`}
+        className={`block ${className || 'h-auto w-full'}`}
       />
     </picture>
   )

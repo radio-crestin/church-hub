@@ -8,7 +8,7 @@ export const GITHUB_REPO = 'radio-crestin/church-hub'
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`
 export const RELEASES_URL = `${GITHUB_URL}/releases`
 export const PRIVACY_URL = `${GITHUB_URL}/blob/main/docs/privacy-policy.md`
-export const CONTACT_URL = `${GITHUB_URL}/issues`
+export const ISSUES_URL = `${GITHUB_URL}/issues`
 
 /**
  * The web app's sign-in and church finder, on the same host. Church pages
@@ -27,3 +27,6 @@ export function pagePath(locale: Locale) {
 export function pageUrl(locale: Locale) {
   return `${SITE_URL}${pagePath(locale)}`
 }
+
+/** localStorage key of the language a visitor chose with the switch. */
+export const LOCALE_CHOICE_KEY = 'church-hub-landing-locale'

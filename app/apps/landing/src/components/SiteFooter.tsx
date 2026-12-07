@@ -1,50 +1,86 @@
+import { GitHubButton } from './GitHubButton'
+import { LanguageSwitch } from './LanguageSwitch'
 import { usePage } from './PageContext'
 import { AppMark } from '../../../client/src/ui/brand/AppMark'
 import {
-  CONTACT_URL,
   GITHUB_URL,
+  ISSUES_URL,
   PRIVACY_URL,
-  pagePath,
   RELEASES_URL,
+  SIGN_IN_URL,
 } from '../site'
 
-/** GitHub, releases, privacy, contact and the other language. */
-export function SiteFooter() {
-  const { locale, strings } = usePage()
-  const { footer, nav } = strings
-  const otherLocale = locale === 'ro' ? 'en' : 'ro'
-  const links = [
-    [GITHUB_URL, footer.github],
-    [RELEASES_URL, footer.releases],
-    [PRIVACY_URL, footer.privacy],
-    [CONTACT_URL, footer.contact],
-  ] as const
+function LinkColumn({
+  title,
+  links,
+}: {
+  title: string
+  links: readonly (readonly [string, string])[]
+}) {
   return (
-    <footer className="page-x border-t border-line bg-panel">
-      <div className="mx-auto flex max-w-[75rem] flex-col gap-6 py-10 md:flex-row md:items-center md:justify-between">
-        <p className="flex items-center gap-2 text-sm text-fg-label">
-          <AppMark size={20} />
-          {footer.tagline}
-        </p>
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {links.map(([href, label]) => (
-            <li key={href}>
-              <a href={href} className="text-link-quiet focus-ring">
-                {label}
-              </a>
-            </li>
-          ))}
-          <li>
-            <a
-              href={pagePath(otherLocale)}
-              hrefLang={otherLocale}
-              lang={otherLocale}
-              className="text-link-quiet focus-ring"
-            >
-              {nav.switchLanguage}
+    <div>
+      <h2 className="text-sm font-medium text-fg">{title}</h2>
+      <ul className="mt-4 space-y-3 text-sm">
+        {links.map(([href, label]) => (
+          <li key={href}>
+            <a href={href} className="text-link-quiet focus-ring">
+              {label}
             </a>
           </li>
-        </ul>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** The mark and its promise, the page's links, GitHub and the language. */
+export function SiteFooter() {
+  const { strings } = usePage()
+  const { footer, nav } = strings
+  return (
+    <footer className="page-x border-t border-line bg-panel">
+      <div className="mx-auto grid max-w-[76rem] gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="sm:col-span-2 lg:col-span-5">
+          <p className="flex items-center gap-2 text-[0.9375rem] font-semibold text-fg">
+            <AppMark size={28} />
+            Church Hub
+          </p>
+          <p className="mt-4 max-w-[22rem] text-sm leading-relaxed text-fg-label">
+            {footer.tagline}
+          </p>
+          <div className="mt-6">
+            <GitHubButton size="large" />
+          </div>
+        </div>
+        <div className="lg:col-span-2">
+          <LinkColumn
+            title={footer.product}
+            links={[
+              ['#features', nav.features],
+              ['#get-started', nav.howItWorks],
+              ['#questions', nav.faq],
+              ['#download', nav.download],
+              [SIGN_IN_URL, nav.signIn],
+            ]}
+          />
+        </div>
+        <div className="lg:col-span-3">
+          <LinkColumn
+            title={footer.resources}
+            links={[
+              [GITHUB_URL, footer.github],
+              [RELEASES_URL, footer.releases],
+              [ISSUES_URL, footer.issues],
+              [PRIVACY_URL, footer.privacy],
+            ]}
+          />
+        </div>
+        <div className="lg:col-span-2">
+          <h2 className="text-sm font-medium text-fg">{footer.language}</h2>
+          <div className="mt-4">
+            <LanguageSwitch />
+          </div>
+        </div>
       </div>
     </footer>
   )
