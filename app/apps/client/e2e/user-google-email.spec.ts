@@ -177,6 +177,44 @@ test.describe('A user’s Google email', () => {
     await expect(row.getByTestId('user-email')).toHaveText(linked.email)
   })
 
+  test('on a phone a long email is cut short and the card stays on screen', async ({
+    page,
+    request,
+  }) => {
+    const long = await createUser(
+      request,
+      'Ioan Constantinescu Barbulescu cu un nume foarte lung',
+      ['songs.view'],
+    )
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto('/settings/users')
+      const card = page
+        .getByTestId('user-card')
+        .filter({ has: page.getByRole('heading', { name: long.name }) })
+      const email = card.getByTestId('user-email')
+      await expect(email).toHaveText(long.email)
+      const fits = await card.evaluate((el) => {
+        const text = el.querySelector('[data-testid="user-email"]')
+        const menu = el.querySelector('[data-testid="user-menu"]')
+        const inside = (node: Element | null) =>
+          !!node && node.getBoundingClientRect().right <= window.innerWidth
+        return {
+          cardInside: inside(el),
+          menuInside: inside(menu),
+          emailCut: !!text && text.scrollWidth > text.clientWidth,
+        }
+      })
+      expect(fits).toEqual({
+        cardInside: true,
+        menuInside: true,
+        emailCut: true,
+      })
+    } finally {
+      await request.delete(`/api/users/${long.id}`)
+    }
+  })
+
   test('another user sees only their own email, never the others’', async ({
     browser,
   }) => {

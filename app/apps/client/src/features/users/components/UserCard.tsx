@@ -45,7 +45,7 @@ export function UserCard({
   return (
     <div
       data-testid="user-card"
-      className={`relative border rounded-xl p-4 transition-colors hover:bg-hover ${
+      className={`relative min-w-0 border rounded-xl p-4 transition-colors hover:bg-hover ${
         user.isActive ? 'border-line bg-panel' : 'border-line bg-app'
       }`}
     >
