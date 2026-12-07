@@ -1008,14 +1008,16 @@ export function SchedulePresenter({
   return (
     <div className="flex flex-col h-full lg:overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3 lg:mb-4 flex-shrink-0">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+      <div className="flex items-end justify-between gap-2 mb-3 lg:mb-4 flex-shrink-0 sm:items-center">
+        {/* On a phone the way back sits above the name, which keeps the whole width */}
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
           <BackButton
             destination={tSidebar('navigation.schedules')}
             onClick={handleBack}
             testId="schedule-back"
+            className="-ml-2 sm:ml-0"
           />
-          <div className="flex-1 min-w-0 mr-4 overflow-hidden group">
+          <div className="w-full min-w-0 flex-1 overflow-hidden group sm:mr-4 sm:w-auto">
             {isEditingTitle ? (
               <div className="flex items-center gap-2">
                 <input
