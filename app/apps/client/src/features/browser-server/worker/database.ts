@@ -34,10 +34,12 @@ const isBusy = (error: unknown) =>
  * `opfs-sahpool` VFS: no COOP/COEP headers needed). The pool's files open
  * once the page before this one (a reload) lets go of them; a failed try
  * keeps them (sqlite-wasm would delete the pool). Without OPFS (an old or
- * private browser) databases stay in memory for this visit.
+ * private browser), or not `persistent` (the demo), databases stay in memory
+ * for this visit.
  */
-export async function openStorage(): Promise<Storage> {
+export async function openStorage(persistent = true): Promise<Storage> {
   const sqlite3 = await sqlite3InitModule()
+  if (!persistent) return { sqlite3, pool: null }
   const options = {
     name: POOL_NAME,
     initialCapacity: 4,

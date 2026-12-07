@@ -7,11 +7,14 @@ import { createHash } from 'node:crypto'
  * and the e2e suite's web app server too (e2e/helpers/public-app.ts), so
  * every web app spec runs under the policy production has. `extraSources`
  * adds sources to connect-src, img-src and media-src: the specs' own
- * services, which listen on plain http on this machine.
+ * services, which listen on plain http on this machine. `framedBy`: who may
+ * show the page in a frame: nobody, or for the landing page's demo (`/demo`
+ * and `/demo/screen`, docs/landing-demo.md) the hub's own pages.
  */
 export function securityHeaders(
   indexHtml: string,
   extraSources: string[] = [],
+  framedBy: "'none'" | "'self'" = "'none'",
 ): Record<string, string> {
   const extra = extraSources.map((source) => ` ${source}`).join('')
   const hashes = [
@@ -45,7 +48,7 @@ export function securityHeaders(
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors ${framedBy}`,
   ].join('; ')
 
   return {

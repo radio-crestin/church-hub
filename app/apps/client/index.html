@@ -16,9 +16,41 @@
     <meta name="theme-color" content="#f1f1f1" media="(prefers-color-scheme: light)" />
     <title>Church Hub</title>
     <script>
+      // The landing page's demo (/demo and /demo/screen, features/demo) keeps
+      // its storage in memory, set up here, before any other script reads it:
+      // it never reads or writes what the web app keeps in this browser (its
+      // church, session, settings), and starts fresh on every load, in the
+      // ?lang= and ?theme= it is asked for (else the system's).
+      (function () {
+        if (!/^\/demo(\/|$)/.test(window.location.pathname)) return;
+        function memoryStorage(seed) {
+          var items = new Map(Object.entries(seed));
+          return {
+            get length() { return items.size; },
+            key: function (i) { return Array.from(items.keys())[i] ?? null; },
+            getItem: function (key) { return items.get(String(key)) ?? null; },
+            setItem: function (key, value) { items.set(String(key), String(value)); },
+            removeItem: function (key) { items.delete(String(key)); },
+            clear: function () { items.clear(); },
+          };
+        }
+        var params = new URLSearchParams(window.location.search);
+        var lang = params.get('lang');
+        var theme = params.get('theme');
+        var seed = {
+          'church-hub-theme': theme === 'light' || theme === 'dark' ? theme
+            : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark',
+        };
+        if (lang === 'ro' || lang === 'en') seed['church-hub-language'] = lang;
+        Object.defineProperty(window, 'localStorage', { value: memoryStorage(seed), configurable: true });
+        Object.defineProperty(window, 'sessionStorage', { value: memoryStorage({}), configurable: true });
+      })();
+    </script>
+    <script>
       // Projection and monitor-badge windows are pure black from the first
       // frame: the audience sees no flash and no app loading page.
-      window.__blackWindow = /^\/(screen|monitor-badge)\//.test(window.location.pathname);
+      // The landing page's demo too, on its screen page (features/demo).
+      window.__blackWindow = /^\/(screen\/|monitor-badge\/|demo\/screen\/?$)/.test(window.location.pathname);
       if (window.__blackWindow) {
         document.documentElement.style.backgroundColor = '#000000';
         document.body && (document.body.style.backgroundColor = '#000000');
@@ -152,7 +184,7 @@
           return;
         }
         var path = window.location.pathname;
-        screen.dataset.layout = /^\/(songs|bible|schedules)(\/|$)/.test(path)
+        screen.dataset.layout = /^\/(songs|bible|schedules|demo)(\/|$)/.test(path)
           ? 'workspace'
           : /^\/present(\/|$)/.test(path)
             ? 'stage'

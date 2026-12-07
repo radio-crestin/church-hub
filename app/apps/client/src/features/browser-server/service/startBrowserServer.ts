@@ -56,7 +56,7 @@ export interface BrowserServer {
  * database on sqlite-wasm, a church's synced or a guest's own. Resolves
  * once it is ready, with the tunnel the page reaches it through: the same
  * the church PC answers over WebRTC. Another tab running it already:
- * OtherTabError. `onRevoked`: the sync service refused the church's device
+ * OtherTabError (not for the demo, which stores nothing). `onRevoked`: the sync service refused the church's device
  * token.
  */
 export async function startBrowserServer(
@@ -64,7 +64,8 @@ export async function startBrowserServer(
   onStep: (step: BootStep) => void,
   onRevoked: () => void,
 ): Promise<BrowserServer> {
-  await holdServerLock()
+  // The demo keeps nothing, so it never stands in another tab's way.
+  if (start.mode !== 'demo') await holdServerLock()
   const worker = createServerWorker()
   const channel = {
     send: (text: string) => worker.postMessage(text),

@@ -16,8 +16,13 @@ export interface ChurchConnection {
   userId: string
 }
 
+/**
+ * guest: the Church Hub library, kept in this browser. demo: the same
+ * library, in memory only (fresh on every load, nothing stored, no lock), for
+ * the landing page's embedded app (features/demo).
+ */
 export type StartMessage =
-  | { type: 'start'; mode: 'guest' }
+  | { type: 'start'; mode: 'guest' | 'demo' }
   | { type: 'start'; mode: 'church'; church: ChurchConnection }
 
 /**

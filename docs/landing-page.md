@@ -38,6 +38,7 @@ GITHUB_TOKEN=$(gh auth token) bun run build   # the token only raises GitHub's r
 - **Pages:** `/` → `index.html` and `/en/` → `en/index.html`, with `Cache-Control: no-cache`; `/en` redirects to `/en/`. The same goes for `/robots.txt`, `/sitemap.xml` and the favicons.
 - **Assets:** `/landing/*` gets `Cache-Control: public, max-age=31536000, immutable`. The folder is never `/assets/`, which is the web app's, so the two outputs can be copied into one root.
 - **The rest:** every other path (`/login`, a church's `/<slug>`) belongs to the web app.
+- **The demo:** `/demo` and `/demo/screen` are the web app's embeddable demo, which the page may frame: `docs/landing-demo.md`.
 - **The web app's service worker** answers navigations within its scope. Its `navigateFallbackDenylist` must keep `/` and `/en/` out of it (`/^\/$/`, `/^\/en\/?$/`), or a visitor who installed the web app never sees the landing page again.
 - **Content-Security-Policy:** the page has two inline scripts that run before the first paint, the language redirect and the theme (`src/pages/languageScript.ts`, `src/pages/themeScript.ts`), and two JSON blocks that never run (structured data, and the release and words the script reads). `app/apps/landing/deploy/writeSecurityHeaders.ts <out.conf> dist/index.html dist/en/index.html` writes headers that allow the scripts by their hashes (`deploy/securityHeaders.ts`). The page also connects to `https://api.github.com` (releases and stars) and loads only its own files.
 
