@@ -1,6 +1,8 @@
 import type { MeshMessage, MeshPeer, WireMessage } from './types'
 
 const LIVE_ID = /^[A-Za-z0-9_-]{8,64}$/
+/** Above the backend's 128 KiB live state, with room for a relay's envelope. */
+const MAX_WIRE_CHARS = 192 * 1024
 /** A log segment, as the backend names it under the church's read path. */
 const SEGMENT_KEY = /^log\/[A-Za-z0-9_-]+\.json\.gz$/
 
@@ -62,6 +64,7 @@ function isPeer(value: unknown): value is MeshPeer {
  * checked as any input.
  */
 export function parseWireMessage(text: string): WireMessage | null {
+  if (text.length > MAX_WIRE_CHARS) return null
   let value: unknown
   try {
     value = JSON.parse(text)
