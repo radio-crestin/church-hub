@@ -34,5 +34,18 @@
       "title": "Cântarea nu a putut fi încărcată",
       "body": "Verifică conexiunea la internet și încearcă din nou."
     }
+  },
+  "watch": {
+    "title": "Ecran în direct",
+    "connecting": "Se conectează la ecran…",
+    "reconnecting": "Se reconectează…",
+    "ended": "Linkul acesta nu mai funcționează",
+    "revokedHint": "Biserica a oprit distribuirea acestui ecran.",
+    "expiredHint": "Linkul a expirat. Cereți unul nou.",
+    "invalid": "Linkul e incomplet",
+    "invalidHint": "Deschideți-l din nou, întreg, din mesajul primit.",
+    "screenShare": "Pe ecran se arată o fereastră partajată, care încă nu poate fi urmărită aici.",
+    "fullscreen": "Ecran complet",
+    "exitFullscreen": "Ieșire din ecran complet"
   }
 }

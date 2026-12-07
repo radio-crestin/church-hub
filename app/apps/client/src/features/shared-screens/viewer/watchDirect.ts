@@ -1,0 +1,162 @@
+import {
+  createUnframer,
+  sendFramed,
+} from '~/features/remote-access/tunnel/framing'
+import { iceGathered } from '~/features/remote-access/tunnel/iceGathered'
+import { ICE_SERVERS } from '~/features/remote-access/tunnel/iceServers'
+import { createLogger } from '~/utils/logger'
+import { backoff, wakeableSleep } from './backoff'
+import type { WatchTarget } from './parseWatchUrl'
+import type { Transport, TransportEvents } from './transport'
+import type { DirectMessage, WatchRequest } from '../types'
+
+const logger = createLogger('shared-screens:direct')
+
+/** The PC takes offers every 2 s; this covers a slow one. */
+const ANSWER_MS = 10_000
+const ANSWER_POLL_MS = 250
+const OPEN_MS = 10_000
+/** The PC pings every 4 s: silence this long means it is gone. */
+const SILENCE_MS = 12_000
+/** A PC with as many direct viewers as it takes is asked again this late. */
+const BUSY_MS = 5 * 60_000
+
+class Busy extends Error {}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function answerFor(relay: string, room: string, sessionId: string) {
+  const deadline = Date.now() + ANSWER_MS
+  while (Date.now() < deadline) {
+    const res = await fetch(`${relay}/signal/${room}/answer/${sessionId}`)
+    const data = (await res.json()) as { answer?: string }
+    if (data.answer) return data.answer
+    await sleep(ANSWER_POLL_MS)
+  }
+  throw new Error('The church computer did not answer')
+}
+
+/** A data channel to the PC through its share room, open. */
+async function connect(relay: string, room: string) {
+  const check = await fetch(`${relay}/signal/${room}/check`)
+  if (!((await check.json()) as { active?: boolean }).active) {
+    throw new Error('The church computer is not sharing directly')
+  }
+  const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+  const channel = pc.createDataChannel('shared-screen')
+  try {
+    await pc.setLocalDescription(await pc.createOffer())
+    await iceGathered(pc)
+    const res = await fetch(`${relay}/signal/${room}/offer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ offer: pc.localDescription?.sdp }),
+    })
+    if (!res.ok) throw new Error(`The relay refused the offer (${res.status})`)
+    const { sessionId } = (await res.json()) as { sessionId: string }
+    const answer = await answerFor(relay, room, sessionId)
+    await pc.setRemoteDescription({ type: 'answer', sdp: answer })
+    await new Promise<void>((resolve, reject) => {
+      if (channel.readyState === 'open') return resolve()
+      channel.addEventListener('open', () => resolve())
+      setTimeout(() => reject(new Error('No direct connection')), OPEN_MS)
+    })
+  } catch (error) {
+    pc.close()
+    throw error
+  }
+  return { pc, channel }
+}
+
+/**
+ * Watches the church PC directly over WebRTC, through the room in the
+ * link: the lowest latency near the church, and no relay in between. The
+ * PC sends each blob this viewer lacks, then each snapshot. The PC takes a
+ * few such viewers (`busy` past them), so this gives way to the relay; it
+ * is tried again after any drop.
+ */
+export function watchDirect(
+  { relay, room, channel: shared }: WatchTarget,
+  events: TransportEvents & { onBlob: (hash: string, text: string) => void },
+  held: () => string[],
+): Transport {
+  const { sleep: wait, wake } = wakeableSleep()
+  let stopped = false
+  let current: RTCPeerConnection | null = null
+
+  /** One connection, until it closes or falls silent. */
+  const session = async (target: string) => {
+    const { pc, channel } = await connect(relay, target)
+    current = pc
+    let busy = false
+    let up = false
+    await new Promise<void>((resolve) => {
+      let silence: ReturnType<typeof setTimeout> | undefined
+      const done = () => {
+        clearTimeout(silence)
+        pc.close()
+        resolve()
+      }
+      const heard = () => {
+        clearTimeout(silence)
+        silence = setTimeout(done, SILENCE_MS)
+      }
+      const receive = createUnframer((raw) => {
+        heard()
+        const message = raw as DirectMessage
+        if (message.type === 'blob') events.onBlob(message.hash, message.text)
+        else if (message.type === 'snapshot') {
+          if (!up) events.onUp()
+          up = true
+          events.onSnapshot(message.snapshot)
+        } else if (message.type === 'end') {
+          stopped = true
+          events.onEnd(message.reason)
+        } else if (message.type === 'busy') busy = true
+      })
+      channel.onmessage = (event) => receive(String(event.data))
+      channel.onclose = done
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed') done()
+      }
+      const watch: WatchRequest = {
+        type: 'watch',
+        channel: shared,
+        have: held(),
+      }
+      sendFramed((text) => channel.send(text), watch)
+      heard()
+    })
+    if (busy) throw new Busy()
+  }
+
+  const run = async () => {
+    if (!room) return
+    for (let attempt = 0; !stopped; attempt++) {
+      try {
+        await session(room)
+        attempt = 0
+      } catch (error) {
+        if (error instanceof Busy) {
+          logger.info('The church computer is full: watching through the relay')
+          await wait(BUSY_MS)
+          continue
+        }
+        logger.debug('No direct connection', error)
+      }
+      if (stopped) return
+      events.onDown()
+      await wait(backoff(attempt, 5000, 60_000))
+    }
+  }
+  void run()
+
+  return {
+    wake,
+    stop: () => {
+      stopped = true
+      current?.close()
+      wake()
+    },
+  }
+}

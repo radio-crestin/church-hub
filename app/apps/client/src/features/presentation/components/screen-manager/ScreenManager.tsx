@@ -2,7 +2,9 @@ import { Loader2, MonitorUp, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isWebApp } from '~/config'
 import { ScreenLinkModal } from '~/features/screen-links'
+import { ShareScreenModal } from '~/features/shared-screens'
 import { useSlideTemplate } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { templateDisplayName } from '~/features/slide-templates/utils/templateDisplayName'
 import { Button } from '~/ui/button/Button'
@@ -89,6 +91,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   const [deleteConfirm, setDeleteConfirm] = useState<Screen | null>(null)
   const [exportScreen, setExportScreen] = useState<Screen | null>(null)
   const [linkScreen, setLinkScreen] = useState<Screen | null>(null)
+  const [shareScreen, setShareScreen] = useState<Screen | null>(null)
 
   // Fetch full screen config when editing
   const { data: editingScreen } = useScreen(editingScreenId)
@@ -255,6 +258,8 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
             onExport={() => setExportScreen(selected)}
             onCopyUrl={() => handleCopyUrl(selected)}
             onShowElsewhere={() => setLinkScreen(selected)}
+            // The church PC shares screens: the web app has none to send.
+            onShareLive={isWebApp ? undefined : () => setShareScreen(selected)}
             onDuplicate={() => handleDuplicate(selected)}
             onDelete={() => handleDelete(selected)}
             isDuplicating={duplicateScreen.isPending}
@@ -386,6 +391,22 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
           screenId={linkScreen.id}
           screenName={linkScreen.name}
           onClose={() => setLinkScreen(null)}
+          onShareLive={
+            isWebApp
+              ? undefined
+              : () => {
+                  setLinkScreen(null)
+                  setShareScreen(linkScreen)
+                }
+          }
+        />
+      )}
+
+      {shareScreen && (
+        <ShareScreenModal
+          screenId={shareScreen.id}
+          screenName={shareScreen.name}
+          onClose={() => setShareScreen(null)}
         />
       )}
     </div>

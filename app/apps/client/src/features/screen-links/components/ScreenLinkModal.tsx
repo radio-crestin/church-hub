@@ -20,6 +20,8 @@ interface ScreenLinkModalProps {
   screenId: number
   screenName: string
   onClose: () => void
+  /** Offers the live link for many viewers instead (shared-screens). */
+  onShareLive?: () => void
 }
 
 /**
@@ -31,6 +33,7 @@ export function ScreenLinkModal({
   screenId,
   screenName,
   onClose,
+  onShareLive,
 }: ScreenLinkModalProps) {
   const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
@@ -175,6 +178,20 @@ export function ScreenLinkModal({
               />
             )}
           </>
+        )}
+
+        {onShareLive && (
+          <p className="text-sm text-fg-label">
+            {t('sections.screens.share.insteadHint')}{' '}
+            <button
+              type="button"
+              onClick={onShareLive}
+              data-testid="screen-link-share-live"
+              className="text-fg underline underline-offset-2 hover:text-fg-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded"
+            >
+              {t('sections.screens.share.action')}
+            </button>
+          </p>
         )}
 
         <div className="flex justify-end gap-2 pt-3 border-t border-line">

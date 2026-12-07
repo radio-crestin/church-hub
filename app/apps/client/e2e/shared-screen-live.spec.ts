@@ -1,0 +1,388 @@
+import {
+  type APIRequestContext,
+  type Browser,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { PublicAppServer } from './helpers/public-app'
+import { startSignalingRelay } from './helpers/signaling-relay'
+import { SERVER_BASE_URL, SIGNALING_RELAY_URL } from '../playwright.config'
+
+/**
+ * Shared screens (T-3028): a link anyone watches one of the church's
+ * screens live with, in the public web app. The PC sends small snapshots
+ * and the content they point at once, by hash, to the relay, which fans
+ * them out; a viewer draws the screen itself, as the projector does. A
+ * slide change reaches it quickly, also on a slow, lossy connection; the
+ * program's coming songs are already there; a revoke ends it within
+ * seconds; and a viewer can control nothing.
+ */
+
+// Chromium hides its host addresses behind mDNS names the PC's WebRTC peer
+// can't resolve; a real viewer connects by its real address.
+test.use({
+  launchOptions: { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] },
+})
+
+/** A slide change reaches a viewer within this, through the relay. */
+const LIVE_MS = 3000
+/** …and within this on a slow, lossy phone connection. */
+const THROTTLED_MS = 8000
+
+const publicApp = new PublicAppServer()
+let stopRelay: () => Promise<void> = async () => {}
+
+interface Share {
+  id: string
+  url: string
+}
+
+async function firstScreenId(request: APIRequestContext): Promise<number> {
+  const screens = (await (await request.get('/api/screens')).json()).data as {
+    id: number
+  }[]
+  return screens[0].id
+}
+
+async function saveSong(request: APIRequestContext, lines: string[]) {
+  const res = await request.post('/api/songs', {
+    data: {
+      title: `E2E Shared Screen ${Date.now()} ${Math.random()}`,
+      slides: lines.map((line, sortOrder) => ({
+        content: `<p>${line}</p>`,
+        sortOrder,
+      })),
+    },
+  })
+  expect(res.ok()).toBe(true)
+  return (await res.json()).data.id as number
+}
+
+const present = (request: APIRequestContext, songId: number) =>
+  request.post('/api/presentation/temporary-song', {
+    data: { songId, slideIndex: 0 },
+  })
+
+const next = (request: APIRequestContext) =>
+  request.post('/api/presentation/navigate-temporary', {
+    data: { direction: 'next', requestTimestamp: Date.now() },
+  })
+
+async function share(
+  request: APIRequestContext,
+  screenId: number,
+  followHidden = true,
+): Promise<Share> {
+  const res = await request.post('/api/shared-screens', {
+    data: { screenId, expiresInHours: 3, followHidden },
+  })
+  expect(res.status()).toBe(201)
+  return (await res.json()).data
+}
+
+/** The link without the PC's room: the viewer watches through the relay only. */
+const relayOnly = (url: string) => url.replace(/&p=[^&]*/, '')
+
+async function openViewer(browser: Browser, url: string) {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto(url)
+  return page
+}
+
+/** How long the viewer takes to show `text` once `change` is sent. */
+async function timeToShow(
+  page: Page,
+  change: () => Promise<unknown>,
+  text: string,
+  within: number,
+) {
+  const started = Date.now()
+  await change()
+  await expect(page.getByText(text, { exact: true }).last()).toBeVisible({
+    timeout: within,
+  })
+  return Date.now() - started
+}
+
+test.describe
+  .serial('A screen shared live', () => {
+    test.setTimeout(240_000)
+
+    test.beforeAll(async () => {
+      test.setTimeout(400_000)
+      stopRelay = await startSignalingRelay(
+        SIGNALING_RELAY_URL,
+        `${SERVER_BASE_URL},${publicApp.url}`,
+      )
+      await publicApp.start()
+    })
+
+    test.afterAll(async ({ request }) => {
+      const links = (await (await request.get('/api/shared-screens')).json())
+        .data as Share[]
+      for (const link of links) {
+        await request.delete(`/api/shared-screens/${link.id}`)
+      }
+      await request.post('/api/presentation/clear-temporary')
+      await publicApp.stop()
+      await stopRelay()
+    })
+
+    test('made in Settings › Screens, watched through the relay, revoked from there', async ({
+      page,
+      request,
+      browser,
+    }) => {
+      const tag = Date.now()
+      const songId = await saveSong(request, [
+        `First line ${tag}`,
+        `Second line ${tag}`,
+      ])
+      expect((await present(request, songId)).ok()).toBe(true)
+
+      const screenId = await firstScreenId(request)
+      await setAppLanguage(page, 'en')
+      await page.goto(`/settings/screens?screen=${screenId}`)
+      await page.getByRole('button', { name: 'More screen actions' }).click()
+      await page.getByTestId('screen-share-live').click()
+      const modal = page.getByTestId('share-screen-modal')
+      await modal.getByTestId('share-screen-create').click()
+      const url = await modal.getByTestId('share-screen-url').inputValue()
+      expect(url).toMatch(
+        new RegExp(`^${publicApp.url}/watch#c=v1[\\w-]{43}&r=.+&p=h1`),
+      )
+
+      const viewer = await openViewer(browser, relayOnly(url))
+      await expect(
+        viewer.getByText(`First line ${tag}`, { exact: true }).last(),
+      ).toBeVisible({ timeout: 30_000 })
+      await expect(viewer.getByTestId('shared-screen-viewer')).toHaveAttribute(
+        'data-via',
+        'relay',
+      )
+      await expect(modal.getByTestId('share-screen-viewers')).toHaveText(
+        'Watching: 1',
+        { timeout: 15_000 },
+      )
+
+      const latency = await timeToShow(
+        viewer,
+        () => next(request),
+        `Second line ${tag}`,
+        LIVE_MS,
+      )
+      test.info().annotations.push({
+        type: 'latency',
+        description: `relay: ${latency} ms from the API call to the viewer showing it`,
+      })
+
+      await modal.getByRole('button', { name: 'Revoke' }).click()
+      await expect(viewer.getByTestId('shared-screen-notice')).toHaveAttribute(
+        'data-notice',
+        'revokedHint',
+        { timeout: 5000 },
+      )
+      await expect(viewer.getByText('This link no longer works')).toBeVisible()
+      // Opened again, it stays revoked.
+      await viewer.reload()
+      await expect(viewer.getByTestId('shared-screen-notice')).toBeVisible({
+        timeout: 15_000,
+      })
+      await viewer.context().close()
+    })
+
+    test('a viewer can only watch: the relay takes nothing from it, its page controls nothing', async ({
+      request,
+      browser,
+    }) => {
+      const link = await share(request, await firstScreenId(request))
+      const viewer = await openViewer(browser, relayOnly(link.url))
+      await expect(viewer.getByTestId('shared-screen-stage')).toBeVisible({
+        timeout: 30_000,
+      })
+      const channel = new URLSearchParams(link.url.split('#')[1]).get('c')
+      const statuses = await viewer.evaluate(
+        async ({ relay, channel }) => {
+          const call = async (path: string, method: string, body?: string) =>
+            (await fetch(`${relay}${path}`, { method, body })).status
+          return [
+            await call(`/shared-screens/${channel}/snapshot`, 'PUT', '{}'),
+            await call(`/shared-screens/${channel}`, 'DELETE'),
+            // The page's own address for the church server answers no control.
+            (
+              await fetch('http://church-pc.invalid/api/presentation/clear', {
+                method: 'POST',
+              })
+            ).status,
+          ]
+        },
+        { relay: SIGNALING_RELAY_URL, channel },
+      )
+      expect(statuses).toEqual([401, 401, 403])
+      await viewer.context().close()
+      await request.delete(`/api/shared-screens/${link.id}`)
+    })
+
+    test('on a slow, lossy connection the slide still arrives; a lost relay says it is reconnecting, then catches up', async ({
+      request,
+      browser,
+    }) => {
+      const tag = Date.now()
+      const songId = await saveSong(request, [
+        `Slow first ${tag}`,
+        `Slow second ${tag}`,
+        `Slow third ${tag}`,
+      ])
+      await present(request, songId)
+      const link = await share(request, await firstScreenId(request))
+      // A weak phone signal from the first byte (throttling applies to the
+      // requests made after it): Fast 3G's 562 ms and 180 kB/s, and 5% of
+      // packets lost.
+      const context = await browser.newContext()
+      const viewer = await context.newPage()
+      const cdp = await context.newCDPSession(viewer)
+      await cdp.send('Network.enable')
+      await cdp.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 562,
+        downloadThroughput: 180 * 1024,
+        uploadThroughput: 84 * 1024,
+        packetLoss: 5,
+      })
+      const opened = Date.now()
+      await viewer.goto(relayOnly(link.url))
+      await expect(
+        viewer.getByText(`Slow first ${tag}`, { exact: true }).last(),
+      ).toBeVisible({ timeout: 90_000 })
+      test.info().annotations.push({
+        type: 'latency',
+        description: `throttled: page opened to first slide in ${Date.now() - opened} ms`,
+      })
+
+      const latency = await timeToShow(
+        viewer,
+        () => next(request),
+        `Slow second ${tag}`,
+        THROTTLED_MS,
+      )
+      test.info().annotations.push({
+        type: 'latency',
+        description: `throttled (562 ms, 180 kB/s, 5% loss): ${latency} ms`,
+      })
+
+      await cdp.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      })
+
+      // The relay goes away (a restart, the church's internet): after a short
+      // grace the viewer says so, keeping the slide; once the relay is back,
+      // the slide changed meanwhile shows.
+      await stopRelay()
+      await expect(viewer.getByTestId('shared-screen-status')).toHaveAttribute(
+        'data-status',
+        'reconnecting',
+        { timeout: 15_000 },
+      )
+      await expect(viewer.getByText('Reconnecting…')).toBeVisible()
+      await expect(
+        viewer.getByText(`Slow second ${tag}`, { exact: true }).last(),
+      ).toBeVisible()
+      await next(request)
+      stopRelay = await startSignalingRelay(
+        SIGNALING_RELAY_URL,
+        `${SERVER_BASE_URL},${publicApp.url}`,
+      )
+      await expect(
+        viewer.getByText(`Slow third ${tag}`, { exact: true }).last(),
+      ).toBeVisible({ timeout: 45_000 })
+      await expect(viewer.getByTestId('shared-screen-status')).toHaveCount(0)
+      await viewer.context().close()
+      await request.delete(`/api/shared-screens/${link.id}`)
+    })
+
+    test("a program's coming songs are preloaded: the next one shows with no download", async ({
+      request,
+      browser,
+    }) => {
+      const tag = Date.now()
+      const first = await saveSong(request, [`Program first ${tag}`])
+      const second = await saveSong(request, [`Program second ${tag}`])
+      const program = await request.post('/api/schedules', {
+        data: { title: `E2E Shared Program ${tag}` },
+      })
+      const programId = (await program.json()).data.id
+      for (const songId of [first, second]) {
+        const added = await request.post(`/api/schedules/${programId}/items`, {
+          data: { songId },
+        })
+        expect(added.status()).toBe(201)
+      }
+      expect(
+        (
+          await request.post(`/api/schedules/${programId}/steps/0/present`)
+        ).ok(),
+      ).toBe(true)
+
+      const link = await share(request, await firstScreenId(request))
+      const viewer = await openViewer(browser, relayOnly(link.url))
+      await expect(
+        viewer.getByText(`Program first ${tag}`, { exact: true }).last(),
+      ).toBeVisible({ timeout: 30_000 })
+      // Every blob it needs has come; from now on no content is downloaded.
+      await viewer.waitForTimeout(2000)
+      const downloads: string[] = []
+      await viewer.route('**/shared-screens/*/blobs/*', (route) => {
+        downloads.push(route.request().url())
+        return route.abort()
+      })
+      await request.post(`/api/schedules/${programId}/steps/1/present`)
+      await expect(
+        viewer.getByText(`Program second ${tag}`, { exact: true }).last(),
+      ).toBeVisible({ timeout: LIVE_MS })
+      expect(downloads).toEqual([])
+      await viewer.context().close()
+      await request.delete(`/api/shared-screens/${link.id}`)
+    })
+
+    test('near the church a viewer watches the PC directly, over WebRTC', async ({
+      request,
+      browser,
+    }) => {
+      const tag = Date.now()
+      const songId = await saveSong(request, [
+        `Direct first ${tag}`,
+        `Direct second ${tag}`,
+      ])
+      await present(request, songId)
+      const link = await share(request, await firstScreenId(request))
+      const viewer = await openViewer(browser, link.url)
+      await expect(viewer.getByTestId('shared-screen-viewer')).toHaveAttribute(
+        'data-via',
+        'direct',
+        { timeout: 45_000 },
+      )
+      const latency = await timeToShow(
+        viewer,
+        () => next(request),
+        `Direct second ${tag}`,
+        LIVE_MS,
+      )
+      test.info().annotations.push({
+        type: 'latency',
+        description: `direct (WebRTC, same machine): ${latency} ms`,
+      })
+      // Revoked, it ends on the direct connection too.
+      await request.delete(`/api/shared-screens/${link.id}`)
+      await expect(viewer.getByTestId('shared-screen-notice')).toBeVisible({
+        timeout: 10_000,
+      })
+      await viewer.context().close()
+    })
+  })

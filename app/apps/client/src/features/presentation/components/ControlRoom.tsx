@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { useAppShortcuts } from '~/features/keyboard-shortcuts'
+import { ShareLiveButton } from '~/features/shared-screens/components/ShareLiveButton'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { PageHeader } from '~/ui/page'
@@ -130,8 +131,16 @@ export function ControlRoom({
     <div className="flex flex-col h-full gap-4">
       <PageHeader
         title={t('presentation:controlRoom.title')}
-        // Sharing a screen is the church PC's: the web app can't capture one
-        actions={isWebApp ? undefined : <ScreenShareButton />}
+        // Sharing a screen is the church PC's: the web app can't capture or
+        // send one
+        actions={
+          isWebApp ? undefined : (
+            <div className="flex items-center gap-2">
+              <ShareLiveButton />
+              <ScreenShareButton />
+            </div>
+          )
+        }
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-1 lg:min-h-0">

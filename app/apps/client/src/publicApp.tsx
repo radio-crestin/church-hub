@@ -12,6 +12,7 @@ import {
 } from './features/public-app'
 import { initPublicI18n } from './features/public-app/i18n'
 import { followSystemTheme } from './features/public-app/utils/followSystemTheme'
+import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
 import { hideLoadingScreen } from './features/startup/loadingScreen'
 
 /**
@@ -19,7 +20,8 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * the full app, on the church PC or on the church's server running in this
  * browser, or as a guest (startWebApp). Its service worker keeps it working
  * offline and updates it in the background. A song's link opens its
- * public page (or the song, on a device of its church).
+ * public page (or the song, on a device of its church); a shared screen's
+ * link, that screen live.
  */
 registerSW({ immediate: true })
 
@@ -34,6 +36,14 @@ async function renderPage(page: React.ReactNode) {
 }
 
 void (async () => {
+  // A shared screen's link (T-3028): that screen live, nothing else.
+  const watch = parseWatchUrl(new URL(window.location.href))
+  if (watch) {
+    const { SharedScreenViewer } = await import(
+      './features/shared-screens/viewer/SharedScreenViewer'
+    )
+    return renderPage(<SharedScreenViewer target={watch} />)
+  }
   // A song's link: its page, or the song in the app on its church's device.
   const shared = await openSharedSong()
   if (shared) return renderPage(<SharedSongPage result={shared} />)

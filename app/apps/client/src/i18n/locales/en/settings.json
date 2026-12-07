@@ -1474,6 +1474,34 @@
         "networkHint": "Recommended. The device opens this computer directly; it must be on the same Wi-Fi or network.",
         "address": "Address of this computer",
         "internetOff": "Remote access is off. Turn it on in Settings › Phones to share the screen over the internet."
+      },
+      "share": {
+        "action": "Share live",
+        "title": "Share “{{name}}” live",
+        "description": "Anyone with the link watches this screen live on a phone or laptop, in step with the projector. They see only this screen and can't change anything.",
+        "expiry": "Link works for",
+        "expiryChoice": {
+          "3": "3 hours",
+          "24": "1 day",
+          "168": "7 days",
+          "never": "Until revoked"
+        },
+        "followHidden": "Go blank when the projection is hidden",
+        "create": "Create link",
+        "createError": "The link couldn't be created. Try again.",
+        "linkLabel": "Live link",
+        "qrAlt": "QR code of the live link",
+        "copy": "Copy",
+        "copied": "Link copied",
+        "active": "Active links",
+        "none": "No active links for this screen.",
+        "watching": "Watching: {{count}}",
+        "expires": "Expires {{time}}",
+        "noExpiry": "No expiry",
+        "revoke": "Revoke",
+        "revoked": "Link revoked: its viewers no longer see the screen",
+        "revokeError": "The link couldn't be revoked",
+        "insteadHint": "For a whole congregation, share the screen live instead."
       }
     },
     "developer": {

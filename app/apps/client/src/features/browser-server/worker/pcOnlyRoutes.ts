@@ -18,6 +18,7 @@ const PC_ONLY_PREFIXES = [
   '/api/remote-access',
   '/api/screen-links/endpoints',
   '/api/screen-share',
+  '/api/shared-screens',
   '/api/song-sources',
 ]
 
