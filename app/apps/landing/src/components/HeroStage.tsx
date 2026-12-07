@@ -158,7 +158,7 @@ function LiveCard() {
 export function HeroStage() {
   const { stage } = usePage().strings
   return (
-    <div className="mx-auto mt-12 max-w-[76rem] md:mt-14">
+    <div className="mx-auto mt-8 max-w-[76rem] md:mt-10">
       <div className="hero-slab">
         <figure className="hero-window">
           <Screenshot

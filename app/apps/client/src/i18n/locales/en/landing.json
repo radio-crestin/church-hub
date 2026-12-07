@@ -56,7 +56,7 @@
     "windows-x64": {
       "name": "Windows",
       "detail": "64-bit (x64)",
-      "label": "Windows (64-bit)",
+      "label": "Windows (64‑bit)",
       "format": ".exe"
     },
     "windows-arm64": {

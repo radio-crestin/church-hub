@@ -83,7 +83,7 @@
 /* Type: Inter set large and tight for the page's claims. */
 @utility display {
   @apply text-fg;
-  font-size: clamp(2.5rem, 1rem + 5.6vw, 5.5rem);
+  font-size: clamp(2.375rem, 1rem + 5.2vw, 5rem);
   line-height: 1.02;
   font-weight: 650;
   letter-spacing: -0.035em;
@@ -332,7 +332,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem 1.75rem;
-    margin-top: 2rem;
+    margin-top: 1.5rem;
     font-size: 0.9375rem;
     color: var(--color-fg-label);
   }
