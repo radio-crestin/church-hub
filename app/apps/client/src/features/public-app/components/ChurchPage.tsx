@@ -151,7 +151,7 @@ function ChurchContent({ church }: { church: PublicChurch }) {
                         role="tab"
                         aria-selected={tab === name}
                         onClick={() => setTab(name)}
-                        className="min-h-9 rounded-lg px-4 text-sm font-medium text-fg-label aria-selected:bg-selected aria-selected:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+                        className="min-h-11 rounded-lg px-4 text-sm font-medium text-fg-label md:min-h-9 aria-selected:bg-selected aria-selected:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
                         data-testid={`church-tab-${name}`}
                       >
                         {t(`church.tabs.${name}`)}

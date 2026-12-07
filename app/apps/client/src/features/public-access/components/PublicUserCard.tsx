@@ -78,7 +78,7 @@ export function PublicUserCard({ canEdit }: PublicUserCardProps) {
             </p>
           )}
           {status.lastError && named && (
-            <p role="alert" className="mt-1 text-xs text-live">
+            <p role="alert" className="mt-1 text-xs font-medium text-fg">
               {t('sections.publicAccess.publishFailed')}
             </p>
           )}

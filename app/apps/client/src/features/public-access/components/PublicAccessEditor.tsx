@@ -59,7 +59,7 @@ export function PublicAccessEditor({
         />
         {songsOn && (
           <div className="space-y-2 pl-6">
-            <label className="flex min-h-8 items-center gap-2 text-sm text-fg-body">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-fg-body md:min-h-8">
               <input
                 type="radio"
                 name="public-songs-scope"
@@ -70,7 +70,7 @@ export function PublicAccessEditor({
               />
               {t('sections.publicAccess.allSongs')}
             </label>
-            <label className="flex min-h-8 items-center gap-2 text-sm text-fg-body">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-fg-body md:min-h-8">
               <input
                 type="radio"
                 name="public-songs-scope"
@@ -92,7 +92,7 @@ export function PublicAccessEditor({
                       setCategories(toggle(chosen, category.id, on))
                     }
                     label={category.name}
-                    className="min-h-8"
+                    className="min-h-11 md:min-h-8"
                   />
                 ))}
               </div>
@@ -129,7 +129,7 @@ export function PublicAccessEditor({
                     })
                   }
                   label={program.title}
-                  className="min-h-8"
+                  className="min-h-11 md:min-h-8"
                 />
               )
             })}
@@ -138,7 +138,7 @@ export function PublicAccessEditor({
       </fieldset>
 
       {save.error && (
-        <p role="alert" className="text-xs text-live">
+        <p role="alert" className="text-xs font-medium text-fg">
           {t('sections.publicAccess.failed')}
         </p>
       )}
