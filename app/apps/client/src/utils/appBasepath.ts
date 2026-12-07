@@ -16,3 +16,9 @@ export function setAppBasepath(path: string) {
 /** The app's address of a route (`/songs/12` → `/<slug>/songs/12`). */
 export const appPath = (route: string) =>
   `${basepath === '/' ? '' : basepath}${route}`
+
+/** The route an address of the app is at (`/<slug>/screen/2` → `/screen/2`). */
+export function appRouteOf(pathname: string): string {
+  if (basepath === '/' || !pathname.startsWith(basepath)) return pathname
+  return pathname.slice(basepath.length) || '/'
+}

@@ -15,6 +15,7 @@ import {
 } from './features/analytics/utils/currentRoute'
 import { sanitizeEvent } from './features/analytics/utils/sanitizeEvent'
 import { isDemoPage } from './features/demo'
+import { appRouteOf } from './utils/appBasepath'
 
 export const POSTHOG_TOKEN =
   (import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN as string | undefined) ||
@@ -64,7 +65,9 @@ function isNoise(event: CaptureResult | null): boolean {
  * (`/demo`, its screen too) sends nothing either.
  */
 function isPostHogDisabledRoute(): boolean {
-  return window.location.pathname.startsWith('/screen/') || isDemoPage()
+  // Under a church's address too (`/<slug>/screen/2`).
+  const route = appRouteOf(window.location.pathname)
+  return route.startsWith('/screen/') || isDemoPage()
 }
 
 /**
