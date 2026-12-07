@@ -16,13 +16,15 @@ const urlOf = (value: string | undefined) => {
  * its Referer (the panel sends it: Referrer-Policy same-origin) is a page
  * under the panel's path, never another page of the same host.
  */
-export function isPanelRequest<E extends { Bindings: Bindings }>(c: Context<E>): boolean {
+export function isPanelRequest<E extends { Bindings: Bindings }>(
+  c: Context<E>,
+  path = panelPath(c.env)
+): boolean {
   const host = c.req.header('Host')
   if (c.req.header('Sec-Fetch-Site') !== 'same-origin') return false
   const origin = c.req.header('Origin')
   if (origin && urlOf(origin)?.host !== host) return false
   const referer = urlOf(c.req.header('Referer'))
-  const path = panelPath(c.env)
   return (
     referer !== null &&
     referer.host === host &&

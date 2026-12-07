@@ -69,6 +69,13 @@ export const syncOpenApi = {
         description:
           'LIBRARY_PUBLISH_TOKEN: the build that publishes the libraries Church Hub manages.',
       },
+      webSession: {
+        type: 'apiKey',
+        in: 'cookie',
+        name: '__Secure-chweb',
+        description:
+          'The web app’s kept sign-in (POST /sync/member/session): HttpOnly, Secure, SameSite=Strict, sent only to the member routes’ path; 30 days for a member, 12 hours for a super admin. It only mints tickets (POST /sync/member/session/refresh), sent with an Origin of an allowed web app or this service.',
+      },
       adminSession: {
         type: 'apiKey',
         in: 'cookie',
@@ -124,6 +131,8 @@ export const syncOpenApi = {
               'no_super_admin',
               'admin_device',
               'too_many_churches',
+              'no_session',
+              'forbidden_origin',
             ],
           },
         },

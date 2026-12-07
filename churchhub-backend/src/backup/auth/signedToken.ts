@@ -5,14 +5,14 @@ import { fromBase64url, toBase64url } from '../../sync/owner/base64url'
 /**
  * Each kind of token: its prefix, also what its signature covers, so one
  * kind is never accepted as another. chba/chbr/chbg: a PC's access,
- * refresh and grant; chad: an admin's session.
+ * refresh and grant; chad: an admin's session; chws: a web app session.
  */
-export type TokenKind = 'chba' | 'chbr' | 'chbg' | 'chad'
+export type TokenKind = 'chba' | 'chbr' | 'chbg' | 'chad' | 'chws'
 
 const sign = (kind: TokenKind, payload: string, secret: string) =>
   hashToken(`${kind}:${payload}`, secret)
 
-/** `<kind>_<base64url JSON>.<HMAC-SHA-256 hex>`, signed with BACKUP_SECRET. */
+/** `<kind>_<base64url JSON>.<HMAC-SHA-256 hex>`, signed with the caller's secret (BACKUP_SECRET; SYNC_SECRET for chws). */
 export async function createSignedToken(
   kind: TokenKind,
   data: object,

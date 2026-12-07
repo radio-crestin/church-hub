@@ -7,6 +7,5 @@
  * docs/backend-endpoint.md
  */
 export const CURRENT_BACKEND_URL = (
-  import.meta.env.VITE_SYNC_SERVICE_URL ||
-  'https://hub.radiocrestin.ro/api'
+  import.meta.env.VITE_SYNC_SERVICE_URL || 'https://hub.radiocrestin.ro/api'
 ).replace(/\/+$/, '')

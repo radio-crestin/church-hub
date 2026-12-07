@@ -6,6 +6,7 @@ import './styles.css'
 
 import {
   ChurchPage,
+  churchAskedFor,
   LOGIN_PATH,
   LoginPage,
   openChurchPage,
@@ -52,7 +53,9 @@ void (async () => {
   }
   // The web sign-in: Google, then the churches this account is a user of.
   if (window.location.pathname === LOGIN_PATH) {
-    return renderPage(<LoginPage signIn={readSignInReturn()} />)
+    return renderPage(
+      <LoginPage signIn={readSignInReturn()} church={churchAskedFor()} />,
+    )
   }
   // A song's link: its page, or the song in the app on its church's device.
   const shared = await openSharedSong()

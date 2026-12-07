@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
 import { SessionNotice } from './SessionNotice'
-import type { WebAppNotice } from '../service/startWebApp'
 import { APP_HOME } from '../service/appHome'
+import type { WebAppNotice } from '../service/startWebApp'
 
 /**
  * Why the web app didn't open a church: a join link that failed, or a

@@ -16,6 +16,8 @@ export interface ChurchBinding {
   pcSignalId: string | null
   /** The signaling relay of that room, where WebRTC is set up (T-174). */
   relayUrl: string
+  /** The church's name, when this browser opened it by name (not by a join link). */
+  churchName?: string
   /** This device on the sync service, and its user (T-175; absent before). */
   deviceId?: string
   userId?: string

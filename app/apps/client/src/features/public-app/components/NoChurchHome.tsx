@@ -9,7 +9,6 @@ import { loginQueryClient } from '../service/loginQueryClient'
 type Tab = 'join' | 'found'
 
 interface NoChurchHomeProps {
-  ticket: string
   email: string
   /** Asks the service again; false while the account is still in no church. */
   onCheckAgain: () => Promise<boolean>
@@ -20,11 +19,7 @@ interface NoChurchHomeProps {
  * goes to (find it, ask its Super Admin to add this email, check again),
  * or start a new one that runs right here in the browser.
  */
-export function NoChurchHome({
-  ticket,
-  email,
-  onCheckAgain,
-}: NoChurchHomeProps) {
+export function NoChurchHome({ email, onCheckAgain }: NoChurchHomeProps) {
   const { t } = useTranslation('publicApp')
   const [tab, setTab] = useState<Tab>('join')
 
@@ -66,7 +61,7 @@ export function NoChurchHome({
             {tab === 'join' ? (
               <JoinChurchPanel email={email} onCheckAgain={onCheckAgain} />
             ) : (
-              <FoundChurchForm ticket={ticket} />
+              <FoundChurchForm />
             )}
           </div>
         </div>

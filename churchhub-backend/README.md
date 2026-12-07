@@ -136,6 +136,18 @@ token), revokes every device and rotates the path (`…/reset`), and offers
 the church to another account (`…/transfer`), which accepts it
 (`…/accept`). A guest church is claimed by its server (`POST …/owner`).
 
+**The web app keeps its sign-in.** After the Google sign-in the web app
+trades its ticket for a session (`POST /sync/member/session`): an HttpOnly,
+Secure, SameSite=Strict cookie, `__Secure-chweb`, scoped to the member
+routes' path on its base (`/api/sync/member` on the hub), signed with
+`SYNC_SECRET`; 30 days for a member, 12 hours for a super admin's admin
+ticket. Each later visit trades it for a fresh one-hour ticket
+(`POST …/session/refresh`, from an `ALLOWED_ORIGINS` page or this base's
+own; `401 no_session` once it ended), which the page keeps in memory only:
+the member routes still take nothing but tickets, and an admin ticket only
+while the account is on the allowlist. `DELETE …/session` signs out
+(`src/routes/memberSession.ts`).
+
 **A church founded on the web app.** Someone signed in on the web app who is
 in no church can start one: `POST /sync/member/churches` (an owner ticket;
 `{ name, city, country, userName }`, rate-limited by `SYNC_RATE_LIMITER`)
@@ -389,6 +401,14 @@ Nothing an admin's device does outlives it: a device it adds is bound to
 the same account and expiry (named after the admin, audited as
 `add_device_as_admin`, swept with it), and it may neither move the church's
 read path nor give a user a new web sign-in email (`403 admin_device`).
+
+**One sign-in for the web app and the panel.** On the base the panel is
+served on, the panel's page renews its own session from the web app's
+(`…/session/refresh`, called from the panel: a cookie scoped to the
+panel's path, for an account still on the allowlist, audited as a
+`sign_in` `via: web_session`), and the panel's own Google sign-in also
+signs the web app in; signing out of either ends both. Its "Open web app"
+link is `WEB_APP_URL` (default `/login` on the panel's host).
 
 | Name | |
 |---|---|

@@ -24,7 +24,7 @@ const FAILURES: Record<string, string> = {
  * in this browser, with the founder as its super admin, until a PC signed
  * in with the same Google account takes it over.
  */
-export function FoundChurchForm({ ticket }: { ticket: string }) {
+export function FoundChurchForm() {
   const { t } = useTranslation('publicApp')
   const [church, setChurch] = useState<ChurchProfileInput>({
     name: '',
@@ -41,7 +41,7 @@ export function FoundChurchForm({ ticket }: { ticket: string }) {
     event.preventDefault()
     if (!complete) return
     setState('busy')
-    foundWebChurch(ticket, { ...church, userName: userName.trim() }).catch(
+    foundWebChurch({ ...church, userName: userName.trim() }).catch(
       (error: Error) =>
         setState(FAILURES[error.message] ?? 'login.found.failed'),
     )

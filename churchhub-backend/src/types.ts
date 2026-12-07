@@ -149,6 +149,11 @@ export interface Bindings {
   ADMIN_PANEL_PATH?: string
   /** The admin sign-in's callback (default: <the request's base>/admin/callback). */
   ADMIN_REDIRECT_URI?: string
+  /**
+   * The web app's sign-in page the panel links to ("Open web app"),
+   * default: /login on the panel's own host (the hub's web app).
+   */
+  WEB_APP_URL?: string
   /** Per-IP and per-account abuse guards (optional bindings). */
   BACKUP_RATE_LIMITER?: RateLimit
   BACKUP_ACCOUNT_RATE_LIMITER?: RateLimit

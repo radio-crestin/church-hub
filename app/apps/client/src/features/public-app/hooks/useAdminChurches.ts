@@ -10,15 +10,11 @@ import {
  * own first, then the rest; a search asks the backend, which looks through
  * a window of churches per page. `first`: the page the sign-in already read.
  */
-export function useAdminChurches(
-  ticket: string,
-  query: string,
-  first: MemberChurchesPage,
-) {
+export function useAdminChurches(query: string, first: MemberChurchesPage) {
   return useInfiniteQuery({
-    queryKey: ['admin-churches', ticket, query],
+    queryKey: ['admin-churches', query],
     queryFn: ({ pageParam }) =>
-      fetchMemberChurches(ticket, { query, cursor: pageParam }),
+      fetchMemberChurches({ query, cursor: pageParam }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
     initialData: query
