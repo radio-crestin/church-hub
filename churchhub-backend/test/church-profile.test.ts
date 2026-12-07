@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { checkSlug } from '../src/churchProfile/checkSlug'
-import { readPublicChurch } from '../src/churchProfile/publicChurch'
+import { churchMatch, readPublicChurch } from '../src/churchProfile/publicChurch'
 import { setChurchProfile } from '../src/churchProfile/setChurchProfile'
 import { churchSlug, slugify } from '../src/churchProfile/slugify'
 import type { OwnerIdentity } from '../src/sync/owner/OwnerIdentity'
@@ -63,7 +63,9 @@ test('the owner names the church and gets a slug derived from it', async () => {
   expect(profile).toMatchObject({ ...EMANUEL, slug: 'biserica-emanuel-arad', previousSlugs: [] })
 
   const page = await readPublicChurch(store, 'biserica-emanuel-arad')
-  expect(page).toMatchObject({ churchId, ...EMANUEL, slug: 'biserica-emanuel-arad' })
+  expect(page).toMatchObject({ ...EMANUEL, slug: 'biserica-emanuel-arad' })
+  expect(page.churchMatch).toBe(await churchMatch(churchId))
+  expect(JSON.stringify(page)).not.toContain(churchId)
   // The public page holds nothing private.
   expect(JSON.stringify(page)).not.toContain('alice')
   const [owned] = await listOwnedChurches(store, ALICE)
@@ -101,8 +103,8 @@ test('a slug another church has is refused with a free suggestion', async () => 
   expect(error.code).toBe('slug_taken')
   expect(error.details.suggestion).toBe('biserica-emanuel-arad-2')
   // Bob's church keeps its slug, Alice's page is untouched.
-  expect((await readPublicChurch(store, 'betel-arad')).churchId).toBe(second.churchId)
-  expect((await readPublicChurch(store, 'biserica-emanuel-arad')).churchId).toBe(first.churchId)
+  expect((await readPublicChurch(store, 'betel-arad')).churchMatch).toBe(await churchMatch(second.churchId))
+  expect((await readPublicChurch(store, 'biserica-emanuel-arad')).churchMatch).toBe(await churchMatch(first.churchId))
 })
 
 test('a renamed church keeps its old slug leading to it, and can take it back', async () => {

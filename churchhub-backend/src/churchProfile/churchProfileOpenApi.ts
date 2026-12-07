@@ -34,16 +34,20 @@ export const churchProfileSchemas = {
   PublicChurch: {
     type: 'object',
     description:
-      'What a church’s public page shows. Never its read path, tokens, users or owner.',
+      'What a church’s public page shows. Never its id, read path, tokens, users or owner.',
     properties: {
-      churchId: { type: 'string' },
+      churchMatch: {
+        type: 'string',
+        description:
+          'SHA-256 hex of `church-page:<churchId>`: a device of the church recognises its page',
+      },
       name: { type: 'string' },
       city: { type: 'string' },
       country: { type: 'string' },
       slug: { type: 'string', description: 'The current slug (an old one asked for leads here too)' },
       updatedAt: { type: 'integer' },
     },
-    required: ['churchId', 'name', 'city', 'country', 'slug', 'updatedAt'],
+    required: ['churchMatch', 'name', 'city', 'country', 'slug', 'updatedAt'],
   },
 }
 
@@ -98,7 +102,7 @@ export const churchProfileOpenApiPaths = {
     get: {
       summary: 'A church’s public page',
       description:
-        'What the church made public, by its slug (an old slug too: compare `slug`). Anyone may read it; rate-limited per IP; cached for a minute at most.',
+        'What the church made public, by its slug (an old slug too: compare `slug`). Anyone may read it; rate-limited per IP; never cached (no-store), so a change shows at once.',
       parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
       responses: {
         '200': json('The public page', { $ref: '#/components/schemas/PublicChurch' }),

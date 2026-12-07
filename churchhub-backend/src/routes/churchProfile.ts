@@ -42,13 +42,13 @@ churchProfile.put('/sync/owner/churches/:churchId/profile', async (c) => {
 })
 
 /**
- * GET /sync/public/churches/:slug: the church's public page. Cached a
- * minute at most, so a change (or a page taken down) shows within one.
+ * GET /sync/public/churches/:slug: the church's public page. Never
+ * cached, so a change (or a page taken down) shows on the next read.
  */
 churchProfile.get('/sync/public/churches/:slug', async (c) => {
   await limitPublicReads(c)
   const page = await readPublicChurch(createSyncStore(c.env), c.req.param('slug'))
-  c.header('Cache-Control', 'public, max-age=60')
+  c.header('Cache-Control', 'no-store')
   return c.json(page)
 })
 

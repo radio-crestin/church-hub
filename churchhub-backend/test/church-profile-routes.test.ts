@@ -9,7 +9,7 @@ import { backupEnv, BackupHarness } from './support/backupHarness'
 /**
  * The profile routes as a client calls them: the owner's PUT with a
  * ticket, and the public page anyone reads by slug, rate-limited and
- * cached for a minute. Run with `bun test` from churchhub-backend/.
+ * never cached. Run with `bun test` from churchhub-backend/.
  */
 const SYNC_SECRET = 'test-sync-secret'
 const ALICE = { googleSub: 'sub-alice', email: 'alice@example.com' }
@@ -62,8 +62,10 @@ test('the owner names the church with a ticket; anyone reads its page by slug', 
 
   const page = await call('/sync/public/churches/biserica-emanuel-arad')
   expect(page.status).toBe(200)
-  expect(page.headers.get('Cache-Control')).toBe('public, max-age=60')
-  expect(await page.json()).toMatchObject({ churchId, name: 'Biserica Emanuel', city: 'Arad' })
+  expect(page.headers.get('Cache-Control')).toBe('no-store')
+  const body = await page.json()
+  expect(body).toMatchObject({ name: 'Biserica Emanuel', city: 'Arad' })
+  expect(JSON.stringify(body)).not.toContain(churchId)
   // Nothing about the state's objects reaches the public bucket.
   expect(harness.s3.keys().filter((key) => key.startsWith('sync/'))).toEqual([])
 })

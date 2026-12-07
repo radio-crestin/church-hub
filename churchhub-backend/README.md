@@ -207,15 +207,17 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
   `RESERVED_SLUGS` (`src/churchProfile/reservedSlugs.ts`: every top-level
   path the hub host uses; import it, don't copy it). A slug another
   church has answers `409 slug_taken` with a free `suggestion`.
-- **Uniqueness**: `church-slugs/<slug>.json` (state bucket, private) names
+- **Uniqueness**: `public-slugs/<slug>.json` (state bucket, private) names
   the church a slug leads to, created with `If-None-Match: *`. The
   church's last five old slugs keep leading to it; older ones are freed.
-- **Public page**: `public-churches/<churchId>.json` (state bucket) holds
+- **Public page**: `public-profiles/<churchId>.json` (state bucket) holds
   only what the page may show; `GET /sync/public/churches/:slug` reads
   it (an old slug too: compare its `slug`), rate-limited per IP
   (`PUBLIC_RATE_LIMITER`, 120/min; `PUBLIC_RATE_LIMIT_PER_MINUTE` on Node)
-  and cached a minute (`public, max-age=60`), so a change or a page taken
-  down shows within one. Never the read path, tokens, users or owner.
+  and never cached (`no-store`), so a change or a page taken down shows on
+  the next read. Never the church id (a device of the church recognises
+  its page by `churchMatch`, SHA-256 of `church-page:<churchId>`), read
+  path, tokens, users or owner.
 
 ## Cloud backup (`/backup/*`)
 
