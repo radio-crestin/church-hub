@@ -13,6 +13,7 @@ import {
 import { dirtyKey } from '../mergeLibraries'
 import type { LibraryAggregate, LibraryFile, LibraryTombstone } from '../types'
 
+/** head.json is small: it answers within this or the cycle fails. */
 const READ_TIMEOUT_MS = 60_000
 
 /** What changed in the bucket since this server's seq. */
