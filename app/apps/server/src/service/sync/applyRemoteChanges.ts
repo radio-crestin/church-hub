@@ -479,8 +479,11 @@ export async function applyRemoteChanges(
     commit()
   }
 
+  // The triggers' flag set and cleared inside the transaction: another
+  // connection (the PC's workers) never sees it on, and a slice is one
+  // commit.
   const inTransaction = (run: () => void) =>
-    withTriggersSuppressed(() => db.transaction(run)())
+    db.transaction(() => withTriggersSuppressed(run))()
 
   await inSlices(ops, applyOp, (run) => {
     edited = editedSince(startedAt)

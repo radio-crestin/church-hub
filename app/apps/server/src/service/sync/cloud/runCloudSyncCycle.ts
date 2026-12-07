@@ -114,12 +114,18 @@ async function syncRound(
     dirtyKeys,
     cycleStartSeconds,
   )
-  // Joining, the whole library is new here: nothing changed elsewhere to
-  // report (no "updated on another device" on every song).
-  // What was read, its versions and where the reads got to commit with
-  // the rows they describe: a server stopped midway reads them again.
+  // A first read of the church: the rows new here are no news (no "added
+  // on another device" for every song); an update or a conflict with this
+  // server's own rows still is. What was read, its versions and where the
+  // reads got to commit with the rows they describe: a server stopped
+  // midway reads them again.
+  const firstRead = identity.seq === 0
   const { appliedCount, reportedCount } = await applyRemoteChanges(
-    joining ? applyOps.map((op) => ({ ...op, silent: true })) : applyOps,
+    firstRead
+      ? applyOps.map((op) =>
+          op.changeKind === 'added' ? { ...op, silent: true } : op,
+        )
+      : applyOps,
     () => {
       if (!remote) return
       setSyncVersions(remote.versions)
