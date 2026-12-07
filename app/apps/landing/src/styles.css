@@ -94,7 +94,7 @@
 }
 
 @utility nav-link {
-  @apply rounded-lg px-3 py-2 text-fg-label;
+  @apply rounded-lg px-2 py-2 text-fg-label sm:px-3;
 
   &:hover {
     @apply bg-hover text-fg;

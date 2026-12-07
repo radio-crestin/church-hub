@@ -23,6 +23,6 @@ STORY: In seconds the visitor knows it is a free app that puts songs, the Bible 
 
 FIRST VIEWPORT: Top bar (mark + Church Hub, section nav, RO/EN switch, GitHub, Conectează-te; on phones the section nav drops and GitHub is its icon). Under it the black slide at full content width (as tall as the viewport allows), its first slide carrying the H1 and one line of subcopy in Fira Sans, with its operator strip below: slide caption (type, title, gamă, "Slide 2 din 4"), Previous / Next keycap buttons, and the blue "Descarcă pentru macOS" with version and date beside it. On phones: the slide, then the strip with Previous / Next and a full-width Download.
 
-FORM: projector-and-operator, position 3 on the ordered list, seed: none (unavailable)
+FORM: projector-and-operator, position 3 on the ordered list, seed:36de85a09b25e435
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

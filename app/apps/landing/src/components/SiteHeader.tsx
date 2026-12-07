@@ -10,11 +10,11 @@ export function SiteHeader() {
   const otherLocale = locale === 'ro' ? 'en' : 'ro'
   return (
     <header className="page-x">
-      <div className="mx-auto flex h-16 max-w-[75rem] items-center gap-6">
+      <div className="mx-auto flex h-16 max-w-[75rem] items-center gap-3 md:gap-6">
         <a
           href={pagePath(locale)}
           aria-label={nav.home}
-          className="focus-ring flex items-center gap-2 rounded-lg text-sm font-semibold text-fg"
+          className="focus-ring flex items-center gap-2 rounded-lg text-sm font-semibold whitespace-nowrap text-fg"
         >
           <AppMark size={24} />
           Church Hub
@@ -37,7 +37,7 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <div className="ml-auto flex items-center gap-1 text-sm">
+        <div className="ml-auto flex items-center gap-0.5 text-sm sm:gap-1">
           <a
             href={pagePath(otherLocale)}
             hrefLang={otherLocale}
@@ -55,7 +55,10 @@ export function SiteHeader() {
             <GitHubMark />
             <span className="hidden sm:inline">{nav.github}</span>
           </a>
-          <a href={SIGN_IN_URL} className="button-secondary focus-ring ml-2">
+          <a
+            href={SIGN_IN_URL}
+            className="button-secondary focus-ring ml-1 sm:ml-2"
+          >
             {nav.signIn}
           </a>
         </div>
