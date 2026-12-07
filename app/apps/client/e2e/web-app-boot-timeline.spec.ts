@@ -78,19 +78,20 @@ const kB = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`
 /** What a start downloaded since `since`: from the bucket, and in all. */
 function recordDownload(
   phase: string,
-  since: { reads: number; bytes: number },
+  since: { reads: number; bytes: number; requests: number },
 ) {
   const reads = s3.reads.slice(since.reads)
   const bucket = reads.reduce((sum, read) => sum + read.bytes, 0)
   const files = reads.filter((read) => /\/(snap|log)\//.test(read.path))
   rows.push(
-    `${phase.padEnd(36)} bucket ${kB(bucket)} (${files.length} library file(s), ${reads.length} read(s)), all ${kB(network.downloadedBytes - since.bytes)}`,
+    `${phase.padEnd(36)} bucket ${kB(bucket)} (${files.length} library file(s), ${reads.length} read(s)), link ${kB(network.downloadedBytes - since.bytes)} in ${network.requestCount - since.requests} request(s)`,
   )
 }
 
 const downloadMark = () => ({
   reads: s3.reads.length,
   bytes: network.downloadedBytes,
+  requests: network.requestCount,
 })
 
 /** Changes written as the church PC (its server token), versions kept. */

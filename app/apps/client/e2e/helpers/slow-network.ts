@@ -63,6 +63,8 @@ export class SlowNetwork {
   slow = false
   /** Bytes answered so far, every request's (the page's and its workers'). */
   downloadedBytes = 0
+  /** Requests sent through the link so far. */
+  requestCount = 0
   private server: Server | undefined
   private readonly down: Pipe
   private readonly up: Pipe
@@ -84,6 +86,7 @@ export class SlowNetwork {
   }
 
   private forward(req: IncomingMessage, res: ServerResponse): void {
+    this.requestCount++
     const target = new URL(req.url ?? '/')
     const outgoing = request(
       {
