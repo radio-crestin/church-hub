@@ -151,14 +151,15 @@ export function setUpTour() {
     }
   })
 
+  // On screen: its captions and controls are, so no step passes unread.
   new IntersectionObserver(
     ([entry]) => {
       onScreen = entry?.isIntersecting ?? false
       if (onScreen && state === 'idle' && !reducedMotion) state = 'playing'
       render()
     },
-    { threshold: 0.35 },
-  ).observe(tour)
+    { threshold: 0.6 },
+  ).observe(tour.querySelector('.tour-bar') ?? tour)
   document.addEventListener('visibilitychange', () => {
     tabVisible = !document.hidden
     render()

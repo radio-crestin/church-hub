@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   MousePointer2,
@@ -264,7 +265,18 @@ function PlayerBar() {
           data-frame-title={demo.frame}
           data-screen-title={demo.screen}
         >
-          <MousePointerClick size={16} strokeWidth={1.75} aria-hidden="true" />
+          <MousePointerClick
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="tour-try-icon"
+          />
+          <ArrowLeft
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="tour-try-back"
+          />
           <span data-demo-label>{demo.start}</span>
         </a>
       </div>
