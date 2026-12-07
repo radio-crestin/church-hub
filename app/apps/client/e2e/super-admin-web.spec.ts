@@ -210,6 +210,8 @@ test.describe
         .filter({ hasText: HARVEST })
         .click()
       await waitForApp(page)
+      // An app page (the control room, or the first one its user may see), never `/`: the landing page on the hub.
+      expect(new URL(page.url()).pathname).not.toBe('/')
       const me = await pageApi(page, 'GET', '/api/auth/me')
       const account = (
         me.json as { data: { name: string; permissions: string[] } }

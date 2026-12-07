@@ -4,8 +4,7 @@ import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
 import { SessionNotice } from './SessionNotice'
 import type { WebAppNotice } from '../service/startWebApp'
-
-const BASE = import.meta.env.BASE_URL
+import { APP_HOME } from '../service/appHome'
 
 /**
  * Why the web app didn't open a church: a join link that failed, or a
@@ -42,7 +41,7 @@ export function WebAppNoticePage({ notice }: { notice: WebAppNotice }) {
             variant="secondary"
             size="lg"
             className="mt-2"
-            onClick={() => window.location.replace(BASE)}
+            onClick={() => window.location.replace(APP_HOME)}
           >
             {t('guest.button')}
           </Button>
