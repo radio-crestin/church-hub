@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { NotSavedInCloudNote } from '~/features/secret-store'
 import { useToast } from '~/ui/toast'
 import { BackupContentsModal } from './BackupContentsModal'
 import { useBackup } from '../hooks/useBackup'
@@ -652,6 +653,9 @@ export function BackupManager() {
                 <p className="mt-2 text-sm font-medium text-fg">
                   {t('sections.backup.restoreModal.warning')}
                 </p>
+                <div className="mt-2">
+                  <NotSavedInCloudNote />
+                </div>
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-3">

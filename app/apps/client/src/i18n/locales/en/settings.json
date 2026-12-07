@@ -1148,6 +1148,7 @@
       },
       "locked": "Church Hub couldn't open its key in the system keyring, so saved passwords and keys can't be used right now. Unlock the keyring, then restart Church Hub.",
       "otherComputer": "A backup restored on another computer can't open them: there, you sign in again and re-enter the keys.",
+      "notInCloud": "API keys, passwords (OBS) and sign-ins (YouTube, Google Drive) are never saved in the cloud or in Google Drive: after a restore, you enter them again. For a complete copy, back up on this computer.",
       "reset": {
         "title": "Church Hub couldn't open these saved sign-ins and keys on this computer, so it cleared them. Set them up again:",
         "features": {

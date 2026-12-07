@@ -1156,6 +1156,7 @@
       },
       "locked": "Church Hub nu a putut accesa cheia din inelul de chei al sistemului, așa că parolele și cheile salvate nu pot fi folosite momentan. Deblochează inelul de chei, apoi repornește Church Hub.",
       "otherComputer": "O copie de rezervă restaurată pe alt computer nu poate debloca aceste date. Pe acel computer, conectează-te din nou și introdu din nou cheile.",
+      "notInCloud": "Cheile API, parolele (OBS) și conectările (YouTube, Google Drive) nu se salvează niciodată în cloud sau în Google Drive: după o restaurare, le introduci din nou. Pentru o copie completă, fă o copie de rezervă pe acest calculator.",
       "reset": {
         "title": "Church Hub nu a putut deschide aceste date de conectare și chei salvate pe acest computer, așa că le-a șters. Configurează-le din nou:",
         "features": {

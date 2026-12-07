@@ -2,6 +2,7 @@ import { CloudDownload, Loader2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { NotSavedInCloudNote } from '~/features/secret-store'
 import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
@@ -151,7 +152,9 @@ export function CloudBackupList({
         onConfirm={confirm}
         onCancel={() => !busy && setPending(null)}
         testId="cloud-backup-confirm"
-      />
+      >
+        {pending?.action === 'restore' && <NotSavedInCloudNote />}
+      </ConfirmModal>
     </div>
   )
 }

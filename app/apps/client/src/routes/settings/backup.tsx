@@ -5,6 +5,7 @@ import { isLocalhost } from '~/config'
 import { BackupManager, LocalBackups } from '~/features/backup'
 import { ChurchHubCloudSection } from '~/features/church-hub-cloud'
 import {
+  NotSavedInCloudNote,
   SecretStoreResetNotice,
   SecretStoreStatus,
 } from '~/features/secret-store'
@@ -44,7 +45,10 @@ function BackupSettings() {
           title={t('sections.churchHubCloud.title')}
           description={t('sections.churchHubCloud.description')}
         >
-          <ChurchHubCloudSection />
+          <div className="space-y-3">
+            <ChurchHubCloudSection />
+            <NotSavedInCloudNote />
+          </div>
         </SettingsSection>
         <SettingsSection
           title={t('sections.backup.title')}
@@ -53,6 +57,7 @@ function BackupSettings() {
         >
           <div className="space-y-6">
             <BackupManager />
+            <NotSavedInCloudNote />
             <div className="space-y-3 border-t border-line pt-5">
               <div>
                 <h3 className="text-sm font-medium text-fg">
