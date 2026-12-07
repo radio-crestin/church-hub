@@ -1,3 +1,4 @@
+import { grantForOwnerSignIn } from '../../backup/auth/grantForOwnerSignIn'
 import type { Bindings } from '../../types'
 import { buildAuthUrl, exchangeCodeForTokens } from '../../utils/oauth'
 import { generateCodeChallenge, generateCodeVerifier } from '../../utils/pkce'
@@ -9,6 +10,8 @@ import { openOAuthState, sealOAuthState } from './sealOAuthState'
 /** A sign-in left unfinished this long is refused. */
 const SIGN_IN_MAX_AGE_MS = 10 * 60 * 1000
 const SCOPE = 'openid email'
+/** base64url SHA-256: 43 characters. */
+const CHALLENGE = /^[A-Za-z0-9_-]{43}$/
 
 function settings(env: Bindings, requestUrl: string) {
   if (!env.SYNC_SECRET || !env.YOUTUBE_CLIENT_ID) {
@@ -26,13 +29,15 @@ function settings(env: Bindings, requestUrl: string) {
 /**
  * Starts the owner's Google sign-in: the PC's return address and nonce are
  * sealed into the OAuth state with the PKCE verifier, and the browser goes
- * to Google's account chooser.
+ * to Google's account chooser. A PC that also wants cloud backup sends the
+ * hash of its backup verifier (`backupChallenge`); released apps send none.
  */
 export async function startOwnerSignIn(
   env: Bindings,
   requestUrl: string,
   returnUrl: string | undefined,
-  nonce: string | undefined
+  nonce: string | undefined,
+  backupChallenge?: string
 ): Promise<string> {
   const { secret, clientId, redirectUri } = settings(env, requestUrl)
   if (!returnUrl || !isAllowedReturnUrl(returnUrl, env.ALLOWED_ORIGINS)) {
@@ -40,6 +45,9 @@ export async function startOwnerSignIn(
   }
   if (!nonce || !/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) {
     throw new SyncError(400, 'invalid_request', 'nonce is required')
+  }
+  if (backupChallenge !== undefined && !CHALLENGE.test(backupChallenge)) {
+    throw new SyncError(400, 'invalid_request', 'backupChallenge is invalid')
   }
   const codeVerifier = generateCodeVerifier()
   const url = new URL(
@@ -56,7 +64,13 @@ export async function startOwnerSignIn(
   url.searchParams.set(
     'state',
     await sealOAuthState(
-      { codeVerifier, returnUrl, nonce, createdAt: Date.now() },
+      {
+        codeVerifier,
+        returnUrl,
+        nonce,
+        ...(backupChallenge && { backupChallenge }),
+        createdAt: Date.now(),
+      },
       secret
     )
   )
@@ -66,7 +80,9 @@ export async function startOwnerSignIn(
 /**
  * Finishes the sign-in: exchanges Google's code, reads the account's
  * verified id and email, and returns the PC's callback URL carrying a
- * signed owner ticket and the PC's nonce (or the error).
+ * signed owner ticket and the PC's nonce (or the error). When the PC sent
+ * a backup challenge and this backend runs cloud backup, a backup `grant`
+ * for the same account rides along, usable only with the PC's verifier.
  */
 export async function finishOwnerSignIn(
   env: Bindings,
@@ -115,11 +131,20 @@ export async function finishOwnerSignIn(
     return fail('unverified_account')
   }
 
+  const email = user.email.toLowerCase()
   const { ticket, expiresAt } = await createOwnerTicket(
-    { googleSub: user.sub, email: user.email.toLowerCase() },
+    { googleSub: user.sub, email },
     secret
   )
   back.searchParams.set('ticket', ticket)
   back.searchParams.set('expiresAt', String(expiresAt))
+  const grant = state.backupChallenge
+    ? await grantForOwnerSignIn(
+        env,
+        { sub: user.sub, email },
+        state.backupChallenge
+      )
+    : null
+  if (grant) back.searchParams.set('grant', grant)
   return back.toString()
 }

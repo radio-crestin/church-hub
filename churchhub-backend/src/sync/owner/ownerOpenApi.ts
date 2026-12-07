@@ -124,10 +124,18 @@ export const ownerOpenApiPaths = {
           schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{16,128}$' },
           description: 'The PC’s own value, handed back with the ticket.',
         },
+        {
+          name: 'backupChallenge',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' },
+          description:
+            'Optional: base64url SHA-256 of a verifier the PC keeps. With it, the callback also hands back a cloud backup `grant` for the same account (one Church Hub Cloud sign-in), which POST /backup/session opens only with that verifier. Released apps omit it.',
+        },
       ],
       responses: {
         '302': { description: 'To Google' },
-        '400': error('returnUrl not allowed, or no nonce'),
+        '400': error('returnUrl not allowed, no nonce, or a malformed backupChallenge'),
         '503': error('Google sign-in is not configured'),
       },
     },
@@ -136,7 +144,7 @@ export const ownerOpenApiPaths = {
     get: {
       summary: 'Google’s answer',
       description:
-        'Exchanges the code, reads the account’s verified id (sub) and email, and redirects to the returnUrl with `nonce`, `ticket` (cho_…, signed, valid one hour) and `expiresAt`, or with `error`.',
+        'Exchanges the code, reads the account’s verified id (sub) and email, and redirects to the returnUrl with `nonce`, `ticket` (cho_…, signed, valid one hour) and `expiresAt`, or with `error`. When the sign-in carried a backupChallenge and this backend runs cloud backup, it adds `grant` (chbg_…, five minutes, bound to that challenge) for POST /backup/session.',
       responses: {
         '302': { description: 'Back to the church PC' },
         '400': error('Invalid or expired sign-in'),

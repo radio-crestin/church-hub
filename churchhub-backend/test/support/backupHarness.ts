@@ -2,10 +2,12 @@ import { createHash, randomBytes } from 'node:crypto'
 import { Hono } from 'hono'
 import adminApp from '../../src/admin/adminApp'
 import backup from '../../src/routes/backup'
+import syncOwner from '../../src/routes/syncOwner'
 import type { Bindings } from '../../src/types'
 import { MemoryS3 } from './memoryS3'
 
 export const RETURN_URL = 'http://localhost:4100/api/backup/cloud/callback'
+export const OWNER_RETURN_URL = 'http://localhost:4100/api/sync/cloud/owner/callback'
 const allow = { limit: async () => ({ success: true }) }
 
 export interface GoogleAccount {
@@ -40,7 +42,9 @@ export function backupEnv(overrides: Partial<Bindings> = {}): Bindings {
  */
 export class BackupHarness {
   readonly s3 = new MemoryS3()
-  readonly app = new Hono<{ Bindings: Bindings }>().route('/', backup)
+  readonly app = new Hono<{ Bindings: Bindings }>()
+    .route('/', backup)
+    .route('/', syncOwner)
   /** The admin panel, as its own listener serves it. */
   readonly admin = adminApp
   private readonly codes = new Map<string, GoogleAccount>()
@@ -123,6 +127,32 @@ export class BackupHarness {
       verifier,
       nonce: back.searchParams.get('nonce'),
       sessionStatus: response.status,
+    }
+  }
+
+  /**
+   * The owner's (cloud sync) sign-in through Google, as the PC starts and
+   * ends it; with a backup challenge, the callback carries a backup grant.
+   */
+  async ownerSignIn(account: GoogleAccount, backupChallenge?: string) {
+    const nonce = randomBytes(18).toString('base64url')
+    const start = await this.request(
+      `/sync/owner/sign-in?${new URLSearchParams({
+        returnUrl: OWNER_RETURN_URL,
+        nonce,
+        ...(backupChallenge !== undefined && { backupChallenge }),
+      })}`
+    )
+    if (start.status !== 302) return { startStatus: start.status, back: null }
+    const google = new URL(start.headers.get('Location') ?? '')
+    const code = randomBytes(8).toString('hex')
+    this.codes.set(code, account)
+    const callback = await this.request(
+      `/sync/owner/callback?${new URLSearchParams({ code, state: google.searchParams.get('state') ?? '' })}`
+    )
+    return {
+      startStatus: start.status,
+      back: new URL(callback.headers.get('Location') ?? ''),
     }
   }
 

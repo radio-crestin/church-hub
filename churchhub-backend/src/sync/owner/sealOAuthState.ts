@@ -11,6 +11,11 @@ export interface OwnerOAuthState {
   returnUrl: string
   /** The PC's own nonce, handed back so it accepts only its own sign-in. */
   nonce: string
+  /**
+   * base64url SHA-256 of the PC's backup verifier, when the PC asked for a
+   * cloud backup grant along with the ticket (one Church Hub Cloud sign-in).
+   */
+  backupChallenge?: string
   createdAt: number
 }
 
