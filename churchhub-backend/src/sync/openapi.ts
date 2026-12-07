@@ -136,12 +136,23 @@ export const syncOpenApi = {
               'forbidden_origin',
               'pc_live',
               'not_available',
+              'too_many_peers',
+              'no_such_peer',
             ],
           },
         },
         required: ['error', 'code'],
       },
       Location: location,
+      ObjectRef: {
+        type: 'object',
+        description: 'A snapshot or log segment, as head.json lists it.',
+        properties: {
+          seq: { type: 'integer' },
+          key: { type: 'string', description: 'Relative to the church’s read prefix' },
+        },
+        required: ['seq', 'key'],
+      },
       ...churchProfileSchemas,
       ...liveSchemas,
       Change: {
@@ -516,6 +527,15 @@ export const syncOpenApi = {
                       type: 'object',
                       properties: {
                         seq: { type: 'integer' },
+                        prevSeq: {
+                          type: 'integer',
+                          description: 'The church’s seq before this write',
+                        },
+                        segment: {
+                          oneOf: [{ $ref: '#/components/schemas/ObjectRef' }, { type: 'null' }],
+                          description:
+                            'The log segment written, as head.json lists it; null when the write moved the path (read from the start). Every live stream of the church gets the same as a `changes` event.',
+                        },
                         versions: {
                           type: 'array',
                           items: {

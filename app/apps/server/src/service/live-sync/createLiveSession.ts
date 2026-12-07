@@ -1,16 +1,21 @@
 import { applyLiveState } from './applyLiveState'
 import { createLivePublisher, type PublishOutcome } from './createLivePublisher'
+import { catchUp, followChangeNotices } from './followChangeNotices'
 import { followLiveStream } from './followLiveStream'
 import { holdLiveLease } from './holdLiveLease'
 import { isLiveState } from './isLiveState'
-import type { LiveTarget } from './liveRequest'
+import { liveHeaders } from './liveRequest'
 import { isOwnLive, markOwnLive, setShownLive, shownLive } from './liveShown'
+import type { LiveTarget } from './liveUrl'
 import { sendLiveState } from './sendLiveState'
 import { LIVE_STATE_MAX_AGE_MS, shouldAdoptLive } from './shouldAdoptLive'
+import { pcHoldsLease, shouldShowMeshLive } from './shouldShowMeshLive'
 import { toLiveState } from './toLiveState'
 import type { LiveChange, LiveLease, LiveSnapshot, LiveState } from './types'
 import { createLogger } from '../../utils/logger'
+import type { LiveMeshPort, MeshMessage, MeshPeer } from '../live-mesh/types'
 import { getPresentationState } from '../presentation/presentation-state'
+import type { ChangeNotice } from '../sync/cloud/committedChanges'
 
 const logger = createLogger('live-sync')
 
@@ -19,9 +24,22 @@ export interface LiveSessionOptions {
   isPc: boolean
   /** A browser hears the PC holds the live state: its page moves to the PC. */
   onPcLive: (lease: LiveLease | null) => void
+  /**
+   * The church's WebRTC mesh (live-mesh), when this device is in it: live
+   * states and change notices go to the devices online at once, ahead of
+   * the backend, which stays the truth.
+   */
+  mesh?: LiveMeshPort
 }
 
 type KnownState = Pick<LiveChange, 'seq' | 'id' | 'state'>
+
+/**
+ * A state shown from the mesh holds back the backend's older ones this long
+ * at most; one the backend never takes (refused, or never sent there) then
+ * gives way to what the backend has.
+ */
+const MESH_ECHO_MS = 2000
 
 /**
  * This device's part in its church's live state (the backend's /live): it
@@ -36,8 +54,35 @@ export function createLiveSession(
   const abort = new AbortController()
   /** The newest state the backend confirmed, ours or another device's. */
   let confirmed: KnownState | null = null
+  /** The church PC's lease, as the stream last told it. */
+  let lease: LiveLease | null = null
+  /**
+   * A state shown from the mesh, until the backend's stream brings it:
+   * `before`, the last seq the backend can have given a state older than it
+   * (its sender showed `prevSeq`, so its own comes after one more at most).
+   */
+  let fromMesh: {
+    id: string
+    before: number
+    timer: ReturnType<typeof setTimeout>
+  } | null = null
 
-  function show(known: KnownState) {
+  function awaitEcho({ id, prevSeq }: { id: string; prevSeq: number }) {
+    clearTimeout(fromMesh?.timer)
+    const timer = setTimeout(() => {
+      fromMesh = null
+      logger.debug('A live state from the mesh never reached the backend')
+      showConfirmed()
+    }, MESH_ECHO_MS)
+    fromMesh = { id, before: prevSeq + 1, timer }
+  }
+
+  function forgetMeshState() {
+    clearTimeout(fromMesh?.timer)
+    fromMesh = null
+  }
+
+  function show(known: Pick<KnownState, 'id' | 'state'>) {
     // Shown first: what hears the broadcast sees it follows another device.
     setShownLive({ id: known.id })
     applyLiveState(known.state)
@@ -70,11 +115,20 @@ export function createLiveSession(
     onOutcome,
   )
 
-  /** A change the backend accepted, from any device (the stream). */
+  /**
+   * A change the backend accepted, from any device (the stream). While a
+   * state from the mesh waits for its own, a change that can be older than
+   * it is never shown over it; a newer one is shown at once.
+   */
   function onChange(change: KnownState) {
     if (change.seq <= shownLive().seq) return
     setShownLive({ seq: change.seq })
     confirmed = change
+    if (fromMesh) {
+      const older = change.seq <= fromMesh.before && change.id !== fromMesh.id
+      if (older) return
+      forgetMeshState()
+    }
     if (isOwnLive(change.id) || shownLive().id === change.id) return
     publisher.dropPending()
     show(change)
@@ -88,6 +142,7 @@ export function createLiveSession(
    * because it just couldn't reach the PC.
    */
   function onHello(snapshot: LiveSnapshot) {
+    lease = snapshot.lease
     if (snapshot.seq < shownLive().seq) return followRestartedBackend(snapshot)
     if (options.isPc) return
     if (!snapshot.state || !snapshot.id || snapshot.updatedAt === null) return
@@ -106,6 +161,7 @@ export function createLiveSession(
     )
     setShownLive({ seq: snapshot.seq })
     confirmed = null
+    forgetMeshState()
     if (publisher.hasPending()) return
     if (options.isPc) return publishLocal(toLiveState(getPresentationState()))
     if (!snapshot.state || !snapshot.id) return
@@ -130,31 +186,58 @@ export function createLiveSession(
 
   function publishLocal(state: LiveState) {
     const id = crypto.randomUUID().replaceAll('-', '')
+    const prevSeq = shownLive().seq
+    forgetMeshState()
     markOwnLive(id)
     publisher.publish(id, state)
+    if (options.isPc || !pcHoldsLease(lease)) {
+      options.mesh?.broadcast({ type: 'live', id, state, prevSeq })
+    }
+  }
+
+  /** A peer's state over the mesh: shown now; the backend's echo only confirms it. */
+  function onMeshMessage(message: MeshMessage, from: MeshPeer) {
+    if (message.type !== 'live') return
+    if (!shouldShowMeshLive(message, from, { isPc: options.isPc, lease }))
+      return
+    publisher.dropPending()
+    show(message)
+    awaitEcho(message)
   }
 
   const stream = followLiveStream(
     target,
+    { headers: liveHeaders(target) },
     {
       onHello,
       onChange,
-      onLease: (lease) => {
-        if (!options.isPc && lease) options.onPcLive(lease)
+      onLease: (next) => {
+        lease = next
+        if (!options.isPc && next) options.onPcLive(next)
+      },
+      onOther: (event) => {
+        if (event.event === 'changes')
+          catchUp(event.data as ChangeNotice, 'backend')
       },
     },
     abort.signal,
   )
-  const lease = options.isPc
+  const held = options.isPc
     ? holdLiveLease(target, onLeaseTaken, abort.signal)
     : null
+  const stopMesh = [
+    options.mesh?.onMessage(onMeshMessage),
+    followChangeNotices(options.mesh),
+  ]
 
   return {
     publishLocal,
     async stop(): Promise<void> {
+      forgetMeshState()
       abort.abort()
       publisher.stop()
-      await Promise.all([stream, lease?.release()])
+      for (const stop of stopMesh) stop?.()
+      await Promise.all([stream, held?.release()])
     },
   }
 }

@@ -1,3 +1,4 @@
+import type { ObjectRef } from './objectRef'
 import type { SyncEntityType } from '../../../db/schema/sync'
 import type { LibraryAggregate, LibraryFile } from '../types'
 
@@ -5,11 +6,6 @@ import type { LibraryAggregate, LibraryFile } from '../types'
  * The sync service's bucket formats (churchhub-backend/src/sync/types.ts):
  * what this server reads straight from the bucket.
  */
-export interface ObjectRef {
-  seq: number
-  /** Relative to the church's read URL. */
-  key: string
-}
 
 /** `head.json`: polled every cycle (a 304 when unchanged). */
 export interface Head {

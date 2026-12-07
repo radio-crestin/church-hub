@@ -1,5 +1,8 @@
-const DEBUG = process.env.DEBUG === 'true'
-const VERBOSE = process.env.VERBOSE === 'true'
+// A page that runs a server module (the web app's live mesh) has no `process`.
+const env: Record<string, string | undefined> =
+  typeof process === 'undefined' ? {} : process.env
+const DEBUG = env.DEBUG === 'true'
+const VERBOSE = env.VERBOSE === 'true'
 
 type LogLevel = 'debug' | 'verbose' | 'trace' | 'info' | 'warning' | 'error'
 

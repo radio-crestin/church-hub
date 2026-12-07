@@ -14,11 +14,15 @@ import type { ChurchState, SyncStore } from './state/ChurchState'
 import { type ChurchVersion, readChurch } from './state/readChurch'
 import { updateChurch } from './state/updateChurch'
 import { SyncError } from './SyncError'
-import type { ChangeInput, PublishedChange, Segment, SyncCaller } from './types'
+import type { ChangeInput, ObjectRef, PublishedChange, Segment, SyncCaller } from './types'
 import { IMMUTABLE_CACHE_CONTROL } from './writeSnapshot'
 
 export interface CommitResult {
   seq: number
+  /** The church's seq before this write. */
+  prevSeq: number
+  /** The segment written, as head.json lists it; null when the path moved (readers start over). */
+  segment: ObjectRef | null
   versions: { type: string; uuid: string; version: number }[]
   state: ChurchState
 }
@@ -47,6 +51,7 @@ export async function commitChanges(
 ): Promise<CommitResult> {
   let committed
   let move: PathMove | null = null
+  let written: ObjectRef | null = null
   try {
     committed = await updateChurch(
       store,
@@ -82,7 +87,8 @@ export async function commitChanges(
         })
 
         state.seq = seq
-        state.segments.push({ seq, key })
+        written = { seq, key }
+        state.segments.push(written)
         for (const change of changes) {
           state.versions[`${change.type}:${change.uuid}`] =
             change.op === 'delete' ? -seq : seq
@@ -127,6 +133,8 @@ export async function commitChanges(
   }
   const result = {
     seq,
+    prevSeq: seq - 1,
+    segment: moved ? null : (written as ObjectRef | null),
     versions: changes.map(({ type, uuid }) => ({ type, uuid, version: seq })),
   }
   if (state.segments.length >= compactAfter) {

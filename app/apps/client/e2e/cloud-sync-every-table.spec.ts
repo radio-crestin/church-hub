@@ -482,6 +482,10 @@ test.describe
           (change) => change.type === 'user' && change.data?.name === name,
         )
         .at(-1) as Change
+      // The PC reads the church's writes a moment late (it hears of each at
+      // once otherwise), so it can't have heard of the next one in time.
+      const readPath = new URL(readUrl).pathname
+      s3.readDelays.set(readPath, 3000)
       const revoked = await phoneWrite(churchId, manager.phone, [
         {
           type: 'user',
@@ -505,6 +509,7 @@ test.describe
       })
       expect(edited.ok()).toBe(true)
       await asLosing.dispose()
+      s3.readDelays.delete(readPath)
 
       // The service refuses it: the tag is put back, the feed says why.
       await syncUntil(

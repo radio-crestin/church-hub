@@ -30,6 +30,13 @@ export function createLiveStreams() {
         if (streams.size === 0) churches.delete(churchId)
       }
     },
+    /** Ends the stream `peerId` (its device opened a newer one of its kind). */
+    close(churchId: string, peerId: string): void {
+      const streams = churches.get(churchId)
+      const stream = streams?.get(peerId)
+      streams?.delete(peerId)
+      stream?.close()
+    },
     /** Whether `peerId` is a stream the device opened, and still open. */
     owns(churchId: string, deviceId: string, peerId: string): boolean {
       return churches.get(churchId)?.get(peerId)?.deviceId === deviceId

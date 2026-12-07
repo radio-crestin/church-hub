@@ -1,21 +1,8 @@
+import { type LiveTarget, liveUrl } from './liveUrl'
 import { getInstallation } from '../sync/cloud/getInstallation'
-
-/** Where and as whom this device reaches its church's live state. */
-export interface LiveTarget {
-  serviceUrl: string
-  churchId: string
-  /** The PC's server token, or a browser's device token. */
-  token: string
-}
 
 /** Live calls are tiny: one that takes longer is treated as lost. */
 const TIMEOUT_MS = 10_000
-
-/** The URL of `path` under the church's live routes. */
-export function liveUrl(target: LiveTarget, path = ''): string {
-  const base = target.serviceUrl.replace(/\/+$/, '')
-  return `${base}/live/churches/${encodeURIComponent(target.churchId)}${path}`
-}
 
 /** The headers every live call sends: the token, and the PC's installation. */
 export function liveHeaders(target: LiveTarget): Record<string, string> {

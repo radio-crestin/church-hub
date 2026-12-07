@@ -5,6 +5,8 @@ import { LIVE_LEASE_TTL_MS, LIVE_SAVE_INTERVAL_MS } from './constants'
 import { createLiveSaver, type LiveSaver } from './createLiveSaver'
 import { createLiveStreams } from './createLiveStreams'
 import { decodeLiveMessage } from './decodeLiveMessage'
+import { publicPeer } from './publicPeer'
+import { createMeshPeers } from './createMeshPeers'
 import { readLiveRecord } from './readLiveRecord'
 import type { LiveLease, LiveMessage, LiveRecord, LiveRegistry, LiveSnapshot } from './types'
 import { writeLiveRecord } from './writeLiveRecord'
@@ -38,8 +40,10 @@ const snapshotOf = (church: LiveChurch, now: number): LiveSnapshot => ({
  * Every church's live presentation state in this process: a monotonic seq
  * per church (+1 per accepted change), the newest state, saved to the
  * states bucket as it changes (createLiveSaver), and the church PC's lease,
- * in memory only. Changes and leases are fanned out through `hub` on
- * `live:<churchId>`. One replica only: several need a shared seq and lease.
+ * in memory only, and the mesh peers (streams opened with `?mesh=1`).
+ * Changes, leases, peers, signals and /sync writes are fanned out through
+ * `hub` on `live:<churchId>`. One replica only: several need a shared seq,
+ * lease and peer list.
  */
 export function createLiveRegistry(
   hub: SharedScreenHub,
@@ -50,6 +54,7 @@ export function createLiveRegistry(
 ): LiveRegistry {
   const churches = new Map<string, Promise<LiveChurch>>()
   const openStreams = createLiveStreams()
+  const peers = createMeshPeers()
 
   const announce = (churchId: string, message: LiveMessage) =>
     hub.publish(liveChannel(churchId), JSON.stringify(message))
@@ -156,6 +161,36 @@ export function createLiveRegistry(
     openStream: openStreams.open,
 
     ownsStream: openStreams.owns,
+    joinMesh(churchId, peer) {
+      const replaced = peers.add(churchId, peer)
+      if (!replaced) {
+        throw new SyncError(429, 'too_many_peers', 'This church has as many mesh peers as it takes')
+      }
+      const told = (step: string) => (error: Error) =>
+        console.error(`[live] announcing a peer ${step} failed:`, error.message)
+      const leave = (peerId: string) =>
+        announce(churchId, { type: 'peer-leave', peerId }).catch(told('leave'))
+      for (const old of replaced) {
+        leave(old.peerId)
+        openStreams.close(churchId, old.peerId)
+      }
+      announce(churchId, { type: 'peer-join', peer: publicPeer(peer) }).catch(told('join'))
+      return () => {
+        if (peers.remove(churchId, peer.peerId)) leave(peer.peerId)
+      }
+    },
+
+    meshPeers: (churchId) => peers.list(churchId).map(publicPeer),
+
+    meshPeer: (churchId, peerId) => peers.find(churchId, peerId),
+
+    signal(churchId, from, to, data) {
+      return announce(churchId, { type: 'signal', to, from, data })
+    },
+
+    announceChanges(churchId, changes) {
+      return announce(churchId, { type: 'changes', changes })
+    },
 
     async flush() {
       const loaded = await Promise.allSettled(churches.values())

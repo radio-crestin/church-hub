@@ -16,11 +16,13 @@ import type {
   BootMessage,
   ConnectMessage,
   ForgetMessage,
+  MeshReceiveMessage,
   PrefetchMessage,
   StartMessage,
 } from './protocol'
 import { workerTarget } from './workerTarget'
 import { createFetchHandler } from '../../../../../server/src/http/createFetchHandler'
+import { createMeshBridge } from '../../../../../server/src/service/live-mesh/createMeshBridge'
 import { startLiveSync } from '../../../../../server/src/service/live-sync'
 import { createTunnelSession } from '../../../../../server/src/service/remote-access/tunnelSession'
 import { onTokenRefused } from '../../../../../server/src/service/sync/cloud/tokenRefused'
@@ -29,6 +31,9 @@ import { createLogger } from '../../../../../server/src/utils/logger'
 const logger = createLogger('browser-server')
 
 const post = (message: BootMessage | string) => self.postMessage(message)
+
+/** The page's mesh, as this worker's live sync sees it. */
+const mesh = createMeshBridge((message) => post({ type: 'meshSend', message }))
 
 let session: ReturnType<typeof createTunnelSession> | null = null
 let target: ReturnType<typeof workerTarget> | null = null
@@ -45,7 +50,10 @@ async function start(message: StartMessage): Promise<void> {
     post({ type: 'ready', ...booted })
     // The church's screens, in step with its other devices (T-3044).
     if (message.mode === 'church') {
-      startLiveSync({ onPcLive: () => post({ type: 'pcLive' }) })
+      startLiveSync({
+        onPcLive: () => post({ type: 'pcLive' }),
+        openMesh: () => mesh.port,
+      })
     }
   } catch (error) {
     logger.error(`Boot failed: ${error instanceof Error ? error.stack : error}`)
@@ -82,11 +90,18 @@ async function prefetch(): Promise<void> {
 
 self.onmessage = (
   event: MessageEvent<
-    StartMessage | ConnectMessage | ForgetMessage | PrefetchMessage | string
+    | StartMessage
+    | ConnectMessage
+    | ForgetMessage
+    | PrefetchMessage
+    | MeshReceiveMessage
+    | string
   >,
 ) => {
   if (typeof event.data === 'string') session?.receive(event.data)
-  else if (event.data.type === 'start') void start(event.data)
+  else if (event.data.type === 'meshReceive') {
+    mesh.receive(event.data.message, event.data.from)
+  } else if (event.data.type === 'start') void start(event.data)
   else if (event.data.type === 'connect') connect(event.ports[0])
   else if (event.data.type === 'forget') void forget(event.data)
   else if (event.data.type === 'prefetch') void prefetch()
