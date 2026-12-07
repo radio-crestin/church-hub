@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { secureHeaders } from 'hono/secure-headers'
+import { refuseFraming } from '../middleware/refuseFraming'
 import type { AccountRecord } from '../backup/account/AccountRecord'
 import { accountRecordKey } from '../backup/account/accountKeys'
 import { readAccount, updateAccount } from '../backup/account/accountStore'
@@ -83,6 +84,8 @@ const storage = (c: { env: Bindings }) => {
 const adminApp = new Hono<AdminEnv>()
 
 adminApp.onError(handleBackupError)
+// First, so even an early refusal is shown in no frame.
+adminApp.use('*', refuseFraming())
 adminApp.use('*', async (c, next) => {
   const limiter = c.env.PUBLIC_RATE_LIMITER
   if (!limiter && isPublicPanel(c.env)) {

@@ -1,6 +1,8 @@
 import { MEDIA_TYPES } from '../sync/media/parseMediaItems'
 
 const PUBLISHED_TYPES = new Set(['application/json', 'application/gzip', ...MEDIA_TYPES])
+/** What any other object is served as: bytes. */
+export const OPAQUE_TYPE = 'application/octet-stream'
 
 /**
  * The type a public object is served as on the app's own origin: what the
@@ -9,5 +11,5 @@ const PUBLISHED_TYPES = new Set(['application/json', 'application/gzip', ...MEDI
  */
 export function safeContentType(stored: string | null): string {
   const type = (stored ?? '').split(';')[0].trim().toLowerCase()
-  return PUBLISHED_TYPES.has(type) ? type : 'application/octet-stream'
+  return PUBLISHED_TYPES.has(type) ? type : OPAQUE_TYPE
 }
