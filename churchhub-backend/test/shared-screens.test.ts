@@ -69,6 +69,14 @@ async function watch() {
 }
 
 describe('shared screens relay', () => {
+  test('blobs a snapshot carries are kept for viewers who come later', async () => {
+    const text = JSON.stringify(['Verse one'])
+    const hash = await blobHash(text)
+    await publish({ seq: 1, inline: { [hash]: text, ['C'.repeat(32)]: 'forged' } })
+    expect(await (await call(`/shared-screens/${channel}/blobs/${hash}`)).text()).toBe(text)
+    expect((await call(`/shared-screens/${channel}/blobs/${'C'.repeat(32)}`)).status).toBe(404)
+  })
+
   test('only the publish key writes', async () => {
     expect((await publish({ seq: 1 }, OTHER_KEY)).status).toBe(401)
     expect((await call(`/shared-screens/${channel}/snapshot`, { method: 'PUT', body: '{}' })).status).toBe(401)
@@ -95,7 +103,7 @@ describe('shared screens relay', () => {
     const viewer = await watch()
     expect(await viewer.next()).toEqual({ event: 'snapshot', data: JSON.stringify({ seq: 1, slide: 'first' }) })
     const answer = await publish({ seq: 2, slide: 'second' })
-    expect(await answer.json()).toEqual({ viewers: 1 })
+    expect(await answer.json()).toMatchObject({ viewers: 1, store: expect.any(String) })
     expect((await viewer.next())?.data).toBe(JSON.stringify({ seq: 2, slide: 'second' }))
     const counted = await call(`/shared-screens/${channel}/viewers`, {}, KEY)
     expect(await counted.json()).toEqual({ viewers: 1 })

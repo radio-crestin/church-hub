@@ -14,6 +14,7 @@ import { refuseOverLimit } from '../sharedScreens/refuseOverLimit'
 import { blobHash } from '../sharedScreens/sharedScreenChannel'
 import { sharedScreenKeys } from '../sharedScreens/sharedScreenKeys'
 import { readExpiresAt, stateTtl } from '../sharedScreens/stateTtl'
+import { storeId } from '../sharedScreens/storeId'
 import { streamSharedScreen } from '../sharedScreens/streamSharedScreen'
 import type { HubMessage } from '../sharedScreens/types'
 import type { Bindings } from '../types'
@@ -114,7 +115,8 @@ sharedScreens.get('/shared-screens/:channel/blobs/:hash', async (c) => {
 /**
  * PUT /shared-screens/:channel/snapshot (the PC)
  * What the screen shows now: kept as the newest, and sent to every viewer.
- * Returns: { viewers: number }
+ * Returns: { viewers: number, store: string }; the PC sends its blobs again
+ * when `store` changed (the relay lost what it kept).
  */
 sharedScreens.put('/shared-screens/:channel/snapshot', limit(SNAPSHOT_MAX_BYTES), async (c) => {
   const hub = c.env.SHARED_SCREENS_HUB
@@ -143,8 +145,21 @@ sharedScreens.put('/shared-screens/:channel/snapshot', limit(SNAPSHOT_MAX_BYTES)
   })
   const message: HubMessage = { type: 'snapshot', snapshot: text }
   await hub.publish(channel, JSON.stringify(message))
-  return c.json({ viewers: await hub.viewers(channel) })
+  // The blobs it carries along are kept too, for viewers who join later.
+  await keepInlineBlobs(kv, channel, snapshot)
+  return c.json({ viewers: await hub.viewers(channel), store: await storeId(kv) })
 })
+
+/** Keeps the blobs a snapshot carries (`inline`), each under its own hash only. */
+async function keepInlineBlobs(kv: KVNamespace, channel: string, snapshot: object) {
+  const inline = (snapshot as { inline?: unknown }).inline
+  if (!inline || typeof inline !== 'object') return
+  for (const [hash, text] of Object.entries(inline)) {
+    if (typeof text !== 'string' || !BLOB_HASH_PATTERN.test(hash)) continue
+    if ((await blobHash(text)) !== hash) continue
+    await kv.put(sharedScreenKeys.blob(channel, hash), text, { expirationTtl: STATE_TTL })
+  }
+}
 
 /**
  * GET /shared-screens/:channel/viewers (the PC)
