@@ -6,6 +6,7 @@ import './styles.css'
 
 import { isDemoPage, isDemoScreenPage } from './features/demo'
 import {
+  addingChurch,
   ChurchPage,
   churchAskedFor,
   LOGIN_PATH,
@@ -70,7 +71,11 @@ void (async () => {
   // The web sign-in: Google, then the churches this account is a user of.
   if (window.location.pathname === LOGIN_PATH) {
     return renderPage(
-      <LoginPage signIn={readSignInReturn()} church={churchAskedFor()} />,
+      <LoginPage
+        signIn={readSignInReturn()}
+        church={churchAskedFor()}
+        adding={addingChurch()}
+      />,
     )
   }
   // A song's link: its page, or the song in the app on its church's device.

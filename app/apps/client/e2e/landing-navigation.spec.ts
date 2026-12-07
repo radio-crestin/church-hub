@@ -40,8 +40,8 @@ test.describe('Landing page navigation', () => {
     if (hasChurch) {
       await context.addInitScript(() =>
         localStorage.setItem(
-          'church-hub-church-binding',
-          JSON.stringify({ slug: 'biserica-test' }),
+          'church-hub-church-bindings',
+          JSON.stringify([{ slug: 'biserica-test' }]),
         ),
       )
     }

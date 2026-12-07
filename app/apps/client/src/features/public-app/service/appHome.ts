@@ -1,6 +1,15 @@
+import type { ChurchBinding } from './churchBinding'
+
+const BASE = import.meta.env.BASE_URL
+
 /**
- * Where the web app opens once it has a church (or as a guest): the control
- * room. Never the site's root: on the hub, `/` is the landing page, served
- * by another container (docs/backend-endpoint.md, "One host").
+ * Where the app's routes live for a church: under its address
+ * (`/<slug>/…`) once named, else the build's base. Never the site's root
+ * alone: on the hub, `/` is the landing page (docs/backend-endpoint.md).
  */
-export const APP_HOME = `${import.meta.env.BASE_URL}present`
+export const churchBase = (binding: Pick<ChurchBinding, 'slug'> | null) =>
+  binding?.slug ? `${BASE}${binding.slug}/` : BASE
+
+/** Where the web app opens a church (or a guest): its control room. */
+export const appHomeOf = (binding: Pick<ChurchBinding, 'slug'> | null) =>
+  `${churchBase(binding)}present`

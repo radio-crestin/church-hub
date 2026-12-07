@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
 import { SessionNotice } from './SessionNotice'
-import { APP_HOME } from '../service/appHome'
+import { appHomeOf } from '../service/appHome'
 import type { WebAppNotice } from '../service/startWebApp'
 
 /**
@@ -41,7 +41,7 @@ export function WebAppNoticePage({ notice }: { notice: WebAppNotice }) {
             variant="secondary"
             size="lg"
             className="mt-2"
-            onClick={() => window.location.replace(APP_HOME)}
+            onClick={() => window.location.replace(appHomeOf(null))}
           >
             {t('guest.button')}
           </Button>

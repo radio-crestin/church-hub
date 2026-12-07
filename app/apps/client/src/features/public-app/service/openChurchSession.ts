@@ -4,7 +4,8 @@ import {
   type ChurchBinding,
   clearLeftChurchId,
   getChurchBinding,
-  getLeftChurchId,
+  getLeftChurchIds,
+  listChurchBindings,
   takeFreshBinding,
 } from './churchBinding'
 import { DeviceRefusedError } from './fetchReadUrl'
@@ -61,13 +62,17 @@ export async function openChurchSession(): Promise<ChurchSession> {
   const saved = getChurchBinding()
   const binding =
     saved && (takeFreshBinding(saved) ?? (await refreshBinding(saved)))
+  await forgetLeftChurches()
   if (binding) return { kind: 'joined', binding }
-  await forgetLeftChurch()
   return saved ? { kind: 'removed' } : { kind: 'notJoined' }
 }
 
-/** A church this device left or was removed from: nothing of it stays. */
-async function forgetLeftChurch() {
-  const churchId = getLeftChurchId()
-  if (churchId && (await forgetChurchDatabase(churchId))) clearLeftChurchId()
+/** Churches this device left or was removed from (and didn't join again): nothing of them stays. */
+async function forgetLeftChurches() {
+  const kept = new Set(listChurchBindings().map((binding) => binding.churchId))
+  for (const churchId of getLeftChurchIds()) {
+    if (kept.has(churchId) || (await forgetChurchDatabase(churchId))) {
+      clearLeftChurchId(churchId)
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import { getServerPort } from '~/config'
+import { appPath } from '~/utils/appBasepath'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
 import { pageWindowBounds } from './pageWindowBounds'
@@ -34,7 +35,7 @@ function getFrontendUrl(): string {
   if (isTauri()) {
     return `http://127.0.0.1:${getServerPort()}`
   }
-  return window.location.origin
+  return window.location.origin + appPath('')
 }
 
 /**

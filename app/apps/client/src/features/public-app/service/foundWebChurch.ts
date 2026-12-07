@@ -1,6 +1,6 @@
-import { APP_HOME } from './appHome'
+import { appHomeOf } from './appHome'
 import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
-import { saveChurchBinding } from './churchBinding'
+import { activateChurch, saveChurchBinding } from './churchBinding'
 import { memberRequest } from './memberRequest'
 
 /** What founding a church on the web asks for. */
@@ -20,11 +20,18 @@ export interface NewChurch {
  * signed in with the same account later recovers it (Settings › Cloud).
  */
 export async function foundWebChurch(church: NewChurch): Promise<void> {
-  const device = await memberRequest<OpenedDevice>('/churches', 'POST', church)
-  saveChurchBinding({
+  const device = await memberRequest<OpenedDevice & { slug: string }>(
+    '/churches',
+    'POST',
+    church,
+  )
+  const binding = {
     ...(await bindOpenedDevice(device)),
     churchName: church.name,
+    slug: device.slug,
     founded: true,
-  })
-  window.location.replace(APP_HOME)
+  }
+  saveChurchBinding(binding)
+  activateChurch(binding.churchId)
+  window.location.replace(appHomeOf(binding))
 }

@@ -2,10 +2,13 @@ import { DeviceRefusedError } from './fetchReadUrl'
 
 const TIMEOUT_MS = 15_000
 
-/** This device on the sync service, and the user its token is for. */
+/** This device on the sync service, the user its token is for, and its church's name and address. */
 export interface CloudDevice {
   deviceId: string
   userId: string
+  /** Absent: the church isn't named yet (no page, no address of its own). */
+  churchName?: string
+  slug: string | null
 }
 
 /**
@@ -27,10 +30,16 @@ export async function fetchDevice(input: {
   )
   if (response.status === 401) throw new DeviceRefusedError()
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  const { deviceId, userId } = (await response.json()) as {
+  const { deviceId, userId, church } = (await response.json()) as {
     deviceId: string
     userId: string | null
+    church?: { name: string | null; slug: string | null }
   }
   if (!userId) throw new DeviceRefusedError()
-  return { deviceId, userId }
+  return {
+    deviceId,
+    userId,
+    ...(church?.name && { churchName: church.name }),
+    slug: church?.slug ?? null,
+  }
 }

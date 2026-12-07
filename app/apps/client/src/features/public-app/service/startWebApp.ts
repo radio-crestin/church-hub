@@ -26,6 +26,7 @@ import { type ChurchBinding, saveChurchBinding } from './churchBinding'
 import { connectToPc } from './connectToPc'
 import { moveToChurchPc } from './moveToChurchPc'
 import { type ChurchSession, openChurchSession } from './openChurchSession'
+import { placeApp } from './placeApp'
 import { reloadIfRemoved } from './reloadIfRemoved'
 import { showBootStep } from './showBootStep'
 import { markStep } from '../utils/markStep'
@@ -97,6 +98,7 @@ async function runBrowserServer(
  * else the church's server in this browser, synced through the cloud.
  */
 async function startChurch(binding: ChurchBinding): Promise<void> {
+  placeApp(binding)
   updateLoadingMessage(startupText('reachingChurchPc'))
   const tunnel = await connectToPc(binding)
   markStep('pc-tried')
@@ -167,5 +169,6 @@ export async function startWebApp(): Promise<WebAppNotice | null> {
 
 /** No church: a guest on the library a new PC starts with. */
 export function startGuest(): Promise<void> {
+  placeApp(null)
   return runBrowserServer({ type: 'start', mode: 'guest' })
 }

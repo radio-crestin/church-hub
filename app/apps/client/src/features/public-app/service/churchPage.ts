@@ -1,3 +1,4 @@
+import { APP_ROUTE_SEGMENTS } from './appRouteSegments'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 
 /** One of the church's public song libraries (a share). */
@@ -49,12 +50,17 @@ const BASE = import.meta.env.BASE_URL
 /** Lower-case words joined by hyphens: a slug always has two words or more. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)+$/
 
-/** The slug when the page's path starts with one (`/<slug>`, `/<slug>/…`). */
+/**
+ * The slug when the page's path starts with one (`/<slug>`, `/<slug>/…`);
+ * never one of the app's own routes, though some look like a slug
+ * (`/song-key`).
+ */
 export function churchSlugOfPath(
   pathname = window.location.pathname,
 ): string | null {
   if (!pathname.startsWith(BASE)) return null
   const first = pathname.slice(BASE.length).split('/')[0] ?? ''
+  if (APP_ROUTE_SEGMENTS.has(first)) return null
   return SLUG.test(first) && first.length <= 60 ? first : null
 }
 

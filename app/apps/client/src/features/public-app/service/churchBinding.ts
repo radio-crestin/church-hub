@@ -1,9 +1,13 @@
 import { clearStoredUserToken } from '~/service/api-url'
-import { CHURCH_BINDING_KEY } from './churchBindingKey'
+import {
+  CHURCH_BINDINGS_KEY,
+  SINGLE_CHURCH_BINDING_KEY,
+} from './churchBindingKey'
 
 /**
  * What binds this browser or phone to one church server (T-168): saved when
- * it joins with the link, kept in local storage only.
+ * it joins with the link, kept in local storage only. A browser may keep
+ * several, one per church, one of them active (the one it opens).
  */
 export interface ChurchBinding {
   /** The cloud sync service the device writes through. */
@@ -17,8 +21,10 @@ export interface ChurchBinding {
   pcSignalId: string | null
   /** The signaling relay of that room, where WebRTC is set up (T-174). */
   relayUrl: string
-  /** The church's name, when this browser opened it by name (not by a join link). */
+  /** The church's name, as its owner set it (or as it was opened by). */
   churchName?: string
+  /** Its page's address (`/<slug>`), the app's too (`/<slug>/…`); none until named. */
+  slug?: string | null
   /** This device on the sync service, and its user (T-175; absent before). */
   deviceId?: string
   userId?: string
@@ -51,38 +57,97 @@ export function takeFreshBinding(binding: ChurchBinding): ChurchBinding | null {
   return Date.now() - verifiedAt < FRESH_MS ? fresh : null
 }
 
-const STORAGE_KEY = CHURCH_BINDING_KEY
-/** A church this device left: its database is deleted on the next start. */
-const LEFT_KEY = 'church-hub-left-church'
+const STORAGE_KEY = CHURCH_BINDINGS_KEY
+const ACTIVE_KEY = 'church-hub-active-church'
+/** Before several churches: the one binding. Read once, then moved. */
+const SINGLE_KEY = SINGLE_CHURCH_BINDING_KEY
+/** Churches this device left: their databases are deleted on the next start. */
+const LEFT_KEY = 'church-hub-left-churches'
 
-export function getChurchBinding(): ChurchBinding | null {
-  const stored = localStorage.getItem(STORAGE_KEY)
-  if (!stored) return null
-  const binding = JSON.parse(stored) as ChurchBinding
+const read = <T>(key: string, fallback: T): T =>
+  JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback
+
+/** Every church this browser keeps (the single binding of old moved in). */
+export function listChurchBindings(): ChurchBinding[] {
+  const single = localStorage.getItem(SINGLE_KEY)
+  if (single) {
+    const binding = JSON.parse(single) as ChurchBinding
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([binding]))
+    localStorage.setItem(ACTIVE_KEY, binding.churchId)
+    localStorage.removeItem(SINGLE_KEY)
+  }
   // Joined before T-174: the relay was always the sync service.
-  return { ...binding, relayUrl: binding.relayUrl ?? binding.serviceUrl }
+  return read<ChurchBinding[]>(STORAGE_KEY, []).map((binding) => ({
+    ...binding,
+    relayUrl: binding.relayUrl ?? binding.serviceUrl,
+  }))
 }
 
+/** The church this browser opens; null when it has none (a guest). */
+export function getChurchBinding(): ChurchBinding | null {
+  const bindings = listChurchBindings()
+  const active = localStorage.getItem(ACTIVE_KEY)
+  return bindings.find((binding) => binding.churchId === active) ?? null
+}
+
+/** The kept church at this address (`/<slug>/…`), if any. */
+export const bindingOfSlug = (slug: string) =>
+  listChurchBindings().find((binding) => binding.slug === slug) ?? null
+
+/** Keeps a church's binding (a new one, or what changed in it). */
 export function saveChurchBinding(binding: ChurchBinding) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(binding))
+  const others = listChurchBindings().filter(
+    (kept) => kept.churchId !== binding.churchId,
+  )
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...others, binding]))
 }
 
 /**
- * Forgets the church, and the PC session its device token gave (T-174);
- * its database here goes on the next start (forgetLeftChurch, T-175).
+ * Makes a kept church the one this browser opens. Its user signs in
+ * again on its own server (the stored token was the other church's).
  */
-export function clearChurchBinding() {
-  const binding = getChurchBinding()
-  if (binding) localStorage.setItem(LEFT_KEY, binding.churchId)
-  localStorage.removeItem(STORAGE_KEY)
+export function activateChurch(churchId: string) {
+  if (localStorage.getItem(ACTIVE_KEY) === churchId) return
+  localStorage.setItem(ACTIVE_KEY, churchId)
   clearStoredUserToken()
 }
 
-/** The church this device left and still keeps a database of, if any. */
-export function getLeftChurchId(): string | null {
-  return localStorage.getItem(LEFT_KEY)
+/**
+ * Forgets a church (left, or the device revoked), and the PC session its
+ * device token gave (T-174); its database here goes on the next start
+ * (forgetLeftChurches, T-175).
+ */
+export function forgetChurchBinding(churchId: string) {
+  const kept = listChurchBindings().filter(
+    (binding) => binding.churchId !== churchId,
+  )
+  // None left: no key at all, so the landing page sees no church.
+  if (kept.length === 0) localStorage.removeItem(STORAGE_KEY)
+  else localStorage.setItem(STORAGE_KEY, JSON.stringify(kept))
+  localStorage.setItem(
+    LEFT_KEY,
+    JSON.stringify([...getLeftChurchIds(), churchId]),
+  )
+  if (localStorage.getItem(ACTIVE_KEY) === churchId) {
+    localStorage.removeItem(ACTIVE_KEY)
+    clearStoredUserToken()
+  }
 }
 
-export function clearLeftChurchId() {
-  localStorage.removeItem(LEFT_KEY)
+/** The churches this device left and still keeps a database of. */
+export function getLeftChurchIds(): string[] {
+  const old = localStorage.getItem('church-hub-left-church')
+  if (old) {
+    localStorage.removeItem('church-hub-left-church')
+    localStorage.setItem(LEFT_KEY, JSON.stringify([old]))
+  }
+  return read<string[]>(LEFT_KEY, [])
+}
+
+/** A left church whose database is gone. */
+export function clearLeftChurchId(churchId: string) {
+  localStorage.setItem(
+    LEFT_KEY,
+    JSON.stringify(getLeftChurchIds().filter((id) => id !== churchId)),
+  )
 }
