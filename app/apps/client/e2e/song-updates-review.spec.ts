@@ -273,7 +273,7 @@ test.describe('Song updates: review each change', () => {
     await expect(page.getByText('Import from Resurse Crestine')).toHaveCount(0)
     // The recovery sits in the song updates card, under Get songs.
     const card = page
-      .getByTestId('songs-settings-receive')
+      .getByTestId('songs-settings-get-songs')
       .getByTestId('song-updates-settings')
     await expect(card.getByTestId('recover-original-titles')).toBeVisible()
     await expect(card.getByText('Song updates', { exact: true })).toBeVisible()

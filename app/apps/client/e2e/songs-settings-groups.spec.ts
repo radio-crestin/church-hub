@@ -9,11 +9,12 @@ import { setAppLanguage } from './helpers/app-language'
  * Church Hub Library. The S3 bucket waits folded away.
  */
 
+/** Each group's stable id (a future subpage) and its title. */
 const GROUPS = [
-  ['songs-settings-yours', 'Your songs'],
-  ['songs-settings-receive', 'Get songs'],
-  ['songs-settings-share', 'Share songs'],
-  ['songs-settings-search', 'Search'],
+  ['your-songs', 'Your songs'],
+  ['get-songs', 'Get songs'],
+  ['share-songs', 'Share songs'],
+  ['song-search', 'Search'],
 ] as const
 
 test.describe('Songs settings groups', () => {
@@ -30,13 +31,13 @@ test.describe('Songs settings groups', () => {
       hasText: new RegExp(`^(${GROUPS.map(([, title]) => title).join('|')})$`),
     })
     await expect(headings).toHaveText(GROUPS.map(([, title]) => title))
-    for (const [testId, title] of GROUPS) {
-      await expect(
-        page.getByRole('region', { name: title, exact: true }),
-      ).toHaveAttribute('data-testid', testId)
+    for (const [id, title] of GROUPS) {
+      const group = page.getByRole('region', { name: title, exact: true })
+      await expect(group).toHaveAttribute('id', id)
+      await expect(group).toHaveAttribute('data-testid', `songs-settings-${id}`)
     }
 
-    const yours = page.getByTestId('songs-settings-yours')
+    const yours = page.getByTestId('songs-settings-your-songs')
     await expect(
       yours.getByRole('heading', { name: 'Song Categories' }),
     ).toBeVisible()
@@ -44,14 +45,14 @@ test.describe('Songs settings groups', () => {
       yours.getByRole('heading', { name: 'Import & Export Songs' }),
     ).toBeVisible()
 
-    const receive = page.getByTestId('songs-settings-receive')
+    const receive = page.getByTestId('songs-settings-get-songs')
     await expect(receive.getByTestId('library-catalog')).toBeVisible()
     await expect(
       receive.getByRole('heading', { name: 'Sources from links' }),
     ).toBeVisible()
     await expect(receive.getByTestId('song-updates-settings')).toBeVisible()
 
-    const share = page.getByTestId('songs-settings-share')
+    const share = page.getByTestId('songs-settings-share-songs')
     await expect(share.getByTestId('share-my-songs')).toBeVisible()
     await expect(share.getByTestId('submit-to-library-section')).toBeVisible()
     await expect(
@@ -68,7 +69,7 @@ test.describe('Songs settings groups', () => {
     await expect(ownStorage).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByLabel('S3 endpoint')).toBeVisible()
 
-    const search = page.getByTestId('songs-settings-search')
+    const search = page.getByTestId('songs-settings-song-search')
     await expect(
       search.getByRole('heading', { name: 'Search Synonyms' }),
     ).toBeVisible()
@@ -113,7 +114,7 @@ test.describe('Songs settings groups', () => {
 
     await page.goto('/settings/songs')
     const catalog = page
-      .getByTestId('songs-settings-receive')
+      .getByTestId('songs-settings-get-songs')
       .getByTestId('library-catalog')
     await expect(catalog).toContainText('Emanuel Church · 12 songs')
     await catalog.getByRole('button', { name: 'Add' }).click()
