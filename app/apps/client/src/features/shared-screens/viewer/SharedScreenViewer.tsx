@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+// The slides' fonts, as the projector has them (router.tsx does the same).
+import '~/features/presentation/utils/bundledFonts'
+
 import { presentationStateQueryKey } from '~/features/presentation/hooks/usePresentationState'
 import { slideTemplateQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { answerFromFrame } from './answerFromFrame'

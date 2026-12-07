@@ -8,8 +8,9 @@ import { useHasPermission } from '~/ui/PermissionGate'
 import { ShareScreenModal } from './ShareScreenModal'
 
 /**
- * Control Room's "Share live": the screen its preview mirrors, watched live
- * by anyone with the link. Only for who manages the screens.
+ * Control Room's "Live link": the screen its preview mirrors, watched live
+ * by anyone with the link (named apart from "Share screen", which puts this
+ * computer's screen on the projector). Only for who manages the screens.
  */
 export function ShareLiveButton() {
   const { t } = useTranslation('settings')
@@ -24,13 +25,13 @@ export function ShareLiveButton() {
         variant="secondary"
         size="sm"
         onClick={() => setOpen(true)}
-        aria-label={t('sections.screens.share.action')}
+        aria-label={t('sections.screens.share.controlRoomAction')}
         data-testid="control-room-share-live"
         className="gap-2"
       >
         <Cast size={16} strokeWidth={1.5} />
         <span className="hidden sm:inline">
-          {t('sections.screens.share.action')}
+          {t('sections.screens.share.controlRoomAction')}
         </span>
       </Button>
       {open && (
