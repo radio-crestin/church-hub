@@ -10,6 +10,7 @@ import {
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { forgetPulledSuperAdmins } from './helpers/forget-pulled-super-admins'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
@@ -199,6 +200,7 @@ test.describe
             await request.delete(`/api/users/${id}`)
           }
         }
+        forgetPulledSuperAdmins('E2E Cloud ')
       } finally {
         await publicApp.stop()
         await service.dispose()
