@@ -193,6 +193,31 @@ test.describe
       await context.close()
     })
 
+    test('with the web app installed, /demo still comes from the network, frameable', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext()
+      const page = await context.newPage()
+      // The web app's sign-in page installs its service worker.
+      await page.goto(`${publicApp.url}/login`)
+      await page.waitForFunction(async () =>
+        Boolean((await navigator.serviceWorker.ready).active),
+      )
+      await page.reload()
+      expect(
+        await page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
+      ).toBe(true)
+
+      // Its precached page forbids framing: the worker must not answer.
+      const response = await page.goto(`${publicApp.url}/demo`)
+      expect(response?.fromServiceWorker()).toBe(false)
+      expect(response?.headers()['content-security-policy']).toContain(
+        "frame-ancestors 'self'",
+      )
+      await waitForApp(page)
+      await context.close()
+    })
+
     test('framed by the hub, the screen beside the demo shows what it projects', async ({
       browser,
     }) => {
