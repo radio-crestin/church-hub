@@ -5,6 +5,7 @@ import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { makeTempDir, removeTempDir } from './temp-dir'
+import { securityHeaders } from '../../deploy/securityHeaders'
 import { PUBLIC_APP_URL, SYNC_SERVICE_PORT } from '../../playwright.config'
 
 const CLIENT_DIR = fileURLToPath(new URL('../..', import.meta.url))
@@ -32,9 +33,12 @@ const TYPES: Record<string, string> = {
 }
 
 /**
- * The public web app (T-168) as Cloudflare Pages serves it: `bun run
+ * The public web app (T-168) as its nginx serves it: `bun run
  * build:public`, static files, and index.html for any other path (the
- * SPA fallback). Built against the spec's sync service, its default.
+ * SPA fallback), every answer with production's security headers (CSP),
+ * plus plain http to this machine, where the spec's services listen
+ * (production's are https).
+ * Built against the spec's sync service, its default.
  */
 export class PublicAppServer {
   readonly url = PUBLIC_APP_URL
@@ -68,6 +72,10 @@ export class PublicAppServer {
 
   async start(): Promise<void> {
     const dist = this.build()
+    const headers = securityHeaders(
+      await readFile(join(dist, 'index.html'), 'utf8'),
+      ['http://127.0.0.1:*'],
+    )
     this.server = createServer(async (req, res) => {
       const path = normalize(decodeURIComponent(req.url ?? '/').split('?')[0])
       // Any path that isn't a file is the app's (the SPA fallback).
@@ -75,9 +83,9 @@ export class PublicAppServer {
       try {
         const body = await readFile(file)
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
-        res.writeHead(200, { 'Content-Type': type }).end(body)
+        res.writeHead(200, { ...headers, 'Content-Type': type }).end(body)
       } catch {
-        res.writeHead(404).end()
+        res.writeHead(404, headers).end()
       }
     })
     const { port } = new URL(this.url)
