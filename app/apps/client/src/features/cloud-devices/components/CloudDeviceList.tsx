@@ -21,6 +21,8 @@ interface CloudDeviceListProps {
   allActive?: boolean
   /** The device this page runs on: marked, and not revoked from itself. */
   thisDeviceId?: string | null
+  /** Its own "Devices" heading; off where its section has that title. */
+  showHeading?: boolean
 }
 
 /** The church's devices (those that joined with a link); revoking one ends its access. */
@@ -29,6 +31,7 @@ export function CloudDeviceList({
   revoke,
   allActive = false,
   thisDeviceId = null,
+  showHeading = true,
 }: CloudDeviceListProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
@@ -54,9 +57,11 @@ export function CloudDeviceList({
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-fg">
-        {t('sections.cloudDevices.devices')}
-      </h3>
+      {showHeading && (
+        <h3 className="text-sm font-medium text-fg">
+          {t('sections.cloudDevices.devices')}
+        </h3>
+      )}
       {joined.length === 0 ? (
         <p className="text-sm text-fg-label">
           {t('sections.cloudDevices.none')}

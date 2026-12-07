@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { CloudDeviceList, useCloudDevices } from '~/features/cloud-devices'
 import { SettingsSection } from '~/features/settings'
 
@@ -10,18 +12,23 @@ export function ChurchDevicesSection({
 }: {
   thisDeviceId: string | null
 }) {
+  const { t } = useTranslation('settings')
   const { devices, revoke } = useCloudDevices(true)
   if (devices.isError) return null
   if (devices.isLoading) {
     return <div className="h-32 rounded-xl bg-field" aria-busy="true" />
   }
   return (
-    <SettingsSection testId="cloud-details-devices">
+    <SettingsSection
+      title={t('sections.cloudDevices.devices')}
+      testId="cloud-details-devices"
+    >
       <CloudDeviceList
         devices={devices}
         revoke={revoke}
         allActive
         thisDeviceId={thisDeviceId}
+        showHeading={false}
       />
     </SettingsSection>
   )

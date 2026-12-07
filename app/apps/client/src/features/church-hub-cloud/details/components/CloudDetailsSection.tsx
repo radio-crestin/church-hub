@@ -60,7 +60,7 @@ export function CloudDetailsSection({
         )}
         {syncStatus && <SyncStateRows status={syncStatus} />}
       </dl>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
         {canSyncNow && <SyncNowButton />}
         <OutlineLink href={manageUrl} testId="cloud-details-manage">
           {t(`${key}.manageOnWeb`)}

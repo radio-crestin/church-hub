@@ -32,6 +32,7 @@ export function CloudDeviceState({
       size="sm"
       className="shrink-0 max-md:min-h-11"
       onClick={onRevoke}
+      aria-label={`${t('sections.cloudDevices.revoke')} ${device.name}`}
       data-testid="cloud-device-revoke"
     >
       {t('sections.cloudDevices.revoke')}
