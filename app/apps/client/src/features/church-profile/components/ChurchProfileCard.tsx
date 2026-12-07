@@ -164,7 +164,7 @@ export function ChurchProfileCard({
       {taken && (
         <p
           role="alert"
-          className="mt-2 text-xs text-live"
+          className="mt-2 text-xs font-medium text-fg"
           data-testid="church-profile-taken"
         >
           {t('sections.churchProfile.taken')}{' '}
@@ -184,7 +184,7 @@ export function ChurchProfileCard({
         </p>
       )}
       {save.error && !taken && (
-        <p role="alert" className="mt-2 text-xs text-live">
+        <p role="alert" className="mt-2 text-xs font-medium text-fg">
           {t('sections.churchProfile.failed')}
         </p>
       )}
