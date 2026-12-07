@@ -76,7 +76,7 @@ export function upsertUser(user: LibraryUser): number | null {
     user.isActive,
     user.isSuperAdmin,
     roleId,
-    user.email ?? null,
+    user.email || null,
     user.createdAt,
     user.updatedAt,
   )
