@@ -109,6 +109,18 @@ export function saveChurchBinding(binding: ChurchBinding) {
 }
 
 /**
+ * A church founded here sent its first library up: its next start is a
+ * member's like any other. The binding as kept now (a check with the
+ * service may have refreshed it since the start).
+ */
+export function markFoundingSent(churchId: string) {
+  const kept = listChurchBindings().find(
+    (binding) => binding.churchId === churchId,
+  )
+  if (kept?.founded) saveChurchBinding({ ...kept, founded: undefined })
+}
+
+/**
  * Makes a kept church the one this browser opens. Its user signs in
  * again on its own server (the stored token was the other church's).
  */

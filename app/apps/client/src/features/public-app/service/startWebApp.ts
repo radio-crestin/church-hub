@@ -25,7 +25,7 @@ import { captureError } from '~/utils/error-handler'
 import {
   activateChurch,
   type ChurchBinding,
-  saveChurchBinding,
+  markFoundingSent,
 } from './churchBinding'
 import { connectToPc } from './connectToPc'
 import { moveToChurchPc } from './moveToChurchPc'
@@ -141,7 +141,7 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
       // church becomes the browser's active one only now.
       activateChurch(binding.churchId)
       // Founded and sent up: the next start is a member's like any other.
-      if (founded) saveChurchBinding({ ...binding, founded: undefined })
+      if (founded) markFoundingSent(binding.churchId)
       // Its slides and edits reach the church's devices online over WebRTC.
       startLiveMesh(server, binding)
       // Other devices show its screens through it while the PC is off (T-214).
