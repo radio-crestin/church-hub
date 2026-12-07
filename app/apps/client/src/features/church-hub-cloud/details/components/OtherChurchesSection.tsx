@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
-import { countryName } from '~/features/public-app/utils/countryName'
 import { SettingsSection } from '~/features/settings'
 import { OutlineLink } from './OutlineLink'
 import type { AccountChurch } from '../service/accountChurch'
+import { placeOf } from '../utils/placeOf'
 
 /**
  * The account's other churches, read-only: each opens on the web, at its
@@ -30,8 +30,7 @@ export function OtherChurchesSection({
       <ul className="divide-y divide-line rounded-lg border border-line">
         {churches.map((church) => {
           const meta = [
-            church.city,
-            church.country && countryName(church.country, i18n.language),
+            placeOf(church.city, church.country, i18n.language),
             church.isOwner && t(`${key}.owner`),
           ].filter(Boolean)
           return (

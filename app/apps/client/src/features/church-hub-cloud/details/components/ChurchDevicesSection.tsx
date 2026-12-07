@@ -2,8 +2,8 @@ import { CloudDeviceList, useCloudDevices } from '~/features/cloud-devices'
 import { SettingsSection } from '~/features/settings'
 
 /**
- * The church's devices, the church computer first among them by age, when
- * each was last seen, and Revoke for the others (whoever may manage users).
+ * The church's devices in use, the church computer first, when each was
+ * last seen, and Revoke for the others (whoever may manage users).
  */
 export function ChurchDevicesSection({
   thisDeviceId,
@@ -20,7 +20,7 @@ export function ChurchDevicesSection({
       <CloudDeviceList
         devices={devices}
         revoke={revoke}
-        withServer
+        allActive
         thisDeviceId={thisDeviceId}
       />
     </SettingsSection>

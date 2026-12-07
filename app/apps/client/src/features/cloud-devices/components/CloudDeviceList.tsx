@@ -14,8 +14,11 @@ type CloudDevicesState = ReturnType<typeof useCloudDevices>
 interface CloudDeviceListProps {
   devices: CloudDevicesState['devices']
   revoke: CloudDevicesState['revoke']
-  /** Lists the church's computer too (never revoked from here). */
-  withServer?: boolean
+  /**
+   * Every device still in use, the church's computer first (never revoked
+   * from here); else those that joined with a link, revoked ones too.
+   */
+  allActive?: boolean
   /** The device this page runs on: marked, and not revoked from itself. */
   thisDeviceId?: string | null
 }
@@ -24,16 +27,18 @@ interface CloudDeviceListProps {
 export function CloudDeviceList({
   devices,
   revoke,
-  withServer = false,
+  allActive = false,
   thisDeviceId = null,
 }: CloudDeviceListProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const { data: users = [] } = useUsers()
   const [toRevoke, setToRevoke] = useState<CloudDevice | null>(null)
-  const joined = (devices.data ?? []).filter(
-    (device) => withServer || !device.isServer,
-  )
+  const joined = allActive
+    ? (devices.data ?? [])
+        .filter((device) => !device.revokedAt)
+        .sort((a, b) => Number(b.isServer) - Number(a.isServer))
+    : (devices.data ?? []).filter((device) => !device.isServer)
 
   const confirmRevoke = () => {
     if (!toRevoke) return

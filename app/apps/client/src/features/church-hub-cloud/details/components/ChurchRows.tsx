@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { countryName } from '~/features/public-app/utils/countryName'
 import { DetailRow } from './DetailRow'
+import { placeOf } from '../utils/placeOf'
 
 export interface CloudChurchFacts {
   name: string
@@ -16,12 +16,7 @@ export interface CloudChurchFacts {
 export function ChurchRows({ church }: { church: CloudChurchFacts }) {
   const { t, i18n } = useTranslation('settings')
   const key = 'sections.cloudDetails'
-  const place = [
-    church.city,
-    church.country && countryName(church.country, i18n.language),
-  ]
-    .filter(Boolean)
-    .join(', ')
+  const place = placeOf(church.city, church.country, i18n.language)
 
   return (
     <>
