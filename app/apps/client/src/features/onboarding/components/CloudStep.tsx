@@ -85,6 +85,14 @@ export function CloudStep({ onLocalOnly }: CloudStepProps) {
         <div className="space-y-2">
           <ChurchProfileFields
             idPrefix="onboarding-church"
+            labels={{
+              name: t('settings:sections.churchProfile.name'),
+              namePlaceholder: t(
+                'settings:sections.churchProfile.namePlaceholder',
+              ),
+              city: t('settings:sections.churchProfile.city'),
+              country: t('settings:sections.churchProfile.country'),
+            }}
             value={profile}
             onChange={setProfile}
             disabled={waitingFor !== null}

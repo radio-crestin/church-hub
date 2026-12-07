@@ -1,13 +1,23 @@
-import { useTranslation } from 'react-i18next'
-
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
 import { NativeSelect } from '~/ui/select'
 import { useCountryOptions } from '../hooks/useCountryOptions'
 import type { ChurchProfileInput } from '../service/churchProfile'
 
+/** The fields' labels, in the namespace of the form they're in. */
+export interface ChurchProfileLabels {
+  name: string
+  namePlaceholder: string
+  city: string
+  country: string
+  /** The page address field's (when it is shown). */
+  address?: string
+  addressHint?: string
+}
+
 interface ChurchProfileFieldsProps {
   value: ChurchProfileInput
+  labels: ChurchProfileLabels
   onChange: (next: ChurchProfileInput) => void
   /** Prefixes the fields' ids, so two forms on a page stay apart. */
   idPrefix: string
@@ -19,12 +29,12 @@ interface ChurchProfileFieldsProps {
 /** The church's name, city and country (and its page address, when editing). */
 export function ChurchProfileFields({
   value,
+  labels,
   onChange,
   idPrefix,
   slugHost,
   disabled,
 }: ChurchProfileFieldsProps) {
-  const { t } = useTranslation('settings')
   const countries = useCountryOptions()
   const set = (patch: Partial<ChurchProfileInput>) =>
     onChange({ ...value, ...patch })
@@ -32,24 +42,20 @@ export function ChurchProfileFields({
   return (
     <fieldset className="space-y-3" disabled={disabled}>
       <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-name`}>
-          {t('sections.churchProfile.name')}
-        </Label>
+        <Label htmlFor={`${idPrefix}-name`}>{labels.name}</Label>
         <Input
           id={`${idPrefix}-name`}
           value={value.name}
           maxLength={120}
           autoComplete="organization"
-          placeholder={t('sections.churchProfile.namePlaceholder')}
+          placeholder={labels.namePlaceholder}
           onChange={(event) => set({ name: event.target.value })}
           data-testid="church-profile-name"
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-city`}>
-            {t('sections.churchProfile.city')}
-          </Label>
+          <Label htmlFor={`${idPrefix}-city`}>{labels.city}</Label>
           <Input
             id={`${idPrefix}-city`}
             value={value.city}
@@ -60,9 +66,7 @@ export function ChurchProfileFields({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-country`}>
-            {t('sections.churchProfile.country')}
-          </Label>
+          <Label htmlFor={`${idPrefix}-country`}>{labels.country}</Label>
           <NativeSelect
             id={`${idPrefix}-country`}
             value={value.country}
@@ -74,9 +78,7 @@ export function ChurchProfileFields({
       </div>
       {slugHost !== undefined && (
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-slug`}>
-            {t('sections.churchProfile.address')}
-          </Label>
+          <Label htmlFor={`${idPrefix}-slug`}>{labels.address}</Label>
           <div className="flex items-center gap-1 rounded-[10px] bg-field pl-3 focus-within:ring-1 focus-within:ring-inset focus-within:ring-focus">
             <span className="shrink-0 text-base text-fg-hint md:text-sm">
               {slugHost}/
@@ -94,9 +96,7 @@ export function ChurchProfileFields({
               data-testid="church-profile-slug"
             />
           </div>
-          <p className="text-xs text-fg-hint">
-            {t('sections.churchProfile.addressHint')}
-          </p>
+          <p className="text-xs text-fg-hint">{labels.addressHint}</p>
         </div>
       )}
     </fieldset>
