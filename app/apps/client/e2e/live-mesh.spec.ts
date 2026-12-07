@@ -78,6 +78,27 @@ function seenAt(page: Page, view: LiveView): Promise<number> {
   }, view)
 }
 
+/**
+ * The slides `page` shows over `ms` (polling its own server from inside
+ * it), each change once, in order.
+ */
+function slidesShown(page: Page, ms: number): Promise<number[]> {
+  return page.evaluate(async (ms) => {
+    const shown: number[] = []
+    const until = Date.now() + ms
+    while (Date.now() < until) {
+      const response = await fetch(
+        'http://church-pc.invalid/api/presentation/state',
+      ).catch(() => null)
+      const data = response?.ok ? (await response.json()).data : null
+      const slide = data?.temporaryContent?.data?.currentSlideIndex
+      if (typeof slide === 'number' && shown.at(-1) !== slide) shown.push(slide)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+    return shown
+  }, ms)
+}
+
 /** Waits on `page` until its song `id` is titled `title`; when it was. */
 function titleSeenAt(page: Page, id: number, title: string): Promise<number> {
   return page.evaluate(
@@ -124,7 +145,7 @@ test.describe
     const stamp = Date.now()
     const songTitle = `E2E Mesh Song ${stamp}`
     const slides = ['First verse', 'Second verse', 'Third verse', 'Chorus']
-    const links = { a: '', b: '', c: '', viewer: '', probe: '' }
+    const links = { a: '', b: '', c: '', viewer: '', rogue: '', probe: '' }
     const pages = {} as Record<'a' | 'b' | 'c' | 'viewer', Page>
     const contexts = {} as Record<'a' | 'b' | 'c' | 'viewer', BrowserContext>
     const probes: LiveMesh[] = []
@@ -194,6 +215,8 @@ test.describe
       links.c = await mintDevice(api, admin, 'E2E browser C, no WebRTC')
       links.probe = await mintDevice(api, admin, 'E2E mesh probe')
       links.viewer = await mintDevice(api, viewerId, 'E2E viewer')
+      // The viewer's other device: one mesh peer per device.
+      links.rogue = await mintDevice(api, viewerId, 'E2E viewer, rogue')
 
       await expect
         .poll(
@@ -322,15 +345,95 @@ test.describe
       // biome-ignore lint/suspicious/noConsole: the measured latency, for the report
       console.log(`[live-mesh] probe→B over the mesh alone: ${latency} ms`)
       expect(latency).toBeLessThan(1000)
-      // The backend never heard of it: C, without WebRTC, stays put.
+      // The backend never heard of it: C, without WebRTC, stays put…
       expect(await liveView(pages.c)).toEqual({ title: songTitle, slide: 0 })
+      // …and once it is clear the backend never took it, B and A show the
+      // backend's slide again.
+      for (const page of [pages.b, pages.a]) {
+        await expect
+          .poll(() => liveView(page), { timeout: 10_000 })
+          .toEqual({ title: songTitle, slide: 0 })
+      }
+    })
+
+    test('a state from the mesh is never followed by an older one from the backend', async ({
+      request,
+    }) => {
+      const [probe] = probes
+      const { churchId, token } = joinTarget(service.url, links.probe)
+      const live = `${service.url}/live/churches/${churchId}`
+      const headers = { Authorization: `Bearer ${token}` }
+      const snapshot = (await (
+        await request.get(live, { headers })
+      ).json()) as {
+        seq: number
+        state: LiveState
+      }
+      const onSlide = (slide: number) => {
+        const state = structuredClone(snapshot.state)
+        ;(
+          state.temporaryContent?.data as { currentSlideIndex: number }
+        ).currentSlideIndex = slide
+        return state
+      }
+      // The probe goes to slide 1, then 3: the mesh carries 3 at once, the
+      // backend takes 1 and then 3, in order.
+      const watching = slidesShown(pages.b, 3000)
+      probe?.broadcast({
+        type: 'live',
+        id: `newer${stamp}`,
+        state: onSlide(3),
+        prevSeq: snapshot.seq,
+      })
+      await sleep(300)
+      for (const [id, slide] of [
+        [`older${stamp}`, 1],
+        [`newer${stamp}`, 3],
+      ] as const) {
+        const put = await request.put(live, {
+          headers,
+          data: { id, state: onSlide(slide) },
+        })
+        expect(put.status()).toBe(200)
+      }
+      const shown = await watching
+      expect(shown.slice(shown.indexOf(3))).toEqual([3])
+      expect(await liveView(pages.b)).toEqual({ title: songTitle, slide: 3 })
+    })
+
+    test('a state over the mesh the screens can’t draw is left out', async ({
+      request,
+    }) => {
+      const [probe] = probes
+      const { churchId, token } = joinTarget(service.url, links.probe)
+      const snapshot = (await (
+        await request.get(`${service.url}/live/churches/${churchId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      ).json()) as { seq: number; state: LiveState }
+      const state = structuredClone(snapshot.state) as unknown as Record<
+        string,
+        unknown
+      >
+      state.slideHighlights = [{ id: 42, start: 0, end: 4 }]
+      ;(
+        state.temporaryContent as { data: { currentSlideIndex: number } }
+      ).data.currentSlideIndex = 0
+      probe?.broadcast({
+        type: 'live',
+        id: `broken${stamp}`,
+        state: state as unknown as LiveState,
+        prevSeq: snapshot.seq,
+      })
+      await sleep(1500)
+      expect(await liveView(pages.b)).toEqual({ title: songTitle, slide: 3 })
     })
 
     test('a viewer’s device can’t change the slide over the mesh', async ({
       request,
     }) => {
       // A viewer's device sending a live state itself, as a rogue page might.
-      const viewer = meshProbe(joinTarget(service.url, links.viewer))
+      const viewer = meshProbe(joinTarget(service.url, links.rogue))
       probes.push(viewer)
       await connectedTo(viewer, 3)
       const { churchId, token } = joinTarget(service.url, links.probe)
@@ -342,7 +445,7 @@ test.describe
       const state = structuredClone(snapshot.state)
       ;(
         state.temporaryContent?.data as { currentSlideIndex: number }
-      ).currentSlideIndex = 3
+      ).currentSlideIndex = 1
       viewer.broadcast({
         type: 'live',
         id: `viewer${stamp}`,
@@ -351,7 +454,7 @@ test.describe
       })
       await sleep(2000)
       for (const page of [pages.a, pages.b]) {
-        expect(await liveView(page)).toEqual({ title: songTitle, slide: 2 })
+        expect(await liveView(page)).toEqual({ title: songTitle, slide: 3 })
       }
     })
 

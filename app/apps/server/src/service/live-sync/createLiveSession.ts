@@ -35,6 +35,13 @@ export interface LiveSessionOptions {
 type KnownState = Pick<LiveChange, 'seq' | 'id' | 'state'>
 
 /**
+ * A state shown from the mesh waits this long for the backend to take it;
+ * one the backend never takes (refused, or never sent there) then gives way
+ * to what the backend has.
+ */
+const MESH_ECHO_MS = 5000
+
+/**
  * This device's part in its church's live state (the backend's /live): it
  * publishes what its screens show, follows what the others publish (newest
  * `seq` wins), and on the PC holds the lease that makes it the one that
@@ -49,6 +56,24 @@ export function createLiveSession(
   let confirmed: KnownState | null = null
   /** The church PC's lease, as the stream last told it. */
   let lease: LiveLease | null = null
+  /** A state shown from the mesh, until the backend's stream brings it. */
+  let fromMesh: { id: string; timer: ReturnType<typeof setTimeout> } | null =
+    null
+
+  function awaitEcho(id: string) {
+    clearTimeout(fromMesh?.timer)
+    const timer = setTimeout(() => {
+      fromMesh = null
+      logger.debug('A live state from the mesh never reached the backend')
+      showConfirmed()
+    }, MESH_ECHO_MS)
+    fromMesh = { id, timer }
+  }
+
+  function forgetMeshState() {
+    clearTimeout(fromMesh?.timer)
+    fromMesh = null
+  }
 
   function show(known: Pick<KnownState, 'id' | 'state'>) {
     // Shown first: what hears the broadcast sees it follows another device.
@@ -83,11 +108,19 @@ export function createLiveSession(
     onOutcome,
   )
 
-  /** A change the backend accepted, from any device (the stream). */
+  /**
+   * A change the backend accepted, from any device (the stream). While a
+   * state from the mesh waits for its own, the ones before it are older
+   * (the backend's order): never shown over it.
+   */
   function onChange(change: KnownState) {
     if (change.seq <= shownLive().seq) return
     setShownLive({ seq: change.seq })
     confirmed = change
+    if (fromMesh) {
+      if (fromMesh.id === change.id) forgetMeshState()
+      return
+    }
     if (isOwnLive(change.id) || shownLive().id === change.id) return
     publisher.dropPending()
     show(change)
@@ -120,6 +153,7 @@ export function createLiveSession(
     )
     setShownLive({ seq: snapshot.seq })
     confirmed = null
+    forgetMeshState()
     if (publisher.hasPending()) return
     if (options.isPc) return publishLocal(toLiveState(getPresentationState()))
     if (!snapshot.state || !snapshot.id) return
@@ -145,6 +179,7 @@ export function createLiveSession(
   function publishLocal(state: LiveState) {
     const id = crypto.randomUUID().replaceAll('-', '')
     const prevSeq = shownLive().seq
+    forgetMeshState()
     markOwnLive(id)
     publisher.publish(id, state)
     if (options.isPc || !pcHoldsLease(lease)) {
@@ -159,6 +194,7 @@ export function createLiveSession(
       return
     publisher.dropPending()
     show(message)
+    awaitEcho(message.id)
   }
 
   const stream = followLiveStream(
@@ -188,6 +224,7 @@ export function createLiveSession(
   return {
     publishLocal,
     async stop(): Promise<void> {
+      forgetMeshState()
       abort.abort()
       publisher.stop()
       for (const stop of stopMesh) stop?.()
