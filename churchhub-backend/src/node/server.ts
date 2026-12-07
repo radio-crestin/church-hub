@@ -97,6 +97,12 @@ function shutdown(): void {
     const quit = redis?.isOpen ? redis.quit() : Promise.resolve()
     Promise.allSettled([saved, quit]).finally(() => process.exit(0))
   })
+  // Event streams (live states, shared screens) never end by themselves:
+  // once the last live states are saved they are cut, and their clients
+  // open them again (on another replica, or on this one restarted).
+  void Promise.allSettled([saved]).then(() => {
+    if ('closeAllConnections' in server) server.closeAllConnections()
+  })
 }
 process.once('SIGTERM', shutdown)
 process.once('SIGINT', shutdown)
