@@ -286,7 +286,11 @@ test.describe
       // Signed in already: no guest church offered.
       await expect(card.getByTestId('cloud-continue-guest')).toHaveCount(0)
 
-      await signInFrom(page, card.getByTestId('cloud-sign-in'), OWNER_CALLBACK)
+      await signInFrom(
+        page,
+        card.getByTestId('cloud-sync-turn-on'),
+        OWNER_CALLBACK,
+      )
       await expect(card.getByTestId('cloud-owner-email')).toContainText(
         OWNER.email,
         SLOW,

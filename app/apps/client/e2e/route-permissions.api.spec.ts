@@ -314,6 +314,8 @@ const LOCAL_DATA: RouteCase[] = [
   { method: 'POST', path: '/api/logs/open', need: 'logs.view' },
   { method: 'POST', path: '/api/sync/cloud', need: 'users.edit', body: {} },
   { method: 'DELETE', path: '/api/sync/cloud', need: 'users.edit' },
+  // Also needs settings.edit: it signs out of cloud backup too.
+  { method: 'POST', path: '/api/sync/cloud/sign-out', need: 'users.edit' },
   { method: 'GET', path: '/api/sync/cloud/owner/churches', need: 'users.edit' },
 ]
 

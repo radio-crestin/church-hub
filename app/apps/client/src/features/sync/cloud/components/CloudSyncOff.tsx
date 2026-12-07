@@ -58,7 +58,7 @@ export function CloudSyncOff({
                 size="sm"
                 disabled={busy}
                 onClick={() => signIn('connect')}
-                data-testid="cloud-sign-in"
+                data-testid={signedIn ? 'cloud-sync-turn-on' : 'cloud-sign-in'}
               >
                 {waitingFor === 'connect' ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

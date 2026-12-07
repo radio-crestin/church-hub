@@ -286,11 +286,15 @@ test.describe
       const panel = page.getByTestId('cloud-backup-panel')
       await panel.getByTestId('cloud-backup-delete-account').click()
       await confirmButton(page.getByTestId('cloud-backup-delete-modal')).click()
-      // Nothing else was signed in: the card offers the one sign-in again.
-      await expect(page.getByTestId('cloud-sign-in')).toBeVisible()
+      // Nothing else was signed in: the card is signed out again (a guest
+      // church is offered only then).
+      await expect(page.getByTestId('cloud-account')).toHaveCount(0)
+      await expect(page.getByTestId('cloud-continue-guest')).toBeVisible()
 
-      expect(stored('backups/')).toEqual([])
-      expect(stored('blobs/')).toEqual([])
+      // Keys only: a failure never prints the stored backups themselves.
+      const keys = (prefix: string) => stored(prefix).map(([key]) => key)
+      expect(keys('backups/')).toEqual([])
+      expect(keys('blobs/')).toEqual([])
       expect(s3.multipart.size).toBe(0)
       const listed = await request.get('/api/backup/cloud/backups')
       expect(listed.status()).toBe(401)
