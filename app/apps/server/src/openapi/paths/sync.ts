@@ -154,6 +154,11 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                         properties: {
                           email: { type: 'string' },
                           expiresAt: { type: 'integer' },
+                          yours: {
+                            type: 'boolean',
+                            description:
+                              'The caller signed in for it (the owner actions are theirs alone)',
+                          },
                         },
                       },
                       accountEmail: { type: ['string', 'null'] },

@@ -2001,7 +2001,7 @@ export function createFetchHandler(): (
       const guard = await localGuard('settings.view')
       if (guard) return guard
 
-      const status = await getSyncStatus()
+      const status = await getSyncStatus(_context)
       return handleCors(
         req,
         new Response(JSON.stringify({ data: status }), {

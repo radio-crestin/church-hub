@@ -1,3 +1,5 @@
+import type { RequestContext } from '../../../middleware/types'
+
 /**
  * The owner signed in on this PC (T-172): the service's one-hour ticket and
  * the account it names. In memory only: it is never saved or backed up, so
@@ -29,10 +31,38 @@ export function setOwnerSession(next: OwnerSession | null): void {
   session = next
 }
 
-/** The signed-in owner, or the error the routes answer 401 with. */
-export function requireOwnerSession(): OwnerSession {
+/**
+ * Who a request comes from, as an owner session records it: a local user,
+ * or the PC's own window (null); undefined for anything else.
+ */
+function callerOf(context: RequestContext | null): number | null | undefined {
+  if (!context || context.screenLink) return undefined
+  return context.userId ?? (context.authType === 'app' ? null : undefined)
+}
+
+/**
+ * Whether the caller is who signed in on this PC with Google for the owner
+ * session (the PC's own window, or the local user who started that
+ * sign-in), while it lasts: the only one here who may act with it.
+ */
+export function isOwnerSessionCaller(context: RequestContext | null): boolean {
   const current = getOwnerSession()
-  if (!current) throw new Error('owner_sign_in_required')
+  const caller = callerOf(context)
+  return (
+    current !== null && caller !== undefined && current.signedInBy === caller
+  )
+}
+
+/**
+ * The owner session, for the caller who signed in for it. Read where its
+ * ticket is used, so a session that changed while a request ran is checked
+ * as it is then. Throws owner_only otherwise: no session, or another's.
+ */
+export function requireOwnerSession(
+  context: RequestContext | null,
+): OwnerSession {
+  const current = getOwnerSession()
+  if (!current || !isOwnerSessionCaller(context)) throw new Error('owner_only')
   return current
 }
 

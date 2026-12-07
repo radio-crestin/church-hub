@@ -26,10 +26,12 @@ export {
   useSyncUpdatesMap,
 } from './hooks'
 export {
+  ownerSessionElsewhere,
   type SyncChangeKind,
   type SyncConfig,
   type SyncEntityType,
   type SyncNowResult,
   type SyncStatus,
   type SyncUpdate,
+  yourOwnerSession,
 } from './service'

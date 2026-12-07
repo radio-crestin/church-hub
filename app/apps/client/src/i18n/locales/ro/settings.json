@@ -1299,7 +1299,8 @@
         "revokeAll": "Revocă toate dispozitivele",
         "revokeConfirm": "Toate telefoanele și calculatoarele pierd accesul, iar biserica se mută la o nouă adresă privată. Acest calculator sincronizează în continuare. Conectează din nou telefoanele după aceea.",
         "revokedAll": "Toate dispozitivele au fost revocate. Conectează din nou telefoanele.",
-        "actionFailed": "Nu a mers. Conectează-te din nou și reîncearcă."
+        "actionFailed": "Nu a mers. Conectează-te din nou și reîncearcă.",
+        "otherUser": "Altcineva de pe acest calculator este conectat cu contul Google al proprietarului și doar acea persoană poate administra biserica aici. Ca să o faci tu, conectează-te cu contul proprietarului."
       },
       "conflict": {
         "title": "Biserica este și pe alt calculator",

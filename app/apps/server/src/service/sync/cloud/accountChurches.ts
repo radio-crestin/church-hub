@@ -1,5 +1,6 @@
 import { ownerTarget } from './ownerChurches'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
+import type { RequestContext } from '../../../middleware/types'
 
 /** A church the signed-in owner's Google account may open on the web app. */
 export interface AccountChurch {
@@ -21,11 +22,13 @@ export interface AccountChurch {
  * it owns and those where it is a user (the service's member list, with
  * the owner's ticket).
  */
-export async function listAccountChurches(): Promise<{
+export async function listAccountChurches(
+  caller: RequestContext | null,
+): Promise<{
   email: string
   churches: AccountChurch[]
 }> {
-  const { target } = await ownerTarget()
+  const { target } = await ownerTarget(caller)
   const response = await syncServiceRequest<{
     email: string
     churches: (AccountChurch & { isOwner?: boolean })[]

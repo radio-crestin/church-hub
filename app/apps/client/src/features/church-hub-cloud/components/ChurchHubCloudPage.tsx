@@ -12,8 +12,10 @@ import { SettingsSection } from '~/features/settings'
 import {
   CloudGuestOption,
   CloudRecoverCard,
+  ownerSessionElsewhere,
   syncStatusQueryKey,
   useCloudSyncSignIn,
+  yourOwnerSession,
 } from '~/features/sync'
 import { CloudBenefits } from './CloudBenefits'
 import { CloudSyncSection } from './CloudSyncSection'
@@ -120,7 +122,8 @@ export function ChurchHubCloudPage() {
               <CloudRecoverCard
                 signIn={signIn}
                 waitingFor={waitingFor}
-                ownerEmail={status.ownerSession?.email ?? null}
+                ownerEmail={yourOwnerSession(status)?.email ?? null}
+                elsewhere={ownerSessionElsewhere(status)}
               />
               <CloudGuestOption disabled={busy} />
             </div>
@@ -133,7 +136,9 @@ export function ChurchHubCloudPage() {
       {status.cloud?.ownerEmail && (
         <ChurchProfileCard
           profile={status.cloud.profile}
-          ownerSignedIn={status.ownerSession?.email === status.cloud.ownerEmail}
+          ownerSignedIn={
+            yourOwnerSession(status)?.email === status.cloud.ownerEmail
+          }
           signIn={(profile) => signIn('manage', profile)}
           signingIn={waitingFor === 'manage'}
           statusQueryKey={syncStatusQueryKey}

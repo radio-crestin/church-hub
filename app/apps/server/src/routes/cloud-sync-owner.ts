@@ -18,6 +18,10 @@ import { parseChurchProfileInput } from '../service/sync/cloud/church-profile/pa
 import { saveChurchProfile } from '../service/sync/cloud/church-profile/saveChurchProfile'
 import { SlugTakenError } from '../service/sync/cloud/church-profile/types'
 import { isCloudOwnerCaller } from '../service/sync/cloud/isCloudOwnerCaller'
+import {
+  isOwnerSessionCaller,
+  requireOwnerSession,
+} from '../service/sync/cloud/ownerSession'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { createLogger } from '../utils/logger'
 import { toErrorMessage } from '../utils/toErrorMessage'
@@ -34,7 +38,7 @@ const STATUS_BY_ERROR: Record<string, number> = {
   already_connected: 409,
   not_connected: 409,
   server_in_use: 409,
-  owner_sign_in_required: 401,
+  owner_only: 403,
 }
 
 /**
@@ -67,6 +71,19 @@ async function answer(work: () => Promise<unknown>): Promise<Response> {
   }
 }
 
+/** Owner routes open to anyone allowed here: signing in or out, and the sign-in's return. */
+const SESSION_PATHS = new Set([
+  '/api/sync/cloud/owner/sign-in',
+  '/api/sync/cloud/owner/callback',
+  '/api/sync/cloud/owner/sign-out',
+])
+
+/** Whether a route acts with the owner's Google session (its ticket). */
+const actsAsOwner = (pathname: string) =>
+  pathname === '/api/sync/cloud/profile' ||
+  (pathname.startsWith('/api/sync/cloud/owner/') &&
+    !SESSION_PATHS.has(pathname))
+
 /** The page the browser lands on after the sign-in, in both app languages. */
 function callbackPage(english: string, romanian: string): Response {
   return new Response(
@@ -78,6 +95,9 @@ function callbackPage(english: string, romanian: string): Response {
 /**
  * The church's owner on this PC (T-172), localhost only. Its sign-in is the
  * Church Hub Cloud sign-in: a super admin's also signs in to cloud backup.
+ * Every route but the sign-in's own acts with the owner's session, for
+ * whoever signed in for it here only (403 owner_only for anyone else, and
+ * for everyone while no owner is signed in).
  * POST /api/sync/cloud/owner/sign-in              { intent, serviceUrl?, profile? } → { authUrl }
  * PUT  /api/sync/cloud/profile                    { name, city, country, slug? } → the church's profile
  * GET  /api/sync/cloud/owner/callback             the sign-in's return (HTML)
@@ -100,6 +120,13 @@ export async function handleCloudSyncOwnerRoutes(
 ): Promise<Response | null> {
   const { pathname } = url
   const post = req.method === 'POST'
+
+  // What acts with the owner's Google session is for whoever signed in for
+  // it here, and nothing without one; each service checks again where it
+  // reads the ticket (requireOwnerSession), the session then as it is.
+  if (actsAsOwner(pathname) && !isOwnerSessionCaller(context)) {
+    return Response.json({ error: 'owner_only' }, { status: 403 })
+  }
 
   if (pathname === '/api/sync/cloud/owner/sign-in' && post) {
     const body = (await req.json().catch(() => ({}))) as {
@@ -139,7 +166,9 @@ export async function handleCloudSyncOwnerRoutes(
         { status: 400 },
       )
     }
-    return answer(() => saveChurchProfile(profile))
+    return answer(() =>
+      saveChurchProfile(profile, requireOwnerSession(context).ticket),
+    )
   }
 
   if (pathname === '/api/sync/cloud/owner/callback' && req.method === 'GET') {
@@ -171,7 +200,7 @@ export async function handleCloudSyncOwnerRoutes(
   }
 
   if (pathname === '/api/sync/cloud/owner/churches' && req.method === 'GET') {
-    return answer(listOwnerChurches)
+    return answer(() => listOwnerChurches(context))
   }
 
   if (
@@ -182,25 +211,29 @@ export async function handleCloudSyncOwnerRoutes(
     if (!(await isCloudOwnerCaller(context))) {
       return Response.json({ error: 'owner_only' }, { status: 403 })
     }
-    return answer(listAccountChurches)
+    return answer(() => listAccountChurches(context))
   }
 
   if (pathname === '/api/sync/cloud/owner/reset' && post) {
-    return answer(resetCloudChurch)
+    return answer(() => resetCloudChurch(context))
   }
 
   const church = pathname.match(CHURCH_PATH)
   if (church && post) {
     const [, churchId, action] = church as [string, string, string]
-    if (action === 'recover') return answer(() => recoverCloudChurch(churchId))
-    if (action === 'accept') return answer(() => acceptCloudChurch(churchId))
+    if (action === 'recover') {
+      return answer(() => recoverCloudChurch(context, churchId))
+    }
+    if (action === 'accept') {
+      return answer(() => acceptCloudChurch(context, churchId))
+    }
     const body = (await req.json().catch(() => ({}))) as { email?: unknown }
     const email =
       typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
     if (!EMAIL.test(email)) {
       return Response.json({ error: 'invalid_email' }, { status: 400 })
     }
-    return answer(() => transferCloudChurch(churchId, email))
+    return answer(() => transferCloudChurch(context, churchId, email))
   }
 
   if (pathname === '/api/sync/cloud/keep' && post) {

@@ -10,6 +10,7 @@ import { requireOwnerSession } from './ownerSession'
 import { queueLocalAccounts } from './queueLocalAccounts'
 import { setServerConflict } from './serverConflict'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
+import type { RequestContext } from '../../../middleware/types'
 import { createLogger } from '../../../utils/logger'
 import { toErrorMessage } from '../../../utils/toErrorMessage'
 import { runSyncCycle } from '../runSyncCycle'
@@ -37,9 +38,12 @@ interface ServerCredentials {
   readUrl: string
 }
 
-/** Where the owner's requests go: this PC's service, else the default. */
-export async function ownerTarget() {
-  const session = requireOwnerSession()
+/**
+ * Where the owner's requests go (this PC's service, else the default), with
+ * the ticket of the owner session the caller signed in for (owner_only).
+ */
+export async function ownerTarget(caller: RequestContext | null) {
+  const session = requireOwnerSession(caller)
   const identity = await getCloudIdentity()
   return {
     session,
@@ -56,11 +60,13 @@ function churchPath(churchId: string, action: string): string {
 }
 
 /** The church servers the signed-in owner owns or is offered. */
-export async function listOwnerChurches(): Promise<{
+export async function listOwnerChurches(
+  caller: RequestContext | null,
+): Promise<{
   email: string
   churches: OwnedChurch[]
 }> {
-  const { target } = await ownerTarget()
+  const { target } = await ownerTarget(caller)
   const response = await syncServiceRequest<{
     email: string
     churches: OwnedChurch[]
@@ -79,9 +85,10 @@ export async function listOwnerChurches(): Promise<{
  * edit the church.
  */
 export async function recoverCloudChurch(
+  caller: RequestContext | null,
   churchId: string,
 ): Promise<{ churchId: string }> {
-  const { session, identity, target } = await ownerTarget()
+  const { session, identity, target } = await ownerTarget(caller)
   if (identity && identity.churchId !== churchId) {
     throw new Error('already_connected')
   }
@@ -100,7 +107,7 @@ export async function recoverCloudChurch(
     serverToken,
     ownerEmail: session.email,
   })
-  await listOwnerChurches()
+  await listOwnerChurches(caller)
     .then(({ churches }) =>
       restoreChurchProfile(
         churches.find((church) => church.churchId === churchId)?.profile ??
@@ -133,8 +140,10 @@ export async function recoverCloudChurch(
  * copied backup file opens nothing any more. This PC keeps syncing with the
  * fresh token the service issues it.
  */
-export async function resetCloudChurch(): Promise<{ readUrl: string }> {
-  const { identity, target } = await ownerTarget()
+export async function resetCloudChurch(
+  caller: RequestContext | null,
+): Promise<{ readUrl: string }> {
+  const { identity, target } = await ownerTarget(caller)
   if (!identity) throw new Error('not_connected')
   const response = await syncServiceRequest<ServerCredentials>(
     target,
@@ -150,10 +159,11 @@ export async function resetCloudChurch(): Promise<{ readUrl: string }> {
 
 /** Offers a church to another Google account, which accepts it later. */
 export async function transferCloudChurch(
+  caller: RequestContext | null,
   churchId: string,
   email: string,
 ): Promise<{ pendingOwnerEmail: string }> {
-  const { target } = await ownerTarget()
+  const { target } = await ownerTarget(caller)
   const response = await syncServiceRequest<{ pendingOwnerEmail: string }>(
     target,
     'POST',
@@ -166,9 +176,10 @@ export async function transferCloudChurch(
 
 /** Accepts a church offered to the signed-in account: it becomes the owner. */
 export async function acceptCloudChurch(
+  caller: RequestContext | null,
   churchId: string,
 ): Promise<{ email: string }> {
-  const { identity, target } = await ownerTarget()
+  const { identity, target } = await ownerTarget(caller)
   const response = await syncServiceRequest<{ email: string }>(
     target,
     'POST',

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import type { SyncStatus } from '~/features/sync'
+import { type SyncStatus, yourOwnerSession } from '~/features/sync'
 import { usePermissions } from '~/provider/permissions-provider'
 import { CloudOverview } from './CloudOverview'
 import { useOwnerAccountChurches } from '../hooks/useOwnerAccountChurches'
@@ -19,10 +19,8 @@ export function DesktopCloudOverview({
 }) {
   const { t } = useTranslation('settings')
   const { userId } = usePermissions()
-  const ownerSignedIn = Boolean(
-    status.ownerSession &&
-      status.ownerSession.email === status.cloud?.ownerEmail,
-  )
+  const ownerSignedIn =
+    yourOwnerSession(status)?.email === status.cloud?.ownerEmail
   const churches = useOwnerAccountChurches(ownerSignedIn, userId)
 
   return (
