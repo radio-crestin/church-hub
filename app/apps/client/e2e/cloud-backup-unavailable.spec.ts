@@ -8,10 +8,14 @@ import {
 import { ExtraServer } from './helpers/extra-server'
 
 /**
- * Cloud backup needs the new backend: a build whose backend is still the
- * legacy Worker (no backend set, nothing baked in) shows Church Hub Cloud as
- * not available yet and refuses to sign in, without calling any backend.
+ * Cloud backup needs the new backend: a build whose backend is the legacy
+ * Worker (BACKEND_PUBLIC_URL set back to it, docs/backend-endpoint.md) shows
+ * Church Hub Cloud as not available yet and refuses to sign in, without
+ * calling any backend. A stand-in address plays the legacy Worker, so nothing
+ * leaves the machine.
  */
+
+const LEGACY_STAND_IN = 'http://127.0.0.1:9'
 
 const server = new ExtraServer()
 let api: APIRequestContext
@@ -23,8 +27,12 @@ test.describe
 
     test.beforeAll(async ({ browser }) => {
       test.setTimeout(300_000)
-      // No CHURCH_HUB_BACKEND_URL, nothing baked in: the legacy backend.
-      await server.start({ CHURCH_HUB_SONG_UPDATES_AT_START: 'false' })
+      // The backend set to the legacy one, as a rolled-back build has it.
+      await server.start({
+        CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
+        CHURCH_HUB_BACKEND_URL: LEGACY_STAND_IN,
+        CHURCH_HUB_LEGACY_BACKEND_URL: LEGACY_STAND_IN,
+      })
       api = await server.adminRequest()
       context = await browser.newContext({
         baseURL: server.baseURL,
