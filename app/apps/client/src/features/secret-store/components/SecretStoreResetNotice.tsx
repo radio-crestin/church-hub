@@ -21,9 +21,9 @@ const FEATURES = {
 } as const satisfies Record<SecretFeature, { label: string; to: string }>
 
 /**
- * After a backup from another computer was restored here: what to set up
- * again, one tap each to its page, until dismissed. Its saved passwords and
- * keys stayed on that computer.
+ * After saved passwords and keys could not be opened here and were cleared
+ * (a backup from another computer, or a Mac whose key was in the Keychain):
+ * what to set up again, one tap each to its page, until dismissed.
  */
 export function SecretStoreResetNotice() {
   const { t } = useTranslation('settings')
