@@ -236,6 +236,10 @@ test.describe
         ACCOUNT.email,
         SLOW,
       )
+      // The backup held no saved keys or sign-ins: the restore lists what to
+      // set up again. Dismissed, as the shared server's other specs expect.
+      const reset = await request.delete('/api/secret-store/reset-features')
+      expect(reset.ok()).toBe(true)
 
       // Deleting one backup keeps the blobs the other still needs.
       const blobCount = stored('blobs/').length
