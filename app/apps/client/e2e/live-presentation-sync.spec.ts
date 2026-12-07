@@ -83,6 +83,36 @@ function seenAt(page: Page, view: LiveView): Promise<number> {
   }, view)
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Moves the page's presentation one step. */
+const navigate = (page: Page, direction: 'next' | 'prev') =>
+  pageApi(page, 'POST', '/api/presentation/navigate-temporary', {
+    direction,
+    requestTimestamp: Date.now(),
+  })
+
+/**
+ * The slides `page` shows over `ms` (polling its own server from inside
+ * it), each change once, in order.
+ */
+function slidesShown(page: Page, ms: number): Promise<number[]> {
+  return page.evaluate(async (ms) => {
+    const shown: number[] = []
+    const until = Date.now() + ms
+    while (Date.now() < until) {
+      const response = await fetch(
+        'http://church-pc.invalid/api/presentation/state',
+      ).catch(() => null)
+      const data = response?.ok ? (await response.json()).data : null
+      const slide = data?.temporaryContent?.data?.currentSlideIndex
+      if (typeof slide === 'number' && shown.at(-1) !== slide) shown.push(slide)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+    return shown
+  }, ms)
+}
+
 /** Only the PC serves music: a browser's own server answers 503. */
 async function onThePc(page: Page): Promise<boolean> {
   return (await pageApi(page, 'GET', '/api/music/folders')).status === 200
@@ -260,6 +290,37 @@ test.describe
       await b.reload()
       await waitForApp(b)
       expect(await liveView(b)).toEqual({ title: songTitle, slide: 3 })
+    })
+
+    test('B reloads and presents at once: the backend’s older slide never comes over it', async () => {
+      const { a, b } = pages
+      const [, context] = contexts as [BrowserContext, BrowserContext]
+      // The backend slow to answer B: its stream's hello (the slide before)
+      // comes while B's own new slide is still on its way.
+      const live = (url: URL) => url.pathname.startsWith('/live/churches/')
+      await context.route(live, async (route) => {
+        const isStream = route.request().url().includes('/stream')
+        const isPut = route.request().method() === 'PUT'
+        if (isStream || isPut) await sleep(isStream ? 3000 : 5000)
+        await route.continue().catch(() => {})
+      })
+      try {
+        await b.reload()
+        await waitForApp(b)
+        const watching = slidesShown(b, 7000)
+        expect((await navigate(b, 'prev')).status).toBe(200)
+        const shown = await watching
+        expect(shown.slice(shown.indexOf(2))).toEqual([2])
+        await expect
+          .poll(() => liveView(a))
+          .toEqual({ title: songTitle, slide: 2 })
+      } finally {
+        await context.unroute(live)
+      }
+      expect((await navigate(b, 'next')).status).toBe(200)
+      await expect
+        .poll(() => liveView(a), { timeout: 15_000 })
+        .toEqual({ title: songTitle, slide: 3 })
     })
 
     test('a viewer follows, but can’t change the slide', async ({
