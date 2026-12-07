@@ -4,7 +4,6 @@ import { useSecretStoreStatus } from '../hooks'
 import type { SecretStoreStatus as Status } from '../service'
 
 const KEPT_IN = {
-  keychain: 'keychain',
   'credential-manager': 'credentialManager',
   'secret-service': 'secretService',
   file: 'file',

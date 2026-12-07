@@ -16,7 +16,7 @@ export type SecretFeature =
 
 export interface SecretStoreStatus {
   /** Where the key sealing saved secrets is kept; null while locked. */
-  keptIn: 'keychain' | 'credential-manager' | 'secret-service' | 'file' | null
+  keptIn: 'credential-manager' | 'secret-service' | 'file' | null
   locked: boolean
   resetFeatures: SecretFeature[]
 }

@@ -1128,15 +1128,14 @@
       "title": "Saved passwords and keys",
       "description": "The passwords, API keys and sign-ins this computer saves are encrypted.",
       "keptIn": {
-        "keychain": "The key that opens them is kept in the macOS Keychain, never in the database or its backups.",
         "credentialManager": "The key that opens them is kept in Windows Credential Manager, never in the database or its backups.",
         "secretService": "The key that opens them is kept in the system keyring, never in the database or its backups.",
-        "file": "This computer has no system keyring, so the key that opens them is kept in a file in the Church Hub data folder that only you can read. Backups don't include it."
+        "file": "The key that opens them is kept in a file in the Church Hub data folder that only you can read. Backups don't include it."
       },
       "locked": "Church Hub couldn't open its key in the system keyring, so saved passwords and keys can't be used right now. Unlock the keyring, then restart Church Hub.",
       "otherComputer": "A backup restored on another computer can't open them: there, you sign in again and re-enter the keys.",
       "reset": {
-        "title": "This backup came from another computer. Set these up again:",
+        "title": "Church Hub couldn't open these saved sign-ins and keys on this computer, so it cleared them. Set them up again:",
         "features": {
           "youtube": "YouTube: sign in again",
           "googleDrive": "Google Drive backups: sign in again",

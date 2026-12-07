@@ -17,7 +17,6 @@
  *
  * Prints one line per check and exits 1 on the first failure.
  */
-import { execFileSync } from 'node:child_process'
 import {
   cpSync,
   existsSync,
@@ -175,29 +174,12 @@ async function adminCookie(): Promise<string> {
   return (login.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
 }
 
-/**
- * Removes the run's key from the OS secret store. macOS lets only the item's
- * creator (the sidecar) or Apple's security tool delete it.
- */
+/** Removes the run's key from the OS secret store (never used on macOS). */
 async function removeOsKey(keyId: string): Promise<void> {
-  if (process.platform !== 'darwin') {
-    await Bun.secrets.delete({
-      service: OS_STORE_SERVICE,
-      name: osEntryName(keyId),
-    })
-    return
-  }
-  execFileSync(
-    '/usr/bin/security',
-    [
-      'delete-generic-password',
-      '-s',
-      OS_STORE_SERVICE,
-      '-a',
-      osEntryName(keyId),
-    ],
-    { stdio: 'pipe', timeout: 10_000 },
-  )
+  await Bun.secrets.delete({
+    service: OS_STORE_SERVICE,
+    name: osEntryName(keyId),
+  })
 }
 
 async function main() {
@@ -345,7 +327,7 @@ async function main() {
       },
     )
     await check(
-      'saved secrets are sealed with a data key out of the database (Bun.secrets in the compiled sidecar)',
+      'saved secrets are sealed with a data key out of the database (Bun.secrets in the compiled sidecar; a file on macOS, never the Keychain)',
       async () => {
         const keyFile = JSON.parse(
           readFileSync(join(workDir, 'data', 'secret-key.json'), 'utf8'),
@@ -365,6 +347,7 @@ async function main() {
         return (
           status.data?.locked === false &&
           (status.data.keptIn === 'file') === (keyFile.store === 'file') &&
+          (process.platform !== 'darwin' || keyFile.store === 'file') &&
           tokens.length > 0 &&
           tokens.every(({ token }) => token.startsWith('enc:v1:'))
         )

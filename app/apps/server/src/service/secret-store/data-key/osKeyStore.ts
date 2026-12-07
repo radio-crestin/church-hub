@@ -1,21 +1,17 @@
 /**
  * The OS secret store, through Bun.secrets (built into the runtime, so the
- * compiled sidecar needs no native module): macOS Keychain, Windows
- * Credential Manager, or the Secret Service (GNOME Keyring, KWallet) over
- * libsecret on Linux.
+ * compiled sidecar needs no native module): Windows Credential Manager, or
+ * the Secret Service (GNOME Keyring, KWallet) over libsecret on Linux. Never
+ * the macOS Keychain (osStoreAllowed).
  */
 export const OS_STORE_SERVICE = 'Church Hub'
 /** Long enough to answer a Linux keyring's unlock prompt. */
 const TIMEOUT_MS = 20_000
 
-export type OsStoreName = 'keychain' | 'credential-manager' | 'secret-service'
+export type OsStoreName = 'credential-manager' | 'secret-service'
 
 export const osStoreName = (): OsStoreName =>
-  process.platform === 'darwin'
-    ? 'keychain'
-    : process.platform === 'win32'
-      ? 'credential-manager'
-      : 'secret-service'
+  process.platform === 'win32' ? 'credential-manager' : 'secret-service'
 
 export const osEntryName = (keyId: string) => `data-key-${keyId}`
 
@@ -43,19 +39,13 @@ export async function readOsKey(keyId: string): Promise<Buffer | null> {
   return value ? Buffer.from(value, 'base64') : null
 }
 
-/**
- * Stores a new key. On macOS any app of this user may read it without a
- * prompt: the app is not code-signed, so an item tied to the app would ask
- * for the user's password after every update. The key is still out of the
- * data folder and of every backup, and the keychain keeps it encrypted.
- */
+/** Stores a new key, out of the data folder and of every backup. */
 export async function writeOsKey(keyId: string, key: Buffer): Promise<void> {
   await withTimeout(
     Bun.secrets.set({
       service: OS_STORE_SERVICE,
       name: osEntryName(keyId),
       value: key.toString('base64'),
-      allowUnrestrictedAccess: true,
     }),
     'Saving the data key in the OS secret store',
   )
