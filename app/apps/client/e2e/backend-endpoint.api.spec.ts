@@ -68,6 +68,12 @@ test.describe('The backend set on this machine', () => {
     expect(new URL(returnUrl ?? '').searchParams.get('state')).toBe(
       youtube.state,
     )
+    // Google's answer comes back to this server, on its own port (not the
+    // installed app's 3000).
+    expect(new URL(youtube.authUrl).searchParams.get('origin')).toBe(
+      server.baseURL,
+    )
+    expect(new URL(returnUrl ?? '').origin).toBe(server.baseURL)
     const popup = await dataOf(
       await api.post('/api/livestream/youtube/sign-in', {
         data: { mode: 'postMessage' },
@@ -77,6 +83,9 @@ test.describe('The backend set on this machine', () => {
 
     const drive = await dataOf(await api.get('/api/backup/google/connect'))
     expect(pageOf(drive.authUrl)).toBe(`${backend.url}/auth/drive`)
+    expect(new URL(drive.authUrl).searchParams.get('origin')).toBe(
+      server.baseURL,
+    )
 
     const owner = await dataOf(
       await api.post('/api/sync/cloud/owner/sign-in', {

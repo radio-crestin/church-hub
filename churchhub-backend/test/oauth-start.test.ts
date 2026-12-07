@@ -54,6 +54,33 @@ describe.each(['youtube', 'drive'] as const)('GET /auth/%s', (flow) => {
     }
   })
 
+  test('accepts the PC\'s own server on any port', async () => {
+    for (const origin of ['http://localhost:7106', 'http://127.0.0.1:3001']) {
+      const response = await start(flow, {
+        origin,
+        mode: 'redirect',
+        returnUrl: `${origin}/api/backup/google/callback?state=s`,
+      })
+      expect(response.status).toBe(302)
+    }
+  })
+
+  test('refuses look-alike local origins', async () => {
+    for (const origin of [
+      'https://localhost:7106',
+      'http://localhost.attacker.example',
+      'http://127.0.0.2:3000',
+      'http://localhost:7106/path',
+    ]) {
+      const response = await start(flow, {
+        origin,
+        mode: 'redirect',
+        returnUrl: 'http://localhost:7106/api/backup/google/callback',
+      })
+      expect(response.status).toBe(403)
+    }
+  })
+
   test('refuses an unknown mode', async () => {
     const response = await start(flow, {
       origin: ALLOWED,
