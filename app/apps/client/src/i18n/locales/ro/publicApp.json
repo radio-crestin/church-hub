@@ -91,6 +91,19 @@
     "setGone": {
       "title": "Aceste cântări nu mai sunt trimise",
       "body": "Biserica a oprit trimiterea lor sau linkul nu e complet."
+    },
+    "signIn": "Conectează-te"
+  },
+  "login": {
+    "title": "Conectează-te la biserica ta",
+    "description": "Conectează-te cu contul Google pe care biserica l-a adăugat la utilizatorul tău în Church Hub. Primești cântările și programele, cu permisiunile tale, chiar când calculatorul bisericii e oprit.",
+    "google": "Conectează-te cu Google",
+    "opening": "Se deschide biserica ta…",
+    "failed": "Conectarea nu a reușit. Încearcă din nou.",
+    "asUser": "ca {{name}}",
+    "noChurch": {
+      "title": "{{email}} nu este încă la nicio biserică",
+      "body": "Roagă administratorul bisericii să adauge acest email la utilizatorul tău în Church Hub (Setări › Utilizatori), apoi conectează-te din nou."
     }
   }
 }

@@ -274,6 +274,8 @@ export interface RoleWithPermissions {
 export interface UserWithPermissions {
   id: number
   name: string
+  /** The Google account the user signs in with on the web app, or null. */
+  email: string | null
   token: string
   isActive: boolean
   isSuperAdmin: boolean
@@ -306,6 +308,8 @@ export interface CreateUserInput {
   permissions?: Permission[]
   /** Optional login password (omit/empty for a passwordless user). */
   password?: string
+  /** The Google account for the web app's sign-in. */
+  email?: string | null
 }
 
 /**
@@ -323,6 +327,8 @@ export interface UpdateUserInput {
   name?: string
   isActive?: boolean
   roleId?: number | null
+  /** The Google account for the web app's sign-in; null/empty clears it. */
+  email?: string | null
 }
 
 /**

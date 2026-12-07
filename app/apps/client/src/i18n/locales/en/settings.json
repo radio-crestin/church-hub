@@ -466,7 +466,10 @@
         "tokenRegenerated": "Token regenerated successfully",
         "urlCopied": "URL copied to clipboard",
         "error": "An error occurred"
-      }
+      },
+      "email": "Google email (optional)",
+      "emailPlaceholder": "name@gmail.com",
+      "emailHint": "With it, they sign in on the web app (the church's page, or Sign in) and open Church Hub with this user's permissions, even when this computer is off."
     },
     "categories": {
       "title": "Song Categories",

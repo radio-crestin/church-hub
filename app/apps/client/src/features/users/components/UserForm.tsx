@@ -8,6 +8,8 @@ import { ROLE_TEMPLATES } from '../types'
 
 export interface UserFormData {
   name: string
+  /** The Google account for the web app's sign-in ('' = none). */
+  email: string
   permissions: Permission[]
   /**
    * Password change intent:
@@ -34,6 +36,7 @@ export function UserForm({
   const { t } = useTranslation(['settings', 'users'])
   const [name, setName] = useState(user?.name ?? '')
   const [password, setPassword] = useState('')
+  const [email, setEmail] = useState(user?.email ?? '')
   const [showPassword, setShowPassword] = useState(false)
   const [removePassword, setRemovePassword] = useState(false)
   const [permissions, setPermissions] = useState<Permission[]>(
@@ -66,7 +69,12 @@ export function UserForm({
       passwordChange = undefined
     }
 
-    onSubmit({ name: name.trim(), permissions, password: passwordChange })
+    onSubmit({
+      name: name.trim(),
+      email: email.trim(),
+      permissions,
+      password: passwordChange,
+    })
   }
 
   const isEditing = !!user
@@ -95,6 +103,34 @@ export function UserForm({
             disabled:opacity-50"
             autoFocus
           />
+        </div>
+
+        <div>
+          <label
+            htmlFor="user-email"
+            className="block text-sm font-medium text-fg-body mb-1"
+          >
+            {t('sections.users.email')}
+          </label>
+          <input
+            id="user-email"
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={t('sections.users.emailPlaceholder')}
+            disabled={isLoading}
+            className="block w-full h-9 px-3 bg-field
+            border-0 rounded-[10px] text-base md:text-sm
+            text-fg placeholder:text-fg-hint
+            focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
+            disabled:opacity-50"
+            data-testid="user-email"
+          />
+          <p className="mt-1 text-xs text-fg-hint">
+            {t('sections.users.emailHint')}
+          </p>
         </div>
 
         <div>
