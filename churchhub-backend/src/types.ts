@@ -85,6 +85,8 @@ export interface Bindings {
   GOOGLE_USERINFO_URL?: string
   /** Abuse guard for registering a church (optional binding). */
   SYNC_RATE_LIMITER?: RateLimit
+  /** Abuse guard for churches' public pages, per IP (optional binding). */
+  PUBLIC_RATE_LIMITER?: RateLimit
   /**
    * The curated Church Hub Library (T-177): the curators' Google accounts
    * (emails or subs, comma-separated), and the abuse guard on submissions.

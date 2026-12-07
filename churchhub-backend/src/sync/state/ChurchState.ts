@@ -1,3 +1,4 @@
+import type { ChurchProfile } from '../../churchProfile/ChurchProfile'
 import type { Bucket } from '../createBucket'
 import type { ObjectRef } from '../types'
 
@@ -81,6 +82,11 @@ export interface ChurchState {
   owner?: ChurchOwner | null
   /** A transfer the owner started: this account accepts it to own it. */
   pendingOwnerEmail?: string | null
+  /**
+   * The church's name, city, country and slug, as its owner set them
+   * (setChurchProfile). Null or absent: not named yet.
+   */
+  profile?: ChurchProfile | null
   createdAt: number
   updatedAt: number
 }

@@ -7,6 +7,7 @@ import {
 import { requestLogger } from './middleware/requestLogger'
 import auth from './routes/auth'
 import backup from './routes/backup'
+import churchProfile from './routes/churchProfile'
 import { runBackupMaintenance } from './backup/runBackupMaintenance'
 import health from './routes/health'
 import libraries from './routes/libraries'
@@ -38,6 +39,7 @@ app.route('/', syncOwner)
 app.route('/', libraries)
 app.route('/', songLinks)
 app.route('/', sharedScreens)
+app.route('/', churchProfile)
 app.route('/', backup)
 
 // 404 handler

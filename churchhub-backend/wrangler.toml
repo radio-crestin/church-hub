@@ -37,6 +37,16 @@ namespace_id = "1002"
   limit = 3
   period = 60
 
+# Abuse guard for churches' public pages (/sync/public/*): 120 per minute
+# per IP, far more than a visitor browsing a church's songs needs.
+[[ratelimits]]
+name = "PUBLIC_RATE_LIMITER"
+namespace_id = "1004"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
 # Abuse guard for POST /sync/library/submissions (a song sent to the curated
 # Church Hub Library): 5 per minute per IP.
 [[ratelimits]]

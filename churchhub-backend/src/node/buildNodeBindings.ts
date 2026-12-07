@@ -32,6 +32,7 @@ export function buildNodeBindings(
     COOKIE_MAX_AGE: Number(withDefaults.COOKIE_MAX_AGE),
     SIGNALING_KV: redis ? createRedisKv(redis) : createMemoryKv(),
     SYNC_RATE_LIMITER: limiter('SYNC_RATE_LIMITER'),
+    PUBLIC_RATE_LIMITER: limiter('PUBLIC_RATE_LIMITER'),
     LIBRARY_RATE_LIMITER: limiter('LIBRARY_RATE_LIMITER'),
     BACKUP_RATE_LIMITER: limiter('BACKUP_RATE_LIMITER'),
     BACKUP_ACCOUNT_RATE_LIMITER: limiter('BACKUP_ACCOUNT_RATE_LIMITER'),
