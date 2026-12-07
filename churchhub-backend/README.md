@@ -28,6 +28,7 @@ This worker provides a stateless OAuth flow using:
 | `/sync/*` | GET, POST, PUT, DELETE | Cloud sync service (see below); documented at `/sync/openapi.json`, rendered at `/sync/docs` |
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
+| `/live/*` | GET, PUT, POST, DELETE | A church's live presentation state and its stream (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker |
 | `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
 | `/cdn/<key>` | GET, HEAD | Node only: the bucket's public objects (`churches/`, `libraries/`), read anonymously, for a CDN to cache: immutable objects a year in the browser and a day at the edge, `head.json` and media indexes 5 s at the edge, library lists a minute; conditional and range requests pass through; private keys are 404 (`src/routes/cdn.ts`). Point `S3_PUBLIC_URL` at `<host>/cdn` to hand out read URLs on it |
 
@@ -216,6 +217,49 @@ load doesn't grow with the viewers (`src/routes/sharedScreens.ts`).
   `proxy-read-timeout: 3600`).
 - `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE`: viewer streams per IP and writes per channel
   (default 1200: a whole congregation shares the church's address). 500 viewers per channel at most.
+
+## Live presentation state (`/live/*`)
+
+What a church's presentation shows now, through this service: whoever runs it
+(the church PC, or a browser's server while the PC is off) publishes each
+change, and every other device follows one stream. Routes in
+`src/routes/live.ts`, the rest in `src/live/`; documented in `/sync/openapi.json`.
+
+- **Routes**, under `/live/churches/:churchId`, with the same device tokens as
+  /sync: `GET` the snapshot (`control_room.view`); `PUT { id, state, peerId? }`
+  the next state (`control_room.control`, answers `{ seq, updatedAt }`);
+  `POST`/`DELETE …/lease` (the church server only); `GET …/stream`
+  (`control_room.view`): server-sent events, `hello` (the snapshot and this
+  connection's `peerId`) first, then `state` for each change in seq order (the
+  writer's own too), `lease`, and `: ping` every 15 s. Errors are `{ error, code }`.
+- **Order**: each church has a `seq`, +1 per accepted change, kept in memory and
+  loaded from the bucket on first use.
+- **The PC's lease** lasts 30 s from each `POST` (the PC renews it every 10 s and
+  `DELETE`s it on shutdown). While it holds, any other device's `PUT` is 409
+  `pc_live` with the lease; the server device always passes. Taking, releasing and
+  lapsing are announced on the stream (`lease`), renewals are not. In memory only.
+- **Persistence**: the newest `{ seq, id, state, writer, updatedAt }` is sealed
+  (AES-256-GCM, a key derived from `SYNC_SECRET` for this purpose alone, the church
+  id as associated data) at `live/<churchId>.bin` in the private states bucket.
+  At most one write per church is in flight, none within 250 ms of the last one's
+  start; changes meanwhile are merged into the next write, which always carries the
+  newest state. Writes are conditional on the ETag (`If-None-Match: *` for the
+  first); a lost one reads the object again and adopts a newer seq found there.
+  On SIGTERM the pending writes are flushed before the exit.
+- **Auth without the bucket**: production reads the church state from the bucket
+  at 100-400 ms a call, so these routes check tokens against a copy cached for
+  15 s (`readCachedChurch`), dropped whenever this process writes the church. A
+  revoked device (or one revoked on another replica) keeps live access for up to
+  15 s.
+- **One replica**: seq, the lease and the cache live in the process
+  (`LIVE_REGISTRY`, built by the Node entry). Several replicas would need a shared
+  seq and lease (e.g. in Redis); the stream already fans out through the shared
+  screens' hub (`live:<churchId>`), Redis Pub/Sub when `REDIS_URL` is set.
+- **Limits**: a body of 128 KiB at most (413 `too_large`); 200 streams per church;
+  `LIVE_RATE_LIMIT_PER_MINUTE` (default 600): `PUT`s and lease calls per device,
+  stream opens per IP (429 `rate_limited`).
+- **Behind a proxy**, as the shared screens: the stream sends
+  `X-Accel-Buffering: no`; give the ingress a read timeout well over 15 s.
 
 ## Church profiles and public pages (`/sync/owner/…/profile`, `/sync/public/*`)
 
@@ -452,6 +496,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `OWNER_`, `BACKUP_`, `ADMIN_REDIRECT_URI`, each kept only when it is on that base) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
+| `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |
 | `SIGNAL_RATE_LIMIT_PER_MINUTE` | Per-IP limit of the signaling relay's unauthenticated writes: listeners' offers and released apps' rooms (default 300, as `SIGNAL_RATE_LIMITER` on Cloudflare). A hosted room's host is never counted |
 | `PORT`, `HOST` | Listen address (default `8787`, `0.0.0.0`) |
 
