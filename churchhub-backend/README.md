@@ -28,7 +28,7 @@ This worker provides a stateless OAuth flow using:
 | `/sync/*` | GET, POST, PUT, DELETE | Cloud sync service (see below); documented at `/sync/openapi.json`, rendered at `/sync/docs` |
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
-| `/live/*` | GET, PUT, POST, DELETE | A church's live presentation state and its stream (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker |
+| `/live/*` | GET, PUT, POST, DELETE | A church's live presentation state, its stream and the WebRTC mesh's signaling and tickets (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker (but `/live/ticket-key`) |
 | `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
 | `/cdn/<key>` | GET, HEAD | Node only: the bucket's public objects (`churches/`, `libraries/`), read anonymously, for a CDN to cache: immutable objects a year in the browser and a day at the edge, `head.json` and media indexes 5 s at the edge, library lists a minute; conditional and range requests pass through; private keys are 404 (`src/routes/cdn.ts`). Point `S3_PUBLIC_URL` at `<host>/cdn` to hand out read URLs on it |
 
@@ -272,6 +272,38 @@ change, and every other device follows one stream. Routes in
   stream opens per IP (429 `rate_limited`).
 - **Behind a proxy**, as the shared screens: the stream sends
   `X-Accel-Buffering: no`; give the ingress a read timeout well over 15 s.
+- **Change-log notices**: after each accepted `POST /sync/churches/:id/changes`
+  every live stream of the church gets `changes` `{ seq, prevSeq, segment,
+  deviceId }` (`segment` as head.json lists it; null when the write moved the
+  path, so readers start over), and the route's answer carries the same `prevSeq`
+  and `segment`. Followers fetch the segment at once instead of at their next poll.
+
+### The mesh (`?mesh=1`, `…/signal`, `…/ticket`, `/live/ticket-key`)
+
+Pages and the church PC that run WebRTC connect to each other directly, so live
+changes and change notices also travel peer to peer; the backend only introduces
+them. The clients' side is in the app's `service/live-mesh/`.
+
+- **Peers**: `GET …/stream?mesh=1` makes the stream a mesh peer (`PeerInfo`:
+  `peerId`, `deviceId`, `userId`, `isServer`, `canControl`). Its `hello` adds
+  `peers` (the others, the most recent first), its `ticket`, `ticketKey` and
+  `iceServers` (STUN only); it alone gets `peer-join`, `peer-leave` and its
+  `signal`s. Plain streams (the browser server's worker) are never peers. 30 mesh
+  peers per church: the 31st gets 429 `too_many_peers`.
+- **Signals**: `POST …/signal { from, to, data }` (16 KiB at most, limited per
+  device): `from` must be a mesh stream of the caller's own device (else 403), `to`
+  a mesh peer of the church (else 404 `no_such_peer`). The target's stream gets
+  `signal { from, data }`, where `from` is the backend's record of the sender, never
+  what it claims.
+- **Tickets**: each peer shows its peers a ticket, `base64url(JSON claims)` +
+  `.` + `base64url(Ed25519 signature)`, claims `{ v: 1, churchId, peerId, deviceId,
+  userId, isServer, canControl, exp }` (10 min; `POST …/ticket { peerId }` gives a
+  fresh one for the caller's own stream). Peers check the signature with
+  `ticketKey` (also public at `GET /live/ticket-key`, cached an hour), the church,
+  the signaling peer id and `exp` (`verifyPeerTicket` is the reference). The key's
+  seed is HMAC-SHA256(`SYNC_SECRET`, `live-peer-ticket-v1`): the same on every
+  replica, never stored, and a new one whenever `SYNC_SECRET` changes.
+- The peer list is in the process too (one replica, as the rest).
 
 ## Church profiles and public pages (`/sync/owner/…/profile`, `/sync/public/*`)
 
