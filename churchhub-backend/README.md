@@ -27,6 +27,7 @@ This worker provides a stateless OAuth flow using:
 | `/health/ready` | GET | Readiness: 503 `{status:"starting"}` while the Node runtime's startup sync probe is pending, else 200 with `sync`: `enabled`, `disabled` (the probe failed; /sync answers 503) or `off`. Always ready on the Worker. Use it for readiness/startup probes and `/health` for liveness |
 | `/sync/*` | GET, POST, PUT, DELETE | Cloud sync service (see below); documented at `/sync/openapi.json`, rendered at `/sync/docs` |
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
+| `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
 
 > Drive setup: enable the **Google Drive API** in the same Google Cloud project
 > and register `https://churchub-backend.radiocrestin.ro/auth/drive/callback`
@@ -133,6 +134,28 @@ runs it (`bun src/node/server.ts`) against an S3 stand-in, and
 For the owner sign-in in production, register
 `https://churchub-backend.radiocrestin.ro/sync/owner/callback` as an
 authorized redirect URI on the Google OAuth client.
+
+## Shared screens (`/shared-screens/*`)
+
+A church PC shares one of its screens by a link (`<public app>/watch#c=<channel>&r=<relay>&p=<room>`);
+everyone holding it watches that screen live in a browser, drawn from state, never video.
+The PC sends one stream; this relay keeps the newest snapshot and fans it out, so the PC's
+load doesn't grow with the viewers (`src/routes/sharedScreens.ts`).
+
+- The PC holds the channel's publish key (`Authorization: Bearer`); the channel id is
+  `v1` + base64url(SHA-256(key)). It `PUT`s blobs (a song's slides, the screen's settings, each
+  once, under the hash of its text) and snapshots (ids and positions, ~600 bytes a slide
+  change), and `DELETE`s the channel to revoke it: viewers hear at once, and it never opens again.
+- A viewer holds the channel id alone: `GET …/events` is a server-sent-event stream (the
+  newest snapshot first, a comment every 15 s), `GET …/blobs/:hash` is immutable and cached.
+  410 `{ reason: revoked | expired }` once the link ended.
+- **Across replicas** the snapshots go through Redis Pub/Sub (`REDIS_URL`, `createRedisHub`),
+  each replica counting its viewers in a Redis hash; without Redis, one replica only.
+- **Behind a proxy** the event streams must not be buffered or cut early: the routes send
+  `X-Accel-Buffering: no`; give the ingress a read timeout well over 15 s (e.g.
+  `proxy-read-timeout: 3600`).
+- `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE`: viewer streams per IP and writes per channel
+  (default 1200: a whole congregation shares the church's address). 500 viewers per channel at most.
 
 ## Cloud backup (`/backup/*`)
 
@@ -287,11 +310,12 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 
 | Name | |
 |---|---|
-| `REDIS_URL` | `redis://:<password>@<host>:6379`: signaling and the rate limits, shared by every replica. Required when `NODE_ENV=production` unless `SINGLE_INSTANCE=true`; elsewhere unset = this process's memory |
+| `REDIS_URL` | `redis://:<password>@<host>:6379`: signaling, the rate limits and the shared screens' Pub/Sub, shared by every replica. Required when `NODE_ENV=production` unless `SINGLE_INSTANCE=true`; elsewhere unset = this process's memory |
 | `SINGLE_INSTANCE` | `true` = exactly one replica runs, so production may leave `REDIS_URL` unset: signaling rooms and the rate limits live in its memory and reset on restart |
 | `TRUSTED_PROXY_CIDRS` | Comma-separated CIDRs of every proxy in front: the ingress pods, plus any outer proxy the ingress trusts. Only a peer inside them may pass the client address in `X-Forwarded-For`, which is read from the right, skipping these addresses; required in production (the server refuses to start without it), empty elsewhere = trust nobody |
 | `PUBLIC_BASE_URL` | This service's public origin, for the links it hands out (the listener page, the owner sign-in callback) instead of the request's `Host` (also honoured on Cloudflare) |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
+| `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
 | `PORT`, `HOST` | Listen address (default `8787`, `0.0.0.0`) |
 
 The resolved client address replaces any `CF-Connecting-IP` the client sent.
