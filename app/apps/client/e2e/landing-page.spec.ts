@@ -1,23 +1,56 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { LandingServer } from './helpers/landing-page'
 
 /**
  * The public landing page (app/apps/landing), built against saved releases
- * (fixtures/landing-releases.json) and served as static files. GitHub is
- * never called: the API answers from the test or not at all.
+ * (fixtures/landing-releases.json) and served as static files with
+ * production's security headers. GitHub is never called: the API answers
+ * from the test or not at all.
  */
 
-const RELEASES = 'https://github.com/radio-crestin/church-hub/releases'
+const REPO = 'https://github.com/radio-crestin/church-hub'
+const RELEASES = `${REPO}/releases`
 const download = (tag: string, file: string) =>
   `${RELEASES}/download/${tag}/${file}`
 
+const CHROME_VERSION = 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0'
 const AGENTS = {
-  windows:
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
-  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+  windowsChrome: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${CHROME_VERSION} Safari/537.36`,
+  macChrome: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${CHROME_VERSION} Safari/537.36`,
+  macSafari:
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+  linuxFirefox:
+    'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
   iphone:
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  googlebot:
+    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+}
+
+/** What Chromium's client hints say; null: a browser without them (Safari, Firefox). */
+type ClientHints = { platform: string; architecture: 'x86' | 'arm' } | null
+
+interface Visitor {
+  userAgent: string
+  hints: ClientHints
+  /** navigator.languages, in order of preference. */
+  languages?: string[]
+  viewport?: { width: number; height: number }
+  /** GitHub's API: unreachable unless given (latest release, star count). */
+  latestRelease?: object
+  stars?: number
+}
+
+const WINDOWS_X64: Visitor = {
+  userAgent: AGENTS.windowsChrome,
+  hints: { platform: 'Windows', architecture: 'x86' },
 }
 
 const landing = new LandingServer()
@@ -32,40 +65,78 @@ test.describe('Landing page', () => {
   })
   test.afterAll(() => landing.stop())
 
-  /** GitHub's API unreachable: the page keeps the links of its build. */
-  async function offline(context: BrowserContext) {
-    await context.route('https://api.github.com/**', (route) => route.abort())
+  async function newVisitor(
+    browser: Browser,
+    visitor: Visitor,
+  ): Promise<BrowserContext> {
+    const context = await browser.newContext({
+      userAgent: visitor.userAgent,
+      viewport: visitor.viewport ?? { width: 1440, height: 900 },
+    })
+    await context.addInitScript(
+      ({ hints, languages }) => {
+        const userAgentData = hints && {
+          platform: hints.platform,
+          mobile: false,
+          brands: [],
+          getHighEntropyValues: async () => ({ ...hints, bitness: '64' }),
+        }
+        Object.defineProperty(Navigator.prototype, 'userAgentData', {
+          get: () => userAgentData ?? undefined,
+        })
+        Object.defineProperty(Navigator.prototype, 'languages', {
+          get: () => languages,
+        })
+      },
+      { hints: visitor.hints, languages: visitor.languages ?? ['ro-RO'] },
+    )
+    await context.route('https://api.github.com/**', (route) => {
+      const url = route.request().url()
+      if (url.endsWith('/releases/latest') && visitor.latestRelease) {
+        return route.fulfill({ json: visitor.latestRelease })
+      }
+      if (url.endsWith('/repos/radio-crestin/church-hub') && visitor.stars) {
+        return route.fulfill({ json: { stargazers_count: visitor.stars } })
+      }
+      return route.abort()
+    })
+    return context
   }
 
-  async function openAs(
-    browser: import('@playwright/test').Browser,
-    userAgent: string,
+  async function open(
+    browser: Browser,
+    visitor: Visitor,
     path = '/',
-    viewport = { width: 1440, height: 900 },
   ): Promise<{ context: BrowserContext; page: Page }> {
-    const context = await browser.newContext({ userAgent, viewport })
-    await offline(context)
-    if (userAgent !== AGENTS.windows) {
-      // Safari has no client hints: the agent string is all it says.
-      await context.addInitScript(() =>
-        Object.defineProperty(Navigator.prototype, 'userAgentData', {
-          get: () => undefined,
-        }),
-      )
-    }
+    const context = await newVisitor(browser, visitor)
     const page = await context.newPage()
     await page.goto(`${landing.url}${path}`)
     return { context, page }
   }
 
+  const hero = (page: Page) => page.locator('#hero-title + * [data-cta]')
+  const heroLink = (page: Page) => hero(page).locator('[data-cta-link]')
+
   test("runs under production's security headers: nothing it loads is blocked", async ({
     browser,
   }) => {
-    for (const path of ['/', '/en/']) {
+    for (const [path, language] of [
+      ['/', 'ro'],
+      ['/en/', 'en'],
+    ]) {
       const context = await browser.newContext()
       const blocked: string[] = []
+      // The page's own language: no redirect to the other one.
+      await context.addInitScript(
+        (languages) =>
+          Object.defineProperty(Navigator.prototype, 'languages', {
+            get: () => languages,
+          }),
+        [language],
+      )
       await context.addInitScript(() =>
         document.addEventListener('securitypolicyviolation', (event) =>
+          // biome-ignore lint/suspicious/noConsole: the page's console is how the spec hears of a violation
           console.error(
             `CSP blocked ${event.effectiveDirective} ${event.blockedURI}`,
           ),
@@ -73,7 +144,7 @@ test.describe('Landing page', () => {
       )
       // GitHub's API answers, as it does for a visitor.
       await context.route('https://api.github.com/**', (route) =>
-        route.fulfill({ json: [] }),
+        route.fulfill({ json: {} }),
       )
       const page = await context.newPage()
       page.on('console', (message) => {
@@ -86,6 +157,7 @@ test.describe('Landing page', () => {
         "script-src 'self' 'sha256-",
       )
       await page.waitForLoadState('networkidle')
+      expect(page.url()).toBe(`${landing.url}${path}`)
       expect(blocked, path).toEqual([])
       await context.close()
     }
@@ -94,7 +166,7 @@ test.describe('Landing page', () => {
   test('says what Church Hub is, in Romanian at / and English at /en/', async ({
     browser,
   }) => {
-    const { context, page } = await openAs(browser, AGENTS.windows)
+    const { context, page } = await open(browser, WINDOWS_X64)
     await expect(page.locator('html')).toHaveAttribute('lang', 'ro')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Cântările și Biblia, pe ecranul bisericii.',
@@ -107,34 +179,65 @@ test.describe('Landing page', () => {
     await expect(
       page.locator('link[rel="alternate"][hreflang="en"]'),
     ).toHaveAttribute('href', 'https://hub.radiocrestin.ro/en/')
+    await expect(
+      page.locator('link[rel="alternate"][hreflang="x-default"]'),
+    ).toHaveAttribute('href', 'https://hub.radiocrestin.ro/')
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       'content',
       /^https:\/\/hub\.radiocrestin\.ro\/landing\/og\/og-ro-[0-9a-f]+\.png$/,
     )
+    const banner = page.getByRole('banner')
     await expect(
-      page.getByRole('link', { name: 'Conectează-te' }),
+      banner.getByRole('link', { name: 'Conectează-te' }),
     ).toHaveAttribute('href', '/login')
-    await expect(
-      page.getByRole('banner').getByRole('link', { name: 'GitHub' }),
-    ).toHaveAttribute('href', 'https://github.com/radio-crestin/church-hub')
 
-    await page.getByRole('link', { name: 'Read this page in English' }).click()
+    await banner.getByRole('link', { name: 'EN', exact: true }).click()
     await expect(page).toHaveURL(`${landing.url}/en/`)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      "Songs and the Bible, on your church's screen.",
+      'Songs and the Bible, on your church’s screen.',
     )
-    await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
-      'href',
-      '/login',
-    )
+    await expect(
+      page.getByRole('banner').getByRole('link', { name: 'Sign in' }),
+    ).toHaveAttribute('href', '/login')
     await context.close()
   })
 
-  test('offers each installer of the newest release, a stable one first', async ({
+  test('the GitHub buttons link to the repository and show its stars once GitHub answers', async ({
     browser,
   }) => {
-    const { context, page } = await openAs(browser, AGENTS.windows)
+    const offline = await open(browser, WINDOWS_X64)
+    const headerButton = offline.page
+      .getByRole('banner')
+      .getByRole('link', { name: /GitHub/ })
+    await expect(headerButton).toHaveAttribute('href', REPO)
+    const heroButton = offline.page
+      .locator('main')
+      .getByRole('link', { name: /^GitHub/ })
+      .first()
+    await expect(heroButton).toBeVisible()
+    await expect(heroButton).toHaveAttribute('href', REPO)
+    // No answer from GitHub: no count, no empty badge.
+    await expect(offline.page.locator('[data-stars]').first()).toBeHidden()
+    await offline.context.close()
+
+    const { context, page } = await open(browser, { ...WINDOWS_X64, stars: 42 })
+    const stars = page.locator('main [data-stars]').first()
+    await expect(stars).toBeVisible()
+    await expect(stars).toContainText('42')
+    await expect(
+      page
+        .locator('main')
+        .getByRole('link', { name: 'GitHub Stele pe GitHub: 42' })
+        .first(),
+    ).toHaveAttribute('href', REPO)
+    await context.close()
+  })
+
+  test('lists each installer of the newest release with its size, a stable one first', async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, WINDOWS_X64)
     const link = (platform: string) =>
       page.locator(`[data-download="${platform}"]`)
     await expect(link('macos-arm64')).toHaveAttribute(
@@ -155,81 +258,195 @@ test.describe('Landing page', () => {
       'href',
       download('v9.9.2', 'church-hub-linux-x64-v-9.9.2.AppImage'),
     )
+    await expect(page.locator('[data-platform="macos-arm64"]')).toContainText(
+      'v9.9.1 · 59 MB',
+    )
     // A pre-release's installer says it is one.
     await expect(page.locator('[data-platform="linux-x64"]')).toContainText(
-      'v9.9.2 · versiune de test',
+      'v9.9.2 · 91 MB · versiune de test',
     )
     await expect(
       page.locator('[data-platform="windows-x64"]'),
     ).not.toContainText('versiune de test')
+    // No release builds for Windows on ARM: no row for it.
+    await expect(page.locator('[data-platform="windows-arm64"]')).toBeHidden()
     await expect(
       page
         .locator('#download')
         .getByText('Versiunea 9.9.1, publicată pe 2 martie 2026.'),
     ).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Toate versiunile, pe GitHub' }),
+      page.locator('#download').getByRole('link', {
+        name: 'Toate versiunile, pe GitHub',
+      }),
     ).toHaveAttribute('href', RELEASES)
     await context.close()
   })
 
-  test("the hero downloads the visitor's installer and marks their system", async ({
+  test("the hero downloads the installer for the visitor's system and chip", async ({
     browser,
   }) => {
-    const { context, page } = await openAs(browser, AGENTS.windows)
-    const hero = page.locator('[data-hero-download]')
-    await expect(hero).toHaveText('Descarcă pentru Windows')
-    await expect(hero).toHaveAttribute(
-      'href',
-      download('v9.9.1', 'church-hub-windows-x64-v-9.9.1.exe'),
-    )
-    await expect(page.getByText('Versiunea 9.9.1, 2 martie 2026')).toBeVisible()
-    const row = page.locator('[data-platform="windows-x64"]')
-    await expect(row).toHaveAttribute('data-current', '')
-    await expect(row.getByText('Sistemul tău')).toBeVisible()
-    await context.close()
+    const cases: {
+      name: string
+      visitor: Visitor
+      label: string
+      href: string
+      meta: string
+      note?: string
+      current: string
+    }[] = [
+      {
+        name: 'Windows x64',
+        visitor: WINDOWS_X64,
+        label: 'Descarcă pentru Windows (64 de biți)',
+        href: download('v9.9.1', 'church-hub-windows-x64-v-9.9.1.exe'),
+        meta: 'Versiunea 9.9.1 · 53 MB · .exe',
+        current: 'windows-x64',
+      },
+      {
+        name: 'Windows on ARM, with no ARM build',
+        visitor: {
+          userAgent: AGENTS.windowsChrome,
+          hints: { platform: 'Windows', architecture: 'arm' },
+        },
+        label: 'Descarcă pentru Windows (64 de biți)',
+        href: download('v9.9.1', 'church-hub-windows-x64-v-9.9.1.exe'),
+        meta: 'Versiunea 9.9.1 · 53 MB · .exe',
+        note: 'Windows 11 pe ARM rulează această versiune de 64 de biți prin emulare.',
+        current: 'windows-x64',
+      },
+      {
+        name: 'macOS on Apple Silicon',
+        visitor: {
+          userAgent: AGENTS.macChrome,
+          hints: { platform: 'macOS', architecture: 'arm' },
+        },
+        label: 'Descarcă pentru macOS (Apple Silicon)',
+        href: download('v9.9.1', 'church-hub-macos-arm64-v-9.9.1.dmg'),
+        meta: 'Versiunea 9.9.1 · 59 MB · .dmg',
+        current: 'macos-arm64',
+      },
+      {
+        name: 'macOS on Intel',
+        visitor: {
+          userAgent: AGENTS.macChrome,
+          hints: { platform: 'macOS', architecture: 'x86' },
+        },
+        label: 'Descarcă pentru macOS (Intel)',
+        href: download('v9.9.1', 'church-hub-macos-x64-v-9.9.1.dmg'),
+        meta: 'Versiunea 9.9.1 · 61 MB · .dmg',
+        current: 'macos-x64',
+      },
+      {
+        name: 'Linux',
+        visitor: { userAgent: AGENTS.linuxFirefox, hints: null },
+        label: 'Descarcă pentru Linux (AppImage)',
+        href: download('v9.9.2', 'church-hub-linux-x64-v-9.9.2.AppImage'),
+        meta: 'Versiunea 9.9.2 · 91 MB · .AppImage',
+        current: 'linux-x64',
+      },
+    ]
+    for (const expected of cases) {
+      await test.step(expected.name, async () => {
+        const { context, page } = await open(browser, expected.visitor)
+        await expect(heroLink(page)).toHaveText(expected.label)
+        await expect(heroLink(page)).toHaveAttribute('href', expected.href)
+        await expect(hero(page).locator('[data-cta-meta]')).toHaveText(
+          expected.meta,
+        )
+        const note = hero(page).locator('[data-cta-note]')
+        if (expected.note) await expect(note).toContainText(expected.note)
+        else await expect(note).toBeHidden()
+        // The closing download button says the same.
+        await expect(page.locator('#download [data-cta-link]')).toHaveAttribute(
+          'href',
+          expected.href,
+        )
+        const row = page.locator(`[data-platform="${expected.current}"]`)
+        await expect(row).toHaveAttribute('data-current', '')
+        await expect(row.getByText('Sistemul tău')).toBeVisible()
+        await context.close()
+      })
+    }
+  })
 
-    const mac = await openAs(browser, AGENTS.mac)
-    await expect(mac.page.locator('[data-hero-download]')).toHaveText(
-      'Descarcă pentru macOS',
+  test('Safari cannot tell an Intel Mac: Apple Silicon first, Intel one click away', async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, {
+      userAgent: AGENTS.macSafari,
+      hints: null,
+    })
+    await expect(heroLink(page)).toHaveText(
+      'Descarcă pentru macOS (Apple Silicon)',
     )
-    await expect(mac.page.locator('[data-hero-download]')).toHaveAttribute(
+    await expect(heroLink(page)).toHaveAttribute(
       'href',
       download('v9.9.1', 'church-hub-macos-arm64-v-9.9.1.dmg'),
     )
-    await mac.context.close()
+    await expect(hero(page).locator('[data-cta-note]')).toContainText(
+      'Ai un Mac cu procesor Intel?',
+    )
+    await expect(
+      hero(page).getByRole('link', { name: 'Descarcă pentru Intel' }),
+    ).toHaveAttribute(
+      'href',
+      download('v9.9.1', 'church-hub-macos-x64-v-9.9.1.dmg'),
+    )
+    await context.close()
   })
 
-  test('a phone is told Church Hub runs on the church computer', async ({
+  test('Windows on ARM gets the ARM build once a release has one', async ({
     browser,
   }) => {
-    const { context, page } = await openAs(browser, AGENTS.iphone, '/', {
-      width: 390,
-      height: 844,
+    const arm = (file: string) => download('v9.9.3', file)
+    const { context, page } = await open(browser, {
+      userAgent: AGENTS.windowsChrome,
+      hints: { platform: 'Windows', architecture: 'arm' },
+      latestRelease: {
+        tag_name: 'v9.9.3',
+        draft: false,
+        prerelease: false,
+        published_at: '2026-04-01T09:00:00Z',
+        html_url: `${RELEASES}/tag/v9.9.3`,
+        assets: [
+          {
+            name: 'church-hub-windows-x64-v-9.9.3.exe',
+            browser_download_url: arm('church-hub-windows-x64-v-9.9.3.exe'),
+            size: 53_000_000,
+          },
+          {
+            name: 'church-hub-windows-arm64-v-9.9.3.exe',
+            browser_download_url: arm('church-hub-windows-arm64-v-9.9.3.exe'),
+            size: 51_000_000,
+          },
+        ],
+      },
     })
-    await expect(
-      page.getByText('Church Hub se instalează pe calculatorul bisericii.'),
-    ).toBeVisible()
-    await expect(page.locator('[data-hero-download]')).toHaveAttribute(
+    await expect(heroLink(page)).toHaveText('Descarcă pentru Windows (ARM)')
+    await expect(heroLink(page)).toHaveAttribute(
       'href',
-      '#download',
+      arm('church-hub-windows-arm64-v-9.9.3.exe'),
     )
-    await expect(page.locator('[data-current]')).toHaveCount(0)
-    // Nothing is wider than the phone.
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
+    await expect(hero(page).locator('[data-cta-meta]')).toHaveText(
+      'Versiunea 9.9.3 · 51 MB · .exe',
     )
-    expect(overflow).toBe(0)
+    await expect(hero(page).locator('[data-cta-note]')).toBeHidden()
+    const row = page.locator('[data-platform="windows-arm64"]')
+    await expect(row).toBeVisible()
+    await expect(row).toHaveAttribute('data-current', '')
     await context.close()
   })
 
   test('a newer release on GitHub replaces the one the page was built with', async ({
     browser,
   }) => {
-    const context = await browser.newContext({ userAgent: AGENTS.windows })
-    await context.route('https://api.github.com/**', (route) =>
-      route.fulfill({
-        json: {
+    const { context, page } = await open(
+      browser,
+      {
+        ...WINDOWS_X64,
+        languages: ['en-US'],
+        latestRelease: {
           tag_name: 'v9.9.3',
           draft: false,
           prerelease: false,
@@ -245,15 +462,20 @@ test.describe('Landing page', () => {
             },
           ],
         },
-      }),
+      },
+      '/en/',
     )
-    const page = await context.newPage()
-    await page.goto(`${landing.url}/en/`)
-    await expect(page.locator('[data-hero-download]')).toHaveAttribute(
+    await expect(heroLink(page)).toHaveAttribute(
       'href',
       download('v9.9.3', 'church-hub-windows-x64-v-9.9.3.exe'),
     )
-    await expect(page.getByText('Version 9.9.3, 1 April 2026')).toBeVisible()
+    // GitHub gave no size: the button says what it knows.
+    await expect(hero(page).locator('[data-cta-meta]')).toHaveText(
+      'Version 9.9.3 · .exe',
+    )
+    await expect(
+      page.getByText('Version 9.9.3, released on 1 April 2026.'),
+    ).toBeVisible()
     // An installer the new release lacks keeps the build's link.
     await expect(page.locator('[data-download="linux-x64"]')).toHaveAttribute(
       'href',
@@ -262,63 +484,193 @@ test.describe('Landing page', () => {
     await context.close()
   })
 
+  test('a phone is told Church Hub runs on the church computer, and nothing overflows', async ({
+    browser,
+  }) => {
+    for (const width of [360, 390]) {
+      const { context, page } = await open(browser, {
+        userAgent: AGENTS.iphone,
+        hints: null,
+        viewport: { width, height: 800 },
+      })
+      await expect(
+        hero(page).getByText(
+          'Church Hub se instalează pe calculatorul bisericii.',
+        ),
+      ).toBeVisible()
+      await expect(heroLink(page)).toHaveAttribute('href', '#download')
+      await expect(page.locator('[data-current]')).toHaveCount(0)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(overflow, `${width}px`).toBe(0)
+      await context.close()
+    }
+  })
+
+  test.describe('opens in the visitor’s language', () => {
+    test('a browser that prefers English is sent from / to /en/, keeping the anchor', async ({
+      browser,
+    }) => {
+      const { context, page } = await open(
+        browser,
+        { ...WINDOWS_X64, languages: ['de-DE', 'en-US', 'ro'] },
+        '/#download',
+      )
+      await expect(page).toHaveURL(`${landing.url}/en/#download`)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      await context.close()
+    })
+
+    test('a browser that prefers Romanian is sent from /en/ to /', async ({
+      browser,
+    }) => {
+      const { context, page } = await open(
+        browser,
+        { ...WINDOWS_X64, languages: ['ro-RO', 'en-US'] },
+        '/en/',
+      )
+      await expect(page).toHaveURL(`${landing.url}/`)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ro')
+      await context.close()
+    })
+
+    test('a language chosen with the switch is remembered and wins', async ({
+      browser,
+    }) => {
+      const { context, page } = await open(
+        browser,
+        { ...WINDOWS_X64, languages: ['en-US'] },
+        '/',
+      )
+      await expect(page).toHaveURL(`${landing.url}/en/`)
+      await page
+        .getByRole('banner')
+        .getByRole('link', { name: 'RO', exact: true })
+        .click()
+      await expect(page).toHaveURL(`${landing.url}/`)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ro')
+      await page.reload()
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ro')
+      // Even a link to the English page opens the chosen language.
+      await page.goto(`${landing.url}/en/`)
+      await expect(page).toHaveURL(`${landing.url}/`)
+
+      // The footer's switch changes the choice back.
+      await page
+        .getByRole('contentinfo')
+        .getByRole('link', { name: 'EN', exact: true })
+        .click()
+      await expect(page).toHaveURL(`${landing.url}/en/`)
+      await page.goto(`${landing.url}/`)
+      await expect(page).toHaveURL(`${landing.url}/en/`)
+      await context.close()
+    })
+
+    test('crawlers stay on the page they asked for', async ({ browser }) => {
+      const { context, page } = await open(
+        browser,
+        { userAgent: AGENTS.googlebot, hints: null, languages: ['en-US'] },
+        '/',
+      )
+      await page.waitForLoadState('networkidle')
+      expect(page.url()).toBe(`${landing.url}/`)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ro')
+      await context.close()
+    })
+  })
+
   test('Previous, Next and the arrow keys move the slide, as in the app', async ({
     browser,
   }) => {
-    const { context, page } = await openAs(browser, AGENTS.windows)
+    const { context, page } = await open(browser, WINDOWS_X64)
     const stage = page.locator('[data-stage]')
     const position = stage.locator('[data-position]')
     const activeSlide = stage.locator('[data-slide][data-active]')
-    await expect(position).toHaveText('Slide 1 din 4')
-
-    await stage.getByRole('button', { name: 'Următorul' }).click()
-    await expect(position).toHaveText('Slide 2 din 4')
+    await expect(position).toHaveText('1 / 3')
     await expect(activeSlide).toContainText('Serafimii laude Îți cântă-n cor')
     await expect(stage.locator('[data-caption][data-active]')).toContainText(
       'Do major',
     )
 
-    await page.keyboard.press('ArrowRight')
-    await expect(position).toHaveText('Slide 3 din 4')
+    await stage.getByRole('button', { name: 'Următorul' }).click()
+    await expect(position).toHaveText('2 / 3')
     await expect(activeSlide).toContainText('Ioan 3:16')
 
-    await page.keyboard.press('ArrowLeft')
-    await page.keyboard.press('ArrowLeft')
-    await stage.getByRole('button', { name: 'Anteriorul' }).click()
-    await expect(position).toHaveText('Slide 4 din 4')
+    await page.keyboard.press('ArrowRight')
+    await expect(position).toHaveText('3 / 3')
     await expect(activeSlide).toContainText('Bine ați venit!')
+
+    await page.keyboard.press('ArrowRight')
+    await expect(position).toHaveText('1 / 3')
+    await stage.getByRole('button', { name: 'Anteriorul' }).click()
+    await expect(position).toHaveText('3 / 3')
+    await page.keyboard.press('ArrowLeft')
+    await expect(position).toHaveText('2 / 3')
     await context.close()
   })
 
-  test('screenshots are real, described, sized and lazy, in both themes', async ({
+  test('the Sunday story shows the screen of the chapter being read', async ({
     browser,
   }) => {
-    const { context, page } = await openAs(browser, AGENTS.windows)
+    const { context, page } = await open(browser, WINDOWS_X64)
+    const bible = page.locator('[data-chapter="3"]')
+    await bible.evaluate((chapter) => {
+      const top = chapter.getBoundingClientRect().top
+      window.scrollBy(0, top - window.innerHeight / 2 + 20)
+    })
+    await expect(bible).toHaveAttribute('data-active', '')
+    await expect(page.locator('[data-chapter-figure="3"]')).toHaveAttribute(
+      'data-active',
+      '',
+    )
+    await expect(
+      page.locator('[data-chapter-figure][data-active]'),
+    ).toHaveCount(1)
+    await expect(
+      page.locator('[data-chapter-figure="3"]').getByRole('img'),
+    ).toHaveAttribute(
+      'alt',
+      'Biblia în Church Hub, cu Ioan 3:16 afișat pe ecran',
+    )
+    await context.close()
+  })
+
+  test('screenshots are real, described, sized, lazy below the fold, in both themes', async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, WINDOWS_X64)
     const images = page.locator('main img')
     expect(await images.count()).toBeGreaterThanOrEqual(6)
     for (const image of await images.all()) {
       await expect(image).toHaveAttribute('alt', /Church Hub.{10,}/)
       await expect(image).toHaveAttribute('width', /^\d+$/)
       await expect(image).toHaveAttribute('height', /^\d+$/)
-      await expect(image).toHaveAttribute('loading', 'lazy')
     }
     await expect(
       page.locator('main picture source[media="(prefers-color-scheme: dark)"]'),
     ).toHaveCount(2 * (await images.count()))
 
+    // The hero's window is fetched at once; the rest wait until scrolled to.
     const operator = page.getByRole('img', {
       name: /refrenul afișat în mijloc/,
     })
-    await operator.scrollIntoViewIfNeeded()
+    await expect(operator).toHaveAttribute('loading', 'eager')
     await expect
       .poll(() =>
         operator.evaluate((img: HTMLImageElement) => img.naturalWidth),
       )
       .toBeGreaterThan(0)
+    await expect(page.locator('main img[loading="lazy"]')).toHaveCount(
+      (await images.count()) - 1,
+    )
 
-    await page.getByText('Merge fără internet?').click()
+    const questions = page.locator('#questions')
+    await questions.getByText('Merge fără internet?').click()
     await expect(
-      page.getByText('Cântările, Biblia și proiecția merg pe calculatorul'),
+      questions.getByText(
+        'Cântările, Biblia și proiecția merg pe calculatorul',
+      ),
     ).toBeVisible()
     await context.close()
   })
