@@ -1,3 +1,4 @@
+import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
 import defaultSongCategories from '../fixtures/default-song-categories.json'
 
@@ -14,9 +15,11 @@ interface SongCategoryFixture {
   priority: number
 }
 
+const categoryItem = (name: string) => `song_category:${name}`
+
 /**
- * Seeds default song categories from fixture file.
- * Uses INSERT OR IGNORE to avoid duplicates on subsequent runs.
+ * Seeds the default song categories from the fixture file, each once per
+ * database (seedOnce): one the church deleted stays deleted.
  *
  * To update fixtures:
  * 1. Configure song categories in the UI
@@ -38,11 +41,13 @@ export function seedSongCategories(db: Database): void {
 
   try {
     for (const category of categories) {
-      db.run(
-        `INSERT OR IGNORE INTO song_categories
-          (name, priority, created_at, updated_at)
-          VALUES (?, ?, unixepoch(), unixepoch())`,
-        [category.name, category.priority],
+      seedOnce(db, categoryItem(category.name), () =>
+        db.run(
+          `INSERT OR IGNORE INTO song_categories
+            (name, priority, created_at, updated_at)
+            VALUES (?, ?, unixepoch(), unixepoch())`,
+          [category.name, category.priority],
+        ),
       )
       log('debug', `Seeded song category: ${category.name}`)
     }
