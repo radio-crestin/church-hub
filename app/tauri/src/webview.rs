@@ -207,9 +207,12 @@ pub async fn create_child_webview(
             emit_page_title(webview.app_handle(), webview.label(), title)
         });
 
-    main_window
+    #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+    let page = main_window
         .add_child(webview_builder, rect.position(), rect.size())
         .map_err(|e| format!("Failed to create child webview: {}", e))?;
+    #[cfg(target_os = "macos")]
+    crate::webcrypto_key::supply_webcrypto_master_key(&page);
 
     println!("[webview] Child webview '{}' created successfully with on_navigation + on_new_window + initialization_script handlers", label);
 
@@ -372,6 +375,8 @@ pub async fn create_native_page_window(
     let window = builder
         .build()
         .map_err(|e| format!("Failed to create window: {}", e))?;
+    #[cfg(target_os = "macos")]
+    crate::webcrypto_key::supply_webcrypto_master_key(window.as_ref());
 
     // A closed window counts nothing any more: its page's badge goes.
     let app_for_close = app.clone();
