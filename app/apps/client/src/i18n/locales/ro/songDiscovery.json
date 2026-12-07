@@ -77,8 +77,6 @@
     "openFailed": "Nu s-a putut deschide fișierul cu cântări: {{error}}"
   },
   "songSources": {
-    "title": "Surse de cântări",
-    "description": "De unde vin cântările noi la „Descarcă cântări”. Adaugă surse din linkurile primite și distribuie categoriile tale ca fișier sau prin link.",
     "builtIn": "Surse incluse",
     "links": {
       "title": "Surse adăugate prin link",
@@ -92,7 +90,7 @@
     },
     "export": {
       "title": "Fișier cu cântări",
-      "description": "Salvează cântările dintr-o categorie într-un fișier .chsongs, pe care îl poate deschide oricine are Church Hub, într-o arhivă .zip cu fișiere OpenSong pentru alte programe sau într-o arhivă .zip cu fișiere PowerPoint.",
+      "description": "Salvează cântările unei categorii într-un fișier pe care îl poți trimite pe e-mail sau pe stick. Church Hub deschide fișierele .chsongs; arhivele .zip sunt pentru alte programe.",
       "category": "Alege o categorie",
       "failed": "Exportul a eșuat: {{error}}",
       "chsongs": "Exportă .chsongs",
@@ -143,7 +141,7 @@
     },
     "share": {
       "title": "Partajează cântările mele",
-      "description": "Publică grupuri de cântări prin sincronizarea în cloud Church Hub, fără chei S3 proprii: toată biblioteca sau categoriile și cântările alese. Fiecare partajare are linkul ei; alte biserici o adaugă prin link sau din catalog, dacă o listezi. Se sincronizează la fiecare 5 minute.",
+      "description": "Dă altor biserici un link către cântările tale: toate sau doar categoriile și cântările alese. Modificările tale ajung singure la ei.",
       "needsCloudSync": "Pornește mai întâi sincronizarea în cloud: partajarea trece prin ea.",
       "name": "Nume",
       "namePlaceholder": "de ex. Cântările bisericii noastre",
@@ -162,6 +160,10 @@
       "newShare": "Partajare nouă",
       "empty": "Nu partajezi încă nimic.",
       "cancel": "Renunță"
+    },
+    "advanced": {
+      "title": "Distribuie prin stocarea ta S3",
+      "description": "Pentru bisericile cu bucket S3 propriu (avansat). Majoritatea bisericilor nu au nevoie de el."
     }
   },
   "page": {

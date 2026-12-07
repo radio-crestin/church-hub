@@ -13,7 +13,9 @@
     "sent_one": "{{count}} song sent. Thank you!",
     "sent_other": "{{count}} songs sent. Thank you!",
     "tooMany": "At most {{max}} songs can be sent at once.",
-    "categoryAction": "Submit to the Church Hub Library"
+    "categoryAction": "Submit to the Church Hub Library",
+    "sectionDescription": "Send songs to the Church Hub team. Once they check them, every church can add them.",
+    "chooseSongs": "Choose songs to send"
   },
   "curator": {
     "title": "Church Hub Library",

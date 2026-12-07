@@ -435,5 +435,23 @@
   "contextMenu": {
     "open": "Deschide",
     "openInNewWindow": "Deschide în fereastră nouă"
+  },
+  "settingsGroups": {
+    "yours": {
+      "title": "Cântările tale",
+      "description": "Cum editezi și ordonezi cântările: categorii, etichete, import și export."
+    },
+    "receive": {
+      "title": "Primește cântări",
+      "description": "Adaugă cântările pe care le partajează alte biserici. Cântările noi și corecturile vin apoi singure."
+    },
+    "share": {
+      "title": "Trimite cântări",
+      "description": "Dă cântările tale altor biserici sau trimite-le în Biblioteca Church Hub, pentru toți."
+    },
+    "search": {
+      "title": "Căutare",
+      "description": "Ajută căutarea să găsească mai ușor cântarea potrivită."
+    }
   }
 }
