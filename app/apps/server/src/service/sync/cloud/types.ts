@@ -13,6 +13,11 @@ export interface Head {
   seq: number
   snapshot: ObjectRef | null
   segments: ObjectRef[]
+  /**
+   * Segments the snapshot already holds, still in the bucket (a newer
+   * service): a server behind the snapshot reads those after its seq.
+   */
+  history?: ObjectRef[]
 }
 
 export interface PublishedChange {

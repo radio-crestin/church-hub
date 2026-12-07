@@ -1,9 +1,12 @@
 import { type CloudIdentity, updateCloudIdentity } from './cloudIdentityStore'
 import type { ChangeNotice } from './committedChanges'
-import { readGzip } from './readGzip'
+import type { ObjectRef } from './objectRef'
+import { ObjectGoneError, readGzip } from './readGzip'
 import { readNoticedSegment } from './readNoticedSegment'
 import { refreshReadUrl } from './refreshReadUrl'
+import { segmentsSince } from './segmentsSince'
 import type { EntityVersion, Head, Segment, Snapshot } from './types'
+import { createLogger } from '../../../utils/logger'
 import {
   COLLECTION_BY_TYPE,
   collectionOf,
@@ -12,6 +15,8 @@ import {
 } from '../libraryCollections'
 import { dirtyKey } from '../mergeLibraries'
 import type { LibraryAggregate, LibraryFile, LibraryTombstone } from '../types'
+
+const logger = createLogger('sync')
 
 /** head.json is small: it answers within this or the cycle fails. */
 const READ_TIMEOUT_MS = 60_000
@@ -59,12 +64,14 @@ async function readHead(
 
 /**
  * Reads head.json straight from the bucket (never through the service) and,
- * when it moved past this server's seq, the segments after it: or the
- * snapshot first, when this server has nothing yet or fell behind a
- * compaction. Later segments win over earlier ones. Null when unchanged.
- * `whole`: the church's whole library, whatever this server has (to put a
- * refused change back as the church has it). `notice`: a write another
- * device announced (catchUpChanges); when it directly follows this
+ * when it moved past this server's seq, only the segments after it: those
+ * a snapshot already holds too (head.json's history), so a server behind a
+ * compaction reads what changed, not the whole library. The snapshot is
+ * read when this server has nothing yet, is too far behind, or a segment
+ * is already gone. Later segments win over earlier ones. Null when
+ * unchanged. `whole`: the church's whole library, whatever this server has
+ * (to put a refused change back as the church has it). `notice`: a write
+ * another device announced (catchUpChanges); when it directly follows this
  * server's seq, its segment alone is read, without head.json.
  */
 export async function fetchRemoteChanges(
@@ -94,7 +101,39 @@ export async function fetchRemoteChanges(
     return null
   }
 
-  const fromSnapshot = head.snapshot !== null && since < head.snapshot.seq
+  const delta = since > 0 ? segmentsSince(head, since) : null
+  if (delta) {
+    try {
+      const changes = await readChanges(identity, null, delta, noticed)
+      return { ...changes, seq: head.seq, headEtag: etag }
+    } catch (error) {
+      // Pruned since head.json was read: the snapshot has it all.
+      if (!(error instanceof ObjectGoneError) || !head.snapshot) throw error
+      logger.warning(`A segment is gone, reading the snapshot: ${error}`)
+    }
+  }
+  const { snapshot } = head
+  const fromSnapshot = snapshot !== null && since < snapshot.seq
+  const after = fromSnapshot ? snapshot.seq : since
+  const changes = await readChanges(
+    identity,
+    fromSnapshot ? snapshot : null,
+    head.segments.filter((ref) => ref.seq > after),
+    noticed,
+  )
+  return { ...changes, seq: head.seq, headEtag: etag }
+}
+
+/**
+ * The rows `snapshot` (if any) and `segments` hold, in order: later
+ * changes win, a delete leaves a tombstone.
+ */
+async function readChanges(
+  identity: CloudIdentity,
+  snapshot: ObjectRef | null,
+  segments: ObjectRef[],
+  noticed: (ObjectRef & { segment: Segment }) | null,
+): Promise<Omit<RemoteChanges, 'seq' | 'headEtag'>> {
   const rows = new Map(
     LIBRARY_COLLECTIONS.map(({ key }) => [
       key,
@@ -104,29 +143,26 @@ export async function fetchRemoteChanges(
   const tombstones = new Map<string, LibraryTombstone>()
   const versions = new Map<string, EntityVersion>()
 
-  let after = since
-  if (fromSnapshot && head.snapshot) {
-    const snapshot = await readGzip<Snapshot>(
-      `${identity.readUrl}/${head.snapshot.key}`,
-    )
+  if (snapshot) {
+    const read = await readGzip<Snapshot>(`${identity.readUrl}/${snapshot.key}`)
     for (const [key, collection] of rows) {
-      for (const item of collectionOf(snapshot, key)) {
+      for (const item of collectionOf(read, key)) {
         collection.set(item.uuid, item)
       }
     }
-    for (const tomb of snapshot.tombstones) {
+    for (const tomb of read.tombstones) {
       tombstones.set(dirtyKey(tomb.entityType, tomb.uuid), tomb)
     }
-    for (const [key, version] of Object.entries(snapshot.versions)) {
+    for (const [key, version] of Object.entries(read.versions)) {
       versions.set(key, { version, deleted: tombstones.has(key) })
     }
-    after = head.snapshot.seq
   }
 
-  for (const ref of head.segments.filter((s) => s.seq > after)) {
+  for (const ref of segments) {
     const segment =
-      noticed?.segment ??
-      (await readGzip<Segment>(`${identity.readUrl}/${ref.key}`))
+      noticed?.seq === ref.seq
+        ? noticed.segment
+        : await readGzip<Segment>(`${identity.readUrl}/${ref.key}`)
     if (segment.seq !== ref.seq) {
       throw new Error(`${ref.key} holds seq ${segment.seq}, not ${ref.seq}`)
     }
@@ -157,11 +193,5 @@ export async function fetchRemoteChanges(
     library[key] = [...collection.values()] as never
   }
   library.tombstones = [...tombstones.values()]
-  return {
-    seq: head.seq,
-    headEtag: etag,
-    library,
-    versions,
-    fromSnapshot,
-  }
+  return { library, versions, fromSnapshot: snapshot !== null }
 }

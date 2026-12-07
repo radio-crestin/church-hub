@@ -1,5 +1,6 @@
 import {
   hasDatabaseFile,
+  openDatabaseFile,
   openStorage,
   saveToFile,
   useDatabaseFile,
@@ -46,11 +47,13 @@ const opensBeforeSync = (church: ChurchConnection) =>
   Boolean(church.account) && !church.founded
 
 /**
- * Starts the server's database in this browser: opens it from OPFS, or on
- * a first start builds it in memory (its schema and seeds, a guest's
- * library, the church's identity) and saves it to OPFS in one go. What it
- * still lacks (a church's library, the Bible) fills in after the pages
- * show (fillLibrary); a church then syncs on the server's own schedule.
+ * Starts the server's database in this browser: opens it from OPFS (where
+ * a church's reads got to is kept with its rows: it reads only what
+ * changed since), or on a first start (or one whose file can't be read)
+ * builds it in memory (its schema and seeds, a guest's library, the
+ * church's identity) and saves it to OPFS in one go. What it still lacks
+ * (a church's library, the Bible) fills in after the pages show
+ * (fillLibrary); a church then syncs on the server's own schedule.
  * Returns whom the page signs in as.
  */
 export async function bootBrowserServer(
@@ -60,9 +63,10 @@ export async function bootBrowserServer(
   const storage = await openStorage(start.mode !== 'demo')
   const file = databaseFile(start)
 
-  if (hasDatabaseFile(storage, file)) {
-    useDatabaseFile(storage, file)
-    await initializeDatabase()
+  if (
+    hasDatabaseFile(storage, file) &&
+    (await openDatabaseFile(storage, file))
+  ) {
     if (start.mode === 'church') {
       // Joined again with a new link: its token from now on.
       await updateCloudIdentity({

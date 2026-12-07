@@ -2,7 +2,7 @@ import { buildPushChanges } from './buildPushChanges'
 import {
   type CloudIdentity,
   getCloudIdentity,
-  updateCloudIdentity,
+  saveReadCursor,
 } from './cloudIdentityStore'
 import type { ChangeNotice } from './committedChanges'
 import { fetchRemoteChanges } from './fetchRemoteChanges'
@@ -116,12 +116,17 @@ async function syncRound(
   )
   // Joining, the whole library is new here: nothing changed elsewhere to
   // report (no "updated on another device" on every song).
+  // What was read, its versions and where the reads got to commit with
+  // the rows they describe: a server stopped midway reads them again.
   const { appliedCount, reportedCount } = await applyRemoteChanges(
     joining ? applyOps.map((op) => ({ ...op, silent: true })) : applyOps,
+    () => {
+      if (!remote) return
+      setSyncVersions(remote.versions)
+      saveReadCursor(remote.seq, remote.headEtag)
+    },
   )
   if (remote) {
-    setSyncVersions(remote.versions)
-    await updateCloudIdentity({ seq: remote.seq, headEtag: remote.headEtag })
     identity.seq = remote.seq
     identity.headEtag = remote.headEtag
   }

@@ -5,6 +5,9 @@
  */
 const STALLED_AFTER_MS = 30_000
 
+/** The object isn't in the bucket (anymore): deleted, or the path moved. */
+export class ObjectGoneError extends Error {}
+
 /**
  * A gzipped JSON object of the church's bucket (a snapshot, a segment),
  * read and parsed as it streams in.
@@ -22,6 +25,9 @@ export async function readGzip<T>(url: string): Promise<T> {
   stillArriving()
   try {
     const response = await fetch(url, { signal: controller.signal })
+    if (response.status === 404 || response.status === 403) {
+      throw new ObjectGoneError(`GET ${url}: ${response.status}`)
+    }
     if (!response.ok) throw new Error(`GET ${url} failed: ${response.status}`)
     if (!response.body) throw new Error(`GET ${url} returned no body`)
     const watched = new TransformStream<

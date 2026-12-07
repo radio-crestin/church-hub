@@ -369,12 +369,19 @@ function editedSince(since: number): Set<string> {
  * (a church's whole library on a first join) runs in slices, a transaction
  * each and its rows indexed for search, letting the app's requests in
  * between (requestPriority): a row edited here meanwhile keeps the edit.
- * One that fits a slice is one transaction, as before.
+ * One that fits a slice is one transaction, as before. `commit` runs in
+ * the last transaction (where the reads got to): never before the rows.
  */
-export async function applyRemoteChanges(ops: ApplyOp[]): Promise<ApplyResult> {
-  if (ops.length === 0) return { appliedCount: 0, reportedCount: 0 }
-
+export async function applyRemoteChanges(
+  ops: ApplyOp[],
+  commit: () => void = () => {},
+): Promise<ApplyResult> {
   const db = getRawDatabase()
+  if (ops.length === 0) {
+    db.transaction(commit)()
+    return { appliedCount: 0, reportedCount: 0 }
+  }
+
   const startedAt = getLatestPendingSeq()
   let appliedCount = 0
   let reportedCount = 0
@@ -469,6 +476,7 @@ export async function applyRemoteChanges(ops: ApplyOp[]): Promise<ApplyResult> {
          SELECT id FROM sync_updates ORDER BY id DESC LIMIT ?
        )`,
     ).run(MAX_SYNC_UPDATES)
+    commit()
   }
 
   const inTransaction = (run: () => void) =>
