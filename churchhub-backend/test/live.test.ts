@@ -1,17 +1,20 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { createLiveRegistry } from '../src/live/createLiveRegistry'
 import { liveStateKey } from '../src/live/liveStateKey'
 import app from '../src/index'
 import { createMemoryRateLimiter } from '../src/node/createMemoryRateLimiter'
 import { createMemoryHub } from '../src/sharedScreens/createMemoryHub'
-import { addDevice } from '../src/sync/addDevice'
-import { commitChanges } from '../src/sync/commitChanges'
-import { registerChurch } from '../src/sync/registerChurch'
-import { authenticate } from '../src/sync/authenticate'
-import { createSyncStore } from '../src/sync/state/createSyncStore'
-import { readChurch } from '../src/sync/state/readChurch'
-import type { Bindings } from '../src/types'
-import { MemoryS3 } from './support/memoryS3'
+import {
+  call,
+  church,
+  follow,
+  lease,
+  live,
+  liveEnv,
+  put,
+  STATE_BUCKET,
+  useLiveHarness,
+} from './support/liveHarness'
 
 /**
  * The live presentation state through the backend (T-3044): device tokens
@@ -19,126 +22,9 @@ import { MemoryS3 } from './support/memoryS3'
  * the newest state sealed in the states bucket, written at most every
  * 250 ms. Run with `bun test` from churchhub-backend/.
  */
-const STATE_BUCKET = 'sync-states'
+useLiveHarness()
 
-let s3: MemoryS3
-let env: Bindings
-const realFetch = globalThis.fetch
-
-function liveEnv(registry = createLiveRegistry(createMemoryHub())): Bindings {
-  return {
-    SYNC_SECRET: 'test-sync-secret',
-    S3_ENDPOINT: 'https://s3.test',
-    S3_BUCKET: 'sync',
-    S3_STATE_BUCKET: STATE_BUCKET,
-    S3_ACCESS_KEY_ID: 'test-access-key',
-    S3_SECRET_ACCESS_KEY: 'test-secret-key',
-    S3_PUBLIC_URL: 'https://bucket.test/sync',
-    LIVE_REGISTRY: registry,
-  } as unknown as Bindings
-}
-
-beforeEach(() => {
-  s3 = new MemoryS3()
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
-    s3.handle(new Request(input, init))) as typeof fetch
-  env = liveEnv()
-})
-afterEach(async () => {
-  await env.LIVE_REGISTRY?.flush()
-  globalThis.fetch = realFetch
-})
-
-const user = (uuid: string, permissions: string[]) => ({
-  type: 'user' as const,
-  uuid,
-  op: 'upsert' as const,
-  baseVersion: 0,
-  author: null,
-  data: { uuid, name: uuid, roleUuid: null, isSuperAdmin: 0, isActive: 1, permissions },
-})
-
-/** A church with its PC, an operator's, a viewer's and a stranger's devices. */
-async function church() {
-  const store = createSyncStore(env)
-  const { churchId, serverToken } = await registerChurch(store, 'Church PC')
-  const server = await authenticate(store, await readChurch(store, churchId), `Bearer ${serverToken}`)
-  await commitChanges(
-    store,
-    server,
-    [
-      user('operator', ['control_room.view', 'control_room.control']),
-      user('viewer', ['control_room.view']),
-      user('stranger', []),
-    ],
-    40,
-    (await readChurch(store, churchId))!
-  )
-  const device = async (userId: string) =>
-    (await addDevice(store, churchId, { userId, name: userId })).token
-  return {
-    churchId,
-    pc: serverToken,
-    operator: await device('operator'),
-    viewer: await device('viewer'),
-    stranger: await device('stranger'),
-  }
-}
-
-const call = (path: string, init: RequestInit = {}, token?: string) =>
-  app.request(
-    `https://backend.test${path}`,
-    {
-      ...init,
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      },
-    },
-    env
-  )
-
-let nonce = 0
-const put = (churchId: string, token: string, state: object, extra: object = {}) =>
-  call(
-    `/live/churches/${churchId}`,
-    { method: 'PUT', body: JSON.stringify({ id: `state-${++nonce}-x`, state, ...extra }) },
-    token
-  )
-
-const lease = (churchId: string, token: string, method: 'POST' | 'DELETE' = 'POST') =>
-  call(`/live/churches/${churchId}/lease`, { method }, token)
-
-/** A follower's stream: each event as it comes, in order. */
-async function follow(churchId: string, token: string) {
-  const response = await call(`/live/churches/${churchId}/stream`, {}, token)
-  expect(response.status).toBe(200)
-  expect(response.headers.get('X-Accel-Buffering')).toBe('no')
-  const reader = response.body!.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  return {
-    async next(): Promise<{ event: string; data: Record<string, unknown> }> {
-      while (true) {
-        const end = buffer.indexOf('\n\n')
-        if (end >= 0) {
-          const block = buffer.slice(0, end)
-          buffer = buffer.slice(end + 2)
-          if (block.startsWith(':')) continue
-          const field = (name: string) =>
-            block.split('\n').find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1).trim() ?? ''
-          return { event: field('event'), data: JSON.parse(field('data')) }
-        }
-        const { value, done } = await reader.read()
-        if (done) throw new Error('the stream ended')
-        buffer += decoder.decode(value)
-      }
-    },
-    cancel: () => reader.cancel(),
-  }
-}
-
-const livePuts = () => s3.requests.filter((line) => line.startsWith(`PUT /${STATE_BUCKET}/live/`))
+const livePuts = () => live.s3.requests.filter((line) => line.startsWith(`PUT /${STATE_BUCKET}/live/`))
 
 describe('who may', () => {
   test('no token, a bad one or another church’s: 401', async () => {
@@ -175,7 +61,7 @@ describe('who may', () => {
 
   test('without a registry (the Worker) the routes answer 503 not_available', async () => {
     const { churchId, pc } = await church()
-    env = { ...env, LIVE_REGISTRY: undefined }
+    live.env = { ...live.env, LIVE_REGISTRY: undefined }
     const response = await call(`/live/churches/${churchId}`, {}, pc)
     expect(response.status).toBe(503)
     expect(await response.json()).toMatchObject({ code: 'not_available' })
@@ -248,7 +134,7 @@ describe('publishing', () => {
 
   test('past the limit a device gets 429 rate_limited', async () => {
     const { churchId, operator } = await church()
-    env = { ...env, LIVE_RATE_LIMITER: createMemoryRateLimiter({ limit: 3, periodSeconds: 60 }) }
+    live.env = { ...live.env, LIVE_RATE_LIMITER: createMemoryRateLimiter({ limit: 3, periodSeconds: 60 }) }
     for (let i = 0; i < 3; i++) expect((await put(churchId, operator, { slide: i })).status).toBe(200)
     const refused = await put(churchId, operator, { slide: 4 })
     expect(refused.status).toBe(429)
@@ -309,7 +195,7 @@ describe('the PC’s lease', () => {
   })
 
   test('a lease not renewed lapses, announced, and the browser publishes again', async () => {
-    env = liveEnv(createLiveRegistry(createMemoryHub(), { leaseTtlMs: 80 }))
+    live.env = liveEnv(createLiveRegistry(createMemoryHub(), { leaseTtlMs: 80 }))
     const { churchId, pc, operator, viewer } = await church()
     const follower = await follow(churchId, viewer)
     await follower.next()
@@ -328,13 +214,13 @@ describe('persistence', () => {
     const { churchId, operator, viewer } = await church()
     await put(churchId, operator, { song: 'Amazing grace', slide: 1 })
     await put(churchId, operator, { song: 'Amazing grace', slide: 2 })
-    await env.LIVE_REGISTRY!.flush()
+    await live.env.LIVE_REGISTRY!.flush()
 
-    const sealed = s3.objects.get(`${STATE_BUCKET}/${liveStateKey(churchId)}`)
+    const sealed = live.s3.objects.get(`${STATE_BUCKET}/${liveStateKey(churchId)}`)
     expect(sealed).toBeDefined()
     expect(new TextDecoder('latin1').decode(sealed)).not.toContain('Amazing')
 
-    env = { ...env, LIVE_REGISTRY: createLiveRegistry(createMemoryHub()) }
+    live.env = { ...live.env, LIVE_REGISTRY: createLiveRegistry(createMemoryHub()) }
     const snapshot = await (await call(`/live/churches/${churchId}`, {}, viewer)).json()
     expect(snapshot).toMatchObject({ seq: 2, state: { song: 'Amazing grace', slide: 2 } })
     expect((await (await put(churchId, operator, { slide: 3 })).json()) as object).toMatchObject({ seq: 3 })
@@ -345,10 +231,10 @@ describe('persistence', () => {
     for (let slide = 1; slide <= 30; slide++) {
       expect((await put(churchId, operator, { slide })).status).toBe(200)
     }
-    await env.LIVE_REGISTRY!.flush()
+    await live.env.LIVE_REGISTRY!.flush()
     expect(livePuts().length).toBeLessThan(10)
 
-    env = { ...env, LIVE_REGISTRY: createLiveRegistry(createMemoryHub()) }
+    live.env = { ...live.env, LIVE_REGISTRY: createLiveRegistry(createMemoryHub()) }
     const snapshot = await (await call(`/live/churches/${churchId}`, {}, viewer)).json()
     expect(snapshot).toMatchObject({ seq: 30, state: { slide: 30 } })
   })
@@ -356,16 +242,16 @@ describe('persistence', () => {
   test('a newer seq another process saved is adopted, not overwritten', async () => {
     const { churchId, operator, viewer } = await church()
     await put(churchId, operator, { slide: 1 })
-    await env.LIVE_REGISTRY!.flush()
-    const here = env.LIVE_REGISTRY!
+    await live.env.LIVE_REGISTRY!.flush()
+    const here = live.env.LIVE_REGISTRY!
 
     // Another replica, starting from the bucket, publishes further.
-    env = { ...env, LIVE_REGISTRY: createLiveRegistry(createMemoryHub()) }
+    live.env = { ...live.env, LIVE_REGISTRY: createLiveRegistry(createMemoryHub()) }
     for (let slide = 2; slide <= 4; slide++) await put(churchId, operator, { slide })
-    await env.LIVE_REGISTRY!.flush()
+    await live.env.LIVE_REGISTRY!.flush()
 
     // This one saves an older change: its write loses, and it takes seq 4.
-    env = { ...env, LIVE_REGISTRY: here }
+    live.env = { ...live.env, LIVE_REGISTRY: here }
     const response = await put(churchId, operator, { slide: 'stale' })
     expect(((await response.json()) as { seq: number }).seq).toBe(2)
     await here.flush()
@@ -376,7 +262,7 @@ describe('persistence', () => {
   test('the routes don’t read the church state from the bucket on each call', async () => {
     const { churchId, operator } = await church()
     await put(churchId, operator, { slide: 0 })
-    const reads = () => s3.requests.filter((line) => line.startsWith(`GET /${STATE_BUCKET}/sync-state/`)).length
+    const reads = () => live.s3.requests.filter((line) => line.startsWith(`GET /${STATE_BUCKET}/sync-state/`)).length
     const before = reads()
     for (let slide = 1; slide <= 5; slide++) await put(churchId, operator, { slide })
     expect(reads()).toBe(before)
