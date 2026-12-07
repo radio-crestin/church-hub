@@ -26,6 +26,8 @@ export class FakeS3 {
   readonly cacheControl = new Map<string, string>()
   /** Every request, as "METHOD /path", so a spec can see what was sent. */
   readonly requests: string[] = []
+  /** Every GET answered: its path, status and the bytes of its body. */
+  readonly reads: { path: string; status: number; bytes: number }[] = []
   /** Paths answered with a redirect to the given location. */
   readonly redirects = new Map<string, string>()
   /** Paths never answered, like a stalled server. */
@@ -234,9 +236,11 @@ export class FakeS3 {
         return
       }
       if (req.headers['if-none-match'] === etag) {
+        this.reads.push({ path, status: 304, bytes: 0 })
         res.writeHead(304, { ETag: etag }).end()
         return
       }
+      this.reads.push({ path, status: 200, bytes: body.length })
       res
         .writeHead(200, { 'Content-Length': body.length, ETag: etag })
         .end(body)

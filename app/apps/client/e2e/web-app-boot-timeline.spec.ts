@@ -4,13 +4,16 @@ import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import {
+  type Change,
+  churchRole,
   churchUser,
   type RealisticChurch,
   seedRealisticChurch,
+  songChangedElsewhere,
 } from './helpers/realistic-church'
 import { SlowNetwork } from './helpers/slow-network'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
-import { pageApi } from './helpers/web-app'
+import { findSong, pageApi } from './helpers/web-app'
 
 /**
  * How long the web app takes to show its pages for a church the size of a
@@ -18,8 +21,10 @@ import { pageApi } from './helpers/web-app'
  * 4G (DevTools' profile, for the page and its workers alike): from the
  * church picked on the sign-in page to the first content of /present, then
  * /songs and a song, until the whole church is in, then the same pages
- * reloaded (the church kept in the browser). Prints a timeline and the
- * app's own steps (markStep); asserts nothing. Opt-in, it takes minutes:
+ * reloaded (the church kept in the browser), and what a start downloads:
+ * the first, one with nothing changed, one after a song changed elsewhere
+ * and a new snapshot. Prints a timeline and the app's own steps
+ * (markStep); asserts nothing. Opt-in, it takes minutes:
  * E2E_BOOT_TIMELINE=1.
  */
 
@@ -31,6 +36,13 @@ test.skip(
 const STORE_LATENCY_MS = 150
 const MEMBER = { sub: 'google-timeline', email: 'timeline.member@example.com' }
 const CHURCH = `E2E Timeline Church ${Date.now()}`
+const MEMBER_PERMISSIONS = [
+  'control_room.view',
+  'songs.view',
+  'songs.create',
+  'programs.view',
+  'bible.view',
+]
 
 const s3 = new FakeS3()
 const google = new FakeGoogle()
@@ -38,6 +50,10 @@ const service = new SyncService()
 const publicApp = new PublicAppServer()
 const network = new SlowNetwork()
 let church: RealisticChurch
+let churchId = ''
+let serverToken = ''
+/** Each row's version in the church, as the service answered its writes. */
+const versions = new Map<string, number>()
 
 async function call(path: string, init: RequestInit & { token?: string }) {
   const response = await fetch(`${service.url}${path}`, {
@@ -55,6 +71,38 @@ async function call(path: string, init: RequestInit & { token?: string }) {
 const rows: string[] = []
 function record(phase: string, ms: number) {
   rows.push(`${phase.padEnd(36)} ${(ms / 1000).toFixed(1).padStart(6)} s`)
+}
+
+const kB = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`
+
+/** What a start downloaded since `since`: from the bucket, and in all. */
+function recordDownload(
+  phase: string,
+  since: { reads: number; bytes: number },
+) {
+  const reads = s3.reads.slice(since.reads)
+  const bucket = reads.reduce((sum, read) => sum + read.bytes, 0)
+  const files = reads.filter((read) => /\/(snap|log)\//.test(read.path))
+  rows.push(
+    `${phase.padEnd(36)} bucket ${kB(bucket)} (${files.length} library file(s), ${reads.length} read(s)), all ${kB(network.downloadedBytes - since.bytes)}`,
+  )
+}
+
+const downloadMark = () => ({
+  reads: s3.reads.length,
+  bytes: network.downloadedBytes,
+})
+
+/** Changes written as the church PC (its server token), versions kept. */
+async function writeElsewhere(changes: Change[]) {
+  const written = await call(`/sync/churches/${churchId}/changes`, {
+    method: 'POST',
+    token: serverToken,
+    body: JSON.stringify({ changes }),
+  })
+  for (const { uuid, version } of written.versions) {
+    versions.set(uuid, version)
+  }
 }
 
 /** Ms until `target` shows, from `since`. */
@@ -87,6 +135,10 @@ async function untilSynced(
   return { ms: Date.now() - since, slowestQueryMs }
 }
 
+/** True once head.json was read since the `from`th read. */
+const headReadSince = (from: number) =>
+  s3.reads.slice(from).some((read) => read.path.endsWith('/head.json'))
+
 const presentContent = (page: Page) => page.getByTestId('control-room-panel')
 const songsContent = (page: Page) => page.getByTestId('song-card')
 /** The songs page shown: its songs, or saying they are on their way. */
@@ -116,14 +168,19 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
         ownerTicket: mintOwnerTicket({ sub: 'owner', email: 'o@example.com' }),
       }),
     })
+    churchId = registered.churchId
+    serverToken = registered.serverToken
+    // A member, as most phones are: a role of the church's own.
+    const singer = churchRole('Cântăreț', MEMBER_PERMISSIONS)
     church = await seedRealisticChurch(
-      (changes) =>
-        call(`/sync/churches/${registered.churchId}/changes`, {
-          method: 'POST',
-          token: registered.serverToken,
-          body: JSON.stringify({ changes }),
+      (changes) => writeElsewhere(changes),
+      [
+        singer,
+        churchUser('E2E Cântăreț', {
+          email: MEMBER.email,
+          roleUuid: singer.uuid,
         }),
-      [churchUser('E2E Pastor', { isSuperAdmin: 1, email: MEMBER.email })],
+      ],
     )
     s3.latencyMs = STORE_LATENCY_MS
   })
@@ -176,6 +233,7 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
     await pick.waitFor()
 
     network.slow = !process.env.E2E_BOOT_TIMELINE_FAST
+    const coldStart = downloadMark()
     const picked = Date.now()
     await pick.click()
     record('cold: pick → /present', await until(presentContent(page), picked))
@@ -198,6 +256,7 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
     record('cold: pick → first song listed', listed)
     record('cold: pick → whole church in', synced.ms)
     record('cold:   slowest page query meanwhile', synced.slowestQueryMs)
+    recordDownload('cold: downloaded until all in', coldStart)
 
     since = Date.now()
     await page.getByTestId('song-card-open').first().click()
@@ -223,6 +282,39 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
         if (at) record(`warm:   ${mark}`, at - since)
       }
     }
+
+    // A start with nothing changed: its sync asks head.json, nothing more.
+    let start = downloadMark()
+    await page.goto(`${publicApp.url}/songs`)
+    await until(songsContent(page), Date.now())
+    await expect
+      .poll(() => headReadSince(start.reads), { timeout: 60_000 })
+      .toBe(true)
+    recordDownload('warm: nothing changed', start)
+
+    // One song changed on the church PC, then a new snapshot (as the
+    // church's 40th write since the last one would).
+    const title = `E2E Changed elsewhere ${Date.now()}`
+    await page.goto('about:blank')
+    await writeElsewhere([
+      songChangedElsewhere(
+        church.firstSong,
+        versions.get(church.firstSong.uuid) ?? 0,
+        title,
+      ),
+    ])
+    await call(`/sync/churches/${churchId}/compact`, {
+      method: 'POST',
+      token: serverToken,
+    })
+    start = downloadMark()
+    since = Date.now()
+    await page.goto(`${publicApp.url}/songs`)
+    await expect
+      .poll(() => findSong(page, title), { timeout: 600_000 })
+      .toBeTruthy()
+    record('warm: one song changed → shown', Date.now() - since)
+    recordDownload('warm: one song changed', start)
     await context.close()
   })
 })

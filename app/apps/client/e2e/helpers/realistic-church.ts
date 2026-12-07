@@ -27,12 +27,12 @@ interface FixtureSong {
   [field: string]: unknown
 }
 
-interface Change {
+export interface Change {
   type: string
   uuid: string
   op: 'upsert'
   author: null
-  baseVersion: 0
+  baseVersion: number
   data: Record<string, unknown>
 }
 
@@ -49,6 +49,10 @@ function change(type: string, data: Record<string, unknown>): Change {
     data: { uuid, createdAt: now(), updatedAt: now(), ...data },
   }
 }
+
+/** A role of the church's own (not a system one), with `permissions`. */
+export const churchRole = (name: string, permissions: string[]) =>
+  change('role', { name, isSystem: 0, permissions })
 
 export const churchUser = (name: string, data: Record<string, unknown>) =>
   change('user', {
@@ -105,6 +109,8 @@ export interface RealisticChurch {
   songCount: number
   /** A song every program starts with: its title, to open it. */
   firstSongTitle: string
+  /** That song as it was written, to change it elsewhere later. */
+  firstSong: Change
 }
 
 /**
@@ -133,5 +139,22 @@ export async function seedRealisticChurch(
   for (let at = 0; at < all.length; at += CHANGES_PER_REQUEST) {
     await send(all.slice(at, at + CHANGES_PER_REQUEST))
   }
-  return { songCount: songs.length, firstSongTitle: fixture[0].title }
+  return {
+    songCount: songs.length,
+    firstSongTitle: fixture[0].title,
+    firstSong: songs[0],
+  }
+}
+
+/** `song` as another device changes it: a new title, on its `version`. */
+export function songChangedElsewhere(
+  song: Change,
+  version: number,
+  title: string,
+) {
+  return {
+    ...song,
+    baseVersion: version,
+    data: { ...song.data, title, updatedAt: now() },
+  }
 }

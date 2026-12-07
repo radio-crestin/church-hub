@@ -61,6 +61,8 @@ class Pipe {
 export class SlowNetwork {
   /** Off, the proxy forwards at full speed (signing in before the measure). */
   slow = false
+  /** Bytes answered so far, every request's (the page's and its workers'). */
+  downloadedBytes = 0
   private server: Server | undefined
   private readonly down: Pipe
   private readonly up: Pipe
@@ -95,6 +97,9 @@ export class SlowNetwork {
         setTimeout(
           () => {
             res.writeHead(answer.statusCode ?? 502, answer.headers)
+            answer.on('data', (chunk: Buffer) => {
+              this.downloadedBytes += chunk.length
+            })
             answer.pipe(this.down.throttle()).pipe(res)
           },
           this.slow ? this.profile.latencyMs : 0,
