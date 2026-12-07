@@ -4,7 +4,7 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { pageApi, waitForApp } from './helpers/web-app'
+import { pageApi, waitForApp, waitForLibrary } from './helpers/web-app'
 
 /**
  * A joined phone's in-browser server (T-175) answers right after a song is
@@ -91,6 +91,8 @@ test.describe
       const page = await phone.newPage()
       await page.goto(joinUrl)
       await waitForApp(page)
+      // Its first sync behind the open app done: the save's own sync timed.
+      await waitForLibrary(page)
 
       const lyric = `Saved on the phone ${Date.now()}`
       const song = await pageApi(page, 'POST', '/api/songs', {
