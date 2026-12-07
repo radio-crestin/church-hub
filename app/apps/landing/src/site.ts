@@ -16,6 +16,9 @@ export const ISSUES_URL = `${GITHUB_URL}/issues`
  */
 export const SIGN_IN_URL = '/login'
 
+/** The web app's home for a browser that already has a church (never `/`, the landing page). */
+export const DASHBOARD_URL = '/present'
+
 export const LOCALES = ['ro', 'en'] as const
 export type Locale = (typeof LOCALES)[number]
 
