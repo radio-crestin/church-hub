@@ -1,3 +1,4 @@
+export { hasNonWebCustomPage } from './hasNonWebCustomPage'
 export { isSecretSettingKey } from './isSecretSettingKey'
 export { isServerOwnedSettingKey } from './isServerOwnedSettingKey'
 export { isServerSecretKey } from './isServerSecretKey'

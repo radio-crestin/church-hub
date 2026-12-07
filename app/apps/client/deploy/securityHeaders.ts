@@ -38,6 +38,11 @@ export function securityHeaders(
     `media-src 'self' blob: https:${extra}`,
     "font-src 'self' data:",
     `connect-src 'self' https:${extra}`,
+    // frame-src https: a church's custom sidebar pages (a calendar, a
+    // YouTube video) are any site it names, shown in a sandboxed iframe.
+    // Without it every one stays blank; a site that refuses frames
+    // (WhatsApp) opens in a new tab instead.
+    'frame-src https:',
     // blob: PostHog's bundled session recorder (rrweb) starts its helper
     // worker from a blob the page itself makes.
     "worker-src 'self' blob:",

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 
 import { isWebApp } from '~/config'
+import { hasChurchPc } from '~/features/app-runtime/service/appRuntime'
 import { BIBLE_SETTINGS_SUBPAGES } from '~/features/bible/components/settings-pages/bibleSettingsSubpages'
 import { DEVELOPER_SETTINGS_SUBPAGES } from '~/features/developer-tools/components/developerSettingsSubpages'
 import {
@@ -83,7 +84,7 @@ export interface SettingsSubpageDef {
   /** As on an item: shown only to whom it returns true for. */
   visible?: (ctx: SettingsVisibilityContext) => boolean
   /** As on an item: the web app hides it. */
-  pcOnly?: boolean
+  desktopOnly?: boolean
 }
 
 export interface SettingsNavItemDef {
@@ -95,7 +96,15 @@ export interface SettingsNavItemDef {
   to: string
   /** Defaults to always-visible when omitted. */
   visible?: (ctx: SettingsVisibilityContext) => boolean
-  /** Settings of the church PC itself (its hardware, files, network): the web app hides them. */
+  /**
+   * Settings of the church PC's own machine (its files, network, installs,
+   * MIDI devices): the web app hides them, even connected to the PC.
+   */
+  desktopOnly?: boolean
+  /**
+   * Settings of what runs on the church PC (OBS): the web app shows them
+   * connected to the PC, and hides them while the PC is off.
+   */
   pcOnly?: boolean
   /**
    * The settings shown on this page, as `namespace:key` i18n keys of their
@@ -147,7 +156,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         labelKey: 'sections.phones.title',
         icon: Smartphone,
         to: '/settings/phones',
-        pcOnly: true,
+        desktopOnly: true,
         // The computer shows the code; a phone in the app connects itself.
         visible: (ctx) => !ctx.isMobile && ctx.hasPermission('users.view'),
         settings: ['settings:sections.phones.account'],
@@ -171,7 +180,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         labelKey: 'sections.churchHubCloud.title',
         icon: Cloud,
         to: '/settings/cloud',
-        pcOnly: true,
+        desktopOnly: true,
         visible: (ctx) => ctx.isLocalhost && canEdit(ctx),
         settings: [
           'settings:sections.churchHubCloud.picker.label',
@@ -348,7 +357,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         labelKey: 'sections.midi.title',
         icon: Sliders,
         to: '/settings/midi',
-        pcOnly: true,
+        desktopOnly: true,
         visible: canEdit,
         settings: [
           'settings:sections.shortcuts.midi.inputDevice',
@@ -366,7 +375,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         labelKey: 'nav.items.logs',
         icon: ScrollText,
         to: '/settings/logs',
-        pcOnly: true,
+        desktopOnly: true,
         visible: (ctx) => ctx.hasPermission('logs.view'),
         settings: [
           'settings:sections.logs.title',
@@ -378,7 +387,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         labelKey: 'nav.items.backup',
         icon: CloudUpload,
         to: '/settings/backup',
-        pcOnly: true,
+        desktopOnly: true,
         visible: (ctx) => ctx.isLocalhost && canEdit(ctx),
         settings: [
           'settings:sections.backup.title',
@@ -404,7 +413,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         labelKey: 'nav.items.updates',
         icon: DownloadCloud,
         to: '/settings/updates',
-        pcOnly: true,
+        desktopOnly: true,
         visible: (ctx) => ctx.isLocalhost && canEdit(ctx),
         settings: ['settings:sections.updates.title'],
       },
@@ -427,10 +436,11 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
 
 /** Whether an item or a subpage is shown to the user `ctx` describes. */
 export function isItemVisible(
-  item: Pick<SettingsNavItemDef, 'visible' | 'pcOnly'>,
+  item: Pick<SettingsNavItemDef, 'visible' | 'desktopOnly' | 'pcOnly'>,
   ctx: SettingsVisibilityContext,
 ): boolean {
-  if (isWebApp && item.pcOnly) return false
+  if (isWebApp && item.desktopOnly) return false
+  if (item.pcOnly && !hasChurchPc()) return false
   return item.visible ? item.visible(ctx) : true
 }
 

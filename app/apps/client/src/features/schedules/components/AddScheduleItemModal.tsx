@@ -17,7 +17,7 @@ import {
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasChurchPc } from '~/features/app-runtime'
 import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
 import { useSong } from '~/features/songs/hooks/useSong'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
@@ -90,10 +90,12 @@ const MEDIA_OPTIONS = [
   },
 ] satisfies (Omit<MenuOption, 'onSelect'> & { type: MediaItemType })[]
 
-/** Music plays from the church PC's folders: the web app can't add it. */
-const AVAILABLE_MEDIA_OPTIONS = isWebApp
-  ? MEDIA_OPTIONS.filter((option) => option.type !== 'music')
-  : MEDIA_OPTIONS
+/** Music plays from the church PC's folders: none to add with the PC off. */
+function availableMediaOptions() {
+  return hasChurchPc()
+    ? MEDIA_OPTIONS
+    : MEDIA_OPTIONS.filter((option) => option.type !== 'music')
+}
 
 /**
  * The single "add to program" modal.
@@ -223,8 +225,8 @@ export function AddScheduleItemModal({
       descriptionKey: 'addMenu.announcementDescription',
       onSelect: () => handHandoff(() => onAddSlide('announcement')),
     },
-    // OBS scenes are the church PC's
-    ...(onAddScene && !isWebApp
+    // OBS scenes are the church PC's: none to add with the PC off
+    ...(onAddScene && hasChurchPc()
       ? [
           {
             key: 'scene',
@@ -236,7 +238,7 @@ export function AddScheduleItemModal({
         ]
       : []),
     ...(onAddMedia
-      ? AVAILABLE_MEDIA_OPTIONS.map(
+      ? availableMediaOptions().map(
           (option): MenuOption => ({
             ...option,
             onSelect: () => handHandoff(() => onAddMedia(option.type)),

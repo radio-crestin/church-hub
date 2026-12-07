@@ -9,24 +9,13 @@ import type {
   IconSourceType,
 } from '../types'
 import { fetchFavicon } from '../utils/fetchFavicon'
+import { isWebPageUrl } from '../utils/webPageUrl'
 
 interface CustomPageFormModalProps {
   isOpen: boolean
   editingPage?: CustomPageMenuItem | null
   onSubmit: (input: CustomPageInput) => void
   onClose: () => void
-}
-
-/**
- * Validates a URL string
- */
-function isValidUrl(url: string): boolean {
-  try {
-    new URL(url)
-    return true
-  } catch {
-    return false
-  }
 }
 
 /**
@@ -85,7 +74,7 @@ export function CustomPageFormModal({
 
   // Fetch favicon function
   const handleFetchFavicon = useCallback(async (urlToFetch: string) => {
-    if (!urlToFetch.trim() || !isValidUrl(urlToFetch)) return
+    if (!urlToFetch.trim() || !isWebPageUrl(urlToFetch)) return
 
     setIsFetchingFavicon(true)
     try {
@@ -103,7 +92,7 @@ export function CustomPageFormModal({
 
   // Auto-fetch favicon when URL changes (with debounce)
   useEffect(() => {
-    if (!isOpen || !url.trim() || !isValidUrl(url)) return
+    if (!isOpen || !url.trim() || !isWebPageUrl(url)) return
     if (lastFetchedUrlRef.current === url.trim()) return
 
     const timer = setTimeout(() => {
@@ -149,7 +138,7 @@ export function CustomPageFormModal({
 
     if (!url.trim()) {
       newErrors.url = t('sections.sidebar.validation.urlRequired')
-    } else if (!isValidUrl(url)) {
+    } else if (!isWebPageUrl(url)) {
       newErrors.url = t('sections.sidebar.validation.urlInvalid')
     }
 
@@ -328,7 +317,7 @@ export function CustomPageFormModal({
                     disabled={
                       isFetchingFavicon ||
                       !url.trim() ||
-                      !isValidUrl(url.trim())
+                      !isWebPageUrl(url.trim())
                     }
                     className="flex items-center gap-2 px-3 py-2 text-sm bg-field hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors text-fg-body"
                   >

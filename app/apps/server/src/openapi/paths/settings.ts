@@ -53,7 +53,9 @@ export const settingsPaths = {
         '`••••••••` keeps the value saved before, but only while the fields saying ' +
         'where it is sent (`provider`, `baseUrl`) are unchanged: otherwise the ' +
         'save is refused (400) and the key must be entered again. An empty ' +
-        'one clears it.',
+        'one clears it. A `sidebar_configuration` with a custom page whose ' +
+        '`url` is not an http(s) web page (`javascript:`, `data:`, …) is ' +
+        'refused (400).',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {

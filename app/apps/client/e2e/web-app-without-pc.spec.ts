@@ -202,6 +202,37 @@ test.describe
         .toBe(true)
     })
 
+    test('the church PC’s pages are in the menu, saying they need it', async () => {
+      const page = phonePage
+      await page.goto(`${publicApp.url}/livestream`)
+      await waitForApp(page)
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-app-runtime',
+        'browser',
+      )
+      const state = page.getByTestId('church-pc-page-state')
+      await expect(state).toBeVisible()
+
+      // Every page is in the menu, the PC's own among them.
+      await page.getByTestId('mobile-tab-more').click()
+      for (const id of [
+        'livestream',
+        'music',
+        'live_translation',
+        'song_key',
+      ]) {
+        await expect(page.getByTestId(`sidebar-link-${id}`)).toBeVisible()
+      }
+      await page.getByTestId('sidebar-link-music').click()
+      await expect(page).toHaveURL(/\/music$/)
+      await expect(state).toBeVisible()
+
+      // With the PC still off, Reconnect says so and the page stays.
+      await state.getByRole('button').click()
+      await expect(state.getByRole('status')).not.toBeEmpty({ timeout: 60_000 })
+      await expect(page).toHaveURL(/\/music$/)
+    })
+
     test('the PC starts again and pulls the phone’s edits', async () => {
       await pc.start(pcEnv())
       const api = await pc.adminRequest()

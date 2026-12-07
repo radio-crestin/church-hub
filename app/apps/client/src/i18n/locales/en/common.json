@@ -62,8 +62,6 @@
     "contactAdmin": "Please contact your administrator if you believe this is an error.",
     "connectionLostTitle": "Connection Lost",
     "connectionLost": "Unable to connect to the server. Please check your network connection and try again.",
-    "needsChurchPcTitle": "Needs the church computer",
-    "needsChurchPc": "This works only on the church computer.",
     "serviceUnreachable": "The service isn't responding. Try again later."
   },
   "theme": {
@@ -101,5 +99,23 @@
   },
   "backButton": {
     "to": "Back to {{name}}"
+  },
+  "churchPc": {
+    "title": "This page runs on the church computer",
+    "offHint": "Turn on the church computer, with Church Hub open, then reconnect.",
+    "guestHint": "Join your church with the link you were given to use it from here.",
+    "reconnect": "Reconnect",
+    "connecting": "Connecting…",
+    "stillOff": "Still no answer from the church computer. Check that it's on and that Church Hub is open.",
+    "reasons": {
+      "livestream": "Live Stream controls OBS and YouTube on the church computer.",
+      "music": "Music plays from the church computer's folders, through its speakers.",
+      "live_translation": "Live translation listens to the sound coming into the church computer."
+    },
+    "remoteControl": {
+      "livestream": "OBS and YouTube run on the church computer: you control them from here.",
+      "music": "Music plays through the church computer's speakers, not this device's.",
+      "live_translation": "Live translation runs on the church computer: you start and stop it from here."
+    }
   }
 }
