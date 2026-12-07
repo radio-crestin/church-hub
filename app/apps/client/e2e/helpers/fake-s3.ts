@@ -32,6 +32,8 @@ export class FakeS3 {
   readonly stalled = new Set<string>()
   /** Paths answered only after this many ms, like a slow server. */
   readonly delays = new Map<string, number>()
+  /** Reads of every path under a prefix answered only after this many ms. */
+  readonly readDelays = new Map<string, number>()
   /** Every request answered this much later, like a remote store (production's: ~150 ms). */
   latencyMs = 0
   /** Paths answered with this HTTP status, like a server refusing them. */
@@ -233,7 +235,10 @@ export class FakeS3 {
         .writeHead(200, { 'Content-Length': body.length, ETag: etag })
         .end(body)
     }
-    setTimeout(answer, this.delays.get(path) ?? 0)
+    const underPrefix = [...this.readDelays]
+      .filter(([prefix]) => path.startsWith(prefix))
+      .map(([, ms]) => ms)
+    setTimeout(answer, Math.max(this.delays.get(path) ?? 0, ...underPrefix))
   }
 
   get endpoint(): string {
