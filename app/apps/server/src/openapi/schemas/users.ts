@@ -6,6 +6,11 @@ export const userSchemas = {
     properties: {
       id: { type: 'integer', description: '0 for system-token sessions' },
       name: { type: 'string' },
+      email: {
+        type: ['string', 'null'],
+        description:
+          "The signed-in user's own linked Google email, or null. Absent for system-token sessions.",
+      },
       isApp: {
         type: 'boolean',
         description: 'True for super-admin / system sessions (full access)',
