@@ -111,7 +111,7 @@
         "churches": "Churches",
         "libraries": "Shared libraries"
       },
-      "search": "Search by name, city or a user's email",
+      "search": "Search by name, city or email",
       "yours": "Your church",
       "noSuperAdmin": "No active super admin",
       "users_one": "{{count}} user",

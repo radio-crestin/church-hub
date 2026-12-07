@@ -113,7 +113,7 @@
         "churches": "Biserici",
         "libraries": "Biblioteci partajate"
       },
-      "search": "Caută după nume, oraș sau emailul unui utilizator",
+      "search": "Caută după nume, oraș sau email",
       "yours": "Biserica ta",
       "noSuperAdmin": "Niciun super administrator activ",
       "users_one": "{{count}} utilizator",

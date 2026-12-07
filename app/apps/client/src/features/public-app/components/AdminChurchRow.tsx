@@ -36,12 +36,12 @@ export function AdminChurchRow({ church, onOpen }: AdminChurchRowProps) {
         type="button"
         disabled={!church.userName}
         onClick={() => onOpen(church.churchId)}
-        className="flex min-h-14 w-full flex-col items-start justify-center gap-0.5 px-4 py-2.5 text-left hover:bg-hover disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
+        className="group flex min-h-14 w-full flex-col items-start justify-center gap-0.5 px-4 py-2.5 text-left hover:bg-hover disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
         data-testid="admin-church"
         data-access={church.access}
       >
         <span className="flex w-full min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-medium text-fg">
+          <span className="truncate text-sm font-medium text-fg group-disabled:text-fg-hint">
             {church.name}
           </span>
           {church.access === 'member' && (
