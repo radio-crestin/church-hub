@@ -13,7 +13,7 @@ export async function joinChurch(link: JoinLink): Promise<ChurchBinding> {
     fetchReadUrl(link),
     fetchDevice(link),
   ])
-  const binding = { ...link, readUrl, ...device }
+  const binding = { ...link, readUrl, ...device, verifiedAt: Date.now() }
   saveChurchBinding(binding)
   return binding
 }

@@ -30,6 +30,15 @@ export interface ConnectMessage {
   type: 'connect'
 }
 
+/**
+ * Downloads what a church's first start needs (the seed fixtures) into the
+ * browser's cache, and nothing else: the sign-in page asks while the
+ * account picks its church.
+ */
+export interface PrefetchMessage {
+  type: 'prefetch'
+}
+
 /** Deletes a church's database: the church removed this device. */
 export interface ForgetMessage {
   type: 'forget'
@@ -50,5 +59,6 @@ export type BootMessage =
     }
   | { type: 'failed'; message: string }
   | { type: 'forgotten' }
+  | { type: 'prefetched' }
   /** The sync service refused this device's token: the church revoked it? */
   | { type: 'revoked' }

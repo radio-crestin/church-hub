@@ -2,7 +2,10 @@ import type { ChurchConnection } from './protocol'
 import { getRawDatabase } from '../../../../../server/src/db'
 import { saveCloudIdentity } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
 import { queueWholeLibrary } from '../../../../../server/src/service/sync/cloud/queueWholeLibrary'
-import { runCloudSyncCycle } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
+import {
+  runCloudSyncCycle,
+  skipNextCheckIn,
+} from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { upsertSyncConfig } from '../../../../../server/src/service/sync/syncConfigStore'
 import {
   SYNCED_TABLES,
@@ -50,7 +53,9 @@ function keepSeededLibrary(): void {
  * Turns a new database into the church's: its identity on the sync service
  * (this browser's device token), cloud sync on, and a first sync that reads
  * the church's snapshot and segments straight from its bucket (and, for a
- * church founded here, sends its first library up).
+ * church founded here, sends its first library up). The page confirmed the
+ * read path and the device just before (joining, or openChurchSession), so
+ * that sync doesn't check in first: the next one does.
  */
 export async function joinChurchDatabase(
   church: ChurchConnection,
@@ -66,6 +71,7 @@ export async function joinChurchDatabase(
     ownerEmail: null,
   })
   await upsertSyncConfig({ syncEnabled: true, transport: 'cloud' })
+  skipNextCheckIn()
   const result = await runCloudSyncCycle()
   if (!result.success) {
     throw new Error(`First sync failed: ${result.error ?? 'unknown error'}`)

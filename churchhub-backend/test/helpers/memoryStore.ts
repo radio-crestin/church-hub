@@ -25,6 +25,11 @@ export function memoryBucket(): Bucket & { keys(): string[] } {
     async list(prefix) {
       return [...objects.keys()].filter((key) => key.startsWith(prefix))
     },
+    async listWithEtags(prefix) {
+      return [...objects]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, object]) => ({ key, etag: object.etag }))
+    },
     async delete(key) {
       objects.delete(key)
     },

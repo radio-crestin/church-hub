@@ -6,12 +6,17 @@
  */
 import './shims/globals'
 
-import { bootBrowserServer, churchDatabaseFile } from './bootBrowserServer'
+import {
+  bootBrowserServer,
+  churchDatabaseFile,
+  prefetchChurchStart,
+} from './bootBrowserServer'
 import { openStorage } from './database'
 import type {
   BootMessage,
   ConnectMessage,
   ForgetMessage,
+  PrefetchMessage,
   StartMessage,
 } from './protocol'
 import { workerTarget } from './workerTarget'
@@ -59,11 +64,25 @@ async function forget({ churchId }: ForgetMessage): Promise<void> {
   post({ type: 'forgotten' })
 }
 
+async function prefetch(): Promise<void> {
+  try {
+    await prefetchChurchStart()
+  } catch (error) {
+    logger.warning(
+      `Prefetch failed: ${error instanceof Error ? error.message : error}`,
+    )
+  }
+  post({ type: 'prefetched' })
+}
+
 self.onmessage = (
-  event: MessageEvent<StartMessage | ConnectMessage | ForgetMessage | string>,
+  event: MessageEvent<
+    StartMessage | ConnectMessage | ForgetMessage | PrefetchMessage | string
+  >,
 ) => {
   if (typeof event.data === 'string') session?.receive(event.data)
   else if (event.data.type === 'start') void start(event.data)
   else if (event.data.type === 'connect') connect(event.ports[0])
   else if (event.data.type === 'forget') void forget(event.data)
+  else if (event.data.type === 'prefetch') void prefetch()
 }

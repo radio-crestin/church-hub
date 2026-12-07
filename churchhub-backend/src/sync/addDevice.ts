@@ -1,6 +1,7 @@
 import { createDeviceToken } from './createDeviceToken'
 import { randomId } from './randomId'
-import type { SyncStore } from './state/ChurchState'
+import type { ChurchState, SyncStore } from './state/ChurchState'
+import type { ChurchVersion } from './state/readChurch'
 import { updateChurch } from './state/updateChurch'
 import { SyncError } from './SyncError'
 
@@ -8,7 +9,8 @@ import { SyncError } from './SyncError'
  * Mints a device token bound to one of the church's users, so that user's
  * permissions apply to everything the device writes. The token is returned
  * once; only its hash is kept. A deactivated user gets none, once the church
- * revokes devices with their user.
+ * revokes devices with their user. `first`: the state the caller has just
+ * read (saves reading it again). Returns the state as written.
  */
 export async function addDevice(
   store: SyncStore,
@@ -18,11 +20,12 @@ export async function addDevice(
     name: string
     /** A super admin's opening: who, and until when (unix seconds). */
     admin?: { account: { googleSub: string; email: string }; expiresAt: number }
-  }
-): Promise<{ deviceId: string; token: string }> {
+  },
+  first?: ChurchVersion
+): Promise<{ deviceId: string; token: string; state: ChurchState }> {
   const deviceId = randomId(12)
   const { token, tokenHash } = await createDeviceToken(store.secret)
-  await updateChurch(store, churchId, async (church) => {
+  const { state } = await updateChurch(store, churchId, async (church) => {
     const user = church.users.find((candidate) => candidate.id === input.userId)
     if (!user) {
       throw new SyncError(400, 'unknown_user', 'No such user in this church')
@@ -45,6 +48,6 @@ export async function addDevice(
       }),
     })
     return { next: church, result: deviceId }
-  })
-  return { deviceId, token }
+  }, first)
+  return { deviceId, token, state }
 }

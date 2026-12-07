@@ -136,6 +136,8 @@ export interface Bindings {
    */
   ADMIN_GOOGLE_SUBS?: string
   ADMIN_EMAILS?: string
+  /** `debug`: slow paths log how long each of their steps took (debugTimer). */
+  LOG_LEVEL?: string
   /**
    * The one public base (PUBLIC_BASE_URL or an alias) the panel is served
    * on, e.g. https://api.example.org; unset: on the admin listener only.
