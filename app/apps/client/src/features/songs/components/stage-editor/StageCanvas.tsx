@@ -14,6 +14,11 @@ import type {
 import { ScreenPreview, usePresentationContent } from '~/features/presentation'
 
 interface StageCanvasProps {
+  /**
+   * A row above the slide (the page's Present button), exactly as wide as the
+   * slide: its edges are the slide's at every size of the stage.
+   */
+  header?: React.ReactNode
   screen: ScreenWithConfigs
   previewContent: TemporaryContent
   /** Plain black instead of the background (the song page's toggle). */
@@ -39,6 +44,8 @@ interface StageCanvasProps {
 
 /** Room under the stage for the nav row and the frame's padding and border. */
 const FIT_RESERVE_PX = 76
+/** Room above it for the header row: its 32px plus the 2px under it. */
+const HEADER_RESERVE_PX = 34
 
 /** Stable identity of the slide currently shown, so we can detect a switch. */
 function slideIdentity(content: TemporaryContent): string {
@@ -60,6 +67,7 @@ function slideIdentity(content: TemporaryContent): string {
  * (letterboxed), so a notes panel below it can grow.
  */
 export function StageCanvas({
+  header,
   screen,
   previewContent,
   hideBackground = false,
@@ -153,9 +161,10 @@ export function StageCanvas({
   // Vertical space to reserve inside the stage zone below the black box: the
   // nav row + this frame's padding/border. It is the same whether or not the
   // slide is being edited, so opening the editor never resizes the stage.
+  const reservePx = FIT_RESERVE_PX + (header ? HEADER_RESERVE_PX : 0)
   const boxStyle: React.CSSProperties = {
-    maxHeight: `calc(100cqh - ${FIT_RESERVE_PX}px)`,
-    width: `min(calc(100cqw - 24px), calc((100cqh - ${FIT_RESERVE_PX}px) * 16 / 9))`,
+    maxHeight: `calc(100cqh - ${reservePx}px)`,
+    width: `min(calc(100cqw - 24px), calc((100cqh - ${reservePx}px) * 16 / 9))`,
   }
 
   return (
@@ -163,50 +172,63 @@ export function StageCanvas({
       ref={rootRef}
       className="relative flex w-full shrink-0 flex-col items-center"
     >
-      {/* The formatting bar floats inside the stage's top edge, PowerPoint-style:
-          an overlay, so selecting the slide never moves or resizes the stage or
-          anything around it, and it covers none of the page's own buttons. */}
-      {showEditor && editingToolbar && (
-        <div
-          data-testid="slide-style-toolbar-overlay"
-          className="absolute left-1/2 top-3 z-30 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-lg shadow-lg"
-        >
-          {editingToolbar}
-        </div>
-      )}
-      {/* Outer frame: reserves the padding + border ring at all times (so
-          toggling edit never reflows the slide) and only colours the frame
-          while editing. It hugs the black box (content width, centred) so the edit border sits uniformly around the canvas,
-          and the box sizes to the largest 16:9 that fits within the enclosing
-          size container minus the reserved footer space. */}
-      <div
-        ref={stageRef}
-        onMouseDown={handleMouseDown}
-        onBlur={handleBlur}
-        data-editing={framed ? 'true' : 'false'}
-        className={`rounded-2xl border-2 p-2 transition-colors ${
-          canEdit ? 'cursor-text' : ''
-        } ${framed ? 'border-focus bg-indigo-500/10' : 'border-transparent'} flex w-fit items-center justify-center`}
-      >
-        <div
-          style={boxStyle}
-          data-testid="slide-canvas-box"
-          className={`relative aspect-video rounded-lg overflow-hidden shadow-lg bg-black ${
-            showEditor ? '' : 'select-none'
-          }`}
-        >
-          <ScreenPreview
-            screen={screen}
-            contentType={contentType}
-            contentData={contentData}
-            contentKey={contentKey}
-            isVisible={isVisible}
-            editableMainText={showEditor}
-            editPlaceholder={t('stageEditor.emptySlidePlaceholder')}
-            onMainTextEdit={onEditText}
-            textVersion={textVersion}
-            hideBackground={hideBackground}
-          />
+      {/* The header and the frame share one column as wide as the frame. The
+          header adds nothing to that width (inline-size containment) and
+          stretches to it, and it has the frame's own side border and padding,
+          so its content lines up with the slide's edges. */}
+      <div className="flex w-fit max-w-full flex-col">
+        {header && (
+          <div className="mb-0.5 border-x-2 border-transparent px-2 [contain:inline-size]">
+            {header}
+          </div>
+        )}
+        <div className="relative">
+          {/* The formatting bar floats inside the stage's top edge, PowerPoint-style:
+              an overlay, so selecting the slide never moves or resizes the stage or
+              anything around it, and it covers none of the page's own buttons. */}
+          {showEditor && editingToolbar && (
+            <div
+              data-testid="slide-style-toolbar-overlay"
+              className="absolute left-1/2 top-3 z-30 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-lg shadow-lg"
+            >
+              {editingToolbar}
+            </div>
+          )}
+          {/* Outer frame: reserves the padding + border ring at all times (so
+              toggling edit never reflows the slide) and only colours the frame
+              while editing. It hugs the black box (content width, centred) so the edit border sits uniformly around the canvas,
+              and the box sizes to the largest 16:9 that fits within the enclosing
+              size container minus the reserved footer space. */}
+          <div
+            ref={stageRef}
+            onMouseDown={handleMouseDown}
+            onBlur={handleBlur}
+            data-editing={framed ? 'true' : 'false'}
+            className={`rounded-2xl border-2 p-2 transition-colors ${
+              canEdit ? 'cursor-text' : ''
+            } ${framed ? 'border-focus bg-primary/10' : 'border-transparent'} flex w-fit items-center justify-center`}
+          >
+            <div
+              style={boxStyle}
+              data-testid="slide-canvas-box"
+              className={`relative aspect-video rounded-lg overflow-hidden shadow-lg bg-black ${
+                showEditor ? '' : 'select-none'
+              }`}
+            >
+              <ScreenPreview
+                screen={screen}
+                contentType={contentType}
+                contentData={contentData}
+                contentKey={contentKey}
+                isVisible={isVisible}
+                editableMainText={showEditor}
+                editPlaceholder={t('stageEditor.emptySlidePlaceholder')}
+                onMainTextEdit={onEditText}
+                textVersion={textVersion}
+                hideBackground={hideBackground}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </div>

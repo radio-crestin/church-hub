@@ -33,6 +33,7 @@
     "cloneSlide": "Duplică slide-ul",
     "deleteSlide": "Șterge slide-ul",
     "saving": "Se salvează…",
+    "saveFailed": "Modificările nu s-au salvat",
     "saved": "Salvat",
     "unsaved": "Modificări nesalvate",
     "present": "Prezintă de la început",

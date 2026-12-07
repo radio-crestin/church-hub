@@ -116,10 +116,11 @@ test.describe('Song editing layout preference', () => {
       const prev = page.getByTestId('stage-prev')
       const next = page.getByTestId('stage-next')
 
-      // Before presenting, the buttons are ENABLED (more than one slide): they
-      // browse the slides on the canvas without projecting anything.
+      // Before presenting, the buttons browse the slides on the canvas without
+      // projecting anything, so on the first slide only Next has somewhere to
+      // go.
       await expect(next).toBeVisible({ timeout: 10000 })
-      await expect(prev).toBeEnabled()
+      await expect(prev).toBeDisabled()
       await expect(next).toBeEnabled()
 
       // Start presenting from the first slide.

@@ -966,7 +966,9 @@ function SongPreviewPage() {
                 ) : (
                   <SongSlidesPanel
                     song={song}
-                    presentedSlideIndex={presentedSlideIndex}
+                    presentedSlideIndex={
+                      isThisSongLive ? presentedSlideIndex : null
+                    }
                     selectedSlideIndex={selectedSlideIndex}
                     isLoading={isLoading}
                     onSlideClick={handleSlideClick}

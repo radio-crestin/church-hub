@@ -39,14 +39,18 @@ interface SongStageEditorProps {
    * moved the projector. Used to step the selection when nothing is being
    * projected. */
   navDir?: number
-  /** Whether this song is currently live. When true a navigation snaps the
-   * selection to the projected slide; when false it steps it by `navDir`. */
-  isPresenting?: boolean
+  /** Whether the last navigation drove the projector. When true it snaps the
+   * selection to the projected slide (if this song is still on it); when false
+   * it steps it by `navDir`. */
+  navLive?: boolean
   /** Bumped by the parent when the projector moved to another slide of this
    * song without this page's navigation — the projection window, MIDI, the
    * program page, another device. The canvas follows it unless a slide is
    * being edited. */
   followSeq?: number
+  /** Bumped by the parent when the song has finished on the projector: the
+   * selection goes back to the first slide, unless a slide is being edited. */
+  restartSeq?: number
   /** Project a slide to the screen by its index, without moving the editor. */
   onProjectSlide?: (index: number) => void
   /** Notifies the parent which slide is currently selected on the canvas, so it
@@ -65,6 +69,8 @@ interface SongStageEditorProps {
    */
   textVersion?: number
   canvasFooter?: React.ReactNode
+  /** Rendered directly above the stage, as wide as the slide itself. */
+  canvasHeader?: React.ReactNode
   /** Rendered at the very bottom of the canvas column, below the stage/nav
    * zone (e.g. the speaker-notes panel pinned to the column footer). */
   columnFooter?: React.ReactNode
@@ -93,13 +99,15 @@ export function SongStageEditor({
   presentedSlidePosition = null,
   navSeq = 0,
   navDir = 1,
-  isPresenting = false,
+  navLive = false,
   followSeq = 0,
+  restartSeq = 0,
   onProjectSlide,
   onActiveSlideChange,
   canvasToolbar,
   textVersion,
   canvasFooter,
+  canvasHeader,
   columnFooter,
   onSlidesChange,
 }: SongStageEditorProps) {
@@ -170,10 +178,10 @@ export function SongStageEditor({
   const navStateRef = useRef({
     slides,
     presentedSlidePosition,
-    isPresenting,
+    navLive,
     navDir,
   })
-  navStateRef.current = { slides, presentedSlidePosition, isPresenting, navDir }
+  navStateRef.current = { slides, presentedSlidePosition, navLive, navDir }
   // By position, not by id: an id the draft does not know would select
   // nothing, and the stage used to drop back to the first slide. With no live
   // slide to find, the selection stays where it is.
@@ -185,7 +193,7 @@ export function SongStageEditor({
   }, [])
   useEffect(() => {
     if (navSeq === 0) return
-    const { slides: sl, isPresenting: live, navDir: dir } = navStateRef.current
+    const { slides: sl, navLive: live, navDir: dir } = navStateRef.current
     if (live) {
       selectLiveSlide()
       return
@@ -214,6 +222,24 @@ export function SongStageEditor({
     if (followSeq === 0 || isEditingRef.current) return
     selectLiveSlide()
   }, [followSeq, selectLiveSlide])
+
+  // The song finished on the projector. If the stage was following it — on
+  // the slide that was live last — it goes back to the first slide, ready to
+  // present again, rather than holding the last one as if it were still
+  // running. A slide the operator picked themselves stays, and so does one
+  // being edited, for the same reason as above.
+  const lastLivePositionRef = useRef<number | null>(null)
+  if (presentedSlidePosition !== null) {
+    lastLivePositionRef.current = presentedSlidePosition
+  }
+  useEffect(() => {
+    if (restartSeq === 0 || isEditingRef.current) return
+    const wasFollowing =
+      lastActiveIndexRef.current === lastLivePositionRef.current
+    lastLivePositionRef.current = null
+    const first = navStateRef.current.slides[0]
+    if (wasFollowing && first) setActiveId(first.id)
+  }, [restartSeq])
 
   // The canvas always shows the SELECTED slide (the one "you're on"), in both
   // modes — projecting a different slide doesn't move it, and switching to Edit
@@ -463,6 +489,7 @@ export function SongStageEditor({
       <div className="order-1 lg:order-3 lg:flex-1 lg:min-w-0 flex flex-col lg:min-h-0">
         <div className="flex flex-col items-center [container-type:inline-size] lg:min-h-0 lg:flex-1 lg:[container-type:size]">
           <StageCanvas
+            header={canvasHeader}
             screen={screen}
             previewContent={previewContent}
             hideBackground={hideBackground}

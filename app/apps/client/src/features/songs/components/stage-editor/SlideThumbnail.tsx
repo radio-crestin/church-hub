@@ -87,7 +87,7 @@ export function SlideThumbnail({
       <div className="flex flex-col items-center gap-1 pt-1 shrink-0">
         <span
           className={`text-xs font-medium tabular-nums ${
-            isActive ? 'text-fg' : 'text-fg-hint'
+            isPresented ? 'text-live' : isActive ? 'text-fg' : 'text-fg-hint'
           }`}
         >
           {index + 1}
@@ -135,10 +135,13 @@ export function SlideThumbnail({
             {label}
           </span>
         )}
+        {/* What the screens show: the live outline (DESIGN.md), drawn over
+            the selection's grey border so the two stay distinct when they
+            are the same slide. */}
         {isPresented && (
           <span
             data-testid="stage-thumbnail-live"
-            className="absolute top-1 right-1 w-2 h-2 rounded-full bg-live ring-2 ring-black/40"
+            className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-inset ring-live"
           />
         )}
 

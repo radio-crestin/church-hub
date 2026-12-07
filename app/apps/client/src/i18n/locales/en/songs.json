@@ -33,6 +33,7 @@
     "cloneSlide": "Duplicate slide",
     "deleteSlide": "Delete slide",
     "saving": "Saving…",
+    "saveFailed": "Changes not saved",
     "saved": "Saved",
     "unsaved": "Unsaved changes",
     "present": "Present from start",

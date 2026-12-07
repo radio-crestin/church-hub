@@ -1,11 +1,4 @@
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  EyeOff,
-  Loader2,
-  Play,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, EyeOff, Play } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,9 +10,11 @@ import {
   usePreviewScreen,
 } from '~/features/presentation'
 import type { ScheduleFlatNavigation } from '~/features/schedules'
+import { createLogger } from '~/utils/logger'
 import { SlideNotesPanel } from './SlideNotesPanel'
 import { SlideStyleToolbar } from './SlideStyleToolbar'
 import { SongStageEditor } from './SongStageEditor'
+import { StageSaveStatus } from './StageSaveStatus'
 import { StageTimer } from './StageTimer'
 import { useSongKeyboardShortcuts, useUpsertSong } from '../../hooks'
 import type {
@@ -32,6 +27,8 @@ import { adoptSavedSlideIds } from '../../utils/adoptSavedSlideIds'
 import { expandSongSlidesWithChoruses } from '../../utils/expandSongSlides'
 import { plainTextToSlideHtml } from '../../utils/plainTextToSlideHtml'
 import { SlideCounter } from '../SlideCounter'
+
+const logger = createLogger('songs:stage-board')
 
 interface SongStageBoardProps {
   song: SongWithSlides
@@ -141,6 +138,9 @@ export function SongStageBoard({
   const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve())
   // Saves running or waiting their turn.
   const pendingSavesRef = useRef(0)
+  // The last save did not reach the server: the draft keeps its edits and the
+  // stage offers a retry.
+  const [saveFailed, setSaveFailed] = useState(false)
   const save = useCallback(() => {
     const songId = song.id
     const run = async () => {
@@ -161,24 +161,35 @@ export function SongStageBoard({
       // The operator moved to another song while this one was saving; the
       // draft now belongs to that song.
       if (loadedSongIdRef.current !== songId) return
-      if (result.success && result.data) {
-        const savedSlides = result.data.slides
-        serverSignatureRef.current = signature(mapSlides(result.data))
-        // The ref is what the next queued save reads, and it may run before
-        // this state update has rendered.
-        slidesRef.current = adoptSavedSlideIds(
-          slidesRef.current,
-          sent,
-          savedSlides,
-        )
-        setSlides((prev) => adoptSavedSlideIds(prev, sent, savedSlides))
+      // A failed save leaves the draft unsaved, so it is written next time.
+      if (!result.success || !result.data) {
+        setSaveFailed(true)
+        return
       }
+      setSaveFailed(false)
+      const savedSlides = result.data.slides
+      serverSignatureRef.current = signature(mapSlides(result.data))
+      // The ref is what the next queued save reads, and it may run before
+      // this state update has rendered.
+      slidesRef.current = adoptSavedSlideIds(
+        slidesRef.current,
+        sent,
+        savedSlides,
+      )
+      setSlides((prev) => adoptSavedSlideIds(prev, sent, savedSlides))
       setSavedSerialized(serialize(sent))
     }
     pendingSavesRef.current += 1
-    const queued = saveQueueRef.current.then(run).finally(() => {
-      pendingSavesRef.current -= 1
-    })
+    const queued = saveQueueRef.current
+      .then(run)
+      .catch((error: unknown) => {
+        logger.error(`Saving the song's slides failed: ${error}`)
+        setSaveFailed(true)
+        throw error
+      })
+      .finally(() => {
+        pendingSavesRef.current -= 1
+      })
     // A failed save still reaches its caller; the queue itself moves on.
     saveQueueRef.current = queued.catch(() => undefined)
     return queued
@@ -251,9 +262,12 @@ export function SongStageBoard({
     return temp.data.currentSlideIndex
   }, [presentationState, song.id])
 
+  // The slide the screens show, for the filmstrip's live marker: none while
+  // the projection is hidden, since nothing of the song is on screen then.
   const presentedSlideId = useMemo(() => {
     const temp = presentationState?.temporaryContent
     if (temp?.type !== 'song' || temp.data.songId !== song.id) return null
+    if (presentationState?.isHidden) return null
     return temp.data.slides?.[temp.data.currentSlideIndex]?.id ?? null
   }, [presentationState, song.id])
 
@@ -267,25 +281,30 @@ export function SongStageBoard({
   // the slides on the canvas, so keep them usable as long as there's more than
   // one slide (the editor clamps at the ends).
   const isProgramLive = scheduleNav.isScheduleLive
+  // Not presenting, they browse the canvas, so each stops at its end: on the
+  // last slide there is nothing for Next to move to, on the first nothing for
+  // Prev. They used to stay enabled there and do nothing.
   const canNavigatePrev = isProgramLive
     ? scheduleNav.canNavigatePrev
     : isPresenting
       ? presentedSlideIndex > 0
-      : slides.length > 1
+      : activeSlideIndex > 0
   const canNavigateNext = isProgramLive
     ? scheduleNav.canNavigateNext
-    : isPresenting || slides.length > 1
+    : isPresenting || activeSlideIndex < slides.length - 1
 
   // Bumped on each navigation (Present/Next/Prev). The stage editor watches this
-  // to move its canvas selection — snapping to the live slide while presenting,
-  // or stepping by `navDir` when nothing is projected. Projecting a single slide
+  // to move its canvas selection — snapping to the live slide when the press
+  // drove the projector (`live`), or stepping by `dir` when it only browsed the
+  // canvas. Whether it drove the projector is fixed when it is pressed: by the
+  // time the editor reacts, Next on the last slide has already ended the song,
+  // and taking that for a browse stepped the canvas. Projecting a single slide
   // (green thumbnail button) deliberately does NOT bump it, so it never moves
-  // the slide being edited. `navDir` records the last direction (+1/-1), or 0
-  // when the program moved the projector: the canvas follows it while it is on
-  // this song and otherwise stays where it is.
-  const [nav, setNav] = useState({ seq: 0, dir: 1 })
+  // the slide being edited.
+  const [nav, setNav] = useState({ seq: 0, dir: 1, live: false })
   const bumpNav = useCallback(
-    (dir: number) => setNav((n) => ({ seq: n.seq + 1, dir })),
+    (dir: number, live: boolean) =>
+      setNav((n) => ({ seq: n.seq + 1, dir, live })),
     [],
   )
 
@@ -312,7 +331,7 @@ export function SongStageBoard({
     try {
       await flushSave()
       await onPresentSlide(0)
-      bumpNav(1)
+      bumpNav(1, true)
     } finally {
       setIsStartingPresentation(false)
     }
@@ -322,7 +341,7 @@ export function SongStageBoard({
     await flushSave()
     if (isProgramLive) {
       await scheduleNav.goPrev()
-      bumpNav(0)
+      bumpNav(0, true)
       return
     }
     if (isPresenting) {
@@ -330,10 +349,10 @@ export function SongStageBoard({
       // the local slide index — a fast next→prev on a presenter remote would
       // otherwise no-op before the local index caught up.
       await navigateTemporary.mutateAsync({ direction: 'prev' })
-      bumpNav(-1)
+      bumpNav(-1, true)
       return
     }
-    if (slides.length > 1) bumpNav(-1)
+    if (canNavigatePrev) bumpNav(-1, false)
   }, [
     flushSave,
     isProgramLive,
@@ -341,7 +360,7 @@ export function SongStageBoard({
     isPresenting,
     navigateTemporary,
     bumpNav,
-    slides.length,
+    canNavigatePrev,
   ])
 
   const handleNext = useCallback(async () => {
@@ -350,11 +369,15 @@ export function SongStageBoard({
     if (isProgramLive) {
       // Past this song's last slide comes the program's next item.
       await scheduleNav.goNext()
-      bumpNav(0)
+      bumpNav(0, true)
       return
     }
-    if (isPresenting) await navigateTemporary.mutateAsync({ direction: 'next' })
-    bumpNav(1)
+    if (isPresenting) {
+      await navigateTemporary.mutateAsync({ direction: 'next' })
+      bumpNav(1, true)
+      return
+    }
+    bumpNav(1, false)
   }, [
     flushSave,
     canNavigateNext,
@@ -425,6 +448,23 @@ export function SongStageBoard({
     }
     return map
   }, [expandedSlides])
+
+  // Bumped when the song leaves the projector after its last slide — Next
+  // past the end, the program moving on, Hide on the last verse. The song is
+  // over: a stage that was following it goes back to its first slide (see
+  // the stage editor), instead of keeping the last one highlighted as if the
+  // song were still running.
+  const [restartSeq, setRestartSeq] = useState(0)
+  const lastSlideIndex = expandedSlides.length - 1
+  const wasOnLastSlideRef = useRef(false)
+  useEffect(() => {
+    if (presentedSlideIndex !== null) {
+      wasOnLastSlideRef.current = presentedSlideIndex === lastSlideIndex
+      return
+    }
+    if (wasOnLastSlideRef.current) setRestartSeq((seq) => seq + 1)
+    wasOnLastSlideRef.current = false
+  }, [presentedSlideIndex, lastSlideIndex])
 
   // And back: the position of the slide the projector is showing. Navigation
   // snaps the stage here, by position rather than by id, so it lands on the
@@ -503,49 +543,6 @@ export function SongStageBoard({
 
   return (
     <div className="flex flex-1 flex-col min-h-0">
-      {/* Toolbar: save status + present */}
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2 text-xs text-fg-hint">
-          {upsert.isPending ? (
-            <>
-              <Loader2 size={14} className="animate-spin" />
-              {t('stageEditor.saving')}
-            </>
-          ) : isDirty ? (
-            <span>{t('stageEditor.unsaved')}</span>
-          ) : (
-            <>
-              <Check size={14} strokeWidth={1.75} className="text-fg-label" />
-              {t('stageEditor.saved')}
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {isPresenting && (
-            <button
-              type="button"
-              onClick={handleHide}
-              disabled={clearTemporary.isPending}
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium bg-field text-fg-body rounded-lg hover:bg-hover disabled:opacity-50 transition-colors"
-              data-testid="stage-hide"
-            >
-              <EyeOff size={16} />
-              {t('stageEditor.hide')}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handlePresent}
-            disabled={isStartingPresentation}
-            className="inline-flex items-center gap-2 h-8 px-3 text-sm font-medium bg-primary text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-            data-testid="stage-present"
-          >
-            <Play size={16} />
-            {t('stageEditor.present')}
-          </button>
-        </div>
-      </div>
-
       <div className="flex-1 min-h-0">
         <SongStageEditor
           slides={slides}
@@ -558,8 +555,9 @@ export function SongStageBoard({
           presentedSlidePosition={presentedSlidePosition}
           navSeq={nav.seq}
           navDir={nav.dir}
-          isPresenting={isPresenting}
+          navLive={nav.live}
           followSeq={followSeq}
+          restartSeq={restartSeq}
           onProjectSlide={handleProjectSlide}
           onActiveSlideChange={setActiveSlideIndex}
           onSlidesChange={setSlides}
@@ -572,6 +570,41 @@ export function SongStageBoard({
               onTextChange={handleTextChange}
               disabled={slides.length === 0}
             />
+          }
+          canvasHeader={
+            /* Above the slide, edge to edge with it: the autosave's state on
+               the left, Hide and Present on the right. */
+            <div className="flex h-8 items-center justify-between gap-3">
+              <StageSaveStatus
+                isSaving={upsert.isPending}
+                failed={saveFailed}
+                onRetry={() => void save()}
+              />
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {isPresenting && (
+                  <button
+                    type="button"
+                    onClick={handleHide}
+                    disabled={clearTemporary.isPending}
+                    className="inline-flex h-8 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg-body transition-colors hover:bg-hover disabled:opacity-50"
+                    data-testid="stage-hide"
+                  >
+                    <EyeOff size={16} strokeWidth={1.5} />
+                    {t('stageEditor.hide')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handlePresent}
+                  disabled={isStartingPresentation}
+                  className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
+                  data-testid="stage-present"
+                >
+                  <Play size={16} strokeWidth={1.5} />
+                  {t('stageEditor.present')}
+                </button>
+              </div>
+            </div>
           }
           canvasFooter={
             /* Presentation navigation hugs the bottom of the stage — advance/
