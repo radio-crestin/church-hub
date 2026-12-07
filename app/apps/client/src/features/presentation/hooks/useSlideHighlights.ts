@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { randomUUID } from '~/utils/randomUUID'
 import {
   addSlideHighlight,
   clearSlideHighlights,
@@ -36,7 +37,7 @@ export function useAddSlideHighlight() {
     mutationFn: (input: AddHighlightInput) => {
       // Generate UUID on client side using native crypto API
       const highlight: TextStyleRange = {
-        id: crypto.randomUUID(),
+        id: randomUUID(),
         ...input,
       }
       return addSlideHighlight(highlight)
