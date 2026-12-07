@@ -61,6 +61,8 @@ export interface SyncStatus {
   pendingCount: number
   /** Remote changes applied locally and not yet reviewed. */
   unseenUpdatesCount: number
+  /** The web app churches' pages are on (`<webAppUrl>/<slug>`), and its sign-in. */
+  webAppUrl: string
 }
 
 export interface SyncConfig {

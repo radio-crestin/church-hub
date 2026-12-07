@@ -20,6 +20,7 @@ export {
   useMarkSyncUpdatesSeen,
   useSyncConfig,
   useSyncNow,
+  useSyncNowWithToast,
   useSyncStatus,
   useSyncUpdates,
   useSyncUpdatesMap,

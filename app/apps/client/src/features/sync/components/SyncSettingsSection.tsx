@@ -7,9 +7,8 @@ import { useToast } from '~/ui/toast'
 import { SyncChangesList } from './SyncChangesList'
 import { SyncPendingList } from './SyncPendingList'
 import { useSyncConfig } from '../hooks/useSyncConfig'
-import { useSyncNow } from '../hooks/useSyncNow'
+import { useSyncNowWithToast } from '../hooks/useSyncNowWithToast'
 import { useSyncStatus } from '../hooks/useSyncStatus'
-import type { SyncNowResult } from '../service'
 
 const POLL_INTERVAL_OPTIONS_MINUTES = [1, 5, 15, 30]
 
@@ -28,7 +27,7 @@ export function SyncSettingsSection() {
   const { showToast } = useToast()
   const statusQuery = useSyncStatus()
   const { updateConfig, isUpdating } = useSyncConfig()
-  const syncNowMutation = useSyncNow()
+  const syncNow = useSyncNowWithToast()
 
   const status = statusQuery.data
   const connected = status?.connected ?? false
@@ -56,47 +55,6 @@ export function SyncSettingsSection() {
     },
     [updateConfig, showConfigError],
   )
-
-  const showSyncResult = useCallback(
-    (result: SyncNowResult) => {
-      if (!result.success) {
-        showToast(
-          t('sections.sync.toast.syncFailed', { error: result.error ?? '' }),
-          'error',
-        )
-        return
-      }
-      if (result.skipped === 'disabled') {
-        showToast(t('sections.sync.toast.syncDisabled'), 'error')
-      } else if (result.skipped === 'not_connected') {
-        showToast(t('sections.sync.toast.syncNotConnected'), 'error')
-      } else if (result.skipped === 'no_changes') {
-        showToast(t('sections.sync.toast.syncUpToDate'), 'success')
-      } else if (result.applied) {
-        showToast(
-          t('sections.sync.toast.syncApplied', { count: result.applied }),
-          'success',
-        )
-      } else {
-        showToast(t('sections.sync.toast.syncComplete'), 'success')
-      }
-    },
-    [showToast, t],
-  )
-
-  const handleSyncNow = useCallback(async () => {
-    try {
-      const result = await syncNowMutation.mutateAsync()
-      showSyncResult(result)
-    } catch (error) {
-      showToast(
-        t('sections.sync.toast.syncFailed', {
-          error: error instanceof Error ? error.message : '',
-        }),
-        'error',
-      )
-    }
-  }, [syncNowMutation, showSyncResult, showToast, t])
 
   if (statusQuery.isLoading) {
     return (
@@ -210,16 +168,16 @@ export function SyncSettingsSection() {
         </div>
         <button
           type="button"
-          onClick={handleSyncNow}
-          disabled={!connected || !enabled || syncNowMutation.isPending}
+          onClick={syncNow.run}
+          disabled={!connected || !enabled || syncNow.isPending}
           className="inline-flex h-8 items-center gap-2 self-stretch justify-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 sm:self-auto"
         >
-          {syncNowMutation.isPending ? (
+          {syncNow.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <RefreshCw strokeWidth={1.5} className="h-4 w-4" />
           )}
-          {syncNowMutation.isPending
+          {syncNow.isPending
             ? t('sections.sync.now.syncing')
             : t('sections.sync.now.button')}
         </button>

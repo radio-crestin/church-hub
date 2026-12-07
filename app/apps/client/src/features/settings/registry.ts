@@ -180,9 +180,10 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         labelKey: 'sections.churchHubCloud.title',
         icon: Cloud,
         to: '/settings/cloud',
-        desktopOnly: true,
-        visible: (ctx) => ctx.isLocalhost && canEdit(ctx),
+        // Set up on the church computer; on the web app, its details.
+        visible: (ctx) => isWebApp || (ctx.isLocalhost && canEdit(ctx)),
         settings: [
+          'settings:sections.cloudDetails.title',
           'settings:sections.churchHubCloud.picker.label',
           'settings:sections.churchHubCloud.benefits.title',
           'settings:sections.churchHubCloud.syncTitle',

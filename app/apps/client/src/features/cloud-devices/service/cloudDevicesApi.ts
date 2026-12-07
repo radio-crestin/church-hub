@@ -10,6 +10,10 @@ export interface CloudDevice {
   /** Unix seconds. */
   createdAt: number
   revokedAt: number | null
+  /** Unix seconds it last reached Church Hub Cloud; null: not yet. */
+  lastSeenAt: number | null
+  /** Unix seconds a Church Hub admin's device stops working; null: never. */
+  expiresAt: number | null
 }
 
 export interface AddedCloudDevice {

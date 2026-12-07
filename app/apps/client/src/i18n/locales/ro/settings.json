@@ -1189,6 +1189,39 @@
       "syncTitle": "Sincronizarea în cloud",
       "backupsTitle": "Copii de rezervă în cloud"
     },
+    "cloudDetails": {
+      "title": "Detalii",
+      "account": "Cont Google",
+      "notSignedIn": "Neconectat",
+      "church": "Biserica",
+      "page": "Pagina bisericii",
+      "place": "Localitatea",
+      "roleLabel": "Rol",
+      "role": {
+        "owner": "Proprietarul bisericii",
+        "user": "Utilizator",
+        "userNamed": "Utilizator: {{name}}",
+        "admin": "Acces de administrator Church Hub",
+        "adminUntil": "Acces de administrator Church Hub, până la {{date}}",
+        "computer": "Calculatorul bisericii"
+      },
+      "lastSync": "Ultima sincronizare",
+      "never": "Niciodată",
+      "pending": "De sincronizat",
+      "pendingCount_one": "{{count}} modificare",
+      "pendingCount_few": "{{count}} modificări",
+      "pendingCount_other": "{{count}} de modificări",
+      "upToDate": "Totul e sincronizat",
+      "lastError": "Ultima eroare",
+      "manageOnWeb": "Gestionează pe web",
+      "signIn": "Conectează-te",
+      "otherChurches": {
+        "title": "Celelalte biserici ale tale",
+        "description": "Alte biserici pe care contul tău Google le poate deschide pe web.",
+        "owner": "Ești proprietar",
+        "open": "Deschide pe web"
+      }
+    },
     "secretStore": {
       "title": "Parole și chei salvate",
       "description": "Parolele, cheile API și datele de conectare salvate pe acest computer sunt criptate.",
@@ -1754,7 +1787,11 @@
         "message": "{{name}} nu mai poate citi sau modifica datele bisericii. Celelalte dispozitive merg mai departe."
       },
       "mediaVideos": "Videoclipuri de fundal pe telefoane",
-      "mediaVideosDescription": "Imaginile ajung mereu pe telefoanele conectate, chiar și cu acest calculator oprit. Activează opțiunea ca să trimiți și videoclipurile de fundal: ocupă mai mult spațiu și consumă mai multe date."
+      "mediaVideosDescription": "Imaginile ajung mereu pe telefoanele conectate, chiar și cu acest calculator oprit. Activează opțiunea ca să trimiți și videoclipurile de fundal: ocupă mai mult spațiu și consumă mai multe date.",
+      "churchComputer": "Calculatorul bisericii",
+      "lastSeen": "ultima activitate {{when}}",
+      "adminUntil": "administrator Church Hub până la {{date}}",
+      "thisDevice": "Acest dispozitiv"
     },
     "themes": {
       "title": "Teme"
