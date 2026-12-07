@@ -27,7 +27,7 @@ interface Zoom {
 
 const ZOOMS: Partial<Record<ScreenshotName, Zoom>> = {
   // The search field and the first songs.
-  'songs-list': { zoom: 1.6, x: -0.115, y: 0, ratio: 16 / 11 },
+  'songs-list': { zoom: 1.645, x: -0.122, y: 0, ratio: 16 / 11 },
   // The search, the highlighted verse and the slide.
   bible: { zoom: 1.6, x: -0.115, y: 0, ratio: 16 / 11 },
   // The program and the slide, without the sidebar.

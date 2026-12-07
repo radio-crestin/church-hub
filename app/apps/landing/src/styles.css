@@ -302,6 +302,10 @@
     color: var(--color-fg-hint);
   }
 
+  .cta-meta a {
+    white-space: nowrap;
+  }
+
   .cta-note {
     margin-top: 0.375rem;
     max-width: 34rem;
@@ -540,7 +544,12 @@
       box-shadow 240ms var(--ease-out-expo);
   }
 
+  /* On phones the time keeps its own column; the title wraps in the other. */
   .story-title {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.5rem;
+    align-items: baseline;
     font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
     line-height: 1.2;
     font-weight: 650;
@@ -550,7 +559,6 @@
   }
 
   .story-time {
-    margin-right: 0.375rem;
     font-size: 0.6em;
     font-weight: 500;
     letter-spacing: 0;
@@ -563,6 +571,10 @@
       --rail-x: 7.25rem;
       --rail-pad: 9rem;
       gap: 0;
+    }
+
+    .story-title {
+      display: block;
     }
 
     .story-time {
