@@ -14,11 +14,12 @@ import { SyncService } from './helpers/sync-service'
 /**
  * One Church Hub Cloud sign-in: a single Google sign-in (one trip through
  * the account chooser) turns on cloud sync and cloud backups, from
- * onboarding or from Settings › Backup; one Sign out turns both off, and
- * the church and backups stay in the cloud. Installs signed in to only one
- * of the two before (cloud sync, or cloud backup) turn the other on from
- * the card, and the next sign-in links cloud backups by itself. Against
- * the self-hosted backend with Google and the buckets stood in for.
+ * onboarding or from the selector on Settings › Church Hub Cloud; one Sign
+ * out (or choosing "only on this computer") turns both off, and the church
+ * and backups stay in the cloud. Installs signed in to only one of the two
+ * before (cloud sync, or cloud backup) turn the other on from the page, and
+ * the next sign-in links cloud backups by itself. Against the self-hosted
+ * backend with Google and the buckets stood in for.
  */
 
 const OWNER = { sub: 'google-hub-owner', email: 'hub.owner@example.com' }
@@ -164,7 +165,7 @@ test.describe
       page,
       request,
     }) => {
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const card = page.getByTestId('church-hub-cloud')
       await expect(card.getByTestId('cloud-account-email')).toHaveText(
         OWNER.email,
@@ -180,7 +181,10 @@ test.describe
         .locator('button')
         .last()
         .click()
-      await expect(card.getByTestId('cloud-sign-in')).toBeVisible()
+      await expect(card.getByTestId('data-location')).toHaveAttribute(
+        'data-setup',
+        'local',
+      )
       await expect(card.getByTestId('cloud-account')).toHaveCount(0)
       await expect(card.getByTestId('cloud-backup-panel')).toHaveCount(0)
 
@@ -194,13 +198,17 @@ test.describe
       page,
       request,
     }) => {
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const card = page.getByTestId('church-hub-cloud')
-      // Signed out, the card offers one Google sign-in; no backup sign-in.
+      const choice = card.getByTestId('data-location-cloud')
+      // Signed out: on this computer only, one Google sign-in to choose
+      // the cloud; no backup sign-in of its own.
+      await expect(choice).toHaveAttribute('aria-checked', 'false')
       await expect(card.getByTestId('cloud-backup-sign-in')).toHaveCount(0)
 
       const trips = countGoogleSignIns(page.context())
-      await signInFrom(page, card.getByTestId('cloud-sign-in'), OWNER_CALLBACK)
+      await signInFrom(page, choice, OWNER_CALLBACK)
+      await expect(choice).toHaveAttribute('aria-checked', 'true', SLOW)
       await expect(card.getByTestId('cloud-account-email')).toHaveText(
         OWNER.email,
         SLOW,
@@ -231,7 +239,7 @@ test.describe
       await request.post('/api/sync/cloud/owner/sign-out')
       const churchId = (await syncStatus(request)).cloud.churchId
 
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const card = page.getByTestId('church-hub-cloud')
       await expect(card.getByTestId('cloud-account-email')).toHaveText(
         OWNER.email,
@@ -256,7 +264,7 @@ test.describe
       await request.post('/api/backup/cloud/sign-out', {
         data: { deleteBackups: false },
       })
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const card = page.getByTestId('church-hub-cloud')
       await signInFrom(
         page,
@@ -277,7 +285,7 @@ test.describe
       await request.post('/api/sync/cloud/owner/sign-out')
       expect((await backupStatus(request)).signedIn).toBe(true)
 
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const card = page.getByTestId('church-hub-cloud')
       await expect(card.getByTestId('cloud-account-email')).toHaveText(
         OWNER.email,
@@ -299,5 +307,27 @@ test.describe
         signedIn: true,
         email: OWNER.email,
       })
+    })
+
+    test('choosing only this computer asks, then turns both off', async ({
+      page,
+      request,
+    }) => {
+      await page.goto('/settings/cloud')
+      const card = page.getByTestId('church-hub-cloud')
+      const picker = card.getByTestId('data-location')
+      await expect(picker).toHaveAttribute('data-setup', 'complete')
+
+      await card.getByTestId('data-location-local').click()
+      const confirm = page.getByTestId('cloud-local-confirm')
+      await expect(confirm).toContainText(/(stay in the cloud|rămân în cloud)/)
+      await confirm.locator('button').last().click()
+      await expect(picker).toHaveAttribute('data-setup', 'local', SLOW)
+      await expect(card.getByTestId('cloud-account')).toHaveCount(0)
+
+      const sync = await syncStatus(request)
+      expect(sync.cloud).toBeNull()
+      expect(sync.ownerSession).toBeNull()
+      expect((await backupStatus(request)).signedIn).toBe(false)
     })
   })

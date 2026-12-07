@@ -14,7 +14,7 @@ interface CloudStepProps {
  * Third step: sign in to Church Hub Cloud with Google, which turns cloud
  * sync on (the songs and programs on every computer and phone, and online)
  * and cloud backups too, or go on with this computer alone. Settings ›
- * Backup › Church Hub Cloud does it later too.
+ * Church Hub Cloud does it later too.
  */
 export function CloudStep({ onLocalOnly }: CloudStepProps) {
   const { t } = useTranslation(['onboarding', 'settings'])

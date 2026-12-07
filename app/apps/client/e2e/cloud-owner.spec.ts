@@ -128,7 +128,7 @@ test.describe
       page,
       request,
     }) => {
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const section = page.getByTestId('church-hub-cloud')
       await section.getByTestId('cloud-continue-guest').click()
       await expect(section.getByTestId('cloud-guest')).toBeVisible(SLOW)
@@ -239,7 +239,7 @@ test.describe
       })
       expect(song.status()).toBeLessThan(300)
       await request.post('/api/sync/now')
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const conflict = page.getByTestId('cloud-conflict')
       await expect(conflict).toContainText(OTHER_PC.name, SLOW)
       expect((await cloudStatus(request)).lastError).toBe('server_in_use')
@@ -283,7 +283,7 @@ test.describe
         (await fetch(pathUrl, { headers: asPc(phone.token, null) })).status,
       ).toBe(200)
 
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const tools = page.getByTestId('cloud-owner-tools')
       await tools.getByTestId('cloud-revoke-all').click()
       const confirm = page.getByTestId('cloud-revoke-confirm')
@@ -314,7 +314,7 @@ test.describe
       await request.delete('/api/sync/cloud')
       await request.post('/api/sync/cloud/owner/sign-out')
 
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const section = page.getByTestId('church-hub-cloud')
       google.account = OWNER
       await signInFromPage(page, 'cloud-recover-google')

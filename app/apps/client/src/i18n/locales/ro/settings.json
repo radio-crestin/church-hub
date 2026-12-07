@@ -1126,16 +1126,15 @@
           "title": "Nu este disponibil încă",
           "description": "Această versiune a aplicației Church Hub nu poate folosi încă Church Hub Cloud. Funcția va fi disponibilă după o actualizare."
         }
+      },
+      "cloudLink": {
+        "title": "Copii de rezervă în cloud",
+        "description": "Le găsești acum în Church Hub Cloud, împreună cu sincronizarea."
       }
     },
     "churchHubCloud": {
       "title": "Church Hub Cloud",
-      "description": "O singură conectare cu Google pentru aceleași cântări și programe pe toate calculatoarele și telefoanele, și pentru copii de rezervă gratuite în cloud.",
-      "signedOut": {
-        "title": "Conectează-te la Church Hub Cloud",
-        "description": "Te conectezi o singură dată cu Google: sincronizarea și copiile de rezervă în cloud pornesc împreună. Contul acesta devine proprietarul bisericii și o poate aduce înapoi pe alt calculator.",
-        "signIn": "Conectează-te cu Google"
-      },
+      "description": "Sincronizarea și copiile de rezervă în cloud, cu o singură conectare Google.",
       "account": {
         "signedInWith": "Conectat cu Google",
         "signOut": "Deconectează-te",
@@ -1143,7 +1142,38 @@
         "signOutMessage": "Acest calculator nu se mai sincronizează cu cloudul și nu mai face copii de rezervă în cloud. Biserica și copiile tale rămân în cloud: conectează-te din nou cu același cont Google ca să le aduci înapoi.",
         "signedOut": "Te-ai deconectat de la Church Hub Cloud",
         "signOutFailed": "Deconectarea nu a reușit. Verifică conexiunea la internet și încearcă din nou."
-      }
+      },
+      "picker": {
+        "label": "Unde ții datele bisericii",
+        "local": {
+          "title": "Doar pe acest calculator",
+          "caption": "Fără cont. Copiile de rezervă le faci tu, în Google Drive sau într-un fișier."
+        },
+        "cloud": {
+          "local": "Sincronizat pe toate dispozitivele, cu copii de rezervă automate",
+          "complete": "Sincronizat, cu copii de rezervă în cloud",
+          "guest": "Biserică de invitat: revendic-o ca să aibă proprietar și copii de rezervă",
+          "syncOnly": "Sincronizat, dar fără copii de rezervă în cloud",
+          "backupOnly": "Copii de rezervă în cloud, dar fără sincronizare"
+        }
+      },
+      "benefits": {
+        "title": "Ce primești cu Church Hub Cloud",
+        "devices": "Aceleași cântări și programe pe toate calculatoarele și telefoanele.",
+        "backups": "Copii de rezervă automate și gratuite: {{size}} GB, fiecare păstrată {{days}} de zile.",
+        "alwaysOn": "Telefoanele și pagina web văd cântările chiar și când calculatorul e închis.",
+        "newComputer": "Pe un calculator nou, recuperezi totul cu contul Google."
+      },
+      "guest": {
+        "title": "Fără cont Google?"
+      },
+      "localOnly": {
+        "title": "Ții datele doar pe acest calculator?",
+        "message": "Cântările, programele și setările rămân pe acest calculator, dar nu se mai sincronizează și nu se mai fac copii de rezervă în cloud. Biserica și copiile ei rămân în cloud: te poți conecta oricând din nou cu același cont Google.",
+        "guestMessage": "Cântările, programele și setările rămân pe acest calculator, dar nu se mai sincronizează. Biserica de invitat nu are proprietar, așa că nu o vei mai putea aduce înapoi din cloud."
+      },
+      "syncTitle": "Sincronizarea în cloud",
+      "backupsTitle": "Copii de rezervă în cloud"
     },
     "secretStore": {
       "title": "Parole și chei salvate",

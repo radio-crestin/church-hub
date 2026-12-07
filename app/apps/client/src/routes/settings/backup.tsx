@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isLocalhost } from '~/config'
 import { BackupManager, LocalBackups } from '~/features/backup'
-import { ChurchHubCloudSection } from '~/features/church-hub-cloud'
+import { ChurchHubCloudLink } from '~/features/church-hub-cloud'
 import {
   NotSavedInCloudNote,
   SecretStoreResetNotice,
@@ -17,10 +17,10 @@ export const Route = createFileRoute('/settings/backup')({
 })
 
 /**
- * Backup and sync, by where the data goes: Church Hub Cloud (one Google
- * sign-in for cloud sync and cloud backups), the church's own Google Drive
- * (its backups and the library sync through it, signed in on their own),
- * and this computer. Only the computer running Church Hub manages them.
+ * Backups, by where they go: the church's own Google Drive (its backups and
+ * the library sync through it, signed in on their own) and this computer.
+ * Cloud backups are on the Church Hub Cloud page, linked from the top. Only
+ * the computer running Church Hub manages them.
  */
 function BackupSettings() {
   const { t } = useTranslation('settings')
@@ -41,15 +41,7 @@ function BackupSettings() {
     <SettingsLeafGuard itemId="backup">
       <div className="flex min-h-full flex-col gap-6">
         <SecretStoreResetNotice />
-        <SettingsSection
-          title={t('sections.churchHubCloud.title')}
-          description={t('sections.churchHubCloud.description')}
-        >
-          <div className="space-y-3">
-            <ChurchHubCloudSection />
-            <NotSavedInCloudNote />
-          </div>
-        </SettingsSection>
+        <ChurchHubCloudLink />
         <SettingsSection
           title={t('sections.backup.title')}
           description={t('sections.backup.description')}

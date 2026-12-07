@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
   Clapperboard,
+  Cloud,
   CloudUpload,
   DownloadCloud,
   Info,
@@ -155,6 +156,22 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
     id: 'account',
     labelKey: 'nav.groups.account',
     items: [
+      {
+        id: 'cloud',
+        labelKey: 'sections.churchHubCloud.title',
+        icon: Cloud,
+        to: '/settings/cloud',
+        pcOnly: true,
+        visible: (ctx) => ctx.isLocalhost && canEdit(ctx),
+        settings: [
+          'settings:sections.churchHubCloud.picker.label',
+          'settings:sections.churchHubCloud.benefits.title',
+          'settings:sections.churchHubCloud.syncTitle',
+          'settings:sections.churchHubCloud.backupsTitle',
+          'settings:sections.backup.cloud.list.title',
+          'settings:sections.cloudSync.recover.title',
+        ],
+      },
       {
         id: 'profile',
         labelKey: 'nav.items.profile',
@@ -380,8 +397,6 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         pcOnly: true,
         visible: (ctx) => ctx.isLocalhost && canEdit(ctx),
         settings: [
-          'settings:sections.churchHubCloud.title',
-          'settings:sections.backup.cloud.list.title',
           'settings:sections.backup.title',
           'settings:sections.backup.local.title',
           'settings:sections.backup.auto.title',

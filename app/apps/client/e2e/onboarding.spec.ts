@@ -5,6 +5,12 @@ import {
   test,
 } from '@playwright/test'
 
+import {
+  CLOUD_OWNER_EMAIL,
+  FAKE_GOOGLE_URL,
+  fakeChurchHubCloud,
+} from './helpers/fake-church-hub-cloud'
+
 /**
  * T-038: a new install opens on an onboarding (language and theme, the pages
  * to keep in the side menu, signing in for cloud sync, a summary) before the
@@ -16,74 +22,6 @@ const NEXT = /^(Next|Continuă)$/
 const LOCAL_ONLY =
   /^(Use only on this computer|Folosește doar pe acest calculator)$/
 const SIGN_IN = /^(Sign in with Google|Conectează-te cu Google)$/
-const OWNER_EMAIL = 'owner@example.com'
-/** Where the mocked sign-in sends the browser; never reached for real. */
-const GOOGLE_URL = 'https://accounts.google.com/o/oauth2/v2/auth?e2e=onboarding'
-
-/** The sync status the page reads: no cloud sync, or on and owned. */
-function syncStatus(connected: boolean) {
-  return {
-    enabled: connected,
-    transport: 'cloud',
-    cloud: connected
-      ? {
-          churchId: 'e2eOnboardChurch',
-          serviceUrl: 'https://sync.example.com',
-          seq: 0,
-          ownerEmail: OWNER_EMAIL,
-          serverConflict: null,
-        }
-      : null,
-    ownerSession: connected
-      ? { email: OWNER_EMAIL, expiresAt: Date.now() + 3_600_000 }
-      : null,
-    connected,
-    accountEmail: null,
-    pollIntervalMinutes: 5,
-    lastSyncAt: null,
-    lastError: null,
-    pendingCount: 0,
-    unseenUpdatesCount: 0,
-  }
-}
-
-/**
- * Stands in for the cloud: the page sees the status `cloudOn` says, and the
- * sign-in endpoint answers `signIn`; the requests it got are kept.
- */
-async function fakeCloud(
-  page: Page,
-  signIn: { status: number; body: unknown },
-) {
-  const state = { cloudOn: false, signInBodies: [] as unknown[] }
-  await page.route('**/api/sync/status', (route) =>
-    route.fulfill({ json: { data: syncStatus(state.cloudOn) } }),
-  )
-  // The same sign-in signs in to cloud backup too.
-  await page.route('**/api/backup/cloud/status', (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          available: true,
-          signedIn: state.cloudOn,
-          email: state.cloudOn ? OWNER_EMAIL : null,
-          autoBackupEnabled: false,
-          intervalHours: 24,
-          lastBackupAt: null,
-        },
-      },
-    }),
-  )
-  // The sign-in asks first whether the backend answers: this one does.
-  await page.route('**/api/backend/check?*', (route) =>
-    route.fulfill({ json: { data: { answers: true } } }),
-  )
-  await page.route('**/api/sync/cloud/owner/sign-in', (route) => {
-    state.signInBodies.push(route.request().postDataJSON())
-    return route.fulfill({ status: signIn.status, json: signIn.body })
-  })
-  return state
-}
 
 /** From the welcome step to the sync step. */
 async function openCloudStep(page: Page) {
@@ -127,9 +65,7 @@ test.describe('first-run onboarding', () => {
     sidebarConfig = await getSidebarConfig(request)
     await setSetting(request, 'onboarding_pending', 'true')
     // The sync step reads the cloud status: this PC has no cloud sync.
-    await page.route('**/api/sync/status', (route) =>
-      route.fulfill({ json: { data: syncStatus(false) } }),
-    )
+    await fakeChurchHubCloud(page)
   })
 
   // Leave the shared test database as the other specs expect it.
@@ -274,12 +210,17 @@ test.describe('first-run onboarding', () => {
     page,
     request,
   }) => {
-    const cloud = await fakeCloud(page, { status: 200, body: {} })
+    const cloud = await fakeChurchHubCloud(page, { status: 200, body: {} })
     const onboarding = await openCloudStep(page)
     await expect(
       onboarding.getByRole('button', { name: SIGN_IN }),
     ).toBeVisible()
     await expect(onboarding.getByRole('button', { name: NEXT })).toHaveCount(0)
+    // Signing in later is on its own settings page now.
+    await expect(onboarding).toContainText(
+      /(Settings › Church Hub Cloud|Setări › Church Hub Cloud)\./,
+    )
+    await expect(onboarding).not.toContainText(/Backup ›|Copie de rezervă ›/)
 
     await onboarding.getByRole('button', { name: LOCAL_ONLY }).click()
     await expect(onboarding.getByRole('progressbar')).toHaveAttribute(
@@ -301,26 +242,20 @@ test.describe('first-run onboarding', () => {
   test('the sync step: Sign in with Google opens the sign-in and shows sync on', async ({
     page,
   }) => {
-    const cloud = await fakeCloud(page, {
-      status: 200,
-      body: { data: { authUrl: GOOGLE_URL } },
-    })
-    await page
-      .context()
-      .route('https://accounts.google.com/**', (route) =>
-        route.fulfill({ contentType: 'text/html', body: '<p>Google</p>' }),
-      )
+    const cloud = await fakeChurchHubCloud(page)
     const onboarding = await openCloudStep(page)
 
     const popup = page.waitForEvent('popup')
     await onboarding.getByRole('button', { name: SIGN_IN }).click()
-    expect((await popup).url()).toBe(GOOGLE_URL)
+    expect((await popup).url()).toBe(FAKE_GOOGLE_URL)
     expect(cloud.signInBodies).toEqual([{ intent: 'connect' }])
 
-    // The browser sign-in finished: the server now has cloud sync on.
-    cloud.cloudOn = true
+    // The browser sign-in finished: the server now has cloud sync and
+    // cloud backups on.
+    cloud.sync = 'owned'
+    cloud.backupOn = true
     const connected = onboarding.getByTestId('onboarding-cloud-connected')
-    await expect(connected).toContainText(OWNER_EMAIL)
+    await expect(connected).toContainText(CLOUD_OWNER_EMAIL)
     await expect(
       connected.getByTestId('onboarding-cloud-backups-on'),
     ).toBeVisible()
@@ -337,7 +272,10 @@ test.describe('first-run onboarding', () => {
   test('the sync step: a failed sign-in says so, and this computer alone still works', async ({
     page,
   }) => {
-    await fakeCloud(page, { status: 503, body: { error: 'not_configured' } })
+    await fakeChurchHubCloud(page, {
+      status: 503,
+      body: { error: 'not_configured' },
+    })
     const onboarding = await openCloudStep(page)
 
     await onboarding.getByRole('button', { name: SIGN_IN }).click()

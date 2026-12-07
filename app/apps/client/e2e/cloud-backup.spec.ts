@@ -134,7 +134,7 @@ test.describe
     }) => {
       await setMarker(request, 'before the backup')
       await signIn(request)
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const panel = page.getByTestId('cloud-backup-panel')
       await expect(page.getByTestId('cloud-account-email')).toContainText(
         ACCOUNT.email,
@@ -213,7 +213,7 @@ test.describe
     }) => {
       const before = counts()
       await setMarker(request, 'changed after the backup')
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const panel = page.getByTestId('cloud-backup-panel')
       await panel.getByTestId('cloud-backup-restore').first().click()
       const confirm = page.getByTestId('cloud-backup-confirm')
@@ -231,7 +231,7 @@ test.describe
           indexedSongs: before.songs,
         })
       // Restoring kept this PC signed in.
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       await expect(page.getByTestId('cloud-account-email')).toContainText(
         ACCOUNT.email,
         SLOW,
@@ -286,7 +286,7 @@ test.describe
       page,
       request,
     }) => {
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const panel = page.getByTestId('cloud-backup-panel')
       await panel.getByTestId('cloud-backup-delete-account').click()
       await confirmButton(page.getByTestId('cloud-backup-delete-modal')).click()
