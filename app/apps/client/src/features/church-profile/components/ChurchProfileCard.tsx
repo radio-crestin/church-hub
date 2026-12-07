@@ -156,6 +156,14 @@ export function ChurchProfileCard({
       </p>
       <ChurchProfileFields
         idPrefix="church-profile"
+        labels={{
+          name: t('sections.churchProfile.name'),
+          namePlaceholder: t('sections.churchProfile.namePlaceholder'),
+          city: t('sections.churchProfile.city'),
+          country: t('sections.churchProfile.country'),
+          address: t('sections.churchProfile.address'),
+          addressHint: t('sections.churchProfile.addressHint'),
+        }}
         value={draft}
         onChange={setDraft}
         slugHost={profile ? hostOf(profile.pageUrl, profile.slug) : undefined}

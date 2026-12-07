@@ -7,7 +7,11 @@ import {
 import { joinChurchDatabase } from './joinChurchDatabase'
 import type { BootStep, StartMessage } from './protocol'
 import { sessionToken } from './sessionToken'
-import { loadFixtures, unloadFixtures } from './shims/readFixtureFile'
+import {
+  loadFixtures,
+  prefetchFixtures,
+  unloadFixtures,
+} from './shims/readFixtureFile'
 import { initializeDatabase } from '../../../../../server/src/db'
 import { rebuildStaleSearchIndexes } from '../../../../../server/src/db/rebuildStaleSearchIndexes'
 import { stopPresentation } from '../../../../../server/src/service/presentation'
@@ -21,6 +25,9 @@ const BIBLE_FIXTURES = ['default-bibles.json', 'default-bible-topics.json']
 const GUEST_FIXTURES = [...BIBLE_FIXTURES, 'default-songs.json']
 
 export const churchDatabaseFile = (churchId: string) => `/church-${churchId}.db`
+
+/** Downloads what a church's first start reads (its seed fixtures) ahead of it. */
+export const prefetchChurchStart = () => prefetchFixtures(BIBLE_FIXTURES)
 
 function databaseFile(start: StartMessage): string {
   return start.mode === 'church'

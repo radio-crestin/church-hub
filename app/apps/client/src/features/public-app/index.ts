@@ -6,4 +6,8 @@ export { openChurchPage } from './service/openChurchPage'
 export { openSharedSong } from './service/openSharedSong'
 export { showBootStep } from './service/showBootStep'
 export { startWebApp } from './service/startWebApp'
-export { LOGIN_PATH, readSignInReturn } from './service/webSignIn'
+export {
+  churchAskedFor,
+  LOGIN_PATH,
+  readSignInReturn,
+} from './service/webSignIn'

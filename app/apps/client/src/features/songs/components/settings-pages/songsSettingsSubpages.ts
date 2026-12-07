@@ -31,7 +31,7 @@ export const SONGS_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
     icon: Download,
     to: '/settings/songs/get-songs',
     // Songs from other churches arrive on the church PC.
-    pcOnly: true,
+    desktopOnly: true,
     useStatus: useGetSongsSettingsStatus,
     settings: [
       'songDiscovery:catalog.title',

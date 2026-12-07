@@ -8,6 +8,7 @@ import { checkInstallation } from '../sync/checkInstallation'
 import { churchPrefix } from '../sync/churchPrefix'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
+import { compactAfter } from '../sync/compactAfter'
 import { parseMediaItems } from '../sync/media/parseMediaItems'
 import { publishMedia } from '../sync/media/publishMedia'
 import { handleSyncError } from '../sync/handleSyncError'
@@ -32,7 +33,6 @@ import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
 import { clientIp } from '../utils/clientIp'
 
-const DEFAULT_COMPACT_AFTER = 40
 const DEFAULT_MEDIA_MAX_BYTES = 2 * 1024 ** 3
 const DEFAULT_MEDIA_MAX_FILE_BYTES = 512 * 1024 ** 2
 /** Pinned, so the docs page runs only the Scalar build it was checked with. */
@@ -238,12 +238,11 @@ sync.post('/sync/churches/:churchId/changes', async (c) => {
   const store = createSyncStore(c.env)
   const { who, church } = await caller(c, store)
   const changes = parseChanges(await readJsonBody(c))
-  const compactAfter = Number(c.env.SYNC_COMPACT_AFTER) || DEFAULT_COMPACT_AFTER
   const { state, ...result } = await commitChanges(
     store,
     who,
     changes,
-    compactAfter,
+    compactAfter(c.env),
     church
   )
   return c.json({ ...result, ...readLocation(store, state) })

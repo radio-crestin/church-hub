@@ -13,6 +13,9 @@ const BUILD_TIMEOUT_MS = 300_000
 /** The landing page's demo, which the hub's pages may frame (nginx.conf). */
 const DEMO_PAGES = /^\/demo(\/screen)?\/?$/
 
+/** Hashed build output, cached as nginx.conf has it served. */
+const IMMUTABLE = 'public, max-age=31536000, immutable'
+
 /**
  * This worker's build, made once: it is the whole app with the browser
  * server (a minute), and in a folder of its own, so workers building at
@@ -37,7 +40,8 @@ const TYPES: Record<string, string> = {
 /**
  * The public web app (T-168) as its nginx serves it: `bun run
  * build:public`, static files, and index.html for any other path (the
- * SPA fallback), every answer with production's security headers (CSP),
+ * SPA fallback), every answer with production's security headers (CSP)
+ * and its hashed assets cached for good, as nginx.conf serves them,
  * plus plain http to this machine, where the spec's services listen
  * (production's are https); the demo's pages with the demo's.
  * Built against the spec's sync service, its default.
@@ -86,7 +90,13 @@ export class PublicAppServer {
       try {
         const body = await readFile(file)
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
-        res.writeHead(200, { ...headers, 'Content-Type': type }).end(body)
+        res
+          .writeHead(200, {
+            ...headers,
+            'Content-Type': type,
+            ...(path.startsWith('/assets/') && { 'Cache-Control': IMMUTABLE }),
+          })
+          .end(body)
       } catch {
         res.writeHead(404, headers).end()
       }

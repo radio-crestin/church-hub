@@ -1,4 +1,5 @@
 import { WEB_APP_API_ORIGIN } from '~/config'
+import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import {
   type BrowserServer,
   connectToOpener,
@@ -20,11 +21,12 @@ import {
 import { startupText } from '~/features/startup/startupText'
 import { setStoredUserToken } from '~/service/api-url'
 import { captureError } from '~/utils/error-handler'
-import type { ChurchBinding } from './churchBinding'
+import { type ChurchBinding, saveChurchBinding } from './churchBinding'
 import { connectToPc } from './connectToPc'
 import { type ChurchSession, openChurchSession } from './openChurchSession'
 import { reloadIfRemoved } from './reloadIfRemoved'
 import { showBootStep } from './showBootStep'
+import { markStep } from '../utils/markStep'
 
 /** A start that stops at a notice: a failed link, or a removed device. */
 export type WebAppNotice = Exclude<
@@ -39,6 +41,7 @@ async function runApp(tunnel: Tunnel, userToken?: string): Promise<void> {
   // A server gone (the PC turned off): the next start finds the way again.
   tunnel.onClose(() => window.location.reload())
   await import('~/router')
+  markStep('app-loaded')
 }
 
 function failed(message: string, hint: string, error?: unknown): void {
@@ -61,10 +64,19 @@ async function runBrowserServer(
   onRevoked: () => void = () => {},
   onStarted: (server: BrowserServer) => void = () => {},
 ): Promise<void> {
+  setAppRuntime(start.mode === 'guest' ? 'guest' : 'browser')
   const opener = await connectToOpener()
   if (opener) return runApp(opener.tunnel, opener.userToken)
   try {
-    const server = await startBrowserServer(start, showBootStep, onRevoked)
+    const server = await startBrowserServer(
+      start,
+      (step) => {
+        markStep(`server-${step}`)
+        showBootStep(step)
+      },
+      onRevoked,
+    )
+    markStep('server-ready')
     shareServer(server)
     onStarted(server)
     await runApp(server.tunnel, server.userToken)
@@ -84,9 +96,13 @@ async function runBrowserServer(
 async function startChurch(binding: ChurchBinding): Promise<void> {
   updateLoadingMessage(startupText('reachingChurchPc'))
   const tunnel = await connectToPc(binding)
-  if (tunnel) return runApp(tunnel)
+  markStep('pc-tried')
+  if (tunnel) {
+    setAppRuntime('churchPc')
+    return runApp(tunnel)
+  }
 
-  const { deviceId, userId } = binding
+  const { deviceId, userId, founded } = binding
   if (!deviceId || !userId) {
     failed(startupText('needsOnlineOnce'), startupText('retryHint'))
     return
@@ -102,18 +118,22 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
         token: binding.token,
         deviceId,
         userId,
+        founded,
       },
     },
     () => void reloadIfRemoved(binding),
-    // Other devices show its screens through it while the PC is off (T-214).
-    (server) =>
-      void startScreenHost(server, {
+    (server) => {
+      // Founded and sent up: the next start is a member's like any other.
+      if (founded) saveChurchBinding({ ...binding, founded: undefined })
+      // Other devices show its screens through it while the PC is off (T-214).
+      startScreenHost(server, {
         relay: binding.relayUrl,
         churchId: binding.churchId,
         pcRoom: binding.pcSignalId,
       }).catch((error) =>
         captureError(error, { source: 'startup', component: 'screen-links' }),
-      ),
+      )
+    },
   )
 }
 
@@ -131,7 +151,9 @@ export async function startWebApp(): Promise<WebAppNotice | null> {
     await startScreenDisplay(screenLink)
     return null
   }
+  markStep('app-start')
   const session = await openChurchSession()
+  markStep('session-opened')
   if (session.kind === 'joined') await startChurch(session.binding)
   else if (session.kind === 'notJoined') await startGuest()
   else return session

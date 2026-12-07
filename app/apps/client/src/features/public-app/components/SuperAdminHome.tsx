@@ -1,23 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AdminChurchList } from './AdminChurchList'
 import { SharedLibraryList } from './SharedLibraryList'
-import type { MemberChurchesPage } from '../service/webSignIn'
-
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
-})
+import { loginQueryClient } from '../service/loginQueryClient'
+import type { MemberChurch, MemberChurchesPage } from '../service/webSignIn'
 
 type Tab = 'churches' | 'libraries'
 
 interface SuperAdminHomeProps {
-  ticket: string
   /** The sign-in's first page of churches. */
   first: MemberChurchesPage
-  onOpen: (churchId: string) => void
+  onOpen: (church: MemberChurch) => void
 }
 
 /**
@@ -25,12 +21,12 @@ interface SuperAdminHomeProps {
  * (opened as its super admin, audited), every shared library, and the
  * admin panel online.
  */
-export function SuperAdminHome({ ticket, first, onOpen }: SuperAdminHomeProps) {
+export function SuperAdminHome({ first, onOpen }: SuperAdminHomeProps) {
   const { t } = useTranslation('publicApp')
   const [tab, setTab] = useState<Tab>('churches')
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={loginQueryClient}>
       <section className="space-y-6" data-testid="super-admin-home">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
@@ -65,9 +61,9 @@ export function SuperAdminHome({ ticket, first, onOpen }: SuperAdminHomeProps) {
           )}
         </div>
         {tab === 'churches' ? (
-          <AdminChurchList ticket={ticket} first={first} onOpen={onOpen} />
+          <AdminChurchList first={first} onOpen={onOpen} />
         ) : (
-          <SharedLibraryList ticket={ticket} />
+          <SharedLibraryList />
         )}
       </section>
     </QueryClientProvider>

@@ -22,9 +22,8 @@ export interface SharedLibrariesPage {
 
 /** Every shared library on the service, a page at a time (super admins only). */
 export function fetchSharedLibraries(
-  ticket: string,
   cursor: string | null,
 ): Promise<SharedLibrariesPage> {
   const query = cursor ? `?${new URLSearchParams({ cursor })}` : ''
-  return memberRequest(ticket, `/libraries${query}`)
+  return memberRequest(`/libraries${query}`)
 }

@@ -8,6 +8,7 @@ import type {
   BootStep,
   ConnectMessage,
   ForgetMessage,
+  PrefetchMessage,
   StartMessage,
 } from '../worker/protocol'
 
@@ -39,6 +40,23 @@ export async function forgetChurchDatabase(churchId: string): Promise<boolean> {
   })
   worker.terminate()
   return true
+}
+
+/**
+ * Loads the browser server's code and downloads what a church's first
+ * start reads into the browser's cache, then lets the worker go: the start
+ * that follows (on the next page) finds them there.
+ */
+export async function prefetchBrowserServer(): Promise<void> {
+  const worker = createServerWorker()
+  await new Promise<void>((resolve) => {
+    worker.onmessage = (event: MessageEvent<BootMessage>) => {
+      if (event.data.type === 'prefetched') resolve()
+    }
+    worker.onerror = () => resolve()
+    worker.postMessage({ type: 'prefetch' } satisfies PrefetchMessage)
+  })
+  worker.terminate()
 }
 
 export interface BrowserServer {

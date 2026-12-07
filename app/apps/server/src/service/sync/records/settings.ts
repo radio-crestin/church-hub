@@ -1,5 +1,6 @@
 import { idByUuid } from './idByUuid'
 import { getRawDatabase } from '../../../db'
+import { hasNonWebCustomPage } from '../../settings/hasNonWebCustomPage'
 import { SYNCED_SETTING_KEYS } from '../syncedTables'
 import type { LibrarySetting } from '../types'
 
@@ -20,6 +21,13 @@ export function serializeSettings(): LibrarySetting[] {
 /** Only a church-wide key is ever written: nothing else comes from afar. */
 export function upsertSetting(setting: LibrarySetting): number | null {
   if (!KEYS.has(setting.uuid)) return null
+  // As the settings API: a sidebar with a non-web custom page is refused.
+  if (
+    setting.uuid === 'sidebar_configuration' &&
+    hasNonWebCustomPage(setting.value)
+  ) {
+    return null
+  }
   getRawDatabase()
     .query(
       `INSERT INTO app_settings (key, value, created_at, updated_at)

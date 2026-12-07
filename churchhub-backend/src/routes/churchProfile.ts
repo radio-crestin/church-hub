@@ -7,6 +7,7 @@ import {
   readPublicChurch,
   writePublicContent,
 } from '../churchProfile/publicChurch'
+import { searchPublicChurches } from '../churchProfile/searchPublicChurches'
 import { setChurchProfile } from '../churchProfile/setChurchProfile'
 import { authenticate } from '../sync/authenticate'
 import { adminDeviceCheck } from '../sync/adminDeviceCheck'
@@ -85,6 +86,18 @@ churchProfile.put('/sync/churches/:churchId/public-page', async (c) => {
   await requireOwnSources(store, church.state.id, content.sources)
   const page = await writePublicContent(store, church.state.id, content)
   return c.json({ slug: page.slug, updatedAt: page.updatedAt })
+})
+
+/**
+ * GET /sync/public/churches?query: named churches whose page address holds
+ * every word of the query, for someone looking for theirs to join; only
+ * what their pages show. Rate limited like the pages.
+ */
+churchProfile.get('/sync/public/churches', async (c) => {
+  await limitPublicReads(c)
+  const query = (c.req.query('query') ?? '').slice(0, 100)
+  c.header('Cache-Control', 'no-store')
+  return c.json({ churches: await searchPublicChurches(createSyncStore(c.env), query) })
 })
 
 /**

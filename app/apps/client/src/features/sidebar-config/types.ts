@@ -155,7 +155,10 @@ export interface BuiltInItemDefinition {
   labelKey: string
   to: string
   permission: Permission
-  /** Served only by the church PC (its hardware or files): the web app leaves it out. */
+  /**
+   * Runs on the church PC (its OBS, speakers, audio input): the web app
+   * shows it when connected to the PC, else what it needs (PcOnlyPageGate).
+   */
   pcOnly?: boolean
 }
 

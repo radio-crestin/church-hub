@@ -14,6 +14,8 @@ export interface ChurchConnection {
   deviceId: string
   /** The device's user (uuid): who this browser signs in as. */
   userId: string
+  /** This browser founded the church just now: it starts it like a new PC. */
+  founded?: boolean
 }
 
 /**
@@ -31,6 +33,15 @@ export type StartMessage =
  */
 export interface ConnectMessage {
   type: 'connect'
+}
+
+/**
+ * Downloads what a church's first start needs (the seed fixtures) into the
+ * browser's cache, and nothing else: the sign-in page asks while the
+ * account picks its church.
+ */
+export interface PrefetchMessage {
+  type: 'prefetch'
 }
 
 /** Deletes a church's database: the church removed this device. */
@@ -53,5 +64,6 @@ export type BootMessage =
     }
   | { type: 'failed'; message: string }
   | { type: 'forgotten' }
+  | { type: 'prefetched' }
   /** The sync service refused this device's token: the church revoked it? */
   | { type: 'revoked' }

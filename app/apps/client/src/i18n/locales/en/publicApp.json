@@ -100,8 +100,12 @@
     "failed": "Signing in didn't work. Try again.",
     "asUser": "as {{name}}",
     "noChurch": {
-      "title": "{{email}} is not on any church yet",
-      "body": "Ask your church's admin to add this email to your user in Church Hub (Settings › Users), then sign in again."
+      "title": "{{email}} isn't in a church yet",
+      "body": "Join the church you go to, or start one for your church. Church Hub then runs right here in your browser.",
+      "tabs": {
+        "join": "Join a church",
+        "found": "Start a church"
+      }
     },
     "admin": {
       "title": "Church Hub admin",
@@ -132,6 +136,56 @@
         "updated": "updated {{date}}",
         "none": "No church has shared a library yet."
       }
+    },
+    "join": {
+      "findLabel": "Find your church",
+      "findPlaceholder": "Its name or city",
+      "noResults": "No church with a page matches. Check the spelling, or ask your church for its join link.",
+      "searchFailed": "The search didn't work. Try again.",
+      "yourChurch": "your church",
+      "howTitle": "How to join {{church}}",
+      "stepAsk": "Ask an administrator of {{church}} to add {{email}} as a user.",
+      "stepAdd": "They do it in Church Hub on the church's computer: Settings › Users › Add User, with your address in “Google email (optional)”.",
+      "stepCheck": "Then tap Check again: the church opens here.",
+      "messageLabel": "A message you can send them",
+      "message": "Hello! Please add me to {{church}} in Church Hub: Settings › Users › Add User, with {{email}} in “Google email (optional)”. Then I can sign in at {{link}}",
+      "copy": "Copy message",
+      "copied": "Copied",
+      "checkAgain": "Check again",
+      "notYet": "{{email}} isn't in a church yet. Once they've added it, check again.",
+      "checkFailed": "Checking didn't work. Try again.",
+      "linkLabel": "Got a join link?",
+      "linkPlaceholder": "Paste the join link",
+      "linkOpen": "Join",
+      "linkHint": "A join link (or its QR code, scanned with your phone's camera) joins the church right away.",
+      "linkInvalid": "That isn't a Church Hub join link."
+    },
+    "found": {
+      "name": "Church name",
+      "namePlaceholder": "Biserica Emanuel",
+      "city": "City",
+      "country": "Country",
+      "userName": "Your name",
+      "userHint": "You'll be the church's administrator, with every permission, signed in with this Google account.",
+      "later": "Everything is kept in Church Hub Cloud. Later, install the app on the church's computer, sign in with this Google account in Settings › Church Hub Cloud and choose “Use on this PC” to bring the church there.",
+      "submit": "Start the church",
+      "failed": "Starting the church didn't work. Try again.",
+      "rateLimited": "Too many churches were started from here just now. Wait a minute and try again.",
+      "tooMany": "This account has already started as many churches as it can."
+    },
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out",
+    "bound": {
+      "title": "Your church on this browser",
+      "description": "This browser already has {{church}}. Open it, or switch to another church you belong to.",
+      "descriptionUnnamed": "This browser already has your church. Open it, or switch to another church you belong to.",
+      "open": "Open {{church}}",
+      "openUnnamed": "Open your church",
+      "switch": "Switch church"
+    },
+    "churches": {
+      "title": "Your churches",
+      "description": "Open Church Hub as your user in one of them."
     }
   }
 }

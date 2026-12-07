@@ -1,12 +1,24 @@
 import { Loader2, LogIn } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
+import { BoundChurch } from './BoundChurch'
+import { NoChurchHome } from './NoChurchHome'
+import { SignedInAs } from './SignedInAs'
+import { SignOutButton } from './SignOutButton'
 import { SuperAdminHome } from './SuperAdminHome'
+import { type ChurchBinding, getChurchBinding } from '../service/churchBinding'
+import {
+  endWebSignIn,
+  keepWebSignIn,
+  resumeWebSignIn,
+  type WebSession,
+} from '../service/webSession'
 import {
   fetchMemberChurches,
+  type MemberChurch,
   type MemberChurchesPage,
   openMemberChurch,
   type SignInReturn,
@@ -16,68 +28,162 @@ import {
 type State =
   | { kind: 'start'; failed: boolean }
   | { kind: 'loading' }
-  | { kind: 'churches'; ticket: string; page: MemberChurchesPage }
+  | { kind: 'bound'; binding: ChurchBinding }
+  | { kind: 'churches'; page: MemberChurchesPage }
 
 /**
- * The web app's sign-in (`/login`): Google, then the churches where the
- * account is a user (its email on a user in the church's Settings ›
- * Users), one tap opening Church Hub as that user. Started from a church's
- * page, that church opens at once. A Church Hub super admin gets every
- * church and shared library instead (SuperAdminHome).
+ * The web app's sign-in (`/login`): Google once, then kept (an HttpOnly
+ * cookie the backend sets; webSession), so later visits skip Google. A
+ * browser that already has a church offers to open it (or switch); else
+ * the churches where the account is a user (its email on a user in the
+ * church's Settings › Users), one tap opening Church Hub as that user.
+ * Started from a church's page, that church opens at once. A Church Hub
+ * super admin gets every church and shared library instead
+ * (SuperAdminHome).
  */
-export function LoginPage({ signIn }: { signIn: SignInReturn | null }) {
+export function LoginPage({
+  signIn,
+  church,
+}: {
+  signIn: SignInReturn | null
+  /** Asked for from this church's page: it opens when the account is its user. */
+  church: string | null
+}) {
   const { t } = useTranslation('publicApp')
-  const [state, setState] = useState<State>(
-    signIn?.kind === 'signedIn'
-      ? { kind: 'loading' }
-      : { kind: 'start', failed: signIn?.kind === 'failed' },
-  )
+  const [session, setSession] = useState<WebSession | null>(null)
+  const [state, setState] = useState<State>(() => {
+    if (signIn?.kind === 'failed') return { kind: 'start', failed: true }
+    const binding = signIn || church ? null : getChurchBinding()
+    return binding ? { kind: 'bound', binding } : { kind: 'loading' }
+  })
 
-  const open = (ticket: string, churchId: string) => {
+  const fail = () => setState({ kind: 'start', failed: true })
+
+  const open = (church: Pick<MemberChurch, 'churchId' | 'name'>) => {
     setState({ kind: 'loading' })
-    openMemberChurch(ticket, churchId).catch(() =>
-      setState({ kind: 'start', failed: true }),
-    )
+    openMemberChurch(church).catch(fail)
   }
 
-  useEffect(() => {
-    document.title = `${t('login.title')} · ${t('appName')}`
-    if (signIn?.kind !== 'signedIn') return
-    const { ticket, slug } = signIn
-    fetchMemberChurches(ticket)
+  /** The account's churches; `slug`'s opens at once when the account is its user. */
+  const showChurches = useCallback((slug: string | null) => {
+    setState({ kind: 'loading' })
+    fetchMemberChurches()
       .then((page) => {
         // Only a church the account is a user of opens by itself.
         const wanted = page.churches.find(
           (church) =>
             church.access === 'member' && slug && church.slug === slug,
         )
-        if (wanted) return open(ticket, wanted.churchId)
-        setState({ kind: 'churches', ticket, page })
+        if (wanted) return open(wanted)
+        setState({ kind: 'churches', page })
       })
-      .catch(() => setState({ kind: 'start', failed: true }))
-  }, [signIn, t])
+      .catch(fail)
+  }, [])
+
+  useEffect(() => {
+    document.title = `${t('login.title')} · ${t('appName')}`
+  }, [t])
+
+  useEffect(() => {
+    if (signIn?.kind === 'signedIn') {
+      keepWebSignIn(signIn.ticket)
+        .then((kept) => {
+          setSession(kept)
+          showChurches(signIn.slug)
+        })
+        .catch(fail)
+      return
+    }
+    if (signIn?.kind === 'failed') return
+    resumeWebSignIn()
+      .then((resumed) => {
+        setSession(resumed)
+        if (church) {
+          return resumed ? showChurches(church) : startWebSignIn(church)
+        }
+        // A browser with a church stays on its "Open" until asked to switch.
+        if (getChurchBinding()) return
+        if (resumed) showChurches(null)
+        else setState({ kind: 'start', failed: false })
+      })
+      .catch(() => {
+        if (!getChurchBinding()) setState({ kind: 'start', failed: false })
+      })
+  }, [signIn, church, showChurches])
+
+  const switchChurch = () =>
+    session ? showChurches(null) : startWebSignIn(null)
+
+  const signOut = () => {
+    setSession(null)
+    const binding = getChurchBinding()
+    setState(binding ? { kind: 'bound', binding } : { kind: 'loading' })
+    endWebSignIn()
+      .catch(() => {})
+      .finally(() => {
+        if (!binding) setState({ kind: 'start', failed: false })
+      })
+  }
+
+  /** Asks again after the church added this email: its church opens, or the list shows. */
+  const checkAgain = async () => {
+    const page = await fetchMemberChurches()
+    if (page.churches.length === 0) return false
+    if (page.churches.length === 1) open(page.churches[0])
+    else setState({ kind: 'churches', page })
+    return true
+  }
 
   const admin = state.kind === 'churches' && state.page.superAdmin
+  const noChurch =
+    state.kind === 'churches' && !admin && state.page.churches.length === 0
+  const boundName =
+    state.kind === 'bound' ? state.binding.churchName : undefined
+  const heading = admin
+    ? { title: 'login.admin.title', description: 'login.admin.description' }
+    : state.kind === 'bound'
+      ? {
+          title: 'login.bound.title',
+          description: boundName
+            ? 'login.bound.description'
+            : 'login.bound.descriptionUnnamed',
+        }
+      : state.kind === 'churches'
+        ? {
+            title: 'login.churches.title',
+            description: 'login.churches.description',
+          }
+        : { title: 'login.title', description: 'login.description' }
 
   return (
     <div className="min-h-dvh bg-app pb-[max(2rem,env(safe-area-inset-bottom))]">
       <main
-        className={`mx-auto flex w-full flex-col gap-6 px-4 pt-[max(4rem,env(safe-area-inset-top))] ${admin ? 'max-w-2xl' : 'max-w-sm'}`}
+        className={`mx-auto flex w-full flex-col gap-6 px-4 pt-[max(4rem,env(safe-area-inset-top))] ${admin ? 'max-w-2xl' : noChurch ? 'max-w-lg' : 'max-w-sm'}`}
       >
-        <span className="flex items-center gap-2 text-sm font-semibold text-fg">
-          <AppMark size={24} />
-          {t('appName')}
-        </span>
-        <div className="space-y-2">
-          <h1 className="text-lg font-semibold text-fg">
-            {admin ? t('login.admin.title') : t('login.title')}
-          </h1>
-          <p className="text-sm text-fg-label">
-            {state.kind === 'churches' && admin
-              ? t('login.admin.description', { email: state.page.email })
-              : t('login.description')}
-          </p>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-fg">
+            <AppMark size={24} />
+            {t('appName')}
+          </span>
+          {session && <SignOutButton onSignOut={signOut} />}
         </div>
+        {!noChurch && (
+          <div className="space-y-2">
+            <h1 className="text-lg font-semibold text-fg">
+              {t(heading.title)}
+            </h1>
+            <p className="text-sm text-fg-label">
+              {admin
+                ? t('login.admin.description', { email: session?.email })
+                : t(heading.description, { church: boundName })}
+            </p>
+            {session && !admin && <SignedInAs email={session.email} />}
+          </div>
+        )}
+
+        {state.kind === 'bound' && (
+          <BoundChurch churchName={boundName} onSwitch={switchChurch} />
+        )}
 
         {state.kind === 'loading' && (
           <div
@@ -109,31 +215,20 @@ export function LoginPage({ signIn }: { signIn: SignInReturn | null }) {
         )}
 
         {state.kind === 'churches' && admin && (
-          <SuperAdminHome
-            ticket={state.ticket}
-            first={state.page}
-            onOpen={(churchId) => open(state.ticket, churchId)}
-          />
+          <SuperAdminHome first={state.page} onOpen={open} />
         )}
 
         {state.kind === 'churches' &&
           !admin &&
-          (state.page.churches.length === 0 ? (
-            <div className="space-y-2" data-testid="web-sign-in-no-church">
-              <p className="text-sm font-medium text-fg">
-                {t('login.noChurch.title', { email: state.page.email })}
-              </p>
-              <p className="text-sm text-fg-label">
-                {t('login.noChurch.body')}
-              </p>
-            </div>
+          (noChurch ? (
+            <NoChurchHome email={state.page.email} onCheckAgain={checkAgain} />
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
               {state.page.churches.map((church) => (
                 <li key={church.churchId}>
                   <button
                     type="button"
-                    onClick={() => open(state.ticket, church.churchId)}
+                    onClick={() => open(church)}
                     className="flex min-h-14 w-full flex-col items-start justify-center px-4 py-2.5 text-left hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
                     data-testid="web-sign-in-church"
                   >

@@ -17,9 +17,38 @@ export interface ChurchBinding {
   pcSignalId: string | null
   /** The signaling relay of that room, where WebRTC is set up (T-174). */
   relayUrl: string
+  /** The church's name, when this browser opened it by name (not by a join link). */
+  churchName?: string
   /** This device on the sync service, and its user (T-175; absent before). */
   deviceId?: string
   userId?: string
+  /**
+   * This browser founded the church: its first start sends the library a
+   * new PC starts with. Cleared once it started (never sent twice).
+   */
+  founded?: boolean
+  /**
+   * Unix ms the sync service last confirmed the read path and the device
+   * (joining): the one start right after needn't ask again (takeFreshBinding).
+   */
+  verifiedAt?: number
+}
+
+/** How long a join's answer stands for the start that follows it. */
+const FRESH_MS = 60_000
+
+/**
+ * The binding joined a moment ago, for the start that follows the join:
+ * the service's answer stands for that start only (a later one, e.g. the
+ * reload after the church revoked the device, asks again). Null when it
+ * wasn't just joined.
+ */
+export function takeFreshBinding(binding: ChurchBinding): ChurchBinding | null {
+  const { verifiedAt } = binding
+  if (verifiedAt === undefined) return null
+  const fresh = { ...binding, verifiedAt: undefined }
+  saveChurchBinding(fresh)
+  return Date.now() - verifiedAt < FRESH_MS ? fresh : null
 }
 
 const STORAGE_KEY = CHURCH_BINDING_KEY

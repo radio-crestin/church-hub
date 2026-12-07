@@ -11,6 +11,7 @@ import { ChurchPrograms } from './ChurchPrograms'
 import { ChurchSongs } from './ChurchSongs'
 import { ChurchSongView } from './ChurchSongView'
 import { SessionNotice } from './SessionNotice'
+import { APP_HOME } from '../service/appHome'
 import { getChurchBinding } from '../service/churchBinding'
 import {
   type ChurchLibrary,
@@ -19,7 +20,7 @@ import {
   type PublicChurch,
 } from '../service/churchPage'
 import { fetchManifest } from '../service/publicLibrary'
-import { startWebSignIn } from '../service/webSignIn'
+import { loginPathFor } from '../service/webSignIn'
 
 const BASE = import.meta.env.BASE_URL
 const queryClient = new QueryClient({
@@ -114,7 +115,7 @@ function ChurchContent({ church, library }: ChurchContentProps) {
           </span>
           {own ? (
             <a
-              href={BASE}
+              href={APP_HOME}
               className="flex min-h-11 items-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:min-h-8"
               data-testid="church-open-app"
             >
@@ -123,7 +124,7 @@ function ChurchContent({ church, library }: ChurchContentProps) {
           ) : (
             <button
               type="button"
-              onClick={() => startWebSignIn(church.slug)}
+              onClick={() => window.location.assign(loginPathFor(church.slug))}
               className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-fg-body ring-1 ring-inset ring-line-strong hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:min-h-8"
               data-testid="church-sign-in"
             >

@@ -1,11 +1,23 @@
+import { APP_HOME } from './appHome'
+import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
+import { saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
-import { joinChurch } from './joinChurch'
 import { memberRequest } from './memberRequest'
+import { prefetchChurchApp } from './prefetchChurchApp'
+import { markStep } from '../utils/markStep'
 
 const BASE = import.meta.env.BASE_URL
 const PENDING_KEY = 'church-hub-web-sign-in'
 /** The web sign-in's own page: where Google sends the browser back. */
 export const LOGIN_PATH = `${BASE}login`
+
+/** The sign-in, asked for from a church's page: that church opens when the account is its user. */
+export const loginPathFor = (slug: string) =>
+  `${LOGIN_PATH}?${new URLSearchParams({ church: slug })}`
+
+/** The church page the sign-in was asked for from (loginPathFor), if any. */
+export const churchAskedFor = () =>
+  new URLSearchParams(window.location.search).get('church')
 
 /** A church the signed-in account may open, and as whom. */
 export interface MemberChurch {
@@ -98,37 +110,39 @@ export function readSignInReturn(): SignInReturn | null {
  * Church Hub super admin, then every other church, searched by `query`,
  * continued from `cursor`.
  */
-export function fetchMemberChurches(
-  ticket: string,
+export async function fetchMemberChurches(
   page: { query?: string; cursor?: string | null } = {},
 ): Promise<MemberChurchesPage> {
   const params = new URLSearchParams()
   if (page.query) params.set('query', page.query)
   if (page.cursor) params.set('cursor', page.cursor)
   const search = params.toString()
-  return memberRequest(ticket, `/churches${search ? `?${search}` : ''}`)
+  markStep('churches-requested')
+  const listed = await memberRequest<MemberChurchesPage>(
+    `/churches${search ? `?${search}` : ''}`,
+  )
+  markStep('churches-listed')
+  // One of them is likely opened next: its start gets ready meanwhile.
+  if (listed.churches.length > 0) prefetchChurchApp()
+  return listed
 }
 
 /**
  * Opens a church in this browser as the account's user (a super admin who
  * is none: as the church's super admin, audited): a device of its own,
- * joined as a join link would join it, then the app.
+ * bound from the backend's answer, then the app.
  */
-export async function openMemberChurch(
-  ticket: string,
-  churchId: string,
-): Promise<void> {
-  const device = await memberRequest<{ token: string }>(
-    ticket,
+export async function openMemberChurch({
+  churchId,
+  name,
+}: Pick<MemberChurch, 'churchId' | 'name'>): Promise<void> {
+  markStep('device-requested')
+  const device = await memberRequest<OpenedDevice>(
     `/churches/${encodeURIComponent(churchId)}/devices`,
     'POST',
   )
-  await joinChurch({
-    serviceUrl: CURRENT_BACKEND_URL,
-    churchId,
-    token: device.token,
-    pcSignalId: null,
-    relayUrl: CURRENT_BACKEND_URL,
-  })
-  window.location.replace(BASE)
+  markStep('device-created')
+  saveChurchBinding({ ...(await bindOpenedDevice(device)), churchName: name })
+  markStep('joined')
+  window.location.replace(APP_HOME)
 }

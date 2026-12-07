@@ -3,6 +3,7 @@ import {
   openPageInNativeWindow,
 } from '~/features/sidebar-config/service'
 import type { NativeWindowSettings } from '~/features/sidebar-config/types'
+import { openWebPageInNewTab } from '~/features/sidebar-config/utils/webPageUrl'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
 
@@ -44,6 +45,6 @@ export function openPageElsewhere(page: SidebarPageTarget): void {
     return
   }
   logger.debug(`Opening ${page.pageId} in browser tab`)
-  if (page.externalUrl) window.open(page.externalUrl, '_blank')
+  if (page.externalUrl) openWebPageInNewTab(page.externalUrl)
   else openInBrowserTab(page.to)
 }

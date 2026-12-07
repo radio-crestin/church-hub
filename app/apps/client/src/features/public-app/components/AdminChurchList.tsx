@@ -7,12 +7,11 @@ import { AdminChurchRow } from './AdminChurchRow'
 import { ListMessage } from './ListMessage'
 import { LoadMoreButton } from './LoadMoreButton'
 import { useAdminChurches } from '../hooks/useAdminChurches'
-import type { MemberChurchesPage } from '../service/webSignIn'
+import type { MemberChurch, MemberChurchesPage } from '../service/webSignIn'
 
 interface AdminChurchListProps {
-  ticket: string
   first: MemberChurchesPage
-  onOpen: (churchId: string) => void
+  onOpen: (church: MemberChurch) => void
 }
 
 /**
@@ -20,11 +19,7 @@ interface AdminChurchListProps {
  * are a user of first, the rest by name, searched on the backend (by name,
  * place or a user's email) and loaded a page at a time.
  */
-export function AdminChurchList({
-  ticket,
-  first,
-  onOpen,
-}: AdminChurchListProps) {
+export function AdminChurchList({ first, onOpen }: AdminChurchListProps) {
   const { t } = useTranslation('publicApp')
   const [query, setQuery] = useState('')
   const { debouncedValue: search } = useDebouncedValue(query.trim(), 300)
@@ -35,7 +30,7 @@ export function AdminChurchList({
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useAdminChurches(ticket, search, first)
+  } = useAdminChurches(search, first)
   const churches = useMemo(() => {
     const all = data?.pages.flatMap((page) => page.churches) ?? []
     const others = all

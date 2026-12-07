@@ -6,6 +6,7 @@ import {
   generateWindowIcon,
   generateWindowIconFromImage,
 } from '../utils/generateWindowIcon'
+import { isWebPageUrl, openWebPageInNewTab } from '../utils/webPageUrl'
 import { toLogicalBounds, type WindowBounds } from '../utils/windowBounds'
 
 const logger = createLogger('app:pageWindow')
@@ -101,12 +102,16 @@ export async function openPageInNativeWindow(
     externalUrl,
     customIconUrl: customIconUrl ? 'present' : 'none',
   })
+  if (externalUrl && !isWebPageUrl(externalUrl)) {
+    logger.warn(`Page ${pageId} has no web address; it isn't opened`)
+    return
+  }
 
   if (!isTauri()) {
     logger.debug('Not in Tauri, opening in browser tab')
     // For external URLs in browser, open them directly
     if (externalUrl) {
-      window.open(externalUrl, '_blank')
+      openWebPageInNewTab(externalUrl)
     } else {
       openInBrowserTab(pageRoute)
     }

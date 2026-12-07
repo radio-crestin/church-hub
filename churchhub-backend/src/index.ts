@@ -12,6 +12,7 @@ import { runBackupMaintenance } from './backup/runBackupMaintenance'
 import health from './routes/health'
 import libraries from './routes/libraries'
 import members from './routes/members'
+import memberSession from './routes/memberSession'
 import sharedScreens from './routes/sharedScreens'
 import songLinks from './routes/songLinks'
 import signal from './routes/signal'
@@ -43,6 +44,7 @@ app.route('/', songLinks)
 app.route('/', sharedScreens)
 app.route('/', churchProfile)
 app.route('/', members)
+app.route('/', memberSession)
 app.route('/', backup)
 
 app.notFound(notFound)

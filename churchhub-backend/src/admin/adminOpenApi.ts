@@ -14,6 +14,7 @@ const error = (description: string) => ({
 })
 const ok = (description: string) => ({ description, content: { 'application/json': {} } })
 const accountId = { name: 'accountId', in: 'path', required: true, schema: { type: 'string', pattern: '^[0-9a-f]{64}$' } }
+const cursor = { name: 'cursor', in: 'query', description: 'The nextCursor of the previous page', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,128}$' } }
 const refused = { '403': error('Not a signed-in admin, or no CSRF token (forbidden, csrf)'), '429': error('Too many requests (rate_limited)') }
 
 const call = (summary: string, extra: Record<string, unknown> = {}) => ({
@@ -67,5 +68,23 @@ export const adminOpenApiPaths = {
   '/admin/api/library/featured': {
     get: call('The sources every app is offered'),
     put: call('Change the sources every app is offered'),
+  },
+  '/admin/api/directory/churches': {
+    get: call('Every church on the service, 50 a page in church-id order; a search (by name, place, id or a user’s email) reads 500 churches a call and returns what matched', {
+      parameters: [
+        { name: 'query', in: 'query', schema: { type: 'string', maxLength: 100 } },
+        cursor,
+      ],
+      responses: { '200': ok('{ churches, nextCursor }'), '400': error('Invalid cursor (invalid_request)'), ...refused },
+    }),
+  },
+  '/admin/api/directory/libraries': {
+    get: call('Every published shared library (listed and unlisted), 100 a page, with the church that shares it', {
+      parameters: [cursor],
+      responses: { '200': ok('{ libraries, nextCursor }'), '400': error('Invalid cursor (invalid_request)'), ...refused },
+    }),
+  },
+  '/admin/api/directory/overview': {
+    get: call('The overview’s counts: churches on the first directory page (and whether there are more), accounts, songs waiting for review, featured sources, and the 10 newest audit entries'),
   },
 }

@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { hasChurchPc } from '~/features/app-runtime'
 import { createLogger } from '~/utils/logger'
-import { getApiUrl, isWebApp } from '../../../config'
+import { getApiUrl } from '../../../config'
 import type {
   LivestreamStatus,
   OBSConnectionStatus,
@@ -249,8 +250,8 @@ export function useLivestreamWebSocket() {
   disconnectRef.current = disconnect
 
   useEffect(() => {
-    // OBS and YouTube are driven by the church PC: nothing to hear in the web app
-    if (isWebApp) return
+    // OBS and YouTube are driven by the church PC: nothing to hear with it off
+    if (!hasChurchPc()) return
     connectRef.current()
 
     return () => {

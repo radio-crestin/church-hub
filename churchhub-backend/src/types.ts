@@ -136,6 +136,8 @@ export interface Bindings {
    */
   ADMIN_GOOGLE_SUBS?: string
   ADMIN_EMAILS?: string
+  /** `debug`: slow paths log how long each of their steps took (debugTimer). */
+  LOG_LEVEL?: string
   /**
    * The one public base (PUBLIC_BASE_URL or an alias) the panel is served
    * on, e.g. https://api.example.org; unset: on the admin listener only.
@@ -149,6 +151,11 @@ export interface Bindings {
   ADMIN_PANEL_PATH?: string
   /** The admin sign-in's callback (default: <the request's base>/admin/callback). */
   ADMIN_REDIRECT_URI?: string
+  /**
+   * The web app's sign-in page the panel links to ("Open web app"),
+   * default: /login on the panel's own host (the hub's web app).
+   */
+  WEB_APP_URL?: string
   /** Per-IP and per-account abuse guards (optional bindings). */
   BACKUP_RATE_LIMITER?: RateLimit
   BACKUP_ACCOUNT_RATE_LIMITER?: RateLimit

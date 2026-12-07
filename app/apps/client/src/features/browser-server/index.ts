@@ -8,6 +8,7 @@ export {
 export {
   type BrowserServer,
   forgetChurchDatabase,
+  prefetchBrowserServer,
   startBrowserServer,
 } from './service/startBrowserServer'
 export type {

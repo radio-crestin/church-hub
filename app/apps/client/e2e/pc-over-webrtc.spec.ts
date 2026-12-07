@@ -1,5 +1,6 @@
 import {
   type APIRequestContext,
+  type Browser,
   devices,
   expect,
   type Page,
@@ -9,6 +10,12 @@ import {
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
+import {
+  inAppPage,
+  readSidebar,
+  withPage,
+  writeSidebar,
+} from './helpers/sidebar-setting'
 import { SyncService } from './helpers/sync-service'
 import { findSong, pageApi, waitForApp } from './helpers/web-app'
 import { SIGNALING_RELAY_URL } from '../playwright.config'
@@ -42,6 +49,36 @@ async function onThePc(page: Page): Promise<boolean> {
 async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
   const res = await request.put('/api/remote-access', { data: { enabled } })
   expect(res.ok()).toBe(true)
+}
+
+/** The PC's own pages, that the web app shows connected to it. */
+const PC_PAGES = [
+  { id: 'livestream', path: '/livestream' },
+  { id: 'music', path: '/music' },
+  { id: 'live_translation', path: '/live-translation' },
+]
+const WHATSAPP_ID = 'custom_e2e_web_whatsapp'
+
+/** A phone of the PC's super admin, joined with a new link: its page. */
+async function adminPhone(
+  browser: Browser,
+  request: APIRequestContext,
+): Promise<Page> {
+  const users = (await (await request.get('/api/auth/local-users')).json())
+    .data as { id: number; isSuperAdmin: boolean }[]
+  const admin = users.find((user) => user.isSuperAdmin)
+  const minted = await request.post('/api/sync/cloud/devices', {
+    data: { userId: admin?.id, name: 'E2E admin phone' },
+  })
+  expect(minted.status()).toBe(201)
+  // A laptop-sized screen: the whole sidebar is in view.
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  })
+  const page = await context.newPage()
+  await page.goto((await minted.json()).data.joinUrl)
+  await waitForApp(page)
+  return page
 }
 
 /** Runs sync cycles until the PC has published everything it queued. */
@@ -211,6 +248,131 @@ test.describe
       await waitForApp(page)
       expect(await onThePc(page)).toBe(true)
       await phone.close()
+    })
+
+    test('connected to the PC, the web app shows every page, and the PC’s pages work through it', async ({
+      browser,
+      request,
+    }) => {
+      const sidebar = await readSidebar(request)
+      await writeSidebar(
+        request,
+        withPage(
+          sidebar,
+          inAppPage(WHATSAPP_ID, 'WhatsApp', 'https://web.whatsapp.com/'),
+        ),
+      )
+      try {
+        const page = await adminPhone(browser, request)
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-app-runtime',
+          'churchPc',
+        )
+        const nav = page.getByTestId('main-sidebar')
+        for (const id of [
+          ...PC_PAGES.map((pcPage) => pcPage.id),
+          'song_key',
+          WHATSAPP_ID,
+        ]) {
+          await expect(nav.getByTestId(`sidebar-link-${id}`)).toBeVisible()
+        }
+
+        // Each PC page opens as on the PC, saying the PC does the work.
+        for (const { id, path } of PC_PAGES) {
+          await nav.getByTestId(`sidebar-link-${id}`).click()
+          await expect(page).toHaveURL(new RegExp(`${path}(/|$|\\?)`))
+          await expect(page.getByTestId('remote-control-notice')).toBeVisible()
+          await expect(page.getByTestId('church-pc-page-state')).toHaveCount(0)
+        }
+        // …and reads the PC: its music library, its live translation, OBS.
+        await nav.getByTestId('sidebar-link-music').click()
+        await expect(
+          page.getByTestId('music-track-title').filter({
+            hasText: 'Amazing Grace',
+          }),
+        ).toBeVisible()
+        await nav.getByTestId('sidebar-link-live_translation').click()
+        await expect(page.getByTestId('live-translation-start')).toBeVisible()
+        for (const path of [
+          '/api/livestream/obs/status',
+          '/api/music/player/status',
+          '/api/live-translation/state',
+        ]) {
+          expect((await pageApi(page, 'GET', path)).status, path).toBe(200)
+        }
+        // Live Stream's settings (OBS, scenes) are the PC's, set from here.
+        await nav.getByTestId('sidebar-link-livestream').click()
+        await page.locator('a[href="/settings/livestream/obs"]').click()
+        await expect(page).toHaveURL(/\/settings\/livestream\/obs$/)
+
+        // WhatsApp refuses to be shown inside another site: a new tab.
+        await page
+          .context()
+          .route('https://web.whatsapp.com/**', (route) =>
+            route.fulfill({ body: 'WhatsApp Web', contentType: 'text/html' }),
+          )
+        await nav.getByTestId(`sidebar-link-${WHATSAPP_ID}`).click()
+        await expect(page.getByTestId('custom-page-new-tab')).toBeVisible()
+        const [whatsApp] = await Promise.all([
+          page.waitForEvent('popup'),
+          page
+            .getByRole('button', {
+              name: /^(Open|Deschide) WhatsApp Web$/,
+            })
+            .click(),
+        ])
+        await expect(whatsApp).toHaveURL('https://web.whatsapp.com/')
+        await page.context().close()
+      } finally {
+        await writeSidebar(request, sidebar)
+      }
+    })
+
+    test('with the PC off its pages say what they need, and Reconnect finds it back', async ({
+      browser,
+      request,
+    }) => {
+      const page = await adminPhone(browser, request)
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-app-runtime',
+        'churchPc',
+      )
+
+      await setRemoteAccess(request, false)
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-app-runtime',
+        'browser',
+        { timeout: 150_000 },
+      )
+      await waitForApp(page)
+      const nav = page.getByTestId('main-sidebar')
+      for (const { id } of PC_PAGES) {
+        await nav.getByTestId(`sidebar-link-${id}`).click()
+        await expect(page.getByTestId('church-pc-page-state')).toBeVisible()
+      }
+      await expect(page.getByTestId('remote-control-notice')).toHaveCount(0)
+
+      // Still off: it says so and stays.
+      const reconnect = page
+        .getByTestId('church-pc-page-state')
+        .getByRole('button')
+      await reconnect.click()
+      await expect(
+        page.getByTestId('church-pc-page-state').getByRole('status'),
+      ).not.toBeEmpty({ timeout: 60_000 })
+
+      // Back on: Reconnect starts over on the PC, on the same page.
+      await setRemoteAccess(request, true)
+      await reconnect.click()
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-app-runtime',
+        'churchPc',
+        { timeout: 60_000 },
+      )
+      await waitForApp(page)
+      await expect(page).toHaveURL(/\/live-translation/)
+      await expect(page.getByTestId('remote-control-notice')).toBeVisible()
+      await page.context().close()
     })
 
     test('the PC says when a new link won’t reach it live', async ({
