@@ -1,5 +1,9 @@
 import type { BrowserServer } from '~/features/browser-server'
-import { relayFetch, tunnelFetch } from '~/features/remote-access'
+import {
+  fetchIceServers,
+  relayFetch,
+  tunnelFetch,
+} from '~/features/remote-access'
 import { createLogger } from '~/utils/logger'
 import { answerScreenOffer, type ScreenPeers } from './answerScreenOffer'
 import { hostedRoomId, newHostKey } from './hostedRoomId'
@@ -88,6 +92,7 @@ function openRoom(current: Host, key: string, room: string) {
           offer,
           current.server,
           current.peers,
+          await fetchIceServers(current.relay, room, key),
         )
         await post(`/signal/${room}/answer`, { sessionId, answer })
       }

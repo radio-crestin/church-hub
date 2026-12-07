@@ -4,7 +4,8 @@ import { remoteAccessTarget } from './remoteAccessTarget'
 import { createTunnelSession } from './tunnelSession'
 import { log } from '../../utils/fileLogger'
 import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
-import { ICE_SERVERS } from '../signaling/iceServers'
+import { ICE_SERVERS, type IceServer } from '../signaling/iceServers'
+import { toWeriftConfig } from '../signaling/toWeriftConfig'
 
 const logger = {
   info: (msg: string, data?: unknown) =>
@@ -28,13 +29,17 @@ const CLOSE_GRACE_MS = 1000
 const MAX_PHONES = 40
 
 /**
- * Answers a phone's WebRTC offer: its data channel becomes a tunnel to this
- * server (createTunnelSession). Returns the SDP answer.
+ * Answers a phone's WebRTC offer, connecting through `iceServers` (the
+ * relay's): its data channel becomes a tunnel to this server
+ * (createTunnelSession). Returns the SDP answer.
  */
-export async function answerTunnelOffer(offerSdp: string): Promise<string> {
+export async function answerTunnelOffer(
+  offerSdp: string,
+  iceServers: IceServer[] = ICE_SERVERS,
+): Promise<string> {
   if (peers.size >= MAX_PHONES) throw new Error('Too many phones connected')
   const pc = new RTCPeerConnection({
-    iceServers: ICE_SERVERS,
+    ...toWeriftConfig(iceServers),
     bundlePolicy: 'max-bundle',
   })
   const channels = new Set<RTCDataChannel>()

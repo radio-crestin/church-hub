@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { expect, type Page, test } from '@playwright/test'
 
 import { startSignalingRelay } from './helpers/signaling-relay'
+import { recordIceServers, TURN_ENV, turnServersOf } from './helpers/turn-relay'
 import { createAdpcmEncoder } from '../../server/src/service/live-translation/imaAdpcm'
 import { SIGNALING_RELAY_URL } from '../playwright.config'
 
@@ -39,7 +40,8 @@ const OLD_ROOM = 'listenere2eroomsecret0123456789a'
 
 let stopRelay: () => Promise<void>
 test.beforeAll(async () => {
-  stopRelay = await startSignalingRelay()
+  // With a TURN server to hand out, down: listeners still connect directly.
+  stopRelay = await startSignalingRelay(undefined, undefined, TURN_ENV)
 })
 test.afterAll(() => stopRelay())
 
@@ -128,6 +130,7 @@ for (const [name, room, hostKey] of [
     await hostRoom(host, room, hostKey)
 
     const listener = await browser.newPage()
+    await recordIceServers(listener)
     await listener.goto(`${SIGNALING_RELAY_URL}/listen/${room}`)
     await listener.getByRole('button', { name: 'Join' }).click()
     await expect(listener.locator('#statusText')).toHaveText('Connected', {
@@ -136,6 +139,11 @@ for (const [name, room, hostKey] of [
     // One language: the page picks it, and the host's text arrives.
     await expect(listener.locator('.transcript-line')).toHaveText(
       'Grace and peace',
+    )
+    // The relay's TURN server, only for a hosted room it has open.
+    const turn = await turnServersOf(listener)
+    expect(turn.map((server) => server.urls)).toEqual(
+      hostKey ? [[TURN_ENV.TURN_URLS]] : [],
     )
     // It asked for ADPCM audio, and played the frame it got.
     await expect(listener.locator('#volumeWrap')).toHaveAttribute(

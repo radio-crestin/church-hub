@@ -6,12 +6,13 @@ import { SERVER_BASE_URL, SIGNALING_RELAY_URL } from '../../playwright.config'
  * in memory (no Redis), where the test server opens its rooms
  * (CHURCH_HUB_SIGNALING_URL) and phones leave their offers. It allows the
  * test server's pages as origins. A spec that needs another relay gives its
- * `url` and the `origin` of the pages that call it. Returns the function that
- * stops it.
+ * `url` and the `origin` of the pages that call it, and `env` for more
+ * settings (a TURN server's). Returns the function that stops it.
  */
 export async function startSignalingRelay(
   url = SIGNALING_RELAY_URL,
   origin = SERVER_BASE_URL,
+  env: Record<string, string> = {},
 ): Promise<() => Promise<void>> {
   const relay = await startBackendProcess(
     'src/node/server.ts',
@@ -20,6 +21,7 @@ export async function startSignalingRelay(
       PORT: new URL(url).port,
       HOST: '127.0.0.1',
       ALLOWED_ORIGINS: origin,
+      ...env,
     },
     { ready: [/\[server\] Church Hub backend listening/] },
   )

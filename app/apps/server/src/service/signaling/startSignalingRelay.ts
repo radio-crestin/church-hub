@@ -1,4 +1,6 @@
+import { fetchIceServers, type RoomIceServers } from './fetchIceServers'
 import { getSignalingRelayUrls } from './getSignalingRelayUrls'
+import { ICE_SERVERS, type IceServer } from './iceServers'
 import { getSignalingBaseUrl } from './signalingBaseUrl'
 import { log } from '../../utils/fileLogger'
 import {
@@ -32,8 +34,11 @@ interface SignalingRelayOptions {
   hostKey: string
   /** How often to look for new offers. */
   pollMs: number
-  /** Answers a device's SDP offer with this computer's SDP answer. */
-  answer: (offerSdp: string) => Promise<string>
+  /**
+   * Answers a device's SDP offer with this computer's SDP answer, its peer
+   * connecting through `iceServers` (the relay's: fetchIceServers).
+   */
+  answer: (offerSdp: string, iceServers: IceServer[]) => Promise<string>
   /** The relays to open it on; every one this computer announces on by default. */
   relays?: string[]
 }
@@ -84,6 +89,15 @@ function openRoomOn(
     return res
   }
 
+  // Fetched as the room opens, so an answer never waits for them.
+  let ice: RoomIceServers = { iceServers: ICE_SERVERS, renewAt: 0 }
+  const iceServers = async () => {
+    if (Date.now() >= ice.renewAt) {
+      ice = await fetchIceServers(base, secret)
+    }
+    return ice.iceServers
+  }
+
   let registeredAt = 0
   let checkedAt = 0
   let failures = 0
@@ -94,6 +108,7 @@ function openRoomOn(
   const register = async () => {
     await answered('/signal/register', { secret })
     registeredAt = checkedAt = Date.now()
+    void iceServers()
   }
 
   /** Whether the relay still has the room (it may have restarted). */
@@ -112,7 +127,7 @@ function openRoomOn(
       try {
         await answered(`/signal/${secret}/answer`, {
           sessionId,
-          answer: await answer(offer),
+          answer: await answer(offer, await iceServers()),
         })
       } catch (error) {
         logger.error('Offer not answered', {
