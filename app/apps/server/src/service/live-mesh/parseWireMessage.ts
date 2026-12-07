@@ -39,7 +39,8 @@ function isMeshMessage(value: unknown): value is MeshMessage {
     return (
       isSeq(value.seq) &&
       isSeq(value.prevSeq) &&
-      value.seq > value.prevSeq &&
+      // One write is one seq: a notice that skips some is no notice.
+      value.seq === value.prevSeq + 1 &&
       isSegment(value.segment) &&
       (value.segment === null || (value.segment as Json).seq === value.seq)
     )

@@ -9,16 +9,21 @@ const logger = createLogger('sync')
 
 /**
  * The segment another device announced, when it is the very next write
- * after this server's seq (else head.json says what to read); null when
- * it isn't, or can't be read as announced (the path moved, a peer named
- * the wrong one): the usual read then finds what changed.
+ * after this server's seq: it follows this seq, and takes the seq after
+ * it (else head.json says what to read). Null when it isn't, or can't be
+ * read as announced (the path moved, a peer named the wrong one): the
+ * usual read then finds what changed. Never one further on, which would
+ * skip the writes between.
  */
 export async function readNoticedSegment(
   identity: CloudIdentity,
   notice: ChangeNotice | null,
 ): Promise<(ObjectRef & { segment: Segment }) | null> {
   const ref = notice?.segment
-  if (!ref || notice.prevSeq !== identity.seq) return null
+  const next = identity.seq + 1
+  if (!ref || notice.prevSeq !== identity.seq || notice.seq !== next)
+    return null
+  if (ref.seq !== next) return null
   const segment = await readGzip<Segment>(`${identity.readUrl}/${ref.key}`)
     .then((read) => (read.seq === ref.seq ? read : null))
     .catch((error) => {
