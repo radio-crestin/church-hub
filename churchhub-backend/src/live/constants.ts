@@ -1,0 +1,14 @@
+/** The church PC's lease lasts this long unless renewed (it renews every 10 s). */
+export const LIVE_LEASE_TTL_MS = 30_000
+/** A live state's body at most: ids, positions and a few texts. */
+export const LIVE_STATE_MAX_BYTES = 128 * 1024
+/** At most one bucket write per church this often; the changes between are merged. */
+export const LIVE_SAVE_INTERVAL_MS = 250
+/** Streams one church takes at once. */
+export const LIVE_MAX_STREAMS = 200
+/** A writer's nonce and a stream's peer id: base64url. */
+export const LIVE_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/
+/** Reading the live state and following its stream. */
+export const LIVE_VIEW_PERMISSION = 'control_room.view'
+/** Publishing a live state. */
+export const LIVE_CONTROL_PERMISSION = 'control_room.control'
