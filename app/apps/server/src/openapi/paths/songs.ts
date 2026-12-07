@@ -707,7 +707,7 @@ export const songsPaths = {
       tags: ['Song Slides'],
       summary: 'Create or update song slide',
       description:
-        'Creates a new slide or updates an existing one if id is provided',
+        "Creates a new slide or updates an existing one if id is provided. Saved as a manual edit of the song: it appears in the song's history, the other slides stay as they are, and a live song refreshes on the screens.",
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       requestBody: {
         required: true,

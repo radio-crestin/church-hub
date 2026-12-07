@@ -40,10 +40,14 @@ interface StageCanvasProps {
   textVersion?: number
   /** Told when the in-place editor opens and closes. */
   onEditingChange?: (editing: boolean) => void
+  /** Opens with the caret already in the slide's text (the slide editor dialog). */
+  startEditing?: boolean
+  /** Room kept free under the stage, in pixels: the nav row and the frame. */
+  fitReservePx?: number
 }
 
 /** Room under the stage for the nav row and the frame's padding and border. */
-const FIT_RESERVE_PX = 76
+const NAV_FIT_RESERVE_PX = 76
 /** Room above it for the header row: its 32px plus the 2px under it. */
 const HEADER_RESERVE_PX = 34
 
@@ -76,6 +80,8 @@ export function StageCanvas({
   onEditText,
   textVersion,
   onEditingChange,
+  startEditing = false,
+  fitReservePx = NAV_FIT_RESERVE_PX,
 }: StageCanvasProps) {
   const { t } = useTranslation('songs')
 
@@ -84,7 +90,7 @@ export function StageCanvas({
 
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(startEditing)
 
   // Leave edit mode the instant the shown slide changes. Runs before paint so
   // the editor for the new slide never flashes a caret. Typing (same slide)
@@ -103,19 +109,31 @@ export function StageCanvas({
   const showEditor = canEdit && editing
 
   // When entering edit mode, focus the freshly-mounted editor (caret at end).
+  // A canvas that opens editing draws its text only once the stage has been
+  // measured, so the editor is waited for.
   useLayoutEffect(() => {
-    if (!editing) return
-    const el = stageRef.current?.querySelector<HTMLElement>(
-      '[data-testid="slide-canvas-editable"]',
-    )
-    if (!el) return
-    el.focus()
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    range.collapse(false)
-    const sel = window.getSelection()
-    sel?.removeAllRanges()
-    sel?.addRange(range)
+    const stage = stageRef.current
+    if (!editing || !stage) return
+    const focusEditor = () => {
+      const el = stage.querySelector<HTMLElement>(
+        '[data-testid="slide-canvas-editable"]',
+      )
+      if (!el) return false
+      el.focus()
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      range.collapse(false)
+      const sel = window.getSelection()
+      sel?.removeAllRanges()
+      sel?.addRange(range)
+      return true
+    }
+    if (focusEditor()) return
+    const observer = new MutationObserver(() => {
+      if (focusEditor()) observer.disconnect()
+    })
+    observer.observe(stage, { childList: true, subtree: true })
+    return () => observer.disconnect()
   }, [editing])
 
   const handleMouseDown = useCallback(
@@ -161,7 +179,7 @@ export function StageCanvas({
   // Vertical space to reserve inside the stage zone below the black box: the
   // nav row + this frame's padding/border. It is the same whether or not the
   // slide is being edited, so opening the editor never resizes the stage.
-  const reservePx = FIT_RESERVE_PX + (header ? HEADER_RESERVE_PX : 0)
+  const reservePx = fitReservePx + (header ? HEADER_RESERVE_PX : 0)
   const boxStyle: React.CSSProperties = {
     maxHeight: `calc(100cqh - ${reservePx}px)`,
     width: `min(calc(100cqw - 24px), calc((100cqh - ${reservePx}px) * 16 / 9))`,

@@ -253,7 +253,11 @@ import {
   replaceBookmarksFromText,
   updateBookmarkNote,
 } from '../service/song-bookmarks'
-import { resolveSongEditor, saveSongWithHistory } from '../service/song-history'
+import {
+  resolveSongEditor,
+  saveSongSlideWithHistory,
+  saveSongWithHistory,
+} from '../service/song-history'
 import { isProxyAllowedUrl } from '../service/song-sources'
 import {
   type BatchImportSongInput,
@@ -304,7 +308,6 @@ import {
   updateSearchIndex,
   updateSearchIndexByCategory,
   upsertCategory,
-  upsertSongSlide,
   upsertTag,
   validateCategoryInput,
   validateSongBackground,
@@ -5639,7 +5642,10 @@ export function createFetchHandler(): (
           )
         }
 
-        const slide = upsertSongSlide(body)
+        const slide = saveSongSlideWithHistory(
+          body,
+          resolveSongEditor(_context?.userId),
+        )
 
         if (!slide) {
           return handleCors(

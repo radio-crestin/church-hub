@@ -1,6 +1,6 @@
 import { type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
-import { GripVertical, Loader2 } from 'lucide-react'
+import { Copy, GripVertical, Loader2, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,10 +10,13 @@ import type {
 } from '~/features/presentation'
 import { usePreviewScreen } from '~/features/presentation'
 import { useDividerPosition } from '~/hooks/useDividerPosition'
+import { useContextMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { isTypingTarget } from '~/utils/isTypingTarget'
 import { SlideFilmstrip } from './SlideFilmstrip'
 import { StageCanvas } from './StageCanvas'
+import { useSlidePermissions } from '../../hooks/useSlidePermissions'
+import { useSongSlideMenuItems } from '../../hooks/useSongSlideMenuItems'
 import type { LocalSlide } from '../../types'
 import { plainTextToSlideHtml } from '../../utils/plainTextToSlideHtml'
 
@@ -53,6 +56,8 @@ interface SongStageEditorProps {
   restartSeq?: number
   /** Project a slide to the screen by its index, without moving the editor. */
   onProjectSlide?: (index: number) => void
+  /** Open a slide, by its index, in the slide editor dialog. */
+  onEditSlide?: (index: number) => void
   /** Notifies the parent which slide is currently selected on the canvas, so it
    * can render per-slide UI (e.g. the speaker-notes panel) below the canvas. */
   onActiveSlideChange?: (index: number) => void
@@ -103,6 +108,7 @@ export function SongStageEditor({
   followSeq = 0,
   restartSeq = 0,
   onProjectSlide,
+  onEditSlide,
   onActiveSlideChange,
   canvasToolbar,
   textVersion,
@@ -412,6 +418,39 @@ export function SongStageEditor({
     setSlideToDelete(null)
   }, [slideToDelete, slides, onSlidesChange])
 
+  // A thumbnail's right-click menu: show it, edit it in the dialog, or the
+  // copy and delete its own buttons offer.
+  const slideMenu = useContextMenu('slide-context-menu')
+  const slideMenuItems = useSongSlideMenuItems()
+  // Showing a slide (its button, a double-click) is for those who run the
+  // presentation; the server refuses anyone else.
+  const { canPresent } = useSlidePermissions()
+  const thumbnailMenuProps = (index: number) =>
+    slideMenu.triggerProps(() => ({
+      label: t('slideMenu.label', { number: index + 1 }),
+      items: slideMenuItems({
+        onPresent: onProjectSlide && (() => onProjectSlide(index)),
+        onEdit: onEditSlide && (() => onEditSlide(index)),
+        editItems: [
+          {
+            id: 'duplicate',
+            label: t('stageEditor.cloneSlide'),
+            icon: <Copy strokeWidth={1.5} />,
+            onSelect: () => handleClone(slides[index]),
+            separatorBefore: true,
+            testId: 'slide-menu-duplicate',
+          },
+          {
+            id: 'delete',
+            label: t('stageEditor.deleteSlide'),
+            icon: <Trash2 strokeWidth={1.5} />,
+            onSelect: () => setSlideToDelete(slides[index]),
+            testId: 'slide-menu-delete',
+          },
+        ],
+      }),
+    }))
+
   const handleReorder = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event
@@ -458,7 +497,8 @@ export function SongStageEditor({
           onClone={handleClone}
           onDelete={setSlideToDelete}
           onAdd={handleAdd}
-          onProject={onProjectSlide}
+          onProject={canPresent ? onProjectSlide : undefined}
+          menuTriggerProps={thumbnailMenuProps}
         />
       </div>
 
@@ -503,6 +543,8 @@ export function SongStageEditor({
         </div>
         {columnFooter}
       </div>
+
+      {slideMenu.element}
 
       <ConfirmModal
         isOpen={!!slideToDelete}

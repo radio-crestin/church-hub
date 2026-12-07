@@ -457,5 +457,18 @@
       "title": "Search",
       "description": "Help the search find the right song."
     }
+  },
+  "slideMenu": {
+    "present": "Present",
+    "edit": "Edit",
+    "label": "Slide {{number}}"
+  },
+  "slideEditor": {
+    "title": "Edit slide",
+    "done": "Done",
+    "retry": "Try again",
+    "discard": "Close without saving",
+    "saveFailed": "The slide wasn't saved. Your text is still here.",
+    "notFound": "This slide no longer exists."
   }
 }

@@ -25,6 +25,8 @@ interface SongSlideRailListProps {
   highlightedRef?: React.RefObject<HTMLButtonElement | null>
   onSlideClick: (index: number) => void
   onSlideDoubleClick?: (index: number) => void
+  /** Extra props for a row, e.g. what opens its right-click menu. */
+  rowProps?: (index: number) => React.ButtonHTMLAttributes<HTMLButtonElement>
   /** Row testids are `${testIdPrefix}-${index}`. */
   testIdPrefix?: string
 }
@@ -44,6 +46,7 @@ export function SongSlideRailList({
   highlightedRef,
   onSlideClick,
   onSlideDoubleClick,
+  rowProps,
   testIdPrefix = 'song-slide',
 }: SongSlideRailListProps) {
   const { t } = useTranslation('songs')
@@ -80,6 +83,7 @@ export function SongSlideRailList({
 
         return (
           <button
+            {...rowProps?.(index)}
             key={item.key}
             ref={getRef()}
             type="button"

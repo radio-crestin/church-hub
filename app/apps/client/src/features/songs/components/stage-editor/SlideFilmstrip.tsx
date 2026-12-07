@@ -41,6 +41,10 @@ interface SlideFilmstripProps {
   onAdd: () => void
   /** Project a slide to the screen by index, without moving the editor. */
   onProject?: (index: number) => void
+  /** What opens a slide's right-click menu, by index. */
+  menuTriggerProps?: (
+    index: number,
+  ) => React.ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 /**
@@ -63,6 +67,7 @@ export function SlideFilmstrip({
   onDelete,
   onAdd,
   onProject,
+  menuTriggerProps,
 }: SlideFilmstripProps) {
   const { t } = useTranslation('songs')
 
@@ -104,6 +109,7 @@ export function SlideFilmstrip({
                 onClone={() => onClone(slide)}
                 onDelete={() => onDelete(slide)}
                 onProject={onProject ? () => onProject(index) : undefined}
+                menuTriggerProps={menuTriggerProps?.(index)}
               />
             ))}
           </div>

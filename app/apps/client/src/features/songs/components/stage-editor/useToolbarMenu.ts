@@ -38,14 +38,18 @@ export function useToolbarMenu<
       if (panelRef.current?.contains(target)) return
       setAt(null)
     }
+    // Captured, so a dialog the bar sits in can neither keep Escape from the
+    // menu nor close itself with it: Escape closes only the menu.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAt(null)
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setAt(null)
     }
     document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keydown', onKeyDown, true)
     return () => {
       document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keydown', onKeyDown, true)
     }
   }, [at])
 
