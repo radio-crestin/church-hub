@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { PageHeader } from '~/ui/page'
 import { getIconComponent } from '../hooks/useResolvedSidebarItems'
 import type { CustomPageMenuItem } from '../types'
 import { frameSandbox } from '../utils/frameSandbox'
@@ -57,21 +58,26 @@ export function BrowserCustomPage({ page }: { page: CustomPageMenuItem }) {
   if (site) return <OpenInNewTab page={page} site={site} />
 
   return (
-    <div className="-m-4 md:-m-6 h-[calc(100%+2rem)] md:h-[calc(100%+3rem)] flex flex-col">
-      <div className="flex h-10 shrink-0 items-center justify-end border-b border-line bg-panel px-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => openWebPageInNewTab(page.url)}
-        >
-          <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
-          {t('sections.sidebar.newTab.openInTab')}
-        </Button>
-      </div>
+    <div className="flex h-full min-h-[24rem] flex-col gap-3">
+      <PageHeader
+        title={page.title}
+        actions={
+          <button
+            type="button"
+            onClick={() => openWebPageInNewTab(page.url)}
+            className="inline-flex h-8 items-center gap-2 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          >
+            <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
+            {t('sections.sidebar.newTab.openInTab')}
+          </button>
+        }
+      />
       <iframe
         src={transformToEmbedUrl(page.url)}
         title={page.title}
-        className="flex-1 w-full border-0"
+        // A site paints on a browser page's canvas (white) as in a tab of
+        // its own; the app's dark theme behind it would hide its text.
+        className="min-h-0 w-full flex-1 rounded-xl border border-line bg-[Canvas] [color-scheme:light]"
         sandbox={frameSandbox(page.url)}
         allow="clipboard-write; clipboard-read; fullscreen"
       />
