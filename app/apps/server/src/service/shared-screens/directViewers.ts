@@ -5,7 +5,8 @@ import { latestFrame } from './latestFrames'
 import type { DirectMessage, WatchRequest } from './types'
 import { log } from '../../utils/fileLogger'
 import { createUnframer, sendFramed } from '../remote-access/framing'
-import { ICE_SERVERS } from '../signaling/iceServers'
+import { ICE_SERVERS, type IceServer } from '../signaling/iceServers'
+import { toWeriftConfig } from '../signaling/toWeriftConfig'
 
 const logger = {
   info: (msg: string, data?: unknown) =>
@@ -105,17 +106,22 @@ function receive(viewer: DirectViewer, message: unknown) {
 }
 
 /**
- * Answers a viewer's WebRTC offer (from this PC's share room): its data
- * channel then carries the shared screen it asks for. Returns the answer.
+ * Answers a viewer's WebRTC offer (from this PC's share room), connecting
+ * through `iceServers` (the relay's; STUN only for werift: toWeriftConfig):
+ * its data channel then carries the shared screen it asks for. Returns the
+ * answer.
  */
-export async function answerViewerOffer(offerSdp: string): Promise<string> {
+export async function answerViewerOffer(
+  offerSdp: string,
+  iceServers: IceServer[] = ICE_SERVERS,
+): Promise<string> {
   // A link holder can make offers; it gets no more of the PC than this.
   if (connections.size >= MAX_CONNECTIONS) {
     throw new Error('Too many viewer connections opening at once')
   }
   ensurePinging()
   const pc = new RTCPeerConnection({
-    iceServers: ICE_SERVERS,
+    ...toWeriftConfig(iceServers),
     bundlePolicy: 'max-bundle',
   })
   pc.onDataChannel.subscribe((channel) => {

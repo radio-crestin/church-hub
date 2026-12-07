@@ -103,10 +103,7 @@ const CHANGED_WORD = 'credință'
 const CHANGED_LINE = `Cântăm cu ${CHANGED_WORD}`
 
 async function createChorusSong(request: APIRequestContext) {
-  const slides = [
-    CHORUS,
-    [CHORUS[0], CHANGED_LINE, ...CHORUS.slice(2)],
-  ]
+  const slides = [CHORUS, [CHORUS[0], CHANGED_LINE, ...CHORUS.slice(2)]]
   const song = await request.post('/api/songs', {
     data: {
       title: `E2E Typewriter chorus ${Date.now()}`,
