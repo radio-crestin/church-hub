@@ -117,7 +117,7 @@ so the rest of the Worker deploys without them.
 | `S3_PUBLIC_URL` | The bucket's public read URL (anonymous `GetObject` on `churches/*`, no listing) |
 | `S3_STATE_BUCKET` | Optional: a private bucket (same endpoint and keys) for `sync-state/` |
 | `SYNC_COMPACT_AFTER` | Segments between snapshots (default 40) |
-| `SYNC_RATE_LIMITER` | Rate-limit binding on registration (bound in `wrangler.toml`: 3/min per IP; optional when self-hosted) |
+| `SYNC_RATE_LIMITER` | Rate-limit binding on registration and on founding a church from the web app (bound in `wrangler.toml`: 3/min per IP; optional when self-hosted) |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Google OAuth client the owner sign-in uses (the one YouTube and Drive share) |
 | `OWNER_REDIRECT_URI` | Optional: the sign-in's callback, registered on that client (default `<this service>/sync/owner/callback`) |
 | `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL` | Optional: Google's endpoints, for a test's stand-in |
@@ -135,6 +135,17 @@ their churches, recovers one on a new PC (`…/recover`: a fresh server
 token), revokes every device and rotates the path (`…/reset`), and offers
 the church to another account (`…/transfer`), which accepts it
 (`…/accept`). A guest church is claimed by its server (`POST …/owner`).
+
+**A church founded on the web app.** Someone signed in on the web app who is
+in no church can start one: `POST /sync/member/churches` (an owner ticket;
+`{ name, city, country, userName }`, rate-limited by `SYNC_RATE_LIMITER`)
+registers it owned by the ticket's account (at most 10 owned churches per
+account, `409 too_many_churches`), names it (its public page, as below),
+adds the founder as its super admin user with the ticket's email, and
+answers that user's device (`201`, like `POST …/churches/:id/devices`) with
+the church's `slug`. The browser runs the church on that device and
+uploads its library; the server token is never handed out: the church's PC
+takes it over later with the owner's `…/recover` (`src/sync/members/foundChurch.ts`).
 
 **One PC per church server.** The church PC names its installation on
 every call (`X-Church-Hub-Installation`, `-Name`). A local backup restored
@@ -219,6 +230,11 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
   the next read. Never the church id (a device of the church recognises
   its page by `churchMatch`, SHA-256 of `church-page:<churchId>`), read
   path, tokens, users or owner.
+- **Search**: `GET /sync/public/churches?query=` finds named churches whose
+  slug holds every word of the query (at least 3 letters, at most 10
+  results), for the web app's "find your church"; it answers only what
+  their pages show (name, city, country, slug), rate-limited and never
+  cached like the page (`src/churchProfile/searchPublicChurches.ts`).
 
 ## Cloud backup (`/backup/*`)
 

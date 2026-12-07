@@ -103,7 +103,11 @@
     "asUser": "ca {{name}}",
     "noChurch": {
       "title": "{{email}} nu este încă la nicio biserică",
-      "body": "Roagă administratorul bisericii să adauge acest email la utilizatorul tău în Church Hub (Setări › Utilizatori), apoi conectează-te din nou."
+      "body": "Alătură-te bisericii la care mergi sau pornește una pentru biserica ta. Church Hub rulează apoi chiar aici, în browser.",
+      "tabs": {
+        "join": "Alătură-te unei biserici",
+        "found": "Pornește o biserică"
+      }
     },
     "admin": {
       "title": "Administrare Church Hub",
@@ -137,6 +141,42 @@
         "updated": "actualizată {{date}}",
         "none": "Încă nicio biserică nu a partajat o bibliotecă."
       }
+    },
+    "join": {
+      "findLabel": "Caută-ți biserica",
+      "findPlaceholder": "Numele sau localitatea",
+      "noResults": "Nicio biserică cu pagină nu se potrivește. Verifică scrierea sau cere-i bisericii linkul de alăturare.",
+      "searchFailed": "Căutarea nu a reușit. Încearcă din nou.",
+      "yourChurch": "biserica ta",
+      "howTitle": "Cum te alături: {{church}}",
+      "stepAsk": "Roagă un administrator de la {{church}} să adauge {{email}} ca utilizator.",
+      "stepAdd": "Se face în Church Hub, pe calculatorul bisericii: Setări › Utilizatori › Adaugă utilizator, cu adresa ta la „Email Google (opțional)”.",
+      "stepCheck": "Apoi apasă Verifică din nou: biserica se deschide aici.",
+      "messageLabel": "Un mesaj pe care i-l poți trimite",
+      "message": "Bună! Te rog să mă adaugi la {{church}} în Church Hub: Setări › Utilizatori › Adaugă utilizator, cu {{email}} la „Email Google (opțional)”. Apoi mă pot conecta la {{link}}",
+      "copy": "Copiază mesajul",
+      "copied": "Copiat",
+      "checkAgain": "Verifică din nou",
+      "notYet": "{{email}} nu este încă la nicio biserică. După ce te adaugă, verifică din nou.",
+      "checkFailed": "Verificarea nu a reușit. Încearcă din nou.",
+      "linkLabel": "Ai un link de alăturare?",
+      "linkPlaceholder": "Lipește linkul de alăturare",
+      "linkOpen": "Alătură-te",
+      "linkHint": "Un link de alăturare (sau codul lui QR, scanat cu camera telefonului) te alătură bisericii pe loc.",
+      "linkInvalid": "Acesta nu e un link de alăturare Church Hub."
+    },
+    "found": {
+      "name": "Numele bisericii",
+      "namePlaceholder": "Biserica Emanuel",
+      "city": "Localitatea",
+      "country": "Țara",
+      "userName": "Numele tău",
+      "userHint": "Vei fi administratorul bisericii, cu toate permisiunile, conectat cu acest cont Google.",
+      "later": "Totul se păstrează în Church Hub Cloud. Mai târziu, instalează aplicația pe calculatorul bisericii, conectează-te cu acest cont Google în Setări › Church Hub Cloud și alege „Folosește pe acest calculator” ca să muți biserica acolo.",
+      "submit": "Pornește biserica",
+      "failed": "Pornirea bisericii nu a reușit. Încearcă din nou.",
+      "rateLimited": "Prea multe biserici au fost pornite de aici chiar acum. Așteaptă un minut și încearcă din nou.",
+      "tooMany": "Acest cont a pornit deja câte biserici poate."
     }
   }
 }

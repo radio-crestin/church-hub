@@ -181,6 +181,34 @@ export const churchProfileOpenApiPaths = {
       },
     },
   },
+  '/sync/public/churches': {
+    get: {
+      summary: 'Find a church by its name or city',
+      description:
+        'Named churches whose page address (made of the name and city) holds every word of the query, at most 10, for someone looking for their church to ask to join. Only what their pages show; a query under 3 letters finds none. Rate-limited per IP; never cached.',
+      parameters: [{ name: 'query', in: 'query', required: true, schema: { type: 'string', maxLength: 100 } }],
+      responses: {
+        '200': json('The churches found', {
+          type: 'object',
+          properties: {
+            churches: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  city: { type: 'string' },
+                  country: { type: 'string' },
+                  slug: { type: 'string' },
+                },
+              },
+            },
+          },
+        }),
+        '429': error('Too many requests (rate_limited)'),
+      },
+    },
+  },
   '/sync/public/churches/{slug}': {
     get: {
       summary: 'A church’s public page',

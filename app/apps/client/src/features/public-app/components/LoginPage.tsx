@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
+import { NoChurchHome } from './NoChurchHome'
 import { SuperAdminHome } from './SuperAdminHome'
 import {
   fetchMemberChurches,
@@ -57,27 +58,40 @@ export function LoginPage({ signIn }: { signIn: SignInReturn | null }) {
       .catch(() => setState({ kind: 'start', failed: true }))
   }, [signIn, t])
 
+  /** Asks again after the church added this email: its church opens, or the list shows. */
+  const checkAgain = async (ticket: string) => {
+    const page = await fetchMemberChurches(ticket)
+    if (page.churches.length === 0) return false
+    if (page.churches.length === 1) open(ticket, page.churches[0].churchId)
+    else setState({ kind: 'churches', ticket, page })
+    return true
+  }
+
   const admin = state.kind === 'churches' && state.page.superAdmin
+  const noChurch =
+    state.kind === 'churches' && !admin && state.page.churches.length === 0
 
   return (
     <div className="min-h-dvh bg-app pb-[max(2rem,env(safe-area-inset-bottom))]">
       <main
-        className={`mx-auto flex w-full flex-col gap-6 px-4 pt-[max(4rem,env(safe-area-inset-top))] ${admin ? 'max-w-2xl' : 'max-w-sm'}`}
+        className={`mx-auto flex w-full flex-col gap-6 px-4 pt-[max(4rem,env(safe-area-inset-top))] ${admin ? 'max-w-2xl' : noChurch ? 'max-w-lg' : 'max-w-sm'}`}
       >
         <span className="flex items-center gap-2 text-sm font-semibold text-fg">
           <AppMark size={24} />
           {t('appName')}
         </span>
-        <div className="space-y-2">
-          <h1 className="text-lg font-semibold text-fg">
-            {admin ? t('login.admin.title') : t('login.title')}
-          </h1>
-          <p className="text-sm text-fg-label">
-            {state.kind === 'churches' && admin
-              ? t('login.admin.description', { email: state.page.email })
-              : t('login.description')}
-          </p>
-        </div>
+        {!noChurch && (
+          <div className="space-y-2">
+            <h1 className="text-lg font-semibold text-fg">
+              {admin ? t('login.admin.title') : t('login.title')}
+            </h1>
+            <p className="text-sm text-fg-label">
+              {state.kind === 'churches' && admin
+                ? t('login.admin.description', { email: state.page.email })
+                : t('login.description')}
+            </p>
+          </div>
+        )}
 
         {state.kind === 'loading' && (
           <div
@@ -118,15 +132,12 @@ export function LoginPage({ signIn }: { signIn: SignInReturn | null }) {
 
         {state.kind === 'churches' &&
           !admin &&
-          (state.page.churches.length === 0 ? (
-            <div className="space-y-2" data-testid="web-sign-in-no-church">
-              <p className="text-sm font-medium text-fg">
-                {t('login.noChurch.title', { email: state.page.email })}
-              </p>
-              <p className="text-sm text-fg-label">
-                {t('login.noChurch.body')}
-              </p>
-            </div>
+          (noChurch ? (
+            <NoChurchHome
+              ticket={state.ticket}
+              email={state.page.email}
+              onCheckAgain={() => checkAgain(state.ticket)}
+            />
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
               {state.page.churches.map((church) => (

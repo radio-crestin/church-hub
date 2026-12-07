@@ -123,6 +123,7 @@ export const syncOpenApi = {
               'not_admin',
               'no_super_admin',
               'admin_device',
+              'too_many_churches',
             ],
           },
         },

@@ -83,6 +83,44 @@ export const memberOpenApiPaths = {
         ...signInErrors,
       },
     },
+    post: {
+      summary: 'Found a church on the web app',
+      description:
+        'The signed-in account founds a church as a PC’s Church Hub Cloud sign-in does: registered with the account as its owner (a PC adopts it by recovering it with the same account), named (name, city, country; its page address is derived), with the founder as its super admin user (userName, the account’s email on it) and a device for this browser as that user, as POST …/devices gives one. No church server token is handed out. Guarded like registering a church (SYNC_RATE_LIMITER per IP); an account founds at most 10.',
+      security: [{ ownerTicket: [] }, { adminTicket: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['name', 'city', 'country', 'userName'],
+              properties: {
+                name: { type: 'string', maxLength: 120 },
+                city: { type: 'string', maxLength: 80 },
+                country: { type: 'string', description: 'ISO 3166-1 alpha-2' },
+                userName: { type: 'string', maxLength: 80, description: 'The founder’s name in the church' },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '201': json('The church and this browser’s device (its token shown once)', {
+          churchId: { type: 'string' },
+          slug: { type: 'string' },
+          deviceId: { type: 'string' },
+          token: { type: 'string' },
+          readUrl: { type: 'string' },
+          userName: { type: 'string' },
+          access: { type: 'string', enum: ['member'] },
+          expiresAt: { type: 'null' },
+        }),
+        '400': error('A missing or malformed field (invalid_request)'),
+        '409': error('The account owns as many churches as it may (too_many_churches)'),
+        ...signInErrors,
+      },
+    },
   },
   '/sync/member/churches/{churchId}/devices': {
     post: {

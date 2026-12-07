@@ -1,5 +1,6 @@
 import { MAX_SYNC_UPDATES, SEARCH_INDEX_BATCH } from './constants'
 import { COLLECTION_BY_TYPE } from './libraryCollections'
+import { adoptByName } from './records/adoptByName'
 import { idByUuid } from './records/idByUuid'
 import { writeSchedulePlayback } from './records/writeSchedulePlayback'
 import { withTriggersSuppressed } from './syncStateStore'
@@ -28,6 +29,8 @@ import { batchUpdateSearchIndex, removeFromSearchIndex } from '../songs/search'
 const logger = createLogger('sync')
 
 function upsertCategory(category: LibraryCategory): number | null {
+  // A new PC's own categories have the church's names under other uuids.
+  adoptByName('song_categories', category.uuid, category.name)
   const db = getRawDatabase()
   db.query(
     `INSERT INTO song_categories (uuid, name, priority, is_hidden, created_at, updated_at)

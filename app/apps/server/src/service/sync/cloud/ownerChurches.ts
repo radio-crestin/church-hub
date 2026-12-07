@@ -7,6 +7,7 @@ import {
 } from './cloudIdentityStore'
 import { getSyncServiceUrl } from './getSyncServiceUrl'
 import { requireOwnerSession } from './ownerSession'
+import { queueLocalAccounts } from './queueLocalAccounts'
 import { setServerConflict } from './serverConflict'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
 import { createLogger } from '../../../utils/logger'
@@ -73,7 +74,9 @@ export async function listOwnerChurches(): Promise<{
  * one): the service revokes the old server token and issues this PC a
  * fresh one with the current read path. The library then comes down on the
  * first cycle, matched to the rows this PC already has; nothing local is
- * uploaded wholesale.
+ * uploaded wholesale, only this PC's own accounts the church lacks, after
+ * that first cycle (queueLocalAccounts), so the people using this PC can
+ * edit the church.
  */
 export async function recoverCloudChurch(
   churchId: string,
@@ -115,7 +118,12 @@ export async function recoverCloudChurch(
     syncEnabled: true,
     lastError: null,
   })
-  void runSyncCycle()
+  // The first cycle's pull lands even when its push is refused (an account
+  // the church doesn't have yet editing), so the accounts go up after it.
+  void runSyncCycle({ waitsItsTurn: true }).then(() => {
+    queueLocalAccounts()
+    return runSyncCycle({ waitsItsTurn: true })
+  })
   return { churchId }
 }
 
