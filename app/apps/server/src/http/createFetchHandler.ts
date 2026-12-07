@@ -2136,6 +2136,7 @@ export function createFetchHandler(): (
         url,
         backupLocalhostGuard,
         checkPermission,
+        checkAdmin,
       )
       if (cloudSyncResponse) return handleCors(req, cloudSyncResponse)
     }

@@ -5,7 +5,14 @@ import { getCloudIdentity } from './cloudIdentityStore'
 import { connectCloudSync } from './connectCloudSync'
 import { getSyncServiceUrl } from './getSyncServiceUrl'
 import { readTicketEmail, setOwnerSession } from './ownerSession'
+import { createLogger } from '../../../utils/logger'
 import { getServerPort } from '../../../utils/serverPort'
+import { toErrorMessage } from '../../../utils/toErrorMessage'
+import { canLinkCloudBackup } from '../../backup/cloud/canLinkCloudBackup'
+import { createBackupVerifier } from '../../backup/cloud/createBackupVerifier'
+import { openCloudBackupSession } from '../../backup/cloud/openCloudBackupSession'
+
+const logger = createLogger('sync')
 
 /**
  * Why the owner signs in: turn cloud sync on as the owner, claim this guest
@@ -21,6 +28,8 @@ const PENDING_MAX_AGE_MS = 10 * 60 * 1000
 interface PendingSignIn {
   intent: OwnerSignInIntent
   serviceUrl: string
+  /** Kept when the sign-in also signs this PC in to cloud backup. */
+  backupVerifier: string | null
   createdAt: number
 }
 
@@ -28,13 +37,17 @@ interface PendingSignIn {
 const pending = new Map<string, PendingSignIn>()
 
 /**
- * Starts the owner's Google sign-in through the sync service: a nonce only
- * this PC knows rides along and must come back, so a ticket arriving at the
- * local callback from a sign-in someone else started is refused.
+ * Starts the Church Hub Cloud sign-in (the owner's Google sign-in) through
+ * the sync service: a nonce only this PC knows rides along and must come
+ * back, so a ticket arriving at the local callback from a sign-in someone
+ * else started is refused. When `linkCloudBackup` allows it and this PC
+ * isn't signed in to cloud backup yet, the hash of a verifier kept here
+ * rides along too, and the same sign-in brings back a backup grant.
  */
 export async function startOwnerSignIn(
   intent: OwnerSignInIntent,
   serviceUrl?: string,
+  { linkCloudBackup = false }: { linkCloudBackup?: boolean } = {},
 ): Promise<{ authUrl: string }> {
   const identity = await getCloudIdentity()
   const base = identity?.serviceUrl ?? serviceUrl ?? getSyncServiceUrl()
@@ -43,7 +56,16 @@ export async function startOwnerSignIn(
   for (const [key, entry] of pending) {
     if (now - entry.createdAt > PENDING_MAX_AGE_MS) pending.delete(key)
   }
-  pending.set(nonce, { intent, serviceUrl: base, createdAt: now })
+  const backup =
+    linkCloudBackup && intent !== 'curate' && canLinkCloudBackup(base)
+      ? createBackupVerifier()
+      : null
+  pending.set(nonce, {
+    intent,
+    serviceUrl: base,
+    backupVerifier: backup?.verifier ?? null,
+    createdAt: now,
+  })
 
   const url = new URL('/sync/owner/sign-in', base)
   url.searchParams.set(
@@ -51,18 +73,37 @@ export async function startOwnerSignIn(
     `http://localhost:${getServerPort()}${CALLBACK_PATH}`,
   )
   url.searchParams.set('nonce', nonce)
+  if (backup) url.searchParams.set('backupChallenge', backup.challenge)
   return { authUrl: url.toString() }
 }
 
 /**
+ * Signs this PC in to cloud backup with the grant the sign-in brought.
+ * Cloud sync's sign-in stands without it, so a failure is logged and the
+ * Church Hub Cloud card offers the backup sign-in again.
+ */
+async function signInToCloudBackup(entry: PendingSignIn, grant: string | null) {
+  if (!entry.backupVerifier || !grant) return
+  try {
+    await openCloudBackupSession(entry.serviceUrl, grant, entry.backupVerifier)
+  } catch (error) {
+    logger.error(
+      `Church Hub Cloud: cloud backup sign-in failed: ${toErrorMessage(error)}`,
+    )
+  }
+}
+
+/**
  * The sign-in's return to this PC: checks the nonce, keeps the owner's
- * session and does what the sign-in was for. Returns the account, or
- * throws the reason it was refused.
+ * session, signs in to cloud backup when it brought a grant, and does what
+ * the sign-in was for. Returns the account, or throws the reason it was
+ * refused.
  */
 export async function completeOwnerSignIn(query: {
   nonce: string | null
   ticket: string | null
   expiresAt: string | null
+  grant: string | null
   error: string | null
 }): Promise<{ email: string; intent: OwnerSignInIntent }> {
   const entry = query.nonce ? pending.get(query.nonce) : undefined
@@ -77,6 +118,9 @@ export async function completeOwnerSignIn(query: {
   if (!email || !Number.isFinite(expiresAt)) throw new Error('invalid_ticket')
 
   setOwnerSession({ ticket, email, expiresAt })
+  // Before cloud sync's step, so cloud backup is on by the time the app
+  // sees cloud sync turned on.
+  await signInToCloudBackup(entry, query.grant)
   if (entry.intent === 'connect') {
     await connectCloudSync(entry.serviceUrl, ticket)
   } else if (entry.intent === 'claim') {

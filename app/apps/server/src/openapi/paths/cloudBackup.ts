@@ -99,9 +99,9 @@ export const cloudBackupPaths: Record<string, Record<string, unknown>> = {
   '/api/backup/cloud/sign-in': {
     post: {
       tags: ['Backup'],
-      summary: 'Start the Google sign-in',
+      summary: 'Start the Google sign-in to cloud backup alone',
       description:
-        'Returns the backup service’s sign-in URL to open in the browser. A nonce and the hash of a verifier only this PC knows ride along; the sign-in returns to /api/backup/cloud/callback with a grant this server swaps (with the verifier) for a session.',
+        'The Church Hub Cloud sign-in (/api/sync/cloud/owner/sign-in) signs in to cloud backup too; this one is for a church whose cloud sync lives on another backend (the legacy Worker), or a PC that signed out of cloud backup alone. Returns the backup service’s sign-in URL to open in the browser. A nonce and the hash of a verifier only this PC knows ride along; the sign-in returns to /api/backup/cloud/callback with a grant this server swaps (with the verifier) for a session.',
       responses: {
         '200': json('Open it in the browser', { authUrl: { type: 'string' } }),
         ...guardErrors,
