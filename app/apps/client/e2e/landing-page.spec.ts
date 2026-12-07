@@ -122,6 +122,13 @@ test.describe('Landing page', () => {
       'href',
       download('v9.9.2', 'church-hub-linux-x64-v-9.9.2.AppImage'),
     )
+    // A pre-release's installer says it is one.
+    await expect(page.locator('[data-platform="linux-x64"]')).toContainText(
+      'v9.9.2 · versiune de test',
+    )
+    await expect(
+      page.locator('[data-platform="windows-x64"]'),
+    ).not.toContainText('versiune de test')
     await expect(
       page
         .locator('#download')

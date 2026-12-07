@@ -122,6 +122,7 @@
     "yourSystem": "Sistemul tău",
     "release": "Versiunea {{version}}, publicată pe {{date}}.",
     "allReleases": "Toate versiunile, pe GitHub",
+    "testVersion": "versiune de test",
     "unavailable": "Vezi versiunea pe GitHub",
     "systems": {
       "macos-arm64": {

@@ -277,9 +277,14 @@
 
   @media (width >= 48rem) {
     .stage-strip {
-      grid-template-columns: 1fr auto auto;
+      grid-template-columns: auto 1fr auto;
       align-items: start;
       gap: 1.5rem;
+    }
+
+    /* Previous / Next first, so they never move as the caption changes. */
+    .stage-controls {
+      order: -1;
     }
   }
 
@@ -335,18 +340,6 @@
     padding: 1rem 1.25rem;
   }
 
-  .download-row[data-current] {
-    background: var(--color-selected);
-  }
-
-  .download-row[data-current] [data-download] {
-    @apply bg-primary text-white ring-0;
-  }
-
-  .download-row[data-current] [data-download]:hover {
-    background: color-mix(in srgb, var(--color-primary) 88%, black);
-  }
-
   .your-system {
     @apply rounded-md bg-app px-1.5 py-0.5 text-xs font-medium text-fg-label;
   }
@@ -358,7 +351,6 @@
     gap: 1rem;
     padding: 1.125rem 1.25rem;
     cursor: pointer;
-    border-radius: 0.75rem;
     font-size: 1rem;
     font-weight: 500;
     color: var(--color-fg);
@@ -368,4 +360,23 @@
     color: var(--color-fg);
     background: var(--color-hover);
   }
+}
+
+/* The visitor's system (src/client/downloads.ts): its button turns primary.
+   Outside the layers, so it wins over the button's utility classes. */
+.download-row[data-current] {
+  background: var(--color-selected);
+}
+
+.download-row[data-current] [data-download] {
+  @apply bg-primary text-white ring-0;
+}
+
+.download-row[data-current] [data-download]:hover {
+  background: color-mix(in srgb, var(--color-primary) 88%, black);
+}
+
+/* Inside the rounded FAQ panel, the focus ring is drawn inward, uncut. */
+.faq-question:focus-visible {
+  outline-offset: -2px;
 }

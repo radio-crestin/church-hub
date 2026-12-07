@@ -49,10 +49,11 @@ export function SiteHeader() {
           </a>
           <a
             href={GITHUB_URL}
-            className="nav-link focus-ring hidden items-center gap-1.5 sm:flex"
+            aria-label={nav.github}
+            className="nav-link focus-ring flex items-center gap-1.5"
           >
             <GitHubMark />
-            {nav.github}
+            <span className="hidden sm:inline">{nav.github}</span>
           </a>
           <a href={SIGN_IN_URL} className="button-secondary focus-ring ml-2">
             {nav.signIn}

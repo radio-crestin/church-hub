@@ -122,6 +122,7 @@
     "yourSystem": "Your system",
     "release": "Version {{version}}, released on {{date}}.",
     "allReleases": "All releases, on GitHub",
+    "testVersion": "test version",
     "unavailable": "See the release on GitHub",
     "systems": {
       "macos-arm64": {

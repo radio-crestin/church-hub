@@ -15,7 +15,7 @@ export function FaqSection() {
         <h2 id="questions-title" className="heading-2 md:col-span-5">
           {faq.title}
         </h2>
-        <div className="panel divide-y divide-line md:col-span-7">
+        <div className="panel divide-y divide-line overflow-hidden md:col-span-7">
           {faq.items.map((item) => (
             <details key={item.question} className="faq-item group">
               <summary className="faq-question focus-ring">

@@ -21,8 +21,8 @@ OWN-WORLD: The app's graphite world: bg-app ground, bg-panel panels with 1px lin
 
 STORY: In seconds the visitor knows it is a free app that puts songs, the Bible and the program on the church's screens; the operator screenshot under the slide proves it is real software; they download for their detected OS, or sign in, or open GitHub.
 
-FIRST VIEWPORT: Top bar (mark + Church Hub, nav, RO/EN switch, Conectează-te). Under it the black slide at full content width (as tall as the viewport allows), its first slide carrying the H1 and one line of subcopy in Fira Sans, with its operator strip below: slide caption (type, position "2 / 4", gamă), Previous / Next keycap buttons, and the blue "Descarcă pentru macOS" with version and date beside it. On phones: the slide, then the strip with Previous / Next and a full-width Download.
+FIRST VIEWPORT: Top bar (mark + Church Hub, section nav, RO/EN switch, GitHub, Conectează-te; on phones the section nav drops and GitHub is its icon). Under it the black slide at full content width (as tall as the viewport allows), its first slide carrying the H1 and one line of subcopy in Fira Sans, with its operator strip below: slide caption (type, title, gamă, "Slide 2 din 4"), Previous / Next keycap buttons, and the blue "Descarcă pentru macOS" with version and date beside it. On phones: the slide, then the strip with Previous / Next and a full-width Download.
 
-FORM: projector-and-operator, position 3 on the ordered list, seed: 62f5b6ec8fce10ee
+FORM: projector-and-operator, position 3 on the ordered list, seed: none (unavailable)
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

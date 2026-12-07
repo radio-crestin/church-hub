@@ -23,6 +23,7 @@ function DownloadRow({ platform }: { platform: Platform }) {
           {installer && (
             <span className="tabular-nums" data-download-version>
               {` · v${installer.version}`}
+              {installer.prerelease && ` · ${download.testVersion}`}
             </span>
           )}
         </p>
@@ -79,7 +80,7 @@ export function DownloadSection() {
           </p>
         </div>
         <div className="md:col-span-7">
-          <ul className="panel divide-y divide-line">
+          <ul className="panel divide-y divide-line overflow-hidden">
             {PLATFORMS.map((platform) => (
               <DownloadRow key={platform} platform={platform} />
             ))}
@@ -87,7 +88,7 @@ export function DownloadSection() {
           <div className="mt-6 space-y-3 text-sm text-fg-label">
             <p>
               {download.macNote}{' '}
-              <code className="code">
+              <code className="code mt-2 block w-fit max-w-full overflow-x-auto whitespace-nowrap">
                 xattr -c /Applications/church-hub.app
               </code>
             </p>

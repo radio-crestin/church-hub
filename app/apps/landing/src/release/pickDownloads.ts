@@ -26,6 +26,8 @@ export interface Download {
   url: string
   version: string
   publishedAt: string
+  /** From a pre-release: the page says it is a test version. */
+  prerelease: boolean
 }
 
 export interface Downloads {
@@ -85,6 +87,7 @@ export function pickDownloads(releases: GitHubRelease[]): Downloads {
         url: asset.browser_download_url,
         version: versionOf(release),
         publishedAt: release.published_at ?? '',
+        prerelease: release.prerelease,
       }
       break
     }

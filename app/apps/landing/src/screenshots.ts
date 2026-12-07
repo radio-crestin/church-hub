@@ -28,10 +28,10 @@ export const SCREENSHOTS = {
   // The OBS and mixer settings over the scenes, the current one in red;
   // the rest of the page is empty.
   livestream: {
-    width: 840,
+    width: 830,
     height: 240,
-    widths: [420, 840],
-    crop: { x: 650, y: 60, width: 840, height: 240 },
+    widths: [415, 830],
+    crop: { x: 656, y: 60, width: 830, height: 240 },
   },
   // Taken at 3x on a 390 × 844 phone.
   'phone-songs': { width: 1170, height: 2532, widths: [585, 1170] },
