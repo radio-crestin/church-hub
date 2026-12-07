@@ -202,6 +202,46 @@ export function updateSearchIndexByCategory(categoryId: number): void {
 }
 
 /**
+ * Indexes the songs for search inside the caller's transaction (a sync
+ * applying them): their rows replaced in the FTS index, with JavaScript
+ * normalization (Romanian contractions expanded), and the caches that
+ * depend on the index told.
+ */
+export function writeSongsSearchIndex(songIds: number[]): void {
+  if (songIds.length === 0) return
+  const db = getRawDatabase()
+  const placeholders = songIds.map(() => '?').join(',')
+  const songs = db
+    .query(`${SONG_INDEX_ROWS_SQL} WHERE s.id IN (${placeholders})`)
+    .all(...songIds) as Array<{
+    id: number
+    title: string
+    alternate_titles: string | null
+    category_name: string
+    content: string
+  }>
+  db.query(`DELETE FROM songs_fts WHERE rowid IN (${placeholders})`).run(
+    ...songIds,
+  )
+  const ftsInsert = db.query(
+    'INSERT INTO songs_fts (rowid, song_id, title, category_name, content) VALUES (?, ?, ?, ?, ?)',
+  )
+  for (const song of songs) {
+    ftsInsert.run(
+      song.id,
+      song.id,
+      normalizeForIndex(joinSearchTitles(song.title, song.alternate_titles)),
+      normalizeForIndex(song.category_name),
+      normalizeForIndex(song.content),
+    )
+  }
+  // Clear the search cache and vocabulary since the index changed
+  clearSearchCache()
+  resetVocabulary(SONGS_FTS_TABLE)
+  for (const songId of songIds) refreshLibrarySong(songId)
+}
+
+/**
  * Batch updates the FTS index for multiple songs in a single transaction
  * Uses JavaScript normalization to properly expand Romanian contractions
  */
@@ -211,76 +251,21 @@ export function batchUpdateSearchIndex(songIds: number[]): void {
   try {
     const totalStart = performance.now()
     logger.debug(`Batch updating search index for ${songIds.length} songs`)
-
     const db = getRawDatabase()
-
-    // Build placeholders for IN clause
-    const placeholders = songIds.map(() => '?').join(',')
-
-    // Fetch songs data
-    const songs = db
-      .query(`${SONG_INDEX_ROWS_SQL} WHERE s.id IN (${placeholders})`)
-      .all(...songIds) as Array<{
-      id: number
-      title: string
-      alternate_titles: string | null
-      category_name: string
-      content: string
-    }>
-
     // IMMEDIATE: the song updates' worker writes too; a deferred
     // transaction that read first fails at once ("database is locked")
     // when another connection wrote meanwhile, instead of waiting its turn.
     db.run('BEGIN IMMEDIATE')
-
     try {
-      // Delete existing FTS entries for these songs
-      const deleteStart = performance.now()
-      db.query(`DELETE FROM songs_fts WHERE rowid IN (${placeholders})`).run(
-        ...songIds,
-      )
-      const deleteTime = performance.now() - deleteStart
-
-      // Prepare insert statements
-      const ftsInsert = db.prepare(`
-        INSERT INTO songs_fts (rowid, song_id, title, category_name, content)
-        VALUES (?, ?, ?, ?, ?)
-      `)
-
-      // Insert each song with normalized content
-      const ftsStart = performance.now()
-      for (const song of songs) {
-        const normalizedTitle = normalizeForIndex(
-          joinSearchTitles(song.title, song.alternate_titles),
-        )
-        const normalizedCategory = normalizeForIndex(song.category_name)
-        const normalizedContent = normalizeForIndex(song.content)
-
-        ftsInsert.run(
-          song.id,
-          song.id,
-          normalizedTitle,
-          normalizedCategory,
-          normalizedContent,
-        )
-      }
-      const ftsTime = performance.now() - ftsStart
-
+      writeSongsSearchIndex(songIds)
       db.run('COMMIT')
-      const totalTime = performance.now() - totalStart
-
-      // Clear the search cache and vocabulary since the index changed
-      clearSearchCache()
-      resetVocabulary(SONGS_FTS_TABLE)
-      for (const songId of songIds) refreshLibrarySong(songId)
-
-      logger.debug(
-        `[PERF] Search index update: ${totalTime.toFixed(2)}ms | Delete: ${deleteTime.toFixed(0)}ms | FTS: ${ftsTime.toFixed(0)}ms`,
-      )
     } catch (error) {
       db.run('ROLLBACK')
       throw error
     }
+    logger.debug(
+      `[PERF] Search index update: ${(performance.now() - totalStart).toFixed(2)}ms`,
+    )
   } catch (error) {
     logger.error(`Failed to batch update search index: ${error}`)
   }

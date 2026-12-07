@@ -53,7 +53,7 @@ export async function yieldToRequests(): Promise<void> {
 }
 
 /** How long a slice of background work runs before it yields. */
-const SLICE_MS = 40
+const SLICE_MS = 120
 
 /**
  * Runs `each` over `items` in slices of about SLICE_MS, each slice through

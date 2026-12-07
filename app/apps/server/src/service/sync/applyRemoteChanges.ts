@@ -1,4 +1,4 @@
-import { MAX_SYNC_UPDATES, SEARCH_INDEX_BATCH } from './constants'
+import { MAX_SYNC_UPDATES } from './constants'
 import { getLatestPendingSeq } from './getLatestPendingSeq'
 import { COLLECTION_BY_TYPE } from './libraryCollections'
 import { adoptByName } from './records/adoptByName'
@@ -26,7 +26,7 @@ import {
   removeFromScheduleSearchIndex,
   updateScheduleSearchIndex,
 } from '../schedules/search'
-import { batchUpdateSearchIndex, removeFromSearchIndex } from '../songs/search'
+import { removeFromSearchIndex, writeSongsSearchIndex } from '../songs/search'
 
 const logger = createLogger('sync')
 
@@ -362,14 +362,6 @@ function editedSince(since: number): Set<string> {
   )
 }
 
-/** The search indexes of what a slice just applied, before the next one. */
-function updateSearchIndexes(songIds: number[], scheduleIds: number[]) {
-  for (let i = 0; i < songIds.length; i += SEARCH_INDEX_BATCH) {
-    batchUpdateSearchIndex(songIds.slice(i, i + SEARCH_INDEX_BATCH))
-  }
-  for (const scheduleId of scheduleIds) updateScheduleSearchIndex(scheduleId)
-}
-
 /**
  * Applies remote-driven changes to the local database with the
  * change-tracking triggers suppressed, then refreshes the search indexes
@@ -387,8 +379,7 @@ export async function applyRemoteChanges(ops: ApplyOp[]): Promise<ApplyResult> {
   let appliedCount = 0
   let reportedCount = 0
   let edited = new Set<string>()
-  const songFtsUpdates: number[] = []
-  const scheduleFtsUpdates: number[] = []
+  const sliceSongs: number[] = []
   const groupPrimaryFixups: LibraryGroup[] = []
 
   const applyOp = (op: ApplyOp) => {
@@ -421,11 +412,11 @@ export async function applyRemoteChanges(ops: ApplyOp[]): Promise<ApplyResult> {
         }
         case 'song':
           localId = upsertSong(op.data as LibrarySong)
-          if (localId !== null) songFtsUpdates.push(localId)
+          if (localId !== null) sliceSongs.push(localId)
           break
         case 'schedule':
           localId = upsertSchedule(op.data as LibrarySchedule)
-          if (localId !== null) scheduleFtsUpdates.push(localId)
+          if (localId !== null) updateScheduleSearchIndex(localId)
           break
         default:
           localId = records?.upsert(op.data as never) ?? null
@@ -485,13 +476,11 @@ export async function applyRemoteChanges(ops: ApplyOp[]): Promise<ApplyResult> {
 
   await inSlices(ops, applyOp, (run) => {
     edited = editedSince(startedAt)
-    const songsBefore = songFtsUpdates.length
-    const schedulesBefore = scheduleFtsUpdates.length
-    inTransaction(run)
-    updateSearchIndexes(
-      songFtsUpdates.slice(songsBefore),
-      scheduleFtsUpdates.slice(schedulesBefore),
-    )
+    inTransaction(() => {
+      run()
+      // Its songs' search index, in the same transaction: one commit.
+      writeSongsSearchIndex(sliceSongs.splice(0))
+    })
   })
   inTransaction(finish)
 

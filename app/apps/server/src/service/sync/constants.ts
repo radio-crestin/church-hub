@@ -17,9 +17,3 @@ export const TOMBSTONE_RETENTION_DAYS = 90
 
 /** Cap on rows kept in the sync_updates feed (older seen rows are pruned). */
 export const MAX_SYNC_UPDATES = 200
-
-/**
- * Songs re-indexed per FTS batch (one transaction each) after a sync:
- * small enough to fit a slice of background work (requestPriority).
- */
-export const SEARCH_INDEX_BATCH = 200
