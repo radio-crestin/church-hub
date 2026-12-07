@@ -15,7 +15,9 @@ import { BackupHarness, backupEnv } from './support/backupHarness'
  * web app trades its ticket for an HttpOnly cookie scoped to the member
  * routes, and later visits trade the cookie for a fresh hour-long ticket,
  * an admin's only while the account is on the allowlist and for 12 hours,
- * a member's for 30 days; signing out ends it. On the hub the admin panel
+ * a member's for 30 days, never extended; those tickets work on the member
+ * routes only, never on the owner's. Signing out ends every session of the
+ * account, a copied cookie too. On the hub the admin panel
  * shares the sign-in both ways: the panel's page gets its session from the
  * web app's, and the panel's own Google sign-in signs the web app in.
  * Run with `bun test` from churchhub-backend/.
@@ -105,14 +107,14 @@ test('a member signs in once: the session cookie is HttpOnly, Strict and only fo
   expect(line).toMatch(/Max-Age=2592000/)
   const first = (await response.json()) as Renewed
   expect(first).toMatchObject({ email: MEMBER.email, superAdmin: false })
-  expect(first.ticket.startsWith('cho_')).toBe(true)
+  expect(first.ticket.startsWith('chm_')).toBe(true)
 
   // A later visit: a fresh member ticket, no Google.
   const later = await refresh(cookie)
   expect(later.status).toBe(200)
   const renewed = (await later.json()) as Renewed
   expect(renewed.superAdmin).toBe(false)
-  expect(await verifyTicket('owner', renewed.ticket, SYNC_SECRET)).toEqual(MEMBER)
+  expect(await verifyTicket('member', renewed.ticket, SYNC_SECRET)).toEqual(MEMBER)
   // The cookie is no credential on the member routes themselves.
   const listed = await request('/sync/member/churches', { headers: { Cookie: cookie ?? '' } })
   expect(listed.status).toBe(401)
@@ -158,19 +160,19 @@ test('an admin session: admin tickets renewed hourly while on the allowlist, for
 
   const { response, cookie } = await signIn(ADMIN, 'admin')
   expect(cookieLine(response, '__Secure-chweb')).toMatch(/Max-Age=43200/)
-  expect(((await response.json()) as Renewed).ticket.startsWith('cha_')).toBe(true)
+  expect(((await response.json()) as Renewed).ticket.startsWith('chma_')).toBe(true)
 
   // Two hours on, the first ticket expired: a new admin ticket, silently.
   setSystemTime(new Date(Date.now() + 2 * HOUR))
   const renewed = (await (await refresh(cookie)).json()) as Renewed
   expect(renewed.superAdmin).toBe(true)
-  expect(await verifyTicket('admin', renewed.ticket, SYNC_SECRET)).toEqual(ADMIN)
+  expect(await verifyTicket('memberAdmin', renewed.ticket, SYNC_SECRET)).toEqual(ADMIN)
 
   // Off the allowlist: the same session gives a member's ticket only.
   const offList = { ...harness.env, ADMIN_EMAILS: 'someone.else@example.com' }
   const demoted = (await (await refresh(cookie, { Origin: WEB }, offList)).json()) as Renewed
   expect(demoted.superAdmin).toBe(false)
-  expect(demoted.ticket.startsWith('cho_')).toBe(true)
+  expect(demoted.ticket.startsWith('chm_')).toBe(true)
 
   // After 12 hours: Google again.
   setSystemTime(new Date(Date.now() + 11 * HOUR))
@@ -220,4 +222,119 @@ test('single sign-on back: the panel’s Google sign-in signs the web app in; it
   expect(out.status).toBe(200)
   expect(cookieLine(out, '__Secure-chweb')).toMatch(/Path=\/api\/sync\/member/)
   expect(cookieLine(out, '__Secure-chweb')).toMatch(/Max-Age=0/)
+  // A copy of the web app's cookie kept elsewhere ends with it.
+  expect((await refresh(web)).status).toBe(401)
+})
+
+/** A later visit's renewed ticket. */
+async function renewedTicket(cookie: string | null) {
+  const response = await refresh(cookie)
+  expect(response.status).toBe(200)
+  return (await response.json()) as Renewed
+}
+
+const withTicket = (ticket: string, init: RequestInit = {}) => ({
+  ...init,
+  headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${ticket}`, 'Content-Type': 'application/json' },
+})
+
+/** Every route that takes the owner's proof, called with `ticket`. */
+const ownerOnlyCalls = (ticket: string) => [
+  ['GET /sync/owner/churches', request('/sync/owner/churches', withTicket(ticket))],
+  ...['recover', 'reset', 'accept'].map((action) => [
+    `POST ${action}`,
+    request(`/sync/owner/churches/church-1/${action}`, withTicket(ticket, {
+      method: 'POST',
+      headers: { 'X-Church-Hub-Installation': 'install-1', 'X-Church-Hub-Installation-Name': 'PC' },
+    })),
+  ]),
+  ['POST transfer', request('/sync/owner/churches/church-1/transfer', withTicket(ticket, {
+    method: 'POST',
+    body: JSON.stringify({ email: 'new.owner@example.com' }),
+  }))],
+  ['PUT profile', request('/sync/owner/churches/church-1/profile', withTicket(ticket, {
+    method: 'PUT',
+    body: JSON.stringify({ name: 'Church', city: 'City', country: 'RO' }),
+  }))],
+  ['POST /sync/churches', request('/sync/churches', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Church', ownerTicket: ticket }),
+  })],
+  ['POST claim', request('/sync/churches/church-1/owner', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ownerTicket: ticket }),
+  })],
+  ['GET curator', request('/sync/libraries/church-hub/curator', withTicket(ticket))],
+  ['POST /sync/member/session', request('/sync/member/session', withTicket(ticket, {
+    method: 'POST',
+    headers: { Origin: WEB },
+  }))],
+] as const
+
+test('a session’s tickets work on the member routes only: the owner’s routes refuse them', async () => {
+  for (const [account, kind] of [[MEMBER, 'owner'], [ADMIN, 'admin']] as const) {
+    const { cookie } = await signIn(account, kind)
+    const { ticket } = await renewedTicket(cookie)
+    expect((await request('/sync/member/churches', withTicket(ticket))).status).toBe(200)
+    for (const [name, call] of ownerOnlyCalls(ticket)) {
+      const refused = await call
+      const { code } = (await refused.json()) as { code: string }
+      expect(`${name}: ${refused.status} ${code}`).toBe(`${name}: 401 owner_unauthorized`)
+    }
+    // Nor the panel's API, which takes its own cookie only.
+    expect((await request('/admin/api/session', withTicket(ticket))).status).toBe(403)
+  }
+  // A Google sign-in's owner ticket still is the owner's proof (released desktop apps).
+  const { ticket } = await createTicket('owner', MEMBER, SYNC_SECRET)
+  expect((await request('/sync/owner/churches', withTicket(ticket))).status).toBe(200)
+})
+
+test('signing out ends every session of the account: other browsers’ and copied cookies too', async () => {
+  const here = await signIn(MEMBER, 'owner')
+  const elsewhere = await signIn(MEMBER, 'owner')
+  const someoneElse = await signIn(ADMIN, 'owner')
+  const copied = here.cookie
+
+  const out = await request('/sync/member/session', {
+    method: 'DELETE',
+    headers: { Origin: WEB, Cookie: here.cookie ?? '' },
+  })
+  expect(out.status).toBe(200)
+  for (const cookie of [here.cookie, copied, elsewhere.cookie]) {
+    const refused = await refresh(cookie)
+    expect(refused.status).toBe(401)
+    expect(((await refused.json()) as { code: string }).code).toBe('no_session')
+  }
+  // Another account's session goes on.
+  expect((await refresh(someoneElse.cookie)).status).toBe(200)
+  // A new Google sign-in starts a session that renews again.
+  const again = await signIn(MEMBER, 'owner')
+  expect((await refresh(again.cookie)).status).toBe(200)
+  // And signing out again ends that one.
+  await request('/sync/member/session', { method: 'DELETE', headers: { Origin: WEB, Cookie: again.cookie ?? '' } })
+  expect((await refresh(again.cookie)).status).toBe(401)
+})
+
+test('a session ends at a fixed time: renewing never extends it, nor makes another', async () => {
+  const { response, cookie } = await signIn(MEMBER, 'owner')
+  const { sessionExpiresAt } = (await response.json()) as Renewed
+  // Renewed every day for a month: the same end, every ticket within it.
+  for (let day = 1; day <= 29; day++) {
+    setSystemTime(new Date(Date.now() + 24 * HOUR))
+    const renewed = await renewedTicket(cookie)
+    expect(renewed.sessionExpiresAt).toBe(sessionExpiresAt)
+    expect(renewed.expiresAt).toBeLessThanOrEqual(sessionExpiresAt)
+    // A renewed ticket starts no session of its own.
+    const another = await request('/sync/member/session', withTicket(renewed.ticket, { method: 'POST', headers: { Origin: WEB } }))
+    expect(another.status).toBe(401)
+    expect(cookieLine(another, '__Secure-chweb')).toBeNull()
+  }
+  // Half an hour before the end, the ticket ends with the session.
+  setSystemTime(new Date(sessionExpiresAt * 1000 - HOUR / 2))
+  expect((await renewedTicket(cookie)).expiresAt).toBe(sessionExpiresAt)
+  // Then: Google again.
+  setSystemTime(new Date(sessionExpiresAt * 1000 + 1000))
+  expect((await refresh(cookie)).status).toBe(401)
 })

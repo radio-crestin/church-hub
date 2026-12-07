@@ -43,6 +43,8 @@ import { listAdminAccounts } from './listAdminAccounts'
 import { isPublicPanel, panelPath } from './panelPath'
 import { webAppUrl } from './webAppUrl'
 import { createWebSession } from '../sync/members/webSession'
+import { endWebSessions } from '../sync/members/webSessionGeneration'
+import { createSyncStore } from '../sync/state/createSyncStore'
 import {
   deleteWebSessionCookie,
   memberPathUnder,
@@ -173,9 +175,9 @@ adminApp.get('/admin/callback', async (c) => {
   // (its sessions are signed with SYNC_SECRET, like its tickets).
   if (isPublicPanel(c.env) && c.env.SYNC_SECRET) {
     const { token, session } = await createWebSession(
+      createSyncStore(c.env),
       { googleSub: account.sub, email: account.email },
-      true,
-      c.env.SYNC_SECRET
+      true
     )
     setWebSessionCookie(c, token, session.exp - Math.floor(Date.now() / 1000), webSessionPath(c.env))
   }
@@ -267,10 +269,16 @@ adminApp.get('/admin/api/session', (c) => {
   })
 })
 
-/** POST /admin/api/sign-out: out of the panel, and of the web app on the same host. */
-adminApp.post('/admin/api/sign-out', (c) => {
+/**
+ * POST /admin/api/sign-out: out of the panel, and of the web app on the
+ * same host, there in every browser (webSessionGeneration).
+ */
+adminApp.post('/admin/api/sign-out', async (c) => {
   deletePanelCookie(c, SESSION_COOKIE)
-  if (isPublicPanel(c.env)) deleteWebSessionCookie(c, webSessionPath(c.env))
+  if (isPublicPanel(c.env)) {
+    deleteWebSessionCookie(c, webSessionPath(c.env))
+    if (c.env.SYNC_SECRET) await endWebSessions(createSyncStore(c.env), c.get('admin').sub)
+  }
   return c.json({ signedOut: true })
 })
 

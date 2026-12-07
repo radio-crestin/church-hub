@@ -143,12 +143,20 @@ trades its ticket for a session (`POST /sync/member/session`): an HttpOnly,
 Secure, SameSite=Strict cookie, `__Secure-chweb`, scoped to the member
 routes' path on its base (`/api/sync/member` on the hub), signed with
 `SYNC_SECRET`; 30 days for a member, 12 hours for a super admin's admin
-ticket. Each later visit trades it for a fresh one-hour ticket
-(`POST …/session/refresh`, from an `ALLOWED_ORIGINS` page or this base's
-own; `401 no_session` once it ended), which the page keeps in memory only:
-the member routes still take nothing but tickets, and an admin ticket only
-while the account is on the allowlist. `DELETE …/session` signs out
-(`src/routes/memberSession.ts`).
+ticket, counted from the Google sign-in and never extended. Each later visit
+trades it for a fresh member ticket (`POST …/session/refresh`, from an
+`ALLOWED_ORIGINS` page or this base's own; `401 no_session` once it ended),
+an hour at most and never past the session's end, which the page keeps in
+memory only: `chm_`, or `chma_` for a super admin while the account is on
+the allowlist. Only the member routes take them: the owner's routes
+(`/sync/owner/*`, claiming a church, the curator's) and starting a session
+take a fresh Google sign-in's `cho_` ticket, so a session never makes
+another. `DELETE …/session` signs out everywhere: each account has a
+session generation in the private store (`sync-web-sessions/<hmac(sub)>`),
+every session carries the one it was made in, refresh checks it, and
+signing out moves it on, which ends the account's sessions in every browser,
+a copied cookie too (`src/routes/memberSession.ts`,
+`src/sync/members/webSessionGeneration.ts`).
 
 **A church founded on the web app.** Someone signed in on the web app who is
 in no church can start one: `POST /sync/member/churches` (an owner ticket;
@@ -476,9 +484,11 @@ for released apps that have the old curator page.
 **Super admins on the web app.** The same allowlist makes an account a
 Church Hub super admin on the web app (`/login`). Signing in there (the
 owner sign-in, returning to a `/login` page) an allowlisted account also gets
-an admin ticket (`cha_`, an hour); only that ticket gives an admin's powers
-on the member routes (`src/routes/members.ts`), the allowlist checked again
-on every call; an owner ticket (`cho_`) is a member's, whoever holds it.
+an admin ticket (`cha_`, an hour); only that ticket, and the `chma_` its
+kept sign-in renews, give an admin's powers on the member routes
+(`src/routes/members.ts`), the allowlist checked again on every call; an
+owner ticket (`cho_`) or a member ticket (`chm_`) is a member's, whoever
+holds it.
 With it, `GET /sync/member/churches` lists every church (the admin's own
 first, the rest a page at a time, searchable; only the page's states are
 read), `GET /sync/member/libraries` every shared library, and
@@ -499,7 +509,11 @@ served on, the panel's page renews its own session from the web app's
 (`…/session/refresh`, called from the panel: a cookie scoped to the
 panel's path, for an account still on the allowlist, audited as a
 `sign_in` `via: web_session`), and the panel's own Google sign-in also
-signs the web app in; signing out of either ends both. Its "Open web app"
+signs the web app in; signing out of either ends both (the web app's in
+every browser). The panel's API takes its own cookie only, never a ticket:
+a super admin's web session reaches it only through that renewal, from the
+panel's own page, within the session's 12 hours and while the account is on
+the allowlist. Its "Open web app"
 link is `WEB_APP_URL` (default `/login` on the panel's host).
 
 | Name | |

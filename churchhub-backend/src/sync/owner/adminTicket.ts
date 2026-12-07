@@ -2,7 +2,7 @@ import { isAllowedAdmin } from '../../admin/adminAllowlist'
 import type { Bindings } from '../../types'
 import { SyncError } from '../SyncError'
 import type { OwnerIdentity } from './OwnerIdentity'
-import { createTicket, verifyTicket } from './ownerTicket'
+import { createTicket, type TicketKind, verifyTicket } from './ownerTicket'
 
 /** The web app's sign-in page: the only return address an admin ticket goes to. */
 const WEB_SIGN_IN_PAGE = /\/login$/
@@ -26,16 +26,18 @@ export async function adminTicketFor(
 }
 
 /**
- * The super admin behind an admin ticket: 401 when it is no valid admin
- * ticket, 403 not_admin once the account left the allowlist (checked on
- * every use).
+ * The super admin behind an admin ticket (`kind`: the Google sign-in's, or
+ * the one the web app's kept sign-in renews): 401 when it is no valid
+ * ticket of that kind, 403 not_admin once the account left the allowlist
+ * (checked on every use).
  */
 export async function verifyAdminTicket(
   env: Bindings,
   ticket: string | null,
-  secret: string
+  secret: string,
+  kind: Extract<TicketKind, 'admin' | 'memberAdmin'> = 'admin'
 ): Promise<OwnerIdentity> {
-  const account = await verifyTicket('admin', ticket, secret)
+  const account = await verifyTicket(kind, ticket, secret)
   if (!isAllowedAdmin(env, { sub: account.googleSub, email: account.email })) {
     throw new SyncError(403, 'not_admin', 'This account is no Church Hub admin any more')
   }

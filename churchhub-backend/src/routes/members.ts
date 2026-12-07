@@ -12,8 +12,8 @@ import { listSharedLibraries } from '../sync/members/listSharedLibraries'
 import type { MemberChurch } from '../sync/members/describeChurch'
 import { memberChurches } from '../sync/members/memberChurches'
 import { type OpenAudit, openMemberDevice } from '../sync/members/openMemberDevice'
-import { verifyAdminTicket } from '../sync/owner/adminTicket'
-import { ticketFromHeader, verifyOwnerTicket } from '../sync/owner/ownerTicket'
+import { ticketFromHeader } from '../sync/owner/ownerTicket'
+import { verifyMemberTicket } from '../sync/members/verifyMemberTicket'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
@@ -28,14 +28,17 @@ const MAX_QUERY_LENGTH = 100
 
 /**
  * A church's users on the web app: signed in with Google (the same sign-in
- * and ticket as the owner's, `Authorization: Bearer cho_…`), they list the
- * churches where their email is a user's and open one in this browser.
- * A Church Hub super admin (the admin panel's allowlist, ADMIN_EMAILS /
- * ADMIN_GOOGLE_SUBS), signed in with the admin ticket (`cha_…`, which only
- * the web app's sign-in page gets, the allowlist checked again on every
- * call), lists every church and shared library too, and opens any church
- * as its super admin, written to the admin audit log. With an owner
- * ticket, the same account is only a member.
+ * as the owner's), they list the churches where their email is a user's
+ * and open one in this browser, with the ticket the web app's kept sign-in
+ * renews (`Authorization: Bearer chm_…`; the Google sign-in's `cho_…` works
+ * too). A Church Hub super admin (the admin panel's allowlist, ADMIN_EMAILS
+ * / ADMIN_GOOGLE_SUBS), signed in with an admin ticket (`cha_…`, which only
+ * the web app's sign-in page gets, or the `chma_…` its kept sign-in renews;
+ * the allowlist checked again on every call), lists every church and
+ * shared library too, and opens any church as its super admin, written to
+ * the admin audit log. With a member's ticket, the same account is only a
+ * member. None of these routes is the owner's: those take a fresh Google
+ * sign-in's owner ticket only (verifyMemberTicket, ownerTicket.ts).
  */
 const members = new Hono<{ Bindings: Bindings }>()
 members.onError(handleSyncError)
@@ -48,12 +51,12 @@ async function signedIn(c: MemberContext) {
     if (!success) throw new SyncError(429, 'rate_limited', 'Too many requests')
   }
   const store = createSyncStore(c.env)
-  const ticket = ticketFromHeader(c.req.header('Authorization'))
   // Tickets are only ever issued for a Google-verified email (ownerSignIn).
-  const superAdmin = ticket?.startsWith('cha_') === true
-  const account = superAdmin
-    ? await verifyAdminTicket(c.env, ticket, store.secret)
-    : await verifyOwnerTicket(ticket, store.secret)
+  const { account, superAdmin } = await verifyMemberTicket(
+    c.env,
+    ticketFromHeader(c.req.header('Authorization')),
+    store.secret
+  )
   return { store, account, superAdmin }
 }
 

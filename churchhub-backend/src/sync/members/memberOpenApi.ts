@@ -33,7 +33,7 @@ const cursor = {
 }
 
 const SUPER_ADMIN =
-  'A Church Hub super admin is a Google account on the admin panel’s allowlist (ADMIN_EMAILS, ADMIN_GOOGLE_SUBS; its email verified by Google) calling with its admin ticket (cha_…, from the web app’s sign-in), the allowlist checked again on every call (403 not_admin once off it). With an owner ticket the same account is only a member.'
+  'A Church Hub super admin is a Google account on the admin panel’s allowlist (ADMIN_EMAILS, ADMIN_GOOGLE_SUBS; its email verified by Google) calling with an admin ticket (cha_… from the web app’s sign-in, or the chma_… its kept sign-in renews), the allowlist checked again on every call (403 not_admin once off it). With a member’s or an owner ticket the same account is only a member.'
 
 const memberChurchSchema = {
   type: 'object',
@@ -63,7 +63,10 @@ const memberChurchSchema = {
 const renewedSession = json('The account and a fresh ticket for the member routes', {
   email: { type: 'string' },
   superAdmin: { type: 'boolean' },
-  ticket: { type: 'string', description: 'cha_… for a super admin still on the allowlist, else cho_…; an hour.' },
+  ticket: {
+    type: 'string',
+    description: 'chma_… for a super admin still on the allowlist, else chm_…: for the member routes only (the owner’s routes and POST /sync/member/session refuse it); an hour, never past the session’s end.',
+  },
   expiresAt: { type: 'integer', description: 'When the ticket expires (unix seconds).' },
   sessionExpiresAt: { type: 'integer', description: 'When the session ends and Google is needed again (unix seconds).' },
 })
@@ -75,7 +78,7 @@ export const memberOpenApiPaths = {
     post: {
       summary: 'Keep this browser signed in',
       description:
-        'After the Google sign-in, the web app trades its ticket for the web session cookie (__Secure-chweb), so later visits need no Google: 30 days for a member’s ticket, 12 hours for a super admin’s admin ticket. Answers like refresh.',
+        'After the Google sign-in, the web app trades its ticket for the web session cookie (__Secure-chweb), so later visits need no Google: 30 days for a member’s ticket, 12 hours for a super admin’s admin ticket, from now, never extended. Only a Google sign-in’s ticket starts one (a ticket a session renewed is refused: 401). Answers like refresh.',
       security: [{ ownerTicket: [] }, { adminTicket: [] }],
       responses: {
         '201': renewedSession,
@@ -84,9 +87,9 @@ export const memberOpenApiPaths = {
       },
     },
     delete: {
-      summary: 'Sign this browser out',
+      summary: 'Sign out everywhere',
       description:
-        'Ends the web session here, and the admin panel’s session when the panel is served on the same base.',
+        'Ends every web session of the account (this browser’s, its other browsers’, any copy of the cookie: the account’s session generation moves on), and the admin panel’s session here when the panel is served on the same base.',
       security: [{ webSession: [] }],
       responses: {
         '200': json('Signed out', { signedOut: { type: 'boolean' } }),
@@ -103,7 +106,7 @@ export const memberOpenApiPaths = {
       security: [{ webSession: [] }],
       responses: {
         '200': renewedSession,
-        '401': error('No session, or it expired: sign in with Google again (no_session)'),
+        '401': error('No session, it expired, or the account signed out since: sign in with Google again (no_session)'),
         '403': ownOrigin,
         '429': error('Too many requests (rate_limited)'),
       },
@@ -113,7 +116,7 @@ export const memberOpenApiPaths = {
     get: {
       summary: 'The churches this Google account may open on the web app',
       description: `Signed in with Google through /sync/owner/sign-in (a web page gets the ticket in its address’s fragment). Lists the churches where an active user has this email (set in the app’s Settings › Users), and the ones the account owns. ${SUPER_ADMIN} For one, every other church on the service follows (access admin), a page at a time in church-id order: only the page’s states are read; a search (query: name, address, city, country, id, owner’s or a user’s email; diacritics ignored) reads a window of 500 and returns what matched in it, its nextCursor continuing the search. The account’s own churches come on the first page only. For anyone else query and cursor are ignored and nextCursor is null.`,
-      security: [{ ownerTicket: [] }, { adminTicket: [] }],
+      security: [{ memberTicket: [] }, { ownerTicket: [] }, { adminTicket: [] }],
       parameters: [
         { name: 'query', in: 'query', required: false, schema: { type: 'string', maxLength: 100 } },
         cursor,
@@ -138,7 +141,7 @@ export const memberOpenApiPaths = {
       summary: 'Found a church on the web app',
       description:
         'The signed-in account founds a church as a PC’s Church Hub Cloud sign-in does: registered with the account as its owner (a PC adopts it by recovering it with the same account), named (name, city, country; its page address is derived), with the founder as its super admin user (userName, the account’s email on it) and a device for this browser as that user, as POST …/devices gives one. No church server token is handed out. Guarded like registering a church (SYNC_RATE_LIMITER per IP); an account founds at most 10.',
-      security: [{ ownerTicket: [] }, { adminTicket: [] }],
+      security: [{ memberTicket: [] }, { ownerTicket: [] }, { adminTicket: [] }],
       requestBody: {
         required: true,
         content: {
@@ -178,7 +181,7 @@ export const memberOpenApiPaths = {
     post: {
       summary: 'Open the church in this browser',
       description: `A device for this browser, for the account’s user in the church (its email on an active user; for the owner, the first active super admin): the same as the PC’s “Add a device”, listed and revoked with the others, with that user’s permissions. The browser then joins as a join link would. ${SUPER_ADMIN} One who is no user of the church opens it as its first active super admin (full access); the device is named “Church Hub admin — <email>” in the church’s device list, lasts 12 hours (expiresAt) and only while the account stays on the allowlist (its token is refused on use otherwise, and a sweep revokes it, moving the church’s read path, audited as revoke_admin_device), and the opening is written to the admin audit log (action open_church): when the log can’t be written the opening is refused (503) or its device revoked.`,
-      security: [{ ownerTicket: [] }, { adminTicket: [] }],
+      security: [{ memberTicket: [] }, { ownerTicket: [] }, { adminTicket: [] }],
       parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }],
       responses: {
         '201': json('The device (its token shown once)', {
@@ -204,7 +207,7 @@ export const memberOpenApiPaths = {
     get: {
       summary: 'Every shared song library, for a Church Hub super admin',
       description: `${SUPER_ADMIN} Every published library under libraries/ (listed in the catalog or unlisted), a page of 100 at a time in id order: its manifest’s name, publisher, song count and last publish, and the church that shares it (null for Church Hub’s own).`,
-      security: [{ adminTicket: [] }],
+      security: [{ memberTicket: [] }, { adminTicket: [] }],
       parameters: [cursor],
       responses: {
         '200': json('The libraries', {

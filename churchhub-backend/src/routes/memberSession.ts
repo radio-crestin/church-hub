@@ -12,8 +12,14 @@ import { readBackupSettings } from '../backup/backupSettings'
 import { isAllowedOrigin } from '../middleware/security'
 import { handleSyncError } from '../sync/handleSyncError'
 import { verifyAdminTicket } from '../sync/owner/adminTicket'
-import { createTicket, ticketFromHeader, verifyOwnerTicket } from '../sync/owner/ownerTicket'
-import { createWebSession, readWebSession, type WebSession } from '../sync/members/webSession'
+import { createTicket, ticketFromHeader, ticketKind, verifyOwnerTicket } from '../sync/owner/ownerTicket'
+import {
+  createWebSession,
+  readLiveWebSession,
+  readWebSession,
+  type WebSession,
+} from '../sync/members/webSession'
+import { endWebSessions } from '../sync/members/webSessionGeneration'
 import {
   deleteWebSessionCookie,
   panelPathOnThisBase,
@@ -31,11 +37,16 @@ type SessionContext = Context<{ Bindings: Bindings }>
  * The web app's sign-in, kept: after Google, the web app trades its ticket
  * for an HttpOnly cookie (`__Secure-chweb`, SameSite=Strict, scoped to
  * the member routes' path), which later visits trade for a fresh hour-long
- * ticket, kept in the page's memory only. So nobody signs in with Google on
- * every visit, while the member routes still take nothing but tickets. A
- * member's session lasts 30 days; a super admin's 12 hours, an admin
- * ticket minted only while the account is on the allowlist. The admin
- * panel's own page renews its session here too (single sign-on).
+ * member ticket (`chm_`, a super admin's `chma_`), kept in the page's
+ * memory only. So nobody signs in with Google on every visit, while the
+ * member routes still take nothing but tickets. Those tickets work on the
+ * member routes only: the owner's routes (recover, reset, transfer, the
+ * church's profile…) take a fresh Google sign-in's, and so does starting a
+ * session, so a session never makes another. A member's session lasts 30
+ * days from the Google sign-in; a super admin's 12 hours, an admin ticket
+ * minted only while the account is on the allowlist. Signing out ends
+ * every session of the account (webSessionGeneration). The admin panel's
+ * own page renews its session here too (single sign-on).
  */
 const memberSession = new Hono<{ Bindings: Bindings }>()
 memberSession.onError(handleSyncError)
@@ -89,14 +100,19 @@ async function signInPanel(c: SessionContext, session: WebSession) {
   )
 }
 
-/** What the page gets: the account, and a fresh ticket for the member routes. */
+/**
+ * What the page gets: the account, and a fresh ticket for the member
+ * routes, ending with the session at the latest.
+ */
 async function renew(c: SessionContext, session: WebSession, secret: string) {
   const identity = { googleSub: session.sub, email: session.email }
   const superAdmin = session.admin && isAllowedAdmin(c.env, session)
   const { ticket, expiresAt } = await createTicket(
-    superAdmin ? 'admin' : 'owner',
+    superAdmin ? 'memberAdmin' : 'member',
     identity,
-    secret
+    secret,
+    undefined,
+    session.exp
   )
   if (superAdmin) await signInPanel(c, session)
   return {
@@ -109,29 +125,32 @@ async function renew(c: SessionContext, session: WebSession, secret: string) {
 }
 
 /**
- * POST /sync/member/session (Bearer cho_/cha_ from the Google sign-in):
- * keep this browser signed in; a super admin's session only with an admin
- * ticket.
+ * POST /sync/member/session (Bearer cho_/cha_ from the Google sign-in, never
+ * a ticket a session renewed): keep this browser signed in; a super
+ * admin's session only with an admin ticket.
  */
 memberSession.post('/sync/member/session', async (c) => {
   await limit(c)
   const store = createSyncStore(c.env)
   const ticket = ticketFromHeader(c.req.header('Authorization'))
-  const admin = ticket?.startsWith('cha_') === true
+  const admin = ticketKind(ticket) === 'admin'
   const account = admin
     ? await verifyAdminTicket(c.env, ticket, store.secret)
     : await verifyOwnerTicket(ticket, store.secret)
-  const { token, session } = await createWebSession(account, admin, store.secret)
+  const { token, session } = await createWebSession(store, account, admin)
   setWebSessionCookie(c, token, session.exp - Math.floor(Date.now() / 1000))
   return c.json(await renew(c, session, store.secret), 201)
 })
 
-/** POST /sync/member/session/refresh (the cookie): a fresh ticket, while the session lasts. */
+/**
+ * POST /sync/member/session/refresh (the cookie): a fresh ticket, while the
+ * session lasts and the account hasn't signed out since.
+ */
 memberSession.post('/sync/member/session/refresh', async (c) => {
   requireOwnOrigin(c)
   await limit(c)
   const store = createSyncStore(c.env)
-  const session = await readWebSession(readWebSessionCookie(c), store.secret)
+  const session = await readLiveWebSession(store, readWebSessionCookie(c))
   if (!session) {
     deleteWebSessionCookie(c)
     throw new SyncError(401, 'no_session', 'Sign in with Google again')
@@ -139,10 +158,16 @@ memberSession.post('/sync/member/session/refresh', async (c) => {
   return c.json(await renew(c, session, store.secret))
 })
 
-/** DELETE /sync/member/session: sign this browser out (and out of the panel on the same base). */
+/**
+ * DELETE /sync/member/session: sign out, here and wherever else the
+ * account's web sessions are (and out of the panel on the same base).
+ */
 memberSession.delete('/sync/member/session', async (c) => {
   requireOwnOrigin(c)
   await limit(c)
+  const store = createSyncStore(c.env)
+  const session = await readWebSession(readWebSessionCookie(c), store.secret)
+  if (session) await endWebSessions(store, session.sub)
   deleteWebSessionCookie(c)
   const panelPath = panelPathOnThisBase(c.env)
   if (panelPath) deletePanelCookie(c, SESSION_COOKIE, panelPath)
