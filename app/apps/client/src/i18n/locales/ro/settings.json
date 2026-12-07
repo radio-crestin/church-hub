@@ -884,8 +884,8 @@
       }
     },
     "backup": {
-      "title": "Copie de rezervă în Google Drive",
-      "description": "Fă o copie de rezervă a bazei de date în Google Drive și restaureaz-o pe orice calculator conectat cu același cont Google.",
+      "title": "Google Drive",
+      "description": "Copiile tale de rezervă în Google Drive, pe care le poți restaura pe orice calculator. Google Drive se conectează separat de Church Hub Cloud.",
       "localhostOnly": "Copiile de rezervă pot fi gestionate doar de pe calculatorul pe care rulează Church Hub.",
       "connect": {
         "title": "Conectează Google Drive",
@@ -963,6 +963,7 @@
       },
       "local": {
         "title": "Copie locală",
+        "sectionTitle": "Pe acest calculator",
         "description": "Păstrează o copie pe acest calculator sau pe un disc extern. Funcționează fără cont Google, iar copiile automate se scriu mai întâi aici.",
         "folderLabel": "Folderul copiilor",
         "noFolder": "Niciun folder ales",
@@ -1042,28 +1043,22 @@
         }
       },
       "cloud": {
-        "title": "Church Hub Cloud (gratuit)",
-        "signedInAs": "Conectat ca {{email}}",
-        "usage": "Spațiu folosit: {{used}} din {{total}}",
-        "signOut": "Deconectează-te",
-        "signedOut": {
-          "title": "Nu ești conectat",
-          "description": "Conectează-te o dată cu Google. Fiecare copie este criptată pe acest computer înainte să fie trimisă.",
-          "signIn": "Conectează-te cu Google",
+        "on": "Copiile de rezervă în cloud sunt pornite",
+        "off": {
+          "title": "Copiile de rezervă în cloud sunt oprite",
+          "description": "Pornește-le ca să faci gratuit copii de rezervă ale bisericii cu contul tău Google. Fiecare copie este criptată pe acest calculator înainte să fie trimisă.",
+          "turnOn": "Pornește copiile în cloud",
           "cancel": "Anulează",
           "waiting": "Finalizează conectarea în fereastra browserului, apoi revino aici.",
           "failed": "Nu s-a putut începe conectarea. Verifică conexiunea la internet și încearcă din nou.",
           "timedOut": "Conectarea nu a fost finalizată. Încearcă din nou."
         },
-        "signOutModal": {
-          "title": "Te deconectezi de la Church Hub Cloud?",
-          "message": "Copiile din cloud rămân salvate, dar copiile automate se opresc. Conectează-te din nou cu același cont Google ca să le vezi."
-        },
+        "usage": "Spațiu folosit: {{used}} din {{total}}",
         "deleteAccount": {
-          "button": "Deconectează-te și șterge copiile din cloud",
+          "button": "Șterge toate copiile mele din cloud",
           "title": "Ștergi toate copiile din cloud?",
-          "message": "Toate copiile acestui cont din Church Hub Cloud vor fi șterse definitiv, iar tu vei fi deconectat. Limitele speciale acordate (o pauză sau o cotă de stocare mai mare) rămân valabile timp de 90 de zile. Copiile de pe acest computer și din Google Drive nu sunt afectate.",
-          "confirm": "Șterge și deconectează-te"
+          "message": "Toate copiile acestui cont din Church Hub Cloud vor fi șterse definitiv, iar copiile în cloud se opresc pe acest calculator. Sincronizarea rămâne pornită. Limitele speciale acordate (o pauză sau o cotă de stocare mai mare) rămân valabile timp de 90 de zile. Copiile de pe acest calculator și din Google Drive nu sunt afectate.",
+          "confirm": "Șterge tot"
         },
         "now": {
           "title": "Copie manuală",
@@ -1104,8 +1099,7 @@
           "backedUp": "Copia a fost salvată în Church Hub Cloud",
           "restored": "Copia a fost restaurată. Se reîncarcă…",
           "deleted": "Copia a fost ștearsă",
-          "signedOut": "Te-ai deconectat de la Church Hub Cloud",
-          "deletedAll": "Copiile din cloud au fost șterse și te-ai deconectat"
+          "deletedAll": "Copiile din cloud au fost șterse"
         },
         "errors": {
           "cloud_sign_in_required": "Sesiunea ta Church Hub Cloud a expirat. Conectează-te din nou cu Google.",
@@ -1124,12 +1118,28 @@
           "suspended": "Copiile în cloud sunt suspendate pentru acest cont. Contactează Church Hub pentru ajutor.",
           "not_available": "Church Hub Cloud nu este disponibil încă în această versiune. Va fi disponibil după o actualizare."
         },
-        "description": "Copii gratuite ale datelor bisericii tale, păstrate de Church Hub timp de 30 de zile. Le poți restaura pe orice computer conectându-te cu același cont Google.",
         "retention": "Fiecare copie este păstrată timp de {{days}} zile. Când spațiul gratuit se umple, nu se mai fac copii noi până când expiră cele vechi sau ștergi câteva.",
         "unavailable": {
           "title": "Nu este disponibil încă",
           "description": "Această versiune a aplicației Church Hub nu poate folosi încă Church Hub Cloud. Funcția va fi disponibilă după o actualizare."
         }
+      }
+    },
+    "churchHubCloud": {
+      "title": "Church Hub Cloud",
+      "description": "O singură conectare cu Google pentru aceleași cântări și programe pe toate calculatoarele și telefoanele, și pentru copii de rezervă gratuite în cloud.",
+      "signedOut": {
+        "title": "Conectează-te la Church Hub Cloud",
+        "description": "Te conectezi o singură dată cu Google: sincronizarea și copiile de rezervă în cloud pornesc împreună. Contul acesta devine proprietarul bisericii și o poate aduce înapoi pe alt calculator.",
+        "signIn": "Conectează-te cu Google"
+      },
+      "account": {
+        "signedInWith": "Conectat cu Google",
+        "signOut": "Deconectează-te",
+        "signOutTitle": "Te deconectezi de la Church Hub Cloud?",
+        "signOutMessage": "Acest calculator nu se mai sincronizează cu cloudul și nu mai face copii de rezervă în cloud. Biserica și copiile tale rămân în cloud: conectează-te din nou cu același cont Google ca să le aduci înapoi.",
+        "signedOut": "Te-ai deconectat de la Church Hub Cloud",
+        "signOutFailed": "Deconectarea nu a reușit. Verifică conexiunea la internet și încearcă din nou."
       }
     },
     "secretStore": {
@@ -1161,14 +1171,12 @@
       }
     },
     "cloudSync": {
-      "title": "Sincronizare în cloud",
-      "description": "Cântările și programele ajung în câteva secunde pe telefoane și pe celelalte calculatoare, prin cloudul Church Hub.",
       "off": {
-        "title": "Pornește sincronizarea în cloud",
-        "description": "Alege cum configurezi biserica. Te poți conecta cu Google și mai târziu.",
-        "google": "Continuă cu Google",
+        "title": "Sincronizarea în cloud este oprită",
+        "description": "Pornește-o ca să ai aceleași cântări și programe pe toate calculatoarele și telefoanele, și online.",
+        "signIn": "Pornește sincronizarea în cloud",
         "guest": "Continuă ca invitat",
-        "ownerHint": "Cu Google, contul tău devine proprietarul bisericii: o poți recupera pe un calculator nou și poți revoca dispozitivele pierdute. Ca invitat, te conectezi mai târziu ca s-o revendici.",
+        "ownerHint": "Ca invitat, biserica nu are proprietar și nu are copii de rezervă în cloud. Te poți conecta mai târziu ca s-o revendici.",
         "failed": "Sincronizarea în cloud nu a pornit. Verifică conexiunea la internet și încearcă din nou."
       },
       "recover": {
@@ -1190,7 +1198,6 @@
       },
       "owner": {
         "signedInAs": "Conectat ca {{email}}",
-        "signOut": "Deconectează-te",
         "yourChurches": "Serverele bisericii tale",
         "thisPc": "Acest calculator",
         "offered": "Ți-a fost oferită: acceptă ca să devii proprietar",
@@ -1227,7 +1234,7 @@
       }
     },
     "sync": {
-      "title": "Sincronizare bibliotecă",
+      "title": "Sincronizarea bibliotecii prin Google Drive",
       "description": "Ține colecția de cântări și prezentările la zi pe toate dispozitivele tale, prin contul Google Drive.",
       "loading": "Se încarcă starea sincronizării…",
       "toggle": {

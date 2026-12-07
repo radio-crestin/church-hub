@@ -291,6 +291,8 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         pcOnly: true,
         visible: (ctx) => ctx.isLocalhost && canEdit(ctx),
         settings: [
+          'settings:sections.churchHubCloud.title',
+          'settings:sections.backup.cloud.list.title',
           'settings:sections.backup.title',
           'settings:sections.backup.local.title',
           'settings:sections.backup.auto.title',

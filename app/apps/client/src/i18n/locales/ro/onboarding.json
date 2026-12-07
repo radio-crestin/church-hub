@@ -29,12 +29,13 @@
     }
   },
   "cloud": {
-    "title": "Sincronizare și acces online",
-    "description": "Conectează-te ca să ai aceleași cântări și programe pe toate calculatoarele și telefoanele, și să le deschizi online, chiar și când acest calculator e închis.",
+    "title": "Church Hub Cloud",
+    "description": "Conectează-te ca să ai aceleași cântări și programe pe toate calculatoarele și telefoanele, să le deschizi online chiar și când acest calculator e închis și să faci gratuit copii de rezervă.",
     "signIn": "Conectează-te cu Google",
     "localOnly": "Folosește doar pe acest calculator",
-    "later": "Te poți conecta și mai târziu din Setări › Copie de rezervă › Sincronizare în cloud.",
-    "failed": "Conectarea nu este disponibilă acum. Încearcă din nou sau folosește Church Hub doar pe acest calculator."
+    "later": "Te poți conecta și mai târziu din Setări › Copie de rezervă › Church Hub Cloud.",
+    "failed": "Conectarea nu este disponibilă acum. Încearcă din nou sau folosește Church Hub doar pe acest calculator.",
+    "backupsOn": "Copiile de rezervă în cloud sunt pornite"
   },
   "done": {
     "title": "Totul e pregătit",

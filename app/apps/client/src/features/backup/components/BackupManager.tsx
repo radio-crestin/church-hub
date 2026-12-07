@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { BackupContentsModal } from './BackupContentsModal'
-import { LocalBackupPanel } from './LocalBackupPanel'
 import { useBackup } from '../hooks/useBackup'
 import type { BackupFile } from '../service'
 
@@ -186,21 +185,14 @@ export function BackupManager() {
     }
   }, [retentionDraft, backup, showToast, t])
 
-  // --- Status still loading: the local card in its loading layout and a
-  // placeholder for Drive, never a guessed state whose buttons then move ---
+  // --- Status still loading: a placeholder for Drive, never a guessed
+  // state whose buttons then move ---
   if (backup.isLoadingStatus) {
     return (
-      <div className="space-y-4">
-        <LocalBackupPanel
-          localBackupPath={null}
-          lastLocalBackupAt={null}
-          isLoading
-        />
-        <div
-          className="h-[74px] rounded-xl bg-field"
-          data-testid="backup-drive-loading"
-        />
-      </div>
+      <div
+        className="h-[74px] rounded-xl bg-field"
+        data-testid="backup-drive-loading"
+      />
     )
   }
 
@@ -214,28 +206,14 @@ export function BackupManager() {
       backup.lastBackupAt !== null || backup.autoBackupEnabled
     return (
       <div className="space-y-4">
-        {/* Local backups need no Google account, so they stay available on the
-            not-connected screen — for many operators this is the whole
-            backup story. */}
-        <LocalBackupPanel
-          localBackupPath={backup.localBackupPath}
-          lastLocalBackupAt={backup.lastLocalBackupAt}
-          isLoading={false}
-        />
-        <div
-          className={`rounded-xl p-4 ${
-            sessionExpired
-              ? 'border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20'
-              : 'border border-line'
-          }`}
-        >
+        <div className="rounded-xl border border-line p-4">
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <div className="shrink-0">
                 {sessionExpired ? (
                   <AlertTriangle
                     strokeWidth={1.5}
-                    className="h-5 w-5 text-amber-600 dark:text-amber-400"
+                    className="h-5 w-5 text-live"
                   />
                 ) : (
                   <Cloud strokeWidth={1.5} className="h-5 w-5 text-fg-label" />
@@ -263,11 +241,7 @@ export function BackupManager() {
                 type="button"
                 onClick={() => backup.connect()}
                 disabled={backup.isAuthenticating}
-                className={`inline-flex h-8 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white disabled:opacity-50 ${
-                  sessionExpired
-                    ? 'bg-amber-600 hover:bg-amber-700'
-                    : 'bg-primary hover:bg-indigo-700'
-                }`}
+                className="inline-flex h-8 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {backup.isAuthenticating && (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -319,12 +293,6 @@ export function BackupManager() {
 
   return (
     <div className="space-y-4">
-      <LocalBackupPanel
-        localBackupPath={backup.localBackupPath}
-        lastLocalBackupAt={backup.lastLocalBackupAt}
-        isLoading={false}
-      />
-
       {/* Connection status row */}
       <div className="flex flex-col items-start gap-3 rounded-xl border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
@@ -354,7 +322,7 @@ export function BackupManager() {
           type="button"
           onClick={() => backup.disconnect()}
           disabled={backup.isDisconnecting}
-          className="inline-flex h-8 items-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
         >
           <LogOut strokeWidth={1.5} className="h-4 w-4" />
           {t('sections.backup.status.disconnect')}
@@ -363,13 +331,13 @@ export function BackupManager() {
 
       {/* Reconnect banner when the Drive scope is missing */}
       {backup.requiresReconnect && (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <AlertTriangle
               strokeWidth={1.5}
-              className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600 dark:text-amber-400"
+              className="mt-0.5 h-4 w-4 flex-shrink-0 text-live"
             />
-            <p className="text-sm text-amber-800 dark:text-amber-300">
+            <p className="text-sm text-fg">
               {t('sections.backup.reconnect.message')}
             </p>
           </div>
@@ -377,7 +345,7 @@ export function BackupManager() {
             type="button"
             onClick={() => backup.connect()}
             disabled={backup.isAuthenticating}
-            className="inline-flex h-8 items-center gap-2 rounded-lg bg-amber-600 px-3 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
           >
             {backup.isAuthenticating && (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -389,16 +357,16 @@ export function BackupManager() {
 
       {/* Insufficient Drive space: warn before a backup would fail */}
       {backup.driveReady && backup.storage?.insufficientSpace && (
-        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
+        <div className="flex items-start gap-3 rounded-xl border border-line p-4">
           <AlertTriangle
             strokeWidth={1.5}
-            className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-600 dark:text-red-400"
+            className="mt-0.5 h-4 w-4 flex-shrink-0 text-live"
           />
           <div>
-            <p className="text-sm font-medium text-red-800 dark:text-red-300">
+            <p className="text-sm font-medium text-fg">
               {t('sections.backup.storage.warningTitle')}
             </p>
-            <p className="mt-0.5 text-sm text-red-700 dark:text-red-400">
+            <p className="mt-0.5 text-sm text-fg-label">
               {t('sections.backup.storage.warningMessage', {
                 free: formatBytes(backup.storage.availableBytes ?? 0),
                 needed: formatBytes(backup.storage.dbSizeBytes),
@@ -433,7 +401,7 @@ export function BackupManager() {
                     type="button"
                     onClick={handleBackupNow}
                     disabled={backup.isBackingUp}
-                    className="mt-3 inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="mt-3 inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
                   >
                     {backup.isBackingUp ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -572,9 +540,7 @@ export function BackupManager() {
               </button>
             </div>
             {backup.backupsError ? (
-              <p className="text-sm text-red-600 dark:text-red-400">
-                {backup.backupsError}
-              </p>
+              <p className="text-sm text-live">{backup.backupsError}</p>
             ) : backup.isLoadingBackups ? (
               <div className="flex items-center gap-2 text-sm text-fg-hint">
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -623,7 +589,7 @@ export function BackupManager() {
                         onClick={() => setPendingDelete(file)}
                         disabled={backup.isDeleting}
                         title={t('sections.backup.list.delete')}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-live disabled:opacity-50"
                       >
                         <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                       </button>
@@ -672,7 +638,7 @@ export function BackupManager() {
             <div className="flex items-start gap-4">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
+                className="mt-0.5 h-5 w-5 shrink-0 text-live"
               />
               <div className="flex-1">
                 <h3 className="text-base font-semibold text-fg">
@@ -683,7 +649,7 @@ export function BackupManager() {
                     date: formatDate(pendingRestore.createdAtMs),
                   })}
                 </p>
-                <p className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-400">
+                <p className="mt-2 text-sm font-medium text-fg">
                   {t('sections.backup.restoreModal.warning')}
                 </p>
               </div>
@@ -701,7 +667,7 @@ export function BackupManager() {
                 type="button"
                 onClick={handleRestoreConfirm}
                 disabled={backup.isRestoring}
-                className="flex h-9 items-center gap-2 rounded-lg bg-amber-600 px-3.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+                className="flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {backup.isRestoring && (
                   <RefreshCw className="h-4 w-4 animate-spin" />
@@ -729,7 +695,7 @@ export function BackupManager() {
             <div className="flex items-start gap-4">
               <Trash2
                 strokeWidth={1.5}
-                className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400"
+                className="mt-0.5 h-5 w-5 shrink-0 text-live"
               />
               <div className="flex-1">
                 <h3 className="text-base font-semibold text-fg">
@@ -755,7 +721,7 @@ export function BackupManager() {
                 type="button"
                 onClick={handleDeleteConfirm}
                 disabled={backup.isDeleting}
-                className="flex h-9 items-center gap-2 rounded-lg bg-red-600 px-3.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="flex h-9 items-center gap-2 rounded-lg bg-live-fill px-3.5 text-sm font-medium text-white hover:bg-live-fill/90 disabled:opacity-50"
               >
                 {backup.isDeleting && (
                   <RefreshCw className="h-4 w-4 animate-spin" />

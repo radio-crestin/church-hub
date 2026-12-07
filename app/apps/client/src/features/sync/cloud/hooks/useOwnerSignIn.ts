@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
+import { cloudBackupQueryKey } from '~/features/backup'
 import { openAuthUrl } from '~/features/livestream/utils'
 import { syncStatusQueryKey } from '../../hooks/useSyncStatus'
 import { type OwnerSignInIntent, startOwnerSignIn } from '../service'
@@ -11,9 +12,10 @@ const POLL_MS = 1500
 const SIGN_IN_TIMEOUT_MS = 3 * 60 * 1000
 
 /**
- * Opens the Google sign-in in the browser and watches the sync status until
- * what it was for has happened (`isDone`, from the latest status). Returns
- * the intent being signed in for while waiting, else null.
+ * The Church Hub Cloud sign-in: opens the Google sign-in in the browser and
+ * watches the sync status until what it was for has happened (`isDone`,
+ * from the latest status). Returns the intent being signed in for while
+ * waiting, else null.
  */
 export function useOwnerSignIn(isDone: (intent: OwnerSignInIntent) => boolean) {
   const queryClient = useQueryClient()
@@ -25,6 +27,8 @@ export function useOwnerSignIn(isDone: (intent: OwnerSignInIntent) => boolean) {
     if (!waitingFor) return
     if (done) {
       setWaitingFor(null)
+      // The same sign-in signs in to cloud backup too (Church Hub Cloud).
+      queryClient.invalidateQueries({ queryKey: cloudBackupQueryKey })
       return
     }
     const poll = setInterval(

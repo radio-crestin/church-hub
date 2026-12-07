@@ -1,15 +1,15 @@
-import { CloudBackupAccount } from './CloudBackupAccount'
 import { CloudBackupList } from './CloudBackupList'
 import { CloudBackupNow } from './CloudBackupNow'
+import { CloudBackupOff } from './CloudBackupOff'
 import { CloudBackupSchedule } from './CloudBackupSchedule'
-import { CloudBackupSignedOut } from './CloudBackupSignedOut'
+import { CloudBackupStorage } from './CloudBackupStorage'
 import { CloudBackupUnavailable } from './CloudBackupUnavailable'
 import { useCloudBackupStatus, useCloudBackups } from '../hooks'
 
 /**
- * Church Hub Cloud (free), next to Drive and local backups: sign in with
- * Google, back up now or on a schedule, restore or delete a backup, and
- * sign out (optionally deleting every cloud backup).
+ * Cloud backups (free), the backup half of a Church Hub Cloud account:
+ * back up now or on a schedule, restore or delete a backup, or turn them on
+ * when the account's sign-in didn't bring them along.
  */
 export function CloudBackupPanel() {
   const { data: status, isLoading } = useCloudBackupStatus()
@@ -23,13 +23,10 @@ export function CloudBackupPanel() {
       ) : !status.available ? (
         <CloudBackupUnavailable />
       ) : !signedIn ? (
-        <CloudBackupSignedOut />
+        <CloudBackupOff />
       ) : (
         <>
-          <CloudBackupAccount
-            email={status.email}
-            usage={backups.data?.usage}
-          />
+          <CloudBackupStorage usage={backups.data?.usage} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <CloudBackupNow lastBackupAt={status.lastBackupAt} />
             <CloudBackupSchedule status={status} />

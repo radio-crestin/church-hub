@@ -142,16 +142,15 @@ export const updateCloudBackupSchedule = (
 ) => call<CloudBackupStatus>('/api/backup/cloud/config', 'PUT', patch)
 
 /**
- * Signs out; `deleteBackups` (confirmed in the dialog) first deletes every
- * cloud backup of the account.
+ * Deletes every cloud backup of the account (confirmed in the dialog);
+ * cloud backups are then off on this PC. Signing out of Church Hub Cloud
+ * is signOutOfChurchHubCloud.
  */
-export async function signOutCloudBackup(deleteBackups: boolean) {
-  const confirmToken = deleteBackups
-    ? (await confirmAction('delete-account')).token
-    : undefined
+export async function deleteAllCloudBackups() {
+  const { token } = await confirmAction('delete-account')
   return call<{ signedOut: boolean; deletedBackups: number }>(
     '/api/backup/cloud/sign-out',
     'POST',
-    { deleteBackups, confirmToken },
+    { deleteBackups: true, confirmToken: token },
   )
 }

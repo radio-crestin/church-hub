@@ -104,10 +104,7 @@ export function CloudSyncOn({
         {cloud.ownerEmail && (
           <div className="mt-3 border-t border-line pt-3">
             {signedInAsOwner ? (
-              <CloudOwnerTools
-                email={ownerSession.email}
-                churchId={cloud.churchId}
-              />
+              <CloudOwnerTools churchId={cloud.churchId} />
             ) : (
               <>
                 <p className="mb-2 text-xs text-fg-hint">

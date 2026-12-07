@@ -1,4 +1,4 @@
-import { LogOut, ShieldOff } from 'lucide-react'
+import { ShieldOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,24 +8,18 @@ import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
 import { OwnerChurchList } from './OwnerChurchList'
 import { useCloudAction } from '../hooks'
-import { revokeAllDevices, signOutOwner, transferChurch } from '../service'
+import { revokeAllDevices, transferChurch } from '../service'
 
 /**
  * What the signed-in owner does from this PC: see their church servers,
- * revoke every device (and rotate the path), transfer the church.
+ * revoke every device (and rotate the path), transfer the church. Signing
+ * out is the Church Hub Cloud account's (CloudAccountBar).
  */
-export function CloudOwnerTools({
-  email,
-  churchId,
-}: {
-  email: string
-  churchId: string
-}) {
+export function CloudOwnerTools({ churchId }: { churchId: string }) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const [confirmRevoke, setConfirmRevoke] = useState(false)
   const [transferTo, setTransferTo] = useState('')
-  const signOut = useCloudAction(signOutOwner)
   const revokeAll = useCloudAction(revokeAllDevices)
   const transfer = useCloudAction((to: string) => transferChurch(churchId, to))
 
@@ -56,22 +50,6 @@ export function CloudOwnerTools({
 
   return (
     <div className="space-y-4" data-testid="cloud-owner-tools">
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 break-words text-xs text-fg-label">
-          {t('sections.cloudSync.owner.signedInAs', { email })}
-        </p>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="shrink-0"
-          onClick={() => signOut.mutate(undefined)}
-          data-testid="cloud-owner-sign-out"
-        >
-          <LogOut strokeWidth={1.75} className="h-3.5 w-3.5" />
-          {t('sections.cloudSync.owner.signOut')}
-        </Button>
-      </div>
-
       <div>
         <h5 className="mb-2 text-sm font-medium text-fg">
           {t('sections.cloudSync.owner.yourChurches')}
