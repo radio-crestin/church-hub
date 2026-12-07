@@ -38,5 +38,9 @@ export async function authenticate(
     deviceId: device.id,
     isServer: device.isServer,
     userId: device.isServer ? null : device.userId,
+    admin:
+      device.admin && device.expiresAt != null
+        ? { account: device.admin, expiresAt: device.expiresAt }
+        : null,
   }
 }

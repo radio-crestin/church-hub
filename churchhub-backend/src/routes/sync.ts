@@ -1,4 +1,5 @@
 import { type Context, Hono } from 'hono'
+import { openAuditLog } from '../admin/openAuditLog'
 import { addDevice } from '../sync/addDevice'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
 import { authenticate } from '../sync/authenticate'
@@ -11,12 +12,15 @@ import { parseMediaItems } from '../sync/media/parseMediaItems'
 import { publishMedia } from '../sync/media/publishMedia'
 import { handleSyncError } from '../sync/handleSyncError'
 import { listDevices } from '../sync/listDevices'
+import { addAdminDevice } from '../sync/members/addAdminDevice'
+import { deviceName } from '../sync/members/openMemberDevice'
 import { claimChurch } from '../sync/owner/claimChurch'
 import { verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { syncOpenApi } from '../sync/openapi'
 import { parseChanges } from '../sync/parseChanges'
 import { readInstallation } from '../sync/readInstallation'
 import { readJsonBody } from '../sync/readJsonBody'
+import { refuseAdminDevice } from '../sync/refuseAdminDevice'
 import { registerChurch } from '../sync/registerChurch'
 import { requirePermission } from '../sync/requirePermission'
 import { revokeDevice } from '../sync/revokeDevice'
@@ -183,10 +187,18 @@ sync.post('/sync/churches/:churchId/devices', async (c) => {
   if (typeof body?.userId !== 'string' || typeof body.name !== 'string') {
     throw new SyncError(400, 'invalid_request', 'userId and name are required')
   }
-  const device = await addDevice(store, who.churchId, {
-    userId: body.userId,
-    name: body.name.slice(0, 200),
-  })
+  const name = body.name.slice(0, 200)
+  // A super admin's device makes only devices bound to the same admin and expiry.
+  const device = who.admin
+    ? await addAdminDevice(store, who.churchId, {
+        userId: body.userId,
+        name: `${name} (${deviceName('admin', who.admin.account.email)})`,
+        admin: who.admin,
+        audit: openAuditLog(c.env),
+        action: 'add_device_as_admin',
+        after: { parentDeviceId: who.deviceId },
+      })
+    : await addDevice(store, who.churchId, { userId: body.userId, name })
   return c.json(device, 201)
 })
 
@@ -250,6 +262,7 @@ sync.post('/sync/churches/:churchId/rotate', async (c) => {
   const store = createSyncStore(c.env)
   const { who, church } = await caller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
+  refuseAdminDevice(who, 'A Church Hub admin’s device can’t move the church’s read path')
   return c.json(readLocation(store, await rotatePath(store, who.churchId)))
 })
 

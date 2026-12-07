@@ -354,3 +354,120 @@ test('the sweep revokes admins’ devices past their expiry or the list, audited
   const revocations = (await readAudit(auditBucket(), 20)).filter((e) => e.action === 'revoke_admin_device')
   expect(revocations.map((e) => (e.after as { reason: string }).reason).sort()).toEqual(['expired', 'expired', 'not_admin'])
 })
+
+/** A call to a church's /sync route with a device's token. */
+const withDevice = (token: string, path: string, method = 'GET', payload?: unknown, on: Bindings = env) =>
+  app.request(
+    `https://backend.test${path}`,
+    {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+    },
+    on
+  )
+
+async function adminDevice(store: SyncStore) {
+  const churchId = await church(store, 'Elsewhere')
+  const device = await body<{ deviceId: string; token: string; expiresAt: number }>(
+    as(ADMIN, `/sync/member/churches/${churchId}/devices`, 'POST')
+  )
+  return { churchId, ...device }
+}
+
+test('a device an admin’s device makes is bound to the same admin and expiry, and dies with it', async () => {
+  const store = createSyncStore(env)
+  const parent = await adminDevice(store)
+  const made = await withDevice(parent.token, `/sync/churches/${parent.churchId}/devices`, 'POST', {
+    userId: 'Singer',
+    name: 'Phone',
+  })
+  expect(made.status).toBe(201)
+  const child = await body<{ deviceId: string; token: string }>(made)
+  const record = (await readChurch(store, parent.churchId))?.state.devices.find((d) => d.id === child.deviceId)
+  expect(record).toMatchObject({
+    name: `Phone (Church Hub admin — ${ADMIN.email})`,
+    admin: ADMIN,
+    expiresAt: parent.expiresAt,
+  })
+  expect(await readAudit(auditBucket(), 10)).toContainEqual(
+    expect.objectContaining({
+      admin: ADMIN.email,
+      action: 'add_device_as_admin',
+      target: parent.churchId,
+      after: expect.objectContaining({ deviceId: child.deviceId, parentDeviceId: parent.deviceId }),
+    })
+  )
+  // Off the allowlist, or past the parent's expiry: refused.
+  const path = (on?: Bindings) => withDevice(child.token, `/sync/churches/${parent.churchId}/path`, 'GET', undefined, on)
+  expect((await path()).status).toBe(200)
+  expect((await path({ ...env, ADMIN_EMAILS: '' } as Bindings)).status).toBe(401)
+  setSystemTime(new Date((parent.expiresAt + 1) * 1000))
+  try {
+    expect((await path()).status).toBe(401)
+  } finally {
+    setSystemTime()
+  }
+  // And the sweep revokes both.
+  const audit = (entry: AuditEntry) => appendAudit(auditBucket(), entry)
+  expect(await sweepAdminDevices(env, store, audit, parent.expiresAt)).toBe(2)
+  const live = (await readChurch(store, parent.churchId))?.state.devices.filter((d) => !d.isServer && d.revokedAt === null)
+  expect(live).toEqual([])
+})
+
+test('a device an admin’s device makes is refused when it can’t be audited', async () => {
+  const store = createSyncStore(env)
+  const parent = await adminDevice(store)
+  const { BACKUP_SECRET: _, ...noAudit } = env
+  const refused = await withDevice(parent.token, `/sync/churches/${parent.churchId}/devices`, 'POST', {
+    userId: 'Singer',
+    name: 'Phone',
+  }, noAudit as Bindings)
+  expect(refused.status).toBe(503)
+  const devices = (await readChurch(store, parent.churchId))?.state.devices ?? []
+  expect(devices.filter((d) => !d.isServer)).toHaveLength(1)
+})
+
+test('an admin’s device can’t extend its reach: no path rotation, no new sign-in emails, no owner powers', async () => {
+  const store = createSyncStore(env)
+  const parent = await adminDevice(store)
+  const { churchId, token } = parent
+
+  const rotate = await withDevice(token, `/sync/churches/${churchId}/rotate`, 'POST')
+  expect(rotate.status).toBe(403)
+  expect((await body<{ code: string }>(rotate)).code).toBe('admin_device')
+
+  const versions = (await readChurch(store, churchId))?.state.versions ?? {}
+  const upsert = (uuid: string, data: Record<string, unknown>) => ({
+    ...user(uuid, data),
+    baseVersion: Math.abs(versions[`user:${uuid}`] ?? 0),
+  })
+  const commit = (changes: unknown[]) => withDevice(token, `/sync/churches/${churchId}/changes`, 'POST', { changes })
+  for (const changes of [
+    [upsert('Singer', { email: 'admin.personal@example.com' })],
+    [upsert('Newcomer', { email: 'admin.personal@example.com' })],
+  ]) {
+    const refused = await commit(changes)
+    expect(refused.status).toBe(403)
+    expect((await body<{ code: string }>(refused)).code).toBe('admin_device')
+  }
+  // Other user changes, the email kept, still work: full access.
+  expect((await commit([upsert('Singer', { email: MEMBER.email, permissions: ['songs.view', 'songs.edit'] })])).status).toBe(200)
+
+  // Claiming the church is the church server's alone.
+  const claim = await withDevice(token, `/sync/churches/${churchId}/owner`, 'POST', {
+    ownerTicket: (await createTicket('owner', ADMIN, SYNC_SECRET)).ticket,
+  })
+  expect(claim.status).toBe(403)
+  // Owner operations (recover, reset, transfer, accept) take an owner ticket: neither the device nor an admin ticket is one.
+  for (const action of ['recover', 'reset', 'transfer', 'accept']) {
+    for (const bearer of [token, (await createTicket('admin', ADMIN, SYNC_SECRET)).ticket]) {
+      const refused = await app.request(
+        `https://backend.test/sync/owner/churches/${churchId}/${action}`,
+        { method: 'POST', headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'x@example.com' }) },
+        env
+      )
+      expect(`${action} ${refused.status}`).toBe(`${action} 401`)
+    }
+  }
+})

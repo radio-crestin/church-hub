@@ -1,8 +1,6 @@
 import { type Context, Hono } from 'hono'
 import { adminPublicBase } from '../admin/adminPublicBase'
-import { appendAudit } from '../admin/auditLog'
-import { readBackupSettings } from '../backup/backupSettings'
-import { createBackupBucket } from '../backup/storage/createBackupBucket'
+import { openAuditLog } from '../admin/openAuditLog'
 import { handleSyncError } from '../sync/handleSyncError'
 import { foldText, listChurchDirectory } from '../sync/members/listChurchDirectory'
 import { listSharedLibraries } from '../sync/members/listSharedLibraries'
@@ -61,11 +59,8 @@ function readCursor(c: MemberContext): string | null {
   return cursor
 }
 
-/** The admin audit log (the backup bucket's); 503 when it isn't configured. */
-const adminAudit = (env: Bindings): OpenAudit => () => {
-  const bucket = createBackupBucket(readBackupSettings(env).bucket)
-  return (entry) => appendAudit(bucket, entry)
-}
+/** The admin audit log, opened only when an admin opens a church (503 when it isn't configured). */
+const adminAudit = (env: Bindings): OpenAudit => () => openAuditLog(env)
 
 /** The admin's own churches a search keeps: by name, address or place. */
 const matches = (query: string) => (church: MemberChurch) =>

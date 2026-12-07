@@ -1,13 +1,12 @@
-import type { AuditEntry } from '../../admin/auditLog'
+import type { AppendAudit } from '../../admin/openAuditLog'
 import { addDevice } from '../addDevice'
 import { churchPrefix } from '../churchPrefix'
 import type { OwnerIdentity } from '../owner/OwnerIdentity'
-import { revokeDevice } from '../revokeDevice'
 import type { ChurchState, SyncStore, UserRecord } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
 import { SyncError } from '../SyncError'
 import { type ChurchAccess, firstSuperAdmin } from './describeChurch'
-import { markAdminDevice, unmarkAdminDevice } from './adminDeviceIndex'
+import { addAdminDevice } from './addAdminDevice'
 import { memberUser } from './memberChurches'
 
 /** How long a device a super admin opens lasts: one working session. */
@@ -30,7 +29,7 @@ export interface MemberDevice {
  * Asked for before the device is made, so an unconfigured log (503)
  * refuses the opening instead of leaving it unrecorded.
  */
-export type OpenAudit = () => (entry: AuditEntry) => Promise<void>
+export type OpenAudit = () => AppendAudit
 
 /** The device's name in the church's list: who opened it, and how. */
 export const deviceName = (access: ChurchAccess, email: string) =>
@@ -79,31 +78,17 @@ export async function openMemberDevice(
   const audit = access === 'admin' ? admin?.audit() : null
   const name = deviceName(access, account.email)
   const expiresAt = audit ? Math.floor(Date.now() / 1000) + ADMIN_DEVICE_TTL_SECONDS : null
-  const { deviceId, token } = await addDevice(store, churchId, {
-    userId: user.id,
-    name,
-    ...(expiresAt && { admin: { account, expiresAt } }),
-  })
-  if (audit && expiresAt) {
-    const marker = { churchId, deviceId, ...account, expiresAt }
-    await markAdminDevice(store, marker)
-      .then(() =>
-        audit({
-          at: Date.now(),
-          admin: account.email,
+  const { deviceId, token } =
+    audit && expiresAt
+      ? await addAdminDevice(store, churchId, {
+          userId: user.id,
+          name,
+          admin: { account, expiresAt },
+          audit,
           action: 'open_church',
-          target: churchId,
-          status: 201,
-          after: { deviceId, deviceName: name, userName: user.name, expiresAt },
+          after: { userName: user.name },
         })
-      )
-      .catch(async (error) => {
-        // Unrecorded, the opening doesn't stand.
-        await revokeDevice(store, churchId, deviceId)
-        await unmarkAdminDevice(store, churchId, deviceId)
-        throw error
-      })
-  }
+      : await addDevice(store, churchId, { userId: user.id, name })
   const current = (await readChurch(store, churchId))?.state ?? church.state
   return {
     churchId,

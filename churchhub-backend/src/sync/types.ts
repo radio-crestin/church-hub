@@ -116,4 +116,10 @@ export interface SyncCaller {
   isServer: boolean
   /** The device's user; null for the church server (each change names one). */
   userId: string | null
+  /**
+   * A device a Church Hub super admin opened: whose account, and when it
+   * expires (unix seconds). Whatever it creates is bound to the same
+   * (addAdminDevice); absent for every other device.
+   */
+  admin?: { account: { googleSub: string; email: string }; expiresAt: number } | null
 }
