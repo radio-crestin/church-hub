@@ -15,8 +15,11 @@ let realFetch: typeof fetch
 beforeEach(() => (realFetch = globalThis.fetch))
 afterEach(() => (globalThis.fetch = realFetch))
 
-/** A bucket that honours conditions (or ignores them, `honours: false`). */
-function fakeBucket(honours: boolean) {
+/**
+ * A bucket that honours conditions on the quoted ETag (`quoted`, as R2 and
+ * S3 do), only on the bare one (`bare`, as Hetzner does), or ignores them.
+ */
+function fakeBucket(mode: 'quoted' | 'bare' | 'ignores') {
   const objects = new Map<string, string>()
   let version = 0
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -27,9 +30,15 @@ function fakeBucket(honours: boolean) {
       return new Response(null, { status: 204 })
     }
     const current = objects.get(key)
+    if (request.method === 'HEAD') {
+      return current
+        ? new Response(null, { status: 200, headers: { ETag: current } })
+        : new Response(null, { status: 404 })
+    }
     const ifNoneMatch = request.headers.get('If-None-Match')
     const ifMatch = request.headers.get('If-Match')
-    if (honours && ((ifNoneMatch === '*' && current) || (ifMatch && ifMatch !== current))) {
+    const matchable = mode === 'bare' ? current?.replace(/"/g, '') : current
+    if (mode !== 'ignores' && ((ifNoneMatch === '*' && current) || (ifMatch && ifMatch !== matchable))) {
       return new Response(null, { status: 412 })
     }
     const etag = `"${++version}"`
@@ -42,7 +51,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 describe('createSyncGuard', () => {
   test('keeps SYNC_SECRET once the bucket honours conditional writes', async () => {
-    fakeBucket(true)
+    fakeBucket('quoted')
     const bindingsFor = createSyncGuard(ENV)
     expect(bindingsFor().SYNC_SECRET).toBeUndefined()
     expect(bindingsFor().SYNC_READINESS).toBe('starting')
@@ -52,12 +61,30 @@ describe('createSyncGuard', () => {
   })
 
   test('withholds SYNC_SECRET for good when the bucket ignores them', async () => {
-    fakeBucket(false)
-    const bindingsFor = createSyncGuard(ENV)
+    fakeBucket('ignores')
+    const bindingsFor = createSyncGuard(ENV, [0, 0])
     await settle()
     expect(bindingsFor().SYNC_SECRET).toBeUndefined()
     expect(bindingsFor().S3_ENDPOINT).toBe('https://s3.example.com')
     expect(bindingsFor().SYNC_READINESS).toBe('disabled')
+  })
+
+  test('enables sync on a store that matches If-Match only on the bare ETag', async () => {
+    fakeBucket('bare')
+    const env = { ...ENV, S3_ENDPOINT: 'https://bare-etag.example.com' } as Bindings
+    const bindingsFor = createSyncGuard(env)
+    await settle()
+    expect(bindingsFor().SYNC_READINESS).toBe('enabled')
+  })
+
+  test('probes again after a failure and enables sync once one passes', async () => {
+    fakeBucket('ignores')
+    const bindingsFor = createSyncGuard(ENV, [50])
+    await settle()
+    expect(bindingsFor().SYNC_READINESS).toBe('starting')
+    fakeBucket('quoted')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(bindingsFor().SYNC_READINESS).toBe('enabled')
   })
 
   test('passes the bindings through, marked off, when sync is not configured', () => {

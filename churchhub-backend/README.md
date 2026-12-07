@@ -55,9 +55,13 @@ writes it with `If-Match` on the ETag it read, and when another write got
 there first (412) it reads again and retries.
 
 So the bucket must support **conditional writes** (`If-Match` and
-`If-None-Match: *` on `PutObject`): Cloudflare R2, AWS S3 and MinIO do. A
-store without them can't keep concurrent writers apart, and some honour them
-only on unversioned buckets: check a new bucket with
+`If-None-Match: *` on `PutObject`): Cloudflare R2, AWS S3, MinIO and Hetzner
+Object Storage do. Hetzner matches `If-Match` only against the bare ETag and
+refuses the quoted one even when it is current; the service then writes again
+with the bare form when the object's ETag is the one it sent
+(`src/utils/putIfMatch.ts`), and keeps using it on that bucket. A store
+without them can't keep concurrent writers apart, and some honour them only
+on unversioned buckets: check a new bucket with
 `bun scripts/probeConditionalWrites.ts` (same `S3_*` settings; it writes and
 deletes one object under `probe/`, exit 1 = unsafe). The service also
 lists its own prefixes (with its keys) to delete what a snapshot replaced:
@@ -276,8 +280,9 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 
 The resolved client address replaces any `CF-Connecting-IP` the client sent.
 At startup it checks the sync buckets for conditional writes
-(`src/sync/probeConditionalWrites.ts`); until they pass, `/sync` answers
-`503 not_configured`.
+(`src/sync/probeConditionalWrites.ts`), again after 2, 10 and 30 seconds
+while they fail; until one passes, `/sync` answers `503 not_configured`, and
+each failure is logged with the store's status, error code and ETag form.
 
 `bun scripts/compareBackends.ts <reference URL> <candidate URL>` sends the
 calls released apps make to two deployments and prints every difference in
