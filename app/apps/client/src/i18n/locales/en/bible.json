@@ -221,5 +221,30 @@
     "copy": "Copy verse",
     "copied": "Verse copied",
     "copyFailed": "Couldn't copy the verse"
+  },
+  "settingsPages": {
+    "overview": {
+      "description": "Translations, presenting verses and search.",
+      "translations": "Installed translations, downloads and import from a file",
+      "presenting": "Show a verse when picked, and reading speed",
+      "search": "AI search for verses"
+    },
+    "translations": {
+      "title": "Translations",
+      "description": "The translations you can show, and how to add more."
+    },
+    "presenting": {
+      "title": "Presenting",
+      "description": "How verses go on the screen."
+    },
+    "search": {
+      "title": "Search",
+      "description": "Help the search find the right verse."
+    },
+    "status": {
+      "translations_zero": "No translations",
+      "translations_one": "{{count}} translation",
+      "translations_other": "{{count}} translations"
+    }
   }
 }

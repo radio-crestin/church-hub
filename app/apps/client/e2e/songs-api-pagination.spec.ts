@@ -77,7 +77,7 @@ test.describe('Songs API pagination', () => {
     const uncategorizedResponse = page.waitForResponse((res) =>
       res.url().includes('uncategorizedOnly=true'),
     )
-    await page.goto('/settings/songs')
+    await page.goto('/settings/songs/your-songs')
     const { data } = await (await uncategorizedResponse).json()
 
     if (data.total > 0) {

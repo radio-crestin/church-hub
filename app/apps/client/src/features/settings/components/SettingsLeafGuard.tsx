@@ -1,9 +1,13 @@
-import { Navigate } from '@tanstack/react-router'
+import { Navigate, useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-import { isLocalhost, isMobile } from '~/config'
-import { usePermissions } from '~/provider/permissions-provider'
-import { findItemById, getFirstVisibleLeaf, isItemVisible } from '../registry'
+import { useSettingsVisibilityContext } from '../hooks/useSettingsVisibilityContext'
+import {
+  findItemById,
+  findSubpageForPath,
+  getFirstVisibleLeaf,
+  isItemVisible,
+} from '../registry'
 
 interface SettingsLeafGuardProps {
   /** Registry item id whose visibility predicate gates this route. */
@@ -12,24 +16,25 @@ interface SettingsLeafGuardProps {
 }
 
 /**
- * Guards direct-URL access to a settings leaf using the registry's own
- * visibility predicate, so the URL gate can never drift from the sidebar gate.
- * Redirects to the user's first accessible leaf instead of showing an error.
+ * Guards direct-URL access to a settings leaf, and the subpages below it,
+ * using the registry's own visibility predicates, so the URL gate can never
+ * drift from the sidebar gate. Redirects a hidden item to the user's first
+ * accessible leaf, a hidden subpage to its item's overview.
  */
 export function SettingsLeafGuard({
   itemId,
   children,
 }: SettingsLeafGuardProps) {
-  const { hasPermission } = usePermissions()
-  const ctx = {
-    hasPermission,
-    isMobile: isMobile(),
-    isLocalhost: isLocalhost(),
-  }
+  const ctx = useSettingsVisibilityContext()
+  const { pathname } = useLocation()
 
   const item = findItemById(itemId)
   if (item && !isItemVisible(item, ctx)) {
     return <Navigate to={getFirstVisibleLeaf(ctx)} replace />
+  }
+  const subpage = item && findSubpageForPath(item, pathname)
+  if (item && subpage && !isItemVisible(subpage, ctx)) {
+    return <Navigate to={item.to} replace />
   }
 
   return <>{children}</>

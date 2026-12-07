@@ -15,8 +15,8 @@ const FEATURES = {
   'live-translation': { label: 'liveTranslation', to: '/live-translation' },
   'remote-access': { label: 'remoteAccess', to: '/settings/phones' },
   obs: { label: 'obs', to: '/settings/livestream/obs' },
-  'song-sources': { label: 'songSources', to: '/settings/songs' },
-  'ai-search': { label: 'aiSearch', to: '/settings/songs' },
+  'song-sources': { label: 'songSources', to: '/settings/songs/share-songs' },
+  'ai-search': { label: 'aiSearch', to: '/settings/songs/song-search' },
   users: { label: 'users', to: '/settings/users' },
 } as const satisfies Record<SecretFeature, { label: string; to: string }>
 

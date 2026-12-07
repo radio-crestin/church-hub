@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-import { isLocalhost, isMobile } from '~/config'
 import {
   getFirstVisibleLeaf,
   getLastSettingsSection,
   isVisibleLeafPath,
+  useSettingsVisibilityContext,
 } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/settings/')({
 })
 
 function SettingsIndex() {
-  const { hasPermission, isLoading } = usePermissions()
+  const { isLoading } = usePermissions()
   const navigate = useNavigate()
   // Side by side (md and up) the list sits next to a section, so one opens;
   // narrower, the index is the list itself, in a phone's browser too.
@@ -29,11 +29,7 @@ function SettingsIndex() {
   // navigation on every re-render of this index route and tripped React's
   // "Maximum update depth exceeded" guard during the
   // /settings → /settings/appearance transition.
-  const ctx = {
-    hasPermission,
-    isMobile: isMobile(),
-    isLocalhost: isLocalhost(),
-  }
+  const ctx = useSettingsVisibilityContext()
   const remembered = getLastSettingsSection()
   const target =
     remembered && isVisibleLeafPath(remembered, ctx)

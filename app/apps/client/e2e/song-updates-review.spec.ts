@@ -254,7 +254,7 @@ test.describe('Song updates: review each change', () => {
       await expect(page.getByTestId(`source-error-${sourceId}`)).toHaveText(
         'Download failed: 403 Forbidden',
       )
-      await page.goto('/settings/songs')
+      await page.goto('/settings/songs/get-songs')
       await expect(page.getByTestId(`source-error-${sourceId}`)).toContainText(
         'Download failed: 403 Forbidden',
       )
@@ -268,7 +268,7 @@ test.describe('Song updates: review each change', () => {
   test('settings have one importer: the song updates, with the title recovery', async ({
     page,
   }) => {
-    await page.goto('/settings/songs')
+    await page.goto('/settings/songs/get-songs')
     await expect(page.getByText('Recover the original titles')).toBeVisible()
     await expect(page.getByText('Import from Resurse Crestine')).toHaveCount(0)
     // The recovery sits in the song updates card, under Get songs.

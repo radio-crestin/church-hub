@@ -82,8 +82,13 @@ function SubpageNavItem({ subpage }: { subpage: SettingsSubpageDef }) {
   )
 }
 
-function SubpageStatus({ useStatus }: { useStatus: () => SettingsStatus }) {
+function SubpageStatus({
+  useStatus,
+}: {
+  useStatus: () => SettingsStatus | undefined
+}) {
   const status = useStatus()
+  if (!status) return null
 
   return (
     <span title={status.label} className="flex items-center">

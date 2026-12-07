@@ -103,11 +103,11 @@ test.describe('Settings Page', () => {
   test('developer category has the debug toggle and API docs link', async ({
     page,
   }) => {
-    await page.goto('/settings/developer')
-    await page.waitForLoadState('networkidle')
-    await expect(page.locator('text=/debug|depanare/i').first()).toBeVisible({
+    await page.goto('/settings/developer/debugging')
+    await expect(page.getByTestId('debug-mode-switch')).toBeVisible({
       timeout: 10000,
     })
+    await page.goto('/settings/developer/api')
     await expect(page.locator('a[href*="api/docs"]').first()).toBeVisible({
       timeout: 10000,
     })

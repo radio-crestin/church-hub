@@ -126,7 +126,11 @@
         "placeholder": "https://api.example.com/v1"
       },
       "save": "Salvează setările",
-      "saving": "Se salvează..."
+      "saving": "Se salvează...",
+      "status": {
+        "on": "Căutare AI pornită",
+        "off": "Căutare AI oprită"
+      }
     },
     "bibleAiSearch": {
       "title": "Căutare AI în Biblie",
@@ -1744,6 +1748,26 @@
     },
     "themes": {
       "title": "Teme"
+    }
+  },
+  "developerPages": {
+    "overview": {
+      "description": "Unelte pentru găsirea problemelor și conectarea altor aplicații.",
+      "debugging": "Modul de depanare și folderul cu jurnale",
+      "api": "Documentația API și tokenul de sistem",
+      "database": "Indexul de căutare, import, export și resetare"
+    },
+    "debugging": {
+      "title": "Depanare",
+      "description": "Vezi ce face aplicația, ca să găsești cauza unei probleme."
+    },
+    "api": {
+      "title": "API",
+      "description": "Conectează alte aplicații la Church Hub."
+    },
+    "database": {
+      "title": "Baza de date",
+      "description": "Baza de date de pe acest calculator: indexul de căutare, import, export și resetare."
     }
   }
 }

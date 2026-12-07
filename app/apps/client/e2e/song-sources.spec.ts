@@ -137,7 +137,7 @@ test.describe('Song sources', () => {
     page,
     request,
   }) => {
-    await page.goto('/settings/songs')
+    await page.goto('/settings/songs/share-songs')
     // The bucket is the advanced way to share: folded under Share songs.
     await page
       .getByTestId('songs-settings-share-songs')
@@ -218,7 +218,7 @@ test.describe('Song sources', () => {
     // Reviewed in Song discovery here, not added on their own.
     await setAutoUpdate(request, false)
 
-    await page.goto('/settings/songs')
+    await page.goto('/settings/songs/get-songs')
     await page
       .getByPlaceholder('https://…/manifest.json')
       .fill(`${s3.endpoint}/church/e2e/${slug()}/manifest.json`)

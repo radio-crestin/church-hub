@@ -217,7 +217,7 @@ test.describe('Bible bookmark slideshow', () => {
     page,
     request,
   }) => {
-    await page.goto('/settings/bible')
+    await page.goto('/settings/bible/presenting')
     const input = page.getByTestId('bible-reading-speed')
     await input.fill('220')
     await input.blur()

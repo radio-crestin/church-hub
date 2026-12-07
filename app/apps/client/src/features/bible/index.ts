@@ -4,7 +4,6 @@ export {
   BibleControlPanel,
   BibleHistoryPanel,
   BibleNavigationPanel,
-  BibleSettingsPanel,
   BibleTranslationsManager,
   BooksList,
   ChaptersGrid,

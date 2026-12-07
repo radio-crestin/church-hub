@@ -56,7 +56,7 @@ export function SongSyncNotification({
     .filter(Boolean)
     .join(' · ')
 
-  const go = (to: '/songs/discover' | '/settings/songs') => {
+  const go = (to: '/songs/discover' | '/settings/songs/get-songs') => {
     void navigate({ to })
     onActed?.()
   }
@@ -106,7 +106,7 @@ export function SongSyncNotification({
             </NotificationAction>
             <NotificationAction
               icon={Settings2}
-              onClick={() => go('/settings/songs')}
+              onClick={() => go('/settings/songs/get-songs')}
             >
               {t('notification.syncSettings')}
             </NotificationAction>

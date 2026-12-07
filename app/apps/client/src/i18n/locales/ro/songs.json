@@ -471,5 +471,24 @@
     "discard": "Închide fără salvare",
     "saveFailed": "Slide-ul nu s-a salvat. Textul tău a rămas aici.",
     "notFound": "Slide-ul nu mai există."
+  },
+  "settingsPages": {
+    "overview": {
+      "description": "Cântările tale, de unde vin cele noi, cum le dai altora și cum le găsește căutarea.",
+      "yours": "Editorul, categoriile, etichetele, importul și exportul",
+      "receive": "Bibliotecile altor biserici, linkuri și actualizări de cântări",
+      "share": "Partajări, Biblioteca Church Hub și fișiere cu cântări",
+      "search": "Sinonime și căutare cu AI"
+    },
+    "status": {
+      "sources_zero": "Nicio sursă",
+      "sources_one": "{{count}} sursă",
+      "sources_few": "{{count}} surse",
+      "sources_other": "{{count}} de surse",
+      "shares_zero": "Nepartajate",
+      "shares_one": "{{count}} partajare",
+      "shares_few": "{{count}} partajări",
+      "shares_other": "{{count}} de partajări"
+    }
   }
 }

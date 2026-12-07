@@ -114,7 +114,7 @@ test.describe
       )
       await createSong(request, `Picked Alone ${uniq}`, 'A song picked by hand')
 
-      await page.goto('/settings/songs')
+      await page.goto('/settings/songs/your-songs')
       await page
         .getByTestId(`category-submit-to-library-${category.id}`)
         .click()
