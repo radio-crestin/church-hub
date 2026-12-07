@@ -4,6 +4,7 @@ import {
   acceptCloudChurch,
   completeOwnerSignIn,
   keepCloudChurch,
+  listAccountChurches,
   listOwnerChurches,
   type OwnerSignInIntent,
   recoverCloudChurch,
@@ -80,6 +81,7 @@ function callbackPage(english: string, romanian: string): Response {
  * GET  /api/sync/cloud/owner/callback             the sign-in's return (HTML)
  * POST /api/sync/cloud/owner/sign-out
  * GET  /api/sync/cloud/owner/churches             the owner's church servers
+ * GET  /api/sync/cloud/owner/account-churches     the churches the owner's account opens on the web
  * POST /api/sync/cloud/owner/churches/:id/recover this PC becomes its server
  * POST /api/sync/cloud/owner/churches/:id/transfer { email }
  * POST /api/sync/cloud/owner/churches/:id/accept
@@ -164,6 +166,13 @@ export async function handleCloudSyncOwnerRoutes(
 
   if (pathname === '/api/sync/cloud/owner/churches' && req.method === 'GET') {
     return answer(listOwnerChurches)
+  }
+
+  if (
+    pathname === '/api/sync/cloud/owner/account-churches' &&
+    req.method === 'GET'
+  ) {
+    return answer(listAccountChurches)
   }
 
   if (pathname === '/api/sync/cloud/owner/reset' && post) {
