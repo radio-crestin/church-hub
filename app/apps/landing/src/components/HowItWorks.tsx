@@ -7,22 +7,24 @@ export function HowItWorks() {
     <section
       id="get-started"
       aria-labelledby="get-started-title"
-      className="page-x scroll-mt-4 pb-24 md:pb-32"
+      className="section page-x scroll-mt-16"
     >
-      <div className="mx-auto max-w-[75rem] border-t border-line pt-12">
+      <div className="mx-auto max-w-[76rem]">
         <h2 id="get-started-title" className="heading-2">
           {howItWorks.title}
         </h2>
-        <ol className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <ol className="steps mt-10 md:mt-14">
           {howItWorks.steps.map((step, index) => (
-            <li key={step.title}>
-              <span className="keycap keycap-step" aria-hidden="true">
+            <li key={step.title} className="step">
+              <span className="step-number tabular-nums" aria-hidden="true">
                 {index + 1}
               </span>
-              <h3 className="mt-4 text-base font-semibold text-fg">
+              <h3 className="mt-5 text-lg font-semibold text-fg">
                 {step.title}
               </h3>
-              <p className="body-text mt-2">{step.body}</p>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg-label">
+                {step.body}
+              </p>
             </li>
           ))}
         </ol>

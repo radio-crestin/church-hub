@@ -8,29 +8,79 @@
     "label": "Main",
     "features": "Features",
     "howItWorks": "Get started",
-    "download": "Download",
     "faq": "Questions",
+    "download": "Download",
     "github": "GitHub",
+    "stars": "{{count}} stars on GitHub",
     "signIn": "Sign in",
-    "switchLanguage": "Română",
-    "switchLanguageLabel": "Citește pagina în română",
+    "language": "Language",
     "home": "Church Hub, home"
   },
   "hero": {
-    "title": "Songs and the Bible, on your church's screen.",
-    "subtitle": "Free presentation software for churches, on macOS, Windows and Linux.",
+    "title": "Songs and the Bible, on your church’s screen.",
+    "subtitle": "Free presentation software for churches: over 26,000 songs, the Bible, the service program and the live stream, in one app for macOS, Windows and Linux.",
+    "facts": [
+      "Free, with no subscription",
+      "Works without internet",
+      "Open source on GitHub"
+    ]
+  },
+  "cta": {
     "download": "Download for free",
-    "downloadFor": "Download for {{os}}",
-    "release": "Version {{version}}, {{date}}",
-    "allSystems": "Other systems"
+    "downloadFor": "Download for {{system}}",
+    "meta": "Version {{version}} · {{format}}",
+    "metaSized": "Version {{version}} · {{size}} · {{format}}",
+    "metaDefault": "Free for macOS, Windows and Linux",
+    "otherSystems": "Other systems",
+    "notes": {
+      "macIntel": "A Mac with an Intel processor?",
+      "macIntelLink": "Download for Intel",
+      "windowsArm": "There is no ARM build yet: Windows 11 on ARM runs this 64-bit version through emulation.",
+      "linuxArm": "There is no build for Linux on ARM yet.",
+      "phone": "Church Hub is installed on the church’s computer. Open this page there to download it."
+    }
+  },
+  "systems": {
+    "macos-arm64": {
+      "name": "macOS",
+      "detail": "Apple Silicon (M1 and newer)",
+      "label": "macOS (Apple Silicon)",
+      "format": ".dmg"
+    },
+    "macos-x64": {
+      "name": "macOS",
+      "detail": "Intel",
+      "label": "macOS (Intel)",
+      "format": ".dmg"
+    },
+    "windows-x64": {
+      "name": "Windows",
+      "detail": "64-bit (x64)",
+      "label": "Windows (64‑bit)",
+      "format": ".exe"
+    },
+    "windows-arm64": {
+      "name": "Windows",
+      "detail": "ARM",
+      "label": "Windows (ARM)",
+      "format": ".exe"
+    },
+    "linux-x64": {
+      "name": "Linux",
+      "detail": "AppImage, 64-bit",
+      "label": "Linux (AppImage)",
+      "format": ".AppImage"
+    }
   },
   "stage": {
-    "label": "The church's screen, as in the app",
+    "label": "The church’s screen, as in the app",
+    "onScreen": "On the projector",
     "previous": "Previous",
     "next": "Next",
-    "position": "Slide {{current}} of {{total}}",
+    "position": "{{current}} / {{total}}",
+    "alt": "Church Hub showing the song “Cât de mare ești Isus”: its verses on the left, the chorus on screen in the middle, the bookmarks on the right",
     "song": {
-      "caption": "Song · Chorus",
+      "caption": "Chorus",
       "title": "Cât de mare ești Isus",
       "key": "C major",
       "lines": [
@@ -49,54 +99,110 @@
       "caption": "Announcement",
       "title": "Welcome!",
       "text": "We pray together on Thursday at 7 pm. Everyone is welcome."
-    },
-    "title": {
-      "caption": "Church Hub"
     }
   },
-  "operator": {
-    "title": "You see the whole service. The church sees the verse.",
-    "body": "On the left are all the song's verses, in the middle what is on the screen now. The verse outlined in red is the one shown; the arrow keys move to the next.",
-    "alt": "Church Hub showing the song “Cât de mare ești Isus”: its verses on the left, the chorus on screen in the middle, the bookmarks on the right"
+  "story": {
+    "title": "One Sunday, from start to finish",
+    "body": "Everything the operator needs is on one screen, from Saturday’s program to the last song.",
+    "chapters": [
+      {
+        "time": "Saturday evening",
+        "title": "Prepare the program",
+        "body": "Put the songs, Bible passages and announcements in order. Each song keeps its key, so the musicians know what to play in.",
+        "alt": "The “Duminică dimineața” program in Church Hub, with its songs, their keys and John 3:16-18"
+      },
+      {
+        "time": "Sunday, 9:45",
+        "title": "Find any song at the first try",
+        "body": "Over 26,000 Romanian songs come with the app. Search finds a word however it is spelled, with or without diacritics.",
+        "alt": "The songs list in Church Hub, with search, each song’s key and the service bookmarks"
+      },
+      {
+        "time": "10:00",
+        "title": "Move the slides from your phone",
+        "body": "Scan a code on the computer, then move through the verses from your phone, even from the pulpit.",
+        "alt": "Church Hub on a phone: the chorus on screen and the Previous and Next buttons"
+      },
+      {
+        "time": "10:30",
+        "title": "The Bible, by reference or by word",
+        "body": "Type “John 3:16” and the verse is ready to show. Or search a word across the whole Bible, in several translations.",
+        "alt": "The Bible in Church Hub, with John 3:16 on screen"
+      },
+      {
+        "time": "All service long",
+        "title": "Live on YouTube, with your OBS scenes",
+        "body": "Start the broadcast in one click. OBS scenes switch on their own with what is on screen: a song, the Bible or the sermon. A guide takes you from OBS to the first scene.",
+        "alt": "The Live Stream page in Church Hub: the OBS and mixer settings, then the service’s scenes, the current one marked in red"
+      }
+    ]
   },
-  "features": {
-    "label": "Features",
-    "songs": {
-      "title": "Over 26,000 songs, found at the first try.",
-      "body": "The library comes with over 26,000 Romanian songs. Search finds a word however it is spelled, with or without diacritics. Every song keeps its key, so the musicians know what to play in.",
-      "alt": "The songs list in Church Hub, with search, each song's key and the service bookmarks"
-    },
-    "bible": {
-      "title": "The Bible, by reference or by word.",
-      "body": "Type “John 3:16” and the verse is ready to show. Or search a word across the whole Bible, in several translations.",
-      "alt": "The Bible in Church Hub, with John 3:16 on screen"
-    },
-    "programs": {
-      "title": "The service program, ready for Sunday.",
-      "body": "Put the songs, Bible passages and announcements in order, with each song's key beside it. On Sunday you present them one by one, with nothing to look for.",
-      "alt": "The “Duminică dimineața” program in Church Hub, with its songs, their keys and John 3:16-18"
-    },
-    "live": {
-      "title": "Live on YouTube, with your OBS scenes.",
-      "body": "Start the broadcast in one click. OBS scenes switch on their own with what is on screen: a song, the Bible or the sermon. A guide takes you step by step from OBS to the first scene.",
-      "alt": "The Live Stream page in Church Hub: the OBS and mixer settings, then the service's scenes, the current one marked in red"
-    },
-    "phones": {
-      "title": "Your phone becomes a remote control.",
-      "body": "Scan a code from the computer, then move through the verses from your phone, even from the pulpit.",
-      "alt": "Church Hub on a phone: the chorus on screen and the Previous and Next buttons"
-    },
-    "cloud": {
-      "title": "The same songs on every computer.",
-      "body": "With Church Hub Cloud, every computer and phone of the church has the same songs and programs, with free backups. You sign in with a Google account."
-    },
-    "translation": {
-      "title": "Live translation.",
-      "body": "The sermon, translated as it is preached for those who don't speak the language: they listen and read on their own phone, in their own language."
+  "more": {
+    "title": "Everything else a service needs",
+    "items": {
+      "screens": {
+        "title": "Every screen",
+        "body": "The projector, a screen for the stage, the live stream and a kiosk, all from one computer."
+      },
+      "cloud": {
+        "title": "Church Hub Cloud",
+        "body": "The same songs and programs on every computer and phone of the church, with backups. Optional, with a Google account."
+      },
+      "translation": {
+        "title": "Live translation",
+        "body": "The sermon, translated as it is preached, for listeners to hear and read on their own phone, in their own language."
+      },
+      "import": {
+        "title": "Your songs, too",
+        "body": "Bring songs from OpenSong and PowerPoint by dropping the files on the window. Duplicates are found on their own."
+      },
+      "clicker": {
+        "title": "Presenter clicker",
+        "body": "A clicker moves the slides, and its black-screen button hides the screen."
+      },
+      "keys": {
+        "title": "Keys for the musicians",
+        "body": "Each song’s key stays beside it: in the list, in the program and in the history of what was sung."
+      },
+      "music": {
+        "title": "Background music",
+        "body": "Music from your folders for the service, with a queue, shuffle and a volume of its own."
+      },
+      "export": {
+        "title": "Print and share",
+        "body": "Songs to PDF or Word, programs as files or as plain text."
+      }
+    }
+  },
+  "trust": {
+    "title": "Free, open and yours",
+    "body": "Church Hub is made for churches: nothing to pay, nothing to sign up for, and the church’s data stays the church’s.",
+    "points": [
+      {
+        "title": "Free",
+        "body": "No subscription, and no account needed to present."
+      },
+      {
+        "title": "Works offline",
+        "body": "Songs, the Bible and the projector run on the church’s computer with no internet."
+      },
+      {
+        "title": "Private",
+        "body": "Passwords, API keys and connected accounts stay on the computer, encrypted, and never reach the cloud."
+      },
+      {
+        "title": "Open source",
+        "body": "The code is public on GitHub: read it, report a problem or suggest an improvement."
+      }
+    ],
+    "repo": {
+      "description": "The app’s code, every release and the list of reported problems.",
+      "cta": "View the code",
+      "latest": "Latest version {{version}}"
     }
   },
   "howItWorks": {
-    "title": "Get started",
+    "title": "Get started in four steps",
     "steps": [
       {
         "title": "Install",
@@ -117,57 +223,44 @@
     ]
   },
   "download": {
-    "title": "Download Church Hub",
-    "body": "Free, for the church's computer.",
+    "title": "Ready for Sunday?",
+    "body": "Download Church Hub for the church’s computer. It’s free, and you need no account.",
+    "listLabel": "Every system",
     "yourSystem": "Your system",
-    "release": "Version {{version}}, released on {{date}}.",
+    "button": "Download {{format}}",
+    "release": "Released on {{date}}.",
     "allReleases": "All releases, on GitHub",
     "testVersion": "test version",
-    "unavailable": "See the release on GitHub",
-    "systems": {
-      "macos-arm64": {
-        "name": "macOS",
-        "detail": "Apple Silicon (M1 and newer)",
-        "button": "Download .dmg"
-      },
-      "macos-x64": {
-        "name": "macOS",
-        "detail": "Intel",
-        "button": "Download .dmg"
-      },
-      "windows-x64": {
-        "name": "Windows",
-        "detail": "64-bit",
-        "button": "Download .exe"
-      },
-      "linux-x64": {
-        "name": "Linux",
-        "detail": "AppImage, 64-bit",
-        "button": "Download AppImage"
-      }
-    },
+    "unavailable": "See on GitHub",
     "macNote": "If macOS says the app “is damaged”, run this in Terminal:",
-    "linuxNote": "On Linux, make the file executable (chmod +x) and open it.",
-    "phoneNote": "Church Hub is installed on the church's computer. On a phone you use it as a remote control, once it is paired with a code."
+    "linuxNote": "On Linux, make the file executable (chmod +x) and open it."
   },
   "faq": {
     "title": "Questions",
     "items": [
       {
         "question": "Does it cost anything?",
-        "answer": "No. Church Hub is free and open source, and its code is public on GitHub. Only live translation uses the church's own OpenAI or Gemini key, paid directly to the provider."
+        "answer": "No. Church Hub is free and open source, and its code is public on GitHub. Only live translation uses the church’s own OpenAI or Gemini key, paid directly to the provider."
+      },
+      {
+        "question": "Do I need an account?",
+        "answer": "No. You install the app and present. A Google account is needed only for Church Hub Cloud, which is optional."
       },
       {
         "question": "Does it work offline?",
-        "answer": "Yes. Songs, the Bible and the projector run on the church's computer with no internet. You need the internet only for the live stream, live translation and cloud sync."
+        "answer": "Yes. Songs, the Bible and the projector run on the church’s computer with no internet. You need the internet only for the live stream, live translation and cloud sync."
       },
       {
         "question": "Which systems does it run on?",
-        "answer": "macOS (Apple Silicon and Intel), Windows and Linux. Phones connect to the church's computer and use it as a remote control."
+        "answer": "macOS (Apple Silicon and Intel), Windows (64-bit) and Linux (AppImage). Phones connect to the church’s computer and use it as a remote control."
       },
       {
-        "question": "What happens to the church's data?",
-        "answer": "It stays on the church's computer. Passwords, API keys and connected accounts are encrypted on the computer and never reach the cloud. Cloud sync is optional and sends only the church's songs, programs and settings."
+        "question": "Is my Mac Apple Silicon or Intel?",
+        "answer": "Open the Apple menu, then About This Mac. If it says “Chip Apple M…”, download the Apple Silicon version; if it says “Processor … Intel”, download the Intel one."
+      },
+      {
+        "question": "What happens to the church’s data?",
+        "answer": "It stays on the church’s computer. Passwords, API keys and connected accounts are encrypted on the computer and never reach the cloud. Cloud sync is optional and sends only the church’s songs, programs and settings."
       },
       {
         "question": "Can I bring the songs I already have?",
@@ -176,10 +269,13 @@
     ]
   },
   "footer": {
-    "tagline": "Church Hub is free and open source.",
+    "tagline": "Free presentation software for churches, open source on GitHub.",
+    "product": "Product",
+    "resources": "Resources",
     "github": "Code on GitHub",
     "releases": "All releases",
+    "issues": "Report a problem",
     "privacy": "Privacy",
-    "contact": "Write to us on GitHub"
+    "language": "Language"
   }
 }

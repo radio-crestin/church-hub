@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Draws the link previews (og:image, 1200 × 630) from the page itself: its
- * title slide, with the mark and name in a corner. Run against a served build
+ * title and its three facts as a slide, with the mark and name in a corner. Run against a served build
  * after the title or its fonts change, then build again:
  *
  *   PORT=4173 bun scripts/serve.ts &
@@ -23,19 +23,46 @@ for (const locale of LOCALES) {
     waitUntil: 'networkidle',
   })
   await page.evaluate(({ width, height }) => {
-    const stage = document.querySelector<HTMLElement>('.stage')
+    const title = document.querySelector('h1')?.textContent
+    const facts = [...document.querySelectorAll('.hero-facts li')].map(
+      (fact) => fact.textContent,
+    )
     const brand = document.querySelector('header a')?.cloneNode(true)
-    if (!stage || !(brand instanceof HTMLElement)) {
-      throw new Error('no stage or brand on the page')
+    if (!title || facts.length === 0 || !(brand instanceof HTMLElement)) {
+      throw new Error('no title, facts or brand on the page')
     }
-    Object.assign(stage.style, {
+    // A slide, as on the church's screen: black, white Fira Sans.
+    const card = document.createElement('div')
+    Object.assign(card.style, {
       position: 'fixed',
       inset: '0',
+      zIndex: '100',
       width: `${width}px`,
       height: `${height}px`,
-      aspectRatio: 'auto',
-      borderRadius: '0',
-      zIndex: '10',
+      boxSizing: 'border-box',
+      padding: '0 96px',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      background: '#000000',
+      color: '#ffffff',
+      fontFamily: 'Fira Sans, sans-serif',
+      fontWeight: '600',
+    })
+    const heading = document.createElement('p')
+    heading.textContent = title
+    Object.assign(heading.style, {
+      fontSize: '76px',
+      lineHeight: '1.08',
+      maxWidth: '20ch',
+      textWrap: 'balance',
+    })
+    const line = document.createElement('p')
+    line.textContent = facts.join(' · ')
+    Object.assign(line.style, {
+      marginTop: '28px',
+      fontSize: '26px',
+      color: '#a6a6a6',
     })
     Object.assign(brand.style, {
       position: 'absolute',
@@ -48,7 +75,8 @@ for (const locale of LOCALES) {
     })
     brand.querySelector('svg')?.setAttribute('width', '32')
     brand.querySelector('svg')?.setAttribute('height', '32')
-    stage.append(brand)
+    card.append(heading, line, brand)
+    document.body.append(card)
   }, SIZE)
   await page.screenshot({ path: join(OUT_DIR, `og-${locale}.png`) })
   process.stdout.write(`✓ og-${locale}.png\n`)

@@ -1,30 +1,43 @@
+import { DownloadCta } from './DownloadCta'
 import { usePage } from './PageContext'
 import { fill } from '../i18n/fill'
+import { installerVersion } from '../release/describeInstaller'
 import { formatReleaseDate } from '../release/formatReleaseDate'
-import { PLATFORMS, type Platform } from '../release/pickDownloads'
+import {
+  OPTIONAL_PLATFORMS,
+  PLATFORMS,
+  type Platform,
+} from '../release/pickDownloads'
 import { RELEASES_URL } from '../site'
 
 function DownloadRow({ platform }: { platform: Platform }) {
-  const { strings, downloads } = usePage()
-  const { download } = strings
-  const system = download.systems[platform]
+  const { locale, strings, downloads } = usePage()
+  const { download, systems } = strings
+  const system = systems[platform]
   const installer = downloads.byPlatform[platform]
+  const button = fill(download.button, { format: system.format })
   return (
-    <li className="download-row" data-platform={platform}>
+    <li
+      className="download-row"
+      data-platform={platform}
+      // A system no release builds yet appears once GitHub has it.
+      hidden={!installer && OPTIONAL_PLATFORMS.includes(platform)}
+    >
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2 text-base font-medium text-fg">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-fg">
           {system.name}
-          <span className="your-system" data-your-system hidden>
-            {download.yourSystem}
-          </span>
+          <span className="your-system">{download.yourSystem}</span>
         </p>
-        <p className="text-sm text-fg-hint">
+        <p className="mt-0.5 text-sm text-fg-hint">
           {system.detail}
           {installer && (
-            <span className="tabular-nums" data-download-version>
-              {` · v${installer.version}`}
+            <>
+              <span aria-hidden="true"> · </span>
+              <span className="tabular-nums" data-download-version>
+                {installerVersion(installer, locale)}
+              </span>
               {installer.prerelease && ` · ${download.testVersion}`}
-            </span>
+            </>
           )}
         </p>
       </div>
@@ -32,16 +45,15 @@ function DownloadRow({ platform }: { platform: Platform }) {
         href={installer?.url ?? RELEASES_URL}
         className="button-secondary focus-ring shrink-0"
         data-download={platform}
-        data-os-name={system.name}
-        data-label={system.button}
+        data-label={button}
       >
-        {installer ? system.button : download.unavailable}
+        {installer ? button : download.unavailable}
       </a>
     </li>
   )
 }
 
-/** Every installer of the latest release, the visitor's system first in line. */
+/** The close: the visitor's installer on the blue slab, and every other one. */
 export function DownloadSection() {
   const { locale, strings, downloads } = usePage()
   const { download } = strings
@@ -50,15 +62,20 @@ export function DownloadSection() {
     <section
       id="download"
       aria-labelledby="download-title"
-      className="page-x scroll-mt-4 pb-24 md:pb-32"
+      className="section page-x scroll-mt-16"
     >
-      <div className="mx-auto grid max-w-[75rem] gap-8 md:grid-cols-12 md:gap-12">
-        <div className="md:col-span-5">
-          <h2 id="download-title" className="heading-2">
+      <div className="download-slab mx-auto max-w-[76rem]">
+        <div className="lg:col-span-5">
+          <h2 id="download-title" className="heading-1 text-white">
             {download.title}
           </h2>
-          <p className="body-text mt-3">{download.body}</p>
-          <p className="mt-6 text-sm text-fg-hint">
+          <p className="mt-4 text-lg leading-relaxed text-white">
+            {download.body}
+          </p>
+          <div className="mt-8">
+            <DownloadCta tone="inverse" otherSystems={false} />
+          </div>
+          <p className="mt-8 text-sm text-white">
             {latest && (
               <span
                 className="tabular-nums"
@@ -68,24 +85,24 @@ export function DownloadSection() {
                 {fill(download.release, {
                   version: latest.version,
                   date: formatReleaseDate(latest.publishedAt, locale),
-                })}{' '}
+                })}
               </span>
-            )}
-            <a href={RELEASES_URL} className="text-link focus-ring">
+            )}{' '}
+            <a href={RELEASES_URL} className="link-inverse focus-ring">
               {download.allReleases}
             </a>
           </p>
-          <p className="body-text mt-6 text-sm" data-phone-note hidden>
-            {download.phoneNote}
-          </p>
         </div>
-        <div className="md:col-span-7">
-          <ul className="panel divide-y divide-line overflow-hidden">
+        <div className="download-panel lg:col-span-7">
+          <h3 className="px-5 pt-5 text-sm font-medium text-fg-hint">
+            {download.listLabel}
+          </h3>
+          <ul className="mt-2 divide-y divide-line">
             {PLATFORMS.map((platform) => (
               <DownloadRow key={platform} platform={platform} />
             ))}
           </ul>
-          <div className="mt-6 space-y-3 text-sm text-fg-label">
+          <div className="space-y-3 border-t border-line px-5 py-5 text-sm text-fg-label">
             <p>
               {download.macNote}{' '}
               <code className="code mt-2 block w-fit max-w-full overflow-x-auto whitespace-nowrap">
