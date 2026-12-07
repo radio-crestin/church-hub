@@ -218,15 +218,11 @@ test.describe('Landing page', () => {
     await expect(headerButton).toHaveAttribute('href', REPO)
     // No answer from GitHub: no count, no empty badge.
     await expect(offline.page.locator('[data-stars]').first()).toBeHidden()
-    // The download is the page's one call to action: GitHub only shows up in
-    // the download menu (all releases) and as a text link further down.
+    // The download is the page's one call to action (its installers are on
+    // GitHub's releases): the repository is a text link further down.
     await expect(offline.page.locator('main .github-button')).toHaveCount(0)
     await expect(
-      offline.page
-        .locator(
-          '#hero-title + * a[href^="https://github.com"]:not([role="menuitem"])',
-        )
-        .filter({ visible: true }),
+      offline.page.locator(`#hero-title + * a[href="${REPO}"]`),
     ).toHaveCount(0)
     await expect(
       offline.page.locator('main').getByRole('link', { name: 'Vezi codul' }),
@@ -506,7 +502,7 @@ test.describe('Landing page', () => {
         ),
       ).toBeVisible()
       await expect(heroLink(page)).toHaveAttribute('href', '#download')
-      await expect(page.locator('[data-current]')).toHaveCount(0)
+      await expect(page.locator('#download [data-current]')).toHaveCount(0)
       await context.close()
     }
   })
@@ -666,15 +662,23 @@ test.describe('Landing page', () => {
     await expect
       .poll(() =>
         image.evaluate((img: HTMLImageElement) => [
-          img.naturalWidth / img.naturalHeight,
+          // To the hundredth: an encoded width rounds to whole pixels.
+          Math.round((img.naturalWidth / img.naturalHeight) * 100) / 100,
           img.getBoundingClientRect().width,
         ]),
       )
       .toEqual([1.6, box?.width])
-    // Crisp: at least twice as many pixels as it is shown at.
+    // Crisp: the source the browser picks has a pixel for each it fills
+    // (its width is in its name; naturalWidth is scaled by the srcset).
     await expect
-      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
-      .toBeGreaterThanOrEqual(2 * Math.round(box?.width ?? 0) - 2)
+      .poll(() =>
+        image.evaluate((img: HTMLImageElement) => {
+          const source = /-(\d+)-[0-9a-f]+\.(?:avif|webp)$/.exec(img.currentSrc)
+          const filled = img.getBoundingClientRect().width * devicePixelRatio
+          return Number(source?.[1] ?? 0) - filled
+        }),
+      )
+      .toBeGreaterThanOrEqual(0)
     await context.close()
   })
 

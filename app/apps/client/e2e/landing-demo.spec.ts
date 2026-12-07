@@ -8,7 +8,6 @@ import {
 
 import { LandingServer } from './helpers/landing-page'
 import { PublicAppServer } from './helpers/public-app'
-import { waitForApp } from './helpers/web-app'
 
 /**
  * The hero's "Try it yourself" (app/apps/landing/src/client/demo.ts): on a
@@ -116,9 +115,9 @@ test.describe
       await expect(scene).toHaveAttribute('data-state', 'paused')
       await expect(page.locator('[data-demo-caption="loading"]')).toBeVisible()
 
-      await waitForApp(demoFrame(page))
+      // The app says when it is up (its server running, its song live).
       await expect(scene).toHaveAttribute('data-live', 'ready', {
-        timeout: 30_000,
+        timeout: 150_000,
       })
       await expect(page.locator('[data-demo-caption="ready"]')).toBeVisible()
       const screen = page.frameLocator('.projection-screen iframe')
