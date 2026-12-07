@@ -193,7 +193,10 @@ export const syncOpenApi = {
                   type: 'object',
                   properties: {
                     ...location.properties,
-                    ownerEmail: { type: ['string', 'null'] },
+                    ownerEmail: {
+                      type: ['string', 'null'],
+                      description: 'The owner’s email, for the church PC only (null for other devices)',
+                    },
                   },
                 },
               },
