@@ -150,7 +150,7 @@ impl<'a> Session<'a> {
             }
             if self.viewers.video > 0 {
                 if let Some(frame) = self.due(&fresh, self.last_video, self.want_key) {
-                    self.send_video(&frame)?;
+                    self.send_video(frame)?;
                 }
             } else {
                 self.encoder = None;
@@ -243,12 +243,21 @@ impl<'a> Session<'a> {
         }
     }
 
-    fn send_video(&mut self, frame: &Frame) -> Result<(), String> {
-        let mut settings = self.settings_for(frame);
-        let interval = Duration::from_secs_f64(0.9 / settings.fps as f64);
-        if !self.want_key && self.last_video.is_some_and(|t| t.elapsed() < interval) {
-            return Ok(());
+    fn send_video(&mut self, mut frame: Arc<Frame>) -> Result<(), String> {
+        let interval = Duration::from_secs_f64(0.9 / self.settings_for(&frame).fps as f64);
+        if let Some(rest) = self
+            .last_video
+            .and_then(|t| interval.checked_sub(t.elapsed()))
+            .filter(|_| !self.want_key)
+        {
+            // Too soon after the last one (the encoded rate is capped): wait
+            // the rest, then send the newest frame, never a skipped change.
+            std::thread::sleep(rest);
+            frame = self.hub.latest().unwrap_or(frame);
+            self.last_seq = self.last_seq.max(frame.seq);
         }
+        let frame = &*frame;
+        let mut settings = self.settings_for(frame);
         let same = |s: &EncoderSettings| {
             (s.width, s.height, s.fps) == (settings.width, settings.height, settings.fps)
         };
