@@ -317,6 +317,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `PUBLIC_BASE_URL` | This service's public origin, for the links it hands out (the listener page, the owner sign-in callback) instead of the request's `Host` (also honoured on Cloudflare) |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
+| `SIGNAL_RATE_LIMIT_PER_MINUTE` | Per-IP limit of the signaling relay's unauthenticated writes: listeners' offers and released apps' rooms (default 300, as `SIGNAL_RATE_LIMITER` on Cloudflare). A hosted room's host is never counted |
 | `PORT`, `HOST` | Listen address (default `8787`, `0.0.0.0`) |
 
 The resolved client address replaces any `CF-Connecting-IP` the client sent.
