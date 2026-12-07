@@ -13,6 +13,7 @@ import cdn from '../routes/cdn'
 import { runBackupMaintenance } from '../backup/runBackupMaintenance'
 import { buildNodeBindings } from './buildNodeBindings'
 import { connectRedis } from './connectRedis'
+import { createApiApp } from './createApiApp'
 import { createCidrMatcher } from './createCidrMatcher'
 import { createRedisHub } from './createRedisHub'
 import { createHubFetch } from './createHubFetch'
@@ -50,9 +51,10 @@ const serveApp =
     return target.fetch(withClientIp(request, clientIp), bindingsFor())
   }
 
-// The API and the public bucket objects, on every public base (PUBLIC_BASE_URL
-// and its aliases, e.g. https://hub.example.org/api and an older host).
-const publicApp = createHubFetch({ api: app, cdn })
+// The API (with HTTP caching and gzip) and the public bucket objects, on every
+// public base (PUBLIC_BASE_URL and its aliases, e.g. https://hub.example.org/api
+// and an older host).
+const publicApp = createHubFetch({ api: createApiApp(app), cdn })
 const server = serve({ port, hostname, fetch: serveApp({ fetch: publicApp }) })
 console.log(`[server] Church Hub backend listening on http://${hostname}:${port}`)
 

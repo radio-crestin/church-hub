@@ -20,7 +20,11 @@ export function useSongsInfinite(filters?: SongFilters, enabled = true) {
     getNextPageParam: (lastPage, _, lastPageParam) =>
       lastPage.hasMore ? (lastPageParam as number) + PAGE_SIZE : undefined,
     initialPageParam: 0,
-    staleTime: 0,
+    // Kept a minute: the socket refreshes every song list as soon as a song
+    // changes or is presented (song_updated, sync_applied), and again after
+    // it was down (refreshLibraryAfterGap), so reopening the page within a
+    // minute asks the server for nothing it already has.
+    staleTime: 60_000,
     enabled,
   })
 }
