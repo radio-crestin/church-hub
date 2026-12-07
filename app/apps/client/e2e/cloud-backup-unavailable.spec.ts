@@ -62,7 +62,7 @@ test.describe
       expect((await signIn.json()).error).toBe('not_available')
 
       const page = await context.newPage()
-      await page.goto('/settings/backup')
+      await page.goto('/settings/cloud')
       const panel = page.getByTestId('cloud-backup-panel')
       await expect(panel.getByTestId('cloud-backup-unavailable')).toBeVisible()
       await expect(panel.getByTestId('cloud-backup-sign-in')).toHaveCount(0)

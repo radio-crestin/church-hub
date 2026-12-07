@@ -9,8 +9,8 @@ import type { SecretFeature } from '../service'
 const FEATURES = {
   youtube: { label: 'youtube', to: '/settings/livestream/youtube' },
   'google-drive': { label: 'googleDrive', to: '/settings/backup' },
-  'cloud-backup': { label: 'cloudBackup', to: '/settings/backup' },
-  'cloud-sync': { label: 'cloudSync', to: '/settings/backup' },
+  'cloud-backup': { label: 'cloudBackup', to: '/settings/cloud' },
+  'cloud-sync': { label: 'cloudSync', to: '/settings/cloud' },
   'listener-link': { label: 'listenerLink', to: '/live-translation' },
   'live-translation': { label: 'liveTranslation', to: '/live-translation' },
   'remote-access': { label: 'remoteAccess', to: '/settings/phones' },

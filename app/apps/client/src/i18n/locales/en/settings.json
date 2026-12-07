@@ -1118,16 +1118,15 @@
           "title": "Not available yet",
           "description": "This version of Church Hub can’t use Church Hub Cloud yet. It will be available after an update."
         }
+      },
+      "cloudLink": {
+        "title": "Cloud backups",
+        "description": "They’re in Church Hub Cloud now, together with cloud sync."
       }
     },
     "churchHubCloud": {
       "title": "Church Hub Cloud",
-      "description": "One Google sign-in for the same songs and programs on every computer and phone, and for free cloud backups.",
-      "signedOut": {
-        "title": "Sign in to Church Hub Cloud",
-        "description": "Sign in once with Google: cloud sync and cloud backups turn on together. That account owns this church and can bring it back on another computer.",
-        "signIn": "Sign in with Google"
-      },
+      "description": "Cloud sync and cloud backups, with one Google sign-in.",
       "account": {
         "signedInWith": "Signed in with Google",
         "signOut": "Sign out",
@@ -1135,7 +1134,39 @@
         "signOutMessage": "This computer stops syncing with the cloud and stops cloud backups. Your church and your backups stay in the cloud: sign in again with the same Google account to bring them back.",
         "signedOut": "Signed out of Church Hub Cloud",
         "signOutFailed": "Couldn’t sign out. Check the internet connection and try again."
-      }
+      },
+      "picker": {
+        "label": "Where the church’s data lives",
+        "local": {
+          "title": "Only on this computer",
+          "caption": "No account. You make the backups yourself, to Google Drive or a file."
+        },
+        "cloud": {
+          "local": "Synced on every device, with automatic backups",
+          "complete": "Synced, with cloud backups",
+          "guest": "Guest church: claim it to give it an owner and backups",
+          "syncOnly": "Synced, but without cloud backups",
+          "backupOnly": "Cloud backups, but not synced"
+        }
+      },
+      "benefits": {
+        "title": "What Church Hub Cloud gives you",
+        "devices": "The same songs and programs on every computer and phone.",
+        "backups": "Free automatic backups: {{size}} GB, each kept for {{days}} days.",
+        "alwaysOn": "Phones and the web page see the songs even when the computer is off.",
+        "newComputer": "On a new computer, get everything back with your Google account."
+      },
+      "notStored": "Not saved in the cloud: API keys, passwords (OBS) and connected accounts (YouTube, Google Drive). After a restore, enter them again. Only a backup file you export keeps them all.",
+      "guest": {
+        "title": "No Google account?"
+      },
+      "localOnly": {
+        "title": "Keep the data on this computer only?",
+        "message": "The songs, programs and settings stay on this computer, but they stop syncing and cloud backups stop. The church and its backups stay in the cloud: sign in again with the same Google account any time.",
+        "guestMessage": "The songs, programs and settings stay on this computer, but they stop syncing. A guest church has no owner, so you won’t be able to bring it back from the cloud."
+      },
+      "syncTitle": "Cloud sync",
+      "backupsTitle": "Cloud backups"
     },
     "secretStore": {
       "title": "Saved passwords and keys",

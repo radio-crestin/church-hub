@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
 import { formatFileSize } from '~/utils/formatFileSize'
+import { CLOUD_BACKUP_RETENTION_DAYS } from '../cloudBackupPlan'
 import { useCloudBackupAction, useCloudBackupError } from '../hooks'
 import {
   type CloudBackupUsage,
@@ -54,7 +55,7 @@ export function CloudBackupStorage({
           )}
           <p className="mt-0.5 text-xs text-fg-hint">
             {t('sections.backup.cloud.retention', {
-              days: usage?.retentionDays ?? 30,
+              days: usage?.retentionDays ?? CLOUD_BACKUP_RETENTION_DAYS,
             })}
           </p>
           <button

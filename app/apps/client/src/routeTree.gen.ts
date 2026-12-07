@@ -39,6 +39,7 @@ import { Route as SettingsLogsRouteImport } from './routes/settings/logs'
 import { Route as SettingsKioskRouteImport } from './routes/settings/kiosk'
 import { Route as SettingsDeveloperRouteImport } from './routes/settings/developer'
 import { Route as SettingsConnectionRouteImport } from './routes/settings/connection'
+import { Route as SettingsCloudRouteImport } from './routes/settings/cloud'
 import { Route as SettingsBibleRouteImport } from './routes/settings/bible'
 import { Route as SettingsBackupRouteImport } from './routes/settings/backup'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings/appearance'
@@ -210,6 +211,11 @@ const SettingsConnectionRoute = SettingsConnectionRouteImport.update({
   path: '/connection',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const SettingsCloudRoute = SettingsCloudRouteImport.update({
+  id: '/cloud',
+  path: '/cloud',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
 const SettingsBibleRoute = SettingsBibleRouteImport.update({
   id: '/bible',
   path: '/bible',
@@ -327,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/backup': typeof SettingsBackupRoute
   '/settings/bible': typeof SettingsBibleRoute
+  '/settings/cloud': typeof SettingsCloudRoute
   '/settings/connection': typeof SettingsConnectionRoute
   '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
@@ -377,6 +384,7 @@ export interface FileRoutesByTo {
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/backup': typeof SettingsBackupRoute
   '/settings/bible': typeof SettingsBibleRoute
+  '/settings/cloud': typeof SettingsCloudRoute
   '/settings/connection': typeof SettingsConnectionRoute
   '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/backup': typeof SettingsBackupRoute
   '/settings/bible': typeof SettingsBibleRoute
+  '/settings/cloud': typeof SettingsCloudRoute
   '/settings/connection': typeof SettingsConnectionRoute
   '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
@@ -484,6 +493,7 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/backup'
     | '/settings/bible'
+    | '/settings/cloud'
     | '/settings/connection'
     | '/settings/developer'
     | '/settings/kiosk'
@@ -534,6 +544,7 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/backup'
     | '/settings/bible'
+    | '/settings/cloud'
     | '/settings/connection'
     | '/settings/developer'
     | '/settings/kiosk'
@@ -586,6 +597,7 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/backup'
     | '/settings/bible'
+    | '/settings/cloud'
     | '/settings/connection'
     | '/settings/developer'
     | '/settings/kiosk'
@@ -865,6 +877,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsConnectionRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/settings/cloud': {
+      id: '/settings/cloud'
+      path: '/cloud'
+      fullPath: '/settings/cloud'
+      preLoaderRoute: typeof SettingsCloudRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
     '/settings/bible': {
       id: '/settings/bible'
       path: '/bible'
@@ -1038,6 +1057,7 @@ interface SettingsRouteRouteChildren {
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
   SettingsBackupRoute: typeof SettingsBackupRoute
   SettingsBibleRoute: typeof SettingsBibleRoute
+  SettingsCloudRoute: typeof SettingsCloudRoute
   SettingsConnectionRoute: typeof SettingsConnectionRoute
   SettingsDeveloperRoute: typeof SettingsDeveloperRoute
   SettingsKioskRoute: typeof SettingsKioskRoute
@@ -1062,6 +1082,7 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsAppearanceRoute: SettingsAppearanceRoute,
   SettingsBackupRoute: SettingsBackupRoute,
   SettingsBibleRoute: SettingsBibleRoute,
+  SettingsCloudRoute: SettingsCloudRoute,
   SettingsConnectionRoute: SettingsConnectionRoute,
   SettingsDeveloperRoute: SettingsDeveloperRoute,
   SettingsKioskRoute: SettingsKioskRoute,
