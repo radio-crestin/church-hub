@@ -1,3 +1,7 @@
+export {
+  type AccountChurch,
+  listAccountChurches,
+} from './cloud/accountChurches'
 export { claimCloudChurch } from './cloud/claimCloudChurch'
 export {
   addCloudDevice,
@@ -24,6 +28,10 @@ export {
 } from './cloud/ownerSignIn'
 export { signOutOfChurchHubCloud } from './cloud/signOutOfChurchHubCloud'
 export { signOutUserDevices } from './cloud/signOutUserDevices'
+export {
+  getThisCloudDevice,
+  type ThisCloudDevice,
+} from './cloud/thisCloudDevice'
 export {
   APP_DATA_FOLDER,
   LIBRARY_FILE_NAME,

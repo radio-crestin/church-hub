@@ -2,19 +2,21 @@ import { ArrowRightLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { APP_HOME } from '../service/appHome'
+import { appHomeOf } from '../service/appHome'
+import type { ChurchBinding } from '../service/churchBinding'
 
 /**
  * This browser already has a church: open it (the control room), or
  * switch to another of the account's churches.
  */
 export function BoundChurch({
-  churchName,
+  binding,
   onSwitch,
 }: {
-  churchName: string | undefined
+  binding: ChurchBinding
   onSwitch: () => void
 }) {
+  const { churchName } = binding
   const { t } = useTranslation('publicApp')
   return (
     <div className="space-y-3" data-testid="web-bound-church">
@@ -22,7 +24,7 @@ export function BoundChurch({
         type="button"
         size="lg"
         className="h-auto min-h-11 w-full py-2.5 text-balance"
-        onClick={() => window.location.assign(APP_HOME)}
+        onClick={() => window.location.assign(appHomeOf(binding))}
         data-testid="web-open-church"
       >
         {churchName

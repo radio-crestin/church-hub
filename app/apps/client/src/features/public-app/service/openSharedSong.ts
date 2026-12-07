@@ -1,4 +1,9 @@
-import { getChurchBinding } from './churchBinding'
+import { churchBase } from './appHome'
+import {
+  activateChurch,
+  bindingOfSlug,
+  getChurchBinding,
+} from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { DEFAULT_SYNC_SERVICE_URL } from './defaultSyncServiceUrl'
 import { isOwnChurchSong } from './isOwnChurchSong'
@@ -21,7 +26,8 @@ export async function openSharedSong(): Promise<SharedSongResult | null> {
   const link = sharedSongLink()
   if (!link) return null
   const { linkId, slug } = link
-  const binding = getChurchBinding()
+  // The church kept at the link's address first, else the open one.
+  const binding = (slug && bindingOfSlug(slug)) || getChurchBinding()
   // A link under a church's page names its service only when it isn't
   // the current backend.
   const serviceUrl =
@@ -42,10 +48,11 @@ export async function openSharedSong(): Promise<SharedSongResult | null> {
     binding &&
     (await isOwnChurchSong(result.song, binding.churchId, linkId))
   ) {
+    activateChurch(binding.churchId)
     window.history.replaceState(
       null,
       '',
-      `${BASE}songs/shared/${encodeURIComponent(result.song.songUuid)}`,
+      `${churchBase(binding)}songs/shared/${encodeURIComponent(result.song.songUuid)}`,
     )
     return null
   }

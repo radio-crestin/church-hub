@@ -23,6 +23,7 @@ import {
   handleAnalyticsRoutes,
 } from '../routes/analytics'
 import { handleDeviceLogin } from '../routes/auth-device-login'
+import { handleLocalUsers } from '../routes/auth-local-users'
 import { authenticateLogin, type LoginBody } from '../routes/auth-login'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
@@ -61,7 +62,6 @@ import {
   getAllRoles,
   getAllSettings,
   getAllUsers,
-  getLocalUsers,
   getPublicSetting,
   getUserById,
   getUserUuid,
@@ -501,12 +501,7 @@ export function createFetchHandler(): (
 
     // GET /api/auth/local-users - minimal user list for the login picker
     if (req.method === 'GET' && url.pathname === '/api/auth/local-users') {
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ data: getLocalUsers() }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
+      return handleCors(req, await handleLocalUsers(req))
     }
 
     // POST /api/screen-links/sign-in - a direct screen link's device (T-214)
@@ -694,6 +689,7 @@ export function createFetchHandler(): (
               data: {
                 id: user.id,
                 name: user.name,
+                email: user.email,
                 isApp: user.isSuperAdmin,
                 permissions: user.isSuperAdmin
                   ? ALL_PERMISSIONS
@@ -2210,6 +2206,7 @@ export function createFetchHandler(): (
         backupLocalhostGuard,
         checkPermission,
         checkAdmin,
+        _context,
       )
       if (cloudSyncResponse) return handleCors(req, cloudSyncResponse)
     }

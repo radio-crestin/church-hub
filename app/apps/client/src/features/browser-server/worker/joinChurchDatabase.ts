@@ -44,8 +44,6 @@ function keepSeededLibrary(): void {
       db.run(`DELETE FROM users WHERE uuid IN (${syncedRowsSql(users)})`)
     }
   })
-  db.run('DELETE FROM sync_pending')
-  db.run('DELETE FROM sync_tombstones')
   queueWholeLibrary()
 }
 

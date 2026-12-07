@@ -162,6 +162,11 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       lastError: { type: ['string', 'null'] },
                       pendingCount: { type: 'integer' },
                       unseenUpdatesCount: { type: 'integer' },
+                      webAppUrl: {
+                        type: 'string',
+                        description:
+                          'The web app churches’ pages are on (<webAppUrl>/<slug>), and its sign-in (<webAppUrl>/login): CHURCH_HUB_PUBLIC_APP_URL, else the hub.',
+                      },
                     },
                   },
                 },
@@ -603,6 +608,40 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  '/api/sync/cloud/device': {
+    get: {
+      tags: ['Sync'],
+      summary: 'This server’s own cloud sync device',
+      description:
+        'The device this server syncs as, as the sync service sees it: the church PC’s server device, or, on the web app, the browser’s own, with whether a Church Hub super admin opened it and when its token expires. Any signed-in user.',
+      responses: {
+        '200': {
+          description: 'The device',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'object',
+                    properties: {
+                      churchId: { type: 'string' },
+                      deviceId: { type: 'string' },
+                      isServer: { type: 'boolean' },
+                      isAdmin: { type: 'boolean' },
+                      expiresAt: { type: 'integer', nullable: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '409': cloudError('Not connected to cloud sync'),
+        '502': cloudError('The sync service refused or failed'),
+      },
+    },
+  },
   '/api/sync/cloud/devices': {
     get: {
       tags: ['Sync'],
@@ -628,6 +667,18 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                         isServer: { type: 'boolean' },
                         createdAt: { type: 'integer' },
                         revokedAt: { type: 'integer', nullable: true },
+                        lastSeenAt: {
+                          type: 'integer',
+                          nullable: true,
+                          description:
+                            'Unix seconds it last called the sync service (to ten minutes); null: not yet, or an older service.',
+                        },
+                        expiresAt: {
+                          type: 'integer',
+                          nullable: true,
+                          description:
+                            'Unix seconds its token expires (a Church Hub admin’s device); null: never.',
+                        },
                       },
                     },
                   },

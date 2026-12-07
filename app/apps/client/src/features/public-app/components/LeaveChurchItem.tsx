@@ -3,7 +3,19 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '~/ui/modal'
-import { clearChurchBinding, getChurchBinding } from '../service/churchBinding'
+import { appHomeOf } from '../service/appHome'
+import { forgetChurchBinding, getChurchBinding } from '../service/churchBinding'
+import { pageChurch } from '../service/pageChurch'
+
+/**
+ * Forgets the church this page runs; the browser opens another it keeps
+ * (forgetChurchBinding makes it active), or a guest's app when it keeps none.
+ */
+function leavePageChurch() {
+  const church = pageChurch()
+  if (church) forgetChurchBinding(church.churchId)
+  window.location.replace(appHomeOf(getChurchBinding()))
+}
 
 /**
  * The web app's way out of its church (account menu): the device forgets
@@ -13,7 +25,7 @@ import { clearChurchBinding, getChurchBinding } from '../service/churchBinding'
 export function LeaveChurchItem() {
   const { t } = useTranslation('users')
   const [confirming, setConfirming] = useState(false)
-  if (!getChurchBinding()) return null
+  if (!pageChurch()) return null
 
   return (
     <>
@@ -32,10 +44,7 @@ export function LeaveChurchItem() {
         confirmLabel={t('leaveChurch.button')}
         cancelLabel={t('leaveChurch.cancel')}
         variant="danger"
-        onConfirm={() => {
-          clearChurchBinding()
-          window.location.replace(import.meta.env.BASE_URL)
-        }}
+        onConfirm={() => leavePageChurch()}
         onCancel={() => setConfirming(false)}
       />
     </>

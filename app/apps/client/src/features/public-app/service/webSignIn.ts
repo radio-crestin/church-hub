@@ -1,6 +1,6 @@
-import { APP_HOME } from './appHome'
+import { appHomeOf } from './appHome'
 import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
-import { saveChurchBinding } from './churchBinding'
+import { activateChurch, saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { memberRequest } from './memberRequest'
 import { prefetchChurchApp } from './prefetchChurchApp'
@@ -14,6 +14,13 @@ export const LOGIN_PATH = `${BASE}login`
 /** The sign-in, asked for from a church's page: that church opens when the account is its user. */
 export const loginPathFor = (slug: string) =>
   `${LOGIN_PATH}?${new URLSearchParams({ church: slug })}`
+
+/** The sign-in, asked for to start or join one more church (the app's church switcher). */
+export const ADD_CHURCH_PATH = `${LOGIN_PATH}?add=1`
+
+/** Asked for to start or join one more church (ADD_CHURCH_PATH). */
+export const addingChurch = () =>
+  new URLSearchParams(window.location.search).has('add')
 
 /** The church page the sign-in was asked for from (loginPathFor), if any. */
 export const churchAskedFor = () =>
@@ -135,14 +142,21 @@ export async function fetchMemberChurches(
 export async function openMemberChurch({
   churchId,
   name,
-}: Pick<MemberChurch, 'churchId' | 'name'>): Promise<void> {
+  slug,
+}: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>): Promise<void> {
   markStep('device-requested')
   const device = await memberRequest<OpenedDevice>(
     `/churches/${encodeURIComponent(churchId)}/devices`,
     'POST',
   )
   markStep('device-created')
-  saveChurchBinding({ ...(await bindOpenedDevice(device)), churchName: name })
+  const binding = {
+    ...(await bindOpenedDevice(device)),
+    churchName: name,
+    slug,
+  }
+  saveChurchBinding(binding)
+  activateChurch(binding.churchId)
   markStep('joined')
-  window.location.replace(APP_HOME)
+  window.location.replace(appHomeOf(binding))
 }

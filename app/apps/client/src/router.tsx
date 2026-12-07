@@ -9,6 +9,7 @@ import { reachComputer } from './features/remote-access'
 // Initialize PostHog early for error tracking
 import { initPostHog, posthog } from './posthog'
 import { apiFetch } from './utils/apiFetch'
+import { appBasepath } from './utils/appBasepath'
 
 initPostHog()
 
@@ -43,8 +44,8 @@ import { getServerConfig, restartServer } from './utils/tauri-commands'
 
 const router = createRouter({
   routeTree,
-  // The web app can be served under a path (a preview); elsewhere `/`.
-  basepath: import.meta.env.BASE_URL,
+  // The build's base, or the web app's church address (`/<slug>`).
+  basepath: appBasepath(),
   // The landing page's demo moves between pages in memory (features/demo).
   history: demoHistory(),
   defaultPreload: 'intent',

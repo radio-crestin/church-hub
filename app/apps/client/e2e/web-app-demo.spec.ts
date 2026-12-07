@@ -26,16 +26,19 @@ const SECOND_SLIDE = 'Serafimii laude Îți cântă-n cor,'
 
 /** What the web app keeps for a church it joined (churchBinding.ts). */
 const JOINED_CHURCH = {
-  'church-hub-church-binding': JSON.stringify({
-    serviceUrl: 'https://sync.invalid',
-    churchId: 'e2e-joined-church',
-    token: 'e2e-device-token',
-    readUrl: 'https://cdn.invalid/churches/e2e-joined-church',
-    pcSignalId: null,
-    relayUrl: 'https://sync.invalid',
-    deviceId: 'e2e-device',
-    userId: 'e2e-user',
-  }),
+  'church-hub-church-bindings': JSON.stringify([
+    {
+      serviceUrl: 'https://sync.invalid',
+      churchId: 'e2e-joined-church',
+      token: 'e2e-device-token',
+      readUrl: 'https://cdn.invalid/churches/e2e-joined-church',
+      pcSignalId: null,
+      relayUrl: 'https://sync.invalid',
+      deviceId: 'e2e-device',
+      userId: 'e2e-user',
+    },
+  ]),
+  'church-hub-active-church': 'e2e-joined-church',
   'church-hub-theme': 'light',
   'church-hub-language': 'ro',
 }
@@ -167,7 +170,7 @@ test.describe
       // The demo sees no church, and keeps its own settings in memory.
       expect(
         await page.evaluate(() =>
-          localStorage.getItem('church-hub-church-binding'),
+          localStorage.getItem('church-hub-church-bindings'),
         ),
       ).toBeNull()
       await expect(page.getByText(SONG).first()).toBeVisible({
@@ -186,8 +189,8 @@ test.describe
       // The web app's own storage is untouched: its church, its settings,
       // and no database of the demo's beside its own.
       expect(await webAppStorage(context)).toEqual(before)
-      expect(before.local['church-hub-church-binding']).toBe(
-        JOINED_CHURCH['church-hub-church-binding'],
+      expect(before.local['church-hub-church-bindings']).toBe(
+        JOINED_CHURCH['church-hub-church-bindings'],
       )
       expect(before.opfs).toEqual(['e2e-church-marker'])
       await context.close()

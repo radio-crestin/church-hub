@@ -1,6 +1,7 @@
 export * from './LinkQRCode'
 export * from './PairingQRCode'
 export * from './UserCard'
+export * from './UserEmail'
 export * from './UserForm'
 export * from './UserList'
 export * from './UserPermissions'

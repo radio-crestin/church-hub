@@ -226,6 +226,38 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  '/api/sync/cloud/owner/account-churches': {
+    get: {
+      tags: ['Sync'],
+      summary: 'The owner account’s churches on the web app',
+      description:
+        'The churches the signed-in owner’s Google account opens on the web app: those it owns and those where it is a user (the sync service’s member list). For the owner only: whoever signed in on this PC with the owner’s Google account (the PC’s own window, or the user who started that sign-in), while that session lasts (403 owner_only for anyone else).',
+      responses: {
+        '200': json('Their churches', {
+          email: { type: 'string' },
+          churches: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                churchId: { type: 'string' },
+                name: { type: 'string' },
+                slug: {
+                  type: ['string', 'null'],
+                  description: 'Its page: <web app>/<slug>',
+                },
+                city: { type: ['string', 'null'] },
+                country: { type: ['string', 'null'] },
+                isOwner: { type: 'boolean' },
+                userName: { type: ['string', 'null'] },
+              },
+            },
+          },
+        }),
+        ...ownerErrors,
+      },
+    },
+  },
   '/api/sync/cloud/owner/churches/{churchId}/recover': {
     post: {
       tags: ['Sync'],

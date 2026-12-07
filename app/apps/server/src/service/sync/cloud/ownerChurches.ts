@@ -38,7 +38,7 @@ interface ServerCredentials {
 }
 
 /** Where the owner's requests go: this PC's service, else the default. */
-async function ownerTarget() {
+export async function ownerTarget() {
   const session = requireOwnerSession()
   const identity = await getCloudIdentity()
   return {

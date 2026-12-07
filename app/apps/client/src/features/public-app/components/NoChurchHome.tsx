@@ -10,6 +10,8 @@ type Tab = 'join' | 'found'
 
 interface NoChurchHomeProps {
   email: string
+  /** In a church already, adding one more (the app's switcher). */
+  adding?: boolean
   /** Asks the service again; false while the account is still in no church. */
   onCheckAgain: () => Promise<boolean>
 }
@@ -19,7 +21,11 @@ interface NoChurchHomeProps {
  * goes to (find it, ask its Super Admin to add this email, check again),
  * or start a new one that runs right here in the browser.
  */
-export function NoChurchHome({ email, onCheckAgain }: NoChurchHomeProps) {
+export function NoChurchHome({
+  email,
+  adding = false,
+  onCheckAgain,
+}: NoChurchHomeProps) {
   const { t } = useTranslation('publicApp')
   const [tab, setTab] = useState<Tab>('join')
 
@@ -28,9 +34,13 @@ export function NoChurchHome({ email, onCheckAgain }: NoChurchHomeProps) {
       <section className="space-y-6" data-testid="web-sign-in-no-church">
         <div className="space-y-2">
           <h1 className="text-lg font-semibold text-fg">
-            {t('login.noChurch.title', { email })}
+            {adding
+              ? t('login.addChurch.title')
+              : t('login.noChurch.title', { email })}
           </h1>
-          <p className="text-sm text-fg-label">{t('login.noChurch.body')}</p>
+          <p className="text-sm text-fg-label">
+            {adding ? t('login.addChurch.body') : t('login.noChurch.body')}
+          </p>
         </div>
         <div className="space-y-5 rounded-xl border border-line bg-panel p-4">
           <div

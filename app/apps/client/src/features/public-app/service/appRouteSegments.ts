@@ -1,0 +1,31 @@
+/**
+ * The first segment of every route of the app (src/routes) and of the web
+ * app's own pages: never a church's address, though some look like one
+ * (song-key, custom-page). The backend reserves them all as slugs;
+ * churchhub-backend/test/reserved-slugs.test.ts keeps both lists whole.
+ */
+export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
+  // The app's routes.
+  'auth',
+  'bible',
+  'custom-page',
+  'dashboard',
+  'gallery',
+  'live-translation',
+  'livestream',
+  'monitor-badge',
+  'music',
+  'notifications',
+  'present',
+  'schedules',
+  'screen',
+  'settings',
+  'song-key',
+  'songs',
+  // The web app's own pages.
+  'join',
+  'login',
+  'song',
+  'watch',
+  's',
+])

@@ -11,8 +11,13 @@ import { ChurchPrograms } from './ChurchPrograms'
 import { ChurchSongs } from './ChurchSongs'
 import { ChurchSongView } from './ChurchSongView'
 import { SessionNotice } from './SessionNotice'
-import { APP_HOME } from '../service/appHome'
-import { getChurchBinding } from '../service/churchBinding'
+import { appHomeOf } from '../service/appHome'
+import {
+  activateChurch,
+  type ChurchBinding,
+  listChurchBindings,
+  saveChurchBinding,
+} from '../service/churchBinding'
 import {
   type ChurchLibrary,
   type ChurchPageResult,
@@ -49,17 +54,23 @@ function useOpenSong() {
   return [songId, open] as const
 }
 
-/** True when this device is joined to the church (its page's churchMatch). */
-function useIsOwnChurch(church: PublicChurch) {
-  const [own, setOwn] = useState(false)
+/** This browser's binding to the church, when it keeps one (its page's churchMatch). */
+function useOwnBinding(church: PublicChurch) {
+  const [own, setOwn] = useState<ChurchBinding | null>(null)
   useEffect(() => {
-    const binding = getChurchBinding()
-    if (!binding) return
-    void churchMatchOf(binding.churchId).then((match) =>
-      setOwn(match === church.churchMatch),
-    )
+    for (const binding of listChurchBindings()) {
+      void churchMatchOf(binding.churchId).then((match) => {
+        if (match === church.churchMatch) setOwn(binding)
+      })
+    }
   }, [church.churchMatch])
   return own
+}
+
+/** Opens the app on this church, under its current address. */
+function openOwnChurch(binding: ChurchBinding, slug: string) {
+  saveChurchBinding({ ...binding, slug })
+  activateChurch(binding.churchId)
 }
 
 interface ChurchContentProps {
@@ -77,7 +88,7 @@ function ChurchContent({ church, library }: ChurchContentProps) {
   const hasPrograms = !inSet && church.programs.length > 0
   const [tab, setTab] = useState<Tab>(source ? 'songs' : 'programs')
   const [songId, openSong] = useOpenSong()
-  const own = useIsOwnChurch(church)
+  const own = useOwnBinding(church)
   const manifest = useQuery({
     queryKey: ['public-manifest', source?.manifestUrl],
     queryFn: () => fetchManifest(source?.manifestUrl ?? ''),
@@ -115,7 +126,8 @@ function ChurchContent({ church, library }: ChurchContentProps) {
           </span>
           {own ? (
             <a
-              href={APP_HOME}
+              href={appHomeOf(church)}
+              onClick={() => openOwnChurch(own, church.slug)}
               className="flex min-h-11 items-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:min-h-8"
               data-testid="church-open-app"
             >

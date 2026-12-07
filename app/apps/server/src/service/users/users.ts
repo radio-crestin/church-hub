@@ -631,9 +631,10 @@ export function updateUserLastUsed(id: number): void {
 
 /**
  * Returns the minimal user list for the local login screen.
- * Only active users are shown. Never exposes tokens or password hashes.
+ * Only active users are shown. Never exposes tokens or password hashes;
+ * each user's Google email only with `withEmail` (see canSeeUserEmails).
  */
-export function getLocalUsers(): LocalUser[] {
+export function getLocalUsers(withEmail = false): LocalUser[] {
   try {
     const db = getDatabase()
     const records = db
@@ -654,6 +655,7 @@ export function getLocalUsers(): LocalUser[] {
       name: u.name,
       isSuperAdmin: u.isSuperAdmin,
       hasPassword: !!u.passwordHash,
+      ...(withEmail && { email: u.email }),
     }))
   } catch (error) {
     logger.error(`Failed to get local users: ${error}`)

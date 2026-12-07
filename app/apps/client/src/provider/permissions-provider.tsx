@@ -19,6 +19,8 @@ interface PermissionsContextType {
   isConnectionError: boolean
   userId: number | null
   userName: string | null
+  /** The signed-in user's own linked Google email, or null. */
+  userEmail: string | null
   refresh: () => Promise<void>
 }
 
@@ -110,6 +112,7 @@ export function PermissionsProvider({
     isConnectionError,
     userId: currentUser?.id ?? null,
     userName: currentUser?.name ?? null,
+    userEmail: currentUser?.email ?? null,
     refresh: loadPermissions,
   }
 

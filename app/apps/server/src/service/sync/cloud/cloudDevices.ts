@@ -107,6 +107,10 @@ export interface CloudDevice {
   /** Unix seconds. */
   createdAt: number
   revokedAt: number | null
+  /** Unix seconds it last called the service (to ten minutes); null: not yet, or an older service. */
+  lastSeenAt: number | null
+  /** Unix seconds its token expires (a Church Hub admin's); null: never. */
+  expiresAt: number | null
 }
 
 /** The church's devices on the sync service, newest first. */
@@ -119,6 +123,8 @@ export async function listCloudDevices(): Promise<CloudDevice[]> {
   return response.body.devices.map((device) => ({
     ...device,
     userId: device.userId === null ? null : idByUuid('users', device.userId),
+    lastSeenAt: device.lastSeenAt ?? null,
+    expiresAt: device.expiresAt ?? null,
   }))
 }
 

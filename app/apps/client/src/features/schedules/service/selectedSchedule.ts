@@ -1,3 +1,5 @@
+import { scopedKey } from '~/utils/storageScope'
+
 /**
  * Remembers the operator's last picked program. Deliberately one key for every
  * page: picking a program on the song page and walking into the Bible page
@@ -15,7 +17,9 @@ const SELECTED_SCHEDULE_EVENT = 'churchhub:selected-schedule-changed'
  */
 export function readSelectedScheduleId(): number | null {
   try {
-    const stored = localStorage.getItem(SELECTED_SCHEDULE_STORAGE_KEY)
+    const stored = localStorage.getItem(
+      scopedKey(SELECTED_SCHEDULE_STORAGE_KEY),
+    )
     if (!stored) return null
     const parsed = Number(stored)
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null
@@ -32,9 +36,12 @@ export function readSelectedScheduleId(): number | null {
 export function writeSelectedScheduleId(scheduleId: number | null): void {
   try {
     if (scheduleId) {
-      localStorage.setItem(SELECTED_SCHEDULE_STORAGE_KEY, String(scheduleId))
+      localStorage.setItem(
+        scopedKey(SELECTED_SCHEDULE_STORAGE_KEY),
+        String(scheduleId),
+      )
     } else {
-      localStorage.removeItem(SELECTED_SCHEDULE_STORAGE_KEY)
+      localStorage.removeItem(scopedKey(SELECTED_SCHEDULE_STORAGE_KEY))
     }
   } catch {
     // localStorage unavailable (private mode) — selection just won't persist.

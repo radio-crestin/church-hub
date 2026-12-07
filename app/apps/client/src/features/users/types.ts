@@ -297,6 +297,8 @@ export interface LocalUser {
   name: string
   isSuperAdmin: boolean
   hasPassword: boolean
+  /** The linked Google email; sent only to callers who may see users. */
+  email?: string | null
 }
 
 /**
@@ -337,6 +339,8 @@ export interface UpdateUserInput {
 export interface CurrentUser {
   id: number
   name: string
+  /** The user's own linked Google email (absent for the system token). */
+  email?: string | null
   permissions: Permission[]
   isApp: boolean
 }

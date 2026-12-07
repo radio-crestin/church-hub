@@ -8,6 +8,11 @@ export interface OwnerSession {
   email: string
   /** Unix seconds. */
   expiresAt: number
+  /**
+   * The local user who started this Google sign-in on this PC (null: the
+   * PC's own window): the one person here the owner's account is.
+   */
+  signedInBy: number | null
 }
 
 let session: OwnerSession | null = null

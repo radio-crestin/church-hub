@@ -8,6 +8,7 @@ import {
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { forgetPulledSuperAdmins } from './helpers/forget-pulled-super-admins'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
@@ -88,6 +89,7 @@ test.describe
         if (memberUserId) await request.delete(`/api/users/${memberUserId}`)
         await request.delete('/api/sync/cloud')
         await request.post('/api/sync/cloud/owner/sign-out')
+        forgetPulledSuperAdmins('E2E Founder')
       } finally {
         await publicApp.stop()
         await service.dispose()

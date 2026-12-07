@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useUsers } from '~/features/users'
-import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
+import { CloudDeviceMeta } from './CloudDeviceMeta'
+import { CloudDeviceState } from './CloudDeviceState'
 import type { useCloudDevices } from '../hooks/useCloudDevices'
 import type { CloudDevice } from '../service/cloudDevicesApi'
 
@@ -13,15 +14,38 @@ type CloudDevicesState = ReturnType<typeof useCloudDevices>
 interface CloudDeviceListProps {
   devices: CloudDevicesState['devices']
   revoke: CloudDevicesState['revoke']
+  /**
+   * Every device still in use, the church's computer first (never revoked
+   * from here); else those that joined with a link, revoked ones too.
+   */
+  allActive?: boolean
+  /** The device this page runs on: marked, and not revoked from itself. */
+  thisDeviceId?: string | null
+  /** Its own "Devices" heading; off where its section has that title. */
+  showHeading?: boolean
 }
 
-/** The devices that joined with a link; revoking one ends its access. */
-export function CloudDeviceList({ devices, revoke }: CloudDeviceListProps) {
-  const { t, i18n } = useTranslation('settings')
+/** The church's devices (those that joined with a link); revoking one ends its access. */
+export function CloudDeviceList({
+  devices,
+  revoke,
+  allActive = false,
+  thisDeviceId = null,
+  showHeading = true,
+}: CloudDeviceListProps) {
+  const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const { data: users = [] } = useUsers()
   const [toRevoke, setToRevoke] = useState<CloudDevice | null>(null)
-  const joined = (devices.data ?? []).filter((device) => !device.isServer)
+  // A Church Hub admin's device past its expiry no longer opens anything.
+  const live = (devices.data ?? []).filter(
+    (device) => !device.expiresAt || device.expiresAt * 1000 > Date.now(),
+  )
+  const joined = allActive
+    ? live
+        .filter((device) => !device.revokedAt)
+        .sort((a, b) => Number(b.isServer) - Number(a.isServer))
+    : live.filter((device) => !device.isServer)
 
   const confirmRevoke = () => {
     if (!toRevoke) return
@@ -37,9 +61,11 @@ export function CloudDeviceList({ devices, revoke }: CloudDeviceListProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-fg">
-        {t('sections.cloudDevices.devices')}
-      </h3>
+      {showHeading && (
+        <h3 className="text-sm font-medium text-fg">
+          {t('sections.cloudDevices.devices')}
+        </h3>
+      )}
       {joined.length === 0 ? (
         <p className="text-sm text-fg-label">
           {t('sections.cloudDevices.none')}
@@ -56,30 +82,19 @@ export function CloudDeviceList({ devices, revoke }: CloudDeviceListProps) {
                 <p className="truncate text-sm font-medium text-fg">
                   {device.name}
                 </p>
-                <p className="truncate text-xs text-fg-hint">
-                  {users.find((user) => user.id === device.userId)?.name ?? ''}
-                  {' · '}
-                  {t('sections.cloudDevices.addedOn', {
-                    date: new Date(device.createdAt * 1000).toLocaleDateString(
-                      i18n.language,
-                    ),
-                  })}
-                </p>
+                <CloudDeviceMeta
+                  device={device}
+                  userName={
+                    users.find((user) => user.id === device.userId)?.name ??
+                    null
+                  }
+                />
               </div>
-              {device.revokedAt ? (
-                <span className="shrink-0 text-xs text-fg-hint">
-                  {t('sections.cloudDevices.revoked')}
-                </span>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => setToRevoke(device)}
-                >
-                  {t('sections.cloudDevices.revoke')}
-                </Button>
-              )}
+              <CloudDeviceState
+                device={device}
+                isThisDevice={device.id === thisDeviceId}
+                onRevoke={() => setToRevoke(device)}
+              />
             </li>
           ))}
         </ul>

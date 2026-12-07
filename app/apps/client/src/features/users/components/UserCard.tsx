@@ -12,6 +12,7 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { UserEmail } from './UserEmail'
 import type { UserWithPermissions } from '../types'
 
 interface UserCardProps {
@@ -44,7 +45,7 @@ export function UserCard({
   return (
     <div
       data-testid="user-card"
-      className={`relative border rounded-xl p-4 transition-colors hover:bg-hover ${
+      className={`relative min-w-0 border rounded-xl p-4 transition-colors hover:bg-hover ${
         user.isActive ? 'border-line bg-panel' : 'border-line bg-app'
       }`}
     >
@@ -100,6 +101,9 @@ export function UserCard({
               </span>
             )}
           </div>
+          {user.email && (
+            <UserEmail email={user.email} className="mt-0.5 text-sm" />
+          )}
           {user.roleName && (
             <p className="mt-1 text-sm text-fg-label">
               {t(`sections.users.roles.${user.roleName}`, user.roleName)}

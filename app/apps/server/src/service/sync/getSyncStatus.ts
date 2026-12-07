@@ -1,6 +1,7 @@
 import { readChurchProfile } from './cloud/church-profile/readChurchProfile'
 import type { ChurchProfile } from './cloud/church-profile/types'
 import { getCloudIdentity } from './cloud/cloudIdentityStore'
+import { getPublicAppUrl } from './cloud/getPublicAppUrl'
 import { getOwnerSession } from './cloud/ownerSession'
 import { getServerConflict, type ServerConflict } from './cloud/serverConflict'
 import { getSyncConfig, type SyncTransport } from './syncConfigStore'
@@ -38,6 +39,8 @@ export interface SyncStatus {
   pendingCount: number
   /** Changes applied from other devices the user has not reviewed yet. */
   unseenUpdatesCount: number
+  /** The web app churches' pages are on (`<webAppUrl>/<slug>`), and its sign-in (`/login`). */
+  webAppUrl: string
 }
 
 /** Aggregated sync state for the settings UI and the sync indicator. */
@@ -81,5 +84,6 @@ export async function getSyncStatus(): Promise<SyncStatus> {
     lastError: config.lastError,
     pendingCount: pending?.count ?? 0,
     unseenUpdatesCount: unseen?.count ?? 0,
+    webAppUrl: getPublicAppUrl(),
   }
 }

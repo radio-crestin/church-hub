@@ -157,7 +157,7 @@ test.describe
       // A visitor is no member: nothing of the app starts, nobody joins.
       expect(
         await visit.evaluate(() =>
-          localStorage.getItem('church-hub-church-binding'),
+          localStorage.getItem('church-hub-church-bindings'),
         ),
       ).toBeNull()
       await visitor.close()

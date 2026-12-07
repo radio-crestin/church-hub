@@ -1,2 +1,2 @@
 export { ChurchHubCloudLink } from './components/ChurchHubCloudLink'
-export { ChurchHubCloudPage } from './components/ChurchHubCloudPage'
+export { CloudSettingsPage } from './components/CloudSettingsPage'

@@ -1181,6 +1181,38 @@
       "syncTitle": "Cloud sync",
       "backupsTitle": "Cloud backups"
     },
+    "cloudDetails": {
+      "title": "Details",
+      "account": "Google account",
+      "notSignedIn": "Not signed in",
+      "church": "Church",
+      "page": "Church page",
+      "place": "Location",
+      "roleLabel": "Role",
+      "role": {
+        "owner": "Owner of the church",
+        "user": "User",
+        "userNamed": "User: {{name}}",
+        "admin": "Church Hub admin access",
+        "adminUntil": "Church Hub admin access, until {{date}}",
+        "computer": "The church’s computer"
+      },
+      "lastSync": "Last sync",
+      "never": "Never",
+      "pending": "Waiting to sync",
+      "pendingCount_one": "{{count}} change",
+      "pendingCount_other": "{{count}} changes",
+      "upToDate": "Everything is synced",
+      "lastError": "Last error",
+      "manageOnWeb": "Manage on the web",
+      "signIn": "Sign in",
+      "otherChurches": {
+        "title": "Your other churches",
+        "description": "Other churches your Google account can open on the web.",
+        "owner": "You own it",
+        "open": "Open on the web"
+      }
+    },
     "secretStore": {
       "title": "Saved passwords and keys",
       "description": "The passwords, API keys and sign-ins this computer saves are encrypted.",
@@ -1732,7 +1764,11 @@
         "message": "{{name}} can no longer read or change the church's data. Other devices keep working."
       },
       "mediaVideos": "Background videos on phones",
-      "mediaVideosDescription": "Pictures always reach joined phones, even with this computer off. Turn this on to send background videos too: they take more space and data."
+      "mediaVideosDescription": "Pictures always reach joined phones, even with this computer off. Turn this on to send background videos too: they take more space and data.",
+      "churchComputer": "Church computer",
+      "lastSeen": "last seen {{when}}",
+      "adminUntil": "Church Hub admin until {{date}}",
+      "thisDevice": "This device"
     },
     "themes": {
       "title": "Themes"

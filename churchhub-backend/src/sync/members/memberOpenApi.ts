@@ -46,6 +46,7 @@ const memberChurchSchema = {
       enum: ['member', 'admin'],
       description: 'member: one of its users (or its owner); admin: a Church Hub super admin who is none of them',
     },
+    isOwner: { type: 'boolean', description: 'The signed-in account owns the church' },
     userName: {
       type: ['string', 'null'],
       description: 'The user it opens the church as (for an admin, its first active super admin; null: none)',

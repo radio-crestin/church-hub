@@ -20,11 +20,13 @@ import { CloudSyncSection } from './CloudSyncSection'
 import { DataLocationPicker } from './DataLocationPicker'
 import { KeepLocalConfirm } from './KeepLocalConfirm'
 import { cloudSetupOf } from '../cloudSetup'
+import { DesktopCloudOverview } from '../details/components/DesktopCloudOverview'
 
 /**
  * Settings › Church Hub Cloud: where the church's data lives (this computer
  * only, or Church Hub Cloud with one Google sign-in), what the cloud gives
- * and what it never keeps. Once in the cloud: the account, cloud sync and
+ * and what it never keeps. Once in the cloud: its details (DesktopCloudOverview),
+ * the account, cloud sync and
  * cloud backups, the half not set up yet first, with what finishes it, and
  * the benefits after them.
  */
@@ -125,6 +127,8 @@ export function ChurchHubCloudPage() {
           )}
         </div>
       </SettingsSection>
+
+      {status.cloud && <DesktopCloudOverview status={status} email={email} />}
 
       {status.cloud?.ownerEmail && (
         <ChurchProfileCard

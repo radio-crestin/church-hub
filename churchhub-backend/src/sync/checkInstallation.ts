@@ -1,11 +1,9 @@
 import type { DeviceRecord, SyncStore } from './state/ChurchState'
 import type { ChurchVersion } from './state/readChurch'
+import { SEEN_EVERY_SECONDS } from './noteDeviceSeen'
 import { updateChurch } from './state/updateChurch'
 import { SyncError } from './SyncError'
 import type { SyncCaller } from './types'
-
-/** The server's last-seen time is rewritten at most this often. */
-const SEEN_EVERY_SECONDS = 10 * 60
 
 /** 409 server_in_use when another installation holds the token. */
 function refuseOtherInstallation(
