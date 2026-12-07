@@ -4,7 +4,8 @@
  * PowerPoint conversion), its network (remote access, LAN addresses), live
  * translation, the song sources' bucket publishing and the church's public
  * page (published from the PC, which holds its songs share). In a browser these
- * routes answer 503 `needs_church_pc`, and the app hides what leads to them.
+ * routes answer 503 `needs_church_pc`; the pages that need them say so
+ * (PcOnlyPageGate), and the app hides what else leads to them.
  */
 const PC_ONLY_PREFIXES = [
   '/api/backup',

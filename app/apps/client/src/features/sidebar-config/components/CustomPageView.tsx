@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isTauri } from '~/features/presentation/utils/openDisplayWindow'
+import { BrowserCustomPage } from './BrowserCustomPage'
 import { useSidebarConfig } from '../hooks/useSidebarConfig'
 import {
   hideCurrentWebview,
@@ -19,7 +20,7 @@ interface CustomPageViewProps {
  * Component that renders a custom page embedded full-screen
  * In Tauri (default): Uses a WebviewWindow that appears over the main window
  * With useIframeEmbedding: Uses iframe (works for YouTube embed URLs, may fail for sites with X-Frame-Options)
- * In browser: Always uses iframe
+ * In a browser: BrowserCustomPage (an iframe, or a new tab for sites that refuse frames)
  */
 export function CustomPageView({ pageId }: CustomPageViewProps) {
   const { t } = useTranslation('settings')
@@ -108,9 +109,9 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     )
   }
 
-  // Use iframe when:
-  // - Not in Tauri (browser)
-  // - Or user opted for iframe embedding
+  if (!isInTauri) return <BrowserCustomPage page={page} />
+
+  // In Tauri, the user opted for iframe embedding
   if (shouldUseIframe) {
     return (
       <div className="-m-4 md:-m-6 h-[calc(100%+2rem)] md:h-[calc(100%+3rem)] flex flex-col">

@@ -1,4 +1,5 @@
 import { WEB_APP_API_ORIGIN } from '~/config'
+import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import {
   type BootStep,
   type BrowserServer,
@@ -74,6 +75,7 @@ async function runBrowserServer(
   onRevoked: () => void = () => {},
   onStarted: (server: BrowserServer) => void = () => {},
 ): Promise<void> {
+  setAppRuntime(start.mode === 'guest' ? 'guest' : 'browser')
   const opener = await connectToOpener()
   if (opener) return runApp(opener.tunnel, opener.userToken)
   try {
@@ -101,7 +103,10 @@ async function runBrowserServer(
 async function startChurch(binding: ChurchBinding): Promise<void> {
   updateLoadingMessage(startupText('reachingChurchPc'))
   const tunnel = await connectToPc(binding)
-  if (tunnel) return runApp(tunnel)
+  if (tunnel) {
+    setAppRuntime('churchPc')
+    return runApp(tunnel)
+  }
 
   const { deviceId, userId, founded } = binding
   if (!deviceId || !userId) {

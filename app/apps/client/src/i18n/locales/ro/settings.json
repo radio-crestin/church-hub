@@ -752,6 +752,12 @@
         "customPageUpdated": "Pagina personalizată a fost actualizată",
         "customPageDeleted": "Pagina personalizată a fost ștearsă",
         "error": "A apărut o eroare"
+      },
+      "newTab": {
+        "title": "{{site}} se deschide într-un tab separat",
+        "hint": "{{site}} nu se lasă afișat în alte site-uri. Deschide-l într-un tab nou; acolo rămâi conectat.",
+        "open": "Deschide {{site}}",
+        "openInTab": "Deschide într-un tab nou"
       }
     },
     "phones": {

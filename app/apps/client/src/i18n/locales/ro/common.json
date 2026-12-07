@@ -62,8 +62,6 @@
     "contactAdmin": "Dacă crezi că e o greșeală, vorbește cu administratorul.",
     "connectionLostTitle": "Conexiune pierdută",
     "connectionLost": "Nu s-a putut face conexiunea la server. Verifică rețeaua și încearcă din nou.",
-    "needsChurchPcTitle": "E nevoie de calculatorul bisericii",
-    "needsChurchPc": "Funcția aceasta merge doar pe calculatorul bisericii.",
     "serviceUnreachable": "Serviciul nu răspunde. Încearcă mai târziu."
   },
   "theme": {
@@ -101,5 +99,23 @@
   },
   "backButton": {
     "to": "Înapoi la {{name}}"
+  },
+  "churchPc": {
+    "title": "Pagina aceasta rulează pe calculatorul bisericii",
+    "offHint": "Pornește calculatorul bisericii, cu Church Hub deschis, apoi reconectează-te.",
+    "guestHint": "Intră în biserica ta cu linkul primit, ca să o folosești de aici.",
+    "reconnect": "Reconectează-te",
+    "connecting": "Se conectează…",
+    "stillOff": "Calculatorul bisericii tot nu răspunde. Verifică dacă e pornit și dacă Church Hub e deschis.",
+    "reasons": {
+      "livestream": "Live Stream controlează OBS și YouTube de pe calculatorul bisericii.",
+      "music": "Muzica pornește din folderele calculatorului bisericii și se aude în boxele lui.",
+      "live_translation": "Traducerea live ascultă sunetul care intră în calculatorul bisericii."
+    },
+    "remoteControl": {
+      "livestream": "OBS și YouTube rulează pe calculatorul bisericii: de aici doar le controlezi.",
+      "music": "Muzica se aude în boxele calculatorului bisericii, nu pe acest dispozitiv.",
+      "live_translation": "Traducerea live rulează pe calculatorul bisericii: de aici o pornești și o oprești."
+    }
   }
 }

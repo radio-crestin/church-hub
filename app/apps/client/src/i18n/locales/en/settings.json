@@ -746,6 +746,12 @@
         "customPageUpdated": "Custom page updated",
         "customPageDeleted": "Custom page deleted",
         "error": "An error occurred"
+      },
+      "newTab": {
+        "title": "{{site}} opens in its own tab",
+        "hint": "{{site}} doesn't let other sites show it inside them. Open it in a new tab; it stays signed in there.",
+        "open": "Open {{site}}",
+        "openInTab": "Open in a new tab"
       }
     },
     "phones": {
