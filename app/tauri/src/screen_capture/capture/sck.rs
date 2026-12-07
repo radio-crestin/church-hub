@@ -17,7 +17,7 @@ use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
 use objc2_core_foundation::{CFArray, CGPoint, CGRect};
 use objc2_core_graphics::{
     kCGColorSpaceSRGB, kCGWindowBounds, CGDirectDisplayID, CGDisplayCopyDisplayMode, CGDisplayMode,
-    CGGetDisplaysWithPoint, CGWindowListCopyWindowInfo, CGWindowListOption,
+    CGGetDisplaysWithPoint, CGMainDisplayID, CGWindowListCopyWindowInfo, CGWindowListOption,
 };
 use objc2_core_media::{CMSampleBuffer, CMTime, CMTimeFlags};
 use objc2_core_video::kCVPixelFormatType_32BGRA;
@@ -134,6 +134,10 @@ pub fn start(
     hub: Arc<FrameHub>,
     end: EndSignal,
 ) -> Result<Box<dyn Capture>, String> {
+    // Connects to the window server first: ScreenCaptureKit asserts on a
+    // process that never touched CoreGraphics (the app always has; a
+    // headless test or tool may not).
+    let _ = CGMainDisplayID();
     let content = shareable_content()?;
     let filter = content_filter(&content.0, source)?;
     let size =
@@ -197,6 +201,7 @@ impl State {
         // Idle (nothing changed), blank or suspended (display asleep): the
         // last frame stays on the screens.
         if info.status != SCFrameStatus::Complete && info.status != SCFrameStatus::Started {
+            log(Level::Trace, &format!("frame skipped: status {}", info.status.0));
             return;
         }
         let Some(image) = (unsafe { sample.image_buffer() }) else {
