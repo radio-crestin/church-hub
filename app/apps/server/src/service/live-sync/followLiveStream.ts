@@ -71,8 +71,11 @@ export async function followLiveStream(
         await wait(NOT_AVAILABLE_MS, signal)
         continue
       }
+      // Offline, refused, or let go for falling silent: tried again below.
       const expected =
-        error instanceof TypeError || error instanceof LiveStreamRefused
+        error instanceof TypeError ||
+        error instanceof LiveStreamRefused ||
+        (error instanceof Error && error.name === 'AbortError')
       if (expected) logger.debug(`Live stream lost: ${error}`)
       else logger.warning(`Live stream failed: ${error}`)
     }
