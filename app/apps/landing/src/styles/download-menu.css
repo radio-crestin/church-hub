@@ -10,13 +10,14 @@
 .download-split {
   position: relative;
   display: inline-flex;
+  gap: 2px;
   max-width: 100%;
 }
 
 .download-split [data-cta-link] {
   min-width: 0;
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
+  border-start-end-radius: 0.25rem;
+  border-end-end-radius: 0.25rem;
 }
 
 .download-split svg {
@@ -29,19 +30,13 @@
   outline-color: white;
 }
 
-/* The caret: the same button, square, after a hairline. */
+/* The caret: the same button, square, split from it by a sliver of gap. */
 .download-split-caret {
   flex-shrink: 0;
   width: 3.25rem;
   padding-inline: 0;
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-  box-shadow: inset 1px 0 0 color-mix(in srgb, white 40%, transparent);
-}
-
-.cta-inverse .download-split-caret {
-  box-shadow: inset 1px 0 0
-    color-mix(in srgb, var(--color-primary) 30%, transparent);
+  border-start-start-radius: 0.25rem;
+  border-end-start-radius: 0.25rem;
 }
 
 .download-split-caret svg {
