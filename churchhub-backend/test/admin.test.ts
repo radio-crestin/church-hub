@@ -59,7 +59,7 @@ test('unauthenticated and non-admin callers get 403 on every admin route', async
   expect(refused.cookie).toBeNull()
   // A user's own backup token is no admin credential either.
   const { accessToken } = await harness.signIn(USER)
-  for (const cookie of [null, '__Host-chadmin=forged', `__Host-chadmin=${accessToken}`]) {
+  for (const cookie of [null, '__Secure-chadmin=forged', `__Secure-chadmin=${accessToken}`]) {
     for (const [method, path, body] of ADMIN_ROUTES) {
       const response = await harness.adminApi(path, { method, body, cookie, csrf: 'x' })
       expect(`${method} ${path} ${response.status}`).toBe(`${method} ${path} 403`)
@@ -94,11 +94,12 @@ test('the Worker has no admin routes', async () => {
 
 test('the admin session cookie is HttpOnly, Secure, SameSite=Strict and short-lived', async () => {
   const start = await harness.admin.request('https://admin.test/admin/sign-in', {}, harness.env)
-  expect(start.headers.getSetCookie().join()).toMatch(/__Host-chadmin-flow=.*HttpOnly.*Secure.*SameSite=Lax/i)
+  expect(start.headers.getSetCookie().join()).toMatch(/__Secure-chadmin-flow=.*HttpOnly.*Secure.*SameSite=Lax/i)
   const { setCookie } = await harness.adminSignIn(ADMIN)
-  const session = setCookie.split('\n').find((line) => line.startsWith('__Host-chadmin='))
+  const session = setCookie.split('\n').find((line) => line.startsWith('__Secure-chadmin='))
   expect(session).toMatch(/Max-Age=3600/)
-  expect(session).toMatch(/Path=\//)
+  // Only the panel's own pages are ever sent it.
+  expect(session).toMatch(/Path=\/admin(;|$)/)
   expect(session).toMatch(/HttpOnly/)
   expect(session).toMatch(/Secure/)
   expect(session).toMatch(/SameSite=Strict/)
@@ -115,6 +116,10 @@ test('every change needs the CSRF token and a same-origin request', async () => 
   expect((await change({ csrf: 'wrong' })).status).toBe(403)
   expect((await change({ csrf, headers: { Origin: 'https://evil.test' } })).status).toBe(403)
   expect((await change({ csrf, headers: { 'Sec-Fetch-Site': 'cross-site' } })).status).toBe(403)
+  expect((await change({ csrf, headers: { 'Sec-Fetch-Site': 'none' } })).status).toBe(403)
+  // Another page of the same host (the web app, the API) is no panel page.
+  expect((await change({ csrf, headers: { Referer: 'https://admin.test/sync/docs' } })).status).toBe(403)
+  expect((await change({ csrf, headers: { Referer: 'https://admin.test/adminx' } })).status).toBe(403)
   expect((await change({ csrf, headers: { Origin: 'https://admin.test', 'Sec-Fetch-Site': 'same-origin' } })).status).toBe(200)
 })
 
@@ -181,7 +186,10 @@ test('every admin call is in the audit log, changes with before and after', asyn
   expect(find(`POST /admin/api/accounts/${id}/reconcile`)).toMatchObject({ after: { usedBytes: 150 } })
   expect(entries.filter((e) => e.action === `DELETE /admin/api/accounts/${id}`).map((e) => e.status).sort()).toEqual([200, 400])
   expect(find('sign_in')).toMatchObject({ admin: ADMIN.email, status: 200 })
-  expect(entries.some((e) => e.action === 'GET /admin/api/accounts' && e.admin === null && e.status === 403)).toBe(true)
+  // Refused without a signed-in admin: counted, never audited (nobody floods the log).
+  expect(entries.filter((e) => e.admin === null)).toEqual([])
+  const metrics = await (await harness.admin.request('https://admin.test/metrics', {}, harness.env)).text()
+  expect(metrics).toMatch(/churchhub_admin_refused_total [1-9]/)
   // The deleted account is gone from the list and its backups from the bucket.
   const listed = (await (await harness.adminApi('/accounts', admin)).json()) as { accounts: unknown[] }
   expect(listed.accounts).toEqual([])

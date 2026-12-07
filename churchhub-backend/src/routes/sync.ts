@@ -2,6 +2,7 @@ import { type Context, Hono } from 'hono'
 import { addDevice } from '../sync/addDevice'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
 import { authenticate } from '../sync/authenticate'
+import { adminDeviceCheck } from '../sync/adminDeviceCheck'
 import { checkInstallation } from '../sync/checkInstallation'
 import { churchPrefix } from '../sync/churchPrefix'
 import { commitChanges } from '../sync/commitChanges'
@@ -51,7 +52,12 @@ sync.use('/sync/*', advertiseGzipBodies)
  */
 async function caller(c: SyncContext, store: SyncStore, takeover = false) {
   const found = await readChurch(store, c.req.param('churchId') ?? '')
-  const who = await authenticate(store, found, c.req.header('Authorization'))
+  const who = await authenticate(
+    store,
+    found,
+    c.req.header('Authorization'),
+    adminDeviceCheck(c.env)
+  )
   // authenticate refuses an unknown church, so it was found.
   const church = await checkInstallation(
     store,

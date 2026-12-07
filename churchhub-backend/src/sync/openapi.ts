@@ -72,9 +72,15 @@ export const syncOpenApi = {
       adminSession: {
         type: 'apiKey',
         in: 'cookie',
-        name: '__Host-chadmin',
+        name: '__Secure-chadmin',
         description:
-          'The admin panel’s session (GET /admin/sign-in): an hour, HttpOnly, Secure, SameSite=Strict. Changing calls also send its CSRF token (X-CSRF-Token, from GET /admin/api/session) from the panel’s own origin.',
+          'The admin panel’s session (GET /admin/sign-in): an hour, HttpOnly, Secure, SameSite=Strict, sent only to the panel’s path. Changing calls also send its CSRF token (X-CSRF-Token, from GET /admin/api/session) from the panel’s own pages (Sec-Fetch-Site same-origin, a Referer under the panel).',
+      },
+      adminTicket: {
+        type: 'http',
+        scheme: 'bearer',
+        description:
+          'A Church Hub super admin’s ticket (cha_…) from the web app’s Google sign-in (adminTicket), valid one hour, for an account on the admin allowlist.',
       },
       ownerTicket: {
         type: 'http',

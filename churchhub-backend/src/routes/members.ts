@@ -1,5 +1,5 @@
 import { type Context, Hono } from 'hono'
-import { isAllowedAdmin } from '../admin/adminAllowlist'
+import { adminPublicBase } from '../admin/adminPublicBase'
 import { appendAudit } from '../admin/auditLog'
 import { readBackupSettings } from '../backup/backupSettings'
 import { createBackupBucket } from '../backup/storage/createBackupBucket'
@@ -9,6 +9,7 @@ import { listSharedLibraries } from '../sync/members/listSharedLibraries'
 import type { MemberChurch } from '../sync/members/describeChurch'
 import { memberChurches } from '../sync/members/memberChurches'
 import { type OpenAudit, openMemberDevice } from '../sync/members/openMemberDevice'
+import { verifyAdminTicket } from '../sync/owner/adminTicket'
 import { ticketFromHeader, verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
@@ -26,8 +27,11 @@ const MAX_QUERY_LENGTH = 100
  * and ticket as the owner's, `Authorization: Bearer cho_…`), they list the
  * churches where their email is a user's and open one in this browser.
  * A Church Hub super admin (the admin panel's allowlist, ADMIN_EMAILS /
- * ADMIN_GOOGLE_SUBS) lists every church and shared library too, and opens
- * any church as its super admin, written to the admin audit log.
+ * ADMIN_GOOGLE_SUBS), signed in with the admin ticket (`cha_…`, which only
+ * the web app's sign-in page gets, the allowlist checked again on every
+ * call), lists every church and shared library too, and opens any church
+ * as its super admin, written to the admin audit log. With an owner
+ * ticket, the same account is only a member.
  */
 const members = new Hono<{ Bindings: Bindings }>()
 members.onError(handleSyncError)
@@ -40,12 +44,12 @@ async function signedIn(c: MemberContext) {
     if (!success) throw new SyncError(429, 'rate_limited', 'Too many requests')
   }
   const store = createSyncStore(c.env)
-  const account = await verifyOwnerTicket(
-    ticketFromHeader(c.req.header('Authorization')),
-    store.secret
-  )
-  // A ticket is only ever issued for a Google-verified email (ownerSignIn).
-  const superAdmin = isAllowedAdmin(c.env, { sub: account.googleSub, email: account.email })
+  const ticket = ticketFromHeader(c.req.header('Authorization'))
+  // Tickets are only ever issued for a Google-verified email (ownerSignIn).
+  const superAdmin = ticket?.startsWith('cha_') === true
+  const account = superAdmin
+    ? await verifyAdminTicket(c.env, ticket, store.secret)
+    : await verifyOwnerTicket(ticket, store.secret)
   return { store, account, superAdmin }
 }
 
@@ -78,7 +82,13 @@ members.get('/sync/member/churches', async (c) => {
   const { store, account, superAdmin } = await signedIn(c)
   const own = await memberChurches(store, account)
   if (!superAdmin) {
-    return c.json({ email: account.email, superAdmin, churches: own, nextCursor: null })
+    return c.json({
+      email: account.email,
+      superAdmin,
+      adminPanelUrl: null,
+      churches: own,
+      nextCursor: null,
+    })
   }
   const query = (c.req.query('query') ?? '').slice(0, MAX_QUERY_LENGTH)
   const cursor = readCursor(c)
@@ -87,9 +97,11 @@ members.get('/sync/member/churches', async (c) => {
     query,
     skip: new Set(own.map((church) => church.churchId)),
   })
+  const panelBase = adminPublicBase(c.env)
   return c.json({
     email: account.email,
     superAdmin,
+    adminPanelUrl: panelBase && `${panelBase}/admin`,
     churches: [...(cursor ? [] : own.filter(matches(query))), ...directory.churches],
     nextCursor: directory.nextCursor,
   })

@@ -97,7 +97,7 @@ test('the library routes refuse anyone who is not a signed-in admin, curators to
     ['GET', '/library/featured'],
     ['PUT', '/library/featured', { sources: [] }],
   ]
-  for (const cookie of [null, '__Host-chadmin=forged']) {
+  for (const cookie of [null, '__Secure-chadmin=forged']) {
     for (const [method, path, body] of routes) {
       const response = await harness.adminApi(path, { method, body, cookie, csrf: 'x' })
       expect(`${method} ${path} ${response.status}`).toBe(`${method} ${path} 403`)

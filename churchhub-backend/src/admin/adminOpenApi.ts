@@ -1,12 +1,12 @@
 /**
  * The OpenAPI paths of the admin panel (adminApp), merged into the
- * service's document (sync/openapi.ts): served at /admin on every public
- * base (e.g. https://hub.example.org/api/admin) and on the internal admin
- * listener (ADMIN_PORT), never on the Worker.
+ * service's document (sync/openapi.ts): served at /admin on the internal
+ * admin listener (ADMIN_PORT) and on the one public base ADMIN_PUBLIC_BASE
+ * names, never on the Worker.
  */
 const TAG = ['Admin panel']
 const PANEL =
-  'Needs a signed-in admin on the allowlist (ADMIN_EMAILS / ADMIN_GOOGLE_SUBS, checked on every call); otherwise 403. Changing calls also need the CSRF token and a same-origin request (403 csrf). Every call is written to the audit log. Rate limited per IP (429).'
+  'Served at <ADMIN_PUBLIC_BASE>/admin (only there among the public bases) and on the admin listener. Needs a signed-in admin on the allowlist (ADMIN_EMAILS / ADMIN_GOOGLE_SUBS, checked on every call); otherwise 403, counted in /metrics on the admin listener but never audited. Changing calls also need the CSRF token and a request from the panel’s own pages (403 csrf, audited). Every call a signed-in admin makes is written to the audit log. Rate limited per IP (429); on a public base without a rate limiter the panel answers 503.'
 
 const error = (description: string) => ({
   description,
@@ -31,8 +31,8 @@ const page = (summary: string, description: string, responses: Record<string, un
 
 export const adminOpenApiPaths = {
   '/admin': page('The admin panel’s page', 'A static page (its script under a per-response CSP nonce) that reads and changes everything through admin/api, relative to itself.', { '200': { description: 'HTML' }, '429': refused['429'] }),
-  '/admin/sign-in': page('Sign in with Google', 'Redirects to Google (PKCE, openid email) with a flow cookie (__Host-chadmin-flow, Lax, 10 minutes), so only this browser can finish the sign-in. The callback is <the base the request came through>/admin/callback.', { '302': { description: 'To Google' }, '429': refused['429'] }),
-  '/admin/callback': page('Google’s answer', 'An allowlisted, Google-verified account gets the session cookie (__Host-chadmin) and is sent back to the panel; anyone else gets 403. Both outcomes are audited and counted in /metrics on the internal listener.', { '200': { description: 'Signed in: back to the panel' }, '403': { description: 'Not an admin' }, '429': refused['429'] }),
+  '/admin/sign-in': page('Sign in with Google', 'Redirects to Google (PKCE, openid email) with a flow cookie (__Secure-chadmin-flow, Lax, 10 minutes, the panel’s path only), so only this browser can finish the sign-in. The callback is <the base the request came through>/admin/callback.', { '302': { description: 'To Google' }, '429': refused['429'] }),
+  '/admin/callback': page('Google’s answer', 'An allowlisted, Google-verified account gets the session cookie (__Secure-chadmin) and is sent back to the panel, audited (sign_in); anyone else gets 403, counted in /metrics on the internal listener, not audited.', { '200': { description: 'Signed in: back to the panel' }, '403': { description: 'Not an admin' }, '429': refused['429'] }),
   '/admin/api/session': { get: call('The signed-in admin, its CSRF token and the quota bounds') },
   '/admin/api/sign-out': { post: call('Sign out') },
   '/admin/api/accounts': {
@@ -53,7 +53,7 @@ export const adminOpenApiPaths = {
   '/admin/api/tombstones': { get: call('What deleted accounts keep (limits only), until purged') },
   '/admin/api/tombstones/{accountId}': { delete: call('Purge a deleted account’s limits now', { parameters: [accountId] }) },
   '/admin/api/audit': {
-    get: call('The newest audit entries: panel calls, sign-ins and super admins’ church openings (open_church)', {
+    get: call('The newest audit entries: admins’ panel calls and sign-ins, super admins’ church openings (open_church) and the revocation of their devices (revoke_admin_device)', {
       parameters: [{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 500 } }],
     }),
   },

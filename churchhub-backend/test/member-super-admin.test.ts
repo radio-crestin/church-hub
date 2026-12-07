@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { readAudit } from '../src/admin/auditLog'
+import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test'
+import { type AuditEntry, appendAudit, readAudit } from '../src/admin/auditLog'
 import { readBackupSettings } from '../src/backup/backupSettings'
 import { createBackupBucket } from '../src/backup/storage/createBackupBucket'
 import { setChurchProfile } from '../src/churchProfile/setChurchProfile'
@@ -9,7 +9,8 @@ import { authenticate } from '../src/sync/authenticate'
 import { commitChanges } from '../src/sync/commitChanges'
 import { loadPermissions } from '../src/sync/loadPermissions'
 import { DIRECTORY_PAGE_SIZE } from '../src/sync/members/listChurchDirectory'
-import { createOwnerTicket } from '../src/sync/owner/ownerTicket'
+import { sweepAdminDevices } from '../src/sync/members/sweepAdminDevices'
+import { createTicket, type TicketKind } from '../src/sync/owner/ownerTicket'
 import { registerChurch } from '../src/sync/registerChurch'
 import { createSyncStore } from '../src/sync/state/createSyncStore'
 import type { SyncStore } from '../src/sync/state/ChurchState'
@@ -31,6 +32,8 @@ const ADMIN = { googleSub: 'sub-admin', email: 'admin@example.com' }
 const ADMIN_BY_SUB = { googleSub: 'sub-admin-2', email: 'second@example.com' }
 const OWNER = { googleSub: 'sub-owner', email: 'owner@example.com' }
 const MEMBER = { googleSub: 'sub-member', email: 'singer@example.com' }
+const ADMINS = [ADMIN, ADMIN_BY_SUB]
+const WEB = 'https://hub.test'
 
 const s3Env = {
   SYNC_SECRET,
@@ -40,6 +43,8 @@ const s3Env = {
   S3_ACCESS_KEY_ID: 'test-access-key',
   S3_SECRET_ACCESS_KEY: 'test-secret-key',
   S3_PUBLIC_URL: 'https://bucket.test/sync',
+  ALLOWED_ORIGINS: WEB,
+  ADMIN_PUBLIC_BASE: 'https://api.test',
   ADMIN_EMAILS: ` ${ADMIN.email.toUpperCase()} `,
   ADMIN_GOOGLE_SUBS: ADMIN_BY_SUB.googleSub,
 }
@@ -53,12 +58,15 @@ beforeEach(() => {
 afterEach(() => harness.restore())
 
 type Account = typeof ADMIN
+/** A call with the account's ticket: an admin ticket for the allowlisted ones, as the web sign-in gives them. */
 const as = async (account: Account, path: string, method = 'GET', on: Bindings = env) =>
+  call(account, ADMINS.includes(account) ? 'admin' : 'owner', path, method, on)
+const call = async (account: Account, kind: TicketKind, path: string, method = 'GET', on: Bindings = env) =>
   app.request(
     `https://backend.test${path}`,
     {
       method,
-      headers: { Authorization: `Bearer ${(await createOwnerTicket(account, SYNC_SECRET)).ticket}` },
+      headers: { Authorization: `Bearer ${(await createTicket(kind, account, SYNC_SECRET)).ticket}` },
     },
     on
   )
@@ -179,7 +187,7 @@ test('a super admin opens any church as its super admin, audited and named after
   expect(device).toMatchObject({ userName: 'Admin', access: 'admin' })
 
   const state = await readChurch(store, churchId)
-  const who = await authenticate(store, state, `Bearer ${device.token}`)
+  const who = await authenticate(store, state, `Bearer ${device.token}`, () => true)
   expect(loadPermissions(state?.state as never, who)).toBe('all')
   expect(state?.state.devices.find((d) => d.id === device.deviceId)?.name).toBe(
     `Church Hub admin — ${ADMIN.email}`
@@ -249,4 +257,100 @@ test('a super admin lists every shared library, listed or not, with its church',
     { sourceId: 'church-hub', name: 'Church Hub Library', publisher: 'Church Hub', listed: true, songCount: 3, updatedAt: null, churchId: null, churchName: null },
     { sourceId: unlisted, name: 'Cântări de seară', publisher: null, listed: false, songCount: 12, updatedAt: '2026-12-01T10:00:00.000Z', churchId, churchName: 'Biserica Harul' },
   ])
+})
+
+test('only the web app’s sign-in page gets an admin ticket, and only for an admin', async () => {
+  const signIn = async (account: { sub: string; email: string }, returnUrl?: string) => {
+    const { back } = await harness.ownerSignIn(account, undefined, returnUrl)
+    return new URLSearchParams(back?.hash.slice(1) || back?.search)
+  }
+  const admin = { sub: ADMIN.googleSub, email: ADMIN.email }
+  expect((await signIn(admin, `${WEB}/login`)).get('adminTicket')).toMatch(/^cha_/)
+  // The PC's own receiver, another web page, or an account off the list: none.
+  expect((await signIn(admin)).get('adminTicket')).toBeNull()
+  expect((await signIn(admin, `${WEB}/some-church`)).get('adminTicket')).toBeNull()
+  expect((await signIn({ sub: MEMBER.googleSub, email: MEMBER.email }, `${WEB}/login`)).get('adminTicket')).toBeNull()
+})
+
+test('an admin’s owner ticket is only a member’s; an admin ticket stops when the account leaves the list', async () => {
+  const store = createSyncStore(env)
+  const churchId = await church(store, 'Elsewhere')
+  const asOwner = await body<Listed>(call(ADMIN, 'owner', '/sync/member/churches'))
+  expect(asOwner).toMatchObject({ superAdmin: false, churches: [], adminPanelUrl: null })
+  expect((await call(ADMIN, 'owner', `/sync/member/churches/${churchId}/devices`, 'POST')).status).toBe(403)
+  expect((await call(ADMIN, 'owner', '/sync/member/libraries')).status).toBe(403)
+  // An admin ticket is no owner's either.
+  expect((await call(ADMIN, 'admin', '/sync/owner/churches')).status).toBe(401)
+
+  expect((await body<{ adminPanelUrl: string }>(as(ADMIN, '/sync/member/churches'))).adminPanelUrl).toBe(
+    'https://api.test/admin'
+  )
+  const removed = { ...env, ADMIN_EMAILS: 'someone.else@example.com' } as Bindings
+  for (const [path, method] of [
+    ['/sync/member/churches', 'GET'],
+    [`/sync/member/churches/${churchId}/devices`, 'POST'],
+    ['/sync/member/libraries', 'GET'],
+  ]) {
+    const refused = await call(ADMIN, 'admin', path, method, removed)
+    expect(`${path} ${refused.status}`).toBe(`${path} 403`)
+  }
+})
+
+test('an admin’s device lasts 12 hours and only while the account is on the list', async () => {
+  const store = createSyncStore(env)
+  const churchId = await church(store, 'Elsewhere')
+  const device = await body<{ token: string; expiresAt: number }>(
+    as(ADMIN, `/sync/member/churches/${churchId}/devices`, 'POST')
+  )
+  const now = Math.floor(Date.now() / 1000)
+  expect(device.expiresAt).toBeGreaterThanOrEqual(now + 12 * 3600 - 5)
+  expect(device.expiresAt).toBeLessThanOrEqual(now + 12 * 3600)
+  const path = (on: Bindings = env) =>
+    app.request(
+      `https://backend.test/sync/churches/${churchId}/path`,
+      { headers: { Authorization: `Bearer ${device.token}` } },
+      on
+    )
+  expect((await path()).status).toBe(200)
+  // Off the list: refused at once.
+  expect((await path({ ...env, ADMIN_EMAILS: '' } as Bindings)).status).toBe(401)
+  // A caller that doesn't check admins refuses their devices.
+  await expect(authenticate(store, await readChurch(store, churchId), `Bearer ${device.token}`)).rejects.toThrow()
+  // Past its expiry: refused.
+  setSystemTime(new Date((device.expiresAt + 1) * 1000))
+  try {
+    expect((await path()).status).toBe(401)
+  } finally {
+    setSystemTime()
+  }
+})
+
+test('the sweep revokes admins’ devices past their expiry or the list, audited', async () => {
+  const store = createSyncStore(env)
+  const [expiring, delisted, kept] = [await church(store, 'A'), await church(store, 'B'), await church(store, 'C')]
+  const open = async (account: Account, churchId: string) =>
+    body<{ deviceId: string; expiresAt: number }>(as(account, `/sync/member/churches/${churchId}/devices`, 'POST'))
+  const first = await open(ADMIN, expiring)
+  const second = await open(ADMIN_BY_SUB, delisted)
+  const third = await open(ADMIN, kept)
+  const audit = (entry: AuditEntry) => appendAudit(auditBucket(), entry)
+  const live = async (churchId: string, deviceId: string) =>
+    (await readChurch(store, churchId))?.state.devices.some((d) => d.id === deviceId && d.revokedAt === null)
+  const pathBefore = (await readChurch(store, expiring))?.state.pathSecret
+
+  // An hour before the first expires, with the second admin off the list.
+  const delistedEnv = { ...env, ADMIN_GOOGLE_SUBS: '' } as Bindings
+  expect(await sweepAdminDevices(delistedEnv, store, audit, first.expiresAt - 3600)).toBe(1)
+  expect(await live(delisted, second.deviceId)).toBe(false)
+  expect(await live(expiring, first.deviceId)).toBe(true)
+
+  expect(await sweepAdminDevices(env, store, audit, first.expiresAt)).toBe(2)
+  expect(await live(expiring, first.deviceId)).toBe(false)
+  expect(await live(kept, third.deviceId)).toBe(false)
+  // Revoking moved the read path the device knew.
+  expect((await readChurch(store, expiring))?.state.pathSecret).not.toBe(pathBefore)
+  expect(await sweepAdminDevices(env, store, audit, first.expiresAt)).toBe(0)
+
+  const revocations = (await readAudit(auditBucket(), 20)).filter((e) => e.action === 'revoke_admin_device')
+  expect(revocations.map((e) => (e.after as { reason: string }).reason).sort()).toEqual(['expired', 'expired', 'not_admin'])
 })

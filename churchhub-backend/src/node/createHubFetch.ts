@@ -1,3 +1,4 @@
+import { adminPublicBase } from '../admin/adminPublicBase'
 import type { Bindings } from '../types'
 import { bindingsForBase } from './bindingsForBase'
 import { matchPublicBase } from './matchPublicBase'
@@ -28,9 +29,10 @@ const isAdminPath = (path: string) => path === '/admin' || path.startsWith('/adm
  * a request on `https://hub.example.org/api/sync/…` reaches the routes as
  * `/sync/…`, with its links and Google callbacks on that base
  * (bindingsForBase); one on an alias host (or no known base) is served as it
- * came. `/cdn/…` goes to the public bucket objects, `/admin…` on a known
- * base to the admin panel, everything else to the API, so the routes
- * themselves never know a prefix.
+ * came. `/cdn/…` goes to the public bucket objects, `/admin…` on the one
+ * base the admin panel is served on (ADMIN_PUBLIC_BASE) to the panel, told
+ * its path there (ADMIN_PANEL_PATH), everything else to the API, so the
+ * routes themselves never know a prefix.
  */
 export function createHubFetch(apps: { api: FetchApp; cdn: FetchApp; admin: FetchApp }) {
   return (request: Request, env: Bindings): Response | Promise<Response> => {
@@ -41,11 +43,11 @@ export function createHubFetch(apps: { api: FetchApp; cdn: FetchApp; admin: Fetc
       : request
     const bindings = match ? bindingsForBase(env, match.base) : env
     const path = match?.innerPath ?? url.pathname
-    const app = path.startsWith('/cdn/')
-      ? apps.cdn
-      : match && isAdminPath(path)
-        ? apps.admin
-        : apps.api
+    if (match && match.base === adminPublicBase(env) && isAdminPath(path)) {
+      const panelPath = `${new URL(match.base).pathname.replace(/\/+$/, '')}/admin`
+      return apps.admin.fetch(inner, { ...bindings, ADMIN_PANEL_PATH: panelPath })
+    }
+    const app = path.startsWith('/cdn/') ? apps.cdn : apps.api
     return app.fetch(inner, bindings)
   }
 }

@@ -182,20 +182,20 @@ export class BackupHarness {
   async adminSignIn(account: GoogleAccount) {
     const { base, serve } = this.panel
     const start = await serve(new Request(`${base}/admin/sign-in`))
-    const flow = BackupHarness.cookie(start, '__Host-chadmin-flow')
+    const flow = BackupHarness.cookie(start, '__Secure-chadmin-flow')
     const google = new URL(start.headers.get('Location') ?? '')
     const code = randomBytes(8).toString('hex')
     this.codes.set(code, account)
     const callback = await serve(
       new Request(
         `${base}/admin/callback?${new URLSearchParams({ code, state: google.searchParams.get('state') ?? '' })}`,
-        { headers: { Cookie: `__Host-chadmin-flow=${flow}` } }
+        { headers: { Cookie: `__Secure-chadmin-flow=${flow}` } }
       )
     )
-    const session = BackupHarness.cookie(callback, '__Host-chadmin')
+    const session = BackupHarness.cookie(callback, '__Secure-chadmin')
     return {
       status: callback.status,
-      cookie: session ? `__Host-chadmin=${session}` : null,
+      cookie: session ? `__Secure-chadmin=${session}` : null,
       setCookie: callback.headers.getSetCookie().join('\n'),
       redirectUri: google.searchParams.get('redirect_uri'),
       page: await callback.text(),
@@ -208,7 +208,12 @@ export class BackupHarness {
     init: { method?: string; body?: unknown; cookie?: string | null; csrf?: string; headers?: Record<string, string> } = {}
   ) {
     const { base, serve } = this.panel
-    const headers = new Headers(init.headers)
+    // As the panel's own page sends them (isPanelRequest), unless overridden.
+    const headers = new Headers({
+      'Sec-Fetch-Site': 'same-origin',
+      Referer: `${base}/admin`,
+      ...init.headers,
+    })
     headers.set('Host', new URL(base).host)
     if (init.cookie) headers.set('Cookie', init.cookie)
     if (init.csrf) headers.set('X-CSRF-Token', init.csrf)

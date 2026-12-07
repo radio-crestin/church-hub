@@ -13,7 +13,12 @@ import { SyncError } from './SyncError'
 export async function addDevice(
   store: SyncStore,
   churchId: string,
-  input: { userId: string; name: string }
+  input: {
+    userId: string
+    name: string
+    /** A super admin's opening: who, and until when (unix seconds). */
+    admin?: { account: { googleSub: string; email: string }; expiresAt: number }
+  }
 ): Promise<{ deviceId: string; token: string }> {
   const deviceId = randomId(12)
   const { token, tokenHash } = await createDeviceToken(store.secret)
@@ -34,6 +39,10 @@ export async function addDevice(
       isServer: false,
       createdAt: Math.floor(Date.now() / 1000),
       revokedAt: null,
+      ...(input.admin && {
+        admin: input.admin.account,
+        expiresAt: input.admin.expiresAt,
+      }),
     })
     return { next: church, result: deviceId }
   })

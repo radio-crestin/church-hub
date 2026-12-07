@@ -4,9 +4,9 @@ import { createSignedToken, readSignedToken } from '../backup/auth/signedToken'
 
 /** How long an admin stays signed in. */
 export const ADMIN_SESSION_TTL_SECONDS = 60 * 60
-/** Sent as __Host-chadmin: HttpOnly, Secure, SameSite=Strict, host-only. */
+/** Sent as __Secure-chadmin (adminCookies): HttpOnly, Secure, SameSite=Strict, the panel's path only. */
 export const SESSION_COOKIE = 'chadmin'
-/** The sign-in in progress (__Host-chadmin-flow): Lax, to survive Google's redirect back. */
+/** The sign-in in progress (__Secure-chadmin-flow): Lax, to survive Google's redirect back. */
 export const FLOW_COOKIE = 'chadmin-flow'
 
 export interface AdminSession {

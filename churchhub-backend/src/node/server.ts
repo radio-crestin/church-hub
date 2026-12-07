@@ -12,6 +12,7 @@ import adminListenerApp from '../admin/adminListenerApp'
 import app from '../index'
 import cdn from '../routes/cdn'
 import { runBackupMaintenance } from '../backup/runBackupMaintenance'
+import { runAdminDeviceSweep } from '../sync/members/runAdminDeviceSweep'
 import { buildNodeBindings } from './buildNodeBindings'
 import { connectRedis } from './connectRedis'
 import { createApiApp } from './createApiApp'
@@ -80,6 +81,8 @@ const HOUR_MS = 60 * 60 * 1000
 const maintenance = [
   setInterval(() => void runBackupMaintenance(bindingsFor(), { reconcile: false }), HOUR_MS),
   setInterval(() => void runBackupMaintenance(bindingsFor(), { reconcile: true }), 24 * HOUR_MS),
+  // Super admins' devices past their expiry or allowlist lose the read path too.
+  setInterval(() => void runAdminDeviceSweep(bindingsFor()), HOUR_MS / 4),
 ]
 for (const timer of maintenance) timer.unref()
 
