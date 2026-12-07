@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 
 import type { BuiltInMenuItemId } from '~/features/sidebar-config/types'
 import { Button } from '~/ui/button'
+import { CloudStep } from './CloudStep'
+import { CloudStepNext } from './CloudStepNext'
 import { DoneStep } from './DoneStep'
 import { FeaturesStep } from './FeaturesStep'
 import { OnboardingFooter } from './OnboardingFooter'
@@ -14,7 +16,8 @@ import { useVisibleFeatures } from '../hooks/useVisibleFeatures'
 
 /**
  * The first-run onboarding: language and theme, the pages to keep in the
- * side menu, then a summary. Skip leaves everything as it is.
+ * side menu, signing in for cloud sync (on the church PC), then a summary.
+ * Skip leaves everything as it is.
  */
 export function OnboardingWizard() {
   const { t } = useTranslation('onboarding')
@@ -26,6 +29,7 @@ export function OnboardingWizard() {
   const step = ONBOARDING_STEPS[stepIndex]
   const selected = chosen ?? visible ?? new Set<BuiltInMenuItemId>()
   const isLast = stepIndex === ONBOARDING_STEPS.length - 1
+  const goNext = () => setStepIndex(stepIndex + 1)
 
   const toggle = (id: BuiltInMenuItemId) => {
     const next = new Set(selected)
@@ -47,6 +51,7 @@ export function OnboardingWizard() {
           {step === 'features' && (
             <FeaturesStep selected={selected} onToggle={toggle} />
           )}
+          {step === 'cloud' && <CloudStep onLocalOnly={goNext} />}
           {step === 'done' && <DoneStep selected={selected} />}
         </div>
 
@@ -80,9 +85,11 @@ export function OnboardingWizard() {
                 >
                   {t('finish')}
                 </Button>
+              ) : step === 'cloud' ? (
+                <CloudStepNext onNext={goNext} />
               ) : (
                 <Button
-                  onClick={() => setStepIndex(stepIndex + 1)}
+                  onClick={goNext}
                   disabled={step === 'features' && !visible}
                 >
                   {t('next')}

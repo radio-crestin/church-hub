@@ -2,6 +2,7 @@
   "steps": {
     "welcome": "Welcome",
     "features": "Features",
+    "cloud": "Sync",
     "done": "Ready"
   },
   "stepOf": "Step {{step}} of {{total}}",
@@ -26,6 +27,14 @@
       "song_key": "The key each song was sung in",
       "live_translation": "Translate the sermon live for listeners"
     }
+  },
+  "cloud": {
+    "title": "Sync and online access",
+    "description": "Sign in to have the same songs and programs on all your computers and phones, and to open them online, even when this computer is off.",
+    "signIn": "Sign in with Google",
+    "localOnly": "Use only on this computer",
+    "later": "You can sign in later in Settings › Backup › Cloud sync.",
+    "failed": "Signing in isn't available right now. Try again, or use Church Hub only on this computer."
   },
   "done": {
     "title": "All set",

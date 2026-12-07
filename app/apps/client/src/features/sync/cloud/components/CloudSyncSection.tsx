@@ -1,12 +1,9 @@
 import { Loader2 } from 'lucide-react'
-import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CloudSyncOff } from './CloudSyncOff'
 import { CloudSyncOn } from './CloudSyncOn'
-import { useSyncStatus } from '../../hooks/useSyncStatus'
-import { useOwnerSignIn } from '../hooks'
-import type { OwnerSignInIntent } from '../service'
+import { useCloudSyncSignIn } from '../hooks'
 
 /**
  * Cloud sync settings (T-172): turn it on with Google or as a guest, claim
@@ -14,18 +11,7 @@ import type { OwnerSignInIntent } from '../service'
  */
 export function CloudSyncSection() {
   const { t } = useTranslation('settings')
-  const { data: status, isLoading } = useSyncStatus()
-
-  const isDone = useCallback(
-    (intent: OwnerSignInIntent) => {
-      if (!status?.ownerSession) return false
-      if (intent === 'connect') return status.cloud !== null
-      if (intent === 'claim') return Boolean(status.cloud?.ownerEmail)
-      return true
-    },
-    [status],
-  )
-  const { signIn, waitingFor, error } = useOwnerSignIn(isDone)
+  const { status, isLoading, signIn, waitingFor, error } = useCloudSyncSignIn()
 
   if (isLoading || !status) {
     return (

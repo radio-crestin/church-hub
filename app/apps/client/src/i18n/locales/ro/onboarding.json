@@ -2,6 +2,7 @@
   "steps": {
     "welcome": "Bun venit",
     "features": "Funcționalități",
+    "cloud": "Sincronizare",
     "done": "Gata"
   },
   "stepOf": "Pasul {{step}} din {{total}}",
@@ -26,6 +27,14 @@
       "song_key": "Gama în care s-a cântat fiecare cântare",
       "live_translation": "Traducerea predicii în timp real pentru ascultători"
     }
+  },
+  "cloud": {
+    "title": "Sincronizare și acces online",
+    "description": "Conectează-te ca să ai aceleași cântări și programe pe toate calculatoarele și telefoanele, și să le deschizi online, chiar și când acest calculator e închis.",
+    "signIn": "Conectează-te cu Google",
+    "localOnly": "Folosește doar pe acest calculator",
+    "later": "Te poți conecta și mai târziu din Setări › Copie de rezervă › Sincronizare în cloud.",
+    "failed": "Conectarea nu este disponibilă acum. Încearcă din nou sau folosește Church Hub doar pe acest calculator."
   },
   "done": {
     "title": "Totul e pregătit",
