@@ -2,6 +2,7 @@ import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 
 import { getStreamRoom, renewStreamLink } from './streamLink'
 import { log } from '../../utils/fileLogger'
+import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
 import { ICE_SERVERS } from '../signaling/iceServers'
 import { startSignalingRelay } from '../signaling/startSignalingRelay'
 
@@ -15,6 +16,17 @@ const logger = {
   error: (msg: string, data?: unknown) =>
     log('translation-stream', 'error', msg, data),
 }
+
+/**
+ * Listeners connected, or connecting, at once: more than a church holds, so
+ * a flood of offers through a shared link can't take every socket.
+ */
+const MAX_LISTENERS = 500
+/**
+ * A listener's connection that drops often comes back by itself (a Wi-Fi
+ * roam, a phone briefly out of signal): it is let go only past this.
+ */
+const DISCONNECTED_GRACE_MS = 10_000
 
 interface AvailableLanguage {
   targetId: string
@@ -119,6 +131,9 @@ export async function closeListenerRoom(): Promise<void> {
 export async function handleListenerOffer(
   offerSdp: string,
 ): Promise<{ answer: string; listenerId: string }> {
+  if (listeners.size >= MAX_LISTENERS) {
+    throw new Error('Too many listeners connected')
+  }
   const listenerId = `listener-${++listenerIdCounter}`
   const pc = new RTCPeerConnection({
     iceServers: ICE_SERVERS,
@@ -182,12 +197,18 @@ export async function handleListenerOffer(
     })
   })
 
+  let disconnectedTimer: ReturnType<typeof setTimeout> | undefined
   pc.connectionStateChange.subscribe((state) => {
     logger.debug('Peer connection state', { listenerId, state })
-    if (state === 'disconnected' || state === 'failed' || state === 'closed') {
-      cleanupListener(listenerId)
+    clearTimeout(disconnectedTimer)
+    if (state === 'failed' || state === 'closed') cleanupListener(listenerId)
+    if (state === 'disconnected') {
+      disconnectedTimer = setTimeout(() => {
+        if (pc.connectionState === 'disconnected') cleanupListener(listenerId)
+      }, DISCONNECTED_GRACE_MS)
     }
   })
+  closeIfNeverConnected(pc)
 
   await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
   const answer = await pc.createAnswer()
