@@ -11,6 +11,7 @@ import churchProfile from './routes/churchProfile'
 import { runBackupMaintenance } from './backup/runBackupMaintenance'
 import health from './routes/health'
 import libraries from './routes/libraries'
+import members from './routes/members'
 import sharedScreens from './routes/sharedScreens'
 import songLinks from './routes/songLinks'
 import signal from './routes/signal'
@@ -40,6 +41,7 @@ app.route('/', libraries)
 app.route('/', songLinks)
 app.route('/', sharedScreens)
 app.route('/', churchProfile)
+app.route('/', members)
 app.route('/', backup)
 
 // 404 handler

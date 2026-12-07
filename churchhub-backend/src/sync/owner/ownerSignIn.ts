@@ -3,7 +3,7 @@ import type { Bindings } from '../../types'
 import { buildAuthUrl, exchangeCodeForTokens } from '../../utils/oauth'
 import { generateCodeChallenge, generateCodeVerifier } from '../../utils/pkce'
 import { SyncError } from '../SyncError'
-import { isAllowedReturnUrl } from './isAllowedReturnUrl'
+import { isAllowedReturnUrl, isLoopback } from './isAllowedReturnUrl'
 import { createOwnerTicket } from './ownerTicket'
 import { openOAuthState, sealOAuthState } from './sealOAuthState'
 
@@ -94,11 +94,21 @@ export async function finishOwnerSignIn(
   if (!state) {
     throw new SyncError(400, 'invalid_request', 'Invalid or expired sign-in')
   }
-  const back = new URL(state.returnUrl)
-  back.searchParams.set('nonce', state.nonce)
-  const fail = (error: string) => {
-    back.searchParams.set('error', error)
+  // The PC's loopback page reads the answer from the query; a web page gets
+  // it in the fragment, which never reaches its server's logs.
+  const params = new URLSearchParams({ nonce: state.nonce })
+  const answer = () => {
+    const back = new URL(state.returnUrl)
+    if (isLoopback(back)) {
+      for (const [key, value] of params) back.searchParams.set(key, value)
+    } else {
+      back.hash = params.toString()
+    }
     return back.toString()
+  }
+  const fail = (error: string) => {
+    params.set('error', error)
+    return answer()
   }
   if (query.error) return fail(query.error)
   if (!query.code) return fail('missing_code')
@@ -136,8 +146,8 @@ export async function finishOwnerSignIn(
     { googleSub: user.sub, email },
     secret
   )
-  back.searchParams.set('ticket', ticket)
-  back.searchParams.set('expiresAt', String(expiresAt))
+  params.set('ticket', ticket)
+  params.set('expiresAt', String(expiresAt))
   const grant = state.backupChallenge
     ? await grantForOwnerSignIn(
         env,
@@ -145,6 +155,6 @@ export async function finishOwnerSignIn(
         state.backupChallenge
       )
     : null
-  if (grant) back.searchParams.set('grant', grant)
-  return back.toString()
+  if (grant) params.set('grant', grant)
+  return answer()
 }

@@ -132,13 +132,18 @@ export class BackupHarness {
 
   /**
    * The owner's (cloud sync) sign-in through Google, as the PC starts and
-   * ends it; with a backup challenge, the callback carries a backup grant.
+   * ends it (or a web page: `returnUrl`); with a backup challenge, the
+   * callback carries a backup grant.
    */
-  async ownerSignIn(account: GoogleAccount, backupChallenge?: string) {
+  async ownerSignIn(
+    account: GoogleAccount,
+    backupChallenge?: string,
+    returnUrl = OWNER_RETURN_URL
+  ) {
     const nonce = randomBytes(18).toString('base64url')
     const start = await this.request(
       `/sync/owner/sign-in?${new URLSearchParams({
-        returnUrl: OWNER_RETURN_URL,
+        returnUrl,
         nonce,
         ...(backupChallenge !== undefined && { backupChallenge }),
       })}`

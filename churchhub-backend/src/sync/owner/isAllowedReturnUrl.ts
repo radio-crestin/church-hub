@@ -1,5 +1,13 @@
 import { isAllowedOrigin } from '../../middleware/security'
 
+/** The church PC's own server: http on localhost. */
+export function isLoopback(url: URL): boolean {
+  return (
+    url.protocol === 'http:' &&
+    (url.hostname === 'localhost' || url.hostname === '127.0.0.1')
+  )
+}
+
 /**
  * Where a sign-in may hand its ticket: the church PC's own server on
  * loopback (the app's local callback), or an allowed web origin. Anything
@@ -15,8 +23,5 @@ export function isAllowedReturnUrl(
   } catch {
     return false
   }
-  const loopback =
-    url.protocol === 'http:' &&
-    (url.hostname === 'localhost' || url.hostname === '127.0.0.1')
-  return loopback || isAllowedOrigin(url.origin, allowedOrigins)
+  return isLoopback(url) || isAllowedOrigin(url.origin, allowedOrigins)
 }
