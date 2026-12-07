@@ -1,6 +1,5 @@
 import { getCloudIdentity } from './cloudIdentityStore'
-import { isOwnerSessionCaller } from './isOwnerSessionCaller'
-import { getOwnerSession } from './ownerSession'
+import { getOwnerSession, isOwnerSessionCaller } from './ownerSession'
 import type { RequestContext } from '../../../middleware/types'
 
 /**

@@ -37,9 +37,8 @@ const churchId = {
 }
 
 const ownerErrors = {
-  '401': error('Sign in as the owner first (owner_sign_in_required)'),
   '403': error(
-    'Not from localhost, the account does not own the church, or owner_only: the owner’s session here is another user’s (only whoever signed in for it may act with it)',
+    'Not from localhost, the account does not own the church, or owner_only: no owner is signed in on this PC, or the owner’s session here is another user’s (only whoever signed in for it may act with it)',
   ),
   '409': error('not_connected, already_connected or server_in_use'),
   '502': error('The sync service refused or failed'),
@@ -113,7 +112,6 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
       responses: {
         '200': json('The church’s profile', churchProfile),
         '400': error('invalid_request, invalid_slug or reserved_slug'),
-        '401': ownerErrors['401'],
         '403': ownerErrors['403'],
         '409': {
           description:

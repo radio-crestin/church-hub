@@ -5,7 +5,6 @@ import {
   SlugTakenError,
 } from './types'
 import { getCloudIdentity, updateCloudIdentity } from '../cloudIdentityStore'
-import { requireOwnerSession } from '../ownerSession'
 import { serviceError, syncServiceRequest } from '../syncServiceRequest'
 
 interface SavedProfile {
@@ -20,12 +19,12 @@ interface SavedProfile {
  * slug: the one asked for, else the current one or one the service derives
  * from the name and city), as its signed-in owner, and keeps the result
  * here. Throws SlugTakenError when another church has the slug asked for.
- * `ticket`: the owner's, from a sign-in being completed (default: the
- * signed-in owner's).
+ * `ticket`: the owner's (requireOwnerSession's for the caller, or a sign-in's
+ * being completed).
  */
 export async function saveChurchProfile(
   input: ChurchProfileInput,
-  ticket: string = requireOwnerSession().ticket,
+  ticket: string,
 ): Promise<ChurchProfile> {
   const identity = await getCloudIdentity()
   if (!identity) throw new Error('not_connected')
