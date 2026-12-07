@@ -1,12 +1,26 @@
 # Backend endpoint
-How the app finds Church Hub's backend (churchhub-backend), and how to move new versions to another one while released versions stay on the legacy Worker.
-Open it to switch release builds to the new backend, roll that back, or add a feature that calls the backend.
+How the app finds Church Hub's backend (churchhub-backend) and its one public host, and how to move new versions to another backend while released versions stay where they are.
+Open it to switch release builds to the hub, roll that back, add a feature that calls the backend or hands out a link, or add a top-level path on the hub. What it said before: `docs/backend-endpoint-history.md`.
+
+## One host
+Everything of the current version is on `https://hub.radiocrestin.ro` (`HUB_URL`, `app/apps/server/src/service/backend/hubUrl.ts`), behind Cloudflare:
+
+| Path | Served by | What |
+|---|---|---|
+| `/`, `/en/`, `/landing/*`, `/og/*`, `/robots.txt`, `/sitemap.xml` | the landing page (`app/apps/landing`) | Church Hub's site |
+| `/api/*` | the backend, which strips `/api` itself (`createHubFetch`) | every backend route: `/api/health`, `/api/auth/{youtube,drive}[/callback\|/refresh]`, `/api/sync/…` (with `/api/sync/owner/callback`, `/api/sync/public/churches/:slug`), `/api/backup/…`, `/api/signal/…` (HTTP polling), `/api/listen/<room>` |
+| `/cdn/*` | the backend (`GET /cdn/<key>`, `src/routes/cdn.ts`) | the bucket's public objects (`churches/`, `libraries/`), read anonymously and cached by Cloudflare |
+| everything else | the web app | `/join`, `/song/<id>`, `/screen/<id>`, `/login`, `/<church-slug>`, `/assets/*`, the service worker |
+
+A church's slug always has a hyphen and the platform's own paths are single words, listed in `RESERVED_SLUGS` (`churchhub-backend/src/churchProfile/reservedSlugs.ts`): a new top-level path goes there too. The admin panel is not on the hub (its own listener, cluster-internal). The web app's service worker leaves `/api`, `/cdn` and the landing's pages to the network (`publicAppBuild.ts`). Hostnames, ingress and Cloudflare rules live in the private infrastructure repository.
 
 ## One base URL
 `getBackendBaseUrl()` (`app/apps/server/src/service/backend/`) is the only place the server reads the backend's address. It is, in order:
 1. `CHURCH_HUB_BACKEND_URL`, set on one machine: development, tests, a self-hosted backend.
 2. `CHURCH_HUB_BUILD_BACKEND_URL`, baked into release builds by `bun build --env=CHURCH_HUB_BUILD_*` (`scripts/compile.ts`). `build-desktop.yml` sets it from the repository variable `BACKEND_PUBLIC_URL`.
-3. The current backend, `https://church-hub-api.radiocrestin.ro` (`DEFAULT_BACKEND_URL`), when neither is set: development servers and review builds use it too. The legacy backend, `https://churchub-backend.radiocrestin.ro` (the Cloudflare Worker), is only what released versions up to the switch call.
+3. The hub's backend, `https://hub.radiocrestin.ro/api` (`DEFAULT_BACKEND_URL`), when neither is set: development servers and review builds use it too. The legacy backend, `https://churchub-backend.radiocrestin.ro` (the Cloudflare Worker), is only what released versions up to the switch call.
+
+The base may carry a path prefix, so a route's address is `backendUrl(path, base)` or `` `${base}${path}` ``, never `new URL(path, base)`, which drops the `/api`.
 
 Every caller goes through it:
 - Google sign-in: YouTube (`createYouTubeAuthUrl`, `GET /api/livestream/youtube/auth-url`, token refresh in `youtube/client.ts`), Drive backup (`backup/oauth`, `getDriveService.ts`), the cloud owner (`ownerSignIn.ts`, through the sync service URL).
@@ -14,6 +28,8 @@ Every caller goes through it:
 - The signaling relay for remote access and live translation (`getSignalingBaseUrl`, `CHURCH_HUB_SIGNALING_URL` narrows it for tests), the pairing code's `&relay=` and the listener link. Every peer also asks its relay which ICE servers to connect with (`GET /signal/:room/ice-servers`, churchhub-backend README "ICE servers"), so a TURN server is set on the backend alone.
 - Shared screens (`service/shared-screens`): their relay is the signaling relay's backend (`/shared-screens/*`, Node runtime only), named in each link's `r=`; on the legacy Worker it answers 503 and only viewers near the PC (WebRTC) watch.
 - Church Hub Cloud backup (`backup/cloud`): offered only once the backend is not the legacy one (`isCloudBackupAvailable`). The Church Hub Cloud sign-in (the cloud owner's) signs in to it too when the sync service is that backend (`canLinkCloudBackup`, `backupChallenge` on `/sync/owner/sign-in`); its own sign-in remains for a church whose cloud sync lives on another backend.
+
+Links other devices open start with `getPublicAppUrl()` (`CHURCH_HUB_PUBLIC_APP_URL`, default the hub's root): join links (`buildJoinUrl`, whose `s=` is the sync service, so `https://hub.radiocrestin.ro/api`), song links (`songLinkUrl`), screen links, church pages (`churchPageUrl`). The listener link is the relay's (`listenerLink`, `${relay}/listen/<room>`). Read URLs of a church's library come from the backend (`S3_PUBLIC_URL`, the hub's `/cdn` on the hub's deployment).
 
 The desktop client never names the backend: it asks the server (the YouTube sign-in URL, the listener link). The public web app keeps the legacy backend as the default for join links without `s=`: released versions leave `s` out for it, so it must not change; current versions always write `s`.
 
@@ -25,15 +41,27 @@ The church never waits on the backend: it can be down, hang or answer 5xx at any
 - **Phones on the church Wi-Fi use the computer's own address**, never the relay; the relay room re-registers as soon as the relay answers again.
 - `e2e/backend-down.spec.ts` takes the backend down, makes it hang and fail (`helpers/backend-switch.ts`); a new call to the backend belongs in it.
 
-## Switching new versions to the new backend
-1. Check the new backend is live: its secrets are filled and `https://church-hub-api.radiocrestin.ro/health/ready` answers.
-2. Give it the same configuration as the Worker, with its own host: `PUBLIC_BASE_URL=https://church-hub-api.radiocrestin.ro`, `YOUTUBE_REDIRECT_URI`, `DRIVE_REDIRECT_URI`, `OWNER_REDIRECT_URI` on that host, and the Worker's `ALLOWED_ORIGINS`.
-3. On the Google OAuth client, add these authorized redirect URIs, keeping the Worker's:
-   - `https://church-hub-api.radiocrestin.ro/auth/youtube/callback`
-   - `https://church-hub-api.radiocrestin.ro/auth/drive/callback`
-   - `https://church-hub-api.radiocrestin.ro/sync/owner/callback`
-4. Set the variable: `gh variable set BACKEND_PUBLIC_URL --body https://church-hub-api.radiocrestin.ro`.
-5. Cut a release. Its sidecar has the new backend baked in; in the installed app, YouTube sign-in opens on the new host.
+## One backend on several hosts
+The Node backend answers on every base in `PUBLIC_BASE_URL` (the one new links name: `https://hub.radiocrestin.ro/api`) and `PUBLIC_BASE_URL_ALIASES` (`https://church-hub-api.radiocrestin.ro`). A request gets its links (the listener page's relay) and its Google callbacks on the base it came through (`bindingsForBase`): YouTube and Drive keep their sign-in state in a cookie of the host they started on, so a sign-in begun on the old host must come back to it. Owner and backup sign-ins carry their state in the OAuth `state`, but follow the same rule. Signaling rooms are the same on both hosts (one process, or one Redis).
+
+| Host | Who calls it | Works after the hub |
+|---|---|---|
+| `churchub-backend.radiocrestin.ro` (the Worker) | released versions; join links without `s=` | unchanged, nothing deployed there |
+| `church-hub-api.radiocrestin.ro` | development and review builds made before the hub; churches that joined cloud sync through it (their stored `serviceUrl`) | yes: the same backend, as an alias, links and callbacks on that host |
+| `hub.radiocrestin.ro/api` | current versions | yes |
+| bucket's own public URL | read URLs handed out before `S3_PUBLIC_URL` moved to `/cdn` (stored by PCs and phones) | yes: the bucket stays public-read on `churches/` and `libraries/` |
+| `church-hub.pages.dev`, `church-hub.radiocrestin.ro` | join, song and screen links made before; web apps installed there | yes: both keep serving the web app (no redirect: an installed web app's data lives on its origin) |
+
+## Switching new versions to the hub
+1. Deploy a backend image with `createHubFetch` (this change), with `PUBLIC_BASE_URL=https://hub.radiocrestin.ro/api`, `PUBLIC_BASE_URL_ALIASES=https://church-hub-api.radiocrestin.ro`, `S3_PUBLIC_URL=https://hub.radiocrestin.ro/cdn`, `https://hub.radiocrestin.ro` added to `ALLOWED_ORIGINS`, and the four callbacks (`YOUTUBE_`, `DRIVE_`, `OWNER_`, `BACKUP_REDIRECT_URI`) on the hub's `/api`. The host's routing and caching are in the private infrastructure repository.
+2. On the Google OAuth client, add these authorized redirect URIs, keeping every older one (the Worker's and `church-hub-api`'s):
+   - `https://hub.radiocrestin.ro/api/auth/youtube/callback`
+   - `https://hub.radiocrestin.ro/api/auth/drive/callback`
+   - `https://hub.radiocrestin.ro/api/sync/owner/callback`
+   - `https://hub.radiocrestin.ro/api/backup/callback`
+3. Check `https://hub.radiocrestin.ro/api/health/ready` and `https://church-hub-api.radiocrestin.ro/health/ready` both answer, and a YouTube sign-in from a development build completes.
+4. Set the variable: `gh variable set BACKEND_PUBLIC_URL --body https://hub.radiocrestin.ro/api`.
+5. Cut a release. Its sidecar has the hub's backend baked in; in the installed app, YouTube sign-in opens on the hub.
 
 To roll back, `gh variable set BACKEND_PUBLIC_URL --body https://churchub-backend.radiocrestin.ro` and release again: builds bake the legacy backend.
 
