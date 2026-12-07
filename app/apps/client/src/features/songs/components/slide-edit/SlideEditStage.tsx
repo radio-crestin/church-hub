@@ -23,12 +23,14 @@ interface SlideEditStageProps {
   onChange: (input: UpsertSlideInput) => void
 }
 
+/** The frame's padding and border: the only room the stage keeps under it. */
+const FRAME_PX = 20
+
 /**
- * The stage's height: a 16:9 slide as wide as the dialog plus the room the
- * canvas keeps under it, and never more than two thirds of the window.
+ * The stage's height: a 16:9 slide as wide as the dialog plus its frame, and
+ * never more than two thirds of the window.
  */
-const STAGE_HEIGHT =
-  'min(68dvh, calc((min(100vw, 72rem) - 3rem) * 9 / 16 + 5rem))'
+const STAGE_HEIGHT = `min(68dvh, calc((min(100vw, 72rem) - 3rem) * 9 / 16 + ${FRAME_PX}px))`
 
 function toSaveInput(slide: SongSlide): UpsertSlideInput {
   return {
@@ -98,6 +100,7 @@ export function SlideEditStage({
         previewContent={previewContent}
         canEdit
         startEditing
+        fitReservePx={FRAME_PX}
         textVersion={textVersion}
         onEditText={(text) => update({ content: plainTextToSlideHtml(text) })}
         editingToolbar={
