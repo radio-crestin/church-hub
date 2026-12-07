@@ -817,6 +817,13 @@
   }
 }
 
+/* A browser with a church in the web app sees the dashboard link, others
+   sign-in (src/pages/churchScript.ts sets has-church before the first paint). */
+html:not(.has-church) [data-when="signed-in"],
+.has-church [data-when="signed-out"] {
+  display: none !important;
+}
+
 /* Inside a rounded surface, the focus ring is drawn inward, uncut. */
 .faq-question:focus-visible {
   outline-offset: -2px;

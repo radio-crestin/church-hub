@@ -1,3 +1,4 @@
+import { CHURCH_BINDING_KEY } from './churchBindingKey'
 import { clearStoredUserToken } from '~/service/api-url'
 
 /**
@@ -21,7 +22,7 @@ export interface ChurchBinding {
   userId?: string
 }
 
-const STORAGE_KEY = 'church-hub-church-binding'
+const STORAGE_KEY = CHURCH_BINDING_KEY
 /** A church this device left: its database is deleted on the next start. */
 const LEFT_KEY = 'church-hub-left-church'
 
