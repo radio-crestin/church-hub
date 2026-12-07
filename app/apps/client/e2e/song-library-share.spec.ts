@@ -257,9 +257,20 @@ test.describe
           .getByText('unlisted', { exact: true }),
       ).toBeVisible()
 
-      // The library's folder names this church: only it may write there.
+      // The library's folder is random and names nothing of this church;
+      // the service recorded that only it may write there.
       const shared = await share(request)
-      expect(shared?.sourceId.startsWith(`${churchId}-`)).toBe(true)
+      expect(shared?.sourceId).toMatch(/^lib_[A-Za-z0-9_-]{22}$/)
+      expect(shared?.sourceId).not.toContain(churchId)
+      const takeover = await fetch(
+        `${service.url}/sync/libraries/${shared?.sourceId}/manifest`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ baseChecksum: null, manifest: {} }),
+        },
+      )
+      expect(takeover.status).toBe(401)
       expect(shared?.manifestUrl).toBe(manifestUrl(shared?.sourceId ?? ''))
       expect(shared?.songCount).toBe(2)
 

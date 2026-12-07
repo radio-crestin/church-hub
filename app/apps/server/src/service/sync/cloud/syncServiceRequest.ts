@@ -70,6 +70,8 @@ export async function syncServiceRequest<T>(
             installation.name,
           ),
         }),
+        // The shared libraries' routes aren't under the church: name it.
+        ...(identity && atRoot && { 'X-Church-Hub-Church': identity.churchId }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: binary

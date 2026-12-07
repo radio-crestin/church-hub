@@ -5,6 +5,7 @@ import { checkManifest } from '../library/checkManifest'
 import { createSubmission } from '../library/createSubmission'
 import { decideSubmission } from '../library/decideSubmission'
 import { deleteLibrary } from '../library/deleteLibrary'
+import { forgetLibraryOwner } from '../library/libraryOwner'
 import { isCurator } from '../library/isCurator'
 import { isSourceId } from '../library/isSourceId'
 import { libraryKeys } from '../library/libraryKeys'
@@ -196,6 +197,7 @@ libraries.delete('/sync/libraries/:sourceId', async (c) => {
   const store = createSyncStore(c.env)
   await authorizeLibraryWrite(c, store, sourceId)
   await deleteLibrary(store.bucket, sourceId)
+  await forgetLibraryOwner(store, sourceId)
   return c.json({ deleted: true })
 })
 

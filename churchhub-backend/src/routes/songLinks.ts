@@ -10,6 +10,7 @@ import type { SyncStore } from '../sync/state/ChurchState'
 import { readChurch } from '../sync/state/readChurch'
 import { SyncError } from '../sync/SyncError'
 import { parseSharedSong } from '../songLinks/parseSharedSong'
+import { publicSharedSong } from '../songLinks/publicSharedSong'
 import { readSharedSong } from '../songLinks/readSharedSong'
 import { shareSong } from '../songLinks/shareSong'
 import { unshareSong } from '../songLinks/unshareSong'
@@ -59,11 +60,15 @@ songLinks.delete('/sync/churches/:churchId/song-links/:songUuid', async (c) => {
   return c.body(null, 204)
 })
 
-/** GET /sync/song-links/:linkId: the shared song, for its public page. */
+/**
+ * GET /sync/song-links/:linkId: the shared song, for its public page. Never
+ * cached, so a stopped link stops at once.
+ */
 songLinks.get('/sync/song-links/:linkId', async (c) => {
-  const song = await readSharedSong(createSyncStore(c.env), c.req.param('linkId'))
-  c.header('Cache-Control', 'public, max-age=60')
-  return c.json(song)
+  const linkId = c.req.param('linkId')
+  const song = await readSharedSong(createSyncStore(c.env), linkId)
+  c.header('Cache-Control', 'no-store')
+  return c.json(await publicSharedSong(song, linkId))
 })
 
 export default songLinks

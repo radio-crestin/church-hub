@@ -51,7 +51,18 @@ const sourceId = {
   in: 'path',
   required: true,
   schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,128}$' },
-  description: 'church-hub (the curated library) or <churchId>-<random>',
+  description:
+    'church-hub (the curated library), a church’s share: lib_<22 random base64url characters> (current apps; its church is recorded by the service) or <churchId>-<random> (released apps)',
+}
+
+/** Names the church on a lib_… share’s first write, which claims it for that church. */
+const churchHeader = {
+  name: 'X-Church-Hub-Church',
+  in: 'header',
+  required: false,
+  schema: { type: 'string' },
+  description:
+    'The church a lib_… share belongs to; needed on its first write (the token must be that church’s), ignored after',
 }
 
 const writeErrors = {
@@ -132,7 +143,7 @@ export const libraryOpenApiPaths = {
       description:
         'Takes it out of the catalog, then deletes its manifest and shards. Only its publisher: a church’s token with songs.edit for <churchId>-…, a curator for church-hub.',
       security: [{ ownerTicket: [] }, { deviceToken: [] }],
-      parameters: [sourceId],
+      parameters: [sourceId, churchHeader],
       responses: {
         '200': ok('Deleted', { deleted: { type: 'boolean' } }),
         ...writeErrors,
@@ -147,6 +158,7 @@ export const libraryOpenApiPaths = {
       security: [{ ownerTicket: [] }, { deviceToken: [] }],
       parameters: [
         sourceId,
+        churchHeader,
         { name: 'hash', in: 'path', required: true, schema: { type: 'string', pattern: '^[0-9a-f]{64}$' } },
       ],
       requestBody: {
@@ -166,7 +178,7 @@ export const libraryOpenApiPaths = {
       description:
         'Built by the PC from the manifest with baseChecksum (null: the first publish). Checked: bundle version 3, its sourceId, every shard named by its hash and already stored. Written with If-Match on the ETag read; afterwards the shards neither this nor the previous manifest lists are deleted, and the public catalog (libraries/catalog.json: {format: church-hub-library-catalog, version: 1, libraries: [{sourceId, name, publisher, songCount, updatedAt}]}) lists the library when manifest.listed is true, and no longer lists it otherwise.',
       security: [{ ownerTicket: [] }, { deviceToken: [] }],
-      parameters: [sourceId],
+      parameters: [sourceId, churchHeader],
       requestBody: json(
         {
           baseChecksum: { type: ['string', 'null'] },

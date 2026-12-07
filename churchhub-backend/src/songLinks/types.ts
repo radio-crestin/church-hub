@@ -27,6 +27,11 @@ export interface SharedSong {
   sharedAt: number
 }
 
+/** What the public page gets (publicSharedSong): no church id. */
+export type PublicSharedSong = Omit<SharedSong, 'churchId'> & {
+  churchMatch: string
+}
+
 /** What a church sends: the song as it reads now. */
 export type SharedSongInput = Pick<
   SharedSong,

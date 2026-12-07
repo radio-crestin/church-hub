@@ -136,15 +136,16 @@ sync.post('/sync/churches/:churchId/takeover', async (c) => {
 })
 
 /**
- * GET /sync/churches/:churchId/path: where to read, after a rotation, and
- * who owns the church. The church PC checks in with it now and then.
+ * GET /sync/churches/:churchId/path: where to read, after a rotation, and,
+ * for the church PC only, who owns the church. The church PC checks in
+ * with it now and then; a phone needs only the path.
  */
 sync.get('/sync/churches/:churchId/path', async (c) => {
   const store = createSyncStore(c.env)
-  const { church } = await caller(c, store)
+  const { church, who } = await caller(c, store)
   return c.json({
     ...readLocation(store, church.state),
-    ownerEmail: church.state.owner?.email ?? null,
+    ownerEmail: who.isServer ? (church.state.owner?.email ?? null) : null,
   })
 })
 
