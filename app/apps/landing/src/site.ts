@@ -18,6 +18,8 @@ export const SIGN_IN_URL = '/login'
 
 /** The web app's home for a browser that already has a church (never `/`, the landing page). */
 export const DASHBOARD_URL = '/present'
+/** The web app's demo, which the hero frames (docs/landing-demo.md). */
+export const DEMO_URL = '/demo'
 
 export const LOCALES = ['ro', 'en'] as const
 export type Locale = (typeof LOCALES)[number]

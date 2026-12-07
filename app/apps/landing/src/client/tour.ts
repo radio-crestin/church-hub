@@ -4,7 +4,8 @@
  * its end moves to the next step. The visitor pauses, steps, jumps to a
  * chapter or restarts; clicking the app or the screen hands them control.
  * It waits while off screen or in a hidden tab, and never starts by itself
- * under prefers-reduced-motion.
+ * under prefers-reduced-motion, nor while the visitor tries the real app
+ * (src/client/demo.ts).
  */
 type State = 'idle' | 'playing' | 'paused' | 'ended'
 
@@ -120,6 +121,11 @@ export function setUpTour() {
     show(0)
     play()
   })
+  // The visitor plays with the real app (src/client/demo.ts): stay put.
+  tour.addEventListener('tour:hold', () => {
+    if (state === 'playing' || state === 'idle') state = 'paused'
+    render()
+  })
   // Clicking into the app or the screen hands control to the visitor.
   for (const surface of tour.querySelectorAll(
     '[data-tour-surface], .scene-room',
@@ -129,7 +135,7 @@ export function setUpTour() {
 
   document.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (!onScreen || isTyping(event.target)) return
+    if (!onScreen || tour.dataset.live || isTyping(event.target)) return
     const target = event.target as Element | null
     const inPlayer = target === document.body || tour.contains(target)
     if (!inPlayer) return

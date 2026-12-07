@@ -230,7 +230,7 @@
     position: relative;
     padding: 1.4%;
     background: #5b606a;
-    box-shadow: 0 28px 70px -28px rgb(150 180 255 / 0.3);
+    box-shadow: 0 28px 60px -24px rgb(0 0 0 / 0.6);
   }
 
   /* The screen's case, a bar above it. */
@@ -438,8 +438,118 @@
     }
   }
 
+  /* "Try it yourself": the real app in the laptop, its screen on the
+     church's (src/client/demo.ts). Below 64rem it is a link to the demo. */
+  .tour-try {
+    display: inline-flex;
+    height: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: 0.5rem;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.36);
+    color: var(--room-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tour-try:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  .scene .demo-frame {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    overflow: hidden;
+    background: var(--color-app);
+  }
+
+  .stage {
+    position: relative;
+  }
+
+  .stage .demo-frame {
+    background: var(--color-slide);
+  }
+
+  .demo-frame iframe {
+    display: block;
+    border: 0;
+    transform-origin: 0 0;
+    scale: var(--demo-scale, 0);
+  }
+
+  /* Until the app's page arrives: a spinner over the screenshot. */
+  .demo-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: none;
+    place-items: center;
+    background: rgb(7 9 12 / 0.55);
+  }
+
+  [data-live="loading"] .demo-loading {
+    display: grid;
+  }
+
+  [data-live="loading"] .demo-frame iframe {
+    visibility: hidden;
+  }
+
+  .demo-spinner {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    border: 3px solid rgb(255 255 255 / 0.25);
+    border-top-color: #ffffff;
+    animation: demo-spin 800ms linear infinite;
+  }
+
+  /* While the visitor plays, the tour's pointer, phone and captions step aside. */
+  [data-live] .tour-cursor,
+  [data-live] .tour-phone,
+  [data-live] .tour-caption-row[data-step] {
+    display: none;
+  }
+
+  [data-live] .laptop-screen,
+  [data-live] .scene-room .stage {
+    cursor: auto;
+  }
+
+  [data-live="loading"] [data-demo-caption="loading"],
+  [data-live="booting"] [data-demo-caption="loading"],
+  [data-live="ready"] [data-demo-caption="ready"] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @media (width < 64rem) {
+    .tour-try {
+      margin-left: 0;
+    }
+  }
+
+  @media (width < 40rem) {
+    .tour-try {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+  }
+
   .scene .focus-ring:focus-visible {
     outline-color: #ffffff;
+  }
+
+  @keyframes demo-spin {
+    to {
+      rotate: 1turn;
+    }
   }
 
   @keyframes tour-fill {
@@ -473,6 +583,10 @@
   .tour-phone,
   .tour-caption-row {
     transition: none;
+  }
+
+  .demo-spinner {
+    animation-duration: 2400ms;
   }
 
   .tour-cursor[data-active],

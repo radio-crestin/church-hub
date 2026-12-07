@@ -141,6 +141,14 @@
       "keys": "Space: pause · ← →: steps",
       "phoneAlt": "Church Hub on a phone: the chorus on screen and the Previous and Next buttons"
     },
+    "demo": {
+      "start": "Try it yourself",
+      "back": "Back to the tour",
+      "frame": "Church Hub, the real app, to try",
+      "screen": "The church's screen, showing what the app projects",
+      "loading": "Starting the app in your browser (about 15 MB)…",
+      "ready": "It's the real app: pick a song, press Next and watch the church's screen."
+    },
     "steps": [
       {
         "caption": "Open Songs: the library has over 26,000 songs.",

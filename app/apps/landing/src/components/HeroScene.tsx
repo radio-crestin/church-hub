@@ -2,6 +2,7 @@ import {
   ChevronLeft,
   ChevronRight,
   MousePointer2,
+  MousePointerClick,
   Pause,
   Play,
   RotateCcw,
@@ -11,6 +12,7 @@ import type { CSSProperties } from 'react'
 import { usePage } from './PageContext'
 import { Screenshot } from './Screenshot'
 import { fill } from '../i18n/fill'
+import { DEMO_URL } from '../site'
 import { PHONE_CURSOR, type ProjectedSlide, STEP_MS, TOUR_STEPS } from '../tour'
 
 /** The `data-step` attributes the player (src/client/tour.ts) switches. */
@@ -97,6 +99,9 @@ function Laptop() {
                   </figure>
                 ),
             )}
+            <div className="demo-loading" aria-hidden="true">
+              <span className="demo-spinner" />
+            </div>
           </div>
         </div>
         <div className="laptop-base" aria-hidden="true" />
@@ -158,7 +163,8 @@ function ProjectionScreen() {
 
 /** Like a video player: play / pause, steps, chapters, captions. */
 function PlayerBar() {
-  const { tour } = usePage().strings.stage
+  const { locale, strings } = usePage()
+  const { tour, demo } = strings.stage
   const steps = useSteps()
   const total = steps.length
   return (
@@ -176,6 +182,12 @@ function PlayerBar() {
             {step.caption}
           </p>
         ))}
+        <p className="tour-caption-row" data-demo-caption="loading">
+          {demo.loading}
+        </p>
+        <p className="tour-caption-row" data-demo-caption="ready">
+          {demo.ready}
+        </p>
       </div>
       <div className="tour-controls">
         <button
@@ -242,6 +254,19 @@ function PlayerBar() {
         >
           <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
         </button>
+        {/* A link to the whole demo; on a wide screen it opens in the laptop (src/client/demo.ts). */}
+        <a
+          href={`${DEMO_URL}?lang=${locale}`}
+          className="tour-try focus-ring"
+          data-demo-start
+          data-label-start={demo.start}
+          data-label-back={demo.back}
+          data-frame-title={demo.frame}
+          data-screen-title={demo.screen}
+        >
+          <MousePointerClick size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span data-demo-label>{demo.start}</span>
+        </a>
       </div>
       <p className="tour-keys">{tour.keys}</p>
     </div>

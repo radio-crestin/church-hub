@@ -1,5 +1,6 @@
 import '../styles.css'
 
+import { setUpDemo } from './demo'
 import { setUpDownloadMenus } from './downloadMenu'
 import { setUpDownloads } from './downloads'
 import { rememberLanguageChoice } from './language'
@@ -17,6 +18,7 @@ rememberLanguageChoice()
 setUpNavigation()
 setUpDownloadMenus()
 setUpTour()
+setUpDemo()
 setUpStory()
 void setUpDownloads(data)
 void showStars(data.text.stars)

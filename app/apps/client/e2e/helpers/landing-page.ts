@@ -1,6 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import { createServer, type Server } from 'node:http'
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -29,16 +34,42 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
 }
 
+/** Headers fetch has already undone (it decompresses) or the hop owns. */
+const HOP_HEADERS = [
+  'connection',
+  'content-encoding',
+  'content-length',
+  'transfer-encoding',
+]
+
+/** Answers with what `upstream` answers for the same path, as the hub's proxy does. */
+async function forward(
+  req: IncomingMessage,
+  res: ServerResponse,
+  upstream: string,
+) {
+  const answer = await fetch(`${upstream}${req.url ?? '/'}`)
+  const headers = [...answer.headers].filter(
+    ([name]) => !HOP_HEADERS.includes(name),
+  )
+  res
+    .writeHead(answer.status, Object.fromEntries(headers))
+    .end(Buffer.from(await answer.arrayBuffer()))
+}
+
 /**
  * The landing page (app/apps/landing) as the host serves it: `bun run
  * build` into a folder of its own, static files, `/` and `/en/` their
- * index.html, nothing else; every answer with production's security
- * headers (CSP).
+ * index.html; every answer with production's security headers (CSP).
+ * Any other path is `upstream`'s when given (the web app, as on the hub,
+ * where the landing frames its /demo), else a 404.
  */
 export class LandingServer {
   url = ''
   private server: Server | undefined
   private dist: string | undefined
+
+  constructor(private readonly upstream?: string) {}
 
   private build(): string {
     const outDir = makeTempDir('church-hub-landing-')
@@ -85,7 +116,8 @@ export class LandingServer {
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
         res.writeHead(200, { ...headers, 'Content-Type': type }).end(body)
       } catch {
-        res.writeHead(404, headers).end()
+        if (this.upstream) await forward(req, res, this.upstream)
+        else res.writeHead(404, headers).end()
       }
     })
     const port = await freePort()
