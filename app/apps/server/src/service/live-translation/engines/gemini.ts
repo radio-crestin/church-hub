@@ -1,5 +1,6 @@
 import { GoogleGenAI, Modality } from '@google/genai'
 
+import { startGate } from './startGate'
 import type {
   EngineHandlers,
   EngineSession,
@@ -33,6 +34,7 @@ class GeminiEngineSession implements EngineSession {
     null
   private speaking = false
   private closed = false
+  private readonly started = startGate('Gemini')
 
   constructor(
     private readonly cfg: EngineSessionConfig,
@@ -41,6 +43,7 @@ class GeminiEngineSession implements EngineSession {
     this.targetId = cfg.targetId
   }
 
+  /** Resolves on `setupComplete`; a refused key closes the socket first (1007). */
   async start(): Promise<void> {
     const ai = new GoogleGenAI({ apiKey: this.cfg.apiKey })
     const systemPrompt = buildSystemPrompt(
@@ -71,7 +74,7 @@ class GeminiEngineSession implements EngineSession {
       outputAudioTranscription: {},
     }
 
-    this.session = await ai.live.connect({
+    const connecting = ai.live.connect({
       model,
       config,
       callbacks: {
@@ -96,7 +99,7 @@ class GeminiEngineSession implements EngineSession {
             targetId: this.targetId,
             ...detail,
           })
-          this.handlers.onError(e?.message || String(err))
+          this.reportError(e?.message || String(err))
         },
         onclose: (ev) => {
           const e = ev as CloseEvent
@@ -107,16 +110,40 @@ class GeminiEngineSession implements EngineSession {
             wasClean: e?.wasClean,
           })
           if (e?.code && e.code !== 1000) {
-            // Surface non-clean closes (e.g. 1007 invalid frame, 1011 server
+            // Surface non-clean closes (e.g. 1007 invalid key, 1011 server
             // error, 4xx-mapped). Without this the host sees nothing.
-            this.handlers.onError(
+            this.reportError(
               `Gemini closed: ${e.code} ${e.reason || 'unknown'}`,
             )
           }
+          this.started.fail('Gemini closed before the session was ready')
           this.handlers.onClose()
         },
       },
     })
+
+    try {
+      this.session = await connecting
+      await this.started.ready
+    } catch (err) {
+      const error =
+        err instanceof Error
+          ? err
+          : new Error(`Could not connect to Gemini: ${String(err)}`)
+      this.started.fail(error.message)
+      await this.close()
+      throw error
+    }
+  }
+
+  /**
+   * Fails the start while it is pending; afterwards it is a runtime error,
+   * except once the session is closed (the close it causes is no error).
+   */
+  private reportError(message: string): void {
+    if (this.closed) return
+    if (this.started.isPending()) this.started.fail(message)
+    else this.handlers.onError(message)
   }
 
   isSpeaking(): boolean {
@@ -139,6 +166,7 @@ class GeminiEngineSession implements EngineSession {
 
   private handleMessage(message: unknown): void {
     const msg = message as {
+      setupComplete?: object
       serverContent?: {
         modelTurn?: {
           parts?: Array<{
@@ -152,6 +180,8 @@ class GeminiEngineSession implements EngineSession {
         interrupted?: boolean
       }
     }
+
+    if (msg.setupComplete) this.started.open()
 
     const content = msg.serverContent
     if (!content) return

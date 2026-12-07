@@ -41,6 +41,7 @@ import {
   getStreamSecret,
   isLinkChangeUnseen,
 } from '../service/live-translation/streamLink'
+import { translationErrorCode } from '../service/live-translation/translationErrorCode'
 import type {
   LiveTranslationConfig,
   OutputModality,
@@ -285,7 +286,10 @@ function handleStart(req: Request): Response {
 
       if (!targets || targets.length === 0) {
         return Response.json(
-          { error: 'At least one target language is required' },
+          {
+            error: 'At least one target language is required',
+            code: 'no_target_language',
+          },
           { status: 400 },
         )
       }
@@ -300,6 +304,7 @@ function handleStart(req: Request): Response {
         return Response.json(
           {
             error: `${engine === 'gemini' ? 'Gemini' : 'OpenAI'} API key is required`,
+            code: 'api_key_missing',
           },
           { status: 400 },
         )
@@ -348,7 +353,11 @@ function handleStart(req: Request): Response {
       return Response.json({ success: true })
     } catch (error) {
       logger.error('Failed to start translation', { error: String(error) })
-      return Response.json({ error: toErrorMessage(error) }, { status: 500 })
+      const message = toErrorMessage(error)
+      return Response.json(
+        { error: message, code: translationErrorCode(message) },
+        { status: 500 },
+      )
     }
   })()
   return startPromise as unknown as Response

@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { usePermissions } from '~/provider/permissions-provider'
+import { createLogger } from '~/utils/logger'
 import { serverFetch } from '~/utils/serverFetch'
+import type {
+  TranslationProblem,
+  TranslationProblemCode,
+} from '../utils/translationProblem'
+
+const logger = createLogger('app:live-translation')
 
 export type TranslationEngine = 'openai' | 'gemini'
 export type OutputModality = 'audio_text' | 'text_only'
@@ -39,6 +47,7 @@ export interface LiveTranslationState {
   targets: TargetState[]
   primaryTargetId?: string
   error?: string
+  errorCode?: TranslationProblemCode
   startedAt: number | null
 }
 
@@ -169,6 +178,8 @@ export function useLiveTranslation() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [streamSecret, setStreamSecret] = useState<string>('')
   const [streamUrl, setStreamUrl] = useState<string>('')
+  const [startError, setStartError] = useState<TranslationProblem | null>(null)
+  const mayEditSettings = usePermissions().hasPermission('settings.edit')
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -249,6 +260,7 @@ export function useLiveTranslation() {
       key: K,
       value: LiveTranslationSettings[K],
     ) => {
+      setStartError(null)
       setSettings((prev) => {
         const next = { ...prev, [key]: value }
         saveSettings(next)
@@ -260,6 +272,7 @@ export function useLiveTranslation() {
 
   const setEngine = useCallback(
     (engine: TranslationEngine) => {
+      setStartError(null)
       setSettings((prev) => {
         const wasDefaultVoice = (t: TranslationTarget) =>
           (prev.engine === 'gemini' ? GEMINI_VOICES : OPENAI_VOICES).includes(
@@ -391,30 +404,35 @@ export function useLiveTranslation() {
       ? settings.geminiKeySet
       : settings.openaiKeySet)
 
-  const canStart = hasApiKey && settings.targets.length > 0 && !state.isActive
+  // The page always keeps at least one target language, so the key is the
+  // only setting that can keep Start disabled.
+  const canStart = settingsLoaded && hasApiKey && !state.isActive
+
+  const runningError: TranslationProblem | null = state.error
+    ? { code: state.errorCode ?? 'unknown', detail: state.error }
+    : null
+  const problem: TranslationProblem | null =
+    settingsLoaded && !hasApiKey
+      ? { code: 'api_key_missing' }
+      : (startError ?? runningError)
 
   const startTranslation = useCallback(async () => {
     if (!canStart) return
-    const res = await serverFetch(`/api/live-translation/start`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        engine: settings.engine,
-        outputModality: settings.outputModality,
-        sourceLanguage: settings.sourceLanguage,
-        targets: settings.targets,
-        primaryTargetId: settings.primaryTargetId,
-        openaiApiKey: settings.openaiApiKey,
-        geminiApiKey: settings.geminiApiKey,
-        inputDeviceId: settings.inputDeviceId,
-        outputDeviceId: settings.outputDeviceId,
-        outputMode: settings.outputMode,
-      }),
+    setStartError(null)
+    const res = await requestStart({
+      engine: settings.engine,
+      outputModality: settings.outputModality,
+      sourceLanguage: settings.sourceLanguage,
+      targets: settings.targets,
+      primaryTargetId: settings.primaryTargetId,
+      openaiApiKey: settings.openaiApiKey,
+      geminiApiKey: settings.geminiApiKey,
+      inputDeviceId: settings.inputDeviceId,
+      outputDeviceId: settings.outputDeviceId,
+      outputMode: settings.outputMode,
     })
-
     if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: 'Request failed' }))
-      setState((prev) => ({ ...prev, error: err.error }))
+      setStartError(res.problem)
       return
     }
 
@@ -479,6 +497,8 @@ export function useLiveTranslation() {
     streamUrl,
     streamSecret,
     canStart,
+    problem,
+    mayEditSettings,
     updateSetting,
     setEngine,
     addTarget,
@@ -489,5 +509,32 @@ export function useLiveTranslation() {
     stopTranslation,
     clearTranscription,
     resetSecret,
+  }
+}
+
+type StartResult = { ok: true } | { ok: false; problem: TranslationProblem }
+
+/** POST /api/live-translation/start, its refusal named by a problem code. */
+async function requestStart(body: object): Promise<StartResult> {
+  let res: Response
+  try {
+    res = await serverFetch(`/api/live-translation/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch (error) {
+    logger.error('start request failed', error)
+    return { ok: false, problem: { code: 'network' } }
+  }
+  if (res.ok) return { ok: true }
+  if (res.status === 403) return { ok: false, problem: { code: 'not_allowed' } }
+  const err = (await res.json().catch(() => ({}))) as {
+    error?: string
+    code?: TranslationProblemCode
+  }
+  return {
+    ok: false,
+    problem: { code: err.code ?? 'unknown', detail: err.error },
   }
 }
