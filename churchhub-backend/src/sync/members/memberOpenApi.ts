@@ -1,3 +1,5 @@
+import { deviceAccountSchema } from '../deviceAccount'
+
 /**
  * The OpenAPI paths of churches' users on the web app (Google sign-in),
  * and of Church Hub super admins there, merged into the service's document
@@ -188,6 +190,7 @@ export const memberOpenApiPaths = {
           userName: { type: 'string' },
           access: { type: 'string', enum: ['member', 'admin'] },
           expiresAt: { type: ['integer', 'null'], description: 'Unix seconds its token expires at (a super admin’s device); null: never' },
+          account: deviceAccountSchema,
         }),
         '403': error('The account is no user of the church (not_member), or an admin ticket’s account left the allowlist (not_admin)'),
         '404': error('No such church, to a super admin (not_found)'),

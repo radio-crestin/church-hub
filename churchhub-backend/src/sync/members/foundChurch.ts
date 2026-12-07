@@ -1,3 +1,4 @@
+import { deviceAccount } from '../deviceAccount'
 import { setChurchProfile } from '../../churchProfile/setChurchProfile'
 import type { ChurchProfileInput } from '../../churchProfile/ChurchProfile'
 import { addDevice } from '../addDevice'
@@ -77,6 +78,7 @@ export async function foundChurch(
     userName: input.userName,
     access: 'member',
     expiresAt: null,
+    account: deviceAccount(state, founder.uuid),
     slug,
   }
 }

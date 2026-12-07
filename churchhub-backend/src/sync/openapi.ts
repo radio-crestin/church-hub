@@ -11,6 +11,7 @@ import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
+import { deviceAccountSchema } from './deviceAccount'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
 import { ENTITY_TYPES } from './types'
@@ -293,6 +294,7 @@ export const syncOpenApi = {
                         slug: { type: ['string', 'null'] },
                       },
                     },
+                    account: deviceAccountSchema,
                   },
                 },
               },

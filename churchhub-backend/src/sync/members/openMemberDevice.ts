@@ -1,6 +1,7 @@
 import type { AppendAudit } from '../../admin/openAuditLog'
 import { addDevice } from '../addDevice'
 import { churchPrefix } from '../churchPrefix'
+import { type DeviceAccount, deviceAccount } from '../deviceAccount'
 import type { OwnerIdentity } from '../owner/OwnerIdentity'
 import type { ChurchState, SyncStore, UserRecord } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
@@ -25,6 +26,8 @@ export interface MemberDevice {
   access: ChurchAccess
   /** Unix seconds its token expires at; null: never (a user's own device). */
   expiresAt: number | null
+  /** The user and its role: the browser signs in with them before its first sync. */
+  account: DeviceAccount | null
 }
 
 /**
@@ -109,5 +112,6 @@ export async function openMemberDevice(
     userName: user.name,
     access,
     expiresAt,
+    account: deviceAccount(state, user.id),
   }
 }
