@@ -1,3 +1,4 @@
+import { setStorageScope } from '~/utils/storageScope'
 import { type ChurchBinding, listChurchBindings } from './churchBinding'
 
 /**
@@ -24,6 +25,7 @@ export const requestedChurch = (): ChurchBinding | null =>
 /** Set as the page starts its church (startChurch). */
 export function setPageChurch(churchId: string) {
   started = churchId
+  setStorageScope(churchId)
 }
 
 /** The church this page runs; null for a guest (or before it starts). */
