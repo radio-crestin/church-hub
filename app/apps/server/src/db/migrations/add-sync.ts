@@ -463,11 +463,15 @@ function createTriggers(db: Database): void {
     }
   }
 
-  for (const statement of statements) {
-    const name = statement.match(/CREATE TRIGGER (\S+)/)?.[1]
-    if (name) db.run(`DROP TRIGGER IF EXISTS ${name}`)
-    db.run(statement)
-  }
+  // One transaction: it runs on every boot, and each statement on its own
+  // is a commit (milliseconds each on a browser's OPFS database).
+  db.transaction(() => {
+    for (const statement of statements) {
+      const name = statement.match(/CREATE TRIGGER (\S+)/)?.[1]
+      if (name) db.run(`DROP TRIGGER IF EXISTS ${name}`)
+      db.run(statement)
+    }
+  })()
 
   log('debug', `Created ${statements.length} sync triggers`)
 }

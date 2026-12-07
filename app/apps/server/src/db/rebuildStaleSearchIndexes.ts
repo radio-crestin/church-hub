@@ -43,7 +43,10 @@ export function rebuildStaleSearchIndexes(
       )
       rebuildSearchIndex(onProgress)
     }
-    const schedulesCount = count('SELECT COUNT(*) AS c FROM schedules')
+    // The control room's queue is never indexed (updateScheduleSearchIndex).
+    const schedulesCount = count(
+      'SELECT COUNT(*) AS c FROM schedules WHERE is_queue = 0',
+    )
     const schedulesFtsCount = count('SELECT COUNT(*) AS c FROM schedules_fts')
     if (schedulesFtsCount !== schedulesCount) {
       // biome-ignore lint/suspicious/noConsole: Startup timing logs
