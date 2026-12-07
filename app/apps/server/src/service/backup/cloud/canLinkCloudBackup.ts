@@ -13,6 +13,6 @@ export function canLinkCloudBackup(serviceUrl: string): boolean {
   return (
     isCloudBackupAvailable() &&
     readCloudBackupCredential() === null &&
-    new URL(serviceUrl).origin === new URL(getBackendBaseUrl()).origin
+    serviceUrl.replace(/\/+$/, '') === getBackendBaseUrl()
   )
 }

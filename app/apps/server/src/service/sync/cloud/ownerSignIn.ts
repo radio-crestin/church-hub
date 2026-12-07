@@ -10,6 +10,7 @@ import { readTicketEmail, setOwnerSession } from './ownerSession'
 import { createLogger } from '../../../utils/logger'
 import { getServerPort } from '../../../utils/serverPort'
 import { toErrorMessage } from '../../../utils/toErrorMessage'
+import { backendUrl } from '../../backend'
 import { canLinkCloudBackup } from '../../backup/cloud/canLinkCloudBackup'
 import { createBackupVerifier } from '../../backup/cloud/createBackupVerifier'
 import { openCloudBackupSession } from '../../backup/cloud/openCloudBackupSession'
@@ -72,7 +73,7 @@ export async function startOwnerSignIn(
     createdAt: now,
   })
 
-  const url = new URL('/sync/owner/sign-in', base)
+  const url = backendUrl('/sync/owner/sign-in', base)
   url.searchParams.set(
     'returnUrl',
     `http://localhost:${getServerPort()}${CALLBACK_PATH}`,
