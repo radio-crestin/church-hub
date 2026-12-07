@@ -77,6 +77,26 @@ async function liveStateOf({ churchId, token }: LiveTarget): Promise<string> {
 
 const pathOf = (page: Page) => new URL(page.url()).pathname
 
+/** What the browser keeps: its active church, and the churches it keeps. */
+const keptHere = (page: Page) =>
+  page.evaluate(() => ({
+    active: localStorage.getItem('church-hub-active-church'),
+    kept: (
+      JSON.parse(
+        localStorage.getItem('church-hub-church-bindings') ?? '[]',
+      ) as { churchId: string }[]
+    ).map((binding) => binding.churchId),
+  }))
+
+/** Signs in on /login and opens the church named `name`. */
+async function openFromLogin(page: Page, name: string) {
+  google.account = ACCOUNT
+  await page.goto(`${publicApp.url}/login`)
+  await page.getByTestId('web-sign-in').click()
+  await page.getByTestId('web-sign-in-church').filter({ hasText: name }).click()
+  await waitForApp(page)
+}
+
 async function switchTo(page: Page, name: string) {
   const menu = page.getByRole('button', { name: /open menu|menu/i })
   if (await menu.first().isVisible()) await menu.first().click()
@@ -237,6 +257,90 @@ test.describe
         await probes.hope.stop()
         await context.close()
       }
+    })
+
+    test('two tabs: one asking for another church never takes over the first’s, and Leave leaves the tab’s own', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 860 },
+      })
+      const first = await context.newPage()
+      await openFromLogin(first, GRACE.name)
+      // Hope kept here too, then back to Grace.
+      await switchTo(first, HOPE.name)
+      await expect(first).toHaveURL(new RegExp(`/${hope}/`))
+      await waitForApp(first)
+      await switchTo(first, GRACE.name)
+      await expect(first).toHaveURL(new RegExp(`/${grace}/`))
+      await waitForApp(first)
+
+      // A second tab asks for Hope: the first runs this browser's church
+      // server, so Hope doesn't start, and Grace stays the browser's church.
+      const second = await context.newPage()
+      await second.goto(`${publicApp.url}/${hope}/songs`)
+      await expect(
+        second.getByText(/already open in another tab|deja deschis/i),
+      ).toBeVisible({ timeout: 60_000 })
+      expect((await keptHere(first)).active).toBe(churchIds.get(grace))
+      await second.close()
+
+      // The first tab leaves its own church, Grace: Hope stays, and opens.
+      const leave = /^(Leave this church|Ieși din biserică)$/
+      await first.getByRole('button', { name: /^(Account|Cont)$/ }).click()
+      await first.getByRole('button', { name: leave }).first().click()
+      await first
+        .locator('dialog[open]')
+        .getByRole('button', { name: leave })
+        .click()
+      await expect(first).toHaveURL(new RegExp(`/${hope}/`))
+      await waitForApp(first)
+      expect(await keptHere(first)).toEqual({
+        active: churchIds.get(hope),
+        kept: [churchIds.get(hope)],
+      })
+      await context.close()
+    })
+
+    test('a kept church’s address that is no church’s never goes into the address bar', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 860 },
+      })
+      const page = await context.newPage()
+      await openFromLogin(page, GRACE.name)
+      // As if a sync service a join link named had given that address.
+      await page.evaluate(
+        ({ churchId }) => {
+          const key = 'church-hub-church-bindings'
+          const kept = JSON.parse(localStorage.getItem(key) ?? '[]') as {
+            churchId: string
+          }[]
+          localStorage.setItem(
+            key,
+            JSON.stringify(
+              kept.map((binding) =>
+                binding.churchId === churchId
+                  ? {
+                      ...binding,
+                      slug: '/evil.example',
+                      verifiedAt: Date.now(),
+                    }
+                  : binding,
+              ),
+            ),
+          )
+          localStorage.setItem('church-hub-active-church', churchId)
+        },
+        { churchId: churchIds.get(grace) ?? '' },
+      )
+      await page.goto(`${publicApp.url}/present`)
+      await waitForApp(page)
+      const url = new URL(page.url())
+      expect(url.origin).toBe(new URL(publicApp.url).origin)
+      expect(url.pathname).toBe('/present')
+      await context.close()
     })
 
     test('a visitor at a church’s app address gets its page; app routes never pass for a church', async ({
