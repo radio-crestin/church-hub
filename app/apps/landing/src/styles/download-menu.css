@@ -1,1 +1,166 @@
-/* The split download button and its menu of other systems (src/components/DownloadCta.tsx). */
+/* The split download button and its menu of other systems (src/components/DownloadCta.tsx,
+   src/client/downloadMenu.ts). Outside the layers, so it wins over the button utilities. */
+
+/* Above what follows it, so its open menu is too. */
+.cta {
+  position: relative;
+  z-index: 30;
+}
+
+.download-split {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.download-split [data-cta-link] {
+  min-width: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.download-split svg {
+  flex-shrink: 0;
+}
+
+/* On the blue slab the focus ring is white (the components layer's rule
+   loses to the focus-ring utility). */
+.cta-inverse .focus-ring:focus-visible {
+  outline-color: white;
+}
+
+/* The caret: the same button, square, after a hairline. */
+.download-split-caret {
+  flex-shrink: 0;
+  width: 3.25rem;
+  padding-inline: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  box-shadow: inset 1px 0 0 color-mix(in srgb, white 40%, transparent);
+}
+
+.cta-inverse .download-split-caret {
+  box-shadow: inset 1px 0 0
+    color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+.download-split-caret svg {
+  transition: rotate 150ms var(--ease-out-expo);
+}
+
+.download-split-caret[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
+.download-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  min-width: max(100%, 19rem);
+  max-width: calc(100vw - 2rem);
+  padding: 0.375rem;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-panel);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-fg);
+  text-align: start;
+  transition:
+    opacity 150ms var(--ease-out-expo),
+    translate 150ms var(--ease-out-expo);
+}
+
+@starting-style {
+  .download-menu {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.download-menu-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.download-menu-item:hover,
+.download-menu-item:focus-visible {
+  background: var(--color-hover);
+}
+
+.download-menu-item:focus {
+  outline: none;
+}
+
+.download-menu-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.download-menu-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-fg);
+}
+
+.download-menu-meta {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-fg-hint);
+  font-variant-numeric: tabular-nums;
+}
+
+.download-menu-item[data-current] .your-system {
+  display: inline-block;
+}
+
+.download-menu-separator {
+  height: 1px;
+  margin: 0.375rem 0.25rem;
+  background: var(--color-line);
+}
+
+.download-menu-releases {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--color-fg-label);
+}
+
+.download-menu-releases:hover {
+  color: var(--color-fg);
+}
+
+/* On phones the split button takes the width, and its menu the button's. */
+@media (width < 40rem) {
+  .download-split {
+    display: flex;
+    width: 100%;
+  }
+
+  .download-split [data-cta-link] {
+    flex: 1;
+    padding-inline: 1rem;
+  }
+
+  .download-menu {
+    right: 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-menu,
+  .download-split-caret svg {
+    transition: none;
+  }
+}

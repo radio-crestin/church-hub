@@ -218,10 +218,13 @@ test.describe('Landing page', () => {
     await expect(headerButton).toHaveAttribute('href', REPO)
     // No answer from GitHub: no count, no empty badge.
     await expect(offline.page.locator('[data-stars]').first()).toBeHidden()
-    // The download is the page's one call to action: GitHub is a text link in it.
+    // The download is the page's one call to action: GitHub only shows up in
+    // the download menu (all releases) and as a text link further down.
     await expect(offline.page.locator('main .github-button')).toHaveCount(0)
     await expect(
-      offline.page.locator('#hero-title + * a[href^="https://github.com"]'),
+      offline.page.locator(
+        '#hero-title + * a[href^="https://github.com"]:not([role="menuitem"])',
+      ),
     ).toHaveCount(0)
     await expect(
       offline.page.locator('main').getByRole('link', { name: 'Vezi codul' }),

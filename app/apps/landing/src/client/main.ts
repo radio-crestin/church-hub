@@ -7,8 +7,8 @@ import { setUpNavigation } from './navigation'
 import { readPageData } from './pageData'
 import { showStars } from './stars'
 import { setUpStory } from './story'
-import { setUpTour } from './tour'
 import { followSystemTheme } from './theme'
+import { setUpTour } from './tour'
 
 /** The landing page's only script: a few kilobytes of behaviour. */
 const data = readPageData()

@@ -80,6 +80,25 @@ function showRows(downloads: Downloads, choice: InstallerChoice | null) {
   }
 }
 
+/** Each download menu's entries: their links and versions; the visitor's marked. */
+function showMenuItems(downloads: Downloads, choice: InstallerChoice | null) {
+  for (const platform of PLATFORMS) {
+    const installer = downloads.byPlatform[platform]
+    for (const item of document.querySelectorAll<HTMLAnchorElement>(
+      `[data-cta-menu-item="${platform}"]`,
+    )) {
+      item.toggleAttribute('data-current', choice?.platform === platform)
+      if (!installer) continue
+      item.hidden = false
+      item.href = installer.url
+      const version = item.querySelector('[data-cta-menu-version]')
+      const test = item.querySelector<HTMLElement>('[data-cta-menu-test]')
+      if (version) version.textContent = installerVersion(installer, lang())
+      if (test) test.hidden = !installer.prerelease
+    }
+  }
+}
+
 function noteFor(
   { text }: ClientData,
   system: VisitorSystem | null,
@@ -136,6 +155,7 @@ function show(
   const choice = chooseInstaller(system, downloads.byPlatform)
   showReleaseLines(downloads)
   showRows(downloads, choice)
+  showMenuItems(downloads, choice)
   showButtons(data, downloads, system, choice)
 }
 

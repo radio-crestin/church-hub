@@ -1,5 +1,5 @@
-import { CHURCH_BINDING_KEY } from './churchBindingKey'
 import { clearStoredUserToken } from '~/service/api-url'
+import { CHURCH_BINDING_KEY } from './churchBindingKey'
 
 /**
  * What binds this browser or phone to one church server (T-168): saved when
