@@ -164,7 +164,7 @@ export function HeroStage() {
         <div className="hero-window-clip">
           <figure className="hero-window">
             <Screenshot
-              name="songs-view"
+              name="app-slide-1"
               alt={stage.alt}
               eager
               sizes="(min-width: 1248px) 975px, (min-width: 768px) 80vw, calc(100vw - 64px)"

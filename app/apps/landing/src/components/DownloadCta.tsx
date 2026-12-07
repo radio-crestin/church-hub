@@ -53,7 +53,7 @@ export function DownloadCta({
           <>
             <span aria-hidden="true"> · </span>
             <a href="#download" className="text-link focus-ring">
-              {cta.otherSystems}
+              {cta.moreSystems}
             </a>
           </>
         )}

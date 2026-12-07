@@ -7,7 +7,7 @@
  *
  * With names, only those screenshots are encoded (the others keep theirs).
  * <raw dir> holds one folder per locale and theme (`ro-dark`, `en-light`, …),
- * each with the PNGs readme-screenshots.ts wrote (`songs-view.png`, …).
+ * each with the PNGs readme-screenshots.ts wrote (`songs-list.png`, …).
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
