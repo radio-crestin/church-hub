@@ -2,8 +2,7 @@ import { saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { joinChurch } from './joinChurch'
 import { memberRequest } from './memberRequest'
-
-const BASE = import.meta.env.BASE_URL
+import { APP_HOME } from './appHome'
 
 /** What founding a church on the web asks for. */
 export interface NewChurch {
@@ -39,5 +38,5 @@ export async function foundWebChurch(
     relayUrl: CURRENT_BACKEND_URL,
   })
   saveChurchBinding({ ...binding, founded: true })
-  window.location.replace(BASE)
+  window.location.replace(APP_HOME)
 }

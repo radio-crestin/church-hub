@@ -106,6 +106,8 @@ test.describe
       await page.getByTestId('found-church-user').fill('E2E Founder')
       await page.getByTestId('found-church-submit').click()
       await waitForApp(page)
+      // An app page (the control room, or the first one its user may see), never `/`: the landing page on the hub.
+      expect(new URL(page.url()).pathname).not.toBe('/')
 
       // Its administrator, with every permission.
       const me = await pageApi(page, 'GET', '/api/auth/me')
@@ -225,6 +227,8 @@ test.describe
 
       await page.getByTestId('join-check-again').click()
       await waitForApp(page)
+      // An app page (the control room, or the first one its user may see), never `/`: the landing page on the hub.
+      expect(new URL(page.url()).pathname).not.toBe('/')
       const me = await pageApi(page, 'GET', '/api/auth/me')
       expect(JSON.stringify(me.json)).toContain('E2E Web Member')
       await context.close()

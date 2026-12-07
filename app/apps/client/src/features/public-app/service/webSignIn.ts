@@ -1,6 +1,7 @@
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { joinChurch } from './joinChurch'
 import { memberRequest } from './memberRequest'
+import { APP_HOME } from './appHome'
 
 const BASE = import.meta.env.BASE_URL
 const PENDING_KEY = 'church-hub-web-sign-in'
@@ -130,5 +131,5 @@ export async function openMemberChurch(
     pcSignalId: null,
     relayUrl: CURRENT_BACKEND_URL,
   })
-  window.location.replace(BASE)
+  window.location.replace(APP_HOME)
 }
