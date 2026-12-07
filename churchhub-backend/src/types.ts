@@ -1,3 +1,4 @@
+import type { LiveRegistry } from './live/types'
 import type { SharedScreenHub } from './sharedScreens/types'
 
 /** starting: probe pending; enabled: verified; disabled: the probe failed; off: sync not configured. */
@@ -24,6 +25,14 @@ export interface Bindings {
   SHARED_SCREENS_HUB?: SharedScreenHub
   /** Abuse guard for the shared screens: viewers per IP, writes per channel. */
   SHARED_SCREENS_RATE_LIMITER?: RateLimit
+  /**
+   * The churches' live presentation state (routes/live.ts), fanned out
+   * through the shared screens' hub. Only the Node runtime has one (one per
+   * process): without it those routes answer 503.
+   */
+  LIVE_REGISTRY?: LiveRegistry
+  /** Abuse guard for the live state: writes and leases per device, streams per IP. */
+  LIVE_RATE_LIMITER?: RateLimit
   /**
    * Abuse guard for the signaling relay's unauthenticated writes (offers,
    * and the rooms of released apps), per IP (optional binding).

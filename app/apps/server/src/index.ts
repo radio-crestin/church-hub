@@ -40,6 +40,7 @@ import {
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
 import { publishCloudMedia } from './service/cloud-media/publishCloudMedia'
+import { startLiveSync, stopLiveSync } from './service/live-sync'
 import {
   initializeOBSAutoConnect,
   initializeOBSCallbacks,
@@ -339,6 +340,10 @@ async function main() {
   // in its bucket.
   setCloudSyncFollowUp(publishCloudMedia)
   startSyncScheduler()
+
+  // Phones and browsers follow the PC's slides through the backend, and the
+  // PC holds the live state while it is on (T-3044).
+  startLiveSync()
 
   // Pages learn at once when the sync service or the relay goes down or
   // comes back (the quiet "not synced" indicator).
@@ -701,6 +706,8 @@ async function startRealServer(): Promise<void> {
  * statements are alive, which left the server running (T-149).
  */
 async function shutdown() {
+  // The PC lets the live state go, so a browser can present at once.
+  await stopLiveSync()
   try {
     clearHistory()
     shutdownMusicPlayer()

@@ -1,10 +1,7 @@
-import { type Context, Hono } from 'hono'
+import { Hono } from 'hono'
 import { openAuditLog } from '../admin/openAuditLog'
 import { addDevice } from '../sync/addDevice'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
-import { authenticate } from '../sync/authenticate'
-import { adminDeviceCheck } from '../sync/adminDeviceCheck'
-import { checkInstallation } from '../sync/checkInstallation'
 import { churchPrefix } from '../sync/churchPrefix'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
@@ -20,6 +17,7 @@ import { verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { syncOpenApi } from '../sync/openapi'
 import { parseChanges } from '../sync/parseChanges'
 import { readInstallation } from '../sync/readInstallation'
+import { readCaller } from '../sync/readCaller'
 import { readJsonBody } from '../sync/readJsonBody'
 import { refuseAdminDevice } from '../sync/refuseAdminDevice'
 import { registerChurch } from '../sync/registerChurch'
@@ -28,7 +26,6 @@ import { revokeDevice } from '../sync/revokeDevice'
 import { rotatePath } from '../sync/rotatePath'
 import type { ChurchState, SyncStore } from '../sync/state/ChurchState'
 import { createSyncStore } from '../sync/state/createSyncStore'
-import { readChurch } from '../sync/state/readChurch'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
 import { clientIp } from '../utils/clientIp'
@@ -40,38 +37,12 @@ const SCALAR_VERSION = '1.76.4'
 /** Managing devices and access needs the app's user management permission. */
 const MANAGE_PERMISSION = 'users.edit'
 
-type SyncContext = Context<{ Bindings: Bindings }>
-
 const sync = new Hono<{ Bindings: Bindings }>()
 
 sync.onError(handleSyncError)
 // Every /sync route, the owner's (/sync/owner/*) included. Each body is
 // capped where it is read (readJsonBody, or a route's own limit).
 sync.use('/sync/*', advertiseGzipBodies)
-
-/**
- * The church in the path, read once, and the device calling for it. The
- * church server's calls are checked against the installation holding its
- * token (checkInstallation); `takeover` makes the caller's the one.
- */
-async function caller(c: SyncContext, store: SyncStore, takeover = false) {
-  const found = await readChurch(store, c.req.param('churchId') ?? '')
-  const who = await authenticate(
-    store,
-    found,
-    c.req.header('Authorization'),
-    adminDeviceCheck(c.env)
-  )
-  // authenticate refuses an unknown church, so it was found.
-  const church = await checkInstallation(
-    store,
-    found as NonNullable<typeof found>,
-    who,
-    readInstallation((name) => c.req.header(name)),
-    takeover
-  )
-  return { who, church }
-}
 
 /** Where the church is read from now, after a write or a rotation. */
 function readLocation(store: SyncStore, state: ChurchState) {
@@ -125,7 +96,7 @@ sync.post('/sync/churches/:churchId/owner', async (c) => {
     typeof body?.ownerTicket === 'string' ? body.ownerTicket : null,
     store.secret
   )
-  const { who } = await caller(c, store)
+  const { who } = await readCaller(c, store)
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server can claim it')
   }
@@ -138,7 +109,7 @@ sync.post('/sync/churches/:churchId/owner', async (c) => {
  */
 sync.post('/sync/churches/:churchId/takeover', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await caller(c, store, true)
+  const { who, church } = await readCaller(c, store, { takeover: true })
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server can')
   }
@@ -152,7 +123,7 @@ sync.post('/sync/churches/:churchId/takeover', async (c) => {
  */
 sync.get('/sync/churches/:churchId/path', async (c) => {
   const store = createSyncStore(c.env)
-  const { church, who } = await caller(c, store)
+  const { church, who } = await readCaller(c, store)
   return c.json({
     ...readLocation(store, church.state),
     ownerEmail: who.isServer ? (church.state.owner?.email ?? null) : null,
@@ -166,14 +137,14 @@ sync.get('/sync/churches/:churchId/path', async (c) => {
  */
 sync.get('/sync/churches/:churchId/device', async (c) => {
   const store = createSyncStore(c.env)
-  const { who } = await caller(c, store)
+  const { who } = await readCaller(c, store)
   return c.json({ deviceId: who.deviceId, userId: who.userId, isServer: who.isServer })
 })
 
 /** GET /sync/churches/:churchId/devices: every device, revoked ones too. */
 sync.get('/sync/churches/:churchId/devices', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await caller(c, store)
+  const { who, church } = await readCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   return c.json({ devices: listDevices(church.state) })
 })
@@ -181,7 +152,7 @@ sync.get('/sync/churches/:churchId/devices', async (c) => {
 /** POST /sync/churches/:churchId/devices: a token for one of the users. */
 sync.post('/sync/churches/:churchId/devices', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await caller(c, store)
+  const { who, church } = await readCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   const body = (await readJsonBody(c)) as { userId?: unknown; name?: unknown }
   if (typeof body?.userId !== 'string' || typeof body.name !== 'string') {
@@ -205,7 +176,7 @@ sync.post('/sync/churches/:churchId/devices', async (c) => {
 /** DELETE /sync/churches/:churchId/devices/:deviceId: revoke, rotate the path. */
 sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await caller(c, store)
+  const { who, church } = await readCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   const state = await revokeDevice(store, who.churchId, c.req.param('deviceId'))
   return c.json({ revoked: true, ...readLocation(store, state) })
@@ -218,7 +189,7 @@ sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
  */
 sync.post('/sync/churches/:churchId/media', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await caller(c, store)
+  const { who, church } = await readCaller(c, store)
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server publishes media')
   }
@@ -236,7 +207,7 @@ sync.post('/sync/churches/:churchId/media', async (c) => {
 sync.post('/sync/churches/:churchId/changes', async (c) => {
   // The caller first: an unknown one never gets a body decompressed.
   const store = createSyncStore(c.env)
-  const { who, church } = await caller(c, store)
+  const { who, church } = await readCaller(c, store)
   const changes = parseChanges(await readJsonBody(c))
   const { state, ...result } = await commitChanges(
     store,
@@ -251,7 +222,7 @@ sync.post('/sync/churches/:churchId/changes', async (c) => {
 /** POST /sync/churches/:churchId/compact: write a snapshot now. */
 sync.post('/sync/churches/:churchId/compact', async (c) => {
   const store = createSyncStore(c.env)
-  const { who } = await caller(c, store)
+  const { who } = await readCaller(c, store)
   const { snapshotSeq } = await compact(store, who.churchId)
   return c.json({ snapshotSeq })
 })
@@ -259,7 +230,7 @@ sync.post('/sync/churches/:churchId/compact', async (c) => {
 /** POST /sync/churches/:churchId/rotate: move to a fresh path secret. */
 sync.post('/sync/churches/:churchId/rotate', async (c) => {
   const store = createSyncStore(c.env)
-  const { who, church } = await caller(c, store)
+  const { who, church } = await readCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   refuseAdminDevice(who, 'A Church Hub admin’s device can’t move the church’s read path')
   return c.json(readLocation(store, await rotatePath(store, who.churchId)))

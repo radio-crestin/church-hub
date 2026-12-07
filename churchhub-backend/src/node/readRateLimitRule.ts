@@ -10,6 +10,8 @@ const DEFAULT_PER_MINUTE = {
   // A whole congregation watches from one church Wi-Fi address.
   SHARED_SCREENS_RATE_LIMITER: 1200,
   SIGNAL_RATE_LIMITER: 300,
+  // The church PC's live changes and lease renewals, per device; streams per IP.
+  LIVE_RATE_LIMITER: 600,
 }
 
 export type RateLimiterName = keyof typeof DEFAULT_PER_MINUTE

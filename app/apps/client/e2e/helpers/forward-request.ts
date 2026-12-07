@@ -11,8 +11,11 @@ const HOP_BY_HOP = new Set([
 
 /**
  * Passes one request on to the service at `serviceUrl` as it came (method,
- * headers, body, CORS included) and sends its answer back; a service that
- * can't be reached answers 502, as a reverse proxy in front of it would.
+ * headers, body, CORS included) and streams its answer back as it comes, so
+ * event streams (the live state, shared screens) pass too; a service that
+ * can't be reached answers 502, as a reverse proxy in front of it would. An
+ * answer the service cuts (a restart) is cut here too, and a client that
+ * leaves stops the request to the service.
  */
 export async function forwardRequest(
   serviceUrl: string,
@@ -27,12 +30,15 @@ export async function forwardRequest(
       headers.set(name, value)
     }
   }
+  const upstream = new AbortController()
+  res.on('close', () => upstream.abort())
   let response: Response
   try {
     response = await fetch(`${serviceUrl}${req.url ?? '/'}`, {
       method: req.method,
       headers,
       body: chunks.length ? Buffer.concat(chunks) : undefined,
+      signal: upstream.signal,
     })
   } catch {
     res.writeHead(502, { 'Content-Type': 'application/json' })
@@ -46,5 +52,15 @@ export async function forwardRequest(
     }
   })
   res.writeHead(response.status, out)
-  res.end(Buffer.from(await response.arrayBuffer()))
+  const reader = response.body?.getReader()
+  try {
+    while (reader) {
+      const { value, done } = await reader.read()
+      if (done) break
+      res.write(value)
+    }
+    res.end()
+  } catch {
+    res.destroy()
+  }
 }

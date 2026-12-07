@@ -34,7 +34,8 @@ if (!redis) {
   console.warn('[server] REDIS_URL is not set: signaling and rate limits live in memory (one replica only)')
 }
 const hub = redis ? createRedisHub(redis) : undefined
-const bindingsFor = createSyncGuard(buildNodeBindings(settings, redis, hub))
+const bindings = buildNodeBindings(settings, redis, hub)
+const bindingsFor = createSyncGuard(bindings)
 const isTrustedProxy = createCidrMatcher(settings.TRUSTED_PROXY_CIDRS ?? '')
 const port = Number(settings.PORT ?? 8787)
 const hostname = settings.HOST ?? '0.0.0.0'
@@ -90,9 +91,17 @@ function shutdown(): void {
   console.log('[server] shutting down')
   setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref()
   adminServer?.close()
+  // Live states changed in the last moment reach the bucket before the exit.
+  const saved = bindings.LIVE_REGISTRY?.flush()
   server.close(() => {
     const quit = redis?.isOpen ? redis.quit() : Promise.resolve()
-    quit.finally(() => process.exit(0))
+    Promise.allSettled([saved, quit]).finally(() => process.exit(0))
+  })
+  // Event streams (live states, shared screens) never end by themselves:
+  // once the last live states are saved they are cut, and their clients
+  // open them again (on another replica, or on this one restarted).
+  void Promise.allSettled([saved]).then(() => {
+    if ('closeAllConnections' in server) server.closeAllConnections()
   })
 }
 process.once('SIGTERM', shutdown)

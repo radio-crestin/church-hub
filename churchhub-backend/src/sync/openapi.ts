@@ -8,6 +8,7 @@ import {
   churchProfileSchemas,
 } from '../churchProfile/churchProfileOpenApi'
 import { libraryOpenApiPaths } from '../library/libraryOpenApi'
+import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
@@ -133,6 +134,8 @@ export const syncOpenApi = {
               'too_many_churches',
               'no_session',
               'forbidden_origin',
+              'pc_live',
+              'not_available',
             ],
           },
         },
@@ -140,6 +143,7 @@ export const syncOpenApi = {
       },
       Location: location,
       ...churchProfileSchemas,
+      ...liveSchemas,
       Change: {
         type: 'object',
         properties: {
@@ -596,6 +600,7 @@ export const syncOpenApi = {
     ...memberOpenApiPaths,
     ...adminOpenApiPaths,
     ...cdnOpenApiPaths,
+    ...liveOpenApiPaths,
     '/sync/openapi.json': {
       get: {
         summary: 'This document',

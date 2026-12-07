@@ -1,0 +1,167 @@
+import type { SharedScreenHub } from '../sharedScreens/types'
+import type { SyncStore } from '../sync/state/ChurchState'
+import { SyncError } from '../sync/SyncError'
+import { LIVE_LEASE_TTL_MS, LIVE_SAVE_INTERVAL_MS } from './constants'
+import { createLiveSaver, type LiveSaver } from './createLiveSaver'
+import { createLiveStreams } from './createLiveStreams'
+import { decodeLiveMessage } from './decodeLiveMessage'
+import { readLiveRecord } from './readLiveRecord'
+import type { LiveLease, LiveMessage, LiveRecord, LiveRegistry, LiveSnapshot } from './types'
+import { writeLiveRecord } from './writeLiveRecord'
+
+interface LiveChurch {
+  record: LiveRecord
+  lease: LiveLease | null
+  leaseTimer?: ReturnType<typeof setTimeout>
+  saver: LiveSaver
+}
+
+const NOTHING_YET: LiveRecord = { seq: 0, id: null, state: null, writer: null, updatedAt: null }
+
+/** The hub channel a church's live changes go through. */
+const liveChannel = (churchId: string) => `live:${churchId}`
+
+/** The lease while it holds, else null (its timer may not have run yet). */
+const activeLease = (church: LiveChurch, now: number) =>
+  church.lease && church.lease.expiresAt > now ? church.lease : null
+
+const stopLeaseTimer = (church: LiveChurch) => {
+  if (church.leaseTimer !== undefined) clearTimeout(church.leaseTimer)
+}
+
+const snapshotOf = (church: LiveChurch, now: number): LiveSnapshot => ({
+  ...church.record,
+  lease: activeLease(church, now),
+})
+
+/**
+ * Every church's live presentation state in this process: a monotonic seq
+ * per church (+1 per accepted change), the newest state, saved to the
+ * states bucket as it changes (createLiveSaver), and the church PC's lease,
+ * in memory only. Changes and leases are fanned out through `hub` on
+ * `live:<churchId>`. One replica only: several need a shared seq and lease.
+ */
+export function createLiveRegistry(
+  hub: SharedScreenHub,
+  {
+    leaseTtlMs = LIVE_LEASE_TTL_MS,
+    saveIntervalMs = LIVE_SAVE_INTERVAL_MS,
+  }: { leaseTtlMs?: number; saveIntervalMs?: number } = {}
+): LiveRegistry {
+  const churches = new Map<string, Promise<LiveChurch>>()
+  const openStreams = createLiveStreams()
+
+  const announce = (churchId: string, message: LiveMessage) =>
+    hub.publish(liveChannel(churchId), JSON.stringify(message))
+
+  async function load(store: SyncStore, churchId: string): Promise<LiveChurch> {
+    const stored = await readLiveRecord(store, churchId)
+    const church: LiveChurch = {
+      record: stored?.record ?? NOTHING_YET,
+      lease: null,
+      saver: createLiveSaver({
+        etag: stored?.etag ?? null,
+        latest: () => church.record,
+        read: () => readLiveRecord(store, churchId),
+        write: (record, etag) => writeLiveRecord(store, churchId, record, etag),
+        adopt: (record) => {
+          if (record.seq > church.record.seq) church.record = record
+        },
+        intervalMs: saveIntervalMs,
+      }),
+    }
+    return church
+  }
+
+  /** The church, loaded once (absent from the bucket: seq 0). */
+  function churchOf(store: SyncStore, churchId: string): Promise<LiveChurch> {
+    const found = churches.get(churchId)
+    if (found) return found
+    const loading = load(store, churchId)
+    churches.set(churchId, loading)
+    loading.catch(() => {
+      if (churches.get(churchId) === loading) churches.delete(churchId)
+    })
+    return loading
+  }
+
+  /** Lets the lease lapse, announced, once its time passes unrenewed. */
+  function armLeaseTimer(churchId: string, church: LiveChurch): void {
+    stopLeaseTimer(church)
+    const lease = church.lease
+    if (!lease) return
+    church.leaseTimer = setTimeout(() => {
+      if (church.lease !== lease) return
+      if (lease.expiresAt > Date.now()) return armLeaseTimer(churchId, church)
+      church.lease = null
+      announce(churchId, { type: 'lease', lease: null }).catch((error: Error) =>
+        console.error('[live] announcing a lapsed lease failed:', error.message)
+      )
+    }, Math.max(0, lease.expiresAt - Date.now()))
+  }
+
+  return {
+    async snapshot(store, churchId) {
+      return snapshotOf(await churchOf(store, churchId), Date.now())
+    },
+
+    async publish(store, churchId, { id, state, writer }) {
+      const church = await churchOf(store, churchId)
+      const now = Date.now()
+      const lease = activeLease(church, now)
+      // The server device is the PC: only the others give way to its lease.
+      if (lease && !writer.isServer) {
+        throw new SyncError(409, 'pc_live', 'The church PC runs the presentation', { lease })
+      }
+      const change = { seq: church.record.seq + 1, id, state, writer, updatedAt: now }
+      church.record = change
+      church.saver.changed()
+      await announce(churchId, { type: 'state', change })
+      return change
+    },
+
+    async takeLease(store, churchId, deviceId) {
+      const church = await churchOf(store, churchId)
+      const now = Date.now()
+      const before = activeLease(church, now)
+      church.lease = { deviceId, expiresAt: now + leaseTtlMs }
+      armLeaseTimer(churchId, church)
+      // A renewal changes nothing anyone follows: only a new holder is announced.
+      if (before?.deviceId !== deviceId) {
+        await announce(churchId, { type: 'lease', lease: church.lease })
+      }
+      return snapshotOf(church, now)
+    },
+
+    async releaseLease(store, churchId, deviceId) {
+      const church = await churchOf(store, churchId)
+      if (church.lease?.deviceId !== deviceId) return
+      const held = activeLease(church, Date.now())
+      church.lease = null
+      stopLeaseTimer(church)
+      if (held) await announce(churchId, { type: 'lease', lease: null })
+    },
+
+    subscribe(churchId, listener) {
+      return hub.subscribe(liveChannel(churchId), (raw) => {
+        const { message, data } = decodeLiveMessage(raw)
+        listener(message, data)
+      })
+    },
+
+    streams(churchId) {
+      return hub.viewers(liveChannel(churchId))
+    },
+
+    openStream: openStreams.open,
+
+    ownsStream: openStreams.owns,
+
+    async flush() {
+      const loaded = await Promise.allSettled(churches.values())
+      await Promise.all(
+        loaded.map((result) => (result.status === 'fulfilled' ? result.value.saver.flush() : null))
+      )
+    },
+  }
+}

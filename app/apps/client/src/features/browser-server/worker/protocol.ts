@@ -67,3 +67,5 @@ export type BootMessage =
   | { type: 'prefetched' }
   /** The sync service refused this device's token: the church revoked it? */
   | { type: 'revoked' }
+  /** The church PC holds the live state: the page moves to the PC (T-3044). */
+  | { type: 'pcLive' }
