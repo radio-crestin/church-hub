@@ -116,7 +116,7 @@ test.describe('The control room on a phone', () => {
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await page.getByTestId('livestream-obs-settings').click()
-    await expect(page).toHaveURL(/\/livestream\/obs$/)
+    await expect(page).toHaveURL(/\/settings\/livestream\/obs$/)
   })
 
   test('the livestream settings stay open on a desktop', async ({ page }) => {

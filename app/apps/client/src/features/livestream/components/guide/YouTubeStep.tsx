@@ -31,7 +31,7 @@ export function YouTubeStep({ number, onNavigate }: YouTubeStepProps) {
         </p>
       )}
       <GuideSettingsLink
-        to="/livestream/youtube"
+        to="/settings/livestream/youtube"
         label={t('guide.youtube.openSettings')}
         onNavigate={onNavigate}
       />

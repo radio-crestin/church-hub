@@ -24,6 +24,11 @@
       "shortcuts": "Scurtături",
       "privacy": "Confidențialitate"
     },
+    "subpages": {
+      "label": "Setări {{page}}",
+      "show": "Arată paginile din {{page}}",
+      "hide": "Ascunde paginile din {{page}}"
+    },
     "search": {
       "placeholder": "Caută în setări…",
       "noResults": "Nu s-a găsit nicio setare pentru „{{query}}”"

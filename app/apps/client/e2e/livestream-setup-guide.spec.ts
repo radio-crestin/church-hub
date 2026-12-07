@@ -95,14 +95,17 @@ test.describe('Livestream setup guide', () => {
 
     // OBS, the mixer and YouTube are set up on their own pages.
     for (const [name, href] of [
-      [/^(Open OBS setup|Deschide configurarea OBS)$/, '/livestream/obs'],
+      [
+        /^(Open OBS setup|Deschide configurarea OBS)$/,
+        '/settings/livestream/obs',
+      ],
       [
         /^(Open mixer setup|Deschide configurarea mixerului)$/,
-        '/livestream/mixer',
+        '/settings/livestream/mixer',
       ],
       [
         /^(Open the YouTube settings|Deschide setările YouTube)$/,
-        '/livestream/youtube',
+        '/settings/livestream/youtube',
       ],
     ] as const) {
       await expect(guide.getByRole('link', { name })).toHaveAttribute(
@@ -117,7 +120,7 @@ test.describe('Livestream setup guide', () => {
         name: /^(Open scene settings|Deschide setările scenelor)$/,
       })
       .click()
-    await expect(page).toHaveURL(/\/settings\/livestream$/)
+    await expect(page).toHaveURL(/\/settings\/livestream\/scenes$/)
     await expect(guide).toBeHidden()
   })
 })

@@ -24,6 +24,11 @@
       "shortcuts": "Shortcuts",
       "privacy": "Privacy"
     },
+    "subpages": {
+      "label": "{{page}} settings",
+      "show": "Show the pages in {{page}}",
+      "hide": "Hide the pages in {{page}}"
+    },
     "search": {
       "placeholder": "Search settings…",
       "noResults": "No settings match “{{query}}”"

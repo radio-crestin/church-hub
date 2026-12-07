@@ -1,21 +1,21 @@
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSubpage } from '~/features/settings'
 import { MixerChannelsSection } from './MixerChannelsSection'
 import { MixerConnectionSection } from './MixerConnectionSection'
-import { SettingsPageLayout } from '../settings-page/SettingsPageLayout'
 
 /** The audio mixer Church Hub mutes and unmutes with the scenes. */
 export function MixerSettingsPage() {
   const { t } = useTranslation('livestream')
 
   return (
-    <SettingsPageLayout
+    <SettingsSubpage
       title={t('mixerSettings.title')}
       description={t('mixerSettings.subtitle')}
       testId="mixer-settings-page"
     >
       <MixerConnectionSection />
       <MixerChannelsSection />
-    </SettingsPageLayout>
+    </SettingsSubpage>
   )
 }

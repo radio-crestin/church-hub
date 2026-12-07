@@ -20,7 +20,7 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
         {description && <p className="text-sm text-fg-hint">{description}</p>}
       </div>
       {actions && (
-        <div className="flex min-h-10 shrink-0 items-center gap-2">
+        <div className="flex min-h-10 max-w-full shrink-0 flex-wrap items-center gap-2">
           {actions}
         </div>
       )}

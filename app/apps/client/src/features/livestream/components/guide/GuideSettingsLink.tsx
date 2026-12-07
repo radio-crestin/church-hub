@@ -3,12 +3,12 @@ import { ArrowRight } from 'lucide-react'
 
 interface GuideSettingsLinkProps {
   to:
-    | '/settings/livestream'
+    | '/settings/livestream/scenes'
     | '/settings/midi'
     | '/settings/screens'
-    | '/livestream/youtube'
-    | '/livestream/obs'
-    | '/livestream/mixer'
+    | '/settings/livestream/youtube'
+    | '/settings/livestream/obs'
+    | '/settings/livestream/mixer'
   label: string
   onNavigate: () => void
 }

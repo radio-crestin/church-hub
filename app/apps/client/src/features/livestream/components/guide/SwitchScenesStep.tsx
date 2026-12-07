@@ -19,7 +19,7 @@ export function SwitchScenesStep({
       <p>{t('guide.switching.click')}</p>
       <p>{t('guide.switching.automatic')}</p>
       <GuideSettingsLink
-        to="/settings/livestream"
+        to="/settings/livestream/scenes"
         label={t('guide.switching.openSettings')}
         onNavigate={onNavigate}
       />

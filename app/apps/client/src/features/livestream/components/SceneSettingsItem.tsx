@@ -69,7 +69,7 @@ export function SceneSettingsItem({ scene }: SceneSettingsItemProps) {
       </div>
 
       <Link
-        to="/livestream/scenes/$sceneId"
+        to="/settings/livestream/scenes/$sceneId"
         params={{ sceneId: String(scene.id) }}
         aria-label={t('scenes.settings')}
         className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"

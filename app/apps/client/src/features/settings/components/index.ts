@@ -1,4 +1,7 @@
 export { SettingsLayout } from './SettingsLayout'
 export { SettingsLeafGuard } from './SettingsLeafGuard'
 export { SettingsNavItem } from './SettingsNavItem'
+export { SettingsOverview } from './SettingsOverview'
 export { SettingsSection } from './SettingsSection'
+export { SettingsStatusDot } from './SettingsStatusDot'
+export { SettingsSubpage } from './SettingsSubpage'

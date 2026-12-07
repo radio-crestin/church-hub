@@ -1,9 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSubpage } from '~/features/settings'
 import { SceneSettingsForm } from './SceneSettingsForm'
 import { useOBSScenes, useYouTubeConfig } from '../../hooks'
-import { SettingsPageLayout } from '../settings-page/SettingsPageLayout'
 
 interface SceneSettingsPageProps {
   sceneId: number
@@ -18,11 +18,10 @@ export function SceneSettingsPage({ sceneId }: SceneSettingsPageProps) {
   const { config: youtubeConfig, update: updateYouTubeConfig } =
     useYouTubeConfig()
   const scene = scenes.find((s) => s.id === sceneId)
-  const backToScenes = () => navigate({ to: '/settings/livestream' })
+  const backToScenes = () => navigate({ to: '/settings/livestream/scenes' })
 
   return (
-    <SettingsPageLayout
-      back={{ to: '/settings/livestream', label: t('sceneSettingsPage.back') }}
+    <SettingsSubpage
       title={scene?.displayName ?? t('scenes.sceneSettings')}
       description={t('sceneSettingsPage.subtitle')}
       testId="scene-settings-page"
@@ -52,6 +51,6 @@ export function SceneSettingsPage({ sceneId }: SceneSettingsPageProps) {
           </p>
         )
       )}
-    </SettingsPageLayout>
+    </SettingsSubpage>
   )
 }

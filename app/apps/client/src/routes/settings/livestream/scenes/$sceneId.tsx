@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { SceneSettingsPage } from '../../../features/livestream'
+import { SceneSettingsPage } from '~/features/livestream'
 
-export const Route = createFileRoute('/livestream/scenes/$sceneId')({
+export const Route = createFileRoute('/settings/livestream/scenes/$sceneId')({
   component: SceneSettingsRoute,
 })
 

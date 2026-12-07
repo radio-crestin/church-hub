@@ -6,17 +6,20 @@ import { useTranslation } from 'react-i18next'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { SettingsSidebar } from './SettingsSidebar'
 import { setLastSettingsSection } from '../lastSection'
+import { findParentPage } from '../registry'
 
 /**
  * The settings page shell: a left category accordion + a content pane (Outlet)
  * wrapped in one bordered card. Full height with each column scrolling
  * independently. Responsive master-detail — on mobile the index shows the
- * full-width category list and a leaf shows its panel with a back link.
+ * full-width category list and a leaf shows its panel with a back link. A
+ * subpage leads back to the page above it, on every screen.
  */
 export function SettingsLayout() {
   const { t } = useTranslation('settings')
   const { pathname } = useLocation()
   const isIndex = pathname === '/settings' || pathname === '/settings/'
+  const parentPage = findParentPage(pathname)
 
   // Remember the section the operator has open so re-entering Settings (after
   // visiting another sidebar page) reopens it instead of the first section.
@@ -52,14 +55,25 @@ export function SettingsLayout() {
               className="flex min-h-full w-full flex-col md:p-6"
               data-testid="settings-panel"
             >
-              {!isIndex && (
+              {parentPage ? (
                 <Link
-                  to="/settings"
-                  className="mb-4 inline-flex w-fit items-center gap-2 text-sm text-fg-label hover:text-fg md:hidden"
+                  to={parentPage.to}
+                  data-testid="settings-back"
+                  className="mb-4 inline-flex w-fit items-center gap-2 text-sm text-fg-label hover:text-fg"
                 >
                   <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
-                  {t('nav.back')}
+                  {t(parentPage.labelKey)}
                 </Link>
+              ) : (
+                !isIndex && (
+                  <Link
+                    to="/settings"
+                    className="mb-4 inline-flex w-fit items-center gap-2 text-sm text-fg-label hover:text-fg md:hidden"
+                  >
+                    <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
+                    {t('nav.back')}
+                  </Link>
+                )
               )}
               <Outlet />
             </div>
