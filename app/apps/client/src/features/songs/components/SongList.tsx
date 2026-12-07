@@ -349,7 +349,7 @@ export function SongList({
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useSongsInfinite(songFilters, true)
+  } = useSongsInfinite(songFilters)
 
   // Search query for search mode
   const {
