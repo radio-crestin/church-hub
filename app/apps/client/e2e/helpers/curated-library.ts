@@ -27,27 +27,32 @@ export async function readCuratedLibrary(s3: FakeS3): Promise<{
   return { manifest, shards }
 }
 
-/** Signs the curator in the way the browser would, without a page. */
-export async function signInCurator(request: APIRequestContext) {
-  const started = await request.post('/api/sync/cloud/owner/sign-in', {
-    data: { intent: 'curate' },
-  })
-  if (started.status() !== 200) {
-    throw new Error(`sign-in refused: ${started.status()}`)
-  }
-  const page = await fetch((await started.json()).data.authUrl)
-  return page.text()
+/** A submission waiting for a curator, as the service keeps it. */
+export interface PendingSubmission {
+  title: string
+  xml: string
+  note: string | null
+  batchId: string
+}
+
+/** The songs churches sent, waiting in the service's private queue. */
+export function readPendingSubmissions(s3: FakeS3): PendingSubmission[] {
+  const prefix = `/${SYNC_BUCKET}/submissions/pending/`
+  return [...s3.objects]
+    .filter(([key]) => key.startsWith(prefix))
+    .map(([, body]) => JSON.parse(body.toString('utf8')) as PendingSubmission)
 }
 
 /**
  * A Google sign-in followed by hand up to the PC's callback, whose ticket
- * is returned instead of handed to the PC: a spec calls the service with it.
+ * is returned instead of handed to the PC: a spec calls the service's
+ * curator routes (kept for released apps) with it.
  */
 export async function takeCuratorTicket(
   request: APIRequestContext,
 ): Promise<string> {
   const started = await request.post('/api/sync/cloud/owner/sign-in', {
-    data: { intent: 'curate' },
+    data: { intent: 'manage' },
   })
   let url: string = (await started.json()).data.authUrl
   for (let hop = 0; hop < 6; hop++) {

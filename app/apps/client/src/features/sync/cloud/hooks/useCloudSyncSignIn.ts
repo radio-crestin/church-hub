@@ -7,7 +7,7 @@ import type { OwnerSignInIntent } from '../service'
 /**
  * The sync status, and the Google sign-in for one of the owner's intents,
  * done once the status shows what it was for: sync on (connect), the church
- * owned (claim), or the owner signed in (manage, curate).
+ * owned (claim), or the owner signed in (manage).
  */
 export function useCloudSyncSignIn() {
   const { data: status, isLoading } = useSyncStatus()

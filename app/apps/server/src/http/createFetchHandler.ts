@@ -2112,11 +2112,10 @@ export function createFetchHandler(): (
       )
     }
 
-    // The curated Church Hub Library: submissions and curators (T-177)
+    // The curated Church Hub Library: songs a church submits (T-177)
     const songLibraryResponse = await handleSongLibraryRoutes(
       req,
       url,
-      backupLocalhostGuard,
       checkPermission,
     )
     if (songLibraryResponse) return handleCors(req, songLibraryResponse)
