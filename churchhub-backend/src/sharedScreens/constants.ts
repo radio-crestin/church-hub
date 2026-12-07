@@ -18,7 +18,5 @@ export const STATE_TTL = 24 * 60 * 60
 /** Seconds a revoked channel answers "revoked" instead of "unknown". */
 export const REVOKED_TTL = 7 * 24 * 60 * 60
 
-/** A comment down each open stream, so proxies and phones keep it open. */
-export const HEARTBEAT_MS = 15_000
 /** Viewers one channel takes at once, on every replica together. */
 export const MAX_VIEWERS = 500
