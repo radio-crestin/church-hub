@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { expect, type Page, test } from '@playwright/test'
 
 import { startSignalingRelay } from './helpers/signaling-relay'
+import { createAdpcmEncoder } from '../../server/src/service/live-translation/imaAdpcm'
 import { SIGNALING_RELAY_URL } from '../playwright.config'
 
 /**
@@ -10,7 +11,8 @@ import { SIGNALING_RELAY_URL } from '../playwright.config'
  * room the host's calls need the host key the computer keeps to itself; a
  * released app's room (32-character id, no key) works as it always has. The
  * host here is a page doing what the computer does (startSignalingRelay.ts):
- * register, take the offers, answer them, send languages and text.
+ * register, take the offers, answer them, send languages and text, and
+ * audio as ADPCM frames to a page that asks for them (stream.ts).
  */
 
 // Chromium hides host addresses behind mDNS names; connect by address.
@@ -21,6 +23,17 @@ test.use({
 const HOST_KEY = 'e2e-host-key-0123456789abcdefghijklmnopqrstu'
 /** The hosted room's id: "h1" + SHA-256 of its key (hostedRoom.ts). */
 const ROOM = `h1${createHash('sha256').update(HOST_KEY).digest('base64url')}`
+/** 100 ms of a 440 Hz tone as the PC sends it: one IMA ADPCM frame. */
+const ADPCM_FRAME = (() => {
+  const pcm = Buffer.alloc(4800)
+  for (let i = 0; i < 2400; i++) {
+    pcm.writeInt16LE(
+      Math.round(8000 * Math.sin((2 * Math.PI * 440 * i) / 24000)),
+      i * 2,
+    )
+  }
+  return [...createAdpcmEncoder()(pcm)]
+})()
 /** A room id as the released apps make it, hosted without a key. */
 const OLD_ROOM = 'listenere2eroomsecret0123456789a'
 
@@ -37,7 +50,7 @@ test.afterAll(() => stopRelay())
 async function hostRoom(page: Page, secret: string, hostKey: string | null) {
   await page.goto(`${SIGNALING_RELAY_URL}/signal/${secret}/check`)
   await page.evaluate(
-    async ({ secret, hostKey }) => {
+    async ({ secret, hostKey, adpcmFrame }) => {
       const authorization: Record<string, string> = hostKey
         ? { authorization: `Bearer ${hostKey}` }
         : {}
@@ -61,7 +74,14 @@ async function hostRoom(page: Page, secret: string, hostKey: string | null) {
               }),
             )
           channel.onmessage = ({ data }) => {
-            if (JSON.parse(data).type !== 'select_language') return
+            const message = JSON.parse(data)
+            if (
+              message.type === 'preferences' &&
+              message.audioFormats?.includes('ima-adpcm')
+            ) {
+              channel.send(Uint8Array.from(adpcmFrame))
+            }
+            if (message.type !== 'select_language') return
             channel.send(
               JSON.stringify({ type: 'text', text: 'Grace and peace' }),
             )
@@ -93,7 +113,7 @@ async function hostRoom(page: Page, secret: string, hostKey: string | null) {
         }
       }, 300)
     },
-    { secret, hostKey },
+    { secret, hostKey, adpcmFrame: ADPCM_FRAME },
   )
 }
 
@@ -116,6 +136,11 @@ for (const [name, room, hostKey] of [
     // One language: the page picks it, and the host's text arrives.
     await expect(listener.locator('.transcript-line')).toHaveText(
       'Grace and peace',
+    )
+    // It asked for ADPCM audio, and played the frame it got.
+    await expect(listener.locator('#volumeWrap')).toHaveAttribute(
+      'data-audio-frames',
+      '1',
     )
 
     await host.close()

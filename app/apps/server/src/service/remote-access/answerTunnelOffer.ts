@@ -21,10 +21,11 @@ const GATHER_MS = 2500
 /** Lets the channels' close reach the phones before the connections go. */
 const CLOSE_GRACE_MS = 1000
 /**
- * Phones connected, or connecting, at once: far more than a church pairs,
- * so a flood of offers can't take every socket of this computer.
+ * Phones connected, or connecting, at once: more than a church uses (each
+ * costs little: under 0.2% CPU and 12 kbit/s idle), so a flood of offers
+ * can't take every socket of this computer.
  */
-const MAX_PHONES = 20
+const MAX_PHONES = 40
 
 /**
  * Answers a phone's WebRTC offer: its data channel becomes a tunnel to this
