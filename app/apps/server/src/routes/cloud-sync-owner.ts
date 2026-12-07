@@ -18,6 +18,8 @@ import { parseChurchProfileInput } from '../service/sync/cloud/church-profile/pa
 import { saveChurchProfile } from '../service/sync/cloud/church-profile/saveChurchProfile'
 import { SlugTakenError } from '../service/sync/cloud/church-profile/types'
 import { isCloudOwnerCaller } from '../service/sync/cloud/isCloudOwnerCaller'
+import { isOwnerSessionCaller } from '../service/sync/cloud/isOwnerSessionCaller'
+import { getOwnerSession } from '../service/sync/cloud/ownerSession'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { createLogger } from '../utils/logger'
 import { toErrorMessage } from '../utils/toErrorMessage'
@@ -67,6 +69,19 @@ async function answer(work: () => Promise<unknown>): Promise<Response> {
   }
 }
 
+/** Owner routes open to anyone allowed here: signing in or out, and the sign-in's return. */
+const SESSION_PATHS = new Set([
+  '/api/sync/cloud/owner/sign-in',
+  '/api/sync/cloud/owner/callback',
+  '/api/sync/cloud/owner/sign-out',
+])
+
+/** Whether a route acts with the owner's Google session (its ticket). */
+const actsAsOwner = (pathname: string) =>
+  pathname === '/api/sync/cloud/profile' ||
+  (pathname.startsWith('/api/sync/cloud/owner/') &&
+    !SESSION_PATHS.has(pathname))
+
 /** The page the browser lands on after the sign-in, in both app languages. */
 function callbackPage(english: string, romanian: string): Response {
   return new Response(
@@ -78,6 +93,8 @@ function callbackPage(english: string, romanian: string): Response {
 /**
  * The church's owner on this PC (T-172), localhost only. Its sign-in is the
  * Church Hub Cloud sign-in: a super admin's also signs in to cloud backup.
+ * Every route but the sign-in's own acts with the owner's session, for
+ * whoever signed in for it here only (403 owner_only for anyone else).
  * POST /api/sync/cloud/owner/sign-in              { intent, serviceUrl?, profile? } → { authUrl }
  * PUT  /api/sync/cloud/profile                    { name, city, country, slug? } → the church's profile
  * GET  /api/sync/cloud/owner/callback             the sign-in's return (HTML)
@@ -100,6 +117,16 @@ export async function handleCloudSyncOwnerRoutes(
 ): Promise<Response | null> {
   const { pathname } = url
   const post = req.method === 'POST'
+
+  // What acts with the owner's Google session is for whoever signed in for
+  // it here; without a session, those routes ask for the sign-in (401).
+  if (
+    actsAsOwner(pathname) &&
+    getOwnerSession() &&
+    !isOwnerSessionCaller(context)
+  ) {
+    return Response.json({ error: 'owner_only' }, { status: 403 })
+  }
 
   if (pathname === '/api/sync/cloud/owner/sign-in' && post) {
     const body = (await req.json().catch(() => ({}))) as {
