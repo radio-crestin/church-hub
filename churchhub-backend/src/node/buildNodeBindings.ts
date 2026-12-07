@@ -1,3 +1,5 @@
+import { createMemoryHub } from '../sharedScreens/createMemoryHub'
+import type { SharedScreenHub } from '../sharedScreens/types'
 import type { Bindings } from '../types'
 import { createMemoryKv } from './createMemoryKv'
 import { createMemoryRateLimiter } from './createMemoryRateLimiter'
@@ -10,11 +12,13 @@ import { WORKER_VAR_DEFAULTS } from './workerVarDefaults'
 /**
  * The Worker's bindings for the same app on Node: settings from the
  * environment, and in place of Cloudflare's KV and rate limiters either Redis
- * (shared by every replica) or this process's memory (one replica only).
+ * (shared by every replica) or this process's memory (one replica only),
+ * and the shared screens' hub (Redis Pub/Sub, or memory).
  */
 export function buildNodeBindings(
   settings: NodeSettings,
-  redis: RedisCommands | null
+  redis: RedisCommands | null,
+  hub: SharedScreenHub = createMemoryHub()
 ): Bindings {
   const withDefaults = { ...WORKER_VAR_DEFAULTS, ...dropEmpty(settings) }
   const limiter = (name: RateLimiterName) => {
@@ -31,6 +35,8 @@ export function buildNodeBindings(
     LIBRARY_RATE_LIMITER: limiter('LIBRARY_RATE_LIMITER'),
     BACKUP_RATE_LIMITER: limiter('BACKUP_RATE_LIMITER'),
     BACKUP_ACCOUNT_RATE_LIMITER: limiter('BACKUP_ACCOUNT_RATE_LIMITER'),
+    SHARED_SCREENS_RATE_LIMITER: limiter('SHARED_SCREENS_RATE_LIMITER'),
+    SHARED_SCREENS_HUB: hub,
   }
 }
 

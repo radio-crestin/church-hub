@@ -1,4 +1,5 @@
 import {
+  Cast,
   ChevronRight,
   Copy,
   CopyPlus,
@@ -56,6 +57,8 @@ interface ScreenCardProps {
   onCopyUrl: () => void
   /** Shows it on another device by a link (T-214). */
   onShowElsewhere: () => void
+  /** Lets anyone with a link watch it live (T-3028); left out where it can't be. */
+  onShareLive?: () => void
   onDuplicate: () => void
   onDelete: () => void
   isDuplicating: boolean
@@ -92,6 +95,7 @@ export function ScreenCard({
   onExport,
   onCopyUrl,
   onShowElsewhere,
+  onShareLive,
   onDuplicate,
   onDelete,
   isDuplicating,
@@ -170,6 +174,17 @@ export function ScreenCard({
       onSelect: onShowElsewhere,
       testId: 'screen-show-elsewhere',
     },
+    ...(onShareLive
+      ? [
+          {
+            id: 'share-live',
+            label: t('sections.screens.share.action'),
+            icon: <Cast size={16} strokeWidth={1.5} />,
+            onSelect: onShareLive,
+            testId: 'screen-share-live',
+          },
+        ]
+      : []),
     {
       id: 'export',
       label: t('sections.screens.export.title'),

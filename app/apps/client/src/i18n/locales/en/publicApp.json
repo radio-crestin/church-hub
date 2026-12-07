@@ -34,5 +34,18 @@
       "title": "Could not load the song",
       "body": "Check the internet connection and try again."
     }
+  },
+  "watch": {
+    "title": "Live screen",
+    "connecting": "Connecting to the screen…",
+    "reconnecting": "Reconnecting…",
+    "ended": "This link no longer works",
+    "revokedHint": "The church stopped sharing this screen.",
+    "expiredHint": "The link has expired. Ask for a new one.",
+    "invalid": "This link is incomplete",
+    "invalidHint": "Open it again, whole, from the message you got.",
+    "screenShare": "The screen is showing a shared window, which can't be watched here yet.",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen"
   }
 }

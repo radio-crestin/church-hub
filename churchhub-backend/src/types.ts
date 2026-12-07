@@ -1,3 +1,5 @@
+import type { SharedScreenHub } from './sharedScreens/types'
+
 /** starting: probe pending; enabled: verified; disabled: the probe failed; off: sync not configured. */
 export type SyncReadiness = 'starting' | 'enabled' | 'disabled' | 'off'
 
@@ -15,6 +17,13 @@ export interface Bindings {
   COOKIE_MAX_AGE: number
   ALLOWED_ORIGINS: string
   SIGNALING_KV: KVNamespace
+  /**
+   * Live updates of the shared screens (routes/sharedScreens.ts), across
+   * replicas. Only the Node runtime has one: without it those routes answer 503.
+   */
+  SHARED_SCREENS_HUB?: SharedScreenHub
+  /** Abuse guard for the shared screens: viewers per IP, writes per channel. */
+  SHARED_SCREENS_RATE_LIMITER?: RateLimit
   /**
    * This service's public origin (e.g. https://backend.example.org), used for
    * links it hands out (the listener page, the owner sign-in

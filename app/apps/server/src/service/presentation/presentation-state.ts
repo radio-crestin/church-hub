@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 
-import { expandSongSlidesWithChoruses } from './expand-song-slides'
 import { clearSlideHighlights, parseSlideHighlights } from './highlights'
+import { presentedSongSlides } from './presentedSongSlides'
 import { stepScheduleItemIndex } from './step-schedule-item-index'
 import type {
   PresentationBackground,
@@ -32,7 +32,6 @@ import {
 import { createLogger } from '../../utils/logger'
 import { parseSongBackground } from '../songs/parseSongBackground'
 import { resolveSongTitleParts } from '../songs/resolveSongTitleParts'
-import { parseStyleOverrides } from '../songs/song-slides'
 
 const logger = createLogger('presentation-state')
 
@@ -531,28 +530,11 @@ export function presentTemporarySong(
       return getPresentationState()
     }
 
-    // Fetch song slides with labels and chords for dynamic chorus insertion
-    const slides = db
-      .select({
-        id: songSlides.id,
-        content: songSlides.content,
-        chords: songSlides.chords,
-        sortOrder: songSlides.sortOrder,
-        label: songSlides.label,
-        styleOverrides: songSlides.styleOverrides,
-      })
-      .from(songSlides)
-      .where(eq(songSlides.songId, input.songId))
-      .orderBy(songSlides.sortOrder)
-      .all()
-
-    if (slides.length === 0) {
+    const expandedSlides = presentedSongSlides(input.songId)
+    if (expandedSlides.length === 0) {
       logger.warning(`Song has no slides: ${input.songId}`)
       return getPresentationState()
     }
-
-    // Expand slides with dynamic chorus insertion (V1 C1 V2 C1 V3 C2...)
-    const expandedSlides = expandSongSlidesWithChoruses(slides)
 
     // Determine starting slide index (clamp to valid range)
     const startIndex =
@@ -568,32 +550,7 @@ export function presentTemporarySong(
         ...readSongTitleParts(song.id),
         keyLine: song.keyLine,
         background: parseSongBackground(song.background),
-        slides: expandedSlides.map((s, idx) => {
-          let chords = null
-          // Find the original slide to get chords (expanded slides reference original IDs)
-          const originalSlide = slides.find((os) => os.id === s.id)
-          if (originalSlide?.chords) {
-            try {
-              chords =
-                typeof originalSlide.chords === 'string'
-                  ? JSON.parse(originalSlide.chords)
-                  : originalSlide.chords
-            } catch {
-              /* ignore parse errors */
-            }
-          }
-          return {
-            id: s.id,
-            content: s.content,
-            chords,
-            sortOrder: idx, // Use expanded index as sortOrder
-            // A chorus repeated between verses carries the same styling to
-            // each of its repeats, which is what the operator edited.
-            styleOverrides: parseStyleOverrides(
-              originalSlide?.styleOverrides ?? null,
-            ),
-          }
-        }),
+        slides: expandedSlides,
         currentSlideIndex: startIndex,
         nextItemPreview: input.nextItemPreview,
         scheduleId: input.scheduleId,
@@ -1382,31 +1339,13 @@ export function refreshPresentedSongSlides(
       .where(eq(songs.id, songId))
       .get()
 
-    // Fetch fresh slides from database. Chords and per-slide styling are part
-    // of what the projection renders, so they have to come along — rebuilding
-    // the snapshot without them would strip an edited song of its chords and
-    // of any per-slide formatting while it is live.
-    const slides = db
-      .select({
-        id: songSlides.id,
-        content: songSlides.content,
-        chords: songSlides.chords,
-        sortOrder: songSlides.sortOrder,
-        label: songSlides.label,
-        styleOverrides: songSlides.styleOverrides,
-      })
-      .from(songSlides)
-      .where(eq(songSlides.songId, songId))
-      .orderBy(songSlides.sortOrder)
-      .all()
-
-    if (slides.length === 0) {
+    // Chords and per-slide styling are part of what the projection renders,
+    // so they come along: an edited song keeps them while it is live.
+    const expandedSlides = presentedSongSlides(songId)
+    if (expandedSlides.length === 0) {
       logger.warning(`Song has no slides: ${songId}`)
       return null
     }
-
-    // Expand slides with dynamic chorus insertion
-    const expandedSlides = expandSongSlidesWithChoruses(slides)
 
     // Keep the current slide index, but clamp to valid range
     const currentSlideIndex = Math.min(
@@ -1418,28 +1357,7 @@ export function refreshPresentedSongSlides(
       type: 'song',
       data: {
         ...currentState.temporaryContent.data,
-        slides: expandedSlides.map((s, idx) => {
-          // Expanded slides reference the original rows, so the per-slide
-          // extras are looked up by id (a repeated chorus keeps its own).
-          const originalSlide = slides.find((os) => os.id === s.id)
-          let chords = null
-          if (originalSlide?.chords) {
-            try {
-              chords = JSON.parse(originalSlide.chords)
-            } catch {
-              /* ignore parse errors */
-            }
-          }
-          return {
-            id: s.id,
-            content: s.content,
-            chords,
-            sortOrder: idx,
-            styleOverrides: parseStyleOverrides(
-              originalSlide?.styleOverrides ?? null,
-            ),
-          }
-        }),
+        slides: expandedSlides,
         currentSlideIndex,
         title: song?.title ?? currentState.temporaryContent.data.title,
         ...readSongTitleParts(songId),

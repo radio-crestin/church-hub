@@ -1496,6 +1496,35 @@
         "networkHint": "Recomandat. Dispozitivul deschide direct acest calculator; trebuie să fie în aceeași rețea Wi-Fi.",
         "address": "Adresa acestui calculator",
         "internetOff": "Accesul de la distanță e oprit. Porniți-l din Setări › Telefoane ca să trimiteți ecranul prin internet."
+      },
+      "share": {
+        "action": "Distribuie ecranul",
+        "controlRoomAction": "Link în direct",
+        "title": "Distribuie „{{name}}” în direct",
+        "description": "Oricine are linkul urmărește ecranul în direct pe telefon sau laptop, la fel ca pe proiector. Vede doar acest ecran și nu poate schimba nimic.",
+        "expiry": "Linkul funcționează",
+        "expiryChoice": {
+          "3": "3 ore",
+          "24": "o zi",
+          "168": "7 zile",
+          "never": "Până îl revocați"
+        },
+        "followHidden": "Ecran gol când proiecția e ascunsă",
+        "create": "Creează linkul",
+        "createError": "Linkul nu a putut fi creat. Încercați din nou.",
+        "linkLabel": "Linkul în direct",
+        "qrAlt": "Codul QR al linkului în direct",
+        "copy": "Copiază",
+        "copied": "Link copiat",
+        "active": "Linkuri active",
+        "none": "Niciun link activ pentru acest ecran.",
+        "watching": "Urmăresc: {{count}}",
+        "expires": "Expiră {{time}}",
+        "noExpiry": "Fără expirare",
+        "revoke": "Revocă",
+        "revoked": "Link revocat: cei care urmăreau nu mai văd ecranul",
+        "revokeError": "Linkul nu a putut fi revocat",
+        "insteadHint": "Pentru toată adunarea, distribuiți ecranul în direct."
       }
     },
     "developer": {

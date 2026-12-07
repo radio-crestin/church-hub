@@ -10,6 +10,7 @@ import backup from './routes/backup'
 import { runBackupMaintenance } from './backup/runBackupMaintenance'
 import health from './routes/health'
 import libraries from './routes/libraries'
+import sharedScreens from './routes/sharedScreens'
 import songLinks from './routes/songLinks'
 import signal from './routes/signal'
 import sync from './routes/sync'
@@ -36,6 +37,7 @@ app.route('/', sync)
 app.route('/', syncOwner)
 app.route('/', libraries)
 app.route('/', songLinks)
+app.route('/', sharedScreens)
 app.route('/', backup)
 
 // 404 handler

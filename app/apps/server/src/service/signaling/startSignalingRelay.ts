@@ -34,6 +34,8 @@ interface SignalingRelayOptions {
   pollMs: number
   /** Answers a device's SDP offer with this computer's SDP answer. */
   answer: (offerSdp: string) => Promise<string>
+  /** The relays to open it on; every one this computer announces on by default. */
+  relays?: string[]
 }
 
 /**
@@ -46,9 +48,8 @@ interface SignalingRelayOptions {
 export function startSignalingRelay(
   options: SignalingRelayOptions,
 ): () => Promise<void> {
-  const closers = getSignalingRelayUrls().map((base) =>
-    openRoomOn(base, options),
-  )
+  const relays = options.relays ?? getSignalingRelayUrls()
+  const closers = relays.map((base) => openRoomOn(base, options))
   return async () => {
     await Promise.all(closers.map((close) => close()))
   }

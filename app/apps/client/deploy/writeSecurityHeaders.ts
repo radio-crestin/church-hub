@@ -24,12 +24,15 @@ const hashes = inlineScripts.map(
 )
 
 // connect-src https: a join link may name a self-hosted sync service and its
-// bucket, so the hosts are not known at build time.
+// bucket, so the hosts are not known at build time. img-src and media-src
+// https: likewise for the backgrounds a church publishes to its bucket, which
+// a shared screen's viewer draws (T-3028).
 const csp = [
   "default-src 'self'",
   `script-src 'self' ${hashes.join(' ')}`.trim(),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https:",
   "worker-src 'self'",
