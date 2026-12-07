@@ -1,18 +1,22 @@
 import { getCloudIdentity } from './cloudIdentityStore'
+import { getOwnerSession } from './ownerSession'
 import type { RequestContext } from '../../../middleware/types'
-import { getUserById } from '../../users/users'
 
 /**
- * Whether the caller is the church's Church Hub Cloud owner: the church
- * computer's own window (its system token), or a user whose Google email
- * is the owner's. Another user here, even one who manages users, is not.
+ * Whether the caller is the church's Church Hub Cloud owner: the one who
+ * signed in here with the owner's Google account (the PC's own window, or
+ * the local user who started that sign-in), while that session lasts. Only
+ * Google's word counts: a local user's email, which users can edit, never.
  */
 export async function isCloudOwnerCaller(
   context: RequestContext | null,
 ): Promise<boolean> {
-  if (!context) return false
-  if (context.authType === 'app' && !context.userId) return true
+  if (!context || context.screenLink) return false
+  const session = getOwnerSession()
   const owner = (await getCloudIdentity())?.ownerEmail
-  const email = context.userId ? getUserById(context.userId)?.email : null
-  return Boolean(owner && email && email.toLowerCase() === owner.toLowerCase())
+  if (!session || !owner) return false
+  if (session.email.toLowerCase() !== owner.toLowerCase()) return false
+  const caller =
+    context.userId ?? (context.authType === 'app' ? null : undefined)
+  return caller !== undefined && session.signedInBy === caller
 }

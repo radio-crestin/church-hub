@@ -126,6 +126,7 @@ export async function handleCloudSyncOwnerRoutes(
       startOwnerSignIn(intent, serviceUrl, {
         linkCloudBackup: isAdmin,
         profile,
+        startedBy: context?.userId ?? null,
       }),
     )
   }

@@ -337,7 +337,8 @@ test.describe
       await context.close()
     })
 
-    test('on the church computer: the same details, its devices, and the owner’s other churches on the web', async ({
+    test('on the church computer: the same details, its devices, and the owner’s other churches on the web, for the owner alone', async ({
+      browser,
       page,
       request,
     }) => {
@@ -390,34 +391,51 @@ test.describe
           .getByTestId('cloud-device-revoke'),
       ).toBeVisible()
 
-      // The owner's other churches are the owner's alone: not this signed-in
-      // user's, though they manage users here…
+      // This user signed in here with the owner's Google account: theirs.
       const others = page.getByTestId('cloud-other-church')
-      await expect(others).toHaveCount(0)
-      const listed = '/api/sync/cloud/owner/account-churches'
-      expect((await request.get(listed)).status()).toBe(403)
+      await expect(others).toHaveCount(1)
+      await expect(others).toContainText(OTHER.name)
+      await expect(
+        others.getByTestId('cloud-other-church-open'),
+      ).toHaveAttribute('href', `${PUBLIC_APP_URL}/${other.slug}`)
 
-      // …until their Google email is the owner's.
-      const me = (await (await request.get('/api/auth/me')).json()).data as {
-        id: number
-        email: string | null
-      }
-      const owned = await request.put(`/api/users/${me.id}`, {
-        data: { email: OWNER.email },
+      // Another user who manages users here never sees them, not even with
+      // the owner's email set as their own: only Google's word counts.
+      const created = await request.post('/api/users', {
+        data: {
+          name: `E2E Cloud Manager ${RUN}`,
+          email: OWNER.email,
+          permissions: [
+            'users.view',
+            'users.edit',
+            'settings.view',
+            'settings.edit',
+          ],
+        },
       })
-      expect(owned.ok(), await owned.text()).toBe(true)
+      expect(created.ok(), await created.text()).toBe(true)
+      const managerId = (await created.json()).data.user.id as number
+      const manager = await browser.newContext({
+        baseURL: test.info().project.use.baseURL,
+        storageState: { cookies: [], origins: [] },
+      })
       try {
-        expect((await request.get(listed)).status()).toBe(200)
-        await page.reload()
-        await expect(others).toHaveCount(1)
-        await expect(others).toContainText(OTHER.name)
-        await expect(
-          others.getByTestId('cloud-other-church-open'),
-        ).toHaveAttribute('href', `${PUBLIC_APP_URL}/${other.slug}`)
-      } finally {
-        await request.put(`/api/users/${me.id}`, {
-          data: { email: me.email ?? '' },
+        await manager.request.post('/api/auth/login', {
+          data: { userId: managerId },
         })
+        const listed = '/api/sync/cloud/owner/account-churches'
+        expect((await manager.request.get(listed)).status()).toBe(403)
+        const managerPage = await manager.newPage()
+        await managerPage.goto('/settings/cloud')
+        await expect(managerPage.getByTestId('cloud-details')).toBeVisible()
+        await expect(
+          managerPage.getByTestId('cloud-details-church'),
+        ).toHaveText(HOME.name)
+        await expect(managerPage.getByTestId('cloud-other-church')).toHaveCount(
+          0,
+        )
+      } finally {
+        await manager.close()
       }
     })
   })

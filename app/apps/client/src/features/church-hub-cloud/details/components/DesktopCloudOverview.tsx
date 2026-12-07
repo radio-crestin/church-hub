@@ -8,7 +8,7 @@ import { useOwnerAccountChurches } from '../hooks/useOwnerAccountChurches'
 /**
  * The details on the church computer: its Church Hub Cloud account, and,
  * while the owner is signed in here, the account's other churches, to the
- * owner only (this computer's own window, or the user with their email).
+ * owner only (the server answers them to whoever signed in as the owner).
  */
 export function DesktopCloudOverview({
   status,
@@ -18,24 +18,19 @@ export function DesktopCloudOverview({
   email: string | null
 }) {
   const { t } = useTranslation('settings')
-  const { userId, userEmail } = usePermissions()
-  const ownerEmail = status.cloud?.ownerEmail
+  const { userId } = usePermissions()
   const ownerSignedIn = Boolean(
-    status.ownerSession && status.ownerSession.email === ownerEmail,
+    status.ownerSession &&
+      status.ownerSession.email === status.cloud?.ownerEmail,
   )
-  const isOwner =
-    userId === 0 ||
-    Boolean(userEmail && userEmail.toLowerCase() === ownerEmail?.toLowerCase())
-  const churches = useOwnerAccountChurches(ownerSignedIn && isOwner)
+  const churches = useOwnerAccountChurches(ownerSignedIn, userId)
 
   return (
     <CloudOverview
       title={t('sections.cloudDetails.title')}
       status={status}
       accountEmail={email}
-      accountChurches={
-        ownerSignedIn && isOwner ? churches.data?.churches : undefined
-      }
+      accountChurches={ownerSignedIn ? churches.data?.churches : undefined}
       device={undefined}
     />
   )

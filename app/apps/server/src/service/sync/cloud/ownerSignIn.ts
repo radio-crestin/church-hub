@@ -34,6 +34,8 @@ interface PendingSignIn {
   backupVerifier: string | null
   /** The church's name, city and country, given with the sign-in. */
   profile: ChurchProfileInput | null
+  /** The local user who started it (null: the PC's own window). */
+  startedBy: number | null
   createdAt: number
 }
 
@@ -54,7 +56,12 @@ export async function startOwnerSignIn(
   {
     linkCloudBackup = false,
     profile = null,
-  }: { linkCloudBackup?: boolean; profile?: ChurchProfileInput | null } = {},
+    startedBy = null,
+  }: {
+    linkCloudBackup?: boolean
+    profile?: ChurchProfileInput | null
+    startedBy?: number | null
+  } = {},
 ): Promise<{ authUrl: string }> {
   const identity = await getCloudIdentity()
   const base = identity?.serviceUrl ?? serviceUrl ?? getSyncServiceUrl()
@@ -70,6 +77,7 @@ export async function startOwnerSignIn(
     serviceUrl: base,
     backupVerifier: backup?.verifier ?? null,
     profile,
+    startedBy,
     createdAt: now,
   })
 
@@ -152,7 +160,7 @@ export async function completeOwnerSignIn(query: {
   } finally {
     // Last, so the app sees the owner signed in once all of it is done
     // (the church named too), and also when a step failed.
-    setOwnerSession({ ticket, email, expiresAt })
+    setOwnerSession({ ticket, email, expiresAt, signedInBy: entry.startedBy })
   }
   return { email, intent: entry.intent }
 }
