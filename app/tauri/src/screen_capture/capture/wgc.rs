@@ -53,7 +53,7 @@ impl GraphicsCaptureApiHandler for Handler {
             return Ok(());
         }
         let captured_at = Instant::now();
-        let mut buffer = frame.buffer().map_err(|e| e.to_string())?;
+        let buffer = frame.buffer().map_err(|e| e.to_string())?;
         let (width, height) = (buffer.width(), buffer.height());
         let data = buffer.as_nopadding_buffer(&mut self.scratch).to_vec();
         let pixels = Pixels::Cpu {
