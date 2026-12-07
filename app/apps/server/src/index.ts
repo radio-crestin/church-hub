@@ -84,6 +84,7 @@ import {
   startAppStartSchedule,
   stepBackground,
 } from './service/schedule-automation'
+import { startSharedScreens } from './service/shared-screens'
 import {
   startFeaturedSourcesRefresh,
   startPublicationSync,
@@ -493,6 +494,7 @@ async function startRealServer(): Promise<void> {
   })
   registerRemoteAccessListener(remoteAccessListener.port as number)
   void applyRemoteAccess()
+  startSharedScreens()
 
   logTiming('bun_server_bind', t)
 

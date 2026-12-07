@@ -44,6 +44,7 @@ import { handleScreenLinkSignIn } from '../routes/screen-link-sign-in'
 import { handleScreenLinkRoutes } from '../routes/screen-links'
 import { handleScreenShareRoutes } from '../routes/screen-share'
 import { handleSecretStoreRoutes } from '../routes/secret-store'
+import { handleSharedScreenRoutes } from '../routes/shared-screens'
 import { handleSlideTemplateRoutes } from '../routes/slide-templates'
 import { handleSongHistoryRoutes } from '../routes/song-history'
 import { handleSongLibraryRoutes } from '../routes/song-library'
@@ -7725,6 +7726,14 @@ export function createFetchHandler(): (
       )
       if (screenLinkResponse) return handleCors(req, screenLinkResponse)
     }
+
+    // Shared screens: anyone with a link watches a screen live (T-3028)
+    const sharedScreenResponse = await handleSharedScreenRoutes(
+      req,
+      url,
+      checkPermission,
+    )
+    if (sharedScreenResponse) return handleCors(req, sharedScreenResponse)
 
     // Remote access (phones reaching this computer over WebRTC)
     if (url.pathname.startsWith('/api/remote-access')) {

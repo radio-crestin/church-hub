@@ -1,5 +1,6 @@
 import type { ScheduleStep } from './buildScheduleSteps'
 import { nextItemPreview } from './nextItemPreview'
+import { parseReference, stepEntries, stepVerses } from './stepContent'
 import { createLogger } from '../../utils/logger'
 import { broadcastOBSCurrentScene } from '../../websocket'
 import { switchScene } from '../livestream/obs/scenes'
@@ -19,18 +20,6 @@ import { deckSteps } from '../slides-deck/deckSteps'
 import type { SlideDeck } from '../slides-deck/types'
 
 const logger = createLogger('schedule-automation')
-
-/** "Psalmii 34:1" → its book, chapter and verse. */
-function parseReference(reference: string) {
-  const match = reference.match(/(.+?)\s+(\d+):(\d+)/)
-  if (!match) return { bookName: '', chapter: 1, verse: 1 }
-  const [, bookName = '', chapter = '1', verse = '1'] = match
-  return {
-    bookName,
-    chapter: Number.parseInt(chapter, 10),
-    verse: Number.parseInt(verse, 10),
-  }
-}
 
 /**
  * Puts one step of a presentation on the projector, carrying the presentation
@@ -70,30 +59,14 @@ export async function presentScheduleStep(
         startVerse: first.verse,
         endChapter: last.chapter,
         endVerse: last.verse,
-        verses: verses.map((v) => ({
-          verseId: v.verseId,
-          verse: parseReference(v.reference).verse,
-          text: v.text,
-        })),
+        verses: stepVerses(item),
         currentVerseIndex: index,
         ...common,
       })
     }
     case 'entry':
       return presentTemporaryVerseteTineri({
-        entries: item.verseteTineriEntries.map((e) => ({
-          id: e.id,
-          personName: e.personName,
-          reference: e.reference,
-          bookCode: e.bookCode,
-          bookName: e.bookName,
-          startChapter: e.startChapter,
-          startVerse: e.startVerse,
-          endChapter: e.endChapter,
-          endVerse: e.endVerse,
-          text: e.text,
-          sortOrder: e.sortOrder,
-        })),
+        entries: stepEntries(item),
         currentEntryIndex: index,
         ...common,
       })

@@ -413,6 +413,30 @@ export function onPresentationStateBroadcast(
   return () => presentationStateListeners.delete(listener)
 }
 
+type DisplayChangeListener = () => void
+const displayChangeListeners = new Set<DisplayChangeListener>()
+
+/**
+ * Calls `listener` after each change to what a screen draws besides the
+ * presentation state (onPresentationStateBroadcast): a screen's settings, a
+ * template, the highlights, the OBS scene, a song. Shared screens send it on.
+ * Returns the function that stops it.
+ */
+export function onDisplayChange(listener: DisplayChangeListener): () => void {
+  displayChangeListeners.add(listener)
+  return () => displayChangeListeners.delete(listener)
+}
+
+function notifyDisplayChange() {
+  for (const listener of displayChangeListeners) {
+    try {
+      listener()
+    } catch (error) {
+      wsLogger.error(`Display change listener failed: ${error}`)
+    }
+  }
+}
+
 export function broadcastPresentationState(
   state: PresentationMessage['payload'],
 ) {
@@ -446,6 +470,7 @@ export function broadcastPresentationState(
  * Broadcasts screen config update to all connected clients
  */
 export function broadcastScreenConfigUpdated(screenId: number) {
+  notifyDisplayChange()
   const message = JSON.stringify({
     type: 'screen_config_updated',
     payload: {
@@ -490,6 +515,7 @@ export function broadcastBibleTopicsUpdated(topicId: number) {
 
 /** A slide template was saved, created or deleted: clients refetch it. */
 export function broadcastSlideTemplateUpdated(templateId: number) {
+  notifyDisplayChange()
   const message = JSON.stringify({
     type: 'slide_template_updated',
     payload: { templateId, updatedAt: Date.now() },
@@ -596,6 +622,7 @@ export function getConnectedClients(): number {
  * Broadcasts slide highlights to all connected clients
  */
 export function broadcastSlideHighlights(highlights: TextStyleRange[]) {
+  notifyDisplayChange()
   const message = JSON.stringify({
     type: 'slide_highlights_updated',
     payload: {
@@ -744,6 +771,7 @@ export function broadcastOBSStreamingStatus(
  * Broadcasts current OBS scene to all connected clients
  */
 export function broadcastOBSCurrentScene(sceneName: string) {
+  notifyDisplayChange()
   const message = JSON.stringify({
     type: 'obs_current_scene',
     payload: {
@@ -878,6 +906,7 @@ export function broadcastSettingsUpdated(table: string, key: string) {
  * Broadcasts song update to all connected clients
  */
 export function broadcastSongUpdated(songId: number) {
+  notifyDisplayChange()
   const message = JSON.stringify({
     type: 'song_updated',
     payload: {

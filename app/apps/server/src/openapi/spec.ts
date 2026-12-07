@@ -32,6 +32,7 @@ import {
   screensPaths,
   secretStorePaths,
   settingsPaths,
+  sharedScreenPaths,
   slideTemplatesPaths,
   songBookmarksPaths,
   songGroupsPaths,
@@ -133,6 +134,11 @@ export const openApiSpec = {
         "Another device showing one of the church's screens over WebRTC, through the phone or PC that made the link",
     },
     {
+      name: 'Shared Screens',
+      description:
+        "A link anyone watches one of the church's screens live with, through the relay (or this PC, for a few)",
+    },
+    {
       name: 'Screen Share',
       description:
         'Native screen sharing: start/stop, frame ingest, MJPEG stream for the screens',
@@ -187,6 +193,7 @@ export const openApiSpec = {
     ...authPaths,
     ...remoteAccessPaths,
     ...screenLinkPaths,
+    ...sharedScreenPaths,
     ...liveTranslationPaths,
     ...usersPaths,
     ...songsPaths,
