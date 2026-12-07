@@ -11,13 +11,14 @@ import { getLatestPendingSeq } from './getLatestPendingSeq'
 import { getPendingKeys } from './getPendingKeys'
 import { libraryChanged } from './libraryChanged'
 import { mergeLibraries } from './mergeLibraries'
+import { recordSyncFailure } from './recordSyncFailure'
+import { recordSyncSuccess } from './recordSyncSuccess'
 import { serializeLibrary } from './serializeLibrary'
 import { getSyncConfig, upsertSyncConfig } from './syncConfigStore'
 import { getSyncState, updateRemoteFileRef } from './syncStateStore'
 import type { SyncCycleResult } from './types'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
-import { toErrorMessage } from '../../utils/toErrorMessage'
 import { broadcastSyncApplied } from '../../websocket'
 import { getDriveService } from '../backup/getDriveService'
 
@@ -65,7 +66,7 @@ export async function runSyncCycle(
       remoteRef.fileId === state.remoteFileId &&
       remoteRef.version === state.remoteFileVersion
     ) {
-      await upsertSyncConfig({ lastSyncAt: Date.now(), lastError: null })
+      await recordSyncSuccess()
       return { success: true, skipped: 'no_changes' }
     }
 
@@ -106,16 +107,13 @@ export async function runSyncCycle(
       cycleStartSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,
     )
 
-    await upsertSyncConfig({ lastSyncAt: Date.now(), lastError: null })
+    await recordSyncSuccess()
 
     if (reportedCount > 0) broadcastSyncApplied(reportedCount)
 
     return { success: true, applied: appliedCount, pushed: uploadNeeded }
   } catch (error) {
-    const message = toErrorMessage(error)
-    logger.error(`Sync cycle failed: ${message}`)
-    await upsertSyncConfig({ lastError: message })
-    return { success: false, error: message }
+    return { success: false, error: await recordSyncFailure(error) }
   } finally {
     isRunning = false
   }

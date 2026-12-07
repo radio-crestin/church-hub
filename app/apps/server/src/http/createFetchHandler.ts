@@ -78,6 +78,7 @@ import {
 import { aiBibleSearch } from '../service/ai-bible-search'
 import { aiSearchSongs } from '../service/ai-search'
 import { getSystemToken, regenerateSystemToken } from '../service/app-sessions'
+import { backendAnswers, getBackendStatus } from '../service/backend-status'
 import {
   clearDriveAuth,
   completeDriveAuth,
@@ -2027,6 +2028,26 @@ export function createFetchHandler(): (
         new Response(JSON.stringify({ data: config }), {
           headers: { 'Content-Type': 'application/json' },
         }),
+      )
+    }
+
+    // GET /api/backend/status - Whether the sync service and the relay
+    // answer, for the "not synced" indicator (never calls the backend)
+    if (req.method === 'GET' && url.pathname === '/api/backend/status') {
+      const guard = await localGuard('settings.view')
+      if (guard) return guard
+      return handleCors(req, Response.json({ data: await getBackendStatus() }))
+    }
+
+    // GET /api/backend/check?part=sync|auth - Whether the backend a sign-in
+    // needs answers now (a 3 s health check), asked before opening its page
+    if (req.method === 'GET' && url.pathname === '/api/backend/check') {
+      const permError = checkPermission('settings.view')
+      if (permError) return permError
+      const part = url.searchParams.get('part') === 'sync' ? 'sync' : 'auth'
+      return handleCors(
+        req,
+        Response.json({ data: { answers: await backendAnswers(part) } }),
       )
     }
 
@@ -5831,7 +5852,10 @@ export function createFetchHandler(): (
       try {
         const biblesXmlUrl =
           'https://github.com/radio-crestin/Holy-Bible-XML-Format/releases/latest/download/bibles.xml'
-        const response = await fetch(biblesXmlUrl)
+        // A list of a few KB: GitHub not answering never holds the page.
+        const response = await fetch(biblesXmlUrl, {
+          signal: AbortSignal.timeout(20_000),
+        })
 
         if (!response.ok) {
           return handleCors(
@@ -5909,7 +5933,10 @@ export function createFetchHandler(): (
       }
 
       try {
-        const response = await fetch(downloadUrl)
+        // A whole Bible (a few MB); a host that never answers gives up.
+        const response = await fetch(downloadUrl, {
+          signal: AbortSignal.timeout(120_000),
+        })
 
         if (!response.ok) {
           return handleCors(

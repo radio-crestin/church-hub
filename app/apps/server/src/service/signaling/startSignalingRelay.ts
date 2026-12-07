@@ -1,14 +1,29 @@
 import { getSignalingRelayUrls } from './getSignalingRelayUrls'
+import { getSignalingBaseUrl } from './signalingBaseUrl'
 import { log } from '../../utils/fileLogger'
+import {
+  type BackendService,
+  isServiceUnreachable,
+  markReachable,
+  markUnreachable,
+  retryDelay,
+} from '../backend'
 
 const logger = {
   info: (msg: string, data?: unknown) => log('signaling', 'info', msg, data),
-  warn: (msg: string, data?: unknown) => log('signaling', 'warn', msg, data),
   error: (msg: string, data?: unknown) => log('signaling', 'error', msg, data),
 }
 
 /** The relay forgets a room after an hour (ROOM_TTL): register again before. */
 const REGISTER_EVERY_MS = 30 * 60 * 1000
+/** A relay that restarted forgot the room: checked this often, and reopened. */
+const CHECK_ROOM_EVERY_MS = 60 * 1000
+/** A relay that doesn't answer within this is taken as down. */
+const REQUEST_TIMEOUT_MS = 10_000
+/** Closing the room never holds up turning remote access off. */
+const CLOSE_TIMEOUT_MS = 3000
+/** While the relay is down it is asked less and less often, down to this. */
+const MAX_RETRY_MS = 30_000
 
 interface SignalingRelayOptions {
   /** The room's id, shared with the devices that may connect. */
@@ -24,7 +39,9 @@ interface SignalingRelayOptions {
 /**
  * Keeps this computer's room open on every signaling relay it announces on
  * (getSignalingRelayUrls) and answers each device's WebRTC offer; returns the
- * function that closes the room everywhere.
+ * function that closes the room everywhere. A relay that is down never holds
+ * anything up: every call has a deadline, it is retried with backoff, and the
+ * room is opened again as soon as the relay answers.
  */
 export function startSignalingRelay(
   options: SignalingRelayOptions,
@@ -37,87 +54,116 @@ export function startSignalingRelay(
   }
 }
 
+/** Which relay this is, for the backend status (`relay` is our own). */
+function serviceOf(base: string): BackendService {
+  return base === getSignalingBaseUrl()
+    ? 'relay'
+    : `relay:${new URL(base).host}`
+}
+
 /** The room on one relay; returns the function that closes it there. */
 function openRoomOn(
   base: string,
   { secret, hostKey, pollMs, answer }: SignalingRelayOptions,
 ): () => Promise<void> {
   const relay = new URL(base).host
+  const service = serviceOf(base)
   // Host calls carry the host key; listeners only ever hold the room id.
   const authorization = { authorization: `Bearer ${hostKey}` }
-  const post = (path: string, body: unknown) =>
+  const call = (path: string, body?: unknown, timeoutMs = REQUEST_TIMEOUT_MS) =>
     fetch(`${base}${path}`, {
-      method: 'POST',
+      method: body === undefined ? 'GET' : 'POST',
       headers: { 'Content-Type': 'application/json', ...authorization },
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
     })
+  const answered = async (path: string, body?: unknown) => {
+    const res = await call(path, body)
+    if (!res.ok) throw new Error(`${path} refused: HTTP ${res.status}`)
+    return res
+  }
+
+  let registeredAt = 0
+  let checkedAt = 0
+  let failures = 0
+  let retryAt = 0
+  let busy = false
+  let closed = false
 
   const register = async () => {
-    try {
-      const res = await post('/signal/register', { secret })
-      if (!res.ok)
-        logger.error('Room registration refused', {
-          relay,
-          status: res.status,
+    await answered('/signal/register', { secret })
+    registeredAt = checkedAt = Date.now()
+  }
+
+  /** Whether the relay still has the room (it may have restarted). */
+  const roomIsOpen = async () => {
+    const res = await answered(`/signal/${secret}/check`)
+    checkedAt = Date.now()
+    return ((await res.json()) as { active?: boolean }).active === true
+  }
+
+  const answerOffers = async () => {
+    const res = await answered(`/signal/${secret}/offers`)
+    const { offers } = (await res.json()) as {
+      offers: Array<{ sessionId: string; offer: string }>
+    }
+    for (const { sessionId, offer } of offers ?? []) {
+      try {
+        await answered(`/signal/${secret}/answer`, {
+          sessionId,
+          answer: await answer(offer),
         })
-    } catch (error) {
-      logger.warn('Signaling relay unreachable', {
-        relay,
-        error: String(error),
-      })
+      } catch (error) {
+        logger.error('Offer not answered', {
+          sessionId,
+          error: String(error),
+        })
+      }
     }
   }
 
-  let polling = false
-  const poll = async () => {
-    if (polling) return
-    polling = true
+  /**
+   * The room is opened at start, after an outage, every half hour, and
+   * whenever the relay forgot it (restarted in between two polls).
+   */
+  const needsRegister = async () => {
+    const now = Date.now()
+    if (failures > 0 || now - registeredAt > REGISTER_EVERY_MS) return true
+    return now - checkedAt > CHECK_ROOM_EVERY_MS && !(await roomIsOpen())
+  }
+
+  const tick = async () => {
+    if (busy || closed || Date.now() < retryAt) return
+    busy = true
     try {
-      const res = await fetch(`${base}/signal/${secret}/offers`, {
-        headers: authorization,
-      })
-      if (!res.ok) return
-      const { offers } = (await res.json()) as {
-        offers: Array<{ sessionId: string; offer: string }>
-      }
-      for (const { sessionId, offer } of offers ?? []) {
-        try {
-          await post(`/signal/${secret}/answer`, {
-            sessionId,
-            answer: await answer(offer),
-          })
-        } catch (error) {
-          logger.error('Offer not answered', {
-            sessionId,
-            error: String(error),
-          })
-        }
-      }
+      if (await needsRegister()) await register()
+      await answerOffers()
+      failures = 0
+      markReachable(service)
     } catch (error) {
-      logger.warn('Polling for offers failed', {
-        relay,
-        error: String(error),
-      })
+      failures++
+      retryAt =
+        Date.now() +
+        retryDelay(failures, { firstMs: pollMs, maxMs: MAX_RETRY_MS })
+      if (isServiceUnreachable(error)) markUnreachable(service, error)
+      else if (failures === 1)
+        logger.error('Relay refused the room', { relay, error: String(error) })
     } finally {
-      polling = false
+      busy = false
     }
   }
 
-  void register()
-  const registerTimer = setInterval(register, REGISTER_EVERY_MS)
-  const pollTimer = setInterval(poll, pollMs)
+  void tick()
+  const timer = setInterval(tick, pollMs)
   logger.info('Signaling room open', { relay })
 
   return async () => {
-    clearInterval(registerTimer)
-    clearInterval(pollTimer)
+    closed = true
+    clearInterval(timer)
     try {
-      await post('/signal/unregister', { secret })
-    } catch (error) {
-      logger.warn('Room not closed on the relay', {
-        relay,
-        error: String(error),
-      })
+      await call('/signal/unregister', { secret }, CLOSE_TIMEOUT_MS)
+    } catch {
+      // The relay forgets the room by itself within the hour.
     }
     logger.info('Signaling room closed', { relay })
   }

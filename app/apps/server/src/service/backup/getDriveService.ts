@@ -15,6 +15,9 @@ const logger = createLogger('backup')
 // requests only, not to media uploads.
 export const DRIVE_ROOT_URL = `${process.env.DRIVE_API_ORIGIN || 'https://www.googleapis.com'}/`
 
+/** The backend answers a token refresh well within this. */
+const REFRESH_TIMEOUT_MS = 15_000
+
 interface WorkerRefreshResponse {
   success?: boolean
   tokens?: { accessToken: string; refreshToken: string; expiresAt: number }
@@ -37,6 +40,7 @@ async function refreshViaWorker(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refreshToken }),
+    signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
   })
 
   const data = (await response.json()) as WorkerRefreshResponse

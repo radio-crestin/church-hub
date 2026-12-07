@@ -13,7 +13,6 @@ import { getServerConflict } from './serverConflict'
 import { getSyncVersions, setSyncVersions } from './syncVersionsStore'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
-import { toErrorMessage } from '../../../utils/toErrorMessage'
 import { broadcastSyncApplied } from '../../../websocket'
 import { adoptRemoteIdentities } from '../adoptRemoteIdentities'
 import { applyRemoteChanges } from '../applyRemoteChanges'
@@ -22,6 +21,8 @@ import { getChangeAuthors } from '../getChangeAuthors'
 import { getLatestPendingSeq } from '../getLatestPendingSeq'
 import { getPendingKeys } from '../getPendingKeys'
 import { mergeLibraries } from '../mergeLibraries'
+import { recordSyncFailure } from '../recordSyncFailure'
+import { recordSyncSuccess } from '../recordSyncSuccess'
 import { serializeLibrary } from '../serializeLibrary'
 import { upsertSyncConfig } from '../syncConfigStore'
 import { getSyncState } from '../syncStateStore'
@@ -202,7 +203,7 @@ async function cloudSyncCycle(): Promise<SyncCycleResult> {
       reported += result.reported
       if (result.outcome === 'conflict') continue
 
-      await upsertSyncConfig({ lastSyncAt: Date.now(), lastError: null })
+      await recordSyncSuccess()
       if (reported > 0) broadcastSyncApplied(reported)
       if (result.outcome === 'unchanged' && applied === 0) {
         return { success: true, skipped: 'no_changes' }
@@ -211,9 +212,6 @@ async function cloudSyncCycle(): Promise<SyncCycleResult> {
     }
     throw new Error('conflict: rows keep changing elsewhere, retrying later')
   } catch (error) {
-    const message = toErrorMessage(error)
-    logger.error(`Cloud sync cycle failed: ${message}`)
-    await upsertSyncConfig({ lastError: message })
-    return { success: false, error: message }
+    return { success: false, error: await recordSyncFailure(error) }
   }
 }

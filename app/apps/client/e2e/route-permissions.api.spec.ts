@@ -294,6 +294,18 @@ const LOCAL_DATA: RouteCase[] = [
     need: 'settings.view',
     safe: true,
   },
+  {
+    method: 'GET',
+    path: '/api/backend/status',
+    need: 'settings.view',
+    safe: true,
+  },
+  {
+    method: 'GET',
+    path: '/api/backend/check',
+    need: 'settings.view',
+    safe: true,
+  },
   { method: 'PUT', path: '/api/sync/config', need: 'settings.edit', body: {} },
   {
     method: 'GET',

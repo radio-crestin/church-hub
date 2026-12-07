@@ -5,6 +5,11 @@ import { hashMediaFile } from './hashMediaFile'
 import { listReferencedMedia } from './listReferencedMedia'
 import { createLogger } from '../../utils/logger'
 import { toErrorMessage } from '../../utils/toErrorMessage'
+import {
+  isServiceUnreachable,
+  markReachable,
+  markUnreachable,
+} from '../backend'
 import { getBackgroundMediaTypeById } from '../background-media/getBackgroundMediaTypeById'
 import { resolveBackgroundMediaPath } from '../background-media/resolveBackgroundMediaPath'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
@@ -135,7 +140,13 @@ async function publish(): Promise<void> {
       `Published ${final.available} media file(s) for phones (${answer.uploads.length} uploaded)`,
     )
     lastPublished = fingerprint
+    markReachable('sync:media')
   } catch (error) {
-    logger.error(`Publishing media for phones failed: ${toErrorMessage(error)}`)
+    // Tried again after the next cycle: an outage is logged once.
+    if (isServiceUnreachable(error)) markUnreachable('sync:media', error)
+    else
+      logger.error(
+        `Publishing media for phones failed: ${toErrorMessage(error)}`,
+      )
   }
 }

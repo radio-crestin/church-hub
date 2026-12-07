@@ -5,8 +5,12 @@ import { oneWriteAtATime } from './oneWriteAtATime'
 import { setServerConflict } from './serverConflict'
 import { reportTokenRefused } from './tokenRefused'
 
-/** Requests to the sync service give up after this long. */
-const REQUEST_TIMEOUT_MS = 60_000
+/**
+ * Requests to the sync service give up after this long: a read is small and
+ * answered at once, a write may carry a library shard up a slow line.
+ */
+const READ_TIMEOUT_MS = 15_000
+const WRITE_TIMEOUT_MS = 60_000
 
 /**
  * Services that take gzipped request bodies: each says so on its answers
@@ -81,7 +85,9 @@ export async function syncServiceRequest<T>(
           : gzip
             ? gzipJsonStream(body)
             : JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(
+        method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS,
+      ),
     })
   const gzip = !binary && body !== undefined && gzipServices.has(base)
   const request = (compressed: boolean) =>
