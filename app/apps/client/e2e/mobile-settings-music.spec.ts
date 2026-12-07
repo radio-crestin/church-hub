@@ -80,7 +80,7 @@ test.describe('Settings and Music on a phone', () => {
       page.getByRole('button', { name: 'Adaugă utilizator' }),
     ).toBeInViewport({ ratio: 1 })
 
-    await page.getByRole('link', { name: 'Înapoi' }).click()
+    await page.getByRole('button', { name: 'Înapoi la Setări' }).click()
     await expect(page.getByRole('link', { name: 'Utilizatori' })).toBeVisible()
   })
 

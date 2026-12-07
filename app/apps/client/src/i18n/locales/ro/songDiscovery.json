@@ -5,7 +5,6 @@
     "syncPending_few": "Sincronizează {{count}} cântări în așteptare",
     "syncPending_other": "Sincronizează {{count}} de cântări în așteptare"
   },
-  "back": "Înapoi la cântări",
   "selectPrompt": "Selectează o cântare din stânga pentru a o verifica și edita înainte de import.",
   "allPresent": "Biblioteca ta conține deja toate cântările din această sursă.",
   "error": {

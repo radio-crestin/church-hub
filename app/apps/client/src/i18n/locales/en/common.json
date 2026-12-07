@@ -97,5 +97,8 @@
   },
   "actionsMenu": {
     "trigger": "More"
+  },
+  "backButton": {
+    "to": "Back to {{name}}"
   }
 }

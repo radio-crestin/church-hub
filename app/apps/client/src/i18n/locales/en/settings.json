@@ -1,7 +1,6 @@
 {
   "title": "Settings",
   "nav": {
-    "back": "Back",
     "groups": {
       "general": "General",
       "account": "Account",

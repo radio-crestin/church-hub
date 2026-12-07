@@ -1,8 +1,8 @@
-import { ArrowLeft, Download, Loader2, RefreshCw } from 'lucide-react'
+import { Download, Loader2, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { formatRelativeTime } from '~/features/sync/utils/formatRelativeTime'
-import { Button } from '~/ui/button'
+import { BackButton, Button } from '~/ui/button'
 import { PageHeader } from '~/ui/page'
 
 interface DiscoveryHeaderProps {
@@ -32,6 +32,7 @@ export function DiscoveryHeader({
   onCheckAgain,
 }: DiscoveryHeaderProps) {
   const { t, i18n } = useTranslation('songDiscovery')
+  const { t: tSidebar } = useTranslation('sidebar')
 
   const description = isChecking
     ? t('source.checkingAll')
@@ -42,16 +43,14 @@ export function DiscoveryHeader({
       : t('page.description')
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-start gap-2">
       {onBack && (
-        <Button
-          variant="ghost"
-          size="icon"
+        <BackButton
+          destination={tSidebar('navigation.songs')}
           onClick={onBack}
-          aria-label={t('back')}
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
+          testId="discovery-back"
+          className="md:mt-1"
+        />
       )}
       <div className="min-w-0 flex-1">
         <PageHeader

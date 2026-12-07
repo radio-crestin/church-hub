@@ -1,7 +1,8 @@
-import { ArrowLeft, Loader2, Save } from 'lucide-react'
+import { Loader2, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { BackButton } from '~/ui/button'
 import { useToast } from '~/ui/toast'
 import { TodayProgramButton } from './TodayProgramButton'
 import { useCreateTodayProgram, useUpsertSchedule } from '../hooks'
@@ -17,6 +18,7 @@ export function ScheduleEditor({
   onScheduleCreated,
 }: ScheduleEditorProps) {
   const { t } = useTranslation('schedules')
+  const { t: tSidebar } = useTranslation('sidebar')
   const { showToast } = useToast()
 
   const upsertSchedule = useUpsertSchedule()
@@ -72,14 +74,11 @@ export function ScheduleEditor({
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <button
-          type="button"
+        <BackButton
+          destination={tSidebar('navigation.schedules')}
           onClick={onBack}
-          className="flex items-center gap-2 px-2 py-1.5 lg:px-3 text-sm bg-field hover:bg-selected text-fg-body rounded-lg transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-          <span className="hidden sm:inline">{t('actions.back')}</span>
-        </button>
+          testId="schedule-back"
+        />
 
         <button
           type="button"

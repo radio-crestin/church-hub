@@ -34,7 +34,7 @@ export const HeaderIconButton = forwardRef<
             ? 'bg-selected text-fg'
             : expanded
               ? 'bg-hover text-fg'
-              : 'text-fg-label hover:bg-hover hover:text-fg'
+              : 'text-fg-label hover:bg-hover hover:text-fg disabled:hover:bg-transparent disabled:hover:text-fg-label'
         } ${className}`}
         {...props}
       />

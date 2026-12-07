@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   BringToFront,
   Copy,
   Lock,
@@ -11,12 +10,15 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { BackButton, HeaderIconButton } from '~/ui/button'
 import { type DeckInsertChoice, InsertMenu } from './InsertMenu'
 import type { DeckElement } from '../../types'
 import type { DeckSaveStatus } from '../state/useDeckAutosave'
 
 interface DeckEditorToolbarProps {
   title: string
+  /** The presentation the back button returns to, by name. */
+  backTo: string
   status: DeckSaveStatus
   selected: DeckElement | undefined
   canUndo: boolean
@@ -31,37 +33,10 @@ interface DeckEditorToolbarProps {
   onDelete: () => void
 }
 
-function IconButton({
-  label,
-  onClick,
-  disabled,
-  testId,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  testId?: string
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      data-testid={testId}
-      title={label}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent"
-    >
-      {children}
-    </button>
-  )
-}
-
 /** The editor's bar: back, Insert, undo/redo, the selected element's order, lock, copy, delete, and whether it is saved. */
 export function DeckEditorToolbar({
   title,
+  backTo,
   status,
   selected,
   canUndo,
@@ -79,76 +54,74 @@ export function DeckEditorToolbar({
   const none = !selected
   return (
     <header className="flex flex-wrap items-center gap-1 border-b border-line bg-panel px-2 py-1.5">
-      <IconButton
-        label={t('deckEditor.back')}
+      <BackButton
+        destination={backTo}
         onClick={onBack}
         testId="deck-editor-back"
-      >
-        <ArrowLeft size={18} strokeWidth={1.5} />
-      </IconButton>
+      />
       <h1 className="mr-2 max-w-[12rem] truncate text-base font-semibold text-fg sm:max-w-xs">
         {title}
       </h1>
       <InsertMenu onInsert={onInsert} />
       <span className="mx-1 h-5 w-px bg-line" />
-      <IconButton
+      <HeaderIconButton
         label={t('deckEditor.undo')}
         onClick={onUndo}
         disabled={!canUndo}
-        testId="deck-editor-undo"
+        data-testid="deck-editor-undo"
       >
         <Undo2 size={16} strokeWidth={1.5} />
-      </IconButton>
-      <IconButton
+      </HeaderIconButton>
+      <HeaderIconButton
         label={t('deckEditor.redo')}
         onClick={onRedo}
         disabled={!canRedo}
-        testId="deck-editor-redo"
+        data-testid="deck-editor-redo"
       >
         <Redo2 size={16} strokeWidth={1.5} />
-      </IconButton>
+      </HeaderIconButton>
       <span className="mx-1 h-5 w-px bg-line" />
-      <IconButton
+      <HeaderIconButton
         label={t('deckEditor.bringForward')}
         onClick={() => onOrder('forward')}
         disabled={none}
       >
         <BringToFront size={16} strokeWidth={1.5} />
-      </IconButton>
-      <IconButton
+      </HeaderIconButton>
+      <HeaderIconButton
         label={t('deckEditor.sendBackward')}
         onClick={() => onOrder('backward')}
         disabled={none}
       >
         <SendToBack size={16} strokeWidth={1.5} />
-      </IconButton>
-      <IconButton
+      </HeaderIconButton>
+      <HeaderIconButton
         label={selected?.locked ? t('deckEditor.unlock') : t('deckEditor.lock')}
         onClick={onToggleLock}
         disabled={none}
-        testId="deck-editor-lock"
+        data-testid="deck-editor-lock"
       >
         {selected?.locked ? (
           <Unlock size={16} strokeWidth={1.5} />
         ) : (
           <Lock size={16} strokeWidth={1.5} />
         )}
-      </IconButton>
-      <IconButton
+      </HeaderIconButton>
+      <HeaderIconButton
         label={t('deckEditor.duplicate')}
         onClick={onDuplicate}
         disabled={none}
       >
         <Copy size={16} strokeWidth={1.5} />
-      </IconButton>
-      <IconButton
+      </HeaderIconButton>
+      <HeaderIconButton
         label={t('deckEditor.delete')}
         onClick={onDelete}
         disabled={none || selected?.locked}
-        testId="deck-editor-delete"
+        data-testid="deck-editor-delete"
       >
         <Trash2 size={16} strokeWidth={1.5} />
-      </IconButton>
+      </HeaderIconButton>
       <span
         data-testid="deck-editor-status"
         data-status={status}

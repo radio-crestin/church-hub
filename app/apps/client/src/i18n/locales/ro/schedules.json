@@ -7,7 +7,6 @@
     "create": "Prezentare nouă",
     "save": "Salvează",
     "delete": "Șterge",
-    "back": "Înapoi la Prezentări",
     "addItem": "Adaugă",
     "importToQueue": "Adaugă în coadă",
     "saveToFile": "Salvează în fișier",
@@ -672,7 +671,8 @@
         "with_previous": "Cu precedentul",
         "after_previous": "După precedentul"
       }
-    }
+    },
+    "presentation": "Prezentare"
   },
   "midi": {
     "title": "Muzică MIDI",
