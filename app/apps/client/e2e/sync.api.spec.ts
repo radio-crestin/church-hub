@@ -113,13 +113,16 @@ test.describe('Sync - API', () => {
     await request.put('/api/sync/config', { data: { syncEnabled: false } })
   })
 
-  test('pending feed lists local changes waiting to upload', async ({
+  test('pending feed counts local changes and lists the newest few', async ({
     request,
   }) => {
     const response = await request.get('/api/sync/pending')
     expect(response.status()).toBe(200)
-    const json = await response.json()
-    expect(Array.isArray(json.data.pending)).toBe(true)
+    const { data } = await response.json()
+    expect(typeof data.total).toBe('number')
+    expect(typeof data.counts).toBe('object')
+    expect(Array.isArray(data.pending)).toBe(true)
+    expect(data.pending.length).toBeLessThanOrEqual(20)
   })
 
   test('updates feed lists entries and marks them seen', async ({

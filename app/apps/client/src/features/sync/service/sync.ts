@@ -161,16 +161,29 @@ export async function getSyncUpdates(unseenOnly = true): Promise<SyncUpdate[]> {
   return res.data.updates
 }
 
-/** Local changes queued for upload to Drive (deletions are not listed). */
-export async function getSyncPending(): Promise<SyncPendingEntry[]> {
-  const res =
-    await fetcher<ApiResponse<{ pending: SyncPendingEntry[] }>>(
-      '/api/sync/pending',
-    )
+/** Local changes queued for upload: the counts and the newest few. */
+export interface SyncPendingSummary {
+  total: number
+  /** Queued changes per kind; kinds with none are left out. */
+  counts: Partial<Record<SyncEntityType, number>>
+  /** The newest `limit` changes, newest first. */
+  pending: SyncPendingEntry[]
+}
+
+/**
+ * How many local changes wait to upload, per kind, and the newest `limit` of
+ * them (the server lists at most 100). Deletions are not counted.
+ */
+export async function getSyncPending(
+  limit: number,
+): Promise<SyncPendingSummary> {
+  const res = await fetcher<ApiResponse<SyncPendingSummary>>(
+    `/api/sync/pending?limit=${limit}`,
+  )
   if (!res.data) {
     throw new Error(res.error || 'Failed to load pending sync changes')
   }
-  return res.data.pending
+  return res.data
 }
 
 /** Marks the given update entries seen; with no ids, marks all of them. */
