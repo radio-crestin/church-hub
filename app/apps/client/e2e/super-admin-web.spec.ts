@@ -1,0 +1,267 @@
+import { randomUUID } from 'node:crypto'
+import { type Browser, devices, expect, test } from '@playwright/test'
+
+import { FakeGoogle } from './helpers/fake-google'
+import { FakeS3 } from './helpers/fake-s3'
+import { PublicAppServer } from './helpers/public-app'
+import { mintOwnerTicket, SyncService } from './helpers/sync-service'
+import { pageApi, waitForApp } from './helpers/web-app'
+
+/**
+ * A Church Hub super admin on the web app (an account on the backend's
+ * admin allowlist): signed in at /login, they get every church on the
+ * service (not only their own), the shared libraries and a link to the
+ * admin panel online, and open any church in the app as its super admin,
+ * which the church sees in its devices and the admin audit log records.
+ * Anyone else still sees only their own churches. Against the self-hosted
+ * backend, Google and the bucket stood in for.
+ */
+
+const ADMIN = { sub: 'google-super-admin', email: 'super.admin@example.com' }
+const OWNER = { sub: 'google-sa-owner', email: 'sa.owner@example.com' }
+const MEMBER = { sub: 'google-sa-member', email: 'sa.member@example.com' }
+const STRANGER = { sub: 'google-sa-stranger', email: 'sa.nobody@example.com' }
+const RUN = Date.now()
+const HARVEST = `E2E Harvest Church ${RUN}`
+const GRACE = `E2E Grace Church ${RUN}`
+const LIBRARY = `E2E Evening Hymns ${RUN}`
+const LIBRARY_ID = `lib_${randomUUID().replace(/-/g, '').slice(0, 22)}`
+
+const s3 = new FakeS3()
+const google = new FakeGoogle()
+const service = new SyncService()
+const publicApp = new PublicAppServer()
+
+/** The admin audit log's bucket, as the backend is given it. */
+const backupEnv = (endpoint: string) => ({
+  BACKUP_SECRET: 'e2e-sa-backup-secret',
+  BACKUP_KEY_SECRET: 'e2e-sa-backup-key-secret',
+  BACKUP_S3_ENDPOINT: endpoint,
+  BACKUP_S3_BUCKET: 'church-hub-backups',
+  BACKUP_S3_REGION: 'us-east-1',
+  BACKUP_S3_ACCESS_KEY_ID: 'e2e-backup-access-key',
+  BACKUP_S3_SECRET_ACCESS_KEY: 'e2e-backup-secret-key',
+})
+
+async function call(path: string, init: RequestInit & { token?: string }) {
+  const response = await fetch(`${service.url}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init.token && { Authorization: `Bearer ${init.token}` }),
+      ...init.headers,
+    },
+  })
+  const body = await response.json()
+  expect(response.ok, `${path}: ${JSON.stringify(body)}`).toBe(true)
+  return body
+}
+
+const user = (name: string, data: Record<string, unknown> = {}) => {
+  const uuid = randomUUID()
+  const now = Math.floor(Date.now() / 1000)
+  return {
+    type: 'user',
+    uuid,
+    op: 'upsert',
+    author: null,
+    baseVersion: 0,
+    data: {
+      uuid,
+      name,
+      isActive: 1,
+      isSuperAdmin: 0,
+      roleUuid: null,
+      email: '',
+      permissions: ['songs.view'],
+      createdAt: now,
+      updatedAt: now,
+      ...data,
+    },
+  }
+}
+
+/** A church server registered by its owner, with a super admin and users. */
+async function church(name: string, users: ReturnType<typeof user>[]) {
+  const registered = await call('/sync/churches', {
+    method: 'POST',
+    body: JSON.stringify({ name, ownerTicket: mintOwnerTicket(OWNER) }),
+  })
+  await call(`/sync/churches/${registered.churchId}/changes`, {
+    method: 'POST',
+    token: registered.serverToken,
+    body: JSON.stringify({ changes: users }),
+  })
+  return registered as { churchId: string; serverToken: string }
+}
+
+async function signedIn(browser: Browser, account: typeof ADMIN) {
+  google.account = account
+  const context = await browser.newContext({
+    ...devices['Pixel 7'],
+    locale: 'en-US',
+  })
+  const page = await context.newPage()
+  await page.goto(`${publicApp.url}/login`)
+  await page.getByTestId('web-sign-in').click()
+  return { context, page }
+}
+
+test.describe
+  .serial('A Church Hub super admin on the web app', () => {
+    test.setTimeout(240_000)
+    let harvest: { churchId: string; serverToken: string }
+
+    test.beforeAll(async () => {
+      test.setTimeout(300_000)
+      await s3.start()
+      await google.start()
+      await service.start(s3.endpoint, {
+        ...google.serviceEnv,
+        ...backupEnv(s3.endpoint),
+        ALLOWED_ORIGINS: publicApp.url,
+        ADMIN_EMAILS: ADMIN.email,
+        PUBLIC_BASE_URL: service.url,
+        ADMIN_PUBLIC_BASE: service.url,
+      })
+      await publicApp.start()
+
+      harvest = await church(HARVEST, [
+        user('E2E Pastor', { isSuperAdmin: 1, permissions: [] }),
+      ])
+      await church(GRACE, [
+        user('E2E Elder', { isSuperAdmin: 1, permissions: [] }),
+        user('E2E Singer', { email: MEMBER.email }),
+      ])
+      // One of Harvest's songs, shared by link only.
+      await call(`/sync/libraries/${LIBRARY_ID}/manifest`, {
+        method: 'PUT',
+        token: harvest.serverToken,
+        headers: { 'X-Church-Hub-Church': harvest.churchId },
+        body: JSON.stringify({
+          baseChecksum: null,
+          manifest: {
+            format: 'church-hub-song-bundle',
+            version: 3,
+            sourceId: LIBRARY_ID,
+            name: LIBRARY,
+            listed: false,
+            songCount: 0,
+            updatedAt: new Date().toISOString(),
+            checksum: `e2e-${RUN}`,
+            songs: [],
+            shards: [],
+          },
+        }),
+      })
+    })
+
+    test.afterAll(async () => {
+      await publicApp.stop()
+      await service.dispose()
+      await google.stop()
+      await s3.stop()
+    })
+
+    test('the list shows every church, searchable, the shared libraries and the panel', async ({
+      browser,
+    }) => {
+      const { context, page } = await signedIn(browser, ADMIN)
+      await expect(page.getByTestId('super-admin-home')).toBeVisible()
+      await expect(page.getByTestId('web-sign-in-no-church')).toHaveCount(0)
+      const churches = page.getByTestId('admin-church')
+      await expect(churches.filter({ hasText: HARVEST })).toHaveAttribute(
+        'data-access',
+        'admin',
+      )
+      await expect(churches.filter({ hasText: GRACE })).toContainText(
+        'as E2E Elder',
+      )
+      await expect(churches.filter({ hasText: GRACE })).toContainText('2 users')
+
+      // Searched on the backend, by a user's email too.
+      await page.getByTestId('admin-church-search').fill(MEMBER.email)
+      await expect(churches).toHaveCount(1)
+      await expect(churches).toContainText(GRACE)
+      await page.getByTestId('admin-church-search').fill('')
+      await expect(churches.filter({ hasText: HARVEST })).toBeVisible()
+
+      await page.getByTestId('super-admin-tab-libraries').click()
+      const library = page
+        .getByTestId('shared-library')
+        .filter({ hasText: LIBRARY })
+      await expect(library).toContainText('Link only')
+      await expect(library).toContainText(HARVEST)
+
+      const panel = page.getByTestId('admin-panel-link')
+      await expect(panel).toHaveAttribute('href', `${service.url}/admin`)
+      const panelPage = await fetch(`${service.url}/admin`)
+      expect(panelPage.status).toBe(200)
+      expect(await panelPage.text()).toContain('admin/sign-in')
+      await context.close()
+    })
+
+    test('opening a church they are no user of lands in the app as its super admin, audited', async ({
+      browser,
+    }) => {
+      const { context, page } = await signedIn(browser, ADMIN)
+      await page
+        .getByTestId('admin-church')
+        .filter({ hasText: HARVEST })
+        .click()
+      await waitForApp(page)
+      const me = await pageApi(page, 'GET', '/api/auth/me')
+      const account = (
+        me.json as { data: { name: string; permissions: string[] } }
+      ).data
+      expect(account.name).toBe('E2E Pastor')
+      // Full access: songs, programs and users.
+      expect(account.permissions).toEqual(
+        expect.arrayContaining([
+          'songs.edit',
+          'programs.edit',
+          'users.edit',
+          'users.delete',
+        ]),
+      )
+
+      // The church sees the device, named after the admin.
+      const { devices: list } = await call(
+        `/sync/churches/${harvest.churchId}/devices`,
+        { method: 'GET', token: harvest.serverToken },
+      )
+      expect(JSON.stringify(list)).toContain(
+        `Church Hub admin — ${ADMIN.email}`,
+      )
+      // And the admin audit log has the opening.
+      const audit = [...s3.objects]
+        .filter(([key]) => key.startsWith('/church-hub-backups/admin/audit/'))
+        .map(([, body]) => JSON.parse(body.toString('utf8')))
+      expect(audit).toContainEqual(
+        expect.objectContaining({
+          admin: ADMIN.email,
+          action: 'open_church',
+          target: harvest.churchId,
+        }),
+      )
+      await context.close()
+    })
+
+    test('anyone else still sees only their own churches', async ({
+      browser,
+    }) => {
+      const member = await signedIn(browser, MEMBER)
+      await expect(member.page.getByTestId('web-sign-in-church')).toHaveText([
+        new RegExp(GRACE),
+      ])
+      await expect(member.page.getByTestId('super-admin-home')).toHaveCount(0)
+      await member.context.close()
+
+      const stranger = await signedIn(browser, STRANGER)
+      await expect(
+        stranger.page.getByTestId('web-sign-in-no-church'),
+      ).toContainText(STRANGER.email)
+      await expect(stranger.page.getByTestId('super-admin-home')).toHaveCount(0)
+      await stranger.context.close()
+    })
+  })
