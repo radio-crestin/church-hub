@@ -38,7 +38,6 @@ adminDirectory.get('/churches', async (c) => {
     await listChurchDirectory(createSyncStore(c.env), {
       cursor: readCursor(c),
       query,
-      skip: new Set(),
     })
   )
 })
@@ -58,7 +57,7 @@ adminDirectory.get('/overview', async (c) => {
   const settings = readBackupSettings(c.env)
   const backups = createBackupBucket(settings.bucket)
   const [churches, accounts, submissions, featured, recentAudit] = await Promise.all([
-    listChurchDirectory(store, { cursor: null, query: '', skip: new Set() }),
+    listChurchDirectory(store, { cursor: null, query: '' }),
     listAdminAccounts(backups, settings, '', 1),
     listSubmissions(store.states),
     readFeatured(store.bucket),
