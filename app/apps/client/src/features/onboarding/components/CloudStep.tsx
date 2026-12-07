@@ -1,6 +1,7 @@
 import { CheckCircle2, Loader2, LogIn } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useCloudBackupStatus } from '~/features/backup'
 import { useCloudSyncSignIn } from '~/features/sync'
 import { Button } from '~/ui/button'
 
@@ -10,14 +11,16 @@ interface CloudStepProps {
 }
 
 /**
- * Third step: sign in with Google to turn cloud sync on (the songs and
- * programs on every computer and phone, and online), or go on with this
- * computer alone. Settings › Backup does it later too.
+ * Third step: sign in to Church Hub Cloud with Google, which turns cloud
+ * sync on (the songs and programs on every computer and phone, and online)
+ * and cloud backups too, or go on with this computer alone. Settings ›
+ * Backup › Church Hub Cloud does it later too.
  */
 export function CloudStep({ onLocalOnly }: CloudStepProps) {
   const { t } = useTranslation(['onboarding', 'settings'])
   const { status, signIn, waitingFor, error } = useCloudSyncSignIn()
   const cloud = status?.cloud
+  const backupsOn = useCloudBackupStatus().data?.signedIn ?? false
 
   return (
     <div className="space-y-5" data-testid="onboarding-cloud">
@@ -44,6 +47,14 @@ export function CloudStep({ onLocalOnly }: CloudStepProps) {
                 {t('settings:sections.cloudSync.on.owner', {
                   email: cloud.ownerEmail,
                 })}
+              </p>
+            )}
+            {backupsOn && (
+              <p
+                className="text-xs text-fg-label"
+                data-testid="onboarding-cloud-backups-on"
+              >
+                {t('cloud.backupsOn')}
               </p>
             )}
           </div>

@@ -49,19 +49,20 @@ function requireInstallation(c: OwnerContext) {
   return installation
 }
 
-/** GET /sync/owner/sign-in?returnUrl&nonce: to Google's account chooser. */
+/** GET /sync/owner/sign-in?returnUrl&nonce[&backupChallenge]: to Google's account chooser. */
 syncOwner.get('/sync/owner/sign-in', async (c) =>
   c.redirect(
     await startOwnerSignIn(
       c.env,
       publicOrigin(c.env, c.req.url),
       c.req.query('returnUrl'),
-      c.req.query('nonce')
+      c.req.query('nonce'),
+      c.req.query('backupChallenge')
     )
   )
 )
 
-/** GET /sync/owner/callback: Google's answer, back to the PC with a ticket. */
+/** GET /sync/owner/callback: Google's answer, back to the PC with a ticket (and a backup grant when asked for). */
 syncOwner.get('/sync/owner/callback', async (c) =>
   c.redirect(
     await finishOwnerSignIn(c.env, publicOrigin(c.env, c.req.url), {

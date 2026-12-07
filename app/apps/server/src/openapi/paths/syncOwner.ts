@@ -66,7 +66,7 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
       tags: ['Sync'],
       summary: 'Start the owner’s Google sign-in',
       description:
-        'Returns the sync service’s sign-in URL to open in the browser. A nonce only this PC knows rides along; the sign-in returns to /api/sync/cloud/owner/callback with a one-hour owner ticket, kept in memory (never in the database or backups). `connect` then turns cloud sync on owned by that account, `claim` makes this guest church theirs, `manage` only signs in.',
+        'The Church Hub Cloud sign-in. Returns the sync service’s sign-in URL to open in the browser. A nonce only this PC knows rides along; the sign-in returns to /api/sync/cloud/owner/callback with a one-hour owner ticket, kept in memory (never in the database or backups). `connect` then turns cloud sync on owned by that account, `claim` makes this guest church theirs, `manage` only signs in. For a super admin, when this PC is not signed in to cloud backup and the sync service is the backend cloud backup lives on, the hash of a verifier this server keeps rides along as `backupChallenge`, and the same sign-in signs this PC in to cloud backup too.',
       requestBody: body(
         {
           intent: {
@@ -92,17 +92,34 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
       tags: ['Sync'],
       summary: 'Owner sign-in return (browser)',
       description:
-        'Where the sync service sends the browser back. Refused unless the nonce is one this PC issued in the last 10 minutes; then keeps the owner session and does what the sign-in was for. Answers a small HTML page.',
-      parameters: ['nonce', 'ticket', 'expiresAt', 'error'].map((name) => ({
-        name,
-        in: 'query',
-        schema: { type: 'string' },
-      })),
+        'Where the sync service sends the browser back. Refused unless the nonce is one this PC issued in the last 10 minutes; then keeps the owner session, swaps a cloud backup `grant` (when the sign-in asked for one) and this server’s verifier for a cloud backup session, and does what the sign-in was for. Answers a small HTML page.',
+      parameters: ['nonce', 'ticket', 'expiresAt', 'grant', 'error'].map(
+        (name) => ({
+          name,
+          in: 'query',
+          schema: { type: 'string' },
+        }),
+      ),
       responses: {
         '200': {
           description: 'A page saying whether the sign-in worked',
           content: { 'text/html': { schema: { type: 'string' } } },
         },
+      },
+    },
+  },
+  '/api/sync/cloud/sign-out': {
+    post: {
+      tags: ['Sync'],
+      summary: 'Sign out of Church Hub Cloud',
+      description:
+        'Everything the Church Hub Cloud sign-in opened on this PC: signs out of cloud backup (the service refuses its tokens; automatic cloud backups stop), forgets the owner session, and turns cloud sync off when the church is owned by a Google account. The church and the backups stay in the cloud. A guest church keeps syncing. Needs `users.edit` and `settings.edit`.',
+      responses: {
+        '200': json('Signed out', { signedOut: { type: 'boolean' } }),
+        '403': error('Not from localhost, or missing a permission'),
+        '502': error(
+          'Cloud backup could not be reached (nothing was signed out)',
+        ),
       },
     },
   },

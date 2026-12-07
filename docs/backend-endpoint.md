@@ -12,7 +12,7 @@ Every caller goes through it:
 - Google sign-in: YouTube (`createYouTubeAuthUrl`, `GET /api/livestream/youtube/auth-url`, token refresh in `youtube/client.ts`), Drive backup (`backup/oauth`, `getDriveService.ts`), the cloud owner (`ownerSignIn.ts`, through the sync service URL).
 - Cloud sync (`getSyncServiceUrl`, `CHURCH_HUB_SYNC_URL` narrows it for tests).
 - The signaling relay for remote access and live translation (`getSignalingBaseUrl`, `CHURCH_HUB_SIGNALING_URL` narrows it for tests), the pairing code's `&relay=` and the listener link.
-- Church Hub Cloud backup (`backup/cloud`): its sign-in goes to the backend, and it is offered only once that is not the legacy one (`isCloudBackupAvailable`).
+- Church Hub Cloud backup (`backup/cloud`): offered only once the backend is not the legacy one (`isCloudBackupAvailable`). The Church Hub Cloud sign-in (the cloud owner's) signs in to it too when the sync service is that backend (`canLinkCloudBackup`, `backupChallenge` on `/sync/owner/sign-in`); its own sign-in remains for a church whose cloud sync lives on another backend.
 
 The desktop client never names the backend: it asks the server (the YouTube sign-in URL, the listener link). The public web app keeps the legacy backend as the default for join links without `s=`: released versions leave `s` out for it, so it must not change; current versions always write `s`.
 

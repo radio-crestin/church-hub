@@ -877,8 +877,8 @@
       }
     },
     "backup": {
-      "title": "Google Drive Backup",
-      "description": "Back up your database to your Google Drive and restore it on any computer signed in with the same Google account.",
+      "title": "Google Drive",
+      "description": "Your own backups in your Google Drive, which you can restore on any computer. Google Drive signs in separately from Church Hub Cloud.",
       "localhostOnly": "Backups can only be managed from the computer running Church Hub.",
       "connect": {
         "title": "Connect Google Drive",
@@ -956,6 +956,7 @@
       },
       "local": {
         "title": "Local backup",
+        "sectionTitle": "On this computer",
         "description": "Keep a copy on this computer or an external drive. Works without a Google account, and automatic backups write here first.",
         "folderLabel": "Backup folder",
         "noFolder": "No folder chosen",
@@ -1033,28 +1034,22 @@
         }
       },
       "cloud": {
-        "title": "Church Hub Cloud (free)",
-        "signedInAs": "Signed in as {{email}}",
-        "usage": "{{used}} of {{total}} used",
-        "signOut": "Sign out",
-        "signedOut": {
-          "title": "Not signed in",
-          "description": "Sign in with Google once. Each backup is encrypted on this computer before it is sent.",
-          "signIn": "Sign in with Google",
+        "on": "Cloud backups are on",
+        "off": {
+          "title": "Cloud backups are off",
+          "description": "Turn them on to back up this church for free with your Google account. Each backup is encrypted on this computer before it is sent.",
+          "turnOn": "Turn on cloud backups",
           "cancel": "Cancel",
           "waiting": "Finish signing in in the browser window, then come back here.",
           "failed": "Couldn’t start the sign-in. Check the internet connection and try again.",
           "timedOut": "The sign-in wasn’t finished. Try again."
         },
-        "signOutModal": {
-          "title": "Sign out of Church Hub Cloud?",
-          "message": "Your cloud backups stay saved, and automatic backups stop. Sign in again with the same Google account to see them."
-        },
+        "usage": "{{used}} of {{total}} used",
         "deleteAccount": {
-          "button": "Sign out and delete my cloud backups",
+          "button": "Delete all my cloud backups",
           "title": "Delete all cloud backups?",
-          "message": "Every backup of this account in Church Hub Cloud is deleted for good, and you are signed out. Limits you were given (a pause or a larger storage quota) are kept for 90 days. Backups on this computer and in Google Drive are not affected.",
-          "confirm": "Delete and sign out"
+          "message": "Every backup of this account in Church Hub Cloud is deleted for good, and cloud backups turn off on this computer. Cloud sync stays on. Limits you were given (a pause or a larger storage quota) are kept for 90 days. Backups on this computer and in Google Drive are not affected.",
+          "confirm": "Delete all"
         },
         "now": {
           "title": "Manual backup",
@@ -1095,8 +1090,7 @@
           "backedUp": "Backed up to Church Hub Cloud",
           "restored": "Backup restored. Reloading…",
           "deleted": "Backup deleted",
-          "signedOut": "Signed out of Church Hub Cloud",
-          "deletedAll": "Cloud backups deleted and signed out"
+          "deletedAll": "Cloud backups deleted"
         },
         "errors": {
           "cloud_sign_in_required": "Your Church Hub Cloud sign-in has ended. Sign in with Google again.",
@@ -1115,12 +1109,28 @@
           "suspended": "Cloud backups are paused for this account. Contact Church Hub for help.",
           "not_available": "Church Hub Cloud is not available in this version yet. It will be available after an update."
         },
-        "description": "Free backups of this church’s data, kept by Church Hub for 30 days. Restore them on any computer by signing in with the same Google account.",
         "retention": "Each backup is kept for {{days}} days. When the free storage is full, new backups are refused until older ones expire or you delete some.",
         "unavailable": {
           "title": "Not available yet",
           "description": "This version of Church Hub can’t use Church Hub Cloud yet. It will be available after an update."
         }
+      }
+    },
+    "churchHubCloud": {
+      "title": "Church Hub Cloud",
+      "description": "One Google sign-in for the same songs and programs on every computer and phone, and for free cloud backups.",
+      "signedOut": {
+        "title": "Sign in to Church Hub Cloud",
+        "description": "Sign in once with Google: cloud sync and cloud backups turn on together. That account owns this church and can bring it back on another computer.",
+        "signIn": "Sign in with Google"
+      },
+      "account": {
+        "signedInWith": "Signed in with Google",
+        "signOut": "Sign out",
+        "signOutTitle": "Sign out of Church Hub Cloud?",
+        "signOutMessage": "This computer stops syncing with the cloud and stops cloud backups. Your church and your backups stay in the cloud: sign in again with the same Google account to bring them back.",
+        "signedOut": "Signed out of Church Hub Cloud",
+        "signOutFailed": "Couldn’t sign out. Check the internet connection and try again."
       }
     },
     "secretStore": {
@@ -1152,14 +1162,12 @@
       }
     },
     "cloudSync": {
-      "title": "Cloud sync",
-      "description": "Songs and programs reach your phones and other PCs within seconds, through Church Hub's cloud.",
       "off": {
-        "title": "Turn on cloud sync",
-        "description": "Pick how this church is set up. You can sign in with Google later too.",
-        "google": "Continue with Google",
+        "title": "Cloud sync is off",
+        "description": "Turn it on to have the same songs and programs on every computer and phone, and online.",
+        "signIn": "Turn on cloud sync",
         "guest": "Continue as a guest",
-        "ownerHint": "With Google, your account owns this church: you can recover it on a new PC and revoke lost devices. As a guest, sign in later to claim it.",
+        "ownerHint": "As a guest, nobody owns the church and it isn’t backed up in the cloud. Sign in later to claim it.",
         "failed": "Cloud sync could not be turned on. Check the internet connection and try again."
       },
       "recover": {
@@ -1181,7 +1189,6 @@
       },
       "owner": {
         "signedInAs": "Signed in as {{email}}",
-        "signOut": "Sign out",
         "yourChurches": "Your church servers",
         "thisPc": "This PC",
         "offered": "Offered to you: accept it to become its owner",
@@ -1217,7 +1224,7 @@
       }
     },
     "sync": {
-      "title": "Library Sync",
+      "title": "Library sync through Google Drive",
       "description": "Keep your song library and presentations up to date across all your devices through your Google Drive account.",
       "loading": "Loading sync status…",
       "toggle": {

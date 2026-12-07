@@ -1,5 +1,6 @@
-export { CloudSyncSection } from './cloud/components'
+export { CloudSyncOff, CloudSyncOn } from './cloud/components'
 export { useCloudSyncSignIn } from './cloud/hooks'
+export { signOutOfChurchHubCloud } from './cloud/service'
 export { SyncSettingsSection } from './components/SyncSettingsSection'
 export { SyncUpdateBadge } from './components/SyncUpdateBadge'
 export {

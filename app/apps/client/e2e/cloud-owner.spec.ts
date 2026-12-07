@@ -83,7 +83,9 @@ async function signInFromPage(page: Page, button: string) {
   await window.waitForURL(/\/api\/sync\/cloud\/owner\/callback/, {
     timeout: 30_000,
   })
-  await expect(window.locator('body')).toContainText('Signed in as')
+  await expect(window.locator('body')).toContainText(
+    'Signed in to Church Hub Cloud as',
+  )
 }
 
 test.describe
@@ -127,7 +129,7 @@ test.describe
       request,
     }) => {
       await page.goto('/settings/backup')
-      const section = page.getByTestId('cloud-sync-section')
+      const section = page.getByTestId('church-hub-cloud')
       await section.getByTestId('cloud-continue-guest').click()
       await expect(section.getByTestId('cloud-guest')).toBeVisible(SLOW)
       churchId = (await cloudStatus(request)).cloud.churchId
@@ -313,7 +315,7 @@ test.describe
       await request.post('/api/sync/cloud/owner/sign-out')
 
       await page.goto('/settings/backup')
-      const section = page.getByTestId('cloud-sync-section')
+      const section = page.getByTestId('church-hub-cloud')
       google.account = OWNER
       await signInFromPage(page, 'cloud-recover-google')
       const church = section.getByTestId(`owner-church-${churchId}`)

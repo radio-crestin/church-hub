@@ -1,10 +1,12 @@
 import { handleCloudSyncOwnerRoutes } from './cloud-sync-owner'
+import type { CheckAdmin } from '../middleware/route-permissions'
 import {
   addCloudDevice,
   connectCloudSync,
   disconnectCloudSync,
   listCloudDevices,
   revokeCloudDevice,
+  signOutOfChurchHubCloud,
 } from '../service/sync'
 import type { Permission } from '../service/users/types'
 import { createLogger } from '../utils/logger'
@@ -30,6 +32,7 @@ function failure(error: unknown): Response {
  * Cloud sync (T-171): this server's church on the sync service.
  * POST   /api/sync/cloud                     { serviceUrl? } → { churchId, readUrl } (localhost)
  * DELETE /api/sync/cloud                     → disconnected (localhost)
+ * POST   /api/sync/cloud/sign-out            sign out of Church Hub Cloud: backup, owner, owned sync (localhost)
  * GET    /api/sync/cloud/devices             → the church's devices (users.edit)
  * POST   /api/sync/cloud/devices             { userId, name } → device token and join link (users.edit)
  * DELETE /api/sync/cloud/devices/:deviceId   → revoked, new read path (users.edit)
@@ -39,6 +42,7 @@ export async function handleCloudSyncRoutes(
   url: URL,
   localhostGuard: () => Response | null,
   checkPermission: (permission: Permission) => Response | null,
+  checkAdmin: CheckAdmin,
 ): Promise<Response | null> {
   if (
     url.pathname.startsWith('/api/sync/cloud/owner/') ||
@@ -51,7 +55,9 @@ export async function handleCloudSyncRoutes(
     return (
       localhostGuard() ??
       (isReturn ? null : checkPermission('users.edit')) ??
-      handleCloudSyncOwnerRoutes(req, url)
+      // Signing in to cloud backup along the way picks the account the
+      // database goes to: a super admin's call, as on its own route.
+      handleCloudSyncOwnerRoutes(req, url, { isAdmin: checkAdmin() === null })
     )
   }
 
@@ -81,6 +87,19 @@ export async function handleCloudSyncRoutes(
     if (denied) return denied
     await disconnectCloudSync()
     return Response.json({ data: { connected: false } })
+  }
+
+  if (url.pathname === '/api/sync/cloud/sign-out' && req.method === 'POST') {
+    const denied =
+      localhostGuard() ??
+      checkPermission('users.edit') ??
+      checkPermission('settings.edit')
+    if (denied) return denied
+    try {
+      return Response.json({ data: await signOutOfChurchHubCloud() })
+    } catch (error) {
+      return failure(error)
+    }
   }
 
   if (url.pathname === '/api/sync/cloud/devices' && req.method === 'GET') {

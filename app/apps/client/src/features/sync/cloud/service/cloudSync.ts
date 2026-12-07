@@ -55,8 +55,9 @@ export function startOwnerSignIn(
   return call('/api/sync/cloud/owner/sign-in', 'POST', { intent })
 }
 
-export function signOutOwner(): Promise<unknown> {
-  return call('/api/sync/cloud/owner/sign-out', 'POST')
+/** Signs out of Church Hub Cloud: cloud backup, the owner, an owned church's sync. */
+export function signOutOfChurchHubCloud(): Promise<unknown> {
+  return call('/api/sync/cloud/sign-out', 'POST')
 }
 
 export function listOwnerChurches(): Promise<{

@@ -60,7 +60,8 @@ function callbackPage(english: string, romanian: string): Response {
 }
 
 /**
- * The church's owner on this PC (T-172), localhost only:
+ * The church's owner on this PC (T-172), localhost only. Its sign-in is the
+ * Church Hub Cloud sign-in: a super admin's also signs in to cloud backup.
  * POST /api/sync/cloud/owner/sign-in              { intent, serviceUrl? } → { authUrl }
  * GET  /api/sync/cloud/owner/callback             the sign-in's return (HTML)
  * POST /api/sync/cloud/owner/sign-out
@@ -74,6 +75,7 @@ function callbackPage(english: string, romanian: string): Response {
 export async function handleCloudSyncOwnerRoutes(
   req: Request,
   url: URL,
+  { isAdmin }: { isAdmin: boolean },
 ): Promise<Response | null> {
   const { pathname } = url
   const post = req.method === 'POST'
@@ -91,7 +93,9 @@ export async function handleCloudSyncOwnerRoutes(
       typeof body.serviceUrl === 'string' && body.serviceUrl
         ? body.serviceUrl
         : undefined
-    return answer(() => startOwnerSignIn(intent, serviceUrl))
+    return answer(() =>
+      startOwnerSignIn(intent, serviceUrl, { linkCloudBackup: isAdmin }),
+    )
   }
 
   if (pathname === '/api/sync/cloud/owner/callback' && req.method === 'GET') {
@@ -100,11 +104,12 @@ export async function handleCloudSyncOwnerRoutes(
         nonce: url.searchParams.get('nonce'),
         ticket: url.searchParams.get('ticket'),
         expiresAt: url.searchParams.get('expiresAt'),
+        grant: url.searchParams.get('grant'),
         error: url.searchParams.get('error'),
       })
       return callbackPage(
-        `Signed in as ${email}. You can close this window and return to Church Hub.`,
-        `Te-ai conectat ca ${email}. Poți închide fereastra și reveni în Church Hub.`,
+        `Signed in to Church Hub Cloud as ${email}. You can close this window and return to Church Hub.`,
+        `Te-ai conectat la Church Hub Cloud ca ${email}. Poți închide fereastra și reveni în Church Hub.`,
       )
     } catch (error) {
       const message = toErrorMessage(error)

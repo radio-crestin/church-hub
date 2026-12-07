@@ -1,9 +1,9 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { CloudBackupError } from './CloudBackupError'
-import { cloudBackupFetch } from './cloudBackupFetch'
-import { keepServiceSession, type ServiceSession } from './cloudBackupSession'
+import { createBackupVerifier } from './createBackupVerifier'
 import { isCloudBackupAvailable } from './isCloudBackupAvailable'
+import { openCloudBackupSession } from './openCloudBackupSession'
 import { getServerPort } from '../../../utils/serverPort'
 import { getBackendBaseUrl } from '../../backend'
 
@@ -21,17 +21,17 @@ interface PendingSignIn {
 const pending = new Map<string, PendingSignIn>()
 
 /**
- * Starts the Google sign-in through the backup service. The nonce lets
- * this PC accept only its own sign-in back; the verifier, whose hash rides
- * along, never leaves this server, so the grant the browser carries back
- * is useless to anyone else.
+ * Starts the Google sign-in to cloud backup alone: for a church whose cloud
+ * sync lives on another backend, so the Church Hub Cloud sign-in can't
+ * bring backups along. The nonce lets this PC accept only its own sign-in
+ * back; the verifier, whose hash rides along, never leaves this server.
  */
 export function startCloudBackupSignIn(): { authUrl: string } {
   if (!isCloudBackupAvailable())
     throw new CloudBackupError('not_available', 409)
   const serviceUrl = getBackendBaseUrl()
   const nonce = randomBytes(24).toString('base64url')
-  const verifier = randomBytes(32).toString('base64url')
+  const { verifier, challenge } = createBackupVerifier()
   const now = Date.now()
   for (const [key, entry] of pending) {
     if (now - entry.createdAt > PENDING_MAX_AGE_MS) pending.delete(key)
@@ -44,10 +44,7 @@ export function startCloudBackupSignIn(): { authUrl: string } {
     `http://localhost:${getServerPort()}${CALLBACK_PATH}`,
   )
   url.searchParams.set('nonce', nonce)
-  url.searchParams.set(
-    'challenge',
-    createHash('sha256').update(verifier).digest('base64url'),
-  )
+  url.searchParams.set('challenge', challenge)
   return { authUrl: url.toString() }
 }
 
@@ -73,12 +70,5 @@ export async function completeCloudBackupSignIn(query: {
       400,
     )
   }
-  const session = await cloudBackupFetch<ServiceSession>(
-    entry.serviceUrl,
-    'POST',
-    '/backup/session',
-    { body: { grant: query.grant, verifier: entry.verifier } },
-  )
-  keepServiceSession(entry.serviceUrl, session)
-  return session.email
+  return openCloudBackupSession(entry.serviceUrl, query.grant, entry.verifier)
 }
