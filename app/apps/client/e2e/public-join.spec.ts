@@ -134,7 +134,10 @@ test.describe
       await page.goto(joinUrl)
       await waitForApp(page)
       await expect(page).toHaveURL(new RegExp(`^${publicApp.url}/(?!join)`))
-      expect(await findSong(page, title)).toBeTruthy()
+      // The library arrives behind the open app (its first sync).
+      await expect
+        .poll(() => findSong(page, title), { timeout: 60_000 })
+        .toBeTruthy()
       // Signed in for this visit only: the phone stores no login.
       expect(
         await page.evaluate(() => localStorage.getItem('church-hub-user-auth')),
