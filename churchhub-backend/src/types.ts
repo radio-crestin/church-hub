@@ -25,6 +25,11 @@ export interface Bindings {
   /** Abuse guard for the shared screens: viewers per IP, writes per channel. */
   SHARED_SCREENS_RATE_LIMITER?: RateLimit
   /**
+   * Abuse guard for the signaling relay's unauthenticated writes (offers,
+   * and the rooms of released apps), per IP (optional binding).
+   */
+  SIGNAL_RATE_LIMITER?: RateLimit
+  /**
    * This service's public origin (e.g. https://backend.example.org), used for
    * links it hands out (the listener page, the owner sign-in
    * callback) instead of the request's Host. Default: the request URL.

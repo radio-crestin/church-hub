@@ -3,6 +3,7 @@ import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 import { remoteAccessTarget } from './remoteAccessTarget'
 import { createTunnelSession } from './tunnelSession'
 import { log } from '../../utils/fileLogger'
+import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
 import { ICE_SERVERS } from '../signaling/iceServers'
 
 const logger = {
@@ -19,12 +20,19 @@ const peers = new Map<RTCPeerConnection, Set<RTCDataChannel>>()
 const GATHER_MS = 2500
 /** Lets the channels' close reach the phones before the connections go. */
 const CLOSE_GRACE_MS = 1000
+/**
+ * Phones connected, or connecting, at once: more than a church uses (each
+ * costs little: under 0.2% CPU and 12 kbit/s idle), so a flood of offers
+ * can't take every socket of this computer.
+ */
+const MAX_PHONES = 40
 
 /**
  * Answers a phone's WebRTC offer: its data channel becomes a tunnel to this
  * server (createTunnelSession). Returns the SDP answer.
  */
 export async function answerTunnelOffer(offerSdp: string): Promise<string> {
+  if (peers.size >= MAX_PHONES) throw new Error('Too many phones connected')
   const pc = new RTCPeerConnection({
     iceServers: ICE_SERVERS,
     bundlePolicy: 'max-bundle',
@@ -44,7 +52,9 @@ export async function answerTunnelOffer(offerSdp: string): Promise<string> {
       try {
         session.receive(text)
       } catch (error) {
+        // Our phones never send one: whoever did is cut off.
         logger.warn('Unreadable tunnel message', { error: String(error) })
+        channel.close()
       }
     })
     channel.stateChange.subscribe((state) => {
@@ -58,6 +68,8 @@ export async function answerTunnelOffer(offerSdp: string): Promise<string> {
       logger.info('Phone tunnel closed', { state })
     }
   })
+
+  closeIfNeverConnected(pc)
 
   await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
   await pc.setLocalDescription(await pc.createAnswer())

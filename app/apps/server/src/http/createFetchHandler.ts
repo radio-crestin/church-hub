@@ -551,6 +551,22 @@ export function createFetchHandler(): (
             ),
           )
         }
+        if (outcome.kind === 'throttled') {
+          authLogger.warn('Login throttled: too many failures', {
+            userId: body.userId,
+            retryAfter: outcome.retryAfter,
+          })
+          return handleCors(
+            req,
+            Response.json(
+              { error: 'too_many_attempts' },
+              {
+                status: 429,
+                headers: { 'Retry-After': String(outcome.retryAfter) },
+              },
+            ),
+          )
+        }
         if (outcome.kind === 'refused') {
           authLogger.warn('Login failed: invalid credentials', {
             userId: body.userId,

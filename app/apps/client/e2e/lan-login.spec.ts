@@ -1,8 +1,14 @@
 import { request as httpRequest } from 'node:http'
-import { expect, type Page, test } from '@playwright/test'
+import {
+  request as apiRequest,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { lanBaseUrl, lanLookup } from './helpers/lan-address'
+import { SERVER_BASE_URL } from '../playwright.config'
 
 /**
  * Signing in from another device on the church network (T-167). A browser
@@ -122,6 +128,56 @@ test.describe('Login from the LAN', () => {
       await expect(shown).toBeHidden()
     } finally {
       await remote.close()
+    }
+  })
+
+  test('ten wrong passwords from another device make the account wait; the desktop never waits', async ({
+    browser,
+    request,
+  }) => {
+    const name = `LAN guessed ${Date.now()}`
+    const created = await request.post('/api/users', {
+      data: { name, permissions: ['songs.view'], password: PASSWORD },
+    })
+    const userId = (await created.json()).data.user.id as number
+    const remote = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    const page = await remote.newPage()
+    try {
+      await openLoginFromLan(page)
+      const statuses = await page.evaluate(async (userId) => {
+        const tries: number[] = []
+        for (let i = 0; i < 10; i++) {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, password: `guess-${i}` }),
+          })
+          tries.push(res.status)
+        }
+        return tries
+      }, userId)
+      expect(statuses).toEqual(Array(10).fill(401))
+
+      // Now even the right password waits, and the screen says why.
+      await page.getByRole('button', { name: new RegExp(name) }).click()
+      await page.locator('#login-password').fill(PASSWORD)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page.getByRole('alert')).toHaveText(
+        'Too many wrong attempts. Wait a few minutes and try again.',
+      )
+
+      // The desktop app (this machine) is never held up.
+      const desktop = await apiRequest.newContext({ baseURL: SERVER_BASE_URL })
+      const signedIn = await desktop.post('/api/auth/login', {
+        data: { userId, password: PASSWORD },
+      })
+      expect(signedIn.status()).toBe(200)
+      await desktop.dispose()
+    } finally {
+      await remote.close()
+      await request.delete(`/api/users/${userId}`)
     }
   })
 

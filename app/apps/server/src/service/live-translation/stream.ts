@@ -1,7 +1,9 @@
 import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 
+import { createAdpcmEncoder } from './imaAdpcm'
 import { getStreamRoom, renewStreamLink } from './streamLink'
 import { log } from '../../utils/fileLogger'
+import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
 import { ICE_SERVERS } from '../signaling/iceServers'
 import { startSignalingRelay } from '../signaling/startSignalingRelay'
 
@@ -16,6 +18,25 @@ const logger = {
     log('translation-stream', 'error', msg, data),
 }
 
+/**
+ * Listeners connected, or connecting, at once: more than a church holds, so
+ * a flood of offers through a shared link can't take every socket.
+ */
+const MAX_LISTENERS = 500
+/**
+ * A listener's connection that drops often comes back by itself (a Wi-Fi
+ * roam, a phone briefly out of signal): it is let go only past this.
+ */
+const DISCONNECTED_GRACE_MS = 10_000
+/**
+ * Audio a listener's channel may hold unsent (a few seconds of it): a
+ * listener whose link can't keep up misses frames rather than making this
+ * computer queue audio without end.
+ */
+const MAX_BUFFERED_BYTES = 256 * 1024
+/** The audio format a listener page asks for in its 'preferences'. */
+const ADPCM_FORMAT = 'ima-adpcm'
+
 interface AvailableLanguage {
   targetId: string
   code: string
@@ -28,6 +49,13 @@ interface Listener {
   id: string
   /** targetId the listener has selected, or null until selection arrives */
   selectedTargetId: string | null
+  /** False for a text-only listener: it gets no audio at all. */
+  wantsAudio: boolean
+  /**
+   * Whether it takes audio as binary IMA ADPCM frames (imaAdpcm.ts); else,
+   * as released listener pages do, base64 PCM in JSON.
+   */
+  takesAdpcm: boolean
 }
 
 const listeners = new Map<string, Listener>()
@@ -119,6 +147,9 @@ export async function closeListenerRoom(): Promise<void> {
 export async function handleListenerOffer(
   offerSdp: string,
 ): Promise<{ answer: string; listenerId: string }> {
+  if (listeners.size >= MAX_LISTENERS) {
+    throw new Error('Too many listeners connected')
+  }
   const listenerId = `listener-${++listenerIdCounter}`
   const pc = new RTCPeerConnection({
     iceServers: ICE_SERVERS,
@@ -131,6 +162,8 @@ export async function handleListenerOffer(
     alive: true,
     id: listenerId,
     selectedTargetId: null,
+    wantsAudio: true,
+    takesAdpcm: false,
   }
   listeners.set(listenerId, listener)
 
@@ -170,6 +203,11 @@ export async function handleListenerOffer(
           listener.selectedTargetId = targetId
           logger.info('Listener selected language', { listenerId, targetId })
           notifyListenerCounts()
+        } else if (parsed.type === 'preferences') {
+          listener.wantsAudio = parsed.audio !== false
+          listener.takesAdpcm =
+            Array.isArray(parsed.audioFormats) &&
+            parsed.audioFormats.includes(ADPCM_FORMAT)
         }
       } catch {}
     })
@@ -182,12 +220,18 @@ export async function handleListenerOffer(
     })
   })
 
+  let disconnectedTimer: ReturnType<typeof setTimeout> | undefined
   pc.connectionStateChange.subscribe((state) => {
     logger.debug('Peer connection state', { listenerId, state })
-    if (state === 'disconnected' || state === 'failed' || state === 'closed') {
-      cleanupListener(listenerId)
+    clearTimeout(disconnectedTimer)
+    if (state === 'failed' || state === 'closed') cleanupListener(listenerId)
+    if (state === 'disconnected') {
+      disconnectedTimer = setTimeout(() => {
+        if (pc.connectionState === 'disconnected') cleanupListener(listenerId)
+      }, DISCONNECTED_GRACE_MS)
     }
   })
+  closeIfNeverConnected(pc)
 
   await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
   const answer = await pc.createAnswer()
@@ -217,26 +261,55 @@ export async function handleListenerOffer(
   }
 }
 
+/** One ADPCM encoder for each translation target's audio stream. */
+const adpcmEncoders = new Map<string, (pcm: Buffer) => Buffer>()
+
+function adpcmEncoderFor(targetId: string) {
+  let encoder = adpcmEncoders.get(targetId)
+  if (!encoder) {
+    encoder = createAdpcmEncoder()
+    adpcmEncoders.set(targetId, encoder)
+  }
+  return encoder
+}
+
+/**
+ * Sends a target's translated audio (24 kHz mono PCM16) to the listeners
+ * who hear that target. Each form (ADPCM, or JSON for released listener
+ * pages) is made once, for all who take it; text-only listeners get none,
+ * and one whose channel is behind misses this frame.
+ */
 export function broadcastAudioForTarget(
   targetId: string,
   pcmBuffer: Buffer,
 ): void {
   if (listeners.size === 0) return
-  const message = JSON.stringify({
-    type: 'audio',
-    targetId,
-    data: pcmBuffer.toString('base64'),
-  })
+  let json: string | undefined
+  let adpcm: Buffer | undefined
   for (const [id, listener] of listeners) {
+    const { dc } = listener
     if (
-      listener.selectedTargetId === targetId &&
-      listener.dc?.readyState === 'open'
+      listener.selectedTargetId !== targetId ||
+      !listener.wantsAudio ||
+      dc?.readyState !== 'open' ||
+      dc.bufferedAmount > MAX_BUFFERED_BYTES
     ) {
-      try {
-        listener.dc.send(message)
-      } catch {
-        cleanupListener(id)
+      continue
+    }
+    try {
+      if (listener.takesAdpcm) {
+        adpcm ??= adpcmEncoderFor(targetId)(pcmBuffer)
+        dc.send(adpcm)
+      } else {
+        json ??= JSON.stringify({
+          type: 'audio',
+          targetId,
+          data: pcmBuffer.toString('base64'),
+        })
+        dc.send(json)
       }
+    } catch {
+      cleanupListener(id)
     }
   }
 }

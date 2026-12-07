@@ -229,6 +229,10 @@ export const authPaths = {
             },
           },
         },
+        '429': {
+          description:
+            '`too_many_attempts`: the account got 10 wrong passwords or codes from other devices in 5 minutes; try again after `Retry-After` seconds. Never from this machine.',
+        },
       },
     },
   },

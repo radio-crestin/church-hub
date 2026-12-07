@@ -15,7 +15,8 @@
     "codeLabel": "Cod de conectare",
     "codeHint": "Acest cont nu are parolă. Pe calculatorul cu Church Hub a apărut acum un cod din 6 cifre.",
     "wrongCode": "Cod greșit sau expirat. Încearcă din nou sau cere un cod nou.",
-    "newCode": "Cere un cod nou"
+    "newCode": "Cere un cod nou",
+    "tooManyAttempts": "Prea multe încercări greșite. Așteaptă câteva minute și încearcă din nou."
   },
   "password": {
     "label": "Parolă",

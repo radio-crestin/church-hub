@@ -15,7 +15,8 @@
     "codeLabel": "Pairing code",
     "codeHint": "This account has no password. A 6-digit code is now shown on the Church Hub computer.",
     "wrongCode": "Wrong or expired code. Try again or send a new code.",
-    "newCode": "Send a new code"
+    "newCode": "Send a new code",
+    "tooManyAttempts": "Too many wrong attempts. Wait a few minutes and try again."
   },
   "password": {
     "label": "Password",
