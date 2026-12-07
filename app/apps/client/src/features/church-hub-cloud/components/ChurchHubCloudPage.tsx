@@ -6,12 +6,10 @@ import { SettingsSection } from '~/features/settings'
 import {
   CloudGuestOption,
   CloudRecoverCard,
-  CloudSyncOff,
-  CloudSyncOn,
   useCloudSyncSignIn,
 } from '~/features/sync'
-import { CloudAccountBar } from './CloudAccountBar'
 import { CloudBenefits } from './CloudBenefits'
+import { CloudSyncSection } from './CloudSyncSection'
 import { DataLocationPicker } from './DataLocationPicker'
 import { KeepLocalConfirm } from './KeepLocalConfirm'
 import { NotStoredInCloudNotice } from './NotStoredInCloudNotice'
@@ -21,7 +19,8 @@ import { cloudSetupOf } from '../cloudSetup'
  * Settings › Church Hub Cloud: where the church's data lives (this computer
  * only, or Church Hub Cloud with one Google sign-in), what the cloud gives
  * and what it never keeps. Once in the cloud: the account, cloud sync and
- * cloud backups, each finished from here when the setup is half done.
+ * cloud backups, the half not set up yet first, with what finishes it, and
+ * the benefits after them.
  */
 export function ChurchHubCloudPage() {
   const { t } = useTranslation('settings')
@@ -39,17 +38,43 @@ export function ChurchHubCloudPage() {
     )
   }
 
-  const cloud = status.cloud
   const backupsAvailable = backup.data?.available !== false
   const setup = cloudSetupOf({
-    cloud,
+    cloud: status.cloud,
     backupSignedIn: backup.data?.signedIn ?? false,
     backupsAvailable,
   })
   const isLocal = setup === 'local'
-  const email = backup.data?.email ?? cloud?.ownerEmail ?? null
-  const ownerEmail = status.ownerSession?.email ?? null
+  const email = backup.data?.email ?? status.cloud?.ownerEmail ?? null
   const busy = waitingFor !== null || confirmingLocal
+  const about = (
+    <div className="space-y-5">
+      <CloudBenefits />
+      <NotStoredInCloudNotice />
+    </div>
+  )
+  const syncSection = (
+    <CloudSyncSection
+      key="sync"
+      status={status}
+      email={email}
+      signIn={signIn}
+      waitingFor={waitingFor}
+    />
+  )
+  const backupsSection = (
+    <SettingsSection
+      key="backups"
+      title={t('sections.churchHubCloud.backupsTitle')}
+    >
+      <CloudBackupPanel />
+    </SettingsSection>
+  )
+  // The half still to set up comes first; on this computer only, a backend
+  // without cloud backups still says so.
+  let sections = [syncSection, backupsSection]
+  if (setup === 'syncOnly') sections = [backupsSection, syncSection]
+  if (isLocal) sections = backupsAvailable ? [] : [backupsSection]
 
   return (
     <div className="flex flex-col gap-6" data-testid="church-hub-cloud">
@@ -78,14 +103,13 @@ export function ChurchHubCloudPage() {
               </p>
             )}
           </div>
-          <CloudBenefits />
-          <NotStoredInCloudNotice />
+          {isLocal && about}
           {isLocal && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <CloudRecoverCard
                 signIn={signIn}
                 waitingFor={waitingFor}
-                ownerEmail={ownerEmail}
+                ownerEmail={status.ownerSession?.email ?? null}
               />
               <CloudGuestOption disabled={busy} />
             </div>
@@ -93,33 +117,9 @@ export function ChurchHubCloudPage() {
         </div>
       </SettingsSection>
 
-      {!isLocal && (
-        <SettingsSection title={t('sections.churchHubCloud.syncTitle')}>
-          <div className="space-y-4">
-            {email && <CloudAccountBar email={email} />}
-            {cloud ? (
-              <CloudSyncOn
-                cloud={cloud}
-                ownerSession={status.ownerSession}
-                signIn={signIn}
-                waitingFor={waitingFor}
-              />
-            ) : (
-              <CloudSyncOff
-                signIn={signIn}
-                waitingFor={waitingFor}
-                ownerEmail={ownerEmail}
-              />
-            )}
-          </div>
-        </SettingsSection>
-      )}
+      {sections}
 
-      {(!isLocal || !backupsAvailable) && (
-        <SettingsSection title={t('sections.churchHubCloud.backupsTitle')}>
-          <CloudBackupPanel />
-        </SettingsSection>
-      )}
+      {!isLocal && <SettingsSection>{about}</SettingsSection>}
 
       <KeepLocalConfirm
         isOpen={confirmingLocal}
