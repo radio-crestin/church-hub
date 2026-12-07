@@ -37,38 +37,40 @@ const TITLE_COLUMNS: Partial<Record<LibraryCollectionKey, string>> = {
 }
 
 /**
- * Lists local changes waiting to be uploaded to Drive (the sync_pending dirty
- * set) with display titles, newest first — the "to send from this computer"
- * half of the sync changes list. Deletions are not listed: their tombstones
- * upload on the next cycle and the entity no longer exists to show.
+ * The `limit` newest local changes waiting to be uploaded (the sync_pending
+ * dirty set) with display titles — the preview in the "to send from this
+ * computer" panel. A first upload queues the whole library, so callers ask
+ * for a short page; `countPendingChanges` gives the totals. Deletions are not
+ * listed: their tombstones upload on the next cycle and the entity no longer
+ * exists to show.
  */
-export function listPendingChanges(): PendingChangeEntry[] {
+export function listPendingChanges(limit: number): PendingChangeEntry[] {
   const db = getRawDatabase()
+  const types = Object.keys(COLLECTION_BY_TYPE) as SyncEntityType[]
 
   const rows = db
     .query<
       { entity_type: SyncEntityType; entity_uuid: string; queued_at: number },
-      []
+      [...string[], number]
     >(
-      'SELECT entity_type, entity_uuid, queued_at FROM sync_pending ORDER BY queued_at DESC',
+      `SELECT entity_type, entity_uuid, queued_at FROM sync_pending
+        WHERE entity_type IN (${types.map(() => '?').join(', ')})
+        ORDER BY queued_at DESC, seq DESC LIMIT ?`,
     )
-    .all()
+    .all(...types, limit)
 
-  const entries: PendingChangeEntry[] = []
-  for (const row of rows) {
-    if (!(row.entity_type in COLLECTION_BY_TYPE)) continue
+  return rows.map((row) => {
     const entity = db
       .query<{ id: number; title: string }, [string]>(
         titleQuery(row.entity_type),
       )
       .get(row.entity_uuid)
-    entries.push({
+    return {
       entityType: row.entity_type,
       entityUuid: row.entity_uuid,
       localId: entity?.id ?? null,
       title: entity?.title ?? '',
       queuedAt: row.queued_at,
-    })
-  }
-  return entries
+    }
+  })
 }

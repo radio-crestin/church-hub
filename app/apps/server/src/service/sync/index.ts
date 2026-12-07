@@ -28,12 +28,21 @@ export {
   LIBRARY_FILE_NAME,
   LIBRARY_SCHEMA_VERSION,
 } from './constants'
+export {
+  countPendingChanges,
+  type PendingChangeCounts,
+} from './countPendingChanges'
 export { getSyncStatus, type SyncStatus } from './getSyncStatus'
 export {
   listPendingChanges,
   type PendingChangeEntry,
 } from './listPendingChanges'
 export { dirtyKey, mergeLibraries } from './mergeLibraries'
+export {
+  PENDING_PREVIEW_DEFAULT,
+  PENDING_PREVIEW_MAX,
+  pendingPreviewLimit,
+} from './pendingPreviewLimit'
 export { runSyncCycle } from './runSyncCycle'
 export {
   runScheduledSyncIfDue,
