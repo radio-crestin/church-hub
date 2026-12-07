@@ -8,6 +8,7 @@ import {
 import { BIBLE_FIXTURES } from './fillLibrary'
 import { joinChurchDatabase, syncChurchDatabase } from './joinChurchDatabase'
 import type { BootStep, ChurchConnection, StartMessage } from './protocol'
+import { dropReseededRows, markChurchRows } from './reseededRows'
 import { sessionToken } from './sessionToken'
 import {
   loadFixtures,
@@ -63,10 +64,14 @@ export async function bootBrowserServer(
   const storage = await openStorage(start.mode !== 'demo')
   const file = databaseFile(start)
 
-  if (
-    hasDatabaseFile(storage, file) &&
-    (await openDatabaseFile(storage, file))
-  ) {
+  const opened = hasDatabaseFile(storage, file)
+    ? await openDatabaseFile(storage, file, () =>
+        start.mode === 'church' ? markChurchRows() : null,
+      )
+    : null
+  if (opened) {
+    // A new PC's seeds are none of the church's: never added, never sent.
+    if (opened.before) dropReseededRows(opened.before)
     if (start.mode === 'church') {
       // Joined again with a new link: its token from now on.
       await updateCloudIdentity({

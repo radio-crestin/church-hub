@@ -110,23 +110,28 @@ const isUnreadable = (error: unknown) =>
   /SQLITE_(CORRUPT|NOTADB)|malformed|not a database/i.test(String(error))
 
 /**
- * Opens the database kept in `file`: true once it answers. A file sqlite
- * can't read is deleted (false): the start builds a new one, and a church
- * reads its whole library again. Any other failure is thrown.
+ * Opens the database kept in `file`, `readFirst` reading it before its
+ * migrations and seeds run: what it read, once the database answers. A
+ * file sqlite can't read is deleted (null): the start builds a new one,
+ * and a church reads its whole library again. Any other failure is thrown.
  */
-export async function openDatabaseFile(
+export async function openDatabaseFile<T>(
   storage: Storage,
   file: string,
-): Promise<boolean> {
+  readFirst: () => T,
+): Promise<{ before: T } | null> {
   useDatabaseFile(storage, file)
   try {
+    connectDatabase()
+    const before = readFirst()
+    closeDatabase()
     await initializeDatabase()
-    return true
+    return { before }
   } catch (error) {
     if (!isUnreadable(error)) throw error
     logger.warning(`${file} can't be read, starting it again: ${error}`)
     closeDatabase()
     storage.pool?.unlink(file)
-    return false
+    return null
   }
 }
