@@ -56,6 +56,7 @@ export function CloudSyncOff({
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <Button
                 size="sm"
+                className="max-md:min-h-11"
                 disabled={busy}
                 onClick={() => signIn('connect')}
                 data-testid={signedIn ? 'cloud-sync-turn-on' : 'cloud-sign-in'}
@@ -70,6 +71,7 @@ export function CloudSyncOff({
               {!signedIn && (
                 <Button
                   size="sm"
+                  className="max-md:min-h-11"
                   variant="outline"
                   disabled={busy}
                   onClick={() => guest.mutate(undefined)}
@@ -111,6 +113,7 @@ export function CloudSyncOff({
         ) : (
           <Button
             size="sm"
+            className="max-md:min-h-11"
             variant="outline"
             disabled={busy}
             onClick={() => signIn('manage')}
