@@ -1,5 +1,6 @@
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { publicBaseUrl } from '../utils/publicBaseUrl'
 import { abortUpload } from '../backup/account/abortUpload'
 import type { BackupContext } from '../backup/account/BackupContext'
 import { completeUpload } from '../backup/account/completeUpload'
@@ -97,7 +98,7 @@ backup.get('/backup/docs', (c) =>
 backup.get('/backup/sign-in', async (c) => {
   const { settings } = storage(c)
   return c.redirect(
-    await startBackupSignIn(c.env, settings.secret, c.req.url, {
+    await startBackupSignIn(c.env, settings.secret, publicBaseUrl(c.env, c.req.url), {
       returnUrl: c.req.query('returnUrl'),
       nonce: c.req.query('nonce'),
       challenge: c.req.query('challenge'),
@@ -109,7 +110,7 @@ backup.get('/backup/sign-in', async (c) => {
 backup.get('/backup/callback', async (c) => {
   const { settings } = storage(c)
   return c.redirect(
-    await finishBackupSignIn(c.env, settings.secret, c.req.url, {
+    await finishBackupSignIn(c.env, settings.secret, publicBaseUrl(c.env, c.req.url), {
       code: c.req.query('code'),
       state: c.req.query('state'),
       error: c.req.query('error'),

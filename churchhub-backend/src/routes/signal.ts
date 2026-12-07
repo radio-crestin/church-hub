@@ -16,7 +16,7 @@ import { listenerPageHtml } from '../signal/listenerPageHtml'
 import { mayUseTurn } from '../signal/mayUseTurn'
 import { listenerPagePolicy } from '../signal/listenerPagePolicy'
 import type { Bindings } from '../types'
-import { publicOrigin } from '../utils/publicOrigin'
+import { publicBaseUrl } from '../utils/publicBaseUrl'
 
 /**
  * The WebRTC signaling relay. Two parties use a room:
@@ -269,7 +269,7 @@ signal.get('/signal/:secret/ice-servers', async (c) => {
 signal.get('/listen/:secret', async (c) => {
   const secret = roomSecret(c)
   if (!secret) return c.json({ error: 'Not found' }, 404)
-  const baseUrl = publicOrigin(c.env, c.req.url)
+  const baseUrl = publicBaseUrl(c.env, c.req.url)
   const nonce = crypto.randomUUID().replace(/-/g, '')
   c.header('Content-Security-Policy', listenerPagePolicy(baseUrl, nonce))
   c.header('Cache-Control', 'no-store')
