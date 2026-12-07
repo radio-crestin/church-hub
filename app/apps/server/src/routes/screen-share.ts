@@ -1,3 +1,4 @@
+import type { FetchServer } from '../http/fetchServer'
 import type { CheckPermission } from '../middleware/route-permissions'
 import {
   clearTemporaryContent,
@@ -6,6 +7,7 @@ import {
 } from '../service/presentation'
 import {
   acceptFrame,
+  checkIngestToken,
   endScreenShareSession,
   isScreenShareActive,
   isShareReplaced,
@@ -29,19 +31,59 @@ function json(body: unknown, status = 200) {
   })
 }
 
+function upgrade(
+  req: Request,
+  server: FetchServer,
+  role: 'ingest' | 'viewer',
+): Response | typeof SOCKET_UPGRADED {
+  const upgraded = server.upgrade(req, {
+    data: { clientId: '', screenShare: role },
+  })
+  return upgraded
+    ? SOCKET_UPGRADED
+    : json({ error: 'WebSocket upgrade expected' }, 400)
+}
+
 /** Takes the share off the screens if it is what they show. */
 function clearScreenShareContent() {
   if (getPresentationState().temporaryContent?.type !== 'screen_share') return
   broadcastPresentationState(clearTemporaryContent())
 }
 
+/** Bun took the request over as a websocket: the fetch handler returns nothing. */
+export const SOCKET_UPGRADED = 'socket-upgraded'
+
 export async function handleScreenShareRoutes(
   req: Request,
   url: URL,
+  server: FetchServer,
   handleCors: HandleCors,
   checkPermission: CheckPermission,
-): Promise<Response | null> {
+): Promise<Response | typeof SOCKET_UPGRADED | null> {
   if (!url.pathname.startsWith('/api/screen-share/')) return null
+
+  // GET /api/screen-share/ingest?token= - The sharer's stream socket (H.264)
+  if (req.method === 'GET' && url.pathname === '/api/screen-share/ingest') {
+    const result = checkIngestToken(url.searchParams.get('token'))
+    if (result === 'no_session') {
+      return handleCors(req, json({ error: 'No screen share running' }, 409))
+    }
+    if (result === 'bad_token') {
+      logger.warning('Stream refused: wrong ingest token')
+      return handleCors(req, json({ error: 'Invalid screen share token' }, 403))
+    }
+    return upgrade(req, server, 'ingest')
+  }
+
+  // GET /api/screen-share/stream - A screen's stream socket (H.264 for WebCodecs)
+  if (req.method === 'GET' && url.pathname === '/api/screen-share/stream') {
+    const permError = checkPermission('displays.view')
+    if (permError) return permError
+    if (!isScreenShareActive()) {
+      return handleCors(req, json({ error: 'No screen share running' }, 404))
+    }
+    return upgrade(req, server, 'viewer')
+  }
 
   // POST /api/screen-share/start - Start a share (on the screens from its first frame), get the ingest token
   if (req.method === 'POST' && url.pathname === '/api/screen-share/start') {

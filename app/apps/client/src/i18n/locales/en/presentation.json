@@ -423,7 +423,8 @@
       "stop": "Stop Sharing",
       "error": {
         "notSupported": "Screen sharing is not supported in this browser",
-        "failed": "Failed to start screen sharing"
+        "failed": "Failed to start screen sharing",
+        "permission": "Church Hub may not record the screen. Allow it in System Settings → Privacy & Security → Screen Recording, then reopen Church Hub."
       },
       "picker": {
         "title": "Share a screen or window",

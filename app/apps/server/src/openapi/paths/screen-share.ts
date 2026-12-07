@@ -93,7 +93,7 @@ export const screenSharePaths = {
       tags: ['Screen Share'],
       summary: 'Send one frame of the share',
       description:
-        'One JPEG frame from the sharer, relayed to every open stream. Frames stop being accepted when the share ends or other content replaces it on the screens; with no frame for 15 seconds the share ends by itself.',
+        'One JPEG frame from a sharer without a stream socket (a browser), relayed to every MJPEG stream. Frames stop being accepted when the share ends or other content replaces it on the screens; with no frame for 15 seconds and no stream socket open, the share ends by itself.',
       parameters: [
         {
           name: 'X-Screen-Share-Token',
@@ -114,6 +114,45 @@ export const screenSharePaths = {
         '403': errorResponse('Wrong ingest token'),
         '409': errorResponse('No screen share running'),
         '413': errorResponse('Empty frame, or larger than 8 MB'),
+      },
+    },
+  },
+  '/api/screen-share/ingest': {
+    get: {
+      tags: ['Screen Share'],
+      summary: 'Stream the share (sharer)',
+      description:
+        'WebSocket the sharer streams the share on (the desktop app does). Binary messages, first byte the kind: 1 = decoder configuration (u16 width, u16 height big-endian, then the H.264 avcC record), 2 = video (u8 flags with bit 0 = keyframe, u64 capture time in microseconds, then one access unit in AVCC), 3 = one JPEG frame for viewers without WebCodecs. The server relays them untouched and answers with JSON text: {"type":"viewers","video","mjpeg","maxWidth","maxHeight"} (who watches, and the largest viewer size in device pixels), {"type":"keyframe"} and {"type":"congested"} (a viewer dropped frames: lower the bitrate). An open socket keeps the share alive.',
+      parameters: [
+        {
+          name: 'token',
+          in: 'query',
+          required: true,
+          schema: { type: 'string' },
+          description: 'The token from POST /api/screen-share/start',
+        },
+      ],
+      responses: {
+        '101': { description: 'Switching to the WebSocket protocol' },
+        '400': errorResponse('Not a WebSocket upgrade'),
+        '403': errorResponse('Wrong ingest token'),
+        '409': errorResponse('No screen share running'),
+      },
+    },
+  },
+  '/api/screen-share/stream': {
+    get: {
+      tags: ['Screen Share'],
+      summary: 'Watch the share as H.264 (WebCodecs)',
+      description:
+        'WebSocket a screen watches the share on: the sharer\'s binary messages (see /api/screen-share/ingest) relayed untouched, after a JSON {"type":"source","video":true|false} (false: the sharer sends JPEG only, watch /api/screen-share/stream.mjpg instead). The latest decoder configuration comes first, then video from the next keyframe on; a viewer that falls behind skips to the next keyframe. The viewer sends {"type":"size","width","height"} (device pixels shown) and {"type":"keyframe"} when its decoder needs one.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      responses: {
+        '101': { description: 'Switching to the WebSocket protocol' },
+        '400': errorResponse('Not a WebSocket upgrade'),
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': errorResponse('No screen share running'),
       },
     },
   },

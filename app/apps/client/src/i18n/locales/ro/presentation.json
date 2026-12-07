@@ -426,7 +426,8 @@
       "stop": "Oprește partajarea",
       "error": {
         "notSupported": "Partajarea ecranului nu merge în acest browser",
-        "failed": "Partajarea ecranului nu a putut porni"
+        "failed": "Partajarea ecranului nu a putut porni",
+        "permission": "Church Hub nu are voie să înregistreze ecranul. Permite-i în Setări sistem → Confidențialitate și securitate → Înregistrare ecran, apoi redeschide Church Hub."
       },
       "picker": {
         "title": "Partajează un ecran sau o fereastră",
