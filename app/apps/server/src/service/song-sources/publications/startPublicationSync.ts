@@ -1,6 +1,7 @@
 import { listPublications } from './listPublications'
 import { runPublicationSync } from './publicationJobs'
 import { createLogger } from '../../../utils/logger'
+import { publishPublicPage } from '../../public-page/publishPublicPage'
 import { listShares } from '../shares/shareStore'
 import { syncShare } from '../shares/shareSyncJobs'
 import { getS3Storage } from '../storage/getS3Storage'
@@ -49,7 +50,8 @@ async function syncShares(): Promise<void> {
 export function startPublicationSync(): () => void {
   const timer = setInterval(() => {
     void syncAllPublications()
-    void syncShares()
+    // The church's page follows its programs (its songs are a share).
+    void syncShares().then(() => publishPublicPage())
   }, SYNC_INTERVAL_MS)
   return () => clearInterval(timer)
 }

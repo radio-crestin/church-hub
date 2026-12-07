@@ -45,9 +45,35 @@ export const churchProfileSchemas = {
       city: { type: 'string' },
       country: { type: 'string' },
       slug: { type: 'string', description: 'The current slug (an old one asked for leads here too)' },
+      sources: {
+        type: 'array',
+        description: 'The church’s song libraries it made public (read like any share)',
+        items: {
+          type: 'object',
+          properties: {
+            sourceId: { type: 'string' },
+            name: { type: 'string' },
+            manifestUrl: { type: 'string' },
+          },
+        },
+      },
+      programs: { type: 'array', items: { $ref: '#/components/schemas/PublicProgram' } },
       updatedAt: { type: 'integer' },
     },
-    required: ['churchMatch', 'name', 'city', 'country', 'slug', 'updatedAt'],
+    required: ['churchMatch', 'name', 'city', 'country', 'slug', 'sources', 'programs', 'updatedAt'],
+  },
+  PublicProgram: {
+    type: 'object',
+    properties: {
+      title: { type: 'string', maxLength: 200 },
+      date: { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+      items: {
+        type: 'array',
+        maxItems: 150,
+        items: { type: 'object', properties: { title: { type: 'string', maxLength: 300 } } },
+      },
+    },
+    required: ['title', 'date', 'items'],
   },
 }
 
@@ -95,6 +121,44 @@ export const churchProfileOpenApiPaths = {
             },
           },
         },
+      },
+    },
+  },
+  '/sync/churches/{churchId}/public-page': {
+    put: {
+      summary: 'Choose what the church’s public page shows',
+      description:
+        'Replaces the page’s content: the church’s own shared song libraries (`<churchId>-…` folders; another’s is 403) and its programs as plain titles. An empty body takes everything down at once. The church PC, or a device whose user has users.edit (choosing what anyone sees is choosing the church’s Public user’s permissions). 409 not_named until the owner named the church.',
+      security: [{ deviceToken: [] }],
+      parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                sources: {
+                  type: 'array',
+                  maxItems: 10,
+                  items: {
+                    type: 'object',
+                    properties: { sourceId: { type: 'string' }, name: { type: 'string' } },
+                    required: ['sourceId', 'name'],
+                  },
+                },
+                programs: { type: 'array', maxItems: 10, items: { $ref: '#/components/schemas/PublicProgram' } },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': json('Saved', { type: 'object', properties: { slug: { type: 'string' }, updatedAt: { type: 'integer' } } }),
+        '400': error('A malformed field (invalid_request)'),
+        '401': error('Missing or revoked device token'),
+        '403': error('The user lacks users.edit, or a library is not the church’s (forbidden)'),
+        '409': error('The church has no name and address yet (not_named)'),
       },
     },
   },

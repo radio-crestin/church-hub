@@ -2,7 +2,10 @@ import { Plus, Search, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isWebApp } from '~/config'
 import { useUserDeviceCounts } from '~/features/cloud-devices'
+import { PublicUserCard } from '~/features/public-access'
+import { usePermissions } from '~/provider/permissions-provider'
 import { SectionHeader } from '~/ui/page'
 import { UserCard } from './UserCard'
 import { UserForm, type UserFormData } from './UserForm'
@@ -41,6 +44,7 @@ export function UserList() {
   const setUserPassword = useSetUserPassword()
   const regenerateToken = useRegenerateToken()
   const deviceCounts = useUserDeviceCounts()
+  const { hasPermission } = usePermissions()
 
   const [modal, setModal] = useState<ModalState>({ type: 'none' })
   const [search, setSearch] = useState('')
@@ -204,6 +208,9 @@ export function UserList() {
           </button>
         }
       />
+
+      {/* The PC publishes the church's page: the Public user lives there. */}
+      {!isWebApp && <PublicUserCard canEdit={hasPermission('users.edit')} />}
 
       {users && users.length > 0 && (
         <div className="relative">

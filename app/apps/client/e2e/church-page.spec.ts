@@ -1,0 +1,260 @@
+import { type APIRequestContext, devices, expect, test } from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { FakeGoogle } from './helpers/fake-google'
+import { FakeS3 } from './helpers/fake-s3'
+import { PublicAppServer } from './helpers/public-app'
+import { SyncService } from './helpers/sync-service'
+
+/**
+ * A church's page on the web app (`<web app>/<slug>`): nothing is public
+ * until the church's Public user (Settings › Users) is given something;
+ * then anyone reads its chosen songs (only the chosen categories) and
+ * programs, and taking them back empties the page at once. Against the
+ * self-hosted backend, Google and the bucket stood in for.
+ */
+
+const OWNER = { sub: 'google-page-owner', email: 'page.owner@example.com' }
+const CHURCH = { name: 'Biserica Harul', city: 'Cluj-Napoca', country: 'RO' }
+const SLUG = 'biserica-harul-cluj-napoca'
+const RUN = Date.now()
+const PUBLIC_SONG = `E2E Public Hymn ${RUN}`
+const PRIVATE_SONG = `E2E Private Hymn ${RUN}`
+const PROGRAM = `E2E Sunday ${RUN}`
+
+const s3 = new FakeS3()
+const google = new FakeGoogle()
+const service = new SyncService()
+const publicApp = new PublicAppServer()
+
+async function json(response: Promise<{ json(): Promise<unknown> }>) {
+  return ((await (await response).json()) as { data: Record<string, unknown> })
+    .data
+}
+
+/** Signs the owner in to connect, naming the church, as the browser would. */
+async function connectNamed(request: APIRequestContext) {
+  const started = await request.post('/api/sync/cloud/owner/sign-in', {
+    data: { intent: 'connect', profile: CHURCH },
+  })
+  expect(started.status()).toBe(200)
+  await fetch((await started.json()).data.authUrl)
+  await expect
+    .poll(
+      async () => {
+        const status = await json(request.get('/api/sync/status'))
+        return (status.cloud as { profile?: { slug: string } } | null)?.profile
+          ?.slug
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(SLUG)
+}
+
+test.describe
+  .serial('A church page and its Public user', () => {
+    test.setTimeout(240_000)
+    const created = {
+      songs: [] as number[],
+      categories: [] as number[],
+      programs: [] as number[],
+    }
+
+    test.beforeAll(async ({ request }) => {
+      test.setTimeout(300_000)
+      await s3.start()
+      await google.start()
+      google.account = OWNER
+      await service.start(s3.endpoint, {
+        ...google.serviceEnv,
+        ALLOWED_ORIGINS: publicApp.url,
+        SYNC_COMPACT_AFTER: '100000',
+      })
+      await publicApp.start()
+      await request.post('/api/sync/cloud/owner/sign-out')
+      await request.delete('/api/sync/cloud')
+      await request.put('/api/public-page', {
+        data: { songs: null, programIds: [] },
+      })
+
+      const category = await json(
+        request.post('/api/categories', {
+          data: { name: `E2E Public ${RUN}` },
+        }),
+      )
+      created.categories.push(category.id as number)
+      for (const [title, categoryId] of [
+        [PUBLIC_SONG, category.id],
+        [PRIVATE_SONG, null],
+      ] as const) {
+        const song = await json(
+          request.post('/api/songs', {
+            data: {
+              title,
+              categoryId,
+              slides: [
+                { content: `<p>${title} words</p>`, sortOrder: 0, label: 'V1' },
+              ],
+            },
+          }),
+        )
+        created.songs.push(song.id as number)
+      }
+      const program = await json(
+        request.post('/api/schedules', {
+          data: { title: PROGRAM, automation: { autoplayByText: false } },
+        }),
+      )
+      created.programs.push(program.id as number)
+      await request.post(`/api/schedules/${program.id}/items`, {
+        data: { songId: created.songs[0] },
+      })
+    })
+
+    test.afterAll(async ({ request }) => {
+      try {
+        await request.put('/api/public-page', {
+          data: { songs: null, programIds: [] },
+        })
+        for (const id of created.programs)
+          await request.delete(`/api/schedules/${id}`)
+        for (const id of created.songs) await request.delete(`/api/songs/${id}`)
+        for (const id of created.categories)
+          await request.delete(`/api/categories/${id}`)
+        await request.post('/api/sync/cloud/owner/sign-out')
+        await request.delete('/api/sync/cloud')
+      } finally {
+        await publicApp.stop()
+        await service.dispose()
+        await google.stop()
+        await s3.stop()
+      }
+    })
+
+    test('a named church has a page; nothing is public by default', async ({
+      browser,
+      request,
+    }) => {
+      await connectNamed(request)
+      const visitor = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      const page = await visitor.newPage()
+      await page.goto(`${publicApp.url}/${SLUG}`)
+      await expect(page.getByTestId('church-name')).toHaveText(CHURCH.name)
+      await expect(page.getByTestId('church-place')).toContainText(
+        'Cluj-Napoca, Romania',
+      )
+      await expect(page.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'church.nothingPublic',
+      )
+      await expect(page).toHaveTitle(`${CHURCH.name} · ${CHURCH.city}`)
+      await visitor.close()
+    })
+
+    test('the Public user chooses songs of a category and a program; anyone reads them', async ({
+      page,
+      browser,
+      request,
+    }) => {
+      await setAppLanguage(page, 'en')
+      await page.goto('/settings/users')
+      const card = page.getByTestId('public-user')
+      await expect(card.getByTestId('public-user-page')).toHaveText(
+        `${publicApp.url}/${SLUG}`,
+      )
+      await expect(card.getByTestId('public-user-summary')).toContainText(
+        'nothing is public yet',
+      )
+      await card.getByTestId('public-user-edit').click()
+      const editor = card.getByTestId('public-access-editor')
+      await editor.getByText('Anyone can read the songs').click()
+      await editor.getByTestId('public-songs-categories').check()
+      await editor.getByText(`E2E Public ${RUN}`).click()
+      await editor.getByText(PROGRAM).click()
+      await editor.getByTestId('public-access-save').click()
+      await expect(card.getByTestId('public-user-summary')).toContainText(
+        'Songs in 1 category · 1 program',
+      )
+      // The songs go out as a share, in the background.
+      await expect
+        .poll(
+          async () => (await json(request.get('/api/public-page'))).songCount,
+          {
+            timeout: 60_000,
+          },
+        )
+        .toBe(1)
+
+      const visitor = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      const visit = await visitor.newPage()
+      const songs = visit.getByTestId('church-song')
+      // The page lists the share once its upload is done.
+      await expect(async () => {
+        await visit.goto(`${publicApp.url}/${SLUG}`)
+        await expect(songs).toHaveCount(1, { timeout: 2_000 })
+      }).toPass({ timeout: 60_000 })
+      await expect(songs).toHaveText(PUBLIC_SONG)
+      await visit.getByTestId('church-song-search').fill('private')
+      await expect(songs).toHaveCount(0)
+      await visit.getByTestId('church-song-search').fill('public hymn')
+      await songs.first().click()
+      const view = visit.getByTestId('church-song-view')
+      await expect(view.getByRole('heading', { level: 2 })).toHaveText(
+        PUBLIC_SONG,
+      )
+      await expect(view.getByTestId('church-song-verse')).toContainText(
+        'Verse 1',
+      )
+      await expect(view.getByTestId('church-song-verse')).toContainText(
+        `${PUBLIC_SONG} words`,
+      )
+      expect(visit.url()).toContain('?song=')
+      await visit.goBack()
+      await visit.getByTestId('church-tab-programs').click()
+      const program = visit.getByTestId('church-program')
+      await expect(program).toContainText(PROGRAM)
+      await expect(program).toContainText(PUBLIC_SONG)
+      await visitor.close()
+    })
+
+    test('taking it back empties the page at once', async ({
+      browser,
+      request,
+    }) => {
+      const saved = await request.put('/api/public-page', {
+        data: { songs: null, programIds: [] },
+      })
+      expect(saved.status()).toBe(200)
+      const visitor = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      const page = await visitor.newPage()
+      await page.goto(`${publicApp.url}/${SLUG}`)
+      await expect(page.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'church.nothingPublic',
+      )
+      await visitor.close()
+    })
+
+    test('an address no church has says so', async ({ browser }) => {
+      const visitor = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      const page = await visitor.newPage()
+      await page.goto(`${publicApp.url}/no-such-church-here`)
+      await expect(page.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'church.notFound',
+      )
+      await visitor.close()
+    })
+  })
