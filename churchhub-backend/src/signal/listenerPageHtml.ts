@@ -1,4 +1,5 @@
 import { toScriptLiteral } from '../utils/toScriptLiteral'
+import { DEFAULT_STUN_URLS } from './iceServers'
 
 /**
  * The standalone listener page (/listen/<room>): a listener joins the
@@ -88,10 +89,8 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
 (function(){
   var SECRET = ${toScriptLiteral(secret)};
   var BASE = ${toScriptLiteral(baseUrl)};
-  var ICE_SERVERS = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
-  ];
+  // Used when the relay can't say which ICE servers to use (iceServers()).
+  var ICE_SERVERS = [{ urls: ${toScriptLiteral(DEFAULT_STUN_URLS)} }];
   var statusEl = document.getElementById('status');
   var statusText = document.getElementById('statusText');
   var volumeBar = document.getElementById('volumeBar');
@@ -454,7 +453,7 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
         .then(function(res) { return res.json(); })
         .then(function(data) {
           if (gen !== generation) return;
-          if (data.active) connect();
+          if (data.active) iceServers().then(connect);
           else setTimeout(checkRoom, 500);
         })
         .catch(function() {
@@ -464,12 +463,29 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
     checkRoom();
   }
 
-  function connect() {
+  // The relay's ICE servers (with its TURN server, when it has one), kept
+  // until shortly before they expire; the built-in STUN list when it doesn't
+  // answer within 1.5 s.
+  var iceCache = null;
+  function iceServers() {
+    if (iceCache && Date.now() < iceCache.until) return Promise.resolve(iceCache.servers);
+    var fetched = fetch(BASE + '/signal/' + SECRET + '/ice-servers')
+      .then(function(res) { return res.ok ? res.json() : null; })
+      .catch(function() { return null; });
+    var late = new Promise(function(resolve) { setTimeout(resolve, 1500, null); });
+    return Promise.race([fetched, late]).then(function(data) {
+      if (!data || !Array.isArray(data.iceServers)) return ICE_SERVERS;
+      iceCache = { servers: data.iceServers, until: Date.now() + (data.ttl - 600) * 1000 };
+      return data.iceServers;
+    });
+  }
+
+  function connect(servers) {
     var gen = ++generation;
     setStatus('connecting', 'Connecting...');
     infoEl.textContent = 'Audio will play automatically once you pick a language.';
 
-    var pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    var pc = new RTCPeerConnection({ iceServers: servers });
     currentPc = pc;
     var dc = pc.createDataChannel('audio');
     dc.binaryType = 'arraybuffer';

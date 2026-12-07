@@ -8,6 +8,7 @@ import {
 import { ExtraServer } from './helpers/extra-server'
 import { openPairedPhone } from './helpers/paired-phone'
 import { startSignalingRelay } from './helpers/signaling-relay'
+import { TURN_ENV, turnServersOf } from './helpers/turn-relay'
 import { SERVER_PORT, SIGNALING_RELAY_URL } from '../playwright.config'
 
 /**
@@ -31,7 +32,8 @@ const UNREACHABLE_COMPUTER = 'http://127.0.0.1:9'
 
 let stopRelay: () => Promise<void>
 test.beforeAll(async () => {
-  stopRelay = await startSignalingRelay()
+  // With a TURN server to hand out, down: phones still connect directly.
+  stopRelay = await startSignalingRelay(undefined, undefined, TURN_ENV)
 })
 test.afterAll(() => stopRelay())
 
@@ -101,6 +103,15 @@ test.describe('Remote access', () => {
 
       // Requests reach the computer through the tunnel, as the phone's account…
       await expectTunnelAs(app, name)
+      // …its connection given the relay's TURN server, with its own
+      // short-lived credentials (coturn's REST scheme)…
+      expect(await turnServersOf(app)).toEqual([
+        {
+          urls: [TURN_ENV.TURN_URLS],
+          username: expect.stringMatching(/^\d+:[0-9a-f]{8}$/),
+          credential: expect.any(String),
+        },
+      ])
 
       // …from elsewhere, never the computer itself: no localhost-only routes.
       const systemToken = await app.evaluate(async (computer) => {

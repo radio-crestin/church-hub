@@ -30,6 +30,17 @@ export interface Bindings {
    */
   SIGNAL_RATE_LIMITER?: RateLimit
   /**
+   * ICE servers handed to a room's peers (GET /signal/:secret/ice-servers):
+   * STUN_URLS replaces the public STUN list; TURN_URLS (comma-separated,
+   * e.g. turn:turn.example.org:3478?transport=udp,turns:turn.example.org:443?transport=tcp)
+   * with TURN_SECRET (coturn's static-auth-secret) adds a TURN server whose
+   * credentials last TURN_TTL_SECONDS (default 8 h). Unset = STUN only.
+   */
+  STUN_URLS?: string
+  TURN_URLS?: string
+  TURN_SECRET?: string
+  TURN_TTL_SECONDS?: string
+  /**
    * This service's public origin (e.g. https://backend.example.org), used for
    * links it hands out (the listener page, the owner sign-in
    * callback) instead of the request's Host. Default: the request URL.

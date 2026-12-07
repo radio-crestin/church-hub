@@ -4,8 +4,9 @@ import { createAdpcmEncoder } from './imaAdpcm'
 import { getStreamRoom, renewStreamLink } from './streamLink'
 import { log } from '../../utils/fileLogger'
 import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
-import { ICE_SERVERS } from '../signaling/iceServers'
+import { ICE_SERVERS, type IceServer } from '../signaling/iceServers'
 import { startSignalingRelay } from '../signaling/startSignalingRelay'
+import { toWeriftConfig } from '../signaling/toWeriftConfig'
 
 const logger = {
   debug: (msg: string, data?: unknown) =>
@@ -130,7 +131,8 @@ export async function openListenerRoom(): Promise<void> {
     // Every poll fetches a small JSON; polling fast cuts up to 2 s off a new
     // listener's first connect.
     pollMs: 500,
-    answer: async (offer) => (await handleListenerOffer(offer)).answer,
+    answer: async (offer, iceServers) =>
+      (await handleListenerOffer(offer, iceServers)).answer,
   })
 }
 
@@ -146,13 +148,14 @@ export async function closeListenerRoom(): Promise<void> {
 
 export async function handleListenerOffer(
   offerSdp: string,
+  iceServers: IceServer[] = ICE_SERVERS,
 ): Promise<{ answer: string; listenerId: string }> {
   if (listeners.size >= MAX_LISTENERS) {
     throw new Error('Too many listeners connected')
   }
   const listenerId = `listener-${++listenerIdCounter}`
   const pc = new RTCPeerConnection({
-    iceServers: ICE_SERVERS,
+    ...toWeriftConfig(iceServers),
     bundlePolicy: 'max-bundle',
   })
 

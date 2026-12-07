@@ -1,6 +1,6 @@
 import { createTunnel, type Tunnel } from './createTunnel'
+import { fetchIceServers } from './fetchIceServers'
 import { iceGathered } from './iceGathered'
-import { ICE_SERVERS } from './iceServers'
 import { relayFetch } from './relayFetch'
 import type { RemotePairing } from '../service/remotePairing'
 
@@ -42,7 +42,9 @@ async function waitForAnswer(
  * when the computer isn't there (remote access off, or the computer off).
  */
 export async function openTunnel(pairing: RemotePairing): Promise<Tunnel> {
-  const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+  const pc = new RTCPeerConnection({
+    iceServers: await fetchIceServers(pairing.relay, pairing.secret),
+  })
   const channel = pc.createDataChannel('church-hub')
   try {
     await pc.setLocalDescription(await pc.createOffer())

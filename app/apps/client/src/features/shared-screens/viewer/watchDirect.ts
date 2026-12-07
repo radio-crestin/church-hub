@@ -1,9 +1,9 @@
+import { fetchIceServers } from '~/features/remote-access/tunnel/fetchIceServers'
 import {
   createUnframer,
   sendFramed,
 } from '~/features/remote-access/tunnel/framing'
 import { iceGathered } from '~/features/remote-access/tunnel/iceGathered'
-import { ICE_SERVERS } from '~/features/remote-access/tunnel/iceServers'
 import { createLogger } from '~/utils/logger'
 import { backoff, wakeableSleep } from './backoff'
 import type { WatchTarget } from './parseWatchUrl'
@@ -42,7 +42,9 @@ async function connect(relay: string, room: string) {
   if (!((await check.json()) as { active?: boolean }).active) {
     throw new Error('The church computer is not sharing directly')
   }
-  const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+  const pc = new RTCPeerConnection({
+    iceServers: await fetchIceServers(relay, room),
+  })
   const channel = pc.createDataChannel('shared-screen')
   try {
     await pc.setLocalDescription(await pc.createOffer())

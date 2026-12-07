@@ -11,7 +11,7 @@ Open it to switch release builds to the new backend, roll that back, or add a fe
 Every caller goes through it:
 - Google sign-in: YouTube (`createYouTubeAuthUrl`, `GET /api/livestream/youtube/auth-url`, token refresh in `youtube/client.ts`), Drive backup (`backup/oauth`, `getDriveService.ts`), the cloud owner (`ownerSignIn.ts`, through the sync service URL).
 - Cloud sync (`getSyncServiceUrl`, `CHURCH_HUB_SYNC_URL` narrows it for tests).
-- The signaling relay for remote access and live translation (`getSignalingBaseUrl`, `CHURCH_HUB_SIGNALING_URL` narrows it for tests), the pairing code's `&relay=` and the listener link.
+- The signaling relay for remote access and live translation (`getSignalingBaseUrl`, `CHURCH_HUB_SIGNALING_URL` narrows it for tests), the pairing code's `&relay=` and the listener link. Every peer also asks its relay which ICE servers to connect with (`GET /signal/:room/ice-servers`, churchhub-backend README "ICE servers"), so a TURN server is set on the backend alone.
 - Shared screens (`service/shared-screens`): their relay is the signaling relay's backend (`/shared-screens/*`, Node runtime only), named in each link's `r=`; on the legacy Worker it answers 503 and only viewers near the PC (WebRTC) watch.
 - Church Hub Cloud backup (`backup/cloud`): offered only once the backend is not the legacy one (`isCloudBackupAvailable`). The Church Hub Cloud sign-in (the cloud owner's) signs in to it too when the sync service is that backend (`canLinkCloudBackup`, `backupChallenge` on `/sync/owner/sign-in`); its own sign-in remains for a church whose cloud sync lives on another backend.
 

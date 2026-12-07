@@ -1,5 +1,13 @@
-/** The STUN servers both ends of a tunnel gather candidates from. */
-export const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
+/**
+ * Public STUN, from three operators, for when the relay doesn't say which
+ * ICE servers to use (fetchIceServers): an older relay, or none reachable.
+ */
+export const ICE_SERVERS: RTCIceServer[] = [
+  {
+    urls: [
+      'stun:stun.l.google.com:19302',
+      'stun:stun.cloudflare.com:3478',
+      'stun:stun1.l.google.com:19302',
+    ],
+  },
 ]

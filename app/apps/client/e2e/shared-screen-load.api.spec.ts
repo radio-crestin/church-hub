@@ -183,7 +183,7 @@ test('shared screens under load', async ({ request }) => {
         })),
       })
     }
-    console.table(results)
+    process.stdout.write(`${JSON.stringify(results, null, 2)}\n`)
     test.info().annotations.push({
       type: 'load',
       description: JSON.stringify(results),

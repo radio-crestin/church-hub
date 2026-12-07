@@ -1,5 +1,7 @@
 import type { Browser } from '@playwright/test'
 
+import { recordIceServers } from './turn-relay'
+
 const PHONE = { width: 390, height: 844 }
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
@@ -30,6 +32,7 @@ export async function openPairedPhone(
     userAgent: IPHONE_UA,
   })
   const app = await phone.newPage()
+  await recordIceServers(app)
   await app.addInitScript(
     ({ computer, token, pairing }) => {
       localStorage.setItem('church-hub-api-url', computer)
