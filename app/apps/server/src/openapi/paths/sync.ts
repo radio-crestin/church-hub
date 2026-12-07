@@ -86,6 +86,36 @@ const pendingChangeEntrySchema = {
 }
 
 export const syncPaths: Record<string, Record<string, unknown>> = {
+  '/api/sync/library-loading': {
+    get: {
+      tags: ['Sync'],
+      summary: 'What the database still fills in',
+      description:
+        'Whether the church’s library (a browser’s first sync) and the Bible (its seed) are still arriving behind the pages; the pages say so meanwhile and hear changes as `library_loading` WebSocket events. Always both false on the church PC. Any signed-in user.',
+      responses: {
+        '200': {
+          description: 'What is still loading',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'object',
+                    properties: {
+                      church: { type: 'boolean' },
+                      bible: { type: 'boolean' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': { description: 'Not signed in' },
+      },
+    },
+  },
   '/api/sync/status': {
     get: {
       tags: ['Sync'],

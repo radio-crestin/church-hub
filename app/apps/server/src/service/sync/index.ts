@@ -42,6 +42,7 @@ export {
   type PendingChangeCounts,
 } from './countPendingChanges'
 export { getSyncStatus, type SyncStatus } from './getSyncStatus'
+export { getLibraryLoading, type LibraryLoading } from './libraryLoading'
 export {
   listPendingChanges,
   type PendingChangeEntry,

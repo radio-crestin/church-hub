@@ -318,6 +318,7 @@ import {
 } from '../service/songs'
 import {
   countPendingChanges,
+  getLibraryLoading,
   getSyncConfig,
   getSyncStatus,
   listPendingChanges,
@@ -1988,6 +1989,30 @@ export function createFetchHandler(): (
         req,
         new Response(JSON.stringify({ data: { success: true } }), {
           headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    }
+
+    // GET /api/sync/library-loading - What the database still fills in
+    // behind the pages (a browser's first sync, its Bible): any signed-in
+    // user's pages ask, then hear changes as `library_loading` events.
+    if (req.method === 'GET' && url.pathname === '/api/sync/library-loading') {
+      if (!_context) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: 'Unauthorized' }), {
+            status: 401,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: getLibraryLoading() }), {
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+          },
         }),
       )
     }
