@@ -12,6 +12,7 @@ import {
   prefetchChurchStart,
 } from './bootBrowserServer'
 import { openStorage } from './database'
+import { fillLibrary } from './fillLibrary'
 import type {
   BootMessage,
   ConnectMessage,
@@ -61,7 +62,14 @@ async function start(message: StartMessage): Promise<void> {
       type: 'failed',
       message: error instanceof Error ? error.message : String(error),
     })
+    return
   }
+  // The pages show; what the database still lacks fills in behind them.
+  fillLibrary(message).catch((error) =>
+    logger.error(
+      `Filling the library failed: ${error instanceof Error ? error.stack : error}`,
+    ),
+  )
 }
 
 /** A display window's own session, on the port the page handed over. */

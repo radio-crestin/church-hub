@@ -14,5 +14,6 @@ export {
 export type {
   BootStep,
   ChurchConnection,
+  DeviceAccount,
   StartMessage,
 } from './worker/protocol'

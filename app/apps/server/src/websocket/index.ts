@@ -11,6 +11,10 @@ import type {
   VerseLoopTimer,
 } from '../service/presentation/types'
 import type { ScheduleAutomationState } from '../service/schedule-automation/types'
+import {
+  getLibraryLoading,
+  type LibraryLoading,
+} from '../service/sync/libraryLoading'
 import { wsLogger } from '../utils/fileLogger'
 
 export interface WebSocketData {
@@ -82,6 +86,12 @@ export type SyncAppliedMessage = {
     appliedCount: number
     updatedAt: number
   }
+}
+
+/** What the database still fills in behind the pages (libraryLoading.ts). */
+export type LibraryLoadingMessage = {
+  type: 'library_loading'
+  payload: LibraryLoading
 }
 
 export type BackendStatusMessage = {
@@ -234,6 +244,21 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
     wsLogger.error(
       `Failed to send initial presentation state to ${clientId}: ${error}`,
     )
+  }
+
+  // A database still filling in: the page shows so from its first render.
+  const loading = getLibraryLoading()
+  if (loading.church || loading.bible) {
+    try {
+      ws.send(
+        JSON.stringify({
+          type: 'library_loading',
+          payload: loading,
+        } satisfies LibraryLoadingMessage),
+      )
+    } catch (error) {
+      wsLogger.error(`Failed to send library_loading to ${clientId}: ${error}`)
+    }
   }
 
   // Send initial OBS status to the new client
@@ -547,6 +572,23 @@ export function broadcastSyncApplied(appliedCount: number) {
 
   wsLogger.debug(`Broadcasting sync_applied to ${clients.size} clients`)
 
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/** What the database still fills in changed (libraryLoading.ts). */
+export function broadcastLibraryLoading(loading: LibraryLoading) {
+  const message = JSON.stringify({
+    type: 'library_loading',
+    payload: loading,
+  } satisfies LibraryLoadingMessage)
+  wsLogger.debug(`Broadcasting library_loading to ${clients.size} clients`)
   for (const [clientId, conn] of clients) {
     try {
       conn.ws.send(message)

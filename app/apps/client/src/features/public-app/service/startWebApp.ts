@@ -132,6 +132,7 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
         deviceId,
         userId,
         founded,
+        account: binding.account,
       },
     },
     () => void reloadIfRemoved(binding),

@@ -4,8 +4,9 @@ import {
   saveToFile,
   useDatabaseFile,
 } from './database'
-import { joinChurchDatabase } from './joinChurchDatabase'
-import type { BootStep, StartMessage } from './protocol'
+import { BIBLE_FIXTURES } from './fillLibrary'
+import { joinChurchDatabase, syncChurchDatabase } from './joinChurchDatabase'
+import type { BootStep, ChurchConnection, StartMessage } from './protocol'
 import { sessionToken } from './sessionToken'
 import {
   loadFixtures,
@@ -20,9 +21,7 @@ import { updateCloudIdentity } from '../../../../../server/src/service/sync/clou
 import { startSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
 import { setBootReady } from '../../../../../server/src/utils/bootState'
 
-/** The Bibles every database starts with: not synced, the PC's own seed. */
-const BIBLE_FIXTURES = ['default-bibles.json', 'default-bible-topics.json']
-/** A guest (and the demo) gets the dataset a new PC starts with: songs too. */
+/** A guest (and the demo) gets the dataset a new PC starts with, before it opens. */
 const GUEST_FIXTURES = [...BIBLE_FIXTURES, 'default-songs.json']
 
 export const churchDatabaseFile = (churchId: string) => `/church-${churchId}.db`
@@ -37,10 +36,22 @@ function databaseFile(start: StartMessage): string {
 }
 
 /**
+ * A church whose device's user the service named (a member opening it, a
+ * join link) opens before its library arrives: signed in as that user, its
+ * pages show while the first sync runs behind them (fillLibrary). One just
+ * founded here sends its first library up before it opens; a backend that
+ * named no user, its first sync too.
+ */
+const opensBeforeSync = (church: ChurchConnection) =>
+  Boolean(church.account) && !church.founded
+
+/**
  * Starts the server's database in this browser: opens it from OPFS, or on
- * a first start builds it in memory (the seeds, and a joined church's first
- * sync) and saves it to OPFS in one go. A church then syncs on the server's
- * own schedule. Returns whom the page signs in as.
+ * a first start builds it in memory (its schema and seeds, a guest's
+ * library, the church's identity) and saves it to OPFS in one go. What it
+ * still lacks (a church's library, the Bible) fills in after the pages
+ * show (fillLibrary); a church then syncs on the server's own schedule.
+ * Returns whom the page signs in as.
  */
 export async function bootBrowserServer(
   start: StartMessage,
@@ -61,16 +72,19 @@ export async function bootBrowserServer(
     }
   } else {
     useDatabaseFile(storage, null)
-    report('download')
-    await loadFixtures(
-      start.mode === 'church' ? BIBLE_FIXTURES : GUEST_FIXTURES,
-    )
+    if (start.mode !== 'church') {
+      report('download')
+      await loadFixtures(GUEST_FIXTURES)
+    }
     report('seed')
     await initializeDatabase()
     unloadFixtures()
     if (start.mode === 'church') {
-      report('sync')
       await joinChurchDatabase(start.church)
+      if (!opensBeforeSync(start.church)) {
+        report('sync')
+        await syncChurchDatabase()
+      }
     }
     report('search')
     rebuildStaleSearchIndexes()

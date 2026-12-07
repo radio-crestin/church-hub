@@ -1,3 +1,4 @@
+import type { DeviceAccount } from '~/features/browser-server'
 import { clearStoredUserToken } from '~/service/api-url'
 import {
   CHURCH_BINDINGS_KEY,
@@ -28,6 +29,11 @@ export interface ChurchBinding {
   /** This device on the sync service, and its user (T-175; absent before). */
   deviceId?: string
   userId?: string
+  /**
+   * The device's user and role as the service last named them: a first
+   * start signs in with them while the library syncs behind its pages.
+   */
+  account?: DeviceAccount | null
   /**
    * This browser founded the church: its first start sends the library a
    * new PC starts with. Cleared once it started (never sent twice).
@@ -134,6 +140,24 @@ export function forgetChurchBinding(churchId: string) {
   if (next) localStorage.setItem(ACTIVE_KEY, next.churchId)
   else localStorage.removeItem(ACTIVE_KEY)
   clearStoredUserToken()
+}
+
+const REMOVED_KEY = 'church-hub-church-removed'
+
+/**
+ * A church removed this device while the app ran (it started before the
+ * service was asked): its binding forgotten, the next start says so
+ * (takeChurchRemoved).
+ */
+export function noteChurchRemoved() {
+  localStorage.setItem(REMOVED_KEY, '1')
+}
+
+/** True once after noteChurchRemoved: the start shows the notice. */
+export function takeChurchRemoved(): boolean {
+  const removed = localStorage.getItem(REMOVED_KEY) !== null
+  localStorage.removeItem(REMOVED_KEY)
+  return removed
 }
 
 /** The churches this device left and still keeps a database of. */
