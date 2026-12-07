@@ -51,9 +51,32 @@ export function securityPolicyInHashes(): Plugin {
   }
 }
 
+/**
+ * PostHog with its extensions (replay, exception capture) bundled in, so it
+ * never loads scripts from its CDN at run time: the web app's CSP allows
+ * its own scripts only. posthog.ts sets `disable_external_dependency_loading`.
+ */
+function posthogWithoutExternalScripts(): Plugin {
+  return {
+    name: 'church-hub-posthog-no-external',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (source !== 'posthog-js') return null
+      return this.resolve(
+        'posthog-js/dist/module.full.no-external.js',
+        importer,
+        {
+          skipSelf: true,
+        },
+      )
+    },
+  }
+}
+
 export function publicAppPlugins(): PluginOption[] {
   return [
     publicEntry(),
+    posthogWithoutExternalScripts(),
     securityPolicyInHashes(),
     VitePWA({
       registerType: 'autoUpdate',

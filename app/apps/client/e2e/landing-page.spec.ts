@@ -58,6 +58,39 @@ test.describe('Landing page', () => {
     return { context, page }
   }
 
+  test("runs under production's security headers: nothing it loads is blocked", async ({
+    browser,
+  }) => {
+    for (const path of ['/', '/en/']) {
+      const context = await browser.newContext()
+      const blocked: string[] = []
+      await context.addInitScript(() =>
+        document.addEventListener('securitypolicyviolation', (event) =>
+          console.error(
+            `CSP blocked ${event.effectiveDirective} ${event.blockedURI}`,
+          ),
+        ),
+      )
+      // GitHub's API answers, as it does for a visitor.
+      await context.route('https://api.github.com/**', (route) =>
+        route.fulfill({ json: [] }),
+      )
+      const page = await context.newPage()
+      page.on('console', (message) => {
+        if (message.text().startsWith('CSP blocked')) {
+          blocked.push(message.text())
+        }
+      })
+      const response = await page.goto(`${landing.url}${path}`)
+      expect(response?.headers()['content-security-policy']).toContain(
+        "script-src 'self' 'sha256-",
+      )
+      await page.waitForLoadState('networkidle')
+      expect(blocked, path).toEqual([])
+      await context.close()
+    }
+  })
+
   test('says what Church Hub is, in Romanian at / and English at /en/', async ({
     browser,
   }) => {

@@ -1,0 +1,14 @@
+# Only what the landing page's build reads (context = repository root).
+*
+!app/package.json
+!app/bun.lock
+!app/bunfig.toml
+!app/tsconfig.json
+!app/apps/landing
+!app/apps/client/src
+!app/apps/client/public
+!app/apps/client/package.json
+!app/apps/server/package.json
+!app/packages
+**/node_modules
+app/apps/landing/dist

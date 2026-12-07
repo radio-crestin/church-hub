@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { freePort } from './free-port'
 import { makeTempDir, removeTempDir } from './temp-dir'
+import { securityHeaders } from '../../../landing/deploy/securityHeaders'
 
 const LANDING_DIR = fileURLToPath(new URL('../../../landing', import.meta.url))
 /** The releases the build bakes in: no call to GitHub from the test. */
@@ -31,7 +32,8 @@ const TYPES: Record<string, string> = {
 /**
  * The landing page (app/apps/landing) as the host serves it: `bun run
  * build` into a folder of its own, static files, `/` and `/en/` their
- * index.html, nothing else.
+ * index.html, nothing else; every answer with production's security
+ * headers (CSP).
  */
 export class LandingServer {
   url = ''
@@ -66,15 +68,24 @@ export class LandingServer {
   async start(): Promise<void> {
     const dist = this.build()
     this.dist = dist
+    const headers = securityHeaders(
+      (
+        await Promise.all(
+          ['index.html', 'en/index.html'].map((page) =>
+            readFile(join(dist, page), 'utf8'),
+          ),
+        )
+      ).join('\n'),
+    )
     this.server = createServer(async (req, res) => {
       const path = normalize(decodeURIComponent(req.url ?? '/').split('?')[0])
       const file = join(dist, path.endsWith('/') ? `${path}index.html` : path)
       try {
         const body = await readFile(file)
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
-        res.writeHead(200, { 'Content-Type': type }).end(body)
+        res.writeHead(200, { ...headers, 'Content-Type': type }).end(body)
       } catch {
-        res.writeHead(404).end()
+        res.writeHead(404, headers).end()
       }
     })
     const port = await freePort()
