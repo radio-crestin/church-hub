@@ -5,11 +5,18 @@
 
 // Also compiled for macOS tests, so the Windows/Linux encoder is checked here.
 #[cfg(any(windows, target_os = "linux", all(test, target_os = "macos")))]
-mod openh264;
+pub(crate) mod openh264;
 #[cfg(target_os = "macos")]
 mod videotoolbox;
 
 use crate::screen_capture::frame::Frame;
+
+/// The largest picture and rate the encoder keeps up with in real time:
+/// the media engine takes 4K at 60; OpenH264 on the CPU, 1080p at 30.
+#[cfg(target_os = "macos")]
+pub const ENCODER_LIMITS: ((u32, u32), u32) = ((3840, 2160), 60);
+#[cfg(not(target_os = "macos"))]
+pub const ENCODER_LIMITS: ((u32, u32), u32) = ((1920, 1080), 30);
 
 pub struct EncodedFrame {
     /// One access unit, AVCC (4-byte lengths).

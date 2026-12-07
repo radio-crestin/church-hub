@@ -129,3 +129,63 @@ fn bench_share() {
     capture.stop();
     publisher.stop();
 }
+
+/// Encode cost per frame of each H.264 encoder on moving synthetic frames:
+/// `cargo test --release --lib bench_encoders -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn bench_encoders() {
+    use super::frame::{Frame, PixelFormat, Pixels};
+    use super::stream::h264::{
+        new_encoder, openh264::SoftwareEncoder, EncoderSettings, VideoEncoder,
+    };
+
+    let frame = |seq: u64, (w, h): (u32, u32)| {
+        let mut data = vec![0u8; (w * h * 4) as usize];
+        for (i, px) in data.chunks_exact_mut(4).enumerate() {
+            let (x, y) = (i as u32 % w, i as u32 / w);
+            let v = ((x + y + seq as u32 * 8) % 256) as u8;
+            px.copy_from_slice(&[v, 255 - v, (x / 8) as u8, 255]);
+        }
+        Frame {
+            seq,
+            width: w,
+            height: h,
+            captured_at: Instant::now(),
+            pixels: Pixels::Cpu {
+                data,
+                stride: (w * 4) as usize,
+                format: PixelFormat::Bgra,
+            },
+        }
+    };
+    let run = |name: &str, mut encoder: Box<dyn VideoEncoder>, size: (u32, u32)| {
+        let frames: Vec<Frame> = (0..30).map(|i| frame(i, size)).collect();
+        let (cpu0, t0) = (cpu_seconds(), Instant::now());
+        for (i, f) in frames.iter().enumerate() {
+            encoder.encode(f, i == 0).unwrap();
+        }
+        let n = frames.len() as f64;
+        println!(
+            "BENCH {name} {}x{}: {:.1} ms/frame wall, {:.1} ms/frame CPU",
+            size.0,
+            size.1,
+            t0.elapsed().as_secs_f64() * 1000.0 / n,
+            (cpu_seconds() - cpu0) * 1000.0 / n
+        );
+    };
+    for size in [(1920, 1080), (3840, 2160)] {
+        let settings = EncoderSettings {
+            width: size.0,
+            height: size.1,
+            fps: 30,
+            bitrate: 8_000_000,
+        };
+        run("VideoToolbox", new_encoder(settings).unwrap(), size);
+        run(
+            "OpenH264",
+            Box::new(SoftwareEncoder::new(settings).unwrap()),
+            size,
+        );
+    }
+}

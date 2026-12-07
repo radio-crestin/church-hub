@@ -16,7 +16,7 @@ use super::frame::Frame;
 use super::frame_hub::FrameHub;
 use super::log::{log, Level};
 use bitrate::{target_bitrate, Bitrate};
-use h264::{new_encoder, EncoderSettings, VideoEncoder};
+use h264::{new_encoder, EncoderSettings, VideoEncoder, ENCODER_LIMITS};
 use ingest_socket::IngestSocket;
 use messages::Control;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,8 +24,6 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-/// The largest picture sent to the browser screens.
-const MAX_SIZE: (u32, u32) = (3840, 2160);
 /// Above about 1080p, the encoded rate is capped (H.264 level 5.1).
 const LARGE_PICTURE: u32 = 2_200_000;
 const LARGE_PICTURE_FPS: u32 = 30;
@@ -225,15 +223,16 @@ impl<'a> Session<'a> {
 
     /// The encoder's settings for this frame and the viewers' sizes.
     fn settings_for(&self, frame: &Frame) -> EncoderSettings {
+        let (max_size, max_fps) = ENCODER_LIMITS;
         let wanted = match (self.viewers.max_width, self.viewers.max_height) {
-            (0, _) | (_, 0) => MAX_SIZE,
-            (w, h) => (w.min(MAX_SIZE.0), h.min(MAX_SIZE.1)),
+            (0, _) | (_, 0) => max_size,
+            (w, h) => (w.min(max_size.0), h.min(max_size.1)),
         };
         let (width, height) = scale::fit_even((frame.width, frame.height), wanted);
         let fps = if width * height > LARGE_PICTURE {
             self.fps.min(LARGE_PICTURE_FPS)
         } else {
-            self.fps
+            self.fps.min(max_fps)
         };
         EncoderSettings {
             width,
