@@ -6,7 +6,7 @@ Open it to switch release builds to the new backend, roll that back, or add a fe
 `getBackendBaseUrl()` (`app/apps/server/src/service/backend/`) is the only place the server reads the backend's address. It is, in order:
 1. `CHURCH_HUB_BACKEND_URL`, set on one machine: development, tests, a self-hosted backend.
 2. `CHURCH_HUB_BUILD_BACKEND_URL`, baked into release builds by `bun build --env=CHURCH_HUB_BUILD_*` (`scripts/compile.ts`). `build-desktop.yml` sets it from the repository variable `BACKEND_PUBLIC_URL`.
-3. The legacy backend, `https://churchub-backend.radiocrestin.ro` (the Cloudflare Worker), when neither is set.
+3. The current backend, `https://church-hub-api.radiocrestin.ro` (`DEFAULT_BACKEND_URL`), when neither is set: development servers and review builds use it too. The legacy backend, `https://churchub-backend.radiocrestin.ro` (the Cloudflare Worker), is only what released versions up to the switch call.
 
 Every caller goes through it:
 - Google sign-in: YouTube (`createYouTubeAuthUrl`, `GET /api/livestream/youtube/auth-url`, token refresh in `youtube/client.ts`), Drive backup (`backup/oauth`, `getDriveService.ts`), the cloud owner (`ownerSignIn.ts`, through the sync service URL).
@@ -26,7 +26,7 @@ The desktop client never names the backend: it asks the server (the YouTube sign
 4. Set the variable: `gh variable set BACKEND_PUBLIC_URL --body https://church-hub-api.radiocrestin.ro`.
 5. Cut a release. Its sidecar has the new backend baked in; in the installed app, YouTube sign-in opens on the new host.
 
-To roll back, `gh variable delete BACKEND_PUBLIC_URL` and release again: builds fall back to the legacy backend.
+To roll back, `gh variable set BACKEND_PUBLIC_URL --body https://churchub-backend.radiocrestin.ro` and release again: builds bake the legacy backend.
 
 ## What stays on the legacy backend
 - Every released version, for everything: the Worker gets no breaking changes.
