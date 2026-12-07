@@ -1,5 +1,6 @@
 import posthog, { type CaptureResult } from 'posthog-js'
 
+import { isWebApp } from './config'
 import {
   type AnalyticsConsent,
   fetchConsent,
@@ -103,6 +104,9 @@ function startPostHog(installId: string): void {
       recordCrossOriginIframes: false,
     },
     capture_exceptions: true,
+    // The web app's CSP allows its own scripts only: its build bundles
+    // PostHog's extensions (publicAppBuild.ts) instead of fetching them.
+    disable_external_dependency_loading: isWebApp,
     before_send: (event) => (isNoise(event) ? null : sanitizeEvent(event)),
   })
 
