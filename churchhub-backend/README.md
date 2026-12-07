@@ -29,6 +29,7 @@ This worker provides a stateless OAuth flow using:
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
 | `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
+| `/cdn/<key>` | GET, HEAD | Node only: the bucket's public objects (`churches/`, `libraries/`), read anonymously, for a CDN to cache: immutable objects a year in the browser and a day at the edge, `head.json` and media indexes 5 s at the edge, library lists a minute; conditional and range requests pass through; private keys are 404 (`src/routes/cdn.ts`). Point `S3_PUBLIC_URL` at `<host>/cdn` to hand out read URLs on it |
 
 > Drive setup: enable the **Google Drive API** in the same Google Cloud project
 > and register `https://churchub-backend.radiocrestin.ro/auth/drive/callback`
@@ -375,7 +376,8 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `REDIS_URL` | `redis://:<password>@<host>:6379`: signaling, the rate limits and the shared screens' Pub/Sub, shared by every replica. Required when `NODE_ENV=production` unless `SINGLE_INSTANCE=true`; elsewhere unset = this process's memory |
 | `SINGLE_INSTANCE` | `true` = exactly one replica runs, so production may leave `REDIS_URL` unset: signaling rooms and the rate limits live in its memory and reset on restart |
 | `TRUSTED_PROXY_CIDRS` | Comma-separated CIDRs of every proxy in front: the ingress pods, plus any outer proxy the ingress trusts. Only a peer inside them may pass the client address in `X-Forwarded-For`, which is read from the right, skipping these addresses; required in production (the server refuses to start without it), empty elsewhere = trust nobody |
-| `PUBLIC_BASE_URL` | This service's public origin, for the links it hands out (the listener page, the owner sign-in callback) instead of the request's `Host` (also honoured on Cloudflare) |
+| `PUBLIC_BASE_URL` | This service's public base, an origin with an optional path prefix (`https://hub.example.org/api`), for the links it hands out (the listener page, the sign-in callbacks) instead of the request's `Host` (also honoured on Cloudflare). A request under the prefix reaches the routes without it (`src/node/createHubFetch.ts`) |
+| `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `OWNER_`, `BACKUP_REDIRECT_URI`, each kept only when it is on that base) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
 | `SIGNAL_RATE_LIMIT_PER_MINUTE` | Per-IP limit of the signaling relay's unauthenticated writes: listeners' offers and released apps' rooms (default 300, as `SIGNAL_RATE_LIMITER` on Cloudflare). A hosted room's host is never counted |

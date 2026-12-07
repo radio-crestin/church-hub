@@ -13,6 +13,15 @@ export const isPublicAppBuild = process.env.VITE_PUBLIC_APP === '1'
 /** Base path: `/` on Pages; a preview serves it under its own path. */
 export const publicAppBase = process.env.VITE_PUBLIC_BASE || '/'
 
+/**
+ * Paths on the hub (docs/backend-endpoint.md, "One host") the web app never
+ * answers: the backend under `/api` (its sign-in callbacks and listener
+ * page), the bucket under `/cdn`.
+ */
+const OTHER_SERVICES = /^\/(api|cdn)(\/|$)/
+/** The landing page's own pages on the hub; the web app's root elsewhere. */
+const LANDING_PAGES = /^\/(en\/?)?$/
+
 /** The desktop entry in index.html, swapped for the public app's. */
 function publicEntry(): Plugin {
   return {
@@ -37,7 +46,33 @@ export function publicAppPlugins(): PluginOption[] {
         // The app's largest chunks and the browser server are a few MB.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [OTHER_SERVICES, LANDING_PAGES],
+        // `/` is not the app's page by default: on the hub it is the landing.
+        directoryIndex: null,
         runtimeCaching: [
+          {
+            // `/` and `/en/` (LANDING_PAGES; the worker gets this function's
+            // source, so the pattern is written out): what the network
+            // serves there (the landing on the hub, the app on its older
+            // hosts), the app offline.
+            urlPattern: ({ request, url }) =>
+              request.mode === 'navigate' && /^\/(en\/?)?$/.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'root-pages',
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 4 },
+              plugins: [
+                {
+                  handlerDidError: async () =>
+                    // Relative to the worker: the precached page.
+                    (await caches.match('index.html', {
+                      ignoreSearch: true,
+                    })) ?? Response.error(),
+                },
+              ],
+            },
+          },
           {
             // head.json: the newest when online, the last one offline.
             urlPattern: ({ url }) =>

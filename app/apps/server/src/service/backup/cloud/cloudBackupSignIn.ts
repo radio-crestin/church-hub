@@ -5,7 +5,7 @@ import { createBackupVerifier } from './createBackupVerifier'
 import { isCloudBackupAvailable } from './isCloudBackupAvailable'
 import { openCloudBackupSession } from './openCloudBackupSession'
 import { getServerPort } from '../../../utils/serverPort'
-import { getBackendBaseUrl } from '../../backend'
+import { backendUrl, getBackendBaseUrl } from '../../backend'
 
 const CALLBACK_PATH = '/api/backup/cloud/callback'
 /** A sign-in left unfinished this long is forgotten. */
@@ -38,7 +38,7 @@ export function startCloudBackupSignIn(): { authUrl: string } {
   }
   pending.set(nonce, { verifier, serviceUrl, createdAt: now })
 
-  const url = new URL('/backup/sign-in', serviceUrl)
+  const url = backendUrl('/backup/sign-in', serviceUrl)
   url.searchParams.set(
     'returnUrl',
     `http://localhost:${getServerPort()}${CALLBACK_PATH}`,

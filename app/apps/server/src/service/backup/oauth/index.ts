@@ -1,7 +1,7 @@
 import { getDriveReturnUrl, getLocalOrigin } from './config'
 import { driveAuthStates } from './driveAuthStates'
 import { createLogger } from '../../../utils/logger'
-import { getBackendBaseUrl } from '../../backend'
+import { backendUrl } from '../../backend'
 import { storeDriveAuth } from '../driveAuthStore'
 
 const logger = createLogger('backup')
@@ -16,7 +16,7 @@ export type CreateDriveAuthUrlResult = { authUrl: string }
  * flow's state, which the callback requires.
  */
 export function createDriveAuthUrl(): CreateDriveAuthUrlResult {
-  const url = new URL('/auth/drive', getBackendBaseUrl())
+  const url = backendUrl('/auth/drive')
   url.searchParams.set('origin', getLocalOrigin())
   url.searchParams.set('mode', 'redirect')
   url.searchParams.set('returnUrl', getDriveReturnUrl(driveAuthStates.issue()))

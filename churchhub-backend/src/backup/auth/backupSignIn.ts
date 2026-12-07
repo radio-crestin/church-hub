@@ -28,7 +28,7 @@ const NONCE = /^[A-Za-z0-9_-]{16,128}$/
 /** base64url SHA-256: 43 characters. */
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/
 
-function settings(env: Bindings, requestUrl: string) {
+function settings(env: Bindings, baseUrl: string) {
   if (!env.YOUTUBE_CLIENT_ID || !env.YOUTUBE_CLIENT_SECRET) {
     throw new SyncError(503, 'not_configured', 'Google sign-in is not configured')
   }
@@ -36,7 +36,7 @@ function settings(env: Bindings, requestUrl: string) {
     clientId: env.YOUTUBE_CLIENT_ID,
     redirectUri:
       env.BACKUP_REDIRECT_URI ||
-      new URL('/backup/callback', requestUrl).toString(),
+      `${baseUrl}/backup/callback`,
   }
 }
 
@@ -48,10 +48,10 @@ function settings(env: Bindings, requestUrl: string) {
 export async function startBackupSignIn(
   env: Bindings,
   secret: string,
-  requestUrl: string,
+  baseUrl: string,
   query: { returnUrl?: string; nonce?: string; challenge?: string }
 ): Promise<string> {
-  const { clientId, redirectUri } = settings(env, requestUrl)
+  const { clientId, redirectUri } = settings(env, baseUrl)
   const { returnUrl, nonce, challenge } = query
   if (!returnUrl || !isAllowedReturnUrl(returnUrl, env.ALLOWED_ORIGINS)) {
     throw new SyncError(400, 'invalid_request', 'returnUrl is not allowed')
@@ -94,10 +94,10 @@ export async function startBackupSignIn(
 export async function finishBackupSignIn(
   env: Bindings,
   secret: string,
-  requestUrl: string,
+  baseUrl: string,
   query: { code?: string; state?: string; error?: string }
 ): Promise<string> {
-  const { redirectUri } = settings(env, requestUrl)
+  const { redirectUri } = settings(env, baseUrl)
   const state = query.state
     ? await openState<BackupOAuthState>(query.state, secret, PURPOSE)
     : null

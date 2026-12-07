@@ -9,15 +9,18 @@
 import { serve } from '@hono/node-server'
 import adminApp from '../admin/adminApp'
 import app from '../index'
+import cdn from '../routes/cdn'
 import { runBackupMaintenance } from '../backup/runBackupMaintenance'
 import { buildNodeBindings } from './buildNodeBindings'
 import { connectRedis } from './connectRedis'
 import { createCidrMatcher } from './createCidrMatcher'
 import { createRedisHub } from './createRedisHub'
+import { createHubFetch } from './createHubFetch'
 import { assertProductionSettings } from './assertProductionSettings'
 import { createSyncGuard } from './createSyncGuard'
 import { resolveClientIp } from './resolveClientIp'
 import { withClientIp } from './withClientIp'
+import type { Bindings } from '../types'
 
 const SHUTDOWN_TIMEOUT_MS = 10_000
 
@@ -37,7 +40,8 @@ type NodeEnv = { incoming: { socket: { remoteAddress?: string } } }
 
 /** Each request with its resolved client address, for one Hono app. */
 const serveApp =
-  (target: { fetch: typeof app.fetch }) => (request: Request, nodeEnv: NodeEnv) => {
+  (target: { fetch: (request: Request, env: Bindings) => Response | Promise<Response> }) =>
+  (request: Request, nodeEnv: NodeEnv) => {
     const clientIp = resolveClientIp({
       peer: nodeEnv.incoming.socket.remoteAddress ?? 'unknown',
       forwardedFor: request.headers.get('X-Forwarded-For'),
@@ -46,7 +50,10 @@ const serveApp =
     return target.fetch(withClientIp(request, clientIp), bindingsFor())
   }
 
-const server = serve({ port, hostname, fetch: serveApp(app) })
+// The API and the public bucket objects, on every public base (PUBLIC_BASE_URL
+// and its aliases, e.g. https://hub.example.org/api and an older host).
+const publicApp = createHubFetch({ api: app, cdn })
+const server = serve({ port, hostname, fetch: serveApp({ fetch: publicApp }) })
 console.log(`[server] Church Hub backend listening on http://${hostname}:${port}`)
 
 // The internal admin panel (src/admin): only on its own listener, which the

@@ -13,7 +13,7 @@ const SCOPE = 'openid email'
 /** base64url SHA-256: 43 characters. */
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/
 
-function settings(env: Bindings, requestUrl: string) {
+function settings(env: Bindings, baseUrl: string) {
   if (!env.SYNC_SECRET || !env.YOUTUBE_CLIENT_ID) {
     throw new SyncError(503, 'not_configured', 'Google sign-in is not configured')
   }
@@ -22,7 +22,7 @@ function settings(env: Bindings, requestUrl: string) {
     clientId: env.YOUTUBE_CLIENT_ID,
     redirectUri:
       env.OWNER_REDIRECT_URI ||
-      new URL('/sync/owner/callback', requestUrl).toString(),
+      `${baseUrl}/sync/owner/callback`,
   }
 }
 
@@ -34,12 +34,12 @@ function settings(env: Bindings, requestUrl: string) {
  */
 export async function startOwnerSignIn(
   env: Bindings,
-  requestUrl: string,
+  baseUrl: string,
   returnUrl: string | undefined,
   nonce: string | undefined,
   backupChallenge?: string
 ): Promise<string> {
-  const { secret, clientId, redirectUri } = settings(env, requestUrl)
+  const { secret, clientId, redirectUri } = settings(env, baseUrl)
   if (!returnUrl || !isAllowedReturnUrl(returnUrl, env.ALLOWED_ORIGINS)) {
     throw new SyncError(400, 'invalid_request', 'returnUrl is not allowed')
   }
@@ -86,10 +86,10 @@ export async function startOwnerSignIn(
  */
 export async function finishOwnerSignIn(
   env: Bindings,
-  requestUrl: string,
+  baseUrl: string,
   query: { code?: string; state?: string; error?: string }
 ): Promise<string> {
-  const { secret, clientId, redirectUri } = settings(env, requestUrl)
+  const { secret, clientId, redirectUri } = settings(env, baseUrl)
   const state = query.state ? await openOAuthState(query.state, secret) : null
   if (!state) {
     throw new SyncError(400, 'invalid_request', 'Invalid or expired sign-in')

@@ -1,3 +1,4 @@
+export { backendUrl } from './backendUrl'
 export { getBackendBaseUrl } from './getBackendBaseUrl'
 export { isServiceUnreachable } from './isServiceUnreachable'
 export { getLegacyBackendUrl } from './legacyBackendUrl'

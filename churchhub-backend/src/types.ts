@@ -41,11 +41,18 @@ export interface Bindings {
   TURN_SECRET?: string
   TURN_TTL_SECONDS?: string
   /**
-   * This service's public origin (e.g. https://backend.example.org), used for
-   * links it hands out (the listener page, the owner sign-in
-   * callback) instead of the request's Host. Default: the request URL.
+   * This service's public base: an origin, optionally with a path prefix
+   * (e.g. https://hub.example.org/api), used for links it hands out (the
+   * listener page, the sign-in callbacks) instead of the request's Host.
+   * Default: the request's origin.
    */
   PUBLIC_BASE_URL?: string
+  /**
+   * Node only: other public bases this service also answers on,
+   * comma-separated (e.g. an older host clients still call). A request on
+   * one gets its links and Google callbacks on it (createHubFetch).
+   */
+  PUBLIC_BASE_URL_ALIASES?: string
   // Cloud sync (T-171): the bucket (which also holds each church's encrypted
   // state: no database) and the secret. Unset = /sync answers 503.
   /** Hashes device tokens and, derived, encrypts the church states (openssl rand -hex 32). */

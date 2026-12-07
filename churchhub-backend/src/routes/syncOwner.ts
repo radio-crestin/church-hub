@@ -11,7 +11,7 @@ import { readJsonBody } from '../sync/readJsonBody'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
-import { publicOrigin } from '../utils/publicOrigin'
+import { publicBaseUrl } from '../utils/publicBaseUrl'
 
 type OwnerContext = Context<{ Bindings: Bindings }>
 
@@ -54,7 +54,7 @@ syncOwner.get('/sync/owner/sign-in', async (c) =>
   c.redirect(
     await startOwnerSignIn(
       c.env,
-      publicOrigin(c.env, c.req.url),
+      publicBaseUrl(c.env, c.req.url),
       c.req.query('returnUrl'),
       c.req.query('nonce'),
       c.req.query('backupChallenge')
@@ -65,7 +65,7 @@ syncOwner.get('/sync/owner/sign-in', async (c) =>
 /** GET /sync/owner/callback: Google's answer, back to the PC with a ticket (and a backup grant when asked for). */
 syncOwner.get('/sync/owner/callback', async (c) =>
   c.redirect(
-    await finishOwnerSignIn(c.env, publicOrigin(c.env, c.req.url), {
+    await finishOwnerSignIn(c.env, publicBaseUrl(c.env, c.req.url), {
       code: c.req.query('code'),
       state: c.req.query('state'),
       error: c.req.query('error'),

@@ -1,4 +1,4 @@
-import { getBackendBaseUrl } from '../../backend'
+import { backendUrl } from '../../backend'
 import { getLocalOrigin } from '../../backup/oauth/config'
 
 export type YouTubeAuthMode = 'redirect' | 'postMessage'
@@ -13,7 +13,7 @@ export function createYouTubeAuthUrl(
   mode: YouTubeAuthMode,
   state: string,
 ): string {
-  const url = new URL('/auth/youtube', getBackendBaseUrl())
+  const url = backendUrl('/auth/youtube')
   // This server, on its own port: the backend sends Google's answer back here.
   const origin = getLocalOrigin()
   url.searchParams.set('origin', origin)
