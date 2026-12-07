@@ -18,7 +18,7 @@ The project's rules for any agent working here: the principles, then the facts o
 Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like tool UI. Read it before you build or change any UI.
 - **Colour from the tokens only:**
   - Use `bg-app`, `bg-panel`, `bg-field`, `bg-selected`, `border-line`, `text-fg`, `text-fg-hint`, `ring-live`, `text-key`, `text-bookmark` and `bg-primary`.
-  - The tokens are defined in `app/apps/client/src/styles.css`.
+  - The tokens are defined in `app/apps/client/src/styles/tokens.css`, shared by the app and the landing page.
   - New code uses no raw hex and no palette classes (`bg-gray-800`, `text-indigo-600`). The old palette classes still work, retuned to the design, but are converted to tokens whenever a file is touched.
 - **Colour roles:**
   - Blue is the primary action and focus.

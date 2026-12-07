@@ -1,0 +1,88 @@
+/* The design tokens of every Church Hub surface: the app and the landing
+   page (app/apps/landing). DESIGN.md (repo root) is the source of truth for
+   every value below; change it there first. Components use the semantic
+   colours (bg-panel, text-fg-hint, ring-live, text-key, …), never raw hex.
+   The dark theme is the `dark` class on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --ch-app: #f1f1f1;
+  --ch-panel: #ffffff;
+  --ch-field: #f1f1f1;
+  --ch-raised: #ffffff;
+  --ch-selected: #e6e6e6;
+  --ch-hover: #ececec;
+  --ch-line: #e3e3e3;
+  --ch-line-strong: #cccccc;
+  --ch-fg: #111111;
+  --ch-fg-body: #222222;
+  --ch-fg-label: #444444;
+  --ch-fg-hint: #5e5e5e;
+  --ch-primary: #0070dd;
+  --ch-focus: #0070dd;
+  --ch-live: #ce2c31;
+  --ch-live-tint: rgba(206, 44, 49, 0.05);
+  --ch-live-fill: #ce2c31;
+  --ch-key: #7d5c00;
+  --ch-bookmark: #a67c00;
+  --ch-ok: #1f9d55;
+  --ch-keycap: rgba(0, 0, 0, 0.05);
+  --ch-keycap-ring: rgba(0, 0, 0, 0.12);
+  --ch-scrollbar: #c4c4c4;
+  --ch-scrollbar-hover: #a8a8a8;
+  --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+.dark {
+  --ch-app: #111111;
+  --ch-panel: #161616;
+  --ch-field: #232323;
+  --ch-raised: #242424;
+  --ch-selected: #2b2b2b;
+  --ch-hover: #262626;
+  --ch-line: #262626;
+  --ch-line-strong: #3d3d3d;
+  --ch-fg: #ffffff;
+  --ch-fg-body: #e6e6e6;
+  --ch-fg-label: #a6a6a6;
+  --ch-fg-hint: #999999;
+  --ch-primary: #0070dd;
+  --ch-focus: #0099ff;
+  --ch-live: #eb5757;
+  --ch-live-tint: rgba(235, 87, 87, 0.06);
+  --ch-live-fill: #ce2c31;
+  --ch-key: #f0c040;
+  --ch-bookmark: #f5c041;
+  --ch-ok: #30d158;
+  --ch-keycap: rgba(255, 255, 255, 0.06);
+  --ch-keycap-ring: rgba(255, 255, 255, 0.08);
+  --ch-scrollbar: #333333;
+  --ch-scrollbar-hover: #4a4a4a;
+  --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+@theme inline {
+  --color-app: var(--ch-app);
+  --color-panel: var(--ch-panel);
+  --color-field: var(--ch-field);
+  --color-raised: var(--ch-raised);
+  --color-selected: var(--ch-selected);
+  --color-hover: var(--ch-hover);
+  --color-line: var(--ch-line);
+  --color-line-strong: var(--ch-line-strong);
+  --color-fg: var(--ch-fg);
+  --color-fg-body: var(--ch-fg-body);
+  --color-fg-label: var(--ch-fg-label);
+  --color-fg-hint: var(--ch-fg-hint);
+  --color-primary: var(--ch-primary);
+  --color-focus: var(--ch-focus);
+  --color-live: var(--ch-live);
+  --color-live-tint: var(--ch-live-tint);
+  --color-live-fill: var(--ch-live-fill);
+  --color-key: var(--ch-key);
+  --color-bookmark: var(--ch-bookmark);
+  --color-ok: var(--ch-ok);
+  --color-keycap: var(--ch-keycap);
+  --color-keycap-ring: var(--ch-keycap-ring);
+  --shadow-popover: var(--ch-shadow-popover);
+}
