@@ -24,9 +24,12 @@ export const peerOf = ({
   canControl,
 })
 
-/** A live state only from a peer whose user may change what the church shows. */
-const allowed = (message: MeshMessage, from: MeshPeer) =>
-  message.type !== 'live' || from.canControl
+/**
+ * A live state or a change notice only from the church PC or a peer whose
+ * user may change what the church shows: a viewer's device has neither to
+ * tell (the backend's stream still tells every device of every write).
+ */
+const allowed = (from: MeshPeer) => from.isServer || from.canControl
 
 const DROPPED: MeshRoute = { deliver: null, relay: null }
 
@@ -44,12 +47,12 @@ export function routeMeshMessage(
   if (message.type === 'relay') {
     if (!sender.isServer || isHub) return DROPPED
     const { from, message: inner } = message
-    return allowed(inner, from)
+    return allowed(from)
       ? { deliver: { message: inner, from }, relay: null }
       : DROPPED
   }
   const from = peerOf(sender)
-  if (!allowed(message, from)) return DROPPED
+  if (!allowed(from)) return DROPPED
   return {
     deliver: { message, from },
     relay: isHub ? { type: 'relay', from, message } : null,

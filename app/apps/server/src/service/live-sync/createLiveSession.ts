@@ -208,7 +208,8 @@ export function createLiveSession(
         if (!options.isPc && next) options.onPcLive(next)
       },
       onOther: (event) => {
-        if (event.event === 'changes') catchUp(event.data as ChangeNotice)
+        if (event.event === 'changes')
+          catchUp(event.data as ChangeNotice, 'backend')
       },
     },
     abort.signal,

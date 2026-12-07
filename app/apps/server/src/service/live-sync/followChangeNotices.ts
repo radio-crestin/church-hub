@@ -5,12 +5,13 @@ import {
   type ChangeNotice,
   onChangesCommitted,
 } from '../sync/cloud/committedChanges'
+import type { NoticeSource } from '../sync/cloud/heardNotices'
 
 const logger = createLogger('live-sync')
 
 /** Reads at once a write another device announced (the mesh or the stream). */
-export function catchUp(notice: ChangeNotice): void {
-  catchUpChanges(notice).catch((error) =>
+export function catchUp(notice: ChangeNotice, from: NoticeSource): void {
+  catchUpChanges(notice, from).catch((error) =>
     logger.error(`Catching up on the church's changes failed: ${error}`),
   )
 }
@@ -30,7 +31,7 @@ export function followChangeNotices(
       mesh.broadcast({ type: 'changes', ...notice }),
     ),
     mesh.onMessage((message) => {
-      if (message.type === 'changes') catchUp(message)
+      if (message.type === 'changes') catchUp(message, 'peer')
     }),
   ]
   return () => {
