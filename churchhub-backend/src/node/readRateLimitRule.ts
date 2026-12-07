@@ -6,6 +6,8 @@ const DEFAULT_PER_MINUTE = {
   LIBRARY_RATE_LIMITER: 5,
   BACKUP_RATE_LIMITER: 60,
   BACKUP_ACCOUNT_RATE_LIMITER: 30,
+  // A whole congregation watches from one church Wi-Fi address.
+  SHARED_SCREENS_RATE_LIMITER: 1200,
 }
 
 export type RateLimiterName = keyof typeof DEFAULT_PER_MINUTE

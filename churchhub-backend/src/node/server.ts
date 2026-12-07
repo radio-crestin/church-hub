@@ -13,6 +13,7 @@ import { runBackupMaintenance } from '../backup/runBackupMaintenance'
 import { buildNodeBindings } from './buildNodeBindings'
 import { connectRedis } from './connectRedis'
 import { createCidrMatcher } from './createCidrMatcher'
+import { createRedisHub } from './createRedisHub'
 import { assertProductionSettings } from './assertProductionSettings'
 import { createSyncGuard } from './createSyncGuard'
 import { resolveClientIp } from './resolveClientIp'
@@ -26,7 +27,8 @@ const redis = settings.REDIS_URL ? connectRedis(settings.REDIS_URL) : null
 if (!redis) {
   console.warn('[server] REDIS_URL is not set: signaling and rate limits live in memory (one replica only)')
 }
-const bindingsFor = createSyncGuard(buildNodeBindings(settings, redis))
+const hub = redis ? createRedisHub(redis) : undefined
+const bindingsFor = createSyncGuard(buildNodeBindings(settings, redis, hub))
 const isTrustedProxy = createCidrMatcher(settings.TRUSTED_PROXY_CIDRS ?? '')
 const port = Number(settings.PORT ?? 8787)
 const hostname = settings.HOST ?? '0.0.0.0'
