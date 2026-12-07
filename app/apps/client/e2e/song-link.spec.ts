@@ -18,6 +18,10 @@ const s3 = new FakeS3()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
 
+/** The link id in a song's page URL. */
+const linkIdOf = (link: string) =>
+  new URL(link).pathname.split('/').filter(Boolean).pop() ?? ''
+
 /** Runs sync cycles until the PC has published everything it queued. */
 async function publishAll(request: APIRequestContext) {
   await expect
@@ -122,6 +126,17 @@ test.describe
       const again = await request.post(`/api/song-links/${songId}`)
       expect((await again.json()).data.url).toBe(link)
 
+      // What the page reads names the song, not the church, and is never
+      // cached, so stopping the link stops it at once.
+      const churchId = (await connected.json()).data.churchId as string
+      const published = await fetch(
+        `${service.url}/sync/song-links/${linkIdOf(link)}`,
+      )
+      expect(published.headers.get('cache-control')).toBe('no-store')
+      const body = await published.text()
+      expect(body).not.toContain(churchId)
+      expect(JSON.parse(body).churchMatch).toMatch(/^[0-9a-f]{64}$/)
+
       const visitor = await browser.newContext({ ...devices['Pixel 7'] })
       const visit = await visitor.newPage()
       await visit.goto(link)
@@ -184,6 +199,7 @@ test.describe
     test('stopping the link: its page says the song is no longer shared', async ({
       page,
       browser,
+      request,
     }) => {
       await setAppLanguage(page, 'en')
       await page.goto(`/songs/${songId}`)
@@ -203,5 +219,15 @@ test.describe
         'song.notFound',
       )
       await visitor.close()
+
+      // Sharing the song again makes a new link; the stopped one stays dead.
+      const again = await request.post(`/api/song-links/${songId}`)
+      const newLink = (await again.json()).data.url as string
+      expect(newLink).not.toBe(link)
+      const stopped = await fetch(
+        `${service.url}/sync/song-links/${linkIdOf(link)}`,
+      )
+      expect(stopped.status).toBe(404)
+      await request.delete(`/api/song-links/${songId}`)
     })
   })

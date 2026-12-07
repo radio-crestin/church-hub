@@ -1,5 +1,6 @@
 import { getChurchBinding } from './churchBinding'
 import { DEFAULT_SYNC_SERVICE_URL } from './defaultSyncServiceUrl'
+import { isOwnChurchSong } from './isOwnChurchSong'
 import {
   fetchSharedSong,
   type SharedSongResult,
@@ -22,7 +23,11 @@ export async function openSharedSong(): Promise<SharedSongResult | null> {
     binding?.serviceUrl ??
     DEFAULT_SYNC_SERVICE_URL
   const result = await fetchSharedSong(serviceUrl, linkId)
-  if (result.kind === 'found' && binding?.churchId === result.song.churchId) {
+  if (
+    result.kind === 'found' &&
+    binding &&
+    (await isOwnChurchSong(result.song, binding.churchId, linkId))
+  ) {
     window.history.replaceState(
       null,
       '',

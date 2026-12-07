@@ -4,9 +4,14 @@ export interface SharedSongWord {
   chord?: string
 }
 
-/** A song shared by a link (the sync service's GET /sync/song-links/:id). */
+/**
+ * A song shared by a link (the sync service's GET /sync/song-links/:id).
+ * It names its church only by `churchMatch` (isOwnChurchSong); a service
+ * not yet updated still sends `churchId`.
+ */
 export interface SharedSong {
-  churchId: string
+  churchMatch?: string
+  churchId?: string
   songUuid: string
   title: string
   author: string | null

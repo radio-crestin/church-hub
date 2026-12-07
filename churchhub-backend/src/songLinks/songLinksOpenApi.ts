@@ -54,7 +54,7 @@ export const songLinksOpenApiPaths = {
     put: {
       summary: 'Share a song by link',
       description:
-        'Keeps the song as it reads now for its public page; sharing it again updates the same link. Needs songs.view.',
+        'Keeps the song as it reads now for its public page; sharing it again updates the same link. A new share gets a random link id (128 bits); a link once stopped never opens again. Needs songs.view.',
       security: [{ deviceToken: [] }],
       parameters: churchPath,
       requestBody: {
@@ -94,7 +94,8 @@ export const songLinksOpenApiPaths = {
   '/sync/song-links/{linkId}': {
     get: {
       summary: 'A shared song',
-      description: 'Public: what the song’s page shows, and the church and song it is.',
+      description:
+        'Public, never cached: what the song’s page shows. It names the song (songUuid) but not the church: churchMatch is the hex SHA-256 of `song-link-church:<churchId>:<linkId>`, so a device of that church can recognise its own song.',
       parameters: [
         { name: 'linkId', in: 'path', required: true, schema: { type: 'string' } },
       ],
@@ -108,7 +109,7 @@ export const songLinksOpenApiPaths = {
                 properties: {
                   format: { const: 'church-hub-shared-song' },
                   version: { const: 1 },
-                  churchId: { type: 'string' },
+                  churchMatch: { type: 'string' },
                   songUuid: { type: 'string' },
                   sharedAt: { type: 'integer', description: 'Unix ms' },
                   ...songFields,
