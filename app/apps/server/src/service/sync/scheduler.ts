@@ -6,15 +6,20 @@ import { retryDelay } from '../backend'
 
 const logger = createLogger('sync')
 
-/** How often the scheduler wakes to decide whether a sync cycle is due. */
-const CHECK_INTERVAL_MS = 5 * 1000
+/**
+ * How often the scheduler wakes to decide whether a sync cycle is due:
+ * often, so an edit reaches the church's other devices within a second or
+ * two (T-3044). Each wake reads one row and counts the queue.
+ */
+const CHECK_INTERVAL_MS = 1000
 
 /**
  * Local edits are pushed once the user has been idle this long: a Drive
  * upload rewrites the whole library, a cloud write sends only the diff, so
- * the cloud publishes edits almost as they happen.
+ * the cloud publishes edits almost as they happen (queued_at counts whole
+ * seconds: 1 is the next second).
  */
-const DEBOUNCE_SECONDS = { drive: 15, cloud: 2 } as const
+const DEBOUNCE_SECONDS = { drive: 15, cloud: 1 } as const
 
 /**
  * The cloud polls head.json this often: a GET from the bucket, a 304 when

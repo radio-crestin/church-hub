@@ -1,4 +1,7 @@
 import { type CloudIdentity, updateCloudIdentity } from './cloudIdentityStore'
+import type { ChangeNotice } from './committedChanges'
+import { readGzip } from './readGzip'
+import { readNoticedSegment } from './readNoticedSegment'
 import { refreshReadUrl } from './refreshReadUrl'
 import type { EntityVersion, Head, Segment, Snapshot } from './types'
 import {
@@ -21,16 +24,6 @@ export interface RemoteChanges {
   versions: Map<string, EntityVersion>
   /** True when a snapshot was read: this server had nothing yet. */
   fromSnapshot: boolean
-}
-
-async function readGzip<T>(url: string): Promise<T> {
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(READ_TIMEOUT_MS),
-  })
-  if (!response.ok) throw new Error(`GET ${url} failed: ${response.status}`)
-  if (!response.body) throw new Error(`GET ${url} returned no body`)
-  const json = response.body.pipeThrough(new DecompressionStream('gzip'))
-  return (await new Response(json).json()) as T
 }
 
 async function readHead(
@@ -69,17 +62,30 @@ async function readHead(
  * snapshot first, when this server has nothing yet or fell behind a
  * compaction. Later segments win over earlier ones. Null when unchanged.
  * `whole`: the church's whole library, whatever this server has (to put a
- * refused change back as the church has it).
+ * refused change back as the church has it). `notice`: a write another
+ * device announced (catchUpChanges); when it directly follows this
+ * server's seq, its segment alone is read, without head.json.
  */
 export async function fetchRemoteChanges(
   identity: CloudIdentity,
-  { whole = false } = {},
+  {
+    whole = false,
+    notice = null,
+  }: { whole?: boolean; notice?: ChangeNotice | null } = {},
 ): Promise<RemoteChanges | null> {
   const since = whole ? 0 : identity.seq
-  const { head, etag } = await readHead(
-    identity,
-    whole ? null : identity.headEtag,
-  )
+  const noticed = whole ? null : await readNoticedSegment(identity, notice)
+  const { head, etag } = noticed
+    ? {
+        head: {
+          schemaVersion: 1,
+          seq: noticed.seq,
+          snapshot: null,
+          segments: [{ seq: noticed.seq, key: noticed.key }],
+        } satisfies Head,
+        etag: identity.headEtag,
+      }
+    : await readHead(identity, whole ? null : identity.headEtag)
   if (!head) return null
   if (head.seq <= since) {
     // Our own write moved it: nothing new, but poll from this version on.
@@ -117,7 +123,12 @@ export async function fetchRemoteChanges(
   }
 
   for (const ref of head.segments.filter((s) => s.seq > after)) {
-    const segment = await readGzip<Segment>(`${identity.readUrl}/${ref.key}`)
+    const segment =
+      noticed?.segment ??
+      (await readGzip<Segment>(`${identity.readUrl}/${ref.key}`))
+    if (segment.seq !== ref.seq) {
+      throw new Error(`${ref.key} holds seq ${segment.seq}, not ${ref.seq}`)
+    }
     for (const change of segment.changes) {
       const key = dirtyKey(change.type, change.uuid)
       const collection = rows.get(COLLECTION_BY_TYPE[change.type].key)

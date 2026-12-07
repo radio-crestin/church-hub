@@ -1,4 +1,6 @@
 import { type CloudIdentity, updateCloudIdentity } from './cloudIdentityStore'
+import { announceChangesCommitted } from './committedChanges'
+import type { ObjectRef } from './objectRef'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
 import { setSyncVersions } from './syncVersionsStore'
 import type { ChangeInput, EntityVersion, RejectedChange } from './types'
@@ -11,6 +13,9 @@ interface CommitResponse {
   seq: number
   versions: { type: string; uuid: string; version: number }[]
   readUrl: string
+  /** The church's seq before this write, and the segment it wrote (T-3044). */
+  prevSeq?: number
+  segment?: ObjectRef | null
 }
 
 export type PushOutcome =
@@ -46,7 +51,7 @@ export async function pushChanges(
     }
     if (response.status !== 200) throw serviceError(response)
 
-    const { seq, versions, readUrl } = response.body
+    const { seq, versions, readUrl, prevSeq, segment } = response.body
     const deleted = new Set(
       chunk
         .filter((change) => change.op === 'delete')
@@ -66,6 +71,10 @@ export async function pushChanges(
     await updateCloudIdentity(patch)
     identity.readUrl = readUrl
     if (patch.seq) identity.seq = seq
+    // The church's other devices online read it at once (live-sync's mesh).
+    if (prevSeq !== undefined) {
+      announceChangesCommitted({ seq, prevSeq, segment: segment ?? null })
+    }
   }
   return { outcome: 'pushed' }
 }

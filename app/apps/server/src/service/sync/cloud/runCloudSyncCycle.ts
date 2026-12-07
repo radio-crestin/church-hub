@@ -4,8 +4,10 @@ import {
   getCloudIdentity,
   updateCloudIdentity,
 } from './cloudIdentityStore'
+import type { ChangeNotice } from './committedChanges'
 import { fetchRemoteChanges } from './fetchRemoteChanges'
 import { keysToMerge } from './keysToMerge'
+import { takeChangeNotice } from './noticedChanges'
 import { pushChanges } from './pushChanges'
 import { refreshReadUrl } from './refreshReadUrl'
 import { rollBackRejected } from './rollBackRejected'
@@ -64,11 +66,17 @@ interface RoundResult {
   reported: number
 }
 
-/** One pull → merge → apply → push round against the church's bucket. */
-async function syncRound(identity: CloudIdentity): Promise<RoundResult> {
+/**
+ * One pull → merge → apply → push round against the church's bucket;
+ * `notice`: a write another device announced, read directly when it can be.
+ */
+async function syncRound(
+  identity: CloudIdentity,
+  notice: ChangeNotice | null,
+): Promise<RoundResult> {
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
 
-  const remote = await fetchRemoteChanges(identity)
+  const remote = await fetchRemoteChanges(identity, { notice })
   // A server joining a church that already has a library matches its own
   // rows to the church's first, so nothing is duplicated.
   if (remote?.fromSnapshot && identity.seq === 0) {
@@ -187,6 +195,8 @@ export async function runCloudSyncCycle({
 }
 
 async function cloudSyncCycle(): Promise<SyncCycleResult> {
+  // Whatever the outcome, this cycle answers the writes announced so far.
+  const notice = takeChangeNotice()
   const identity = await getCloudIdentity()
   if (!identity) {
     await upsertSyncConfig({ lastError: 'not_connected' })
@@ -209,7 +219,7 @@ async function cloudSyncCycle(): Promise<SyncCycleResult> {
     let applied = 0
     let reported = 0
     for (let round = 0; round < MAX_CONFLICT_ROUNDS; round++) {
-      const result = await syncRound(identity)
+      const result = await syncRound(identity, round === 0 ? notice : null)
       applied += result.applied
       reported += result.reported
       if (result.outcome === 'conflict') continue
