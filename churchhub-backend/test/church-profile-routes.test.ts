@@ -84,3 +84,29 @@ test('public reads past the per-IP budget get 429', async () => {
   expect((await call('/sync/public/churches/nobody-here')).status).toBe(404)
   expect((await call('/sync/public/churches/nobody-here')).status).toBe(429)
 })
+
+test('no church takes an app route as its address', async () => {
+  const { churchId, ticket } = await ownedChurch()
+  for (const slug of ['custom-page', 'live-translation', 'monitor-badge', 'control-room', 'song-key']) {
+    const refused = await putProfile(churchId, ticket, { name: 'A', city: 'B', country: 'RO', slug })
+    expect(((await refused.json()) as { code: string }).code).toBe('reserved_slug')
+  }
+})
+
+test('a device learns its church’s name and address, and follows a new one', async () => {
+  const { churchId, serverToken } = await registerChurch(createSyncStore(env), 'PC', ALICE)
+  const { ticket } = await createOwnerTicket(ALICE, SYNC_SECRET)
+  const device = async () =>
+    (await (
+      await call(`/sync/churches/${churchId}/device`, {
+        headers: { Authorization: `Bearer ${serverToken}` },
+      })
+    ).json()) as { church: { name: string | null; slug: string | null } }
+
+  expect((await device()).church).toEqual({ name: null, slug: null })
+  await putProfile(churchId, ticket, { name: 'Biserica Emanuel', city: 'Arad', country: 'RO' })
+  expect((await device()).church).toEqual({ name: 'Biserica Emanuel', slug: 'biserica-emanuel-arad' })
+  // Renamed with a new address (a rename alone keeps the old one).
+  await putProfile(churchId, ticket, { name: 'Biserica Harul', city: 'Arad', country: 'RO', slug: 'biserica-harul-arad' })
+  expect((await device()).church).toEqual({ name: 'Biserica Harul', slug: 'biserica-harul-arad' })
+})

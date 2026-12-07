@@ -137,8 +137,15 @@ sync.get('/sync/churches/:churchId/path', async (c) => {
  */
 sync.get('/sync/churches/:churchId/device', async (c) => {
   const store = createSyncStore(c.env)
-  const { who } = await readCaller(c, store)
-  return c.json({ deviceId: who.deviceId, userId: who.userId, isServer: who.isServer })
+  const { who, church } = await readCaller(c, store)
+  const { profile } = church.state
+  return c.json({
+    deviceId: who.deviceId,
+    userId: who.userId,
+    isServer: who.isServer,
+    // What the web app names it by, and its address (/<slug>/…), followed on a rename.
+    church: { name: profile?.name ?? null, slug: profile?.slug ?? null },
+  })
 })
 
 /** GET /sync/churches/:churchId/devices: every device, revoked ones too. */

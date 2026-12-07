@@ -279,6 +279,15 @@ export const syncOpenApi = {
                     deviceId: { type: 'string' },
                     userId: { type: ['string', 'null'] },
                     isServer: { type: 'boolean' },
+                    church: {
+                      type: 'object',
+                      description:
+                        'The church’s name and page slug as its owner set them (null until named): the web app runs under /<slug>/ and follows a rename.',
+                      properties: {
+                        name: { type: ['string', 'null'] },
+                        slug: { type: ['string', 'null'] },
+                      },
+                    },
                   },
                 },
               },
