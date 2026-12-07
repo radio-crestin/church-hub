@@ -25,7 +25,7 @@ import {
 } from '~/features/startup/startupText'
 import { setStoredUserToken } from '~/service/api-url'
 import { captureError } from '~/utils/error-handler'
-import type { ChurchBinding } from './churchBinding'
+import { type ChurchBinding, saveChurchBinding } from './churchBinding'
 import { connectToPc } from './connectToPc'
 import { type ChurchSession, openChurchSession } from './openChurchSession'
 import { reloadIfRemoved } from './reloadIfRemoved'
@@ -103,7 +103,7 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
   const tunnel = await connectToPc(binding)
   if (tunnel) return runApp(tunnel)
 
-  const { deviceId, userId } = binding
+  const { deviceId, userId, founded } = binding
   if (!deviceId || !userId) {
     failed(startupText('needsOnlineOnce'), startupText('retryHint'))
     return
@@ -119,18 +119,22 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
         token: binding.token,
         deviceId,
         userId,
+        founded,
       },
     },
     () => void reloadIfRemoved(binding),
-    // Other devices show its screens through it while the PC is off (T-214).
-    (server) =>
-      void startScreenHost(server, {
+    (server) => {
+      // Founded and sent up: the next start is a member's like any other.
+      if (founded) saveChurchBinding({ ...binding, founded: undefined })
+      // Other devices show its screens through it while the PC is off (T-214).
+      startScreenHost(server, {
         relay: binding.relayUrl,
         churchId: binding.churchId,
         pcRoom: binding.pcSignalId,
       }).catch((error) =>
         captureError(error, { source: 'startup', component: 'screen-links' }),
-      ),
+      )
+    },
   )
 }
 

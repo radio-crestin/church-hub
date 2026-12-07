@@ -19,6 +19,11 @@ export interface ChurchBinding {
   /** This device on the sync service, and its user (T-175; absent before). */
   deviceId?: string
   userId?: string
+  /**
+   * This browser founded the church: its first start sends the library a
+   * new PC starts with. Cleared once it started (never sent twice).
+   */
+  founded?: boolean
 }
 
 const STORAGE_KEY = 'church-hub-church-binding'

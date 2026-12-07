@@ -8,12 +8,17 @@ export async function memberRequest<T>(
   ticket: string,
   path: string,
   method = 'GET',
+  body?: unknown,
 ): Promise<T> {
   const response = await fetch(`${CURRENT_BACKEND_URL}/sync/member${path}`, {
     method,
-    headers: { Authorization: `Bearer ${ticket}` },
+    headers: {
+      Authorization: `Bearer ${ticket}`,
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
-  const body = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(body.code ?? `status_${response.status}`)
-  return body as T
+  const answer = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(answer.code ?? `status_${response.status}`)
+  return answer as T
 }

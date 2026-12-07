@@ -14,6 +14,8 @@ export interface ChurchConnection {
   deviceId: string
   /** The device's user (uuid): who this browser signs in as. */
   userId: string
+  /** This browser founded the church just now: it starts it like a new PC. */
+  founded?: boolean
 }
 
 export type StartMessage =
