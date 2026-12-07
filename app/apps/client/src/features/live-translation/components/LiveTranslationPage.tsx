@@ -21,6 +21,7 @@ import { Combobox } from '~/ui/combobox/Combobox'
 import { PageHeader } from '~/ui/page'
 import { AudioLevelMeter } from './AudioLevelMeter'
 import { TranscriptionDisplay } from './TranscriptionDisplay'
+import { TranslationProblemNotice } from './TranslationProblemNotice'
 import {
   LANGUAGES,
   type OutputModality,
@@ -29,11 +30,14 @@ import {
   useLiveTranslation,
   voicesForEngine,
 } from '../hooks/useLiveTranslation'
+import { problemMessageKey } from '../utils/translationProblem'
 
 const ENGINE_INFO: Record<
   TranslationEngine,
   {
     label: string
+    /** The provider's short name, as messages about its key say it. */
+    provider: string
     tagline: string
     keyField: 'openaiApiKey' | 'geminiApiKey'
     getKeyUrl: string
@@ -41,17 +45,21 @@ const ENGINE_INFO: Record<
 > = {
   openai: {
     label: 'OpenAI Realtime',
+    provider: 'OpenAI',
     tagline: 'GPT-4o Realtime, low-latency speech translation',
     keyField: 'openaiApiKey',
     getKeyUrl: 'https://platform.openai.com/api-keys',
   },
   gemini: {
     label: 'Google Gemini',
+    provider: 'Gemini',
     tagline: 'Gemini 2.5 Flash native-audio',
     keyField: 'geminiApiKey',
     getKeyUrl: 'https://aistudio.google.com/apikey',
   },
 }
+
+const PROBLEM_MESSAGE_ID = 'live-translation-problem-message'
 
 export function LiveTranslationPage() {
   const { t } = useTranslation('liveTranslation')
@@ -59,16 +67,27 @@ export function LiveTranslationPage() {
   const [copied, setCopied] = useState(false)
   const settingsDialogRef = useRef<HTMLDialogElement>(null)
   const settingsMouseDownTargetRef = useRef<EventTarget | null>(null)
+  const apiKeyInputRef = useRef<HTMLInputElement>(null)
+  const focusKeyOnOpenRef = useRef(false)
 
   useEffect(() => {
     const dialog = settingsDialogRef.current
     if (!dialog) return
     if (showSettings) {
       if (!dialog.open) dialog.showModal()
+      if (focusKeyOnOpenRef.current) {
+        focusKeyOnOpenRef.current = false
+        apiKeyInputRef.current?.focus()
+      }
     } else if (dialog.open) {
       dialog.close()
     }
   }, [showSettings])
+
+  const openKeySettings = () => {
+    focusKeyOnOpenRef.current = true
+    setShowSettings(true)
+  }
 
   const handleSettingsBackdropMouseDown = (
     e: React.MouseEvent<HTMLDialogElement>,
@@ -95,6 +114,8 @@ export function LiveTranslationPage() {
     audioDevices,
     streamUrl,
     canStart,
+    problem,
+    mayEditSettings,
     updateSetting,
     setEngine,
     addTarget,
@@ -211,7 +232,7 @@ export function LiveTranslationPage() {
             <button
               type="button"
               onClick={copyLink}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors"
             >
               {copied ? (
                 <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -296,13 +317,18 @@ export function LiveTranslationPage() {
                     <Key className="w-4 h-4 text-fg-label" strokeWidth={1.5} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <label className="block text-sm font-semibold text-fg mb-1">
+                    <label
+                      htmlFor="live-translation-api-key"
+                      className="block text-sm font-semibold text-fg mb-1"
+                    >
                       {t(`settings.apiKey.${settings.engine}`)}
                     </label>
                     <p className="text-xs text-fg-hint mb-2">
                       {t(`settings.apiKeyDescription.${settings.engine}`)}
                     </p>
                     <input
+                      ref={apiKeyInputRef}
+                      id="live-translation-api-key"
                       type="password"
                       value={apiKey}
                       onChange={(e) => apiKeyHandler(e.target.value)}
@@ -312,20 +338,18 @@ export function LiveTranslationPage() {
                       className="w-full px-3 py-2 text-sm bg-field text-fg border border-line rounded-[10px] focus:border-focus outline-none placeholder:text-fg-hint"
                     />
                     {!hasApiKey && (
-                      <div className="mt-2.5 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 rounded-lg">
-                        <p className="text-xs font-medium text-amber-800 dark:text-amber-300 mb-1.5">
-                          {t('settings.howToGetKey')}
-                        </p>
+                      <p className="mt-2 text-xs text-fg-hint">
+                        {t('settings.howToGetKey')}{' '}
                         <a
                           href={engineInfo.getKeyUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 text-xs font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors"
+                          className="inline-flex items-center gap-1 font-medium text-fg underline underline-offset-2 hover:no-underline"
                         >
                           {t('settings.getApiKey')}
                           <ExternalLink className="w-3 h-3" strokeWidth={2} />
                         </a>
-                      </div>
+                      </p>
                     )}
                     {hasApiKey && (
                       <p className="mt-1.5 text-xs text-ok">
@@ -468,7 +492,7 @@ export function LiveTranslationPage() {
                             onClick={() => removeTarget(target.id)}
                             disabled={state.isActive}
                             title={t('settings.removeTarget')}
-                            className="px-2.5 py-1.5 text-fg-label hover:bg-hover hover:text-red-600 rounded-lg transition-colors disabled:opacity-50"
+                            className="px-2.5 py-1.5 text-fg-label hover:bg-hover hover:text-fg rounded-lg transition-colors disabled:opacity-50"
                           >
                             <X className="w-4 h-4" strokeWidth={1.5} />
                           </button>
@@ -635,17 +659,20 @@ export function LiveTranslationPage() {
             </button>
           )}
 
-          <button
-            type="button"
+          <Button
+            data-testid="live-translation-start"
+            variant={canStart ? 'primary' : 'secondary'}
             onClick={state.isActive ? stopTranslation : startTranslation}
             disabled={!canStart && !state.isActive}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              state.isActive
-                ? 'bg-red-600 hover:bg-red-700 text-white'
-                : canStart
-                  ? 'bg-primary hover:bg-indigo-700 text-white'
-                  : 'bg-field text-fg-hint cursor-not-allowed'
-            }`}
+            aria-describedby={problem ? PROBLEM_MESSAGE_ID : undefined}
+            title={
+              problem && !state.isActive
+                ? t(problemMessageKey(problem.code, mayEditSettings), {
+                    engine: engineInfo.provider,
+                  })
+                : undefined
+            }
+            className="px-4"
           >
             {state.isActive ? (
               <>
@@ -658,9 +685,19 @@ export function LiveTranslationPage() {
                 {t('controls.start')}
               </>
             )}
-          </button>
+          </Button>
         </div>
       </div>
+
+      {problem && (
+        <TranslationProblemNotice
+          id={PROBLEM_MESSAGE_ID}
+          problem={problem}
+          provider={engineInfo.provider}
+          mayEditSettings={mayEditSettings}
+          onConfigureKey={openKeySettings}
+        />
+      )}
 
       {/* Audio Level Meters */}
       {state.isActive && (
@@ -696,12 +733,6 @@ export function LiveTranslationPage() {
               </span>
             </span>
           ))}
-        </div>
-      )}
-
-      {state.error && (
-        <div className="px-4 py-3 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-sm flex-shrink-0">
-          {state.error}
         </div>
       )}
 

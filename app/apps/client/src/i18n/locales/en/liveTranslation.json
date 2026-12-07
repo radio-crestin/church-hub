@@ -73,6 +73,18 @@
     "stop": "Stop Translation",
     "clear": "Clear conversation"
   },
+  "problems": {
+    "configureKey": "Configure the key",
+    "api_key_missing": "Add the {{engine}} API key to start the translation.",
+    "api_key_missing_admin": "The {{engine}} API key isn't set up. Ask an administrator to add it.",
+    "api_key_invalid": "The {{engine}} API key isn't valid. Check it in settings.",
+    "api_key_invalid_admin": "The {{engine}} API key isn't valid. Ask an administrator to check it.",
+    "quota_exceeded": "The {{engine}} account has reached its usage limit. Check your plan and billing with {{engine}}, then try again.",
+    "network": "Couldn't connect to the translation service. Check the internet connection and try again.",
+    "no_target_language": "Choose at least one language to translate into.",
+    "not_allowed": "You don't have permission to start the translation. Ask an administrator.",
+    "unknown": "Something went wrong with the translation. Try again; if it keeps happening, check the settings."
+  },
   "levels": {
     "input": "Input",
     "output": "Output"

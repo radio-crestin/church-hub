@@ -1,4 +1,100 @@
+const translationErrorCode = {
+  type: 'string',
+  enum: [
+    'api_key_missing',
+    'api_key_invalid',
+    'quota_exceeded',
+    'network',
+    'no_target_language',
+    'unknown',
+  ],
+  description:
+    'Why the translation could not start or stopped working; the page explains each code in the operator’s language.',
+}
+
 export const liveTranslationPaths = {
+  '/api/live-translation/start': {
+    post: {
+      tags: ['Live Translation'],
+      summary: 'Start the live translation',
+      description:
+        'Starts translating the microphone into each target language. Fields left out are taken from the saved settings; a key sent as `••••••••` means the saved one. It answers once the provider has accepted the session, so a refused key or an exhausted quota fails the start. Needs `control_room.control`.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      requestBody: {
+        required: true,
+        content: { 'application/json': { schema: { type: 'object' } } },
+      },
+      responses: {
+        '200': {
+          description: 'Started',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { success: { type: 'boolean' } },
+              },
+            },
+          },
+        },
+        '400': {
+          description:
+            'Nothing to start with: no API key for the engine (`api_key_missing`) or no target language (`no_target_language`)',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  error: { type: 'string' },
+                  code: translationErrorCode,
+                },
+              },
+            },
+          },
+        },
+        '500': {
+          description:
+            'The provider refused or could not be reached: `api_key_invalid`, `quota_exceeded`, `network` or `unknown`. `error` carries the provider’s own text.',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  error: { type: 'string' },
+                  code: translationErrorCode,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  '/api/live-translation/state': {
+    get: {
+      tags: ['Live Translation'],
+      summary: 'Get the live translation state',
+      description:
+        'Whether it is running, its languages, the transcript, and the last engine error with its `errorCode`. Pages also receive it as `translation_state` over the WebSocket.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      responses: {
+        '200': {
+          description: 'The state',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  isActive: { type: 'boolean' },
+                  error: { type: 'string' },
+                  errorCode: translationErrorCode,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   '/api/live-translation/settings': {
     get: {
       tags: ['Live Translation'],

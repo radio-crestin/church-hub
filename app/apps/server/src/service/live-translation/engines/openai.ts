@@ -1,3 +1,4 @@
+import { startGate } from './startGate'
 import type {
   EngineHandlers,
   EngineSession,
@@ -53,6 +54,7 @@ class OpenAIEngineSession implements EngineSession {
   private closed = false
   private opened = false
   private pendingFrames: string[] = []
+  private readonly started = startGate('OpenAI')
 
   constructor(
     private readonly cfg: EngineSessionConfig,
@@ -61,43 +63,55 @@ class OpenAIEngineSession implements EngineSession {
     this.targetId = cfg.targetId
   }
 
+  /** Resolves on `session.created`; a refused key fails it (error event, then close). */
   async start(): Promise<void> {
     const headers = { Authorization: `Bearer ${this.cfg.apiKey}` }
     this.ws = new WebSocket(OPENAI_REALTIME_URL, {
       headers,
     } as unknown as string[])
 
-    await new Promise<void>((resolve, reject) => {
-      if (!this.ws) return reject(new Error('ws not initialized'))
-      const onOpen = () => {
-        this.opened = true
-        logger.info('Connected to OpenAI Realtime API', {
-          targetId: this.targetId,
-          target: this.cfg.targetLanguage,
-        })
-        this.sendSessionUpdate()
-        for (const frame of this.pendingFrames) this.sendRaw(frame)
-        this.pendingFrames.length = 0
-        resolve()
-      }
-      const onError = (ev: Event) => {
-        const err = (ev as ErrorEvent).message || 'WebSocket error'
-        logger.error('OpenAI ws error', { error: err })
-        reject(new Error(err))
-      }
-      this.ws.addEventListener('open', onOpen, { once: true })
-      this.ws.addEventListener('error', onError, { once: true })
+    this.ws.addEventListener('open', () => {
+      this.opened = true
+      logger.info('Connected to OpenAI Realtime API', {
+        targetId: this.targetId,
+        target: this.cfg.targetLanguage,
+      })
+      this.sendSessionUpdate()
+      for (const frame of this.pendingFrames) this.sendRaw(frame)
+      this.pendingFrames.length = 0
     })
-
     this.ws.addEventListener('message', (ev) => this.handleMessage(ev.data))
     this.ws.addEventListener('error', (ev) => {
       const err = (ev as ErrorEvent).message || 'WebSocket error'
-      this.handlers.onError(err)
+      logger.error('OpenAI ws error', { error: err })
+      this.reportError(err)
     })
-    this.ws.addEventListener('close', () => {
-      logger.info('OpenAI ws closed', { targetId: this.targetId })
+    this.ws.addEventListener('close', (ev) => {
+      logger.info('OpenAI ws closed', {
+        targetId: this.targetId,
+        code: ev.code,
+        reason: ev.reason,
+      })
+      this.started.fail(ev.reason || `OpenAI closed: ${ev.code}`)
       this.handlers.onClose()
     })
+
+    try {
+      await this.started.ready
+    } catch (err) {
+      await this.close()
+      throw err
+    }
+  }
+
+  /**
+   * Fails the start while it is pending; afterwards it is a runtime error,
+   * except once the session is closed (the close it causes is no error).
+   */
+  private reportError(message: string): void {
+    if (this.closed) return
+    if (this.started.isPending()) this.started.fail(message)
+    else this.handlers.onError(message)
   }
 
   isSpeaking(): boolean {
@@ -186,6 +200,9 @@ class OpenAIEngineSession implements EngineSession {
     }
 
     switch (msg.type) {
+      case 'session.created':
+        this.started.open()
+        break
       case 'input_audio_buffer.speech_started':
         // user started speaking
         break
@@ -228,10 +245,14 @@ class OpenAIEngineSession implements EngineSession {
         this.handlers.onTurnComplete()
         break
       case 'error': {
-        const err = msg.error as { message?: string } | undefined
-        const errMsg = err?.message || 'OpenAI Realtime error'
+        const err = msg.error as { code?: string; message?: string } | undefined
+        // The code (invalid_api_key, insufficient_quota…) leads, so the
+        // error is classified by it rather than by the wording.
+        const errMsg = [err?.code, err?.message || 'OpenAI Realtime error']
+          .filter(Boolean)
+          .join(': ')
         logger.error('OpenAI error event', { error: errMsg, raw: msg })
-        this.handlers.onError(errMsg)
+        this.reportError(errMsg)
         break
       }
       default:

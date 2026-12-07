@@ -1,3 +1,5 @@
+import type { TranslationErrorCode } from './translationErrorCode'
+
 export type OutputMode = 'device' | 'webrtc' | 'both'
 
 /** Whether engines synthesize a spoken translation or only produce text. */
@@ -52,6 +54,8 @@ export interface LiveTranslationState {
   targets: TargetState[]
   primaryTargetId?: string
   error?: string
+  /** What `error` means, for the page to explain in the operator's language. */
+  errorCode?: TranslationErrorCode
   startedAt: number | null
 }
 

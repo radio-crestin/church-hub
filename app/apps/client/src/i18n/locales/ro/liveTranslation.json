@@ -74,6 +74,18 @@
     "stop": "Oprește traducerea",
     "clear": "Șterge conversația"
   },
+  "problems": {
+    "configureKey": "Configurează cheia",
+    "api_key_missing": "Configurează cheia API {{engine}} ca să pornești traducerea.",
+    "api_key_missing_admin": "Cheia API {{engine}} nu e configurată. Cere unui administrator să o adauge.",
+    "api_key_invalid": "Cheia API {{engine}} nu este validă. Verific-o în setări.",
+    "api_key_invalid_admin": "Cheia API {{engine}} nu este validă. Cere unui administrator să o verifice.",
+    "quota_exceeded": "Contul {{engine}} a atins limita de utilizare. Verifică abonamentul și plata la {{engine}}, apoi încearcă din nou.",
+    "network": "Nu s-a putut face legătura cu serviciul de traducere. Verifică internetul și încearcă din nou.",
+    "no_target_language": "Alege cel puțin o limbă în care să traduci.",
+    "not_allowed": "Nu ai permisiunea să pornești traducerea. Cere-o unui administrator.",
+    "unknown": "Ceva n-a mers la traducere. Încearcă din nou; dacă se repetă, verifică setările."
+  },
   "levels": {
     "input": "Intrare",
     "output": "Ieșire"
