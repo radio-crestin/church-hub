@@ -17,6 +17,7 @@ import {
   useClearSlideHighlights,
   useSlideHighlights,
 } from '~/features/presentation/hooks/useSlideHighlights'
+import { hasScreenContent } from '~/features/presentation/utils/hasScreenContent'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { ActionMenu } from '~/ui/menu'
 import { useAutoPresentOnSelect } from '../hooks/useAutoPresentOnSelect'
@@ -60,13 +61,10 @@ export function BibleControlPanel({
   const hasHighlights = highlights && highlights.length > 0
 
   const isHidden = state?.isHidden ?? true
-  const hasContent = !!state?.currentSongSlideId || !!state?.lastSongSlideId
+  // Hiding keeps the verse, so Show brings it back.
+  const hasContent = hasScreenContent(state)
 
-  const handleShow = async () => {
-    if (state?.lastSongSlideId) {
-      await showSlideCommand.mutateAsync()
-    }
-  }
+  const handleShow = () => showSlideCommand.mutateAsync()
 
   const handleHide = async () => {
     await onHide()

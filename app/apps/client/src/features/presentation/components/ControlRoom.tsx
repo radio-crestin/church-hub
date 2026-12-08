@@ -17,7 +17,6 @@ import { PreviewStage } from './PreviewStage'
 import {
   type LiveProgramSteps,
   useClearSlide,
-  useClearTemporaryContent,
   useMoveLive,
   usePresentationState,
   useShowSlide,
@@ -28,6 +27,7 @@ import {
 } from '../hooks/useSlideHighlights'
 import { ScreenShareButton } from '../screen-share'
 import type { ClockOverride } from '../types'
+import { hasScreenContent } from '../utils/hasScreenContent'
 
 // The operators read the time from the Control Room, so its clock is large and
 // always shown — also where a church hid the clock on the projected screen,
@@ -68,7 +68,6 @@ export function ControlRoom({
   const { data: state } = usePresentationState()
   const clearSlide = useClearSlide()
   const showSlideCommand = useShowSlide()
-  const clearTemporary = useClearTemporaryContent()
 
   // Get configured showSlide shortcut for display
   const { shortcuts } = useAppShortcuts()
@@ -84,38 +83,20 @@ export function ControlRoom({
   const clearHighlights = useClearSlideHighlights()
   const hasHighlights = highlights && highlights.length > 0
 
-  // Check if we have temporary content
   const hasTemporaryContent = !!state?.temporaryContent
   const isHidden = state?.isHidden ?? true
+  const hasContent = hasScreenContent(state)
 
-  // Show = display the last slide
-  const handleShow = async () => {
-    if (state?.lastSongSlideId) {
-      await showSlideCommand.mutateAsync()
-    }
-  }
+  // Hide covers what is on the projection, as Escape does, and Show
+  // uncovers it: one undoes the other.
+  const handleShow = () => showSlideCommand.mutateAsync()
+  const handleHide = () => clearSlide.mutateAsync()
 
-  // Hide = clear current slide
-  const handleHide = async () => {
-    if (hasTemporaryContent) {
-      await clearTemporary.mutateAsync()
-    } else {
-      await clearSlide.mutateAsync()
-    }
-  }
-
-  const hasContent = hasTemporaryContent || !!state?.lastSongSlideId
-
-  // What the LIVE lamp reports: something is on the projection right now.
-  //
-  // It used to read `!isHidden` alone, which is whether the projection is
-  // *unhidden* — not the same thing. Stopping the content leaves the screen
-  // unhidden with nothing on it, so the lamp stayed red over a blank
-  // projection. `currentSongSlideId` is the slide showing at this moment
-  // (hiding moves it to `lastSongSlideId`), so together with the temporary
-  // content it is exactly what an operator is looking at.
-  const isLive =
-    !isHidden && (hasTemporaryContent || !!state?.currentSongSlideId)
+  // What the LIVE lamp reports, and what the header's button acts on:
+  // something is on the projection right now. Stopping the content leaves the
+  // screen unhidden with only the clock on it, which is not live and has
+  // nothing to hide.
+  const isLive = !isHidden && hasContent
   // Prev/Next walk the live presentation, else the song or passage on screen.
   const canMove = !!liveProgram || (hasTemporaryContent && !isHidden)
 
@@ -199,15 +180,15 @@ export function ControlRoom({
               {/* On a desktop the screen picker sits in the Previous / Next row */}
               {isPhone && <PreviewScreenPicker placement="down" />}
               {/* Hide/Show Button (on a phone, in the bottom bar) */}
-              {isPhone ? null : !isHidden ? (
+              {isPhone ? null : isLive ? (
                 <button
                   type="button"
                   onClick={handleHide}
-                  disabled={clearSlide.isPending || clearTemporary.isPending}
+                  disabled={clearSlide.isPending}
                   className={HEADER_BUTTON_CLASS}
                   title={`${t('presentation:controls.hide')} (Esc)`}
                 >
-                  {clearSlide.isPending || clearTemporary.isPending ? (
+                  {clearSlide.isPending ? (
                     <Loader2
                       size={16}
                       strokeWidth={1.5}
@@ -286,9 +267,9 @@ export function ControlRoom({
           isNavigating={isMoving}
           isLive={isLive}
           onHide={handleHide}
-          isHiding={clearSlide.isPending || clearTemporary.isPending}
+          isHiding={clearSlide.isPending}
           project={
-            isHidden && !!state?.lastSongSlideId
+            isHidden && hasContent
               ? { onClick: handleShow, isPending: showSlideCommand.isPending }
               : undefined
           }
