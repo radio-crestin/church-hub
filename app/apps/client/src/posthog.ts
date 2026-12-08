@@ -10,7 +10,9 @@ import { getDeviceId } from './features/analytics/services/deviceId'
 import { installInteractionTracking } from './features/analytics/services/installInteractionTracking'
 import {
   loadPostHog,
+  postHogConsented,
   postHogStarted,
+  setPostHogConsent,
   whenPostHogLoaded,
 } from './features/analytics/services/postHogClient'
 import { trackEvent } from './features/analytics/services/trackEvent'
@@ -79,11 +81,12 @@ function isPostHogDisabledRoute(): boolean {
  * Starts PostHog, anonymously (see docs/privacy-policy.md): a random device
  * id, no person profile, no IP or place kept, only the events and properties
  * in features/analytics/analyticsEvents.ts, text masked in the replay. Its
- * code loads first (postHogClient.ts).
+ * code loads first (postHogClient.ts): turned off meanwhile, it never starts.
  */
 async function startPostHog(installId: string): Promise<void> {
+  setPostHogConsent(true)
   const posthog = await loadPostHog()
-  if (posthog.__loaded) return
+  if (posthog.__loaded || !postHogConsented()) return
 
   posthog.init(POSTHOG_TOKEN, {
     api_host: API_HOST,
@@ -161,6 +164,7 @@ export function applyConsent(consent: AnalyticsConsent): void {
     void startPostHog(consent.installId)
     return
   }
+  setPostHogConsent(false)
   // Never loaded for that, but after a start under way.
   whenPostHogLoaded((posthog) => {
     if (!posthog.__loaded) return
