@@ -309,7 +309,7 @@ test.describe
           browser,
           {
             token,
-            pairing: { relay: backend.url, secret: room.secret },
+            pairing: { relay: backend.url, room: room.secret },
             computer: lanUrl,
           },
           lanUrl,
@@ -413,7 +413,7 @@ test.describe
           browser,
           {
             token,
-            pairing: { relay: backend.url, secret: room.secret },
+            pairing: { relay: backend.url, room: room.secret },
             computer: UNREACHABLE_COMPUTER,
           },
           server.baseURL,

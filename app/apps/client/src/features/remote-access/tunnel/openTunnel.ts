@@ -22,14 +22,12 @@ function channelOpen(channel: RTCDataChannel) {
 }
 
 async function waitForAnswer(
-  { relay, secret }: RemotePairing,
+  { relay, room }: RemotePairing,
   sessionId: string,
 ): Promise<string> {
   const deadline = Date.now() + ANSWER_MS
   while (Date.now() < deadline) {
-    const res = await relayFetch(
-      `${relay}/signal/${secret}/answer/${sessionId}`,
-    )
+    const res = await relayFetch(`${relay}/signal/${room}/answer/${sessionId}`)
     const data = (await res.json()) as { answer?: string }
     if (data.answer) return data.answer
     await sleep(ANSWER_POLL_MS)
@@ -43,14 +41,14 @@ async function waitForAnswer(
  */
 export async function openTunnel(pairing: RemotePairing): Promise<Tunnel> {
   const pc = new RTCPeerConnection({
-    iceServers: await fetchIceServers(pairing.relay, pairing.secret),
+    iceServers: await fetchIceServers(pairing.relay, pairing.room),
   })
   const channel = pc.createDataChannel('church-hub')
   try {
     await pc.setLocalDescription(await pc.createOffer())
     await iceGathered(pc)
     const res = await relayFetch(
-      `${pairing.relay}/signal/${pairing.secret}/offer`,
+      `${pairing.relay}/signal/${pairing.room}/offer`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

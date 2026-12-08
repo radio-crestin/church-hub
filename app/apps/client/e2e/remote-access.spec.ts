@@ -97,7 +97,7 @@ test.describe('Remote access', () => {
     try {
       const { phone, app } = await openPairedPhone(browser, {
         token: data.token as string,
-        pairing: { relay: room.relay, secret: room.secret },
+        pairing: { relay: room.relay, room: room.secret },
         computer: UNREACHABLE_COMPUTER,
       })
 
@@ -141,7 +141,7 @@ test.describe('Remote access', () => {
     try {
       const { phone, app } = await openPairedPhone(browser, {
         token: data.token as string,
-        pairing: { relay: room.relay, secret: room.secret },
+        pairing: { relay: room.relay, room: room.secret },
         computer: UNREACHABLE_COMPUTER,
       })
       await expectTunnelAs(app, name)
@@ -237,7 +237,7 @@ test.describe('Remote access after a move to a new backend', () => {
           browser,
           {
             token: data.token as string,
-            pairing: { relay, secret: room.secret },
+            pairing: { relay, room: room.secret },
             computer: UNREACHABLE_COMPUTER,
           },
           server.baseURL,

@@ -37,7 +37,7 @@ export async function connectToPc(
   try {
     tunnel = await openTunnel({
       relay: binding.relayUrl,
-      secret: binding.pcSignalId,
+      room: binding.pcSignalId,
     })
   } catch (error) {
     logger.info('The church computer is not reachable over WebRTC', error)
