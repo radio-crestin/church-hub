@@ -62,6 +62,9 @@ test.describe('Control Room live link', () => {
       await request.delete(`/api/shared-screens/${link.id}`)
     }
     await request.delete(`/api/screens/${stage.id}`)
+    // A song left on the screens would open on the songs page of every
+    // later spec on this worker's server.
+    await request.post('/api/presentation/clear-temporary')
   })
 
   test('reads "Share", and "Distribuie" in Romanian, apart from projecting this screen', async ({

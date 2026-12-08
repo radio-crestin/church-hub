@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { rememberAppSettings } from './helpers/keep-app-settings'
+
 /**
  * Verifies the users/permissions feature end to end:
  *  - the login screen's public user list,
@@ -397,6 +399,11 @@ test.describe('Users & permissions', () => {
       },
     })
     const userId = (await create.json()).data.user.id as number
+    // What the user changes, the later specs on this server see unchanged.
+    const restoreSettings = await rememberAppSettings(request, [
+      'theme',
+      'language',
+    ])
 
     const guest = await playwright.request.newContext({
       baseURL,
@@ -434,6 +441,7 @@ test.describe('Users & permissions', () => {
     } finally {
       await guest.dispose()
       await request.delete(`/api/users/${userId}`)
+      await restoreSettings()
     }
   })
 

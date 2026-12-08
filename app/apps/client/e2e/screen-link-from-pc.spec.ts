@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { rememberAppSettings } from './helpers/keep-app-settings'
 import { lanBaseUrl } from './helpers/lan-address'
 import { PUBLIC_APP_URL } from '../playwright.config'
 
@@ -42,6 +43,19 @@ async function openScreenLink(page: Page, screenId: number) {
 
 test.describe
   .serial('A screen link from the PC', () => {
+    let restoreLanguage = async () => {}
+
+    // A device a link signs in speaks the server's language: these texts
+    // are English, whatever the specs before left it at.
+    test.beforeEach(async ({ request }) => {
+      restoreLanguage = await rememberAppSettings(request, ['language'])
+      const set = await request.post('/api/settings/app_settings', {
+        data: { key: 'language', value: 'en' },
+      })
+      expect(set.ok()).toBe(true)
+    })
+    test.afterEach(() => restoreLanguage())
+
     test('opens the PC on the network by default; Advanced goes over the internet', async ({
       page,
       request,
