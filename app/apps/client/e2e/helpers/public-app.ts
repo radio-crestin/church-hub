@@ -18,6 +18,13 @@ const DEMO_PAGES = /^\/demo(\/screen)?\/?$/
 /** Hashed build output, cached as nginx.conf has it served. */
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 
+/** The browser server's worker script, as Vite names it. */
+const SERVER_WORKER = /^\/assets\/browserServer\.worker-[^/]+\.js$/
+
+/** A module's first lines that move its `Date` by `offsetMs`. */
+const clockMovedBy = (offsetMs: number) =>
+  `{const R=Date;class D extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+${offsetMs})}static now(){return R.now()+${offsetMs}}}globalThis.Date=D}\n`
+
 /** What nginx gzips (gzip_types and gzip_min_length in deploy/nginx.conf). */
 const GZIPPED_TYPES =
   /^(text\/|application\/(json|manifest\+json|wasm)|image\/svg)/
@@ -59,6 +66,13 @@ export class PublicAppServer {
   readonly url = PUBLIC_APP_URL
   /** Gzips answers as nginx does: what a phone downloads (boot measurements). */
   gzip = false
+  /**
+   * Moves the clock of the browser servers started from now on (their
+   * worker's `Date`) by this much, e.g. into the past: what a phone shows
+   * is then stamped that long ago. Their script is served uncached while
+   * it is set, so a phone started after it is unset runs on time.
+   */
+  serverClockOffsetMs = 0
   private server: Server | undefined
   private readonly gzipped = new Map<string, Buffer>()
 
@@ -108,9 +122,16 @@ export class PublicAppServer {
       // Any path that isn't a file is the app's (the SPA fallback).
       const file = join(dist, extname(path) ? path : 'index.html')
       try {
-        const body = await readFile(file)
+        const moved = this.serverClockOffsetMs !== 0 && SERVER_WORKER.test(path)
+        const body = moved
+          ? Buffer.concat([
+              Buffer.from(clockMovedBy(this.serverClockOffsetMs)),
+              await readFile(file),
+            ])
+          : await readFile(file)
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
         const gzip =
+          !moved &&
           this.gzip &&
           GZIPPED_TYPES.test(type) &&
           body.length >= GZIP_MIN_BYTES &&
@@ -119,7 +140,9 @@ export class PublicAppServer {
           .writeHead(200, {
             ...headers,
             'Content-Type': type,
-            ...(path.startsWith('/assets/') && { 'Cache-Control': IMMUTABLE }),
+            ...(path.startsWith('/assets/') && {
+              'Cache-Control': moved ? 'no-store' : IMMUTABLE,
+            }),
             ...(gzip && {
               'Content-Encoding': 'gzip',
               Vary: 'Accept-Encoding',
