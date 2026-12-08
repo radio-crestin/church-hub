@@ -20,6 +20,7 @@ export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'schedules',
   'screen',
   'settings',
+  'share-screen',
   'song-key',
   'songs',
   // The web app's own pages.
