@@ -1,5 +1,12 @@
 import { createLogger } from '~/utils/logger'
-import { CONFIG, parseChunk, parseConfig, VIDEO } from './shareStreamMessages'
+import type { OpenShareStream } from './shareStreamConnection'
+import {
+  CONFIG,
+  JPEG,
+  parseChunk,
+  parseConfig,
+  VIDEO,
+} from './shareStreamMessages'
 
 const logger = createLogger('app:screen-share:video')
 
@@ -11,7 +18,7 @@ export interface ShareStreamEvents {
   onSource: (video: boolean) => void
   /** A frame was drawn. */
   onFrame: () => void
-  /** The socket closed (share ended, server restarted). */
+  /** The connection closed (share ended, server restarted). */
   onClose: () => void
 }
 
@@ -20,52 +27,84 @@ export function supportsShareVideo(): boolean {
   return typeof window !== 'undefined' && 'VideoDecoder' in window
 }
 
+/** Draws `source` on `canvas`, sized to it. */
+function drawOn(
+  canvas: HTMLCanvasElement,
+  context: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+) {
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
+  context.drawImage(source, 0, 0)
+}
+
 /**
- * Plays the share's H.264 stream on `canvas`: each decoded frame is drawn
+ * Plays the share's stream on `canvas`: each decoded H.264 frame is drawn
  * the moment it is ready (no buffering), and a screen that falls behind
- * skips to the next keyframe. Reports its size in device pixels, so the
- * sharer encodes no bigger than shown. Returns the function that stops it.
+ * skips to the next keyframe; JPEG frames, when the stream carries them,
+ * are drawn as they come, newest only. Reports its size in device pixels,
+ * so the sharer encodes no bigger than shown. Returns the function that
+ * stops it.
  */
 export function playShareStream(
-  url: string,
+  open: OpenShareStream,
   canvas: HTMLCanvasElement,
   events: ShareStreamEvents,
 ): () => void {
   const context = canvas.getContext('2d', { alpha: false })
-  const socket = new WebSocket(url)
-  socket.binaryType = 'arraybuffer'
   let waitingForKey = true
   let stopped = false
+  let jpegsReceived = 0
+  let jpegsDrawn = 0
 
-  const send = (message: object) => {
-    if (socket.readyState === WebSocket.OPEN)
-      socket.send(JSON.stringify(message))
-  }
-  const skipToKeyframe = () => {
+  const decoder = supportsShareVideo()
+    ? new VideoDecoder({
+        output: (frame) => {
+          if (!stopped && context) {
+            drawOn(
+              canvas,
+              context,
+              frame,
+              frame.displayWidth,
+              frame.displayHeight,
+            )
+            events.onFrame()
+          }
+          frame.close()
+        },
+        error: (error) => {
+          logger.warn('Decoder error, waiting for a keyframe', error)
+          skipToKeyframe()
+        },
+      })
+    : null
+
+  const connection = open({
+    onOpen: () => reportSize(),
+    onText: (text) => {
+      const message = JSON.parse(text) as { type: string; video?: boolean }
+      if (message.type === 'source') events.onSource(message.video === true)
+    },
+    onBinary: (message) => {
+      if (message[0] === CONFIG) onConfig(message)
+      else if (message[0] === VIDEO) onVideo(message)
+      else if (message[0] === JPEG) void onJpeg(message)
+    },
+    onClose: () => {
+      if (!stopped) events.onClose()
+    },
+  })
+
+  const send = (message: object) => connection.send(JSON.stringify(message))
+
+  function skipToKeyframe() {
     waitingForKey = true
     send({ type: 'keyframe' })
   }
 
-  const decoder = new VideoDecoder({
-    output: (frame) => {
-      if (!stopped && context) {
-        if (canvas.width !== frame.displayWidth)
-          canvas.width = frame.displayWidth
-        if (canvas.height !== frame.displayHeight) {
-          canvas.height = frame.displayHeight
-        }
-        context.drawImage(frame, 0, 0)
-        events.onFrame()
-      }
-      frame.close()
-    },
-    error: (error) => {
-      logger.warn('Decoder error, waiting for a keyframe', error)
-      skipToKeyframe()
-    },
-  })
-
-  const reportSize = () => {
+  function reportSize() {
     const box = canvas.getBoundingClientRect()
     const scale = window.devicePixelRatio || 1
     send({
@@ -77,8 +116,14 @@ export function playShareStream(
   const observer = new ResizeObserver(reportSize)
   observer.observe(canvas)
 
-  const onVideo = (message: Uint8Array) => {
-    if (decoder.state !== 'configured') return
+  function onConfig(message: Uint8Array) {
+    if (!decoder || decoder.state === 'closed') return
+    decoder.configure(parseConfig(message).config)
+    waitingForKey = true
+  }
+
+  function onVideo(message: Uint8Array) {
+    if (decoder?.state !== 'configured') return
     const chunk = parseChunk(message)
     if (waitingForKey && !chunk.key) return
     if (!chunk.key && decoder.decodeQueueSize > MAX_DECODE_QUEUE) {
@@ -96,34 +141,28 @@ export function playShareStream(
     if (chunk.key) waitingForKey = false
   }
 
-  socket.onopen = reportSize
-  socket.onmessage = (event) => {
-    if (typeof event.data === 'string') {
-      const message = JSON.parse(event.data) as {
-        type: string
-        video?: boolean
-      }
-      if (message.type === 'source') events.onSource(message.video === true)
-      return
+  async function onJpeg(message: Uint8Array) {
+    const order = ++jpegsReceived
+    const bitmap = await createImageBitmap(
+      new Blob([message.slice(1)], { type: 'image/jpeg' }),
+    ).catch((error: unknown) => {
+      logger.debug('JPEG frame not decoded', error)
+      return null
+    })
+    if (!bitmap) return
+    // A newer frame was drawn meanwhile: this one is stale.
+    if (!stopped && context && order > jpegsDrawn) {
+      jpegsDrawn = order
+      drawOn(canvas, context, bitmap, bitmap.width, bitmap.height)
+      events.onFrame()
     }
-    const message = new Uint8Array(event.data as ArrayBuffer)
-    if (message[0] === CONFIG) {
-      const { config } = parseConfig(message)
-      if (decoder.state === 'closed') return
-      decoder.configure(config)
-      waitingForKey = true
-    } else if (message[0] === VIDEO) {
-      onVideo(message)
-    }
-  }
-  socket.onclose = () => {
-    if (!stopped) events.onClose()
+    bitmap.close()
   }
 
   return () => {
     stopped = true
     observer.disconnect()
-    socket.close()
-    if (decoder.state !== 'closed') decoder.close()
+    connection.close()
+    if (decoder && decoder.state !== 'closed') decoder.close()
   }
 }

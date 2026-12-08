@@ -123,6 +123,11 @@ export const presentationSchemas = {
         type: 'boolean',
         description: 'Plays again from the start when it ends',
       },
+      startedAt: {
+        type: 'integer',
+        description:
+          'When it was put up (epoch ms): a screen opened later (a reloaded projector, a shared screen viewer) starts it at the same point',
+      },
       scheduleId: { type: 'integer' },
       scheduleItemIndex: { type: 'integer' },
     },

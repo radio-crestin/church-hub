@@ -1,6 +1,8 @@
 export type {
   BlobRef,
   DirectMessage,
+  DirectVideoControl,
+  DirectVideoHello,
   SharedScreenInfo,
   SharedScreenSnapshot,
   WatchRequest,

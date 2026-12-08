@@ -84,6 +84,12 @@ export interface ScreenContentProps {
   clockOverride?: ClockOverride
   /** A video item plays its sound here (a main display, not a preview). */
   videoSound?: boolean
+  /**
+   * Drawn on a box of other proportions than the screen's (a phone): the
+   * slide's text may grow to fill its box there, not only to the screen's
+   * scale (`Math.min` of the two), so it is as large as the box allows.
+   */
+  fitText?: boolean
 }
 
 export function ScreenContent({
@@ -103,6 +109,7 @@ export function ScreenContent({
   textVersion,
   clockOverride,
   videoSound = false,
+  fitText = false,
 }: ScreenContentProps) {
   const [activeChord, setActiveChord] = useState<string | null>(null)
 
@@ -162,6 +169,8 @@ export function ScreenContent({
   const scaleX = containerWidth / canvasWidth
   const scaleY = containerHeight / canvasHeight
   const fontScale = Math.min(scaleX, scaleY)
+  // The slide's text fits its box; the clock and chords keep the screen's scale.
+  const textScale = fitText ? Math.max(scaleX, scaleY) : fontScale
 
   // Helper to scale bounds
   const scaleBounds = (bounds: {
@@ -215,7 +224,7 @@ export function ScreenContent({
         <EditableMainText
           key="mainText-edit"
           content={contentData?.mainText ?? ''}
-          style={scaleTextStyle(mainStyle, fontScale)}
+          style={scaleTextStyle(mainStyle, textScale)}
           width={scaledBounds.width}
           height={scaledBounds.height}
           left={scaledBounds.x}
@@ -265,7 +274,7 @@ export function ScreenContent({
         contentKey={`mainText-${contentKey}`}
         morphLines={morphLines}
         isVisible={elementVisible}
-        style={scaleTextStyle(mainStyle, fontScale)}
+        style={scaleTextStyle(mainStyle, textScale)}
         width={scaledBounds.width}
         height={scaledBounds.height}
         left={scaledBounds.x}
@@ -326,7 +335,7 @@ export function ScreenContent({
         contentKey={`contentText-${contentKey}`}
         morphLines={morphLines}
         isVisible={elementVisible}
-        style={scaleTextStyle(ct.style, fontScale)}
+        style={scaleTextStyle(ct.style, textScale)}
         width={scaledBounds.width}
         height={scaledBounds.height}
         left={scaledBounds.x}
@@ -381,7 +390,7 @@ export function ScreenContent({
         morphLines={morphLines}
         splitBy="reference"
         isVisible={elementVisible}
-        style={scaleTextStyle(rt.style, fontScale)}
+        style={scaleTextStyle(rt.style, textScale)}
         width={scaledBounds.width}
         height={scaledBounds.height}
         left={scaledBounds.x}
@@ -424,7 +433,7 @@ export function ScreenContent({
         content={content}
         contentKey={elementContentKey}
         isVisible={isVisible}
-        style={scaleTextStyle(element.style, fontScale)}
+        style={scaleTextStyle(element.style, textScale)}
         width={scaledBounds.width}
         height={scaledBounds.height}
         left={scaledBounds.x}
@@ -493,7 +502,7 @@ export function ScreenContent({
         content={contentData?.personLabel ?? ''}
         contentKey={`personLabel-${contentKey}`}
         isVisible={elementVisible}
-        style={scaleTextStyle(pl.style, fontScale)}
+        style={scaleTextStyle(pl.style, textScale)}
         width={scaledBounds.width}
         height={scaledBounds.height}
         left={scaledBounds.x}
@@ -828,6 +837,7 @@ export function ScreenContent({
         <ScreenVideo
           url={contentData.videoUrl}
           loop={contentData.videoLoop === true}
+          startedAt={contentData.videoStartedAt}
           withSound={videoSound}
         />
       )}

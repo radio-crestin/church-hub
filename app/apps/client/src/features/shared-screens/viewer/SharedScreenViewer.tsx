@@ -1,21 +1,31 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 // The slides' fonts, as the projector has them (router.tsx does the same).
 import '~/features/presentation/utils/bundledFonts'
 
 import { presentationStateQueryKey } from '~/features/presentation/hooks/usePresentationState'
+import { ShareStreamSourceContext } from '~/features/presentation/screen-share'
 import { slideTemplateQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { answerFromFrame } from './answerFromFrame'
-import { createViewerFeed, type FeedState } from './createViewerFeed'
+import {
+  createViewerFeed,
+  type FeedState,
+  type ViewerFeed,
+} from './createViewerFeed'
 import { FullscreenButton } from './FullscreenButton'
+import { canFullscreen } from './fullscreen'
+import { LayoutToggle } from './LayoutToggle'
 import type { WatchTarget } from './parseWatchUrl'
 import { SharedScreenStage } from './SharedScreenStage'
 import type { ViewerFrame } from './toFrame'
+import { useViewerLayout } from './useViewerLayout'
 import { useWakeLock } from './useWakeLock'
+import { ViewerControls } from './ViewerControls'
 import { ViewerNotice } from './ViewerNotice'
 import { ViewerStatus } from './ViewerStatus'
+import { type WatchVideoBlock, watchVideoSource } from './watchVideoSource'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -30,20 +40,35 @@ function deliver(frame: ViewerFrame) {
   }
 }
 
-function useFeed(target: WatchTarget): FeedState | null {
+function useFeed(target: WatchTarget) {
   const [state, setState] = useState<FeedState | null>(null)
+  const feedRef = useRef<ViewerFeed | null>(null)
+  const [block, setBlock] = useState<WatchVideoBlock>(null)
+  const videoSource = useMemo(
+    () =>
+      watchVideoSource(() => feedRef.current?.openVideo() ?? null, setBlock),
+    [],
+  )
   useEffect(() => {
     const feed = createViewerFeed(target, (next) => {
       if (next.frame) deliver(next.frame)
       setState(next)
     })
-    return feed.stop
+    feedRef.current = feed
+    return () => {
+      feedRef.current = null
+      feed.stop()
+    }
   }, [target])
-  return state
+  // Through the relay the video can't come, whatever the last try said.
+  const videoBlock = state?.via === 'direct' ? block : 'notDirect'
+  return { state, videoSource, videoBlock }
 }
 
 function Viewer({ target }: { target: WatchTarget }) {
-  const state = useFeed(target)
+  const { state, videoSource, videoBlock } = useFeed(target)
+  const { canFit, layout, choose } = useViewerLayout()
+  const rootRef = useRef<HTMLDivElement>(null)
   useWakeLock(state?.status !== 'ended')
 
   if (state?.status === 'ended') {
@@ -56,11 +81,20 @@ function Viewer({ target }: { target: WatchTarget }) {
   }
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 bg-black"
       data-testid="shared-screen-viewer"
       data-via={state?.via ?? ''}
     >
-      {state?.frame && <SharedScreenStage frame={state.frame} />}
+      {state?.frame && (
+        <ShareStreamSourceContext.Provider value={videoSource}>
+          <SharedScreenStage
+            frame={state.frame}
+            videoBlock={videoBlock}
+            layout={layout}
+          />
+        </ShareStreamSourceContext.Provider>
+      )}
       {(!state?.frame || state.status === 'reconnecting') && (
         <ViewerStatus
           status={
@@ -68,7 +102,12 @@ function Viewer({ target }: { target: WatchTarget }) {
           }
         />
       )}
-      <FullscreenButton />
+      {(canFit || canFullscreen()) && (
+        <ViewerControls>
+          {canFit && <LayoutToggle layout={layout} onChoose={choose} />}
+          <FullscreenButton target={rootRef} />
+        </ViewerControls>
+      )}
     </div>
   )
 }

@@ -13,13 +13,38 @@ interface ScreenVideoProps {
   withSound: boolean
   /** Plays again from the start until the step changes. */
   loop: boolean
+  /** When it was put up (epoch ms): a screen opened later starts it there. */
+  startedAt?: number
+}
+
+/** Behind by more than this, a screen catches up with the others. */
+const CATCH_UP_S = 2
+
+/**
+ * Where a video put up `startedAt` plays now, if this screen is behind
+ * (reloaded, or a shared screen's viewer opened midway); null otherwise.
+ */
+function catchUpTime(
+  video: HTMLVideoElement,
+  startedAt: number | undefined,
+  loop: boolean,
+): number | null {
+  const elapsed = startedAt ? (Date.now() - startedAt) / 1000 : 0
+  if (elapsed < CATCH_UP_S || !Number.isFinite(video.duration)) return null
+  return loop ? elapsed % video.duration : Math.min(elapsed, video.duration)
 }
 
 /**
- * A presentation's video item, full screen over the background, from its
- * start, once (the presentation moves on when it ends) or looping.
+ * A presentation's video item, full screen over the background, once (the
+ * presentation moves on when it ends) or looping: from its start, or a
+ * screen opened later from where the others are.
  */
-export function ScreenVideo({ url, withSound, loop }: ScreenVideoProps) {
+export function ScreenVideo({
+  url,
+  withSound,
+  loop,
+  startedAt,
+}: ScreenVideoProps) {
   const { src, unavailable } = useMediaUrl(url)
   const [failed, setFailed] = useState<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -44,6 +69,10 @@ export function ScreenVideo({ url, withSound, loop }: ScreenVideoProps) {
     <video
       key={src}
       onError={() => setFailed(src)}
+      onLoadedMetadata={(event) => {
+        const time = catchUpTime(event.currentTarget, startedAt, loop)
+        if (time !== null) event.currentTarget.currentTime = time
+      }}
       ref={videoRef}
       data-testid="screen-video"
       src={src}

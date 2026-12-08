@@ -1,6 +1,11 @@
 import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 
 import type { SharedScreenFrame } from './buildSnapshot'
+import {
+  attachDirectVideo,
+  closeDirectVideo,
+  VIDEO_CHANNEL,
+} from './directVideo'
 import { latestFrame } from './latestFrames'
 import type { DirectMessage, WatchRequest } from './types'
 import { log } from '../../utils/fileLogger'
@@ -39,6 +44,8 @@ interface DirectViewer {
   watching: string | null
   /** The blobs it holds: never sent twice. */
   has: Set<string>
+  /** Its one channel for the share's video (directVideo), while open. */
+  video: RTCDataChannel | null
 }
 
 const viewers = new Set<DirectViewer>()
@@ -58,8 +65,15 @@ function send(viewer: DirectViewer, message: DirectMessage) {
   sendFramed((text) => viewer.channel.send(text), message)
 }
 
-function close(viewer: DirectViewer) {
+/** The viewer is gone, and with it its video, at once. */
+function drop(viewer: DirectViewer) {
   viewers.delete(viewer)
+  if (viewer.video) closeDirectVideo(viewer.video)
+}
+
+function close(viewer: DirectViewer) {
+  // The video stops at once; the last message gets its grace.
+  drop(viewer)
   setTimeout(() => {
     viewer.channel.close()
     void viewer.pc.close()
@@ -106,10 +120,31 @@ function receive(viewer: DirectViewer, message: unknown) {
 }
 
 /**
+ * A video channel, only for a viewer on the same connection that watches,
+ * one at a time: a second one is refused, so a viewer takes one slot.
+ */
+function attachVideo(pc: RTCPeerConnection, channel: RTCDataChannel) {
+  const viewer = [...viewers].find(
+    (candidate) => candidate.pc === pc && candidate.watching !== null,
+  )
+  if (!viewer || viewer.video) {
+    // Not inside onDataChannel: werift acknowledges the opening after it,
+    // and a reset sent first leaves the viewer an ack for a closed channel.
+    setTimeout(() => channel.close(), CLOSE_GRACE_MS)
+    return
+  }
+  viewer.video = channel
+  attachDirectVideo(channel, () => {
+    if (viewer.video === channel) viewer.video = null
+  })
+}
+
+/**
  * Answers a viewer's WebRTC offer (from this PC's share room), connecting
  * through `iceServers` (the relay's; STUN only for werift: toWeriftConfig):
- * its data channel then carries the shared screen it asks for. Returns the
- * answer.
+ * its data channel then carries the shared screen it asks for, and a second
+ * one the share's video while the screens show it (directVideo). Returns
+ * the answer.
  */
 export async function answerViewerOffer(
   offerSdp: string,
@@ -125,7 +160,14 @@ export async function answerViewerOffer(
     bundlePolicy: 'max-bundle',
   })
   pc.onDataChannel.subscribe((channel) => {
-    const viewer: DirectViewer = { pc, channel, watching: null, has: new Set() }
+    if (channel.label === VIDEO_CHANNEL) return attachVideo(pc, channel)
+    const viewer: DirectViewer = {
+      pc,
+      channel,
+      watching: null,
+      has: new Set(),
+      video: null,
+    }
     viewers.add(viewer)
     const unframe = createUnframer((message) => receive(viewer, message))
     channel.onMessage.subscribe((data) => {
@@ -140,13 +182,13 @@ export async function answerViewerOffer(
       }
     })
     channel.stateChange.subscribe((state) => {
-      if (state === 'closed') viewers.delete(viewer)
+      if (state === 'closed') drop(viewer)
     })
   })
   connections.add(pc)
   const forget = () => {
     connections.delete(pc)
-    for (const viewer of viewers) if (viewer.pc === pc) viewers.delete(viewer)
+    for (const viewer of [...viewers]) if (viewer.pc === pc) drop(viewer)
   }
   pc.connectionStateChange.subscribe((state) => {
     if (state === 'failed' || state === 'closed') forget()

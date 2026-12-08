@@ -23,6 +23,15 @@ const BUSY_MS = 5 * 60_000
 
 class Busy extends Error {}
 
+/** The PC's channel for the share's video (server shared-screens/directVideo.ts). */
+const VIDEO_CHANNEL = 'share-video'
+
+/** Watching the PC directly, which can also send the share's video. */
+export interface DirectTransport extends Transport {
+  /** A channel for the share's video, while connected; else null. */
+  openVideo: () => RTCDataChannel | null
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function answerFor(relay: string, room: string, sessionId: string) {
@@ -81,10 +90,12 @@ export function watchDirect(
   { relay, room, channel: shared }: WatchTarget,
   events: TransportEvents & { onBlob: (hash: string, text: string) => void },
   held: () => string[],
-): Transport {
+): DirectTransport {
   const { sleep: wait, wake } = wakeableSleep()
   let stopped = false
   let current: RTCPeerConnection | null = null
+  /** The connection snapshots come over now. */
+  let live: RTCPeerConnection | null = null
 
   /** One connection, until it closes or falls silent. */
   const session = async (target: string) => {
@@ -96,6 +107,7 @@ export function watchDirect(
       let silence: ReturnType<typeof setTimeout> | undefined
       const done = () => {
         clearTimeout(silence)
+        if (live === pc) live = null
         pc.close()
         resolve()
       }
@@ -108,6 +120,7 @@ export function watchDirect(
         const message = raw as DirectMessage
         if (message.type === 'blob') events.onBlob(message.hash, message.text)
         else if (message.type === 'snapshot') {
+          live = pc
           if (!up) events.onUp()
           up = true
           events.onSnapshot(message.snapshot)
@@ -155,6 +168,7 @@ export function watchDirect(
 
   return {
     wake,
+    openVideo: () => live?.createDataChannel(VIDEO_CHANNEL) ?? null,
     stop: () => {
       stopped = true
       current?.close()

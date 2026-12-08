@@ -45,7 +45,15 @@
     "expiredHint": "The link has expired. Ask for a new one.",
     "invalid": "This link is incomplete",
     "invalidHint": "Open it again, whole, from the message you got.",
-    "screenShare": "The screen is showing a shared window, which can't be watched here yet.",
+    "video": {
+      "notDirect": "The shared video plays only on a direct connection to the church computer, which this device doesn't have right now.",
+      "full": "Too many people are watching the shared video right now. It starts as soon as there is room."
+    },
+    "layout": {
+      "label": "Layout",
+      "fit": "Fit to phone",
+      "shared": "As shared"
+    },
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen"
   },
