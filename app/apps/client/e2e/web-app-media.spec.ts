@@ -17,6 +17,7 @@ import {
   WEBM_FIXTURE,
 } from './helpers/background-media'
 import { FakeS3 } from './helpers/fake-s3'
+import { joinTarget } from './helpers/join-target'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
 import { SYNC_BUCKET, SyncService } from './helpers/sync-service'
@@ -26,6 +27,7 @@ import {
   waitForApp,
   waitForLibrary,
 } from './helpers/web-app'
+import { liveUrl } from '../../server/src/service/live-sync/liveUrl'
 
 /**
  * Media stored on the church PC on a phone running the web app (T-215): a
@@ -63,6 +65,18 @@ async function onThePc(page: Page): Promise<boolean> {
 async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
   const res = await request.put('/api/remote-access', { data: { enabled } })
   expect(res.ok()).toBe(true)
+}
+
+/** Whether the church PC holds the church's live state (its lease). */
+async function pcHoldsLiveState(
+  request: APIRequestContext,
+  joinUrl: string,
+): Promise<boolean> {
+  const target = joinTarget(service.url, joinUrl)
+  const res = await request.get(liveUrl(target), {
+    headers: { Authorization: `Bearer ${target.token}` },
+  })
+  return res.ok() && (await res.json()).lease !== null
 }
 
 /** The church's media index as the PC published it, or null. */
@@ -219,6 +233,13 @@ test.describe
         )
         .not.toBeNull()
       expect(mediaIndex()?.[video.id]).toBeUndefined()
+
+      // The PC holds the church's live state before the phone opens the
+      // app, as it does once it has run a while (it takes it within 15 s
+      // of joining the cloud). One taking it later would move the phone.
+      await expect
+        .poll(() => pcHoldsLiveState(request, joinUrl), { timeout: 60_000 })
+        .toBe(true)
     })
 
     test.afterAll(async ({ request }) => {
@@ -263,10 +284,10 @@ test.describe
       await setRemoteAccess(request, false)
       await expect.poll(() => onThePc(page), { timeout: 90_000 }).toBe(false)
       await waitForApp(page)
-      // From here the PC, out of reach, still holds the live state: the
-      // backend refuses what the phone's server sends it. The phone, which
-      // couldn't reach the PC, stays on its own server instead of starting
-      // over to try again: only the spec's own visit loads the page.
+      // From here the PC, out of reach, holds the live state: the backend
+      // refuses what the phone's server sends it. The phone, which couldn't
+      // reach the PC, stays on its own server instead of starting over to
+      // try again: only the spec's own visit loads the page.
       const pageLoads: string[] = []
       const countPageLoad = () => pageLoads.push(new URL(page.url()).pathname)
       page.on('load', countPageLoad)
