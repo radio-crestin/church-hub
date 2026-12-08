@@ -1,5 +1,11 @@
 import { WEB_APP_API_ORIGIN } from '~/config'
-import { openTunnel, type Tunnel, tunnelFetch } from '~/features/remote-access'
+import {
+  openTunnel,
+  type RemotePairing,
+  roomAnnounced,
+  type Tunnel,
+  tunnelFetch,
+} from '~/features/remote-access'
 import { setStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import type { ChurchBinding } from './churchBinding'
@@ -22,6 +28,30 @@ async function signIn(tunnel: Tunnel, deviceToken: string): Promise<string> {
   return token
 }
 
+/** Rejects once the relay says the PC's room isn't open; else never settles. */
+async function roomClosed({ relay, room }: RemotePairing): Promise<never> {
+  if ((await roomAnnounced(relay, room)) === false) {
+    throw new Error('The church computer has not announced itself')
+  }
+  return new Promise<never>(() => {})
+}
+
+/**
+ * The tunnel to the PC, or a failure as soon as the relay says its room
+ * isn't open (remote access off, or the PC gone), instead of waiting out
+ * the connection. The relay's answer only ever cuts the wait short: a slow,
+ * failed or unknown one leaves the connection to itself.
+ */
+async function openWhileAnnounced(pairing: RemotePairing): Promise<Tunnel> {
+  const opening = openTunnel(pairing)
+  try {
+    return await Promise.race([opening, roomClosed(pairing)])
+  } catch (error) {
+    opening.then((tunnel) => tunnel.close()).catch(() => {})
+    throw error
+  }
+}
+
 /**
  * Connects this phone to its church's PC over WebRTC (T-174), signaled in
  * the PC's room on the relay (the join link's `p`), and signs in there as
@@ -35,7 +65,7 @@ export async function connectToPc(
   if (!binding.pcSignalId) return null
   let tunnel: Tunnel
   try {
-    tunnel = await openTunnel({
+    tunnel = await openWhileAnnounced({
       relay: binding.relayUrl,
       room: binding.pcSignalId,
     })
