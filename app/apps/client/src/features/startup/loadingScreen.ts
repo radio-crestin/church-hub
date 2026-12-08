@@ -46,10 +46,16 @@ function showProgressBar(percent: number, label: string) {
   const bar = byId('loading-progress-bar')
   const labelEl = byId('loading-progress-label')
   if (!box || !bar || !labelEl) return
+  const shown = Math.min(100, Math.max(0, percent))
   box.style.display = ''
-  bar.style.width = `${Math.min(100, percent).toFixed(1)}%`
-  box.setAttribute('aria-valuenow', String(Math.round(Math.min(100, percent))))
+  bar.style.transform = `scaleX(${(shown / 100).toFixed(3)})`
+  box.setAttribute('aria-valuenow', String(Math.round(shown)))
   labelEl.textContent = label
+}
+
+/** How far the start has come, 0 to 1, on the bar alone (the web app's card). */
+export function showLoadingProgress(fraction: number) {
+  showProgressBar(fraction * 100, '')
 }
 
 function hideProgressBar() {
@@ -164,7 +170,11 @@ export function setLoadingError(
   // A projection hides the loading page's content (index.html) so it starts
   // plain black; a failed start shows there too, never as a black screen (T-138).
   const content = byId('loading-content')
-  if (content) content.style.display = 'flex'
+  if (content) {
+    content.style.display = 'flex'
+    // Room for the whole message, over as many lines as it takes.
+    content.dataset.state = 'error'
+  }
   const spinner = byId('loading-spinner')
   if (spinner) spinner.style.display = 'none'
   renderProgress(null)
@@ -201,6 +211,7 @@ export function setLoadingError(
     button.style.opacity = '0.6'
     button.style.cursor = 'wait'
     if (spinner) spinner.style.display = ''
+    if (content) delete content.dataset.state
     updateLoadingHint('')
     detailEl.textContent = ''
     reportedEl.textContent = ''
@@ -208,13 +219,44 @@ export function setLoadingError(
   }
 }
 
+const FADE_MS = 200
+/** Never longer than this over an app that still waits on something. */
+const MAX_WAIT_FOR_APP_MS = 10_000
+
+function fadeOut(loadingEl: HTMLElement) {
+  // The app is live under it while it fades: let clicks and drags through.
+  loadingEl.style.pointerEvents = 'none'
+  loadingEl.style.transition = `opacity ${FADE_MS}ms ease-out`
+  loadingEl.style.opacity = '0'
+  setTimeout(() => loadingEl.remove(), FADE_MS)
+}
+
+/** The app drew a page, not a wait of its own (`data-app-pending`). */
+function appIsDrawn(app: HTMLElement): boolean {
+  return (
+    app.firstElementChild !== null &&
+    app.querySelector('[data-app-pending]') === null
+  )
+}
+
+/**
+ * Takes the loading page away once the app under it drew its page, so a
+ * wait of the app's own (signing in, a spinner) never shows between the
+ * two: the loading page goes straight to the page.
+ */
 export function hideLoadingScreen() {
   const loadingEl = byId('loading-screen')
-  if (loadingEl) {
-    // The app is live under it while it fades: let clicks and drags through.
-    loadingEl.style.pointerEvents = 'none'
-    loadingEl.style.opacity = '0'
-    loadingEl.style.transition = 'opacity 0.3s ease-out'
-    setTimeout(() => loadingEl.remove(), 300)
+  const app = byId('app')
+  if (!loadingEl) return
+  if (!app || appIsDrawn(app)) return fadeOut(loadingEl)
+  const done = () => {
+    observer.disconnect()
+    clearTimeout(cap)
+    fadeOut(loadingEl)
   }
+  const observer = new MutationObserver(() => {
+    if (appIsDrawn(app)) done()
+  })
+  observer.observe(app, { childList: true, subtree: true })
+  const cap = setTimeout(done, MAX_WAIT_FOR_APP_MS)
 }

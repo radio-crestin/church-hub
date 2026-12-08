@@ -36,7 +36,14 @@ function publicEntry(): Plugin {
     transformIndexHtml: {
       // Before Vite reads the entry scripts out of the page.
       order: 'pre',
-      handler: (html) => html.replace('/src/router.tsx', '/src/publicApp.tsx'),
+      // Its loading page takes the sign-in page's column (index.html).
+      handler: (html) =>
+        html
+          .replace('/src/router.tsx', '/src/publicApp.tsx')
+          .replace(
+            '<div id="loading-screen"',
+            '<div id="loading-screen" data-web-app',
+          ),
     },
   }
 }

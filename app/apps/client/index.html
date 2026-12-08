@@ -91,30 +91,45 @@
         </div>
       </div>
 
-      <div id="loading-content">
-        <div class="ls-card-head">
-          <div id="loading-spinner"></div>
-          <div id="loading-message" role="status" aria-live="polite">Starting up</div>
+      <!-- The web app's start (data-surface="column"): the sign-in page's
+           column, its logo row and one status card, in the very place the
+           sign-in page draws them (LoginPage, StartupCard), so the card
+           holds still from the church picked to the app shown. The desktop
+           app's: the skeleton above, the card at its bottom. -->
+      <div id="loading-column">
+        <div id="loading-brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0070dd"/><path d="M11.4 7.4C9.9 6.3 7.9 5.8 5.4 5.9v9.9c2.4-.1 4.4.4 6 1.4z" fill="white"/><path d="M12.6 7.4c1.5-1.1 3.5-1.6 6-1.5v9.9c-2.4-.1-4.4.4-6 1.4z" fill="white"/><path d="M3.9 8.2v9.3c3.1-.3 5.9.3 8.1 1.7 2.2-1.4 5-2 8.1-1.7V8.2" fill="none" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Church Hub</span>
         </div>
-        <div id="loading-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" style="display: none;">
-          <div class="ls-track"><div id="loading-progress-bar"></div></div>
-          <div id="loading-progress-label"></div>
+        <div id="loading-content" data-testid="startup-card">
+          <div class="ls-card-head">
+            <div id="loading-spinner"></div>
+            <div id="loading-message" role="status" aria-live="polite"></div>
+          </div>
+          <div id="loading-progress" role="progressbar" aria-labelledby="loading-message" aria-valuemin="0" aria-valuemax="100" style="display: none;">
+            <div class="ls-track"><div id="loading-progress-bar"></div></div>
+            <div id="loading-progress-label"></div>
+          </div>
+          <ol id="loading-steps" style="display: none;"></ol>
+          <div id="loading-hint"></div>
         </div>
-        <ol id="loading-steps" style="display: none;"></ol>
-        <div id="loading-hint"></div>
       </div>
 
       <style>
         #loading-screen {
+          /* DESIGN.md's tokens (bg-app, bg-panel, border-line, bg-field, text-fg,
+             text-fg-hint, primary): this paints before the app's CSS loads. */
           --ls-app: #f1f1f1; --ls-panel: #ffffff; --ls-line: #e3e3e3; --ls-sk: #ececec;
-          --ls-fg: #111111; --ls-hint: #5e5e5e; --ls-shadow: 0 12px 32px rgba(0,0,0,0.12);
+          --ls-field: #f1f1f1; --ls-hover: #ececec; --ls-fg: #111111; --ls-hint: #5e5e5e; --ls-primary: #0070dd;
+          --ls-shadow: 0 12px 32px rgba(0,0,0,0.12);
           position: fixed; inset: 0; z-index: 9999; display: flex; background: var(--ls-app);
           font-family: "Inter Variable", Inter, system-ui, -apple-system, sans-serif;
           -webkit-font-smoothing: antialiased; color: var(--ls-fg);
         }
         .dark #loading-screen {
           --ls-app: #111111; --ls-panel: #161616; --ls-line: #262626; --ls-sk: #222222;
-          --ls-fg: #ffffff; --ls-hint: #999999; --ls-shadow: 0 12px 32px rgba(0,0,0,0.55);
+          --ls-field: #232323; --ls-hover: #262626; --ls-fg: #ffffff; --ls-hint: #999999;
+          --ls-shadow: 0 12px 32px rgba(0,0,0,0.55);
         }
         #loading-shell { flex: 1; display: flex; min-width: 0; }
         .ls-sidebar { width: 248px; flex: none; background: var(--ls-panel); border-right: 1px solid var(--ls-line); display: flex; flex-direction: column; }
@@ -153,10 +168,12 @@
           box-shadow: var(--ls-shadow); text-align: left;
         }
         .ls-card-head { display: flex; align-items: center; gap: 10px; }
-        #loading-spinner { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--ls-sk); border-top-color: #0070dd; animation: ls-spin 0.9s linear infinite; }
-        #loading-message { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ls-fg); }
+        #loading-spinner { width: 14px; height: 14px; box-sizing: border-box; flex: none; border-radius: 50%; border: 2px solid var(--ls-sk); border-top-color: var(--ls-primary); animation: ls-spin 0.9s linear infinite; }
+        /* One line, whatever the step says: the card never changes height. */
+        #loading-message { margin: 0; min-width: 0; height: 20px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ls-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #loading-content[data-state="error"] #loading-message { height: auto; white-space: normal; }
         .ls-track { height: 4px; border-radius: 2px; background: var(--ls-sk); overflow: hidden; }
-        #loading-progress-bar { height: 100%; width: 0; background: #0070dd; transition: width 0.25s ease-out; }
+        #loading-progress-bar { height: 100%; width: 100%; background: var(--ls-primary); transform: scaleX(0); transform-origin: left; transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1); }
         #loading-progress-label { margin-top: 6px; color: var(--ls-hint); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
         #loading-steps { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 24px; }
         #loading-steps li { display: flex; align-items: center; gap: 8px; color: var(--ls-hint); }
@@ -168,7 +185,36 @@
         #loading-detail, #loading-reported { color: var(--ls-hint) !important; }
         #loading-retry:hover:not([disabled]) { background: #005cb8 !important; }
         @keyframes ls-spin { to { transform: rotate(360deg); } }
-        @media (prefers-reduced-motion: reduce) { #loading-spinner { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { #loading-spinner { animation: none; } #loading-progress-bar { transition: none; } }
+
+        /* The desktop app: the column only groups the card, laid over the skeleton. */
+        #loading-column { display: contents; }
+        #loading-brand { display: none; }
+        /* The web app: the sign-in page's column (LoginPage), no skeleton. */
+        #loading-screen[data-surface] { display: block; overflow: hidden; }
+        #loading-screen[data-surface] #loading-shell { display: none; }
+        #loading-screen[data-surface] #loading-column {
+          display: flex; flex-direction: column; gap: 24px; box-sizing: border-box;
+          width: 100%; max-width: 384px; margin: 0 auto;
+          padding: max(64px, env(safe-area-inset-top)) 16px 0;
+        }
+        #loading-screen[data-surface] #loading-brand {
+          display: flex; align-items: center; gap: 8px; min-height: 44px;
+          font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ls-fg);
+        }
+        @media (min-width: 768px) { #loading-screen[data-surface] #loading-brand { min-height: 32px; } }
+        #loading-screen[data-surface] #loading-content {
+          position: static; transform: none; width: auto; max-width: none;
+          gap: 12px; box-shadow: none;
+        }
+        /* The bar keeps its place from the first step, empty until one reports. */
+        #loading-screen[data-surface] #loading-progress { display: block !important; }
+        #loading-screen[data-surface] #loading-content[data-state="error"] #loading-progress,
+        #loading-screen[data-surface] #loading-progress-label { display: none !important; }
+        #loading-screen[data-surface] .ls-track { background: var(--ls-field); }
+        #loading-screen[data-surface] #loading-spinner { border-color: var(--ls-hover); border-top-color: var(--ls-primary); }
+        /* The sign-in page itself: only its logo row, until the page draws it. */
+        #loading-screen[data-surface="brand"] #loading-content { display: none; }
       </style>
     </div>
     <script>
@@ -184,6 +230,15 @@
           return;
         }
         var path = window.location.pathname;
+        // The first words, in the saved language, until the app's own say
+        // more (startup.json's "starting", which they then show).
+        var ro = /^ro\b/.test(localStorage.getItem('church-hub-language') || '');
+        document.getElementById('loading-message').textContent = ro ? 'Church Hub pornește' : 'Starting Church Hub';
+        // The web app (bun run build:public) takes the sign-in page's column;
+        // its sign-in page, only the logo row; the landing's demo stays the app.
+        if (screen.hasAttribute('data-web-app') && !/^\/demo(\/|$)/.test(path)) {
+          screen.dataset.surface = /(^|\/)login\/?$/.test(path) ? 'brand' : 'column';
+        }
         screen.dataset.layout = /^\/(songs|bible|schedules|demo)(\/|$)/.test(path)
           ? 'workspace'
           : /^\/present(\/|$)/.test(path)

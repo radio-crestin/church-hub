@@ -14,7 +14,8 @@ interface OnboardingGateProps {
  */
 export function OnboardingGate({ children }: OnboardingGateProps) {
   const { pending, isLoading } = useOnboardingPending()
-  if (isLoading) return null
+  // Still the loading page's to show (hideLoadingScreen).
+  if (isLoading) return <div hidden data-app-pending />
   if (pending) return <OnboardingWizard />
   return children
 }

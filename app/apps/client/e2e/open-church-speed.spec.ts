@@ -15,7 +15,7 @@ import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
 
 /**
- * Opening a church from the web app's sign-in ("Opening your church…") on
+ * Opening a church from the web app's sign-in ("Opening <church>…") on
  * a bucket as slow as production's (~150 ms per request): after the pick,
  * the browser makes one call to the backend (its device) and starts the
  * app, never asking again what that call already answered. Each phase's

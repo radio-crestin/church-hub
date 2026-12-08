@@ -96,7 +96,8 @@
     "title": "Sign in to your church",
     "description": "Sign in with the Google account your church added to your user in Church Hub. You get the songs and programs with your permissions, even when the church computer is off.",
     "google": "Sign in with Google",
-    "opening": "Opening your church…",
+    "checking": "Checking your sign-in…",
+    "opening": "Opening {{church}}…",
     "failed": "Signing in didn't work. Try again.",
     "asUser": "as {{name}}",
     "noChurch": {
