@@ -4,6 +4,11 @@ import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
+import {
+  AppFileFetches,
+  expectInstalledAfterContent,
+  expectLoadedFilesKept,
+} from './helpers/service-worker-install'
 import { SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
 
@@ -161,6 +166,22 @@ test.describe
         ),
       ).toBeNull()
       await expect(visit.getByTestId('shared-song-open-in-app')).toHaveCount(0)
+      await visitor.close()
+    })
+
+    test('a song’s link installs the web app only after the song shows, downloading nothing ahead of it', async ({
+      browser,
+    }) => {
+      const visitor = await browser.newContext({ ...devices['Pixel 7'] })
+      const fetches = new AppFileFetches(visitor)
+      const visit = await visitor.newPage()
+      await visit.goto(link)
+      await expect(visit.getByTestId('shared-song')).toContainText(title)
+
+      await expectInstalledAfterContent(visit)
+      await expectLoadedFilesKept(visit)
+      // No app, browser server, sqlite-wasm, fonts or exports: the shell.
+      expect(fetches.aheadOfThePage()).toEqual([])
       await visitor.close()
     })
 

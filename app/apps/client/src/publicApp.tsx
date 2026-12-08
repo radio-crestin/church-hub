@@ -1,7 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 
-import { registerSW } from 'virtual:pwa-register'
 import './styles.css'
 
 import { isDemoPage, isDemoScreenPage } from './features/demo'
@@ -20,6 +19,7 @@ import {
 } from './features/public-app'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
+import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
 import { followSystemTheme } from './features/public-app/utils/followSystemTheme'
 import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
 import { hideLoadingScreen } from './features/startup/loadingScreen'
@@ -27,15 +27,16 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
 /**
  * Entry of the web app (`bun run build:public`), for any phone or browser:
  * the full app, on the church PC or on the church's server running in this
- * browser, or as a guest (startWebApp). Its service worker keeps it working
- * offline and updates it in the background. A song's link opens its
- * public page (or the song, on a device of its church); a shared screen's
+ * browser, or as a guest (startWebApp). Its service worker, installed once
+ * the page shows, keeps it working offline and updates it in the
+ * background. A song's link opens its public page (or the song, on a
+ * device of its church); a shared screen's
  * link, that screen live; a church's address (`/<slug>`) opens the
  * church's page, and `/login` the sign-in of a church's users. `/demo` is
  * the landing page's embedded app, apart from all of that (features/demo).
  */
 // The demo installs nothing: it is a page inside another.
-if (!isDemoPage()) registerSW({ immediate: true })
+if (!isDemoPage()) void registerServiceWorkerWhenIdle()
 
 /** Shows a page of the web app's own: no church server behind it. */
 async function renderPage(page: React.ReactNode) {
