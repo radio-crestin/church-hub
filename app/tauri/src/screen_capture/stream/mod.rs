@@ -2,8 +2,11 @@
 //! sidecar, which relays it untouched to every viewer. Encoding runs only
 //! while someone watches, at the largest size a viewer shows (never above
 //! the source), and always on the newest frame: a slow moment skips frames,
-//! it never queues them. Viewers without WebCodecs get JPEG (MJPEG).
+//! it never queues them. Viewers without WebCodecs get JPEG (MJPEG), and so
+//! does every viewer where there is no H.264 encoder (Linux).
 
+// The H.264 bitstream helpers, for the platforms that encode it.
+#[cfg(any(target_os = "macos", windows, test))]
 mod avc;
 mod bitrate;
 pub mod h264;
@@ -146,7 +149,7 @@ impl<'a> Session<'a> {
             if let Some(frame) = &fresh {
                 self.last_seq = frame.seq;
             }
-            if self.viewers.video > 0 {
+            if self.viewers.video > 0 && h264::AVAILABLE {
                 if let Some(frame) = self.due(&fresh, self.last_video, self.want_key) {
                     self.send_video(frame)?;
                 }

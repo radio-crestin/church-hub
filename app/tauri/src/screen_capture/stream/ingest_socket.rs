@@ -24,7 +24,10 @@ impl IngestSocket {
         let stream =
             TcpStream::connect_timeout(&address, CONNECT_TIMEOUT).map_err(|e| e.to_string())?;
         stream.set_nodelay(true).map_err(|e| e.to_string())?;
-        let url = format!("ws://127.0.0.1:{port}/api/screen-share/ingest?token={token}");
+        // video=0: no H.264 here, so the screens show the MJPEG stream.
+        let video = u8::from(super::h264::AVAILABLE);
+        let url =
+            format!("ws://127.0.0.1:{port}/api/screen-share/ingest?token={token}&video={video}");
         let (socket, _) = tungstenite::client::client(url, stream)
             .map_err(|e| format!("ingest handshake: {e}"))?;
         socket

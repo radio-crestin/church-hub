@@ -1,9 +1,9 @@
 //! H.264 bitstream plumbing: the decoder configuration record (avcC) the
 //! browser's VideoDecoder takes as `description`, and Annex B (start codes,
-//! what OpenH264 writes) to AVCC (length prefixes, what avcC promises).
+//! what Media Foundation writes) to AVCC (length prefixes, what avcC promises).
 
-// Annex B is what OpenH264 (Windows, Linux) writes; VideoToolbox writes AVCC.
-#[cfg(any(windows, target_os = "linux", test))]
+// Annex B is what Media Foundation (Windows) writes; VideoToolbox writes AVCC.
+#[cfg(any(windows, test))]
 pub use annexb::annexb_to_avcc;
 
 /// The avcC record for one SPS and one PPS (4-byte NAL lengths).
@@ -21,8 +21,9 @@ pub fn avcc_config(sps: &[u8], pps: &[u8]) -> Vec<u8> {
     record
 }
 
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, test))]
 mod annexb {
+    const NAL_IDR: u8 = 5;
     const NAL_SPS: u8 = 7;
     const NAL_PPS: u8 = 8;
     const NAL_AUD: u8 = 9;
@@ -58,6 +59,8 @@ mod annexb {
         pub data: Vec<u8>,
         pub sps: Option<Vec<u8>>,
         pub pps: Option<Vec<u8>>,
+        /// It holds an IDR slice: a keyframe.
+        pub idr: bool,
     }
 
     /// One Annex B access unit as AVCC, its parameter sets taken out (they go
@@ -67,13 +70,15 @@ mod annexb {
             data: Vec::with_capacity(stream.len()),
             sps: None,
             pps: None,
+            idr: false,
         };
         for nal in annexb_units(stream) {
             match nal[0] & 0x1F {
                 NAL_SPS => unit.sps = Some(nal.to_vec()),
                 NAL_PPS => unit.pps = Some(nal.to_vec()),
                 NAL_AUD => {}
-                _ => {
+                kind => {
+                    unit.idr |= kind == NAL_IDR;
                     unit.data
                         .extend_from_slice(&(nal.len() as u32).to_be_bytes());
                     unit.data.extend_from_slice(nal);
@@ -117,6 +122,8 @@ mod tests {
         assert_eq!(unit.sps.as_deref(), Some(&SPS[..]));
         assert_eq!(unit.pps.as_deref(), Some(&PPS[..]));
         assert_eq!(unit.data, vec![0, 0, 0, 4, 0x65, 1, 2, 3]);
+        assert!(unit.idr);
+        assert!(!annexb_to_avcc(&[0, 0, 1, 0x41, 7]).idr);
     }
 
     #[test]

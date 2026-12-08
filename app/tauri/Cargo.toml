@@ -90,17 +90,13 @@ objc2-metal = { version = "0.3", features = ["objc2-io-surface"] }
 objc2-video-toolbox = "0.3"
 dispatch2 = "0.3"
 
-# Screen sharing on Windows: Windows.Graphics.Capture.
+# Screen sharing on Windows: Windows.Graphics.Capture captures, Media
+# Foundation encodes H.264 for the browser screens (the GPU's encoder, else
+# Microsoft's own; both licensed with Windows). The same `windows` version
+# windows-capture builds.
 [target.'cfg(windows)'.dependencies]
 windows-capture = "2"
-
-# Screen sharing on Windows and Linux: H.264 for the browser screens.
-[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
-openh264 = "0.9"
-
-# The Windows/Linux encoder's tests also run on macOS.
-[target.'cfg(target_os = "macos")'.dev-dependencies]
-openh264 = "0.9"
+windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant"] }
 
 # The phone apps scan the computer's pairing QR code (Settings > Phones).
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]

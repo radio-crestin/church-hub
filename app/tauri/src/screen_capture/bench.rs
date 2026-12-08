@@ -130,15 +130,13 @@ fn bench_share() {
     publisher.stop();
 }
 
-/// Encode cost per frame of each H.264 encoder on moving synthetic frames:
+/// Encode cost per frame of the H.264 encoder on moving synthetic frames:
 /// `cargo test --release --lib bench_encoders -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn bench_encoders() {
     use super::frame::{Frame, PixelFormat, Pixels};
-    use super::stream::h264::{
-        new_encoder, openh264::SoftwareEncoder, EncoderSettings, VideoEncoder,
-    };
+    use super::stream::h264::{new_encoder, EncoderSettings, VideoEncoder};
 
     let frame = |seq: u64, (w, h): (u32, u32)| {
         let mut data = vec![0u8; (w * h * 4) as usize];
@@ -182,10 +180,5 @@ fn bench_encoders() {
             bitrate: 8_000_000,
         };
         run("VideoToolbox", new_encoder(settings).unwrap(), size);
-        run(
-            "OpenH264",
-            Box::new(SoftwareEncoder::new(settings).unwrap()),
-            size,
-        );
     }
 }

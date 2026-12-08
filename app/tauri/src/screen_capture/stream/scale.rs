@@ -1,7 +1,7 @@
 //! Scales 4-byte pixels (BGRA or RGBA) down with a box filter: each output
 //! pixel is the coverage-weighted average of the source pixels under it, so
 //! text stays legible instead of aliasing. CPU-side, for the encoders that
-//! take CPU pixels (OpenH264, the JPEG fallback).
+//! take CPU pixels (Media Foundation on Windows, the JPEG fallback).
 
 /// Taps of one output index along an axis: (first source index, weights in
 /// 1/65536 summing to 65536).
