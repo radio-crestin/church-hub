@@ -1,4 +1,10 @@
-import { expect, type Locator, type Page, test } from '@playwright/test'
+import {
+  type Browser,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
@@ -7,18 +13,30 @@ import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
 
 /**
- * The web app's Google sign-in lives in the account menu at the bottom of
- * the sidebar, above "Leave this church": signed in, it signs out; signed
- * out, it signs in. The church switcher at the top keeps only "Add a
- * church", lined up with the churches. A guest (no church) gets "Sign in
- * with Google" under its user row, without opening a menu, until signed
- * in. Every item fits on one line, in English and Romanian, on a desktop
- * and on a phone. Against the self-hosted backend, Google and the bucket
- * stood in for.
+ * The web app's sidebar menus. The Google sign-in lives in the account
+ * menu at the bottom, above "Leave this church": signed in, it signs out;
+ * signed out, it goes to Google. With another church to go to, the top is
+ * a church switcher whose one action is "Add a church", lined up with the
+ * churches; with none, the top is the church's name alone, and "Add a
+ * church" is in the account menu. A guest (no church) gets "Sign in with
+ * Google" under its user row until signed in. Every item fits on one
+ * line, in English and Romanian, on a desktop and on a phone. Against the
+ * self-hosted backend, Google and the bucket stood in for.
  */
 
-const ACCOUNT = { sub: 'google-menu-user', email: 'account.menu@example.com' }
-const CHURCH = { name: `E2E Menu ${Date.now()}`, city: 'Oradea' }
+const RUN = Date.now()
+const ONE = {
+  account: { sub: 'google-menu-one', email: 'one.church@example.com' },
+  churches: [{ name: `E2E Only ${RUN}`, city: 'Oradea' }],
+}
+const TWO = {
+  account: { sub: 'google-menu-two', email: 'two.churches@example.com' },
+  churches: [
+    { name: `E2E First ${RUN}`, city: 'Arad' },
+    { name: `E2E Second ${RUN}`, city: 'Cluj' },
+  ],
+}
+type Member = typeof ONE
 
 const TEXTS = {
   en: {
@@ -34,6 +52,7 @@ const TEXTS = {
     leave: 'Ieși din biserică',
   },
 }
+type Lang = keyof typeof TEXTS
 type Texts = (typeof TEXTS)['en']
 
 const s3 = new FakeS3()
@@ -41,27 +60,28 @@ const google = new FakeGoogle()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
 
-async function foundChurch() {
-  const response = await fetch(`${service.url}/sync/member/churches`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${mintOwnerTicket(ACCOUNT)}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ ...CHURCH, country: 'RO', userName: 'E2E Elder' }),
-  })
-  expect(response.status).toBe(201)
+async function foundChurches({ account, churches }: Member) {
+  for (const church of churches) {
+    const response = await fetch(`${service.url}/sync/member/churches`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${mintOwnerTicket(account)}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ...church, country: 'RO', userName: 'E2E Elder' }),
+    })
+    expect(response.status).toBe(201)
+  }
 }
 
-type Lang = keyof typeof TEXTS
-
-async function openChurch(page: Page, lang: Lang) {
-  google.account = ACCOUNT
+/** Signs in on /login as `member` and opens its first church. */
+async function openChurch(page: Page, member: Member, lang: Lang) {
+  google.account = member.account
   await page.goto(`${publicApp.url}/login`)
   await page.getByTestId('web-sign-in').click()
   await page
     .getByTestId('web-sign-in-church')
-    .filter({ hasText: CHURCH.name })
+    .filter({ hasText: member.churches[0].name })
     .click()
   await waitForApp(page)
   await showIn(page, lang)
@@ -69,17 +89,10 @@ async function openChurch(page: Page, lang: Lang) {
 
 /** A browser with no church: the web app as a guest. */
 async function openAsGuest(page: Page, lang: Lang) {
-  google.account = ACCOUNT
+  google.account = ONE.account
   await page.goto(publicApp.url)
   await waitForApp(page)
   await showIn(page, lang)
-}
-
-/** Google stood in for answered, and /login lists the account's church. */
-async function expectSignedInOnLogin(page: Page) {
-  await expect(
-    page.getByTestId('web-sign-in-church').filter({ hasText: CHURCH.name }),
-  ).toBeVisible({ timeout: 30_000 })
 }
 
 async function showIn(page: Page, lang: Lang) {
@@ -93,17 +106,34 @@ async function showIn(page: Page, lang: Lang) {
   await waitForApp(page)
 }
 
+/** Google stood in for answered, and /login lists the account's church. */
+async function expectSignedInOnLogin(page: Page, member: Member) {
+  await expect(
+    page
+      .getByTestId('web-sign-in-church')
+      .filter({ hasText: member.churches[0].name }),
+  ).toBeVisible({ timeout: 30_000 })
+}
+
 /** On a phone the sidebar is a drawer, opened from the tab bar's More. */
 async function showSidebar(page: Page) {
   const more = page.getByTestId('mobile-tab-more')
-  const switcher = page.getByTestId('church-switcher')
-  const shown = await switcher.evaluate((el) => {
+  const top = page.getByTestId('church-switcher-name')
+  const shown = await top.evaluate((el) => {
     const box = el.getBoundingClientRect()
     return box.right > 0 && box.left < window.innerWidth
   })
   if (shown || !(await more.isVisible())) return
   await more.click()
-  await expect(switcher).toBeInViewport()
+  await expect(top).toBeInViewport()
+  // Settled: the drawer has stopped sliding in.
+  await expect
+    .poll(async () => {
+      const before = (await top.boundingBox())?.x
+      await page.waitForTimeout(100)
+      return before === (await top.boundingBox())?.x
+    })
+    .toBe(true)
 }
 
 async function openAccountMenu(page: Page, texts: Texts): Promise<Locator> {
@@ -137,35 +167,55 @@ async function expectAbove(upper: Locator, lower: Locator) {
   expect(a && b && a.y + a.height <= b.y).toBe(true)
 }
 
-async function checkMenus(page: Page, texts: Texts) {
-  // Signed in: the switcher only adds a church, lined up with the churches.
+/** `a` and `b` start at the same x. */
+async function expectSameX(a: Locator, b: Locator) {
+  const [boxA, boxB] = [await a.boundingBox(), await b.boundingBox()]
+  expect(Math.abs((boxA?.x ?? 0) - (boxB?.x ?? -9))).toBeLessThan(1)
+}
+
+async function checkTwoChurches(page: Page, lang: Lang) {
+  const texts = TEXTS[lang]
+  const [first, second] = TWO.churches
+
+  // The switcher lists both and adds a church, lined up with them.
   const switcher = await openChurchSwitcher(page)
+  await expect(page.getByTestId('church-switcher-item')).toHaveCount(2)
   const add = page.getByTestId('church-switcher-add')
   await expect(add).toHaveText(texts.add)
   await expectOneLine(add)
-  const church = page.getByTestId('church-switcher-item').first()
-  const label = add.locator('span.truncate')
-  const name = church.locator('span.truncate').first()
-  const [labelBox, nameBox] = [
-    await label.boundingBox(),
-    await name.boundingBox(),
-  ]
-  expect(Math.abs((labelBox?.x ?? 0) - (nameBox?.x ?? -9))).toBeLessThan(1)
+  await expectSameX(
+    add.locator('span.truncate'),
+    page
+      .getByTestId('church-switcher-item')
+      .first()
+      .locator('span.truncate')
+      .first(),
+  )
   await expect(switcher.getByText(texts.signIn)).toHaveCount(0)
-  await expect(switcher.getByText(ACCOUNT.email)).toHaveCount(0)
-  await page.keyboard.press('Escape')
+  await expect(switcher.getByText(TWO.account.email)).toHaveCount(0)
 
-  // The account menu signs out of Google, above Leave.
+  // It switches: the second church opens.
+  await page
+    .getByTestId('church-switcher-item')
+    .filter({ hasText: second.name })
+    .click()
+  await waitForApp(page)
+  // Each church keeps its own language.
+  await showIn(page, lang)
+  await showSidebar(page)
+  await expect(page.getByTestId('church-switcher-name')).toHaveText(second.name)
+
+  // The account menu signs out of Google, above Leave; adding is in the switcher.
   let menu = await openAccountMenu(page, texts)
   const signOut = menu.getByTestId('account-menu-sign-out')
   const leave = menu.getByTestId('account-menu-leave-church')
-  await expect(signOut).toContainText(ACCOUNT.email)
+  await expect(signOut).toContainText(TWO.account.email)
   await expect(leave).toHaveText(texts.leave)
   await expectOneLine(signOut, false)
   await expectOneLine(leave)
   await expectAbove(signOut, leave)
   await expect(menu.getByText(texts.signIn)).toHaveCount(0)
-  // A church's user is no guest: no sign-in button under the user row.
+  await expect(menu.getByTestId('account-menu-add-church')).toHaveCount(0)
   await expect(page.getByTestId('guest-sign-in')).toHaveCount(0)
 
   // Signed out: it signs in, in the same place.
@@ -177,21 +227,55 @@ async function checkMenus(page: Page, texts: Texts) {
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('guest-sign-in')).toHaveCount(0)
 
-  // ...and never in the church switcher.
+  // Both churches kept here: still a switcher, still with no sign-in.
   const signedOutSwitcher = await openChurchSwitcher(page)
-  await expect(page.getByTestId('church-switcher-add')).toBeVisible()
+  await expect(page.getByTestId('church-switcher-item')).toHaveCount(2)
+  await expect(
+    page.getByTestId('church-switcher-item').filter({ hasText: first.name }),
+  ).toBeVisible()
   await expect(signedOutSwitcher.getByText(texts.signIn)).toHaveCount(0)
   await page.keyboard.press('Escape')
 
-  // Reopened, the account menu still offers the sign-in: straight to Google.
+  // The account menu's sign-in goes straight to Google.
   menu = await openAccountMenu(page, texts)
   await menu.getByTestId('account-menu-sign-in').click()
-  await expectSignedInOnLogin(page)
+  await expectSignedInOnLogin(page, TWO)
+}
+
+async function checkOneChurch(page: Page, texts: Texts) {
+  // No switcher: the church's name alone, no chevron, nothing to open.
+  await showSidebar(page)
+  const header = page.getByTestId('church-header')
+  await expect(header).toBeVisible()
+  await expect(page.getByTestId('church-switcher-name')).toHaveText(
+    ONE.churches[0].name,
+  )
+  await expect(header.locator('svg')).toHaveCount(0)
+  await expect(page.getByTestId('church-switcher')).toHaveCount(0)
+  await header.click()
+  await expect(page.getByTestId('church-switcher-panel')).toHaveCount(0)
+
+  // Adding a church is in the account menu: sign-out, add, leave.
+  const menu = await openAccountMenu(page, texts)
+  const signOut = menu.getByTestId('account-menu-sign-out')
+  const add = menu.getByTestId('account-menu-add-church')
+  const leave = menu.getByTestId('account-menu-leave-church')
+  await expect(signOut).toContainText(ONE.account.email)
+  await expect(add).toHaveText(texts.add)
+  await expect(leave).toHaveText(texts.leave)
+  await expectOneLine(add)
+  await expectAbove(signOut, add)
+  await expectAbove(add, leave)
+  await expect(page.getByTestId('guest-sign-in')).toHaveCount(0)
+  await add.click()
+  await expect(page).toHaveURL(/\/login\?add=1$/)
 }
 
 async function checkGuest(page: Page, texts: Texts) {
-  // Under the guest's user row, as tall and as wide as it, on one line.
+  // No church: no switcher, and a sign-in under the user row, as tall and
+  // as wide as it, on one line.
   await showSidebar(page)
+  await expect(page.getByTestId('church-header')).toBeVisible()
   const row = page.getByRole('button', { name: texts.account, exact: true })
   const button = page.getByTestId('guest-sign-in')
   await expect(button).toHaveText(texts.signIn)
@@ -201,26 +285,33 @@ async function checkGuest(page: Page, texts: Texts) {
     await row.boundingBox(),
     await button.boundingBox(),
   ]
-  expect(
-    Math.abs((rowBox?.height ?? 0) - (buttonBox?.height ?? -9)),
-  ).toBeLessThan(1)
-  expect(Math.abs((rowBox?.x ?? 0) - (buttonBox?.x ?? -9))).toBeLessThan(1)
-  expect(
-    Math.abs((rowBox?.width ?? 0) - (buttonBox?.width ?? -9)),
-  ).toBeLessThan(1)
+  for (const side of ['x', 'width', 'height'] as const) {
+    expect(
+      Math.abs((rowBox?.[side] ?? 0) - (buttonBox?.[side] ?? -9)),
+    ).toBeLessThan(1)
+  }
 
-  // It starts the Google sign-in; signed in, the guest has none.
+  // Its account menu adds a church too.
+  const menu = await openAccountMenu(page, texts)
+  await expect(menu.getByTestId('account-menu-add-church')).toHaveText(
+    texts.add,
+  )
+  await page.keyboard.press('Escape')
+
+  // It starts the Google sign-in; signed in, the guest has none, and its
+  // account's church is one to switch to.
   await button.click()
-  await expectSignedInOnLogin(page)
+  await expectSignedInOnLogin(page, ONE)
   await page.goto(publicApp.url)
   await waitForApp(page)
   await showSidebar(page)
+  await expect(page.getByTestId('church-switcher')).toBeVisible()
   await expect(row).toBeVisible()
   await expect(page.getByTestId('guest-sign-in')).toHaveCount(0)
 }
 
 test.describe
-  .serial('The web app’s account menu signs in and out of Google', () => {
+  .serial('The web app’s sidebar menus: switching church, signing in and out', () => {
     test.setTimeout(300_000)
 
     test.beforeAll(async () => {
@@ -232,7 +323,8 @@ test.describe
         ALLOWED_ORIGINS: publicApp.url,
       })
       await publicApp.start()
-      await foundChurch()
+      await foundChurches(ONE)
+      await foundChurches(TWO)
     })
 
     test.afterAll(async () => {
@@ -244,39 +336,50 @@ test.describe
 
     const cases = [
       {
-        name: 'on a desktop, in English',
+        where: 'on a desktop, in English',
         lang: 'en',
         width: 1280,
         height: 860,
       },
       {
-        name: 'on a desktop, in Romanian',
+        where: 'on a desktop, in Romanian',
         lang: 'ro',
         width: 1280,
         height: 860,
       },
-      { name: 'on a phone, in Romanian', lang: 'ro', width: 390, height: 844 },
+      { where: 'on a phone, in Romanian', lang: 'ro', width: 390, height: 844 },
     ] as const
-    for (const { name, lang, width, height } of cases) {
-      test(name, async ({ browser }) => {
+    for (const { where, lang, width, height } of cases) {
+      const newPage = async (browser: Browser) => {
         const context = await browser.newContext({
           viewport: { width, height },
           hasTouch: width < 768,
         })
-        const page = await context.newPage()
-        await openChurch(page, lang)
-        await checkMenus(page, TEXTS[lang])
+        return { context, page: await context.newPage() }
+      }
+
+      test(`two churches: a switcher; Google in the account menu, ${where}`, async ({
+        browser,
+      }) => {
+        const { context, page } = await newPage(browser)
+        await openChurch(page, TWO, lang)
+        await checkTwoChurches(page, lang)
         await context.close()
       })
 
-      test(`a guest signs in from under its user row, ${name}`, async ({
+      test(`one church: its name alone; adding in the account menu, ${where}`, async ({
         browser,
       }) => {
-        const context = await browser.newContext({
-          viewport: { width, height },
-          hasTouch: width < 768,
-        })
-        const page = await context.newPage()
+        const { context, page } = await newPage(browser)
+        await openChurch(page, ONE, lang)
+        await checkOneChurch(page, TEXTS[lang])
+        await context.close()
+      })
+
+      test(`a guest signs in from under its user row, ${where}`, async ({
+        browser,
+      }) => {
+        const { context, page } = await newPage(browser)
         await openAsGuest(page, lang)
         await checkGuest(page, TEXTS[lang])
         await context.close()

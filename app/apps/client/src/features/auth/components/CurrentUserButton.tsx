@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
+import { AddChurchItem } from '~/features/public-app/components/AddChurchItem'
 import { LeaveChurchItem } from '~/features/public-app/components/LeaveChurchItem'
 import { WebAccountItem } from '~/features/public-app/components/WebAccountItem'
 import { UserEmail } from '~/features/users/components/UserEmail'
@@ -364,6 +365,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
             {isWebApp ? (
               <>
                 <WebAccountItem />
+                <AddChurchItem />
                 <LeaveChurchItem />
               </>
             ) : (

@@ -4,7 +4,9 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { ChurchAvatar } from './ChurchAvatar'
+import { ChurchHeader } from './ChurchHeader'
 import { ChurchSwitcherPanel } from './ChurchSwitcherPanel'
+import { useHasOtherChurches } from '../../hooks/useHasOtherChurches'
 import { pageChurch } from '../../service/pageChurch'
 
 const PANEL_MIN_WIDTH = 280
@@ -29,7 +31,8 @@ function placeUnder(trigger: HTMLElement) {
 /**
  * The web app's church switcher, under the sidebar's header: the church
  * this browser has open, and a panel to go to another of the account's
- * churches without signing in again (like a workspace switcher).
+ * churches without signing in again (like a workspace switcher). With no
+ * other church to go to, just the church's name (ChurchHeader).
  */
 export function ChurchSwitcher({ isCollapsed }: { isCollapsed: boolean }) {
   const { t } = useTranslation('sidebar')
@@ -40,6 +43,7 @@ export function ChurchSwitcher({ isCollapsed }: { isCollapsed: boolean }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [place, setPlace] = useState<ReturnType<typeof placeUnder> | null>(null)
+  const hasOtherChurches = useHasOtherChurches()
 
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return
@@ -61,10 +65,17 @@ export function ChurchSwitcher({ isCollapsed }: { isCollapsed: boolean }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
 
+  const frame = `shrink-0 border-b border-line p-2 ${isCollapsed ? 'md:px-0' : ''}`
+  if (!hasOtherChurches) {
+    return (
+      <div className={frame}>
+        <ChurchHeader name={name} isCollapsed={isCollapsed} />
+      </div>
+    )
+  }
+
   return (
-    <div
-      className={`shrink-0 border-b border-line p-2 ${isCollapsed ? 'md:px-0' : ''}`}
-    >
+    <div className={frame}>
       <button
         ref={triggerRef}
         type="button"
