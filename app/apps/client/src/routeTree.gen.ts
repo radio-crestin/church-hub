@@ -24,6 +24,7 @@ import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as BibleIndexRouteImport } from './routes/bible/index'
 import { Route as rootIndexRouteImport } from './routes/(root)/index'
 import { Route as SongsDiscoverRouteImport } from './routes/songs/discover'
+import { Route as ShareScreenScreenIdRouteImport } from './routes/share-screen/$screenId'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings/updates'
 import { Route as SettingsThemesRouteImport } from './routes/settings/themes'
@@ -147,6 +148,11 @@ const rootIndexRoute = rootIndexRouteImport.update({
 const SongsDiscoverRoute = SongsDiscoverRouteImport.update({
   id: '/songs/discover',
   path: '/songs/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShareScreenScreenIdRoute = ShareScreenScreenIdRouteImport.update({
+  id: '/share-screen/$screenId',
+  path: '/share-screen/$screenId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsUsersRoute = SettingsUsersRouteImport.update({
@@ -430,6 +436,7 @@ export interface FileRoutesByFullPath {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
   '/bible/': typeof BibleIndexRoute
@@ -491,6 +498,7 @@ export interface FileRoutesByTo {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
   '/bible': typeof BibleIndexRoute
@@ -558,6 +566,7 @@ export interface FileRoutesById {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/(root)/': typeof rootIndexRoute
   '/bible/': typeof BibleIndexRoute
@@ -626,6 +635,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/share-screen/$screenId'
     | '/songs/discover'
     | '/'
     | '/bible/'
@@ -687,6 +697,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/share-screen/$screenId'
     | '/songs/discover'
     | '/'
     | '/bible'
@@ -753,6 +764,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/share-screen/$screenId'
     | '/songs/discover'
     | '/(root)/'
     | '/bible/'
@@ -799,6 +811,7 @@ export interface RootRouteChildren {
   MonitorBadgeNumberRoute: typeof MonitorBadgeNumberRoute
   SchedulesScheduleIdRoute: typeof SchedulesScheduleIdRoute
   ScreenScreenIdRoute: typeof ScreenScreenIdRoute
+  ShareScreenScreenIdRoute: typeof ShareScreenScreenIdRoute
   SongsDiscoverRoute: typeof SongsDiscoverRoute
   rootIndexRoute: typeof rootIndexRoute
   BibleIndexRoute: typeof BibleIndexRoute
@@ -923,6 +936,13 @@ declare module '@tanstack/react-router' {
       path: '/songs/discover'
       fullPath: '/songs/discover'
       preLoaderRoute: typeof SongsDiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/share-screen/$screenId': {
+      id: '/share-screen/$screenId'
+      path: '/share-screen/$screenId'
+      fullPath: '/share-screen/$screenId'
+      preLoaderRoute: typeof ShareScreenScreenIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/users': {
@@ -1412,6 +1432,7 @@ const rootRouteChildren: RootRouteChildren = {
   MonitorBadgeNumberRoute: MonitorBadgeNumberRoute,
   SchedulesScheduleIdRoute: SchedulesScheduleIdRoute,
   ScreenScreenIdRoute: ScreenScreenIdRoute,
+  ShareScreenScreenIdRoute: ShareScreenScreenIdRoute,
   SongsDiscoverRoute: SongsDiscoverRoute,
   rootIndexRoute: rootIndexRoute,
   BibleIndexRoute: BibleIndexRoute,

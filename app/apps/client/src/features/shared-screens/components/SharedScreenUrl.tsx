@@ -10,20 +10,26 @@ export function SharedScreenUrl({ url }: { url: string }) {
   const { t } = useTranslation('settings')
   const copy = useCopyLink()
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-col gap-2">
       <input
         readOnly
         value={url}
         aria-label={t('sections.screens.share.linkLabel')}
         data-testid="share-screen-url"
         onFocus={(event) => event.currentTarget.select()}
-        className="flex-1 min-w-0 h-9 px-3 rounded-lg bg-field text-base md:text-sm text-fg border border-line"
+        className="h-9 w-full min-w-0 rounded-[10px] bg-field px-3 text-base text-fg-body focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus md:text-sm"
       />
-      <Button variant="secondary" onClick={() => copy(url)}>
-        <Copy size={16} strokeWidth={1.5} />
-        {t('sections.screens.share.copy')}
-      </Button>
-      <OpenLinkButton url={url} />
+      <div className="flex gap-2">
+        <Button
+          variant="secondary"
+          onClick={() => copy(url)}
+          className="flex-1"
+        >
+          <Copy size={16} strokeWidth={1.5} />
+          {t('sections.screens.share.copy')}
+        </Button>
+        <OpenLinkButton url={url} className="flex-1" />
+      </div>
     </div>
   )
 }

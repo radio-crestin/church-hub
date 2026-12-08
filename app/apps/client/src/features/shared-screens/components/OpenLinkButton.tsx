@@ -8,16 +8,22 @@ interface OpenLinkButtonProps {
   url: string
   /** Icon only, for a row of small actions. */
   compact?: boolean
+  className?: string
 }
 
 /** Opens a live link in a new browser tab, from the desktop app too. */
-export function OpenLinkButton({ url, compact = false }: OpenLinkButtonProps) {
+export function OpenLinkButton({
+  url,
+  compact = false,
+  className,
+}: OpenLinkButtonProps) {
   const { t } = useTranslation('settings')
   const label = t('sections.screens.share.open')
   return (
     <Button
-      variant="secondary"
+      variant={compact ? 'ghost' : 'secondary'}
       size={compact ? 'icon' : undefined}
+      className={className}
       onClick={() => void openExternalUrl(url)}
       aria-label={compact ? label : undefined}
       title={label}

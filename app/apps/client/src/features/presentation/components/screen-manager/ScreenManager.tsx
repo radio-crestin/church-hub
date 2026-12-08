@@ -406,7 +406,6 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
       {shareScreen && (
         <ShareScreenModal
           screenId={shareScreen.id}
-          screenName={shareScreen.name}
           onClose={() => setShareScreen(null)}
         />
       )}
