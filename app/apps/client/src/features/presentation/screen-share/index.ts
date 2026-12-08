@@ -4,3 +4,12 @@ export {
   ScreenShareProvider,
   useScreenShare,
 } from './context/ScreenShareContext'
+export {
+  type ShareStreamSource,
+  ShareStreamSourceContext,
+} from './context/ShareStreamSourceContext'
+export { supportsShareVideo } from './utils/playShareStream'
+export type {
+  OpenShareStream,
+  ShareStreamHandlers,
+} from './utils/shareStreamConnection'

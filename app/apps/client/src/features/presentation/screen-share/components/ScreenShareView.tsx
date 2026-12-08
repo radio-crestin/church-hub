@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Constraint, VideoElementConfig } from '../../types'
+import { useShareStreamSource } from '../context/ShareStreamSourceContext'
 import { useGpuShareSurface } from '../hooks/useGpuShareSurface'
 import { useShareVideo } from '../hooks/useShareVideo'
 import { screenShareStreamUrl } from '../service/screenShareApi'
@@ -41,7 +42,8 @@ interface ScreenShareViewProps {
  * The shared screen, placed by the screen's settings: drawn by the GPU in a
  * desktop projector window when it can, else the H.264 stream decoded with
  * WebCodecs on a canvas, else (no WebCodecs, or a sharer sending JPEG only)
- * the MJPEG stream in an <img>. Mounted `hidden` behind the screen's content,
+ * the MJPEG stream in an <img>, unless the stream carries the JPEG frames
+ * itself (ShareStreamSource), drawn on the canvas too. Mounted `hidden` behind the screen's content,
  * it says when its first frame is drawn, so the screen switches straight to it.
  */
 export function ScreenShareView({
@@ -55,9 +57,11 @@ export function ScreenShareView({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const objectFit = videoElement?.objectFit ?? 'contain'
   const gpu = useGpuShareSurface(surfaceRef, nativeWindow, objectFit)
-  const canPlayVideo = !gpu && supportsShareVideo()
+  // A stream carrying its own JPEG frames always draws on the canvas.
+  const { jpegInBand } = useShareStreamSource()
+  const canPlayVideo = !gpu && (jpegInBand || supportsShareVideo())
   const { video, drawn } = useShareVideo(canvasRef, session, canPlayVideo)
-  const showMjpeg = !gpu && (!canPlayVideo || video === false)
+  const showMjpeg = !gpu && !jpegInBand && (!canPlayVideo || video === false)
   // A dropped MJPEG stream (server restart, network) reconnects on a new URL.
   const [attempt, setAttempt] = useState(0)
   const [mjpegLoaded, setMjpegLoaded] = useState(false)

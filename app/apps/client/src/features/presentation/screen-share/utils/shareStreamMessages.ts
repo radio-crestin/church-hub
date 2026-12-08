@@ -6,6 +6,8 @@
 
 export const CONFIG = 1
 export const VIDEO = 2
+/** Kind 3: the JPEG's bytes (a sharer without H.264, in a stream that carries them). */
+export const JPEG = 3
 
 export interface StreamConfig {
   config: VideoDecoderConfig
