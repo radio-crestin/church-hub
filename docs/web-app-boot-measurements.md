@@ -32,22 +32,22 @@ bun run size:public <distDir> --budget 300              # fails when the entry i
 ```
 It prints the entry script and stylesheet, the largest files and the service worker's precache, as they go over the wire (gzipped where nginx gzips). It runs in no CI or release gate.
 
-## Baseline
-2026-12-08, before the speed-ups (branch `perf/web-boot-measurements`, on a MacBook, Slow 4G, no CPU throttling). Seconds from the navigation; KB and requests before `content`.
+## Results
+Slow 4G on a MacBook, no CPU throttling; seconds from the navigation, KB and requests before `content`. **Baseline**: 2026-12-08, before the speed-ups (`perf/web-boot-measurements`). **P1**: the service worker precaches the shell only and installs after the content (`perf/web-sw-shell-only`). Rows: `web-app-boot.json` of each run.
 
-| Scenario | Run | Loading screen | Content | KB | Requests | Heavy before content |
+| Scenario | Run | Loading screen | Content (baseline → P1) | KB | Requests | Heavy before content (P1) |
 |---|---|---|---|---|---|---|
-| Guest | cold | 1.3 | 88.2 | 13,541 | 19 | worker, sqlite-wasm, both fixtures |
-| Guest | first | 1.2 | 98.7 | 15,944 | 87 | worker, sqlite-wasm, both fixtures |
-| Guest | warm | 0.0 | 0.9 | 0 | 0 | – |
-| Song link, anonymous | cold | 1.3 | 4.1 | 423 | 6 | – |
-| Song link, anonymous | first | 1.2 | 4.1 | 423 | 7 | – |
-| Song link, anonymous | warm | 0.0 | 0.6 | 0 | 1 | – |
-| Song link, joined device | cold | 1.2 | 4.1 | 423 | 6 | – |
-| Song link, joined device | warm | 0.0 | 0.6 | 0 | 1 | – |
-| Member, PC reachable | cold | 1.2 | 14.7 | 1,369 | 20 | – |
-| Member, PC reachable | warm | 0.0 | 3.9 | 14 | 8 | – |
-| Member, browser server | cold | 1.3 | 17.9 | 2,203 | 27 | worker, sqlite-wasm |
-| Member, browser server | warm | 0.0 | 2.1 | 1 | 6 | – |
+| Guest | cold | 1.3 | 88.2 → 86.8 | 13,541 → 13,542 | 19 → 20 | worker, sqlite-wasm, both fixtures |
+| Guest | first | 1.2 | 98.7 → 87.9 | 15,944 → 13,593 | 87 → 30 | worker, sqlite-wasm, both fixtures |
+| Guest | warm | 0.0 | 0.9 → 1.1 | 0 → 0 | 0 → 0 | – |
+| Song link, anonymous | cold | 1.3 | 4.1 → 4.1 | 423 → 421 | 6 → 5 | – |
+| Song link, anonymous | first | 1.2 | 4.1 → 4.1 | 423 → 421 | 7 → 5 | – |
+| Song link, anonymous | warm | 0.0 | 0.6 → 0.6 | 0 → 0 | 1 → 1 | – |
+| Song link, joined device | cold | 1.2 | 4.1 → 4.1 | 423 → 421 | 6 → 5 | – |
+| Song link, joined device | warm | 0.0 | 0.6 → 0.6 | 0 → 0 | 1 → 1 | – |
+| Member, PC reachable | cold | 1.2 | 14.7 → 14.7 | 1,369 → 1,367 | 20 → 19 | – |
+| Member, PC reachable | warm | 0.0 | 3.9 → 4.8 | 14 → 12 | 8 → 9 | – |
+| Member, browser server | cold | 1.3 | 17.9 → 17.9 | 2,203 → 2,201 | 27 → 26 | worker, sqlite-wasm |
+| Member, browser server | warm | 0.0 | 2.1 → 1.9 | 1 → 1 | 6 → 6 | – |
 
-`shell-painted` comes with `content` everywhere (within 70 ms). Bundle: entry 356 KB gz (1,115 KB raw), stylesheet 18 KB gz, router chunk 899 KB gz, worker 443 KB gz, sqlite-wasm 402 KB gz, fixtures 8,327 + 3,000 KB; precache 141 files, 6,963 KB over the wire.
+`shell-painted` comes with `content` everywhere (within 70 ms). Bundle (both): entry 356 KB gz (1,115 KB raw), stylesheet 18 KB gz, router chunk 899 KB gz, worker 443 KB gz, sqlite-wasm 402 KB gz, fixtures 8,327 + 3,000 KB. Precache: baseline 141 files, 6,963 KB over the wire; P1 10 files, 416 KB (the page, icons, manifest, entry script and stylesheet), the rest kept once a page uses it. P1's gain is the guest's first visit, whose service worker no longer downloads the whole app beside it; the member's warm 3.9 → 4.8 is the PC's WebRTC answer varying between runs.
