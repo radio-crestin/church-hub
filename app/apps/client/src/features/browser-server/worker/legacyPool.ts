@@ -53,16 +53,19 @@ export async function withLegacyPool(
 ): Promise<void> {
   if (!(await hasLegacyPool())) return
   if (!('locks' in navigator)) return openLegacyPool(sqlite3, use)
+  let granted = false
   try {
     await navigator.locks.request(
       LEGACY_POOL_LOCK,
       { signal: AbortSignal.timeout(LEGACY_WAIT_MS) },
-      () => openLegacyPool(sqlite3, use),
+      () => {
+        granted = true
+        return openLegacyPool(sqlite3, use)
+      },
     )
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
-      throw new DatabaseHeldError()
-    }
+    // Its wait ended (browsers differ in the error they give for it).
+    if (!granted) throw new DatabaseHeldError()
     throw error
   }
 }
