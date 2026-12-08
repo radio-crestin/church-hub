@@ -1,50 +1,57 @@
 import { icon, type IconName } from './icons'
 
-/** The panel's sections, in the sidebar's order: `#<name>` opens `section-<name>`. */
-export const NAV: { name: string; title: string; icon: IconName }[] = [
-  { name: 'overview', title: 'Overview', icon: 'overview' },
-  { name: 'churches', title: 'Churches', icon: 'churches' },
-  { name: 'libraries', title: 'Shared libraries', icon: 'libraries' },
-  { name: 'curation', title: 'Library curation', icon: 'curation' },
-  { name: 'backups', title: 'Cloud backup accounts', icon: 'backups' },
-  { name: 'audit', title: 'Audit log', icon: 'audit' },
+/** The panel's sections, in the sidebar's order: `#<name>` opens `section-<name>`, titled nav.<name>. */
+export const NAV: { name: string; icon: IconName }[] = [
+  { name: 'overview', icon: 'overview' },
+  { name: 'churches', icon: 'churches' },
+  { name: 'libraries', icon: 'libraries' },
+  { name: 'curation', icon: 'curation' },
+  { name: 'backups', icon: 'backups' },
+  { name: 'audit', icon: 'audit' },
 ]
 
-const brand = `<span class="mark">${icon('book')}</span><span>Church Hub</span><span class="hint">Admin</span>`
+const brand = `<span class="mark">${icon('book')}</span><span>Church Hub</span><span class="hint" data-t="page.admin"></span>`
 
 const navLinks = NAV.map(
   (item) =>
-    `<li><a class="nav-item" href="#${item.name}" data-section="${item.name}">${icon(item.icon)}<span>${item.title}</span></a></li>`
+    `<li><a class="nav-item" href="#${item.name}" data-section="${item.name}">${icon(item.icon)}<span data-t="nav.${item.name}"></span></a></li>`
 ).join('')
 
-/** Before the session is known, and when signed out: the sign-in. */
+/** The other language's name, in that language (the panel reloads in it). */
+const languageSwitch = (className: string, iconMarkup = '') =>
+  `<button type="button" class="${className}" data-language-switch data-t-title="language.switchLabel">${iconMarkup}<span data-t="language.switchTo"></span></button>`
+
+/** Before the session is known, and when signed out: the sign-in (and why the last one was refused). */
 const gates = `
-<div class="gate" id="booting"><p class="hint" role="status">Checking your session…</p></div>
+<div class="gate" id="booting"><p class="hint" role="status" data-t="signIn.checking"></p></div>
 <main class="gate" id="signedOut" hidden>
   <div class="panel">
     <div class="brand">${brand}</div>
-    <h1>Sign in to the admin panel</h1>
-    <p class="intro">Only allowlisted Google accounts can use it.</p>
-    <a class="btn primary" href="admin/sign-in">Sign in with Google</a>
+    <h1 data-t="signIn.heading"></h1>
+    <p class="intro" data-t="signIn.intro"></p>
+    <p class="note" id="signInRefused" role="alert" data-t="signIn.refused" hidden></p>
+    <a class="btn primary" href="admin/sign-in" data-t="signIn.google"></a>
+    ${languageSwitch('text-link')}
   </div>
 </main>`
 
 /** The signed-in panel: the sidebar, the header and the sections. */
 export const shellMarkup = (sections: string) => `${gates}
 <div class="shell" id="app" hidden>
-  <nav class="sidebar" id="sidebar" aria-label="Admin sections">
-    <div class="brand">${brand}<button type="button" class="btn icon close-nav" id="closeNav" aria-label="Close navigation">${icon('close')}</button></div>
+  <nav class="sidebar" id="sidebar" data-t-aria-label="nav.label">
+    <div class="brand">${brand}<button type="button" class="btn icon close-nav" id="closeNav" data-t-aria-label="nav.close">${icon('close')}</button></div>
     <ul class="nav">${navLinks}</ul>
     <div class="nav-foot">
-      <a class="nav-item" id="openWebApp" href="#" target="_blank" rel="noopener" hidden>${icon('external')}<span>Open web app</span></a>
-      <button type="button" class="nav-item" id="signOut">${icon('signOut')}<span>Sign out</span></button>
+      ${languageSwitch('nav-item', icon('language'))}
+      <a class="nav-item" id="openWebApp" href="#" target="_blank" rel="noopener" hidden>${icon('external')}<span data-t="nav.openWebApp"></span></a>
+      <button type="button" class="nav-item" id="signOut">${icon('signOut')}<span data-t="nav.signOut"></span></button>
     </div>
   </nav>
   <div class="backdrop" id="backdrop" hidden></div>
   <div class="main">
     <header class="topbar">
-      <button type="button" class="btn icon menu-btn" id="menuButton" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>
-      <div class="title-block"><h1 id="sectionTitle" tabindex="-1">Overview</h1><span class="who" id="adminEmail"></span></div>
+      <button type="button" class="btn icon menu-btn" id="menuButton" data-t-aria-label="nav.open" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>
+      <div class="title-block"><h1 id="sectionTitle" tabindex="-1" data-t="nav.overview"></h1><span class="who" id="adminEmail"></span></div>
     </header>
     <main class="content">${sections}</main>
   </div>
@@ -52,8 +59,9 @@ export const shellMarkup = (sections: string) => `${gates}
 
 /**
  * Hash routing (#overview … #audit; the browser's back and forward work),
- * the phone's navigation drawer, sign-out and the boot: the panel's
- * session, else one refresh through the web app's session, else the sign-in.
+ * the phone's navigation drawer, sign-out, the language switch and the
+ * boot: the panel's session, else one refresh through the web app's
+ * session, else the sign-in (#refused: Google's account was refused).
  * Each section's script registers SECTIONS[name] = { show }; the page calls
  * boot() once they all have.
  */
@@ -65,7 +73,7 @@ function showSignedOut() {
   csrf = ''
   closeDrawer(false)
   $('booting').hidden = true; $('app').hidden = true; $('signedOut').hidden = false
-  document.title = 'Sign in · Church Hub admin'
+  document.title = t('page.signInTitle')
 }
 
 function openDrawer() {
@@ -93,7 +101,7 @@ function showSection() {
   }
   for (const key of Object.keys(SECTIONS)) $('section-' + key).hidden = key !== name
   $('sectionTitle').textContent = title
-  document.title = title + ' · Church Hub admin'
+  document.title = t('page.sectionTitle', { section: title })
   SECTIONS[name].show()
 }
 
@@ -109,12 +117,22 @@ for (const link of document.querySelectorAll('[data-section]')) {
   })
 }
 window.addEventListener('hashchange', showSection)
+for (const languageButton of document.querySelectorAll('[data-language-switch]')) {
+  languageButton.querySelector('span').lang = LANG === 'ro' ? 'en' : 'ro'
+  languageButton.onclick = switchLanguage
+}
 $('signOut').onclick = async () => {
   await api('/sign-out', { method: 'POST', body: '{}' }).catch(() => {})
   showSignedOut()
 }
 
 async function boot() {
+  translatePage()
+  if (location.hash === '#refused') {
+    $('signInRefused').hidden = false
+    history.replaceState(null, '', location.pathname + location.search)
+    return showSignedOut()
+  }
   try { await loadSession() } catch {
     if (!(await refreshSession())) return showSignedOut()
     try { await loadSession() } catch { return showSignedOut() }

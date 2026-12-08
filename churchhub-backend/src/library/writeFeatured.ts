@@ -6,7 +6,7 @@ import type { FeaturedSource, FeaturedSources } from './types'
 /**
  * Publishes the sources every app lists. Each must be published already
  * (its manifest in the bucket), so no app is offered a library it can't
- * read; 400 names the first one that isn't.
+ * read; 400 names the first one that isn't (also as `sourceId`).
  */
 export async function writeFeatured(
   bucket: Bucket,
@@ -17,7 +17,8 @@ export async function writeFeatured(
       throw new SyncError(
         400,
         'not_published',
-        `${source.sourceId} has no published library yet`
+        `${source.sourceId} has no published library yet`,
+        { sourceId: source.sourceId }
       )
     }
   }

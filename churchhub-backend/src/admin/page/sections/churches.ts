@@ -6,17 +6,17 @@ const markup = `
   <div class="split">
     <div class="panel">
       <div class="toolbar">
-        <label class="search">${icon('search')}<input id="churchSearch" type="search" maxlength="100" placeholder="Name, place, id or a user’s email" aria-label="Search churches"></label>
+        <label class="search">${icon('search')}<input id="churchSearch" type="search" maxlength="100" data-t-placeholder="churches.search" data-t-aria-label="churches.searchLabel"></label>
         <span class="hint" id="churchCount" role="status"></span>
       </div>
       <div class="table-wrap"><table class="data">
-        <thead><tr><th>Church</th><th class="opt">Place</th><th class="num">Users</th><th class="num opt">Devices</th><th class="opt">Last change</th></tr></thead>
+        <thead><tr><th data-t="churches.columns.church"></th><th class="opt" data-t="churches.columns.place"></th><th class="num" data-t="churches.columns.users"></th><th class="num opt" data-t="churches.columns.devices"></th><th class="opt" data-t="churches.columns.lastChange"></th></tr></thead>
         <tbody id="churchRows"></tbody>
       </table></div>
-      <div class="list-foot" id="churchFoot" hidden><button type="button" class="btn" id="churchMore">Load more</button></div>
+      <div class="list-foot" id="churchFoot" hidden><button type="button" class="btn" id="churchMore" data-t="common.loadMore"></button></div>
     </div>
-    <aside class="panel detail is-empty" id="churchDetail" aria-label="Church">
-      <p class="hint" id="churchEmpty">Pick a church to see its details.</p>
+    <aside class="panel detail is-empty" id="churchDetail" data-t-aria-label="churches.detailLabel">
+      <p class="hint" id="churchEmpty" data-t="churches.pick"></p>
       <div class="detail" id="churchBody" hidden>
         <h2 id="churchName"></h2>
         <dl class="facts" id="churchFacts"></dl>
@@ -43,11 +43,11 @@ function openChurch(c, row) {
   $('churchEmpty').hidden = true; $('churchBody').hidden = false
   $('churchName').textContent = c.name
   const facts = [
-    ['Place', place(c) || '—'], ['Page', c.slug ? '/' + c.slug : 'Not named yet'], ['Users', count(c.userCount)],
-    ['Devices', count(c.deviceCount)], ['Opens as', c.userName || 'No active super admin'],
-    ['Created', seconds(c.createdAt)], ['Last change', seconds(c.updatedAt)], ['Church id', c.churchId],
+    ['place', place(c) || '—'], ['page', c.slug ? '/' + c.slug : t('churches.notNamed')], ['users', count(c.userCount)],
+    ['devices', count(c.deviceCount)], ['opensAs', c.userName || t('churches.noSuperAdmin')],
+    ['created', seconds(c.createdAt)], ['lastChange', seconds(c.updatedAt)], ['id', c.churchId],
   ]
-  $('churchFacts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v, className: k === 'Church id' ? 'mono' : '' })]))
+  $('churchFacts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: t('churches.facts.' + k) }), el('dd', { textContent: v, className: k === 'id' ? 'mono' : '' })]))
   revealDetail($('churchDetail'))
 }
 
@@ -62,10 +62,10 @@ function renderChurches() {
   const query = $('churchSearch').value.trim()
   closeStaleChurch()
   $('churchFoot').hidden = !churchCursor
-  $('churchMore').textContent = query ? 'Search further' : 'Load more'
-  $('churchCount').textContent = churches.length ? plural(churches.length, 'church', 'churches') + (churchCursor ? ' so far' : '') : ''
+  $('churchMore').textContent = query ? t('churches.searchFurther') : t('common.loadMore')
+  $('churchCount').textContent = churches.length ? soFar(tn('churches.count', churches.length), churchCursor) : ''
   if (churches.length) return showRows($('churchRows'), churches.map(churchRow))
-  const text = query ? (churchCursor ? 'No match yet among the churches searched so far.' : 'No church matches “' + query + '”.') : 'No churches on the service yet.'
+  const text = query ? (churchCursor ? t('churches.noMatchYet') : t('churches.noMatch', { query })) : t('churches.none')
   showState($('churchRows'), 5, text)
 }
 
@@ -83,8 +83,8 @@ async function loadChurches(more = false) {
     renderChurches()
   } catch (error) {
     if (load !== churchLoad || error instanceof SignedOut) return
-    if (more) $('churchCount').textContent = 'Couldn’t load more: ' + error.message
-    else showError($('churchRows'), 5, 'the churches', error, () => loadChurches())
+    if (more) $('churchCount').textContent = t('common.loadMoreFailed', { error: error.message })
+    else showError($('churchRows'), 5, 'churches.loadFailed', error, () => loadChurches())
   } finally { $('churchMore').disabled = false }
 }
 

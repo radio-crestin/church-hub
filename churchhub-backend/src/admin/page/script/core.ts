@@ -1,8 +1,9 @@
 /**
  * The admin page's shared script: the API client (with the web app's
  * session refresh when the panel's session expires), DOM and formatting
- * helpers, and the list states every table shows (loading, empty, error).
- * Every value from the API is written with textContent, never as HTML.
+ * helpers, and the list states every table shows (loading, empty, error),
+ * in the panel's language (i18nScript runs first). Every value from the
+ * API is written with textContent, never as HTML.
  */
 export const coreScript = `
 const $ = (id) => document.getElementById(id)
@@ -23,14 +24,16 @@ function button(label, onclick, className = 'btn') {
   return el('button', { type: 'button', className, textContent: label, onclick })
 }
 
-const numbers = new Intl.NumberFormat()
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const days = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const numbers = new Intl.NumberFormat(LOCALE)
+const decimals = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const dates = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
+const days = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' })
 const count = (n) => numbers.format(n)
-const size = (bytes) => bytes >= GB ? (bytes / GB).toFixed(1) + ' GB' : bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.round(bytes / 1024) + ' KB'
-const when = (ms) => ms ? dates.format(new Date(ms)) : 'Never'
+const size = (bytes) => bytes >= GB ? decimals.format(bytes / GB) + ' GB' : bytes >= 1048576 ? decimals.format(bytes / 1048576) + ' MB' : count(Math.round(bytes / 1024)) + ' KB'
+const when = (ms) => ms ? dates.format(new Date(ms)) : t('common.never')
 const day = (ms) => days.format(new Date(ms))
-const plural = (n, one, many) => count(n) + ' ' + (n === 1 ? one : many)
+/** A list's count, marked while more pages are left to load. */
+const soFar = (items, more) => more ? t('common.soFar', { items }) : items
 
 /** Loading: a few static placeholder rows, as wide as the table. */
 function showLoading(body, columns, rows = 5) {
@@ -42,7 +45,7 @@ function showLoading(body, columns, rows = 5) {
 /** One row across the table: what is (not) there, and a retry when loading failed. */
 function showState(body, columns, text, retry) {
   const td = el('td', { colSpan: columns, className: 'state' }, el('p', { textContent: text }))
-  if (retry) td.append(button('Try again', retry))
+  if (retry) td.append(button(t('common.tryAgain'), retry))
   body.replaceChildren(el('tr', {}, td))
   body.closest('table').removeAttribute('aria-busy')
 }
@@ -52,10 +55,10 @@ function showRows(body, rows) {
   body.closest('table').removeAttribute('aria-busy')
 }
 
-/** A failed load, shown in its table (a signed-out panel shows the sign-in instead). */
-function showError(body, columns, what, error, retry) {
+/** A failed load, shown in its table as the text at key (a signed-out panel shows the sign-in instead). */
+function showError(body, columns, key, error, retry) {
   if (error instanceof SignedOut) return
-  showState(body, columns, 'Couldn’t load ' + what + ': ' + error.message, retry)
+  showState(body, columns, t(key, { error: error.message }), retry)
 }
 
 /** Text that may wrap after "@", "." and "/" (long emails, ids), as nodes. */
@@ -99,7 +102,7 @@ async function send(path, options = {}) {
     ...options,
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, ...(options.headers || {}) },
     credentials: 'same-origin',
-  })
+  }).catch(() => { throw new Error(t('errors.network')) })
   const body = await response.json().catch(() => ({}))
   return { response, body }
 }
@@ -137,18 +140,18 @@ async function api(path, options = {}) {
     if (await renewSession()) answer = await send(path, options)
     if (expired(answer)) { showSignedOut(); throw new SignedOut('Signed out') }
   }
-  if (!answer.response.ok) throw new Error(answer.body.error || ('HTTP ' + answer.response.status))
+  if (!answer.response.ok) throw new Error(errorText(answer.response.status, answer.body))
   return answer.body
 }
 
 /** An audit entry's action in words: named events, else the call without the panel's prefix. */
-const EVENTS = { sign_in: 'Signed in', open_church: 'Opened a church', revoke_admin_device: 'Removed an admin’s device' }
 function actionText(entry) {
-  return EVENTS[entry.action] || entry.action.replace(/^(\\S+) .*?\\/admin\\/api/, '$1 ').replace(/[0-9a-f]{64}/g, (id) => id.slice(0, 8) + '…')
+  if (typeof lookup('events.' + entry.action) === 'string') return t('events.' + entry.action)
+  return entry.action.replace(/^(\\S+) .*?\\/admin\\/api/, '$1 ').replace(/[0-9a-f]{64}/g, (id) => id.slice(0, 8) + '…')
 }
 
 /** An audit entry's action cell: the action, and on phones (where the Admin column is hidden) who did it. */
 function actionCell(entry) {
-  return el('td', {}, ...breakable(actionText(entry)), el('span', { className: 'sub phone-only', textContent: entry.admin || 'Not signed in' }))
+  return el('td', {}, ...breakable(actionText(entry)), el('span', { className: 'sub phone-only', textContent: entry.admin || t('common.notSignedIn') }))
 }
 `
