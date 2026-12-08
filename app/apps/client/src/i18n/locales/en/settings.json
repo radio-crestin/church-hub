@@ -1554,7 +1554,7 @@
       },
       "share": {
         "action": "Share live",
-        "controlRoomAction": "Live link",
+        "controlRoomAction": "Share",
         "title": "Share “{{name}}” live",
         "description": "Anyone with the link watches this screen live on a phone or laptop, in step with the projector. They see only this screen and can't change anything.",
         "screen": "Screen",

@@ -4,7 +4,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { PUBLIC_APP_URL } from '../playwright.config'
 
 /**
- * The Control Room's "Live link": a link to any screen, not only the one the
+ * The Control Room's "Share": a link to any screen, not only the one the
  * preview mirrors, that anyone can watch with; and every link opens in a new
  * tab, to share from there.
  */

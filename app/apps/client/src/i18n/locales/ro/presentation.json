@@ -422,8 +422,8 @@
     "openSong": "Deschide Cântec",
     "openBible": "Deschide Biblia",
     "screenShare": {
-      "start": "Partajează ecranul",
-      "stop": "Oprește partajarea",
+      "start": "Proiectează ecranul meu",
+      "stop": "Oprește proiectarea",
       "error": {
         "notSupported": "Partajarea ecranului nu merge în acest browser",
         "failed": "Partajarea ecranului nu a putut porni",

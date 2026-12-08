@@ -419,8 +419,8 @@
     "openSong": "Open Song",
     "openBible": "Open Bible",
     "screenShare": {
-      "start": "Share Screen",
-      "stop": "Stop Sharing",
+      "start": "Project my screen",
+      "stop": "Stop projecting",
       "error": {
         "notSupported": "Screen sharing is not supported in this browser",
         "failed": "Failed to start screen sharing",

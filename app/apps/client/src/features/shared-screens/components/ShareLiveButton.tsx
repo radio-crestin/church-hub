@@ -9,9 +9,10 @@ import { useHasPermission } from '~/ui/PermissionGate'
 import { ShareScreenModal } from './ShareScreenModal'
 
 /**
- * Control Room's "Live link": a screen watched live by anyone with the link,
+ * Control Room's "Share": a screen watched live by anyone with the link,
  * the one its preview mirrors unless the operator picks another (named apart
- * from "Share screen", which puts this computer's screen on the projector).
+ * from "Project my screen", which puts this computer's screen on the
+ * projector).
  * Only for who manages the screens.
  */
 export function ShareLiveButton() {

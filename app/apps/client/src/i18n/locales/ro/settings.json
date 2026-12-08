@@ -1577,7 +1577,7 @@
       },
       "share": {
         "action": "Distribuie ecranul",
-        "controlRoomAction": "Link în direct",
+        "controlRoomAction": "Distribuie",
         "title": "Distribuie „{{name}}” în direct",
         "description": "Oricine are linkul urmărește ecranul în direct pe telefon sau laptop, la fel ca pe proiector. Vede doar acest ecran și nu poate schimba nimic.",
         "screen": "Ecran",
