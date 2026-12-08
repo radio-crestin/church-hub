@@ -358,7 +358,7 @@ test.describe
         }
         // Live Stream's settings (OBS, scenes) are the PC's, set from here.
         await nav.getByTestId('sidebar-link-livestream').click()
-        await page.locator('a[href="/settings/livestream/obs"]').click()
+        await page.locator('a[href$="/settings/livestream/obs"]').click()
         await expect(page).toHaveURL(/\/settings\/livestream\/obs$/)
 
         // WhatsApp refuses to be shown inside another site: a new tab.
