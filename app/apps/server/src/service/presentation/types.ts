@@ -340,9 +340,14 @@ export interface TemporaryVideoContent {
   scheduleItemIndex?: number // Index in flatItems for navigation
   /** Plays again from the start when it ends, until the step changes. */
   loop?: boolean
+  /** When it was put up (epoch ms): a screen opened later starts it there. */
+  startedAt?: number
 }
 
-export type PresentTemporaryVideoInput = TemporaryVideoContent
+export type PresentTemporaryVideoInput = Omit<
+  TemporaryVideoContent,
+  'startedAt'
+>
 
 /** A gallery image, shown full screen on the displays (fit, on black). */
 export interface TemporaryImageContent {

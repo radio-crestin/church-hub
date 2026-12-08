@@ -6,7 +6,10 @@ export function presentTemporaryVideo(
   input: PresentTemporaryVideoInput,
 ): PresentationState {
   return updatePresentationState({
-    temporaryContent: { type: 'video', data: input },
+    temporaryContent: {
+      type: 'video',
+      data: { ...input, startedAt: Date.now() },
+    },
     currentSongSlideId: null,
     isHidden: false,
     isPresenting: true,

@@ -576,3 +576,39 @@ test.describe('Presentation page', () => {
     ).toBeVisible()
   })
 })
+
+test('a screen opened while a video plays starts it where the others are', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/api/presentation/state')
+  const playsMp4 = await page.evaluate(
+    () => document.createElement('video').canPlayType('video/mp4') !== '',
+  )
+  test.skip(!playsMp4, 'this browser build plays no MP4')
+  const screens = (await (await request.get('/api/screens')).json()).data as {
+    id: number
+  }[]
+  const shown = await request.post('/api/presentation/temporary-video', {
+    data: { mediaId: BUILT_IN_VIDEO.id },
+  })
+  expect(shown.ok()).toBe(true)
+  const startedAt = (await shown.json()).data.temporaryContent.data
+    .startedAt as number
+  expect(startedAt).toBeGreaterThan(Date.now() - 10_000)
+
+  // A projector reloaded (or a shared screen's viewer opened) midway.
+  await page.waitForTimeout(4000)
+  await page.goto(`/screen/${screens[0].id}`)
+  const video = page.getByTestId('screen-video')
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(3)
+  // Caught up with the others, not ahead of them.
+  const behind = (Date.now() - startedAt) / 1000
+  expect(
+    await video.evaluate((v: HTMLVideoElement) => v.currentTime),
+  ).toBeLessThanOrEqual(behind + 1)
+})

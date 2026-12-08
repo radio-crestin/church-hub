@@ -828,6 +828,7 @@ export function ScreenContent({
         <ScreenVideo
           url={contentData.videoUrl}
           loop={contentData.videoLoop === true}
+          startedAt={contentData.videoStartedAt}
           withSound={videoSound}
         />
       )}
