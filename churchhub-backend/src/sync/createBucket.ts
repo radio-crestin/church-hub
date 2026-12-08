@@ -1,6 +1,7 @@
 import { AwsClient } from 'aws4fetch'
 import { SyncError } from './SyncError'
 import { putIfMatch } from '../utils/putIfMatch'
+import { trimTrailingSlashes } from '../utils/trimTrailingSlashes'
 import type { Bindings } from '../types'
 
 export interface PutOptions {
@@ -98,7 +99,7 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
     service: 's3',
     region: env.S3_REGION || 'auto',
   })
-  const bucketUrl = (endpoint: string) => `${endpoint.replace(/\/+$/, '')}/${name}`
+  const bucketUrl = (endpoint: string) => `${trimTrailingSlashes(endpoint)}/${name}`
   const base = bucketUrl(S3_ENDPOINT)
   const encodeKey = (key: string) => key.split('/').map(encodeURIComponent).join('/')
   const objectUrl = (key: string) => `${base}/${encodeKey(key)}`
@@ -195,7 +196,7 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
       await send(objectUrl(key), { method: 'DELETE' })
     },
     publicUrl(key) {
-      return `${S3_PUBLIC_URL.replace(/\/+$/, '')}/${key}`
+      return `${trimTrailingSlashes(S3_PUBLIC_URL)}/${key}`
     },
     async presignPut(key, object, ttlSeconds) {
       const url = new URL(`${presignBase}/${encodeKey(key)}`)
