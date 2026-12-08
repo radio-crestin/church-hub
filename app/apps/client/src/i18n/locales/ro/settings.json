@@ -1582,6 +1582,7 @@
         "description": "Oricine are linkul urmărește ecranul în direct pe telefon sau laptop, fără să poată schimba ceva.",
         "popOut": "Deschide într-o fereastră",
         "screen": "Ecran",
+        "screenOption": "{{name}} · {{type}}",
         "expiry": "Linkul funcționează",
         "expiryChoice": {
           "3": "3 ore",

@@ -1559,6 +1559,7 @@
         "description": "Anyone with the link watches this screen live on a phone or laptop, and can't change anything.",
         "popOut": "Open in a window",
         "screen": "Screen",
+        "screenOption": "{{name}} · {{type}}",
         "expiry": "Link works for",
         "expiryChoice": {
           "3": "3 hours",
