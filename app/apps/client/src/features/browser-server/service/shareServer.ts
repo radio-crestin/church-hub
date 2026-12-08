@@ -22,11 +22,11 @@ export interface OpenerServer {
 const ANSWER_MS = 3000
 
 /**
- * The page running the browser server lets the windows it opened (a
- * presentation's displays: the phone's own screen, a second monitor) reach
- * it: each gets a port of its own to the server in this page's worker, and
- * the session it signs in with (kept in memory only, never stored). Only one
- * page can hold the server's database, so displays can't start their own.
+ * The page running the demo's server lets the frames that ask (the
+ * landing's screen beside it) reach it: each gets a port of its own to the
+ * server in this page's worker, and the session it signs in with (kept in
+ * memory only, never stored). The demo keeps its database in this page's
+ * memory, so they can't start their own.
  */
 export function shareServer(server: BrowserServer): void {
   window.addEventListener('message', (event) => {
@@ -87,14 +87,4 @@ export function connectToServerIn(
       resolve(null)
     }
   })
-}
-
-/**
- * A window the app opened (a display) reaches the server running in its
- * opener, when there is one; null otherwise.
- */
-export function connectToOpener(): Promise<OpenerServer | null> {
-  const opener = window.opener as Window | null
-  if (!opener || opener === window) return Promise.resolve(null)
-  return connectToServerIn(opener)
 }

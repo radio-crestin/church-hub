@@ -2,7 +2,8 @@ import {
   createTunnel,
   type Tunnel,
 } from '~/features/remote-access/tunnel/createTunnel'
-import { holdServerLock } from './holdServerLock'
+import { OtherTabError } from './otherTabError'
+import { requestLock, tabsCanShare } from './requestLock'
 import type {
   BootMessage,
   BootStep,
@@ -12,7 +13,9 @@ import type {
   MeshSendMessage,
   PrefetchMessage,
   StartMessage,
+  StopMessage,
 } from '../worker/protocol'
+import { churchKey, serverLockName } from '../worker/serverNames'
 
 function createServerWorker(): Worker {
   return new Worker(
@@ -21,27 +24,34 @@ function createServerWorker(): Worker {
   )
 }
 
+/** Runs `forget` in a worker of its own; whether it deleted everything. */
+function forgetInWorker(churchId: string): Promise<boolean> {
+  const worker = createServerWorker()
+  return new Promise<boolean>((resolve) => {
+    worker.onmessage = (event: MessageEvent<BootMessage>) => {
+      if (event.data.type === 'forgotten') resolve(event.data.done)
+    }
+    worker.onerror = () => resolve(false)
+    worker.postMessage({ type: 'forget', churchId } satisfies ForgetMessage)
+  }).finally(() => worker.terminate())
+}
+
 /**
  * Deletes what this browser kept of a church (its database): the device
- * left it, or the church removed it. False while another tab holds the
- * database: it is left for a later start.
+ * left it, or the church removed it. False while a tab runs the church's
+ * server: it is left for a later start.
  */
 export async function forgetChurchDatabase(churchId: string): Promise<boolean> {
-  try {
-    await holdServerLock()
-  } catch {
-    return false
-  }
-  const worker = createServerWorker()
-  await new Promise<void>((resolve) => {
-    worker.onmessage = (event: MessageEvent<BootMessage>) => {
-      if (event.data.type === 'forgotten') resolve()
-    }
-    worker.onerror = () => resolve()
-    worker.postMessage({ type: 'forget', churchId } satisfies ForgetMessage)
+  if (!tabsCanShare()) return forgetInWorker(churchId)
+  const lock = await requestLock(serverLockName(churchKey(churchId)), {
+    ifAvailable: true,
   })
-  worker.terminate()
-  return true
+  if (!lock) return false
+  try {
+    return await forgetInWorker(churchId)
+  } finally {
+    lock.release()
+  }
 }
 
 /**
@@ -74,25 +84,45 @@ export interface BrowserServer {
     onSend: (listener: (message: MeshSendMessage['message']) => void) => void
     receive: (received: Omit<MeshReceiveMessage, 'type'>) => void
   }
+  /**
+   * Stops the server, its database's files let go for another tab, then
+   * ends the worker; its tunnel closes.
+   */
+  stop: () => Promise<void>
+}
+
+/** How long a stopping worker gets to let its database go. */
+const STOP_MS = 2000
+
+/** Asks the worker to let its database go, then ends it. */
+function stopWorker(worker: Worker): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, STOP_MS)
+    worker.addEventListener('message', (event: MessageEvent<BootMessage>) => {
+      if (event.data.type !== 'stopped') return
+      clearTimeout(timer)
+      resolve()
+    })
+    worker.postMessage({ type: 'stop' } satisfies StopMessage)
+  }).finally(() => worker.terminate())
 }
 
 /**
  * Starts the church server in a Web Worker of this page (T-175): its
  * database on sqlite-wasm, a church's synced or a guest's own. Resolves
  * once it is ready, with the tunnel the page reaches it through: the same
- * the church PC answers over WebRTC. Another tab running it already:
- * OtherTabError (not for the demo, which stores nothing). `onRevoked`: the
- * sync service refused the church's device token. `onPcLive`: the church PC
- * holds the live state (T-3044).
+ * the church PC answers over WebRTC. Another tab holding the database's
+ * files: OtherTabError (the page runs it only once it holds the database's
+ * lock: openSharedServer). `onRevoked`: the sync service refused the
+ * church's device token. `onPcLive`: the church PC holds the live state
+ * (T-3044).
  */
-export async function startBrowserServer(
+export function startBrowserServer(
   start: StartMessage,
   onStep: (step: BootStep) => void,
   onRevoked: () => void,
   onPcLive: () => void = () => {},
 ): Promise<BrowserServer> {
-  // The demo keeps nothing, so it never stands in another tab's way.
-  if (start.mode !== 'demo') await holdServerLock()
   const worker = createServerWorker()
   const channel = {
     send: (text: string) => worker.postMessage(text),
@@ -120,11 +150,14 @@ export async function startBrowserServer(
       if (message.type === 'meshSend') onMeshSend(message.message)
       if (message.type === 'failed') {
         worker.terminate()
-        reject(new Error(message.message))
+        reject(
+          message.otherTab ? new OtherTabError() : new Error(message.message),
+        )
       }
       if (message.type === 'ready') {
+        const tunnel = createTunnel(channel)
         resolve({
-          tunnel: createTunnel(channel),
+          tunnel,
           userToken: message.userToken,
           persistent: message.persistent,
           openPort: () => {
@@ -144,6 +177,7 @@ export async function startBrowserServer(
                 ...received,
               } satisfies MeshReceiveMessage),
           },
+          stop: () => stopWorker(worker).then(() => tunnel.close()),
         })
       }
     }

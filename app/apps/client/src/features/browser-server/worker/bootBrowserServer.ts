@@ -2,13 +2,16 @@ import {
   hasDatabaseFile,
   openDatabaseFile,
   openStorage,
+  type Storage,
   saveToFile,
   useDatabaseFile,
 } from './database'
 import { BIBLE_FIXTURES } from './fillLibrary'
 import { joinChurchDatabase, syncChurchDatabase } from './joinChurchDatabase'
+import { adoptLegacyDatabase } from './legacyPool'
 import type { BootStep, ChurchConnection, StartMessage } from './protocol'
 import { dropReseededRows, markChurchRows } from './reseededRows'
+import { churchDatabaseFile, databaseKey, poolName } from './serverNames'
 import { sessionToken } from './sessionToken'
 import {
   loadFixtures,
@@ -25,8 +28,6 @@ import { setBootReady } from '../../../../../server/src/utils/bootState'
 
 /** A guest (and the demo) gets the dataset a new PC starts with, before it opens. */
 const GUEST_FIXTURES = [...BIBLE_FIXTURES, 'default-songs.json']
-
-export const churchDatabaseFile = (churchId: string) => `/church-${churchId}.db`
 
 /** Downloads what a church's first start reads (its seed fixtures) ahead of it. */
 export const prefetchChurchStart = () => prefetchFixtures(BIBLE_FIXTURES)
@@ -55,14 +56,17 @@ const opensBeforeSync = (church: ChurchConnection) =>
  * church's identity) and saves it to OPFS in one go. What it still lacks
  * (a church's library, the Bible) fills in after the pages show
  * (fillLibrary); a church then syncs on the server's own schedule.
- * Returns whom the page signs in as.
+ * Returns whom the page signs in as, and where the database lives.
  */
 export async function bootBrowserServer(
   start: StartMessage,
   report: (step: BootStep) => void,
-): Promise<{ userToken: string; persistent: boolean }> {
-  const storage = await openStorage(start.mode !== 'demo')
+): Promise<{ userToken: string; storage: Storage }> {
+  const storage = await openStorage(
+    start.mode === 'demo' ? null : poolName(databaseKey(start)),
+  )
   const file = databaseFile(start)
+  await adoptLegacyDatabase(storage, file)
 
   const opened = hasDatabaseFile(storage, file)
     ? await openDatabaseFile(storage, file, () =>
@@ -111,6 +115,6 @@ export async function bootBrowserServer(
     userToken: sessionToken(
       start.mode === 'church' ? start.church.userId : null,
     ),
-    persistent: storage.pool !== null,
+    storage,
   }
 }

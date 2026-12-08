@@ -2,19 +2,22 @@ import { WEB_APP_API_ORIGIN } from '~/config'
 import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import {
   type BrowserServer,
-  connectToOpener,
   OtherTabError,
+  openSharedServer,
   type StartMessage,
-  shareServer,
-  startBrowserServer,
 } from '~/features/browser-server'
 import { startLiveMesh } from '~/features/live-mesh'
 import { installTunnel, type Tunnel } from '~/features/remote-access'
-import { startScreenHost } from '~/features/screen-links/service/screenHost'
+import {
+  hostScreensInBrowser,
+  startScreenHost,
+  stopScreenHost,
+} from '~/features/screen-links/service/screenHost'
 import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
 import { startScreenDisplay } from '~/features/screen-links/service/startScreenDisplay'
 import {
   setLoadingError,
+  updateLoadingHint,
   updateLoadingMessage,
 } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
@@ -50,6 +53,7 @@ async function runApp(tunnel: Tunnel, userToken?: string): Promise<void> {
   markStep('app-loaded')
 }
 
+/** A start that can't go on; `error`, a failure, is reported (a notice isn't). */
 function failed(message: string, hint: string, error?: unknown): void {
   if (error) captureError(error, { source: 'startup', component: 'web-app' })
   setLoadingError(
@@ -57,35 +61,47 @@ function failed(message: string, hint: string, error?: unknown): void {
     hint,
     { label: startupText('retry'), onClick: () => window.location.reload() },
     error instanceof Error ? error.message : undefined,
+    Boolean(error),
   )
 }
 
+/** What a church's tab does as it runs the church's server, and stops. */
+interface ServerRole {
+  onLead: (server: BrowserServer) => void
+  onStepDown: () => void
+}
+
+const NO_ROLE: ServerRole = { onLead: () => {}, onStepDown: () => {} }
+
 /**
- * Runs the church server in this browser, a church's or a guest's, and
- * lets the windows it opens (displays) reach it. A display opened by the
- * page running it uses that page's.
+ * Runs the church server in this browser, a church's or a guest's, shared
+ * by every tab (and display window) of this browser on the same database:
+ * one runs it, the others use it, and another takes it over when that one
+ * goes.
  */
 async function runBrowserServer(
   start: StartMessage,
+  role: ServerRole = NO_ROLE,
   onRevoked: () => void = () => {},
-  onStarted: (server: BrowserServer) => void = () => {},
+  onStarted: () => void = () => {},
 ): Promise<void> {
   setAppRuntime(start.mode === 'guest' ? 'guest' : 'browser')
-  const opener = await connectToOpener()
-  if (opener) return runApp(opener.tunnel, opener.userToken)
   try {
-    const server = await startBrowserServer(
-      start,
-      (step) => {
+    const server = await openSharedServer(start, {
+      onStep: (step) => {
         markStep(`server-${step}`)
         showBootStep(step)
       },
       onRevoked,
-      moveToChurchPc,
-    )
+      onPcLive: moveToChurchPc,
+      onWaiting: () => {
+        updateLoadingMessage(startupText('waitingForTab'))
+        updateLoadingHint(startupText('waitingForTabHint'))
+      },
+      ...role,
+    })
     markStep('server-ready')
-    shareServer(server)
-    onStarted(server)
+    onStarted()
     await runApp(server.tunnel, server.userToken)
   } catch (error) {
     if (error instanceof OtherTabError) {
@@ -118,6 +134,7 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
     failed(startupText('needsOnlineOnce'), startupText('retryHint'))
     return
   }
+  let leaveMesh: (() => Promise<void>) | null = null
   return runBrowserServer(
     {
       type: 'start',
@@ -133,23 +150,33 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
         account: binding.account,
       },
     },
+    {
+      onLead: (server) => {
+        // Founded and sent up: the next start is a member's like any other.
+        if (founded) markFoundingSent(binding.churchId)
+        // Its slides and edits reach the church's devices online over WebRTC.
+        leaveMesh = startLiveMesh(server, binding)
+        // Other devices show its screens through it while the PC is off (T-214).
+        startScreenHost(server, {
+          relay: binding.relayUrl,
+          churchId: binding.churchId,
+          pcRoom: binding.pcSignalId,
+        }).catch((error) =>
+          captureError(error, { source: 'startup', component: 'screen-links' }),
+        )
+      },
+      // A visible tab takes the server over: the mesh and the links go with it.
+      onStepDown: () => {
+        void leaveMesh?.()
+        leaveMesh = null
+        void stopScreenHost()
+      },
+    },
     () => void reloadIfRemoved(binding),
-    (server) => {
-      // This page holds the server (no other tab runs a church here): its
-      // church becomes the browser's active one only now.
+    () => {
+      // The church runs in this browser now: it becomes the browser's active one.
       activateChurch(binding.churchId)
-      // Founded and sent up: the next start is a member's like any other.
-      if (founded) markFoundingSent(binding.churchId)
-      // Its slides and edits reach the church's devices online over WebRTC.
-      startLiveMesh(server, binding)
-      // Other devices show its screens through it while the PC is off (T-214).
-      startScreenHost(server, {
-        relay: binding.relayUrl,
-        churchId: binding.churchId,
-        pcRoom: binding.pcSignalId,
-      }).catch((error) =>
-        captureError(error, { source: 'startup', component: 'screen-links' }),
-      )
+      hostScreensInBrowser()
     },
   )
 }

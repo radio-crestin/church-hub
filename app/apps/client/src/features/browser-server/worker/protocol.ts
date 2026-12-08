@@ -47,13 +47,25 @@ export interface ChurchConnection {
 }
 
 /**
+ * How the worker serves the other tabs of this browser that open its
+ * database: they talk to it over `channel`, it answers as `leader`
+ * (shareWithTabs.ts).
+ */
+export interface TabSharing {
+  channel: string
+  leader: string
+}
+
+/**
  * guest: the Church Hub library, kept in this browser. demo: the same
  * library, in memory only (fresh on every load, nothing stored, no lock), for
- * the landing page's embedded app (features/demo).
+ * the landing page's embedded app (features/demo). `tabs`: the browser's
+ * other tabs of this database use this server too.
  */
-export type StartMessage =
+export type StartMessage = (
   | { type: 'start'; mode: 'guest' | 'demo' }
   | { type: 'start'; mode: 'church'; church: ChurchConnection }
+) & { tabs?: TabSharing }
 
 /**
  * Another page's tunnel to the running server: a display window the app
@@ -79,6 +91,14 @@ export interface ForgetMessage {
 }
 
 /**
+ * Lets the database go (another tab takes the server over): its connection
+ * closed and its files released, then the page ends the worker.
+ */
+export interface StopMessage {
+  type: 'stop'
+}
+
+/**
  * The church's WebRTC mesh runs in the page (a worker has none): what the
  * worker's live sync broadcasts goes to the page (`meshSend`), and what the
  * page's peers sent comes to the worker (`meshReceive`), T-3044.
@@ -97,8 +117,16 @@ export interface MeshReceiveMessage {
 /** A first start's steps, shown on the loading screen. */
 export type BootStep = 'download' | 'seed' | 'sync' | 'search' | 'save'
 
-export type BootMessage =
+/** What the server tells every tab using it, the one running it too. */
+export type ServerEvent =
   | { type: 'progress'; step: BootStep }
+  /** The sync service refused this device's token: the church revoked it? */
+  | { type: 'revoked' }
+  /** The church PC holds the live state: the page moves to the PC (T-3044). */
+  | { type: 'pcLive' }
+
+export type BootMessage =
+  | ServerEvent
   | {
       type: 'ready'
       /** The signed-in user's session token (sent as X-User-Auth). */
@@ -106,11 +134,35 @@ export type BootMessage =
       /** False when this browser can't keep it (no OPFS): memory only. */
       persistent: boolean
     }
-  | { type: 'failed'; message: string }
-  | { type: 'forgotten' }
+  /** `otherTab`: another tab holds the database's files and can't share them. */
+  | { type: 'failed'; message: string; otherTab: boolean }
+  /** `done` false: another tab holds the database; it is left for later. */
+  | { type: 'forgotten'; done: boolean }
   | { type: 'prefetched' }
-  /** The sync service refused this device's token: the church revoked it? */
-  | { type: 'revoked' }
-  /** The church PC holds the live state: the page moves to the PC (T-3044). */
-  | { type: 'pcLive' }
+  | { type: 'stopped' }
   | MeshSendMessage
+
+/**
+ * What a database's tabs and its server's worker say over their
+ * BroadcastChannel (shareWithTabs.ts): `tab` is a tab's id, `leader` the
+ * server's (a new one each time a tab starts it).
+ */
+export type TabMessage =
+  /** A tab asks the server for a session of its own. */
+  | { type: 'hello'; tab: string }
+  | { type: 'welcome'; leader: string; tab: string; userToken: string }
+  /** The tunnel's protocol, between a tab and the server. */
+  | { type: 'toLeader'; leader: string; tab: string; text: string }
+  | { type: 'toTab'; leader: string; tab: string; text: string }
+  /** The tab leaves the server (it takes it over, or moves to a new one). */
+  | { type: 'bye'; leader: string; tab: string }
+  /** The server runs: tabs not using it yet say hello. */
+  | { type: 'ready'; leader: string }
+  | { type: 'event'; leader: string; event: ServerEvent }
+  /** A visible tab asks the hidden one running the server to hand it over. */
+  | { type: 'claim'; tab: string }
+  /** The server stopped for `tab`, which takes the lock and starts it. */
+  | { type: 'released'; leader: string; tab: string }
+  /** A tab asks the one running the server to do something for it. */
+  | { type: 'ask'; tab: string; id: number; kind: string }
+  | { type: 'answer'; tab: string; id: number; value?: unknown; error?: string }

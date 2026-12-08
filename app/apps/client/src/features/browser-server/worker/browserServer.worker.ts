@@ -6,21 +6,21 @@
  */
 import './shims/globals'
 
-import {
-  bootBrowserServer,
-  churchDatabaseFile,
-  prefetchChurchStart,
-} from './bootBrowserServer'
-import { openStorage } from './database'
+import { bootBrowserServer, prefetchChurchStart } from './bootBrowserServer'
+import { DatabaseHeldError, releaseStorage, type Storage } from './database'
 import { fillLibrary } from './fillLibrary'
+import { forgetChurchFiles } from './forgetChurchFiles'
 import type {
   BootMessage,
   ConnectMessage,
   ForgetMessage,
   MeshReceiveMessage,
   PrefetchMessage,
+  ServerEvent,
   StartMessage,
+  StopMessage,
 } from './protocol'
+import { serveTabs } from './serveTabs'
 import { workerTarget } from './workerTarget'
 import { createFetchHandler } from '../../../../../server/src/http/createFetchHandler'
 import { createMeshBridge } from '../../../../../server/src/service/live-mesh/createMeshBridge'
@@ -38,29 +38,49 @@ const mesh = createMeshBridge((message) => post({ type: 'meshSend', message }))
 
 let session: ReturnType<typeof createTunnelSession> | null = null
 let target: ReturnType<typeof workerTarget> | null = null
+let storage: Storage | null = null
 
 async function start(message: StartMessage): Promise<void> {
+  // The browser's other tabs of this database hear what its page hears.
+  const tabs = message.tabs ? await serveTabs(message.tabs) : null
+  const report = (event: ServerEvent) => {
+    post(event)
+    tabs?.announce(event)
+  }
   // A revoked device loses the church on the request that finds it out.
-  if (message.mode === 'church') onTokenRefused(() => post({ type: 'revoked' }))
+  if (message.mode === 'church')
+    onTokenRefused(() => report({ type: 'revoked' }))
   try {
     const booted = await bootBrowserServer(message, (step) =>
-      post({ type: 'progress', step }),
+      report({ type: 'progress', step }),
     )
+    storage = booted.storage
     target = workerTarget(createFetchHandler())
     session = createTunnelSession(post, target)
-    post({ type: 'ready', ...booted })
+    post({
+      type: 'ready',
+      userToken: booted.userToken,
+      persistent: storage.pool !== null,
+    })
+    tabs?.serve(target, booted.userToken)
     // The church's screens, in step with its other devices (T-3044).
     if (message.mode === 'church') {
       startLiveSync({
-        onPcLive: () => post({ type: 'pcLive' }),
+        onPcLive: () => report({ type: 'pcLive' }),
         openMesh: () => mesh.port,
       })
     }
   } catch (error) {
-    logger.error(`Boot failed: ${error instanceof Error ? error.stack : error}`)
+    const otherTab = error instanceof DatabaseHeldError
+    if (!otherTab) {
+      logger.error(
+        `Boot failed: ${error instanceof Error ? error.stack : error}`,
+      )
+    }
     post({
       type: 'failed',
       message: error instanceof Error ? error.message : String(error),
+      otherTab,
     })
     return
   }
@@ -80,9 +100,17 @@ function connect(port: MessagePort | undefined): void {
 }
 
 async function forget({ churchId }: ForgetMessage): Promise<void> {
-  const storage = await openStorage()
-  storage.pool?.unlink(churchDatabaseFile(churchId))
-  post({ type: 'forgotten' })
+  post({ type: 'forgotten', done: await forgetChurchFiles(churchId) })
+}
+
+/** Another tab takes the server over: the database's files go to it. */
+function stop(): void {
+  try {
+    if (storage) releaseStorage(storage)
+  } catch (error) {
+    logger.warning(`The database was not released cleanly: ${error}`)
+  }
+  post({ type: 'stopped' })
 }
 
 async function prefetch(): Promise<void> {
@@ -103,6 +131,7 @@ self.onmessage = (
     | ForgetMessage
     | PrefetchMessage
     | MeshReceiveMessage
+    | StopMessage
     | string
   >,
 ) => {
@@ -113,4 +142,5 @@ self.onmessage = (
   else if (event.data.type === 'connect') connect(event.ports[0])
   else if (event.data.type === 'forget') void forget(event.data)
   else if (event.data.type === 'prefetch') void prefetch()
+  else if (event.data.type === 'stop') stop()
 }
