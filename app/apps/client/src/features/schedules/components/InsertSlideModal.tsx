@@ -38,7 +38,7 @@ interface EditingItem {
   }>
 }
 
-interface InsertSlideModalProps {
+export interface InsertSlideModalProps {
   isOpen: boolean
   onClose: () => void
   scheduleId: number
@@ -100,7 +100,9 @@ export function InsertSlideModal({
         types: ['heading', 'paragraph'],
       }),
     ],
-    content: '',
+    // Mounted on each opening (InsertSlideModalWhenOpen): it starts with
+    // the slide it edits, before its view exists to take commands.
+    content: editingItem?.slideContent ?? '',
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML())
     },
@@ -126,7 +128,6 @@ export function InsertSlideModal({
       if (editingItem) {
         setSelectedTemplate(editingItem.slideType ?? 'announcement')
         setContent(editingItem.slideContent ?? '')
-        editor?.commands.setContent(editingItem.slideContent ?? '')
         setPickCount(
           (editingItem.itemConfig as VerseteItemConfig | null)?.count ?? null,
         )
@@ -160,7 +161,6 @@ export function InsertSlideModal({
         setSelectedTemplate(initialTemplate ?? 'announcement')
         setPickCount(null)
         setContent('')
-        editor?.commands.setContent('')
         setVerseteTineriEntries([])
       }
     } else if (!isOpen && wasOpenRef.current) {
@@ -168,7 +168,7 @@ export function InsertSlideModal({
       wasOpenRef.current = false
       dialogRef.current?.close()
     }
-  }, [isOpen, editor, editingItem, initialTemplate])
+  }, [isOpen, editingItem, initialTemplate])
 
   /** A slide showing some of its passages at random says how many. */
   const savePickCount = async (itemId: number) => {
