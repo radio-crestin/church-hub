@@ -3,6 +3,7 @@ import { type APIRequestContext, devices, expect, test } from '@playwright/test'
 import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { FakeS3 } from './helpers/fake-s3'
+import { postHogRequests, scriptsLoaded } from './helpers/page-scripts'
 import { PublicAppServer } from './helpers/public-app'
 import {
   AppFileFetches,
@@ -22,6 +23,9 @@ import { waitForApp } from './helpers/web-app'
 const s3 = new FakeS3()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
+
+/** What a song's page may download of scripts, uncompressed. */
+const SONG_PAGE_SCRIPTS_BYTES = 350_000
 
 /** The link id in a song's page URL. */
 const linkIdOf = (link: string) =>
@@ -182,6 +186,39 @@ test.describe
       await expectLoadedFilesKept(visit)
       // No app, browser server, sqlite-wasm, fonts or exports: the shell.
       expect(fetches.aheadOfThePage()).toEqual([])
+      await visitor.close()
+    })
+
+    test('a song’s link downloads its page alone: not the app, a church’s page, the sign-in or PostHog', async ({
+      browser,
+    }) => {
+      const notNeeded = await Promise.all(
+        [
+          'router',
+          'src/features/public-app/service/startWebApp.ts',
+          'src/features/public-app/components/ChurchPage.tsx',
+          'src/features/public-app/components/LoginPage.tsx',
+          'posthog-js/dist/module.full.no-external.js',
+        ].map((chunk) => publicApp.chunkPath(chunk)),
+      )
+      const visitor = await browser.newContext({ ...devices['Pixel 7'] })
+      const toPostHog = postHogRequests(visitor)
+      const visit = await visitor.newPage()
+      await visit.goto(link)
+      await expect(visit.getByTestId('shared-song')).toContainText(title)
+
+      const scripts = await scriptsLoaded(visit)
+      expect(scripts.paths).toContain(
+        await publicApp.chunkPath(
+          'src/features/public-app/components/SharedSongPage.tsx',
+        ),
+      )
+      expect(scripts.paths.filter((path) => notNeeded.includes(path))).toEqual(
+        [],
+      )
+      // The entry and the page's own code (1.1 MB before the entry split).
+      expect(scripts.bytes).toBeLessThan(SONG_PAGE_SCRIPTS_BYTES)
+      expect(toPostHog).toEqual([])
       await visitor.close()
     })
 

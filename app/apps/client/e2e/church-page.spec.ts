@@ -3,6 +3,7 @@ import { type APIRequestContext, devices, expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { postHogRequests, scriptsLoaded } from './helpers/page-scripts'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
@@ -148,12 +149,25 @@ test.describe
         ...devices['Pixel 7'],
         locale: 'en-US',
       })
+      const toPostHog = postHogRequests(visitor)
       const page = await visitor.newPage()
       await page.goto(`${publicApp.url}/${SLUG}`)
       await expect(page.getByTestId('church-name')).toHaveText(CHURCH.name)
       await expect(page.getByTestId('church-place')).toContainText(
         'Cluj-Napoca, Romania',
       )
+      // The page's own code: not the app, the sign-in or PostHog.
+      const notNeeded = await Promise.all(
+        [
+          'router',
+          'src/features/public-app/service/startWebApp.ts',
+          'src/features/public-app/components/LoginPage.tsx',
+          'posthog-js/dist/module.full.no-external.js',
+        ].map((chunk) => publicApp.chunkPath(chunk)),
+      )
+      const { paths } = await scriptsLoaded(page)
+      expect(paths.filter((path) => notNeeded.includes(path))).toEqual([])
+      expect(toPostHog).toEqual([])
       await expect(page.getByTestId('session-notice')).toHaveAttribute(
         'data-notice',
         'church.nothingPublic',

@@ -69,7 +69,8 @@ export class PublicAppServer {
     const outDir = makeTempDir('church-hub-public-app-')
     const result = spawnSync(
       process.platform === 'win32' ? 'bun.exe' : 'bun',
-      ['run', 'build:public', '--outDir', outDir],
+      // The manifest maps the build's chunks to their sources (chunkPath).
+      ['run', 'build:public', '--outDir', outDir, '--manifest'],
       {
         cwd: CLIENT_DIR,
         stdio: 'pipe',
@@ -133,6 +134,21 @@ export class PublicAppServer {
     await new Promise<void>((resolve) =>
       this.server?.listen(Number(port), '127.0.0.1', resolve),
     )
+  }
+
+  /**
+   * Where the build put a chunk, read off Vite's manifest: by its source
+   * (`src/…`, a package's file) or its name (`router`).
+   */
+  async chunkPath(sourceOrName: string): Promise<string> {
+    const manifest = JSON.parse(
+      await readFile(join(this.build(), '.vite', 'manifest.json'), 'utf8'),
+    ) as Record<string, { file: string; name?: string }>
+    const chunk = Object.entries(manifest).find(
+      ([key, { name }]) => key.endsWith(sourceOrName) || name === sourceOrName,
+    )?.[1]
+    if (!chunk) throw new Error(`No chunk ${sourceOrName} in the build`)
+    return `/${chunk.file}`
   }
 
   private gzippedOf(file: string, body: Buffer): Buffer {
