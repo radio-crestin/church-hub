@@ -48,7 +48,7 @@ export function ShareScreenModal({
   const expiryId = useId()
   const screenFieldId = useId()
   const { links, share, unshare } = useSharedScreens(screenId)
-  const [expiry, setExpiry] = useState<ExpiryChoice>('24')
+  const [expiry, setExpiry] = useState<ExpiryChoice>('never')
   const [followHidden, setFollowHidden] = useState(true)
   const newest = links.data?.[0] ?? null
   const { qrDataUrl } = useQRCode(newest?.url ?? null)
