@@ -102,6 +102,54 @@ export const sharedScreenPaths = {
       },
     },
   },
+  '/api/shared-screens/qr': {
+    put: {
+      tags,
+      summary: "Show a screen's live link as a QR code on it",
+      description:
+        "While shown, the screen (its window, its browser tabs, its previews and its viewers) shows its newest live link as a full-screen QR code with a line asking to scan it, instead of its content, hidden or not, until it is turned off. It follows the screen's newest link and goes when its links are all revoked or expired. Sent to the clients in the presentation state's `shareQr`; kept for this run of the app only. Needs displays.edit.",
+      security,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['screenId', 'shown'],
+              properties: {
+                screenId: { type: 'integer' },
+                shown: {
+                  type: 'boolean',
+                  description: 'true: the QR code; false: its content again',
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': json('What the screen shows', {
+          type: 'object',
+          properties: {
+            data: {
+              type: 'object',
+              properties: {
+                screenId: { type: 'integer' },
+                url: {
+                  type: 'string',
+                  nullable: true,
+                  description: 'The link the QR code encodes; null: turned off',
+                },
+              },
+            },
+          },
+        }),
+        '400': errorResponse('Not a screen id, or shown not a boolean'),
+        '403': errorResponse('Missing displays.edit'),
+        '409': errorResponse('The screen has no live link to show'),
+      },
+    },
+  },
   '/api/shared-screens/{id}': {
     delete: {
       tags,

@@ -1,6 +1,7 @@
 import {
   listSharedScreens,
   shareScreen,
+  showShareQr,
   unshareScreen,
 } from '../service/shared-screens'
 import type { Permission } from '../service/users/types'
@@ -33,12 +34,21 @@ function parseShareInput(body: unknown) {
   }
 }
 
+function parseQrInput(body: unknown) {
+  const { screenId, shown } = (body ?? {}) as Record<string, unknown>
+  if (typeof screenId !== 'number' || !Number.isInteger(screenId)) return null
+  if (typeof shown !== 'boolean') return null
+  return { screenId, shown }
+}
+
 /**
  * Shared screens (T-3028): a link anyone watches one of the church's screens
  * live with, in a browser, through the relay (or this PC, for a few).
  * GET    /api/shared-screens[?screenId=]  → the links that stand, with viewers
  * POST   /api/shared-screens              { screenId, expiresInHours, followHidden } → the link
  * DELETE /api/shared-screens/:id          → revokes it
+ * PUT    /api/shared-screens/qr           { screenId, shown } → the screen
+ *        shows its newest link as a QR code instead of its content, or not
  * All need displays.edit.
  */
 export async function handleSharedScreenRoutes(
@@ -73,6 +83,24 @@ export async function handleSharedScreenRoutes(
       return Response.json({ error: 'No such screen' }, { status: 404 })
     }
     return Response.json({ data: shared }, { status: 201 })
+  }
+
+  if (pathname === '/api/shared-screens/qr' && req.method === 'PUT') {
+    const input = parseQrInput(await req.json().catch(() => null))
+    if (!input) {
+      return Response.json(
+        { error: 'screenId must be a screen id, shown a boolean' },
+        { status: 400 },
+      )
+    }
+    const url = await showShareQr(input.screenId, input.shown)
+    if (url === undefined) {
+      return Response.json(
+        { error: 'The screen has no live link to show' },
+        { status: 409 },
+      )
+    }
+    return Response.json({ data: { screenId: input.screenId, url } })
   }
 
   const one = pathname.match(/^\/api\/shared-screens\/([\w-]+)$/)

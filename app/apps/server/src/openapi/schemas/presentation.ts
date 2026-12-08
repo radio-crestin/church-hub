@@ -11,6 +11,12 @@ export const presentationSchemas = {
         nullable: true,
       },
       updatedAt: { type: 'integer', description: 'Unix timestamp' },
+      shareQr: {
+        type: 'object',
+        additionalProperties: { type: 'string' },
+        description:
+          "Screens showing a live link's QR code instead of their content (PUT /api/shared-screens/qr), with the link, by screen id",
+      },
     },
   },
   VerseLoopTimer: {

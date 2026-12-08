@@ -8,6 +8,7 @@ import { ChordsOverlay } from './ChordsOverlay'
 import { ClockText } from './ClockText'
 import { EditableMainText } from './EditableMainText'
 import { ScreenImage } from './ScreenImage'
+import { ScreenShareQr } from './ScreenShareQr'
 import { ScreenVideo } from './ScreenVideo'
 import { TextContent } from './TextContent'
 import type { ContentData, NextSlideData } from './types'
@@ -844,6 +845,12 @@ export function ScreenContent({
       {renderPersonLabel()}
       {!clockOverride && renderClock()}
       {renderNextSlideSection()}
+      {/* Last: the live link's QR code stands in for everything else */}
+      <ScreenShareQr
+        url={contentData?.shareQrUrl}
+        isVisible={isVisible && !!contentData?.shareQrUrl}
+        containerHeight={containerHeight}
+      />
       {activeChord && (
         <ChordDiagram
           chord={activeChord}

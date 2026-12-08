@@ -18,6 +18,7 @@ export interface ShownSlide {
     | 'songBackground'
     | 'presentationBackground'
     | 'styleOverrides'
+    | 'shareQrUrl'
   >
 }
 

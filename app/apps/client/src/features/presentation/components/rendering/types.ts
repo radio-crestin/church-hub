@@ -35,6 +35,8 @@ export interface ContentData {
   presentationBackground?: PresentationBackground | null
   /** A Slides item's slide (DeckSlideRenderer). */
   deck?: DeckShownSlide
+  /** A live link, shown as a full-screen QR code instead of the content. */
+  shareQrUrl?: string
 }
 
 export interface VerseteTineriSummaryEntry {

@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 
 import { clearSlideHighlights, parseSlideHighlights } from './highlights'
 import { presentedSongSlides } from './presentedSongSlides'
+import { getShareQr } from './shareQr'
 import { stepScheduleItemIndex } from './step-schedule-item-index'
 import type {
   PresentationBackground,
@@ -219,6 +220,21 @@ function toPresentationState(
     slideHighlights: parseSlideHighlights(record.slideHighlights),
     // updatedAt is already stored as milliseconds (number)
     updatedAt: record.updatedAt,
+    shareQr: getShareQr(),
+  }
+}
+
+/** The state before anything was ever presented. */
+function emptyPresentationState(): PresentationState {
+  return {
+    currentSongSlideId: null,
+    lastSongSlideId: null,
+    isPresenting: false,
+    isHidden: false,
+    temporaryContent: null,
+    slideHighlights: [],
+    updatedAt: Date.now(),
+    shareQr: getShareQr(),
   }
 }
 
@@ -236,31 +252,12 @@ export function getPresentationState(): PresentationState {
       .where(eq(presentationState.id, 1))
       .get()
 
-    if (!record) {
-      // Return default state if not found
-      return {
-        currentSongSlideId: null,
-        lastSongSlideId: null,
-        isPresenting: false,
-        isHidden: false,
-        temporaryContent: null,
-        slideHighlights: [],
-        updatedAt: Date.now(),
-      }
-    }
+    if (!record) return emptyPresentationState()
 
     return toPresentationState(record)
   } catch (error) {
     logger.error(`Failed to get presentation state: ${error}`)
-    return {
-      currentSongSlideId: null,
-      lastSongSlideId: null,
-      isPresenting: false,
-      isHidden: false,
-      temporaryContent: null,
-      slideHighlights: [],
-      updatedAt: Date.now(),
-    }
+    return emptyPresentationState()
   }
 }
 

@@ -70,6 +70,8 @@ export interface ContentData {
   presentationBackground?: PresentationBackground | null
   /** A Slides item's slide (DeckSlideRenderer). */
   deck?: DeckShownSlide
+  /** A live link, shown as a full-screen QR code instead of the content. */
+  shareQrUrl?: string
 }
 
 interface UsePresentationContentOptions {
@@ -254,9 +256,14 @@ export function usePresentationContent({
   const includeNextSlide =
     includeNextSlideOption ?? screen?.nextSlideConfig?.enabled ?? false
   const songUpdateTimestamp = useSongUpdateTimestamp()
+  // The screen's live link as a QR code, shown over its content, hidden or not
+  const shareQrUrl =
+    previewContent || !ownScreen
+      ? undefined
+      : presentationState?.shareQr?.[ownScreen.id]
   const share = useShareOnScreen(
     presentationState?.temporaryContent,
-    !previewContent && !presentationState?.isHidden,
+    !previewContent && !presentationState?.isHidden && !shareQrUrl,
   )
   const shareShown = share?.shown ?? false
 
@@ -317,7 +324,8 @@ export function usePresentationContent({
 
     // wasHidden must be explicitly false (not undefined) to count as "was visible"
     // This prevents false triggering on initial load when prevHiddenRef is undefined
-    if (wasHidden === false && isHidden) {
+    // A QR code stays up while the slide is hidden.
+    if (wasHidden === false && isHidden && !shareQrUrl) {
       logger.debug('Transition: visible -> hidden, starting exit animation')
       beginExit(currentContentTypeRef.current)
     }
@@ -325,7 +333,13 @@ export function usePresentationContent({
       logger.debug('Transition: hidden -> visible, cancelling exit animation')
       cancelExit()
     }
-  }, [presentationState?.isHidden, previewContent, beginExit, cancelExit])
+  }, [
+    presentationState?.isHidden,
+    previewContent,
+    shareQrUrl,
+    beginExit,
+    cancelExit,
+  ])
 
   // Fetch content based on presentation state
   useEffect(() => {
@@ -436,11 +450,24 @@ export function usePresentationContent({
           : { deck, step: data ?? null }
       }
 
+      // The screen shows its live link's QR code instead of its content
+      if (shareQrUrl) {
+        if (isCancelled) return
+        showContent('empty', { shareQrUrl }, `share-qr|${shareQrUrl}`)
+        setNextSlideData(undefined)
+        return
+      }
+
       // When hidden, don't fetch new content - check isHidden directly here because
       // isExitAnimating may still be false in the same render cycle that triggered
       // the exit animation (stale closure). isHidden is always current.
       // The exit animation effect will handle transitioning to empty state.
       if (presentationState.isHidden) {
+        // The QR code turned off while hidden fades out to nothing.
+        if (shownSlideRef.current.data.shareQrUrl && !isCancelled) {
+          showContent('empty', {})
+          setNextSlideData(undefined)
+        }
         logger.debug(
           `Skipping fetch: isHidden=${presentationState.isHidden}, isExitAnimating=${isExitAnimating}`,
         )
@@ -663,6 +690,7 @@ export function usePresentationContent({
     beginExit,
     cancelExit,
     shareShown,
+    shareQrUrl,
   ])
 
   // Calculate visibility
@@ -675,7 +703,9 @@ export function usePresentationContent({
     ? // Staged preview is always shown locally regardless of the real
       // projection's hidden state.
       hasContent
-    : !presentationState?.isHidden && !isExitAnimating && hasContent
+    : (!presentationState?.isHidden || !!shareQrUrl) &&
+      !isExitAnimating &&
+      hasContent
 
   logger.debug(
     `Render state: isVisible=${isVisible}, hasContent=${hasContent}, isHidden=${presentationState?.isHidden}, isExitAnimating=${isExitAnimating}, contentType=${contentType}, updatedAt=${presentationState?.updatedAt}`,

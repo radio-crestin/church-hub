@@ -72,9 +72,12 @@ export async function buildSnapshot(
     .filter((template) => template !== null)
     // The client's template carries who draws with it: nobody's business here.
     .map((template) => ({ ...template, usage: [] }))
+  const ownQr = input.state.shareQr?.[input.screenId]
   const presentation = {
     ...input.state,
     slideHighlights: getSlideHighlights(),
+    // Its own QR code only: another screen's link is not this one's to send.
+    shareQr: ownQr ? { [input.screenId]: ownQr } : {},
   }
   const { value, preload: media } = await withCloudMedia({
     screen: ownScreen,
