@@ -29,8 +29,8 @@ const TIMEOUT_MS = 120_000
 const [file, sourceId, nameArg, categoryArg] = process.argv.slice(2)
 const token = process.env.LIBRARY_PUBLISH_TOKEN
 if (!file || !sourceId || !token) {
-  console.error(
-    'Usage: LIBRARY_PUBLISH_TOKEN=… bun scripts/publish-library.ts <song file> <sourceId> [name] [category]',
+  process.stderr.write(
+    'Usage: LIBRARY_PUBLISH_TOKEN=… bun scripts/publish-library.ts <song file> <sourceId> [name] [category]\n',
   )
   process.exit(1)
 }
@@ -96,7 +96,7 @@ const { manifest, shards } = await buildLibrary(
 
 const published = await readPublished()
 if (published?.checksum === manifest.checksum) {
-  console.log(`${sourceId}: unchanged (${manifest.songCount} songs)`)
+  process.stdout.write(`${sourceId}: unchanged (${manifest.songCount} songs)\n`)
   process.exit(0)
 }
 const known = new Set(published?.shards.map((shard) => shard.path))
@@ -126,6 +126,6 @@ if (answer.status === 409) {
 if (!answer.ok) {
   throw new Error(`Manifest: ${answer.status} ${await answer.text()}`)
 }
-console.log(
-  `${sourceId}: published ${manifest.songCount} songs, ${sent} of ${manifest.shards.length} shards sent`,
+process.stdout.write(
+  `${sourceId}: published ${manifest.songCount} songs, ${sent} of ${manifest.shards.length} shards sent\n`,
 )

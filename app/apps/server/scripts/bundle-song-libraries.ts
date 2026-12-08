@@ -20,6 +20,7 @@ import {
   readLibraryShard,
 } from '@church-hub/song-formats'
 
+import { fetchWithRetry } from './fetchWithRetry'
 import { parseFeaturedSources } from '../src/service/song-sources/featured/parseFeaturedSources'
 import { getSyncServiceUrl } from '../src/service/sync/cloud/getSyncServiceUrl'
 
@@ -29,7 +30,7 @@ const OUT_DIR =
 const TIMEOUT_MS = 120_000
 
 async function download(url: string): Promise<Response> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+  const response = await fetchWithRetry(url, TIMEOUT_MS)
   if (!response.ok) throw new Error(`${response.status} from ${url}`)
   return response
 }
@@ -50,11 +51,12 @@ async function bundle(): Promise<void> {
     await download(`${base}/sync/libraries`)
   ).json()) as { featuredUrl?: string }
   if (!featuredUrl) throw new Error(`${base} names no featured list`)
-  const listed = await fetch(`${featuredUrl}?at=${Date.now()}`, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
+  const listed = await fetchWithRetry(
+    `${featuredUrl}?at=${Date.now()}`,
+    TIMEOUT_MS,
+  )
   if (listed.status === 404 || listed.status === 403) {
-    console.warn('No featured sources published yet: none bundled.')
+    process.stderr.write('No featured sources published yet: none bundled.\n')
     return
   }
   if (!listed.ok) throw new Error(`${listed.status} from ${featuredUrl}`)
@@ -74,8 +76,8 @@ async function bundle(): Promise<void> {
       write(join(OUT_DIR, source.sourceId, shard.path), bytes)
     }
     write(join(OUT_DIR, source.sourceId, 'manifest.json'), manifestText)
-    console.log(
-      `Bundled ${source.name}: ${manifest.songCount} songs, ${manifest.shards.length} shards`,
+    process.stdout.write(
+      `Bundled ${source.name}: ${manifest.songCount} songs, ${manifest.shards.length} shards\n`,
     )
   }
   write(
@@ -88,5 +90,5 @@ try {
   await bundle()
 } catch (error) {
   if (process.env.CI) throw error
-  console.warn(`Song libraries not bundled: ${error}`)
+  process.stderr.write(`Song libraries not bundled: ${error}\n`)
 }

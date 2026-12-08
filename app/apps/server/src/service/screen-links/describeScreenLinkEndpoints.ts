@@ -1,8 +1,8 @@
+import { getServerPort } from '../../utils/serverPort'
 import { getExternalInterfaces } from '../network/getExternalInterfaces'
 import { getRemoteAccessSettings } from '../remote-access'
 import { getSignalingBaseUrl } from '../signaling/signalingBaseUrl'
 import { getPublicAppUrl } from '../sync/cloud/getPublicAppUrl'
-import { getServerPort } from '../../utils/serverPort'
 
 /** Where another device reaches this PC's screens by a link (T-214). */
 export interface ScreenLinkEndpoints {
