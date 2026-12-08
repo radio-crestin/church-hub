@@ -165,6 +165,10 @@ export function noteChurchRemoved() {
   localStorage.setItem(REMOVED_KEY, '1')
 }
 
+/** Whether a removal waits to be said (noteChurchRemoved), without taking it. */
+export const churchRemovedNoted = () =>
+  localStorage.getItem(REMOVED_KEY) !== null
+
 /** True once after noteChurchRemoved: the start shows the notice. */
 export function takeChurchRemoved(): boolean {
   const removed = localStorage.getItem(REMOVED_KEY) !== null
