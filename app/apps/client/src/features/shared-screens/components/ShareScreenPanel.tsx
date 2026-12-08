@@ -73,7 +73,11 @@ export function ShareScreenPanel({
       </div>
       {newest && (
         <div className="border-t border-line px-5 py-4">
-          <NewestLink url={newest.url} />
+          <NewestLink
+            url={newest.url}
+            screenId={screenId}
+            screenName={screenName ?? ''}
+          />
         </div>
       )}
       {standing.length > 0 && (
