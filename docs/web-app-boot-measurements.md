@@ -30,24 +30,26 @@ CI=1 E2E_WORKERS=1 TEST_PORT=<port> E2E_BOOT_TIMELINE=1 \
 bun run build:public && bun run size:public            # report
 bun run size:public --budget 100                        # the entry’s budget: fails over 100 KB gz
 ```
-It prints the entry script and stylesheet, the largest files and the service worker's precache, as they go over the wire (gzipped where nginx gzips). It runs in no CI or release gate. The entry only picks the page (`src/publicApp.tsx`); each page's code loads when shown, so keep the pages' imports narrow: an index (`~/ui/button`, a feature's `index.ts`) can pull in the whole app.
+It prints the entry script and stylesheet, the largest files and the service worker's precache, as they go over the wire (gzipped where nginx gzips). It runs in no CI or release gate. The entry only picks the page (`src/publicApp.tsx`); each page's code loads when shown, so keep the pages' imports narrow: an index (`~/ui/button`, a feature's `index.ts`) can pull in the whole app. In the app, each route's component is its own chunk (`autoCodeSplitting`, `vite.config.ts`); the client's modules are declared free of side effects (`package.json` `sideEffects` lists the few that have some: add any new one), so an index no longer keeps what nobody uses; texts load per language (`src/i18n/config.ts`); and what only a click needs (exports, the slide editor, the QR encoder) is imported when used. `e2e/web-app-page-code.spec.ts` checks a page downloads none of it.
 
 ## Results
-Slow 4G on a MacBook, no CPU throttling; seconds from the navigation, KB and requests before `content`. **Baseline**: 2026-12-08, before the speed-ups (`perf/web-boot-measurements`). **P1**: the service worker precaches the shell only and installs after the content (`perf/web-sw-shell-only`). **P2**: an entry that only picks the page, each page's code and PostHog loaded when needed (`perf/web-small-entry`). Rows: `web-app-boot.json` of each run.
+Slow 4G on a MacBook, no CPU throttling; seconds from the navigation, KB and requests before `content`. **Baseline**: 2026-12-08, before the speed-ups (`perf/web-boot-measurements`). **P1**: the service worker precaches the shell only and installs after the content (`perf/web-sw-shell-only`). **P2**: an entry that only picks the page, each page's code and PostHog loaded when needed (`perf/web-small-entry`). **P4**: the app split by route, texts per language, exports and editors loaded when used (`perf/web-route-splitting`). Rows: `web-app-boot.json` of each run.
 
-| Scenario | Run | Loading screen | Content (baseline → P1 → P2) | KB | Requests | Heavy before content (P2) |
+| Scenario | Run | Loading screen | Content (baseline → P1 → P2 → P4) | KB | Requests | Heavy before content (P2, P4) |
 |---|---|---|---|---|---|---|
-| Guest | cold | 1.3 | 88.2 → 86.8 → 87.7 | 13,541 → 13,542 → 13,391 | 19 → 20 → 40 | worker, sqlite-wasm, both fixtures |
-| Guest | first | 1.2 | 98.7 → 87.9 → 92.1 | 15,944 → 13,593 → 13,442 | 87 → 30 → 51 | worker, sqlite-wasm, both fixtures |
-| Guest | warm | 0.0 | 0.9 → 1.1 → 1.1 | 0 → 0 → 0 | 0 → 0 → 0 | – |
-| Song link, anonymous | cold | 1.3 | 4.1 → 4.1 → 2.5 | 423 → 421 → 164 | 6 → 5 → 8 | – |
-| Song link, anonymous | first | 1.2 | 4.1 → 4.1 → 2.5 | 423 → 421 → 164 | 7 → 5 → 8 | – |
-| Song link, anonymous | warm | 0.0 | 0.6 → 0.6 → 0.6 | 0 → 0 → 0 | 1 → 1 → 1 | – |
-| Song link, joined device | cold | 1.2 | 4.1 → 4.1 → 2.3 | 423 → 421 → 164 | 6 → 5 → 8 | – |
-| Song link, joined device | warm | 0.0 | 0.6 → 0.6 → 0.6 | 0 → 0 → 0 | 1 → 1 → 1 | – |
-| Member, PC reachable | cold | 1.2 | 14.7 → 14.7 → 15.1 | 1,369 → 1,367 → 1,216 | 20 → 19 → 40 | – |
-| Member, PC reachable | warm | 0.0 | 3.9 → 4.8 → 4.3 | 14 → 12 → 12 | 8 → 9 → 8 | – |
-| Member, browser server | cold | 1.3 | 17.9 → 17.9 → 20.1 | 2,203 → 2,201 → 2,050 | 27 → 26 → 47 | worker, sqlite-wasm |
-| Member, browser server | warm | 0.0 | 2.1 → 1.9 → 2.0 | 1 → 1 → 1 | 6 → 6 → 6 | – |
+| Guest | cold | 1.3 | 88.2 → 86.8 → 87.7 → 89.1 | 13,541 → 13,542 → 13,391 → 12,745 | 19 → 20 → 40 → 109 | worker, sqlite-wasm, both fixtures |
+| Guest | first | 1.2 | 98.7 → 87.9 → 92.1 → 89.1 | 15,944 → 13,593 → 13,442 → 12,797 | 87 → 30 → 51 → 119 | worker, sqlite-wasm, both fixtures |
+| Guest | warm | 0.0 | 0.9 → 1.1 → 1.1 → 0.8 | 0 → 0 → 0 → 0 | 0 → 0 → 0 → 1 | – |
+| Song link, anonymous | cold | 1.3 | 4.1 → 4.1 → 2.5 → 2.5 | 423 → 421 → 164 → 166 | 6 → 5 → 8 → 9 | – |
+| Song link, anonymous | first | 1.2 | 4.1 → 4.1 → 2.5 → 2.5 | 423 → 421 → 164 → 166 | 7 → 5 → 8 → 9 | – |
+| Song link, anonymous | warm | 0.0 | 0.6 → 0.6 → 0.6 → 0.6 | 0 → 0 → 0 → 0 | 1 → 1 → 1 → 1 | – |
+| Song link, joined device | cold | 1.2 | 4.1 → 4.1 → 2.3 → 2.5 | 423 → 421 → 164 → 166 | 6 → 5 → 8 → 9 | – |
+| Song link, joined device | warm | 0.0 | 0.6 → 0.6 → 0.6 → 0.6 | 0 → 0 → 0 → 0 | 1 → 1 → 1 → 1 | – |
+| Member, PC reachable | cold | 1.2 | 14.7 → 14.7 → 15.1 → 18.4 | 1,369 → 1,367 → 1,216 → 743 | 20 → 19 → 40 → 109 | – |
+| Member, PC reachable | warm | 0.0 | 3.9 → 4.8 → 4.3 → 3.9 | 14 → 12 → 12 → 12 | 8 → 9 → 8 → 8 | – |
+| Member, browser server | cold | 1.3 | 17.9 → 17.9 → 20.1 → 22.2 | 2,203 → 2,201 → 2,050 → 1,581 | 27 → 26 → 47 → 119 | worker, sqlite-wasm |
+| Member, browser server | warm | 0.0 | 2.1 → 1.9 → 2.0 → 1.9 | 1 → 1 → 1 → 1 | 6 → 6 → 6 → 6 | – |
 
 `shell-painted` comes with `content` everywhere (within 70 ms). Bundle (both): entry 356 KB gz (1,115 KB raw), stylesheet 18 KB gz, router chunk 899 KB gz, worker 443 KB gz, sqlite-wasm 402 KB gz, fixtures 8,327 + 3,000 KB. Precache: baseline 141 files, 6,963 KB over the wire; P1 10 files, 416 KB (the page, icons, manifest, entry script and stylesheet), the rest kept once a page uses it. P1's gain is the guest's first visit, whose service worker no longer downloads the whole app beside it; the member's warm 3.9 → 4.8 is the PC's WebRTC answer varying between runs. P2: entry 91 KB gz (281 KB raw: React, i18next, the page picker), budget 100 KB; a song's page adds 5 KB gz, a church's 19, the sign-in 27, the app's start 23, the router chunk 941 KB gz (it took what the entry no longer holds); precache 150 KB. A song's link: 4.1 → 2.5 s. The members' cold runs vary by about 2 s: a second P2 run gave 14.4 and 18.0 s; more requests, as the app's code comes in smaller chunks, but less of it.
+
+P4 (bundle): the app's router core (what every page of the app loads first) 941 → 167 KB gz (a 127 KB router chunk and 20 small ones), each route's own chunk 2–27 KB gz; a main page (songs, a song, the Bible, a program) adds 190–220 KB gz of page code shared between them, in about 70 files, half of them single icons. The texts were both languages' in the router chunk (about 130 KB gz); now only the app's language's shell texts load, in one file (51 KB gz English, 57 KB Romanian), and Music's, Live Translation's and Privacy's with their pages. The PowerPoint writer, jszip, the slide editor (130 KB gz), the release notes, other languages' Bible book names and the QR encoder load when used. Entry 92 KB gz, precache 152 KB. The members download 40% less, but their cold start is slower here (18.4 s, 22.2 s): this harness serves HTTP/1.1, six connections with 563 ms per request, so 109 requests cost more than the 470 KB saved; the hub serves HTTP/2, where requests share one connection.
