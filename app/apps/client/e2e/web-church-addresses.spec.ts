@@ -275,14 +275,18 @@ test.describe
       await expect(first).toHaveURL(new RegExp(`/${grace}/`))
       await waitForApp(first)
 
-      // A second tab asks for Hope: the first runs this browser's church
-      // server, so Hope doesn't start, and Grace stays the browser's church.
+      // A second tab asks for Hope: it opens Hope beside the first's Grace,
+      // which it never takes over; the church opened last is the active one.
       const second = await context.newPage()
       await second.goto(`${publicApp.url}/${hope}/songs`)
-      await expect(
-        second.getByText(/already open in another tab|deja deschis/i),
-      ).toBeVisible({ timeout: 60_000 })
-      expect((await keptHere(first)).active).toBe(churchIds.get(grace))
+      await waitForApp(second)
+      await expect(second.getByTestId('church-switcher-name')).toHaveText(
+        HOPE.name,
+      )
+      await expect(first.getByTestId('church-switcher-name')).toHaveText(
+        GRACE.name,
+      )
+      expect((await keptHere(first)).active).toBe(churchIds.get(hope))
       await second.close()
 
       // The first tab leaves its own church, Grace: Hope stays, and opens.
