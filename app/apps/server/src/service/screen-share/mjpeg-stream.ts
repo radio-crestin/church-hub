@@ -8,6 +8,7 @@ const encoder = new TextEncoder()
 const viewers = new Set<ReadableStreamDefaultController<Uint8Array>>()
 let latestFrame: Uint8Array | null = null
 let viewersChanged: () => void = () => {}
+let jpegPublished: (jpeg: Uint8Array) => void = () => {}
 
 /** Screens watching the MJPEG stream (browsers without WebCodecs). */
 export function mjpegViewerCount() {
@@ -18,6 +19,14 @@ export function mjpegViewerCount() {
 export function onMjpegViewersChange(listener: () => void) {
   viewersChanged = listener
 }
+
+/** Each frame also goes to the relay's viewers that take JPEG in their stream. */
+export function onJpegPublished(listener: (jpeg: Uint8Array) => void) {
+  jpegPublished = listener
+}
+
+/** The share's latest frame, for a viewer that joins between frames. */
+export const latestJpeg = () => latestFrame
 
 /**
  * Opens the next part: its boundary and headers. A browser shows a part only
@@ -50,6 +59,7 @@ function send(
 export function publishFrame(jpeg: Uint8Array) {
   latestFrame = jpeg
   for (const viewer of viewers) send(viewer, jpeg)
+  jpegPublished(jpeg)
 }
 
 /** The share as multipart/x-mixed-replace MJPEG, starting with the latest frame. */

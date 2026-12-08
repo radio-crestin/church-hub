@@ -6,12 +6,29 @@ import {
   openIngest,
   openViewer,
   relayIngestMessage,
+  type StreamSink,
   viewerMessage,
 } from './relay'
 import { endScreenShareSession, frameArrived, isShareReplaced } from './session'
 import type { WebSocketData } from '../../websocket'
 
 type Socket = ServerWebSocket<WebSocketData>
+
+const sinks = new WeakMap<Socket, StreamSink>()
+
+/** A screen's stream socket as the relay sends to it. */
+function sinkOf(ws: Socket): StreamSink {
+  const existing = sinks.get(ws)
+  if (existing) return existing
+  const sink: StreamSink = {
+    // 0: dropped (closed); -1: queued behind backpressure, still sent.
+    send: (message) => ws.send(message) !== 0,
+    bufferedAmount: () => ws.getBufferedAmount(),
+    close: () => ws.close(1000, 'share ended'),
+  }
+  sinks.set(ws, sink)
+  return sink
+}
 
 /**
  * The desktop app's stream socket puts the share on the screens as it opens
@@ -20,14 +37,14 @@ type Socket = ServerWebSocket<WebSocketData>
  * screen then switches on its own first drawn frame.
  */
 export function openScreenShareSocket(ws: Socket) {
-  if (ws.data.screenShare !== 'ingest') return openViewer(ws)
+  if (ws.data.screenShare !== 'ingest') return openViewer(sinkOf(ws))
   openIngest(ws)
   frameArrived()
 }
 
 export function screenShareSocketMessage(ws: Socket, message: string | Buffer) {
   if (ws.data.screenShare === 'viewer') {
-    if (typeof message === 'string') viewerMessage(ws, message)
+    if (typeof message === 'string') viewerMessage(sinkOf(ws), message)
     return
   }
   if (typeof message === 'string') return
@@ -44,5 +61,5 @@ export function screenShareSocketMessage(ws: Socket, message: string | Buffer) {
 
 export function closeScreenShareSocket(ws: Socket) {
   if (ws.data.screenShare === 'ingest') closeIngest(ws)
-  else closeViewer(ws)
+  else closeViewer(sinkOf(ws))
 }
