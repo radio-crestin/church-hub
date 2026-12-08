@@ -65,10 +65,15 @@ function send(viewer: DirectViewer, message: DirectMessage) {
   sendFramed((text) => viewer.channel.send(text), message)
 }
 
-function close(viewer: DirectViewer) {
+/** The viewer is gone, and with it its video, at once. */
+function drop(viewer: DirectViewer) {
   viewers.delete(viewer)
-  // The video stops at once; the last message gets its grace.
   if (viewer.video) closeDirectVideo(viewer.video)
+}
+
+function close(viewer: DirectViewer) {
+  // The video stops at once; the last message gets its grace.
+  drop(viewer)
   setTimeout(() => {
     viewer.channel.close()
     void viewer.pc.close()
@@ -177,13 +182,13 @@ export async function answerViewerOffer(
       }
     })
     channel.stateChange.subscribe((state) => {
-      if (state === 'closed') viewers.delete(viewer)
+      if (state === 'closed') drop(viewer)
     })
   })
   connections.add(pc)
   const forget = () => {
     connections.delete(pc)
-    for (const viewer of viewers) if (viewer.pc === pc) viewers.delete(viewer)
+    for (const viewer of [...viewers]) if (viewer.pc === pc) drop(viewer)
   }
   pc.connectionStateChange.subscribe((state) => {
     if (state === 'failed' || state === 'closed') forget()

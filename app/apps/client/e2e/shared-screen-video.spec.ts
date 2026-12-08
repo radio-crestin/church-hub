@@ -347,4 +347,40 @@ test.describe
         await request.delete(`/api/shared-screens/${link.id}`)
       }
     })
+
+    test("a viewer's video ends with its link, and with its snapshots' channel", async ({
+      page,
+      request,
+    }) => {
+      const { link, channel, room } = await h264ShareWithLink(page, request)
+      const revoked = await watchingViewer(room, channel)
+      const leaving = await watchingViewer(room, channel)
+      try {
+        const probes = [await revoked.openVideo(), await leaving.openVideo()]
+        for (const probe of probes) {
+          await expect.poll(() => probe.bytes()).toBeGreaterThan(1000)
+        }
+        await expect.poll(() => videoViewers(page)).toBe(2)
+
+        // A viewer that drops its snapshots' channel keeps no video.
+        leaving.closeMain()
+        await expect
+          .poll(() => probes[1].closed(), { timeout: 5000 })
+          .toBe(true)
+        await expect.poll(() => videoViewers(page)).toBe(1)
+
+        // The link revoked: the video stops within seconds, no frame after.
+        await request.delete(`/api/shared-screens/${link.id}`)
+        await expect
+          .poll(() => probes[0].closed(), { timeout: 5000 })
+          .toBe(true)
+        await expect.poll(() => videoViewers(page)).toBe(0)
+        const bytes = probes.map((probe) => probe.bytes())
+        await page.waitForTimeout(2000)
+        expect(probes.map((probe) => probe.bytes())).toEqual(bytes)
+      } finally {
+        revoked.close()
+        leaving.close()
+      }
+    })
   })
