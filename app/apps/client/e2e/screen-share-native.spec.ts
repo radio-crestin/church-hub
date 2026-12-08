@@ -282,7 +282,9 @@ test('the desktop app picks a window and captures it natively', async ({
   // ...which its frames are accepted with, and the share is on the screens.
   const jpeg = await makeJpeg(page, '#10c010')
   expect((await postFrame(request, token, jpeg)).status()).toBe(204)
-  await expect(page.getByRole('button', { name: 'Stop projecting' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Stop projecting' }),
+  ).toBeVisible()
 
   await page.getByRole('button', { name: 'Stop projecting' }).click()
   await expect

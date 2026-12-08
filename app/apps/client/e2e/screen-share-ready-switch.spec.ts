@@ -234,10 +234,14 @@ test('a browser operator picks the screen before the share starts', async ({
   await page.evaluate(() =>
     (window as unknown as { __pickScreen: () => void }).__pickScreen(),
   )
-  await expect(page.getByRole('button', { name: 'Stop projecting' })).toBeVisible({
+  await expect(
+    page.getByRole('button', { name: 'Stop projecting' }),
+  ).toBeVisible({
     timeout: 10_000,
   })
   expect(starts).toHaveLength(1)
   await page.getByRole('button', { name: 'Stop projecting' }).click()
-  await expect(page.getByRole('button', { name: 'Project my screen' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Project my screen' }),
+  ).toBeVisible()
 })
