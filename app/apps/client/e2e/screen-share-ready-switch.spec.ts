@@ -145,12 +145,15 @@ test('a screen keeps its content until the share’s first frame, then switches 
       .poll(() => readCenterPixel(view.locator('img')), { timeout: 5_000 })
       .toEqual(expect.objectContaining({ isGreen: true }))
 
+    // The watcher records it on its next animation frame.
+    await expect
+      .poll(async () => (await readWatch(projection)).frame)
+      .toBeDefined()
     const after = await readWatch(projection)
     test.info().annotations.push({
       type: 'first frame sent → shown',
       description: `${(after.frame ?? 0) - sentAt} ms`,
     })
-    expect(after.frame).toBeDefined()
     // The content left in the same frame the share came, never before it.
     expect(after.previousGone).toBeGreaterThanOrEqual(after.frame ?? 0)
     expect(after.gapFrames).toBe(0)
