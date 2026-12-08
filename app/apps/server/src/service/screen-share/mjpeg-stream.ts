@@ -8,15 +8,15 @@ const encoder = new TextEncoder()
 const viewers = new Set<ReadableStreamDefaultController<Uint8Array>>()
 let latestFrame: Uint8Array | null = null
 
-function framePart(jpeg: Uint8Array): Uint8Array[] {
-  return [
-    encoder.encode(
-      `--${MJPEG_BOUNDARY}\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.byteLength}\r\n\r\n`,
-    ),
-    jpeg,
-    encoder.encode('\r\n'),
-  ]
-}
+/**
+ * Opens the next part: its boundary and headers. A browser shows a part only
+ * once the next part's headers arrive, so each frame is sent with them (not
+ * left for the next frame to bring): it shows the moment it lands instead of
+ * one frame late, and a share's first frame shows at all.
+ */
+const NEXT_PART = encoder.encode(
+  `\r\n--${MJPEG_BOUNDARY}\r\nContent-Type: image/jpeg\r\n\r\n`,
+)
 
 function send(
   viewer: ReadableStreamDefaultController<Uint8Array>,
@@ -26,7 +26,8 @@ function send(
   // newest frame matters on a projector, never a backlog.
   if ((viewer.desiredSize ?? 1) <= 0) return
   try {
-    for (const chunk of framePart(jpeg)) viewer.enqueue(chunk)
+    viewer.enqueue(jpeg)
+    viewer.enqueue(NEXT_PART)
   } catch (error) {
     logger.debug(`Dropping a closed viewer: ${error}`)
     viewers.delete(viewer)
@@ -47,10 +48,10 @@ export function openMjpegStream(): Response {
       start(c) {
         controller = c
         viewers.add(c)
-        // Bun sends the response headers only with the first chunk: a
-        // multipart preamble flushes them now, so a viewer opened before the
+        // Bun sends the response headers only with the first chunk: opening
+        // the first part flushes them now, so a viewer opened before the
         // share's first frame is connected and shows it the moment it lands.
-        c.enqueue(encoder.encode('\r\n'))
+        c.enqueue(NEXT_PART)
         logger.debug(`Viewer joined (${viewers.size} watching)`)
         if (latestFrame) send(c, latestFrame)
       },
@@ -59,8 +60,8 @@ export function openMjpegStream(): Response {
         logger.debug(`Viewer left (${viewers.size} watching)`)
       },
     },
-    // One frame's three chunks may queue; more means the viewer is behind.
-    { highWaterMark: 3 },
+    // One frame's two chunks may queue; more means the viewer is behind.
+    { highWaterMark: 2 },
   )
   return new Response(stream, {
     headers: {
