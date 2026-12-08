@@ -1,5 +1,4 @@
 import {
-  type APIRequestContext,
   type BrowserContext,
   devices,
   expect,
@@ -10,7 +9,14 @@ import {
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { joinTarget } from './helpers/join-target'
+import {
+  type LiveView,
+  liveView,
+  seenAt,
+  slidesShown,
+} from './helpers/live-view'
 import { connectedTo, meshProbe } from './helpers/mesh-probe'
+import { mintDevice } from './helpers/mint-device'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {
@@ -42,69 +48,6 @@ const service = new SyncService()
 const publicApp = new PublicAppServer()
 const pc = new ExtraServer()
 
-interface LiveView {
-  title: string | null
-  slide: number | null
-}
-
-/** What a page's server shows now. */
-async function liveView(page: Page): Promise<LiveView> {
-  const state = (await pageApi(page, 'GET', '/api/presentation/state')).json
-    ?.data as {
-    temporaryContent: {
-      data: { title?: string; currentSlideIndex?: number }
-    } | null
-  } | null
-  const content = state?.temporaryContent?.data
-  return {
-    title: content?.title ?? null,
-    slide: content?.currentSlideIndex ?? null,
-  }
-}
-
-/**
- * Waits on `page` (polling its own server from inside it) until it shows
- * `view`; resolves with the moment it did.
- */
-function seenAt(page: Page, view: LiveView): Promise<number> {
-  return page.evaluate(async ({ title, slide }) => {
-    const deadline = Date.now() + 15_000
-    while (Date.now() < deadline) {
-      const response = await fetch(
-        'http://church-pc.invalid/api/presentation/state',
-      ).catch(() => null)
-      const data = response?.ok ? (await response.json()).data : null
-      const content = data?.temporaryContent?.data
-      if (content?.title === title && content?.currentSlideIndex === slide) {
-        return Date.now()
-      }
-      await new Promise((resolve) => setTimeout(resolve, 5))
-    }
-    throw new Error(`never showed ${title} #${slide}`)
-  }, view)
-}
-
-/**
- * The slides `page` shows over `ms` (polling its own server from inside
- * it), each change once, in order.
- */
-function slidesShown(page: Page, ms: number): Promise<number[]> {
-  return page.evaluate(async (ms) => {
-    const shown: number[] = []
-    const until = Date.now() + ms
-    while (Date.now() < until) {
-      const response = await fetch(
-        'http://church-pc.invalid/api/presentation/state',
-      ).catch(() => null)
-      const data = response?.ok ? (await response.json()).data : null
-      const slide = data?.temporaryContent?.data?.currentSlideIndex
-      if (typeof slide === 'number' && shown.at(-1) !== slide) shown.push(slide)
-      await new Promise((resolve) => setTimeout(resolve, 5))
-    }
-    return shown
-  }, ms)
-}
-
 /** Waits on `page` until its song `id` is titled `title`; when it was. */
 function titleSeenAt(page: Page, id: number, title: string): Promise<number> {
   return page.evaluate(
@@ -122,18 +65,6 @@ function titleSeenAt(page: Page, id: number, title: string): Promise<number> {
     },
     { id, title },
   )
-}
-
-async function mintDevice(
-  api: APIRequestContext,
-  userId: number,
-  name: string,
-) {
-  const device = await api.post('/api/sync/cloud/devices', {
-    data: { userId, name },
-  })
-  expect(device.status()).toBe(201)
-  return (await device.json()).data.joinUrl as string
 }
 
 /** How much later the far backend hears A's live state (the slide test). */

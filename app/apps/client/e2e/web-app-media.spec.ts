@@ -6,7 +6,6 @@ import {
   expect,
   type Locator,
   type Page,
-  type Response,
   test,
 } from '@playwright/test'
 
@@ -17,7 +16,7 @@ import {
   WEBM_FIXTURE,
 } from './helpers/background-media'
 import { FakeS3 } from './helpers/fake-s3'
-import { joinTarget } from './helpers/join-target'
+import { isLiveWrite, liveSnapshot } from './helpers/live-routes'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
 import { SYNC_BUCKET, SyncService } from './helpers/sync-service'
@@ -27,7 +26,6 @@ import {
   waitForApp,
   waitForLibrary,
 } from './helpers/web-app'
-import { liveUrl } from '../../server/src/service/live-sync/liveUrl'
 
 /**
  * Media stored on the church PC on a phone running the web app (T-215): a
@@ -49,11 +47,6 @@ const s3 = new FakeS3()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
 
-/** The backend's answer to a live state the phone's server sent it. */
-const isLiveWrite = (response: Response) =>
-  response.request().method() === 'PUT' &&
-  /^\/live\/churches\/[^/]+$/.test(new URL(response.url()).pathname)
-
 /** A church media file in the bucket: `.../media/<sha256>`. */
 const BUCKET_MEDIA = /\/churches\/[^/]+\/media\/[0-9a-f]{64}$/
 
@@ -72,11 +65,7 @@ async function pcHoldsLiveState(
   request: APIRequestContext,
   joinUrl: string,
 ): Promise<boolean> {
-  const target = joinTarget(service.url, joinUrl)
-  const res = await request.get(liveUrl(target), {
-    headers: { Authorization: `Bearer ${target.token}` },
-  })
-  return res.ok() && (await res.json()).lease !== null
+  return (await liveSnapshot(request, service.url, joinUrl)).lease !== null
 }
 
 /** The church's media index as the PC published it, or null. */
