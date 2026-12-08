@@ -2,6 +2,7 @@ import { Loader2, LogIn } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { StartupCard } from '~/features/startup/components/StartupCard'
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
 import { BoundChurch } from './BoundChurch'
@@ -27,7 +28,9 @@ import {
 
 type State =
   | { kind: 'start'; failed: boolean }
-  | { kind: 'loading' }
+  | { kind: 'checking' }
+  /** A church picked: the loading page's card, from here to the app. */
+  | { kind: 'opening'; churchName: string }
   | { kind: 'bound'; binding: ChurchBinding }
   | { kind: 'churches'; page: MemberChurchesPage }
 
@@ -57,19 +60,19 @@ export function LoginPage({
   const [state, setState] = useState<State>(() => {
     if (signIn?.kind === 'failed') return { kind: 'start', failed: true }
     const binding = signIn || church || adding ? null : getChurchBinding()
-    return binding ? { kind: 'bound', binding } : { kind: 'loading' }
+    return binding ? { kind: 'bound', binding } : { kind: 'checking' }
   })
 
   const fail = () => setState({ kind: 'start', failed: true })
 
   const open = (church: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>) => {
-    setState({ kind: 'loading' })
+    setState({ kind: 'opening', churchName: church.name })
     openMemberChurch(church).catch(fail)
   }
 
   /** The account's churches; `slug`'s opens at once when the account is its user. */
   const showChurches = useCallback((slug: string | null) => {
-    setState({ kind: 'loading' })
+    setState({ kind: 'checking' })
     fetchMemberChurches()
       .then((page) => {
         // Only a church the account is a user of opens by itself.
@@ -120,7 +123,7 @@ export function LoginPage({
   const signOut = () => {
     setSession(null)
     const binding = getChurchBinding()
-    setState(binding ? { kind: 'bound', binding } : { kind: 'loading' })
+    setState(binding ? { kind: 'bound', binding } : { kind: 'checking' })
     endWebSignIn()
       .catch(() => {})
       .finally(() => {
@@ -137,6 +140,7 @@ export function LoginPage({
     return true
   }
 
+  const opening = state.kind === 'opening'
   const admin = state.kind === 'churches' && state.page.superAdmin && !adding
   const noChurch =
     state.kind === 'churches' &&
@@ -165,14 +169,21 @@ export function LoginPage({
       <main
         className={`mx-auto flex w-full flex-col gap-6 px-4 pt-[max(4rem,env(safe-area-inset-top))] ${admin ? 'max-w-2xl' : noChurch ? 'max-w-lg' : 'max-w-sm'}`}
       >
-        <div className="flex min-w-0 items-center justify-between gap-3">
+        {/* As tall with the sign-out as without it, and as the loading
+            page's logo row (index.html), so nothing under it moves. */}
+        <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 md:min-h-8">
           <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-fg">
             <AppMark size={24} />
             {t('appName')}
           </span>
-          {session && <SignOutButton onSignOut={signOut} />}
+          {session && !opening && <SignOutButton onSignOut={signOut} />}
         </div>
-        {!noChurch && (
+        {opening && (
+          <StartupCard
+            message={t('login.opening', { church: state.churchName })}
+          />
+        )}
+        {!noChurch && !opening && (
           <div className="space-y-2">
             <h1 className="text-lg font-semibold text-fg">
               {t(heading.title)}
@@ -190,13 +201,13 @@ export function LoginPage({
           <BoundChurch binding={state.binding} onSwitch={switchChurch} />
         )}
 
-        {state.kind === 'loading' && (
+        {state.kind === 'checking' && (
           <div
             className="flex items-center gap-2 text-sm text-fg-label"
             aria-busy="true"
           >
             <Loader2 className="h-4 w-4 animate-spin" />
-            {t('login.opening')}
+            {t('login.checking')}
           </div>
         )}
 

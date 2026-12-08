@@ -113,6 +113,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **Preview panel:** the panel keeps the height its row gives it, whatever slide is on screen. Previous / Next sit at its bottom, and the screen fills the room above them (a size container, `PreviewStage`), as large as its proportions allow and centred both ways. The buttons never dim while a slide change is in flight; extra presses are ignored instead.
 - **Column toggle:** the hide/show button on a column divider sits at the top, level with the panel headers.
 - **Start-up screen:** a static skeleton of the page being opened, in the theme's colours (three columns for Songs, Bible and Presentations; a stage for Control Room; a nav and panel for Settings). The status sits in a small card at the bottom. No full-screen spinner.
+- **Web app start:** from the church picked on the sign-in page to its pages, one status card in the sign-in page's column (384px, the logo row above it), drawn in the same place by the sign-in page and by the loading page: a one-line status with a small spinner, and a 4px `primary` bar that fills by step. Only its words change, so nothing moves; it stays until the app has drawn its page. No skeleton here: the sign-in page has none.
 - **App icons:** the favicon, Apple touch icon and PWA icons are the app mark. The theme colour is `#0070dd`.
 - **Scrollbars:** thin (10px track, 3px transparent border, radius 8) in the `scrollbar` token.
 - **Focus:** a visible 1px inset `focus` ring on inputs. Keyboard focus on controls uses the same colour.

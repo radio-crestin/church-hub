@@ -9,6 +9,7 @@ import {
   WebSocketDebugPanel,
 } from '~/features/presentation'
 import { useLiveProgramNavigation } from '~/features/schedules'
+import { useSidebarConfig } from '~/features/sidebar-config'
 import { WebviewRouteManager } from '~/features/sidebar-config/components/WebviewRouteManager'
 import { useDebugMode } from '~/hooks/useDebugMode'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -30,6 +31,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Tailwind's `md`: the tab bar and live strip are a phone's alone, so a
   // larger window leaves them out of the page instead of only hiding them.
   const isPhone = !useMediaQuery('(min-width: 768px)')
+  // Its pages (the sidebar, a phone's tabs) still unknown: the loading page
+  // stays over it (hideLoadingScreen), so no tab or row slides into place.
+  const { isLoading: pagesLoading } = useSidebarConfig()
 
   // Check if running in standalone mode (native window without sidebar)
   const search = useSearch({ strict: false }) as Record<string, unknown>
@@ -64,7 +68,10 @@ export function AppLayout({ children }: AppLayoutProps) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-app">
+    <div
+      className="flex h-screen overflow-hidden bg-app"
+      data-app-pending={pagesLoading || undefined}
+    >
       <WebviewRouteManager />
       <Sidebar
         isMobileMenuOpen={isMobileMenuOpen}

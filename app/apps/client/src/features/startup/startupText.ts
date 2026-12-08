@@ -7,7 +7,10 @@ import startupRO from '../../i18n/locales/ro/startup.json'
  */
 export const startupLang: 'en' | 'ro' = (() => {
   try {
-    return localStorage.getItem('church-hub-language') === 'ro' ? 'ro' : 'en'
+    // The web app's sign-in keeps the browser's own ("ro-RO").
+    return /^ro\b/.test(localStorage.getItem('church-hub-language') ?? '')
+      ? 'ro'
+      : 'en'
   } catch {
     return 'en'
   }

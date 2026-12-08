@@ -10,11 +10,16 @@ import {
 } from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
 import { usePermissions } from '~/provider/permissions-provider'
+import { Button } from '~/ui/button'
 import { LoginScreen } from './LoginScreen'
 
+/** A wait of the app's own: the loading page stays over it (hideLoadingScreen). */
 function FullScreenSpinner() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-app">
+    <div
+      className="flex min-h-screen items-center justify-center bg-app"
+      data-app-pending
+    >
       <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-fg-label" />
     </div>
   )
@@ -31,12 +36,9 @@ function ConnectionLost({ onRetry }: { onRetry?: () => void }) {
       <p className="max-w-md text-sm text-fg-label">
         {t('errors.connectionLost')}
       </p>
-      <button
-        onClick={() => (onRetry ? onRetry() : refresh())}
-        className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
-      >
+      <Button onClick={() => (onRetry ? onRetry() : refresh())}>
         {t('buttons.retry')}
-      </button>
+      </Button>
     </div>
   )
 }
