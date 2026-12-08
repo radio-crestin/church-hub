@@ -106,10 +106,10 @@ export function ScreenShareProvider({ children }: { children: ReactNode }) {
     }
     setIsStarting(true)
     try {
-      const token = await startScreenShareSession()
-      stopBrowserRef.current = await startBrowserCapture(token, () => {
-        void stop()
-      })
+      stopBrowserRef.current = await startBrowserCapture(
+        startScreenShareSession,
+        () => void stop(),
+      )
       setMode('browser')
     } catch (error) {
       await fail(error)

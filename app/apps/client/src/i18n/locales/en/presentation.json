@@ -425,7 +425,6 @@
         "notSupported": "Screen sharing is not supported in this browser",
         "failed": "Failed to start screen sharing"
       },
-      "waiting": "Waiting for the shared screen…",
       "picker": {
         "title": "Share a screen or window",
         "screens": "Screens",

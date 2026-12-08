@@ -11,11 +11,13 @@ const JPEG_QUALITY = 0.8
 /**
  * The browser's own share (no desktop app): getDisplayMedia, each frame drawn
  * on a canvas, JPEG-encoded and posted to the same ingest the desktop app
- * uses. `onEnd` runs when the user stops sharing from the browser or the
- * server stops taking frames. Returns the function that stops it.
+ * uses. The share session starts (`startSession`, which returns its token)
+ * only once a screen is picked and playing, so the share never waits on the
+ * browser's dialog. `onEnd` runs when the user stops sharing from the
+ * browser or the server stops taking frames. Returns the function that stops it.
  */
 export async function startBrowserCapture(
-  token: string,
+  startSession: () => Promise<string>,
   onEnd: () => void,
 ): Promise<() => void> {
   const stream = await navigator.mediaDevices.getDisplayMedia({
@@ -26,7 +28,14 @@ export async function startBrowserCapture(
   video.muted = true
   video.playsInline = true
   video.srcObject = stream
-  await video.play()
+  let token: string
+  try {
+    await video.play()
+    token = await startSession()
+  } catch (error) {
+    for (const track of stream.getTracks()) track.stop()
+    throw error
+  }
 
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('2d')

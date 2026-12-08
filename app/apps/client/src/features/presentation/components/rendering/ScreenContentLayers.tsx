@@ -1,11 +1,15 @@
 import { ScreenContent, type ScreenContentProps } from './ScreenContent'
 import type { ContentData, NextSlideData } from './types'
 import type { ShownContent } from '../../hooks/useContentTypeHandoff'
+import type { ShareOnScreen } from '../../hooks/useShareOnScreen'
+import { ScreenShareView } from '../../screen-share'
 import { slideLayerKey } from '../../utils/slideKind'
 
 interface ScreenContentLayersProps extends ScreenContentProps {
   /** The previous kind of slide, fading out with its own template (useContentTypeHandoff) */
   leaving?: ShownContent<ContentData, NextSlideData | undefined> | null
+  /** The live screen share, drawn over the content once its first frame is (usePresentationContent) */
+  share?: ShareOnScreen | null
 }
 
 const LAYER_STYLE: React.CSSProperties = { position: 'absolute', inset: 0 }
@@ -19,6 +23,7 @@ const LAYER_STYLE: React.CSSProperties = { position: 'absolute', inset: 0 }
  */
 export function ScreenContentLayers({
   leaving,
+  share,
   ...props
 }: ScreenContentLayersProps) {
   return (
@@ -51,6 +56,14 @@ export function ScreenContentLayers({
       >
         <ScreenContent {...props} />
       </div>
+      {share && (
+        <ScreenShareView
+          key={share.session}
+          session={share.session}
+          hidden={!share.shown}
+          onFirstFrame={share.onFirstFrame}
+        />
+      )}
     </div>
   )
 }

@@ -20,8 +20,6 @@ import {
   clampBoundsToScreen,
   getBackgroundCSS,
 } from './utils/styleUtils'
-import { usePresentationState } from '../../hooks/usePresentationState'
-import { ScreenShareView } from '../../screen-share'
 import type {
   BibleContentConfig,
   ClockOverride,
@@ -106,7 +104,6 @@ export function ScreenContent({
   videoSound = false,
 }: ScreenContentProps) {
   const [activeChord, setActiveChord] = useState<string | null>(null)
-  const { data: presentationState } = usePresentationState()
 
   const currentConfig = screen.contentConfigs[contentType]
 
@@ -807,18 +804,6 @@ export function ScreenContent({
     )
   }
 
-  // The live share itself, so the operator sees what the screens show
-  const renderScreenSharePreview = () => {
-    if (contentType !== 'screen_share') return null
-    if (presentationState?.temporaryContent?.type !== 'screen_share')
-      return null
-    return (
-      <ScreenShareView
-        session={presentationState.temporaryContent.data.startedAt}
-      />
-    )
-  }
-
   return (
     <div
       className="relative"
@@ -859,7 +844,6 @@ export function ScreenContent({
       {renderPersonLabel()}
       {!clockOverride && renderClock()}
       {renderNextSlideSection()}
-      {renderScreenSharePreview()}
       {activeChord && (
         <ChordDiagram
           chord={activeChord}

@@ -6,6 +6,7 @@ import { ScreenContentLayers } from './rendering/ScreenContentLayers'
 import type { ContentData, NextSlideData } from './rendering/types'
 import { backgroundTransition } from './rendering/utils/backgroundTransition'
 import type { ShownContent } from '../hooks/useContentTypeHandoff'
+import type { ShareOnScreen } from '../hooks/useShareOnScreen'
 import type {
   ClockOverride,
   ContentType,
@@ -31,6 +32,8 @@ interface ScreenPreviewProps {
   isVisible?: boolean
   /** The previous content type's content, fading out (useContentTypeHandoff) */
   leaving?: ShownContent<ContentData, NextSlideData | undefined> | null
+  /** The live screen share, for a preview of the live screen (usePresentationContent) */
+  share?: ShareOnScreen | null
   styleRanges?: TextStyleRange[]
   /** Stage editor: make the main lyrics element editable in place */
   editableMainText?: boolean
@@ -64,6 +67,7 @@ export function ScreenPreview({
   morphLines,
   isVisible = true,
   leaving,
+  share,
   styleRanges,
   editableMainText,
   editPlaceholder,
@@ -121,6 +125,7 @@ export function ScreenPreview({
       )}
       <ScreenContentLayers
         leaving={leaving}
+        share={share}
         screen={screen}
         contentType={contentType}
         contentData={contentData}
