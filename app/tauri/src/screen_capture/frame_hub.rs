@@ -1,21 +1,12 @@
 //! The latest captured frame, shared by every consumer (the GPU surfaces and
-//! the sidecar publisher). Only the newest frame is kept: a slow consumer
-//! skips frames instead of building a backlog.
+//! the stream to the sidecar). Only the newest frame is kept: a slow consumer
+//! skips frames instead of building a backlog (and a capture backend never
+//! waits for a consumer).
 
+use super::frame::{Frame, Pixels};
 use parking_lot::{Condvar, Mutex};
 use std::sync::Arc;
-use std::time::Duration;
-
-/// One captured frame, already scaled: RGBA for the GPU, JPEG for the
-/// browser screens.
-#[derive(Debug)]
-pub struct Frame {
-    pub seq: u64,
-    pub width: u32,
-    pub height: u32,
-    pub rgba: Vec<u8>,
-    pub jpeg: Vec<u8>,
-}
+use std::time::{Duration, Instant};
 
 #[derive(Default)]
 pub struct FrameHub {
@@ -27,7 +18,7 @@ pub struct FrameHub {
 impl FrameHub {
     /// Stores a frame as the latest (giving it the next sequence number) and
     /// wakes every waiting consumer.
-    pub fn publish(&self, width: u32, height: u32, rgba: Vec<u8>, jpeg: Vec<u8>) -> u64 {
+    pub fn publish(&self, width: u32, height: u32, captured_at: Instant, pixels: Pixels) -> u64 {
         let seq = {
             let mut next = self.next_seq.lock();
             *next += 1;
@@ -37,8 +28,8 @@ impl FrameHub {
             seq,
             width,
             height,
-            rgba,
-            jpeg,
+            captured_at,
+            pixels,
         });
         *self.latest.lock() = Some(frame);
         self.changed.notify_all();
@@ -75,24 +66,37 @@ impl FrameHub {
 
 #[cfg(test)]
 mod tests {
+    use super::super::frame::PixelFormat;
     use super::*;
     use std::thread;
+
+    fn pixels(byte: u8) -> Pixels {
+        Pixels::Cpu {
+            data: vec![byte; 4],
+            stride: 4,
+            format: PixelFormat::Rgba,
+        }
+    }
+
+    fn publish(hub: &FrameHub, byte: u8) -> u64 {
+        hub.publish(1, 1, Instant::now(), pixels(byte))
+    }
 
     #[test]
     fn keeps_only_the_latest_frame() {
         let hub = FrameHub::default();
         assert!(hub.latest().is_none());
-        hub.publish(1, 1, vec![1], vec![]);
-        let seq = hub.publish(1, 1, vec![2], vec![]);
+        publish(&hub, 1);
+        let seq = publish(&hub, 2);
         let latest = hub.latest().unwrap();
         assert_eq!(latest.seq, seq);
-        assert_eq!(latest.rgba, vec![2]);
+        assert_eq!(super::super::frame::to_rgba(&latest), vec![2; 4]);
     }
 
     #[test]
     fn wait_newer_returns_at_once_when_a_newer_frame_exists() {
         let hub = FrameHub::default();
-        hub.publish(1, 1, vec![], vec![]);
+        publish(&hub, 0);
         let frame = hub.wait_newer(0, Duration::from_secs(5)).unwrap();
         assert_eq!(frame.seq, 1);
     }
@@ -100,7 +104,7 @@ mod tests {
     #[test]
     fn wait_newer_times_out_without_a_new_frame() {
         let hub = FrameHub::default();
-        let seq = hub.publish(1, 1, vec![], vec![]);
+        let seq = publish(&hub, 0);
         assert!(hub.wait_newer(seq, Duration::from_millis(20)).is_none());
     }
 
@@ -110,7 +114,7 @@ mod tests {
         let producer = hub.clone();
         let handle = thread::spawn(move || {
             thread::sleep(Duration::from_millis(30));
-            producer.publish(2, 2, vec![], vec![]);
+            producer.publish(2, 2, Instant::now(), pixels(0));
         });
         let frame = hub.wait_newer(0, Duration::from_secs(5)).unwrap();
         assert_eq!((frame.width, frame.height), (2, 2));
@@ -120,7 +124,7 @@ mod tests {
     #[test]
     fn clear_drops_the_frame_and_releases_waiters() {
         let hub = Arc::new(FrameHub::default());
-        let seq = hub.publish(1, 1, vec![], vec![]);
+        let seq = publish(&hub, 0);
         let clearer = hub.clone();
         let handle = thread::spawn(move || {
             thread::sleep(Duration::from_millis(30));

@@ -1,4 +1,4 @@
-import { getApiUrl } from '~/config'
+import { getApiUrl, getWsUrl } from '~/config'
 import { fetchJsonWithStatus } from '~/utils/fetcher'
 import { getAuthHeaders } from '~/utils/getAuthHeaders'
 import { createLogger } from '~/utils/logger'
@@ -57,4 +57,10 @@ export async function postScreenShareFrame(
 /** The share as MJPEG, for an <img>; `session` makes each share a new URL. */
 export function screenShareStreamUrl(session: number | string): string {
   return `${getApiUrl()}/api/screen-share/stream.mjpg?session=${session}`
+}
+
+/** The share as H.264 over a websocket, for WebCodecs (null: no server). */
+export function screenShareSocketUrl(session: number | string): string | null {
+  const base = getWsUrl() ?? getApiUrl()?.replace(/^http/, 'ws')
+  return base ? `${base}/api/screen-share/stream?session=${session}` : null
 }

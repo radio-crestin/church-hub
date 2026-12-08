@@ -7,6 +7,17 @@ const encoder = new TextEncoder()
 
 const viewers = new Set<ReadableStreamDefaultController<Uint8Array>>()
 let latestFrame: Uint8Array | null = null
+let viewersChanged: () => void = () => {}
+
+/** Screens watching the MJPEG stream (browsers without WebCodecs). */
+export function mjpegViewerCount() {
+  return viewers.size
+}
+
+/** The sharer sends JPEG only while someone watches MJPEG. */
+export function onMjpegViewersChange(listener: () => void) {
+  viewersChanged = listener
+}
 
 /**
  * Opens the next part: its boundary and headers. A browser shows a part only
@@ -31,6 +42,7 @@ function send(
   } catch (error) {
     logger.debug(`Dropping a closed viewer: ${error}`)
     viewers.delete(viewer)
+    viewersChanged()
   }
 }
 
@@ -54,10 +66,12 @@ export function openMjpegStream(): Response {
         c.enqueue(NEXT_PART)
         logger.debug(`Viewer joined (${viewers.size} watching)`)
         if (latestFrame) send(c, latestFrame)
+        viewersChanged()
       },
       cancel() {
         viewers.delete(controller)
         logger.debug(`Viewer left (${viewers.size} watching)`)
+        viewersChanged()
       },
     },
     // One frame's two chunks may queue; more means the viewer is behind.
@@ -84,4 +98,5 @@ export function closeMjpegStreams() {
     }
   }
   viewers.clear()
+  viewersChanged()
 }

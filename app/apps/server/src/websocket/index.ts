@@ -12,6 +12,11 @@ import type {
 } from '../service/presentation/types'
 import type { ScheduleAutomationState } from '../service/schedule-automation/types'
 import {
+  closeScreenShareSocket,
+  openScreenShareSocket,
+  screenShareSocketMessage,
+} from '../service/screen-share/sockets'
+import {
   getLibraryLoading,
   type LibraryLoading,
 } from '../service/sync/libraryLoading'
@@ -22,6 +27,10 @@ export interface WebSocketData {
   displayId?: number
   /** Opened from this machine (loopback peer): the desktop app's own windows. */
   local?: boolean
+  /** A screen-share stream socket (routes/screen-share.ts), not a client. */
+  screenShare?: 'ingest' | 'viewer'
+  /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
+  screenShareVideo?: boolean
 }
 
 export type PresentationMessage = {
@@ -229,6 +238,7 @@ function generateClientId(): string {
  * Handles new WebSocket connections
  */
 export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
+  if (ws.data.screenShare) return openScreenShareSocket(ws)
   const clientId = ws.data.clientId || generateClientId()
   ws.data.clientId = clientId
   clients.set(clientId, { ws, lastActivity: Date.now() })
@@ -336,6 +346,7 @@ export function handleWebSocketMessage(
   ws: ServerWebSocket<WebSocketData>,
   message: string | Buffer,
 ) {
+  if (ws.data.screenShare) return screenShareSocketMessage(ws, message)
   try {
     const data = JSON.parse(message.toString())
     const clientId = ws.data.clientId
@@ -424,6 +435,7 @@ export function handleWebSocketMessage(
  * Handles WebSocket disconnections
  */
 export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
+  if (ws.data.screenShare) return closeScreenShareSocket(ws)
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)

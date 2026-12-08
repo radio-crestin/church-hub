@@ -17,6 +17,7 @@ import { usePresentationState } from '../../hooks/usePresentationState'
 import { isTauri } from '../../utils/openDisplayWindow'
 import {
   CAPTURE_ENDED_EVENT,
+  PERMISSION_DENIED,
   startNativeCapture,
   stopNativeCapture,
 } from '../service/nativeCapture'
@@ -82,7 +83,9 @@ export function ScreenShareProvider({ children }: { children: ReactNode }) {
       await stopScreenShareSession().catch(() => {})
       const denied =
         error instanceof DOMException && error.name === 'NotAllowedError'
-      if (!denied) {
+      if (String(error).includes(PERMISSION_DENIED)) {
+        showToast(t('controlRoom.screenShare.error.permission'), 'error')
+      } else if (!denied) {
         showToast(t('controlRoom.screenShare.error.failed'), 'error')
       }
     },

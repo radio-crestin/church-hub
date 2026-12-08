@@ -2,12 +2,26 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Constraint, VideoElementConfig } from '../../types'
 import { useGpuShareSurface } from '../hooks/useGpuShareSurface'
+import { useShareVideo } from '../hooks/useShareVideo'
 import { screenShareStreamUrl } from '../service/screenShareApi'
+import { supportsShareVideo } from '../utils/playShareStream'
 
 function toCssEdge(constraint: Constraint): string | undefined {
   return constraint.enabled
     ? `${constraint.value}${constraint.unit}`
     : undefined
+}
+
+/**
+ * A removed <img> may keep its MJPEG download open until it is garbage
+ * collected: the server would keep counting it as a viewer (and the sharer
+ * keep making JPEGs). Emptying its src ends the download at once.
+ */
+function releaseStreamOnUnmount(image: HTMLImageElement | null) {
+  if (!image) return
+  return () => {
+    image.src = ''
+  }
 }
 
 interface ScreenShareViewProps {
@@ -25,9 +39,10 @@ interface ScreenShareViewProps {
 
 /**
  * The shared screen, placed by the screen's settings: drawn by the GPU in a
- * desktop projector window when it can, else the MJPEG stream in an <img>.
- * Mounted `hidden` behind the screen's content, it says when its first frame
- * is drawn, so the screen switches straight to it.
+ * desktop projector window when it can, else the H.264 stream decoded with
+ * WebCodecs on a canvas, else (no WebCodecs, or a sharer sending JPEG only)
+ * the MJPEG stream in an <img>. Mounted `hidden` behind the screen's content,
+ * it says when its first frame is drawn, so the screen switches straight to it.
  */
 export function ScreenShareView({
   session,
@@ -37,16 +52,20 @@ export function ScreenShareView({
   onFirstFrame,
 }: ScreenShareViewProps) {
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const objectFit = videoElement?.objectFit ?? 'contain'
   const gpu = useGpuShareSurface(surfaceRef, nativeWindow, objectFit)
-  // A dropped stream (server restart, network) reconnects on a new URL.
+  const canPlayVideo = !gpu && supportsShareVideo()
+  const { video, drawn } = useShareVideo(canvasRef, session, canPlayVideo)
+  const showMjpeg = !gpu && (!canPlayVideo || video === false)
+  // A dropped MJPEG stream (server restart, network) reconnects on a new URL.
   const [attempt, setAttempt] = useState(0)
-  const [loaded, setLoaded] = useState(false)
-  const drawn = gpu || loaded
+  const [mjpegLoaded, setMjpegLoaded] = useState(false)
+  const showing = gpu || (showMjpeg ? mjpegLoaded : drawn)
 
   useEffect(() => {
-    if (drawn) onFirstFrame?.()
-  }, [drawn, onFirstFrame])
+    if (showing) onFirstFrame?.()
+  }, [showing, onFirstFrame])
 
   const containerStyle = useMemo(() => {
     if (!videoElement) return { inset: 0 }
@@ -77,18 +96,27 @@ export function ScreenShareView({
         ref={surfaceRef}
         className="relative"
         style={surfaceStyle}
-        data-renderer={gpu ? 'gpu' : 'stream'}
+        data-renderer={gpu ? 'gpu' : showMjpeg ? 'stream' : 'video'}
       >
-        {!gpu && (
+        {canPlayVideo && (
+          <canvas
+            ref={canvasRef}
+            className="absolute inset-0 w-full h-full"
+            // Never `visible`: that would show it through a hidden view.
+            style={{ objectFit, visibility: showMjpeg ? 'hidden' : undefined }}
+          />
+        )}
+        {showMjpeg && (
           <img
             key={attempt}
+            ref={releaseStreamOnUnmount}
             src={`${screenShareStreamUrl(session)}&attempt=${attempt}`}
             alt=""
             className="absolute inset-0 w-full h-full"
             style={{ objectFit }}
-            onLoad={() => setLoaded(true)}
+            onLoad={() => setMjpegLoaded(true)}
             onError={() => {
-              setLoaded(false)
+              setMjpegLoaded(false)
               setTimeout(() => setAttempt((n) => n + 1), 1000)
             }}
           />

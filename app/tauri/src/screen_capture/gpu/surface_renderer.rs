@@ -2,8 +2,10 @@
 //! thread, whenever a new frame arrives or the surface changes.
 
 use super::fit_quad::{fit_quad, ObjectFit, Quad};
+use super::frame_texture::{frame_texture, FrameTexture};
 use super::gpu_context::GpuContext;
-use crate::screen_capture::frame_hub::{Frame, FrameHub};
+use crate::screen_capture::frame::Frame;
+use crate::screen_capture::frame_hub::FrameHub;
 use crate::screen_capture::log::{log, Level};
 use parking_lot::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -86,7 +88,8 @@ struct DrawState {
     bind_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     quad_buffer: wgpu::Buffer,
-    texture: Option<(wgpu::Texture, wgpu::BindGroup, (u32, u32))>,
+    /// The drawn frame's texture and bindings, and its sequence number.
+    texture: Option<(FrameTexture, wgpu::BindGroup, u64)>,
 }
 
 impl DrawState {
@@ -108,7 +111,10 @@ impl DrawState {
             .get_default_config(&gpu.adapter, layout.width.max(1), layout.height.max(1))
             .ok_or("the GPU cannot draw on this window")?;
         config.format = format;
+        // In step with the display, one frame queued at most: no tearing,
+        // and no frames waiting behind each other.
         config.present_mode = wgpu::PresentMode::Fifo;
+        config.desired_maximum_frame_latency = 1;
         surface.configure(device, &config);
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -136,7 +142,7 @@ impl DrawState {
                 },
                 wgpu::BindGroupLayoutEntry {
                     binding: 2,
-                    visibility: wgpu::ShaderStages::VERTEX,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
@@ -203,8 +209,9 @@ impl DrawState {
             self.config.height = height;
             self.surface.configure(&self.gpu.device, &self.config);
         }
-        self.upload(frame);
-        let quad = fit_quad(layout.fit, (width, height), (frame.width, frame.height));
+        self.set_frame(frame);
+        let frame_size = self.texture.as_ref().map_or((1, 1), |t| t.0.size);
+        let quad = fit_quad(layout.fit, (width, height), frame_size);
         self.gpu
             .queue
             .write_buffer(&self.quad_buffer, 0, bytemuck::bytes_of(&quad));
@@ -247,68 +254,38 @@ impl DrawState {
         self.gpu.queue.present(target);
     }
 
-    /// Copies the frame into the texture, (re)creating it when the size
-    /// changed.
-    fn upload(&mut self, frame: &Frame) {
-        let size = (frame.width, frame.height);
-        if self.texture.as_ref().map(|t| t.2) != Some(size) {
-            let texture = self.gpu.device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("screen-share-frame"),
-                size: extent(size),
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba8UnormSrgb,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-                view_formats: &[],
-            });
-            let view = texture.create_view(&Default::default());
-            let bind_group = self
-                .gpu
-                .device
-                .create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: Some("screen-share"),
-                    layout: &self.bind_layout,
-                    entries: &[
-                        wgpu::BindGroupEntry {
-                            binding: 0,
-                            resource: wgpu::BindingResource::TextureView(&view),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 1,
-                            resource: wgpu::BindingResource::Sampler(&self.sampler),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 2,
-                            resource: self.quad_buffer.as_entire_binding(),
-                        },
-                    ],
-                });
-            self.texture = Some((texture, bind_group, size));
+    /// Puts the frame on the GPU (once per frame; a layout change redraws
+    /// the texture already there).
+    fn set_frame(&mut self, frame: &Frame) {
+        if self.texture.as_ref().is_some_and(|t| t.2 == frame.seq) {
+            return;
         }
-        let (texture, _, _) = self.texture.as_ref().expect("texture created above");
-        self.gpu.queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            &frame.rgba,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(4 * frame.width),
-                rows_per_image: Some(frame.height),
-            },
-            extent(size),
-        );
-    }
-}
-
-fn extent((width, height): (u32, u32)) -> wgpu::Extent3d {
-    wgpu::Extent3d {
-        width,
-        height,
-        depth_or_array_layers: 1,
+        let previous = self.texture.take().map(|(texture, _, _)| texture);
+        let Some(texture) = frame_texture(&self.gpu, frame, previous) else {
+            return;
+        };
+        let view = texture.texture.create_view(&Default::default());
+        let bind_group = self
+            .gpu
+            .device
+            .create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("screen-share"),
+                layout: &self.bind_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::TextureView(&view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::Sampler(&self.sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: self.quad_buffer.as_entire_binding(),
+                    },
+                ],
+            });
+        self.texture = Some((texture, bind_group, frame.seq));
     }
 }

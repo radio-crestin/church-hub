@@ -44,7 +44,10 @@ import { handleScheduleMidiRoutes } from '../routes/schedule-midi'
 import { handleScheduleTemplateRoutes } from '../routes/schedule-templates'
 import { handleScreenLinkSignIn } from '../routes/screen-link-sign-in'
 import { handleScreenLinkRoutes } from '../routes/screen-links'
-import { handleScreenShareRoutes } from '../routes/screen-share'
+import {
+  handleScreenShareRoutes,
+  SOCKET_UPGRADED,
+} from '../routes/screen-share'
 import { handleSecretStoreRoutes } from '../routes/secret-store'
 import { handleSharedScreenRoutes } from '../routes/shared-screens'
 import { handleSlideTemplateRoutes } from '../routes/slide-templates'
@@ -7802,9 +7805,13 @@ export function createFetchHandler(): (
     const screenShareResponse = await handleScreenShareRoutes(
       req,
       url,
+      server,
       handleCors,
       checkPermission,
     )
+    if (screenShareResponse === SOCKET_UPGRADED) {
+      return undefined as unknown as Response
+    }
     if (screenShareResponse) return screenShareResponse
 
     // Screen links: another device shows a screen over WebRTC (T-214)

@@ -1,10 +1,15 @@
 import { closeMjpegStreams, publishFrame } from './mjpeg-stream'
+import { closeRelay, isIngestConnected } from './relay'
 import { createLogger } from '../../utils/logger'
 import { getPresentationState } from '../presentation/presentation-state'
 
 const logger = createLogger('screen-share')
 
-/** No frame for this long: the sharer is gone (app closed, network lost). */
+/**
+ * No frame for this long, and no stream socket open: the sharer is gone
+ * (app closed, network lost). A still source over the stream socket sends
+ * nothing new, and that's fine.
+ */
 export const STALE_AFTER_MS = 15_000
 const STALE_CHECK_MS = 2_000
 
@@ -43,7 +48,10 @@ export function startScreenShareSession({
   endScreenShareSession()
   const now = Date.now()
   const watchdog = setInterval(() => {
-    if (session && Date.now() - session.lastFrameAt > STALE_AFTER_MS) {
+    if (!session) return
+    if (isIngestConnected()) {
+      session.lastFrameAt = Date.now()
+    } else if (Date.now() - session.lastFrameAt > STALE_AFTER_MS) {
       logger.warning('No frames for a while: ending the share')
       endScreenShareSession()
       onStale()
@@ -67,6 +75,7 @@ export function endScreenShareSession(): boolean {
   clearInterval(session.watchdog)
   session = null
   closeMjpegStreams()
+  closeRelay()
   logger.info('Screen share ended')
   return true
 }
@@ -90,6 +99,12 @@ export function isShareReplaced(): boolean {
 }
 
 export type FrameResult = 'accepted' | 'no_session' | 'bad_token'
+
+/** Whether `token` may open the running share's stream socket. */
+export function checkIngestToken(token: string | null): FrameResult {
+  if (!session) return 'no_session'
+  return token === session.token ? 'accepted' : 'bad_token'
+}
 
 export function acceptFrame(
   token: string | null,

@@ -22,12 +22,15 @@ export function listCaptureSources(): Promise<CaptureSource[]> {
   return invoke<CaptureSource[]>('screen_capture_sources')
 }
 
+/** What Rust fails a capture with when macOS's screen-recording permission is missing. */
+export const PERMISSION_DENIED = 'screen-recording-permission'
+
+/** Captures at the source's own refresh rate (up to 60 fps), as it changes. */
 export function startNativeCapture(
   sourceId: string,
   token: string,
-  fps = 15,
 ): Promise<void> {
-  return invoke('screen_capture_start', { sourceId, token, fps })
+  return invoke('screen_capture_start', { sourceId, token })
 }
 
 export function stopNativeCapture(): Promise<void> {
