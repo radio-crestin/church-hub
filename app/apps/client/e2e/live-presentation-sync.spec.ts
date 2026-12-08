@@ -1,5 +1,4 @@
 import {
-  type APIRequestContext,
   type BrowserContext,
   devices,
   expect,
@@ -9,6 +8,14 @@ import {
 
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
+import { joinTarget } from './helpers/join-target'
+import {
+  type LiveView,
+  liveView,
+  seenAt,
+  slidesShown,
+} from './helpers/live-view'
+import { mintDevice } from './helpers/mint-device'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {
@@ -45,49 +52,6 @@ const pcEnv = () => ({
   CHURCH_HUB_PUBLIC_APP_URL: publicApp.url,
 })
 
-interface LiveView {
-  title: string | null
-  slide: number | null
-}
-
-/** What a page's server shows: the song's title and its slide. */
-async function liveView(page: Page): Promise<LiveView> {
-  const state = (await pageApi(page, 'GET', '/api/presentation/state')).json
-    ?.data as {
-    temporaryContent: {
-      type: string
-      data: { title?: string; currentSlideIndex?: number }
-    } | null
-  } | null
-  const content = state?.temporaryContent
-  return {
-    title: content?.data.title ?? null,
-    slide: content?.data.currentSlideIndex ?? null,
-  }
-}
-
-/**
- * Waits on `page` (polling inside it, as fast as its server answers) until
- * it shows `view`; resolves with the moment it did.
- */
-function seenAt(page: Page, view: LiveView): Promise<number> {
-  return page.evaluate(async ({ title, slide }) => {
-    const deadline = Date.now() + 15_000
-    while (Date.now() < deadline) {
-      const response = await fetch(
-        'http://church-pc.invalid/api/presentation/state',
-      ).catch(() => null)
-      const data = response?.ok ? (await response.json()).data : null
-      const content = data?.temporaryContent?.data
-      if (content?.title === title && content?.currentSlideIndex === slide) {
-        return Date.now()
-      }
-      await new Promise((resolve) => setTimeout(resolve, 5))
-    }
-    throw new Error(`never showed ${title} #${slide}`)
-  }, view)
-}
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Moves the page's presentation one step. */
@@ -97,51 +61,9 @@ const navigate = (page: Page, direction: 'next' | 'prev') =>
     requestTimestamp: Date.now(),
   })
 
-/**
- * The slides `page` shows over `ms` (polling its own server from inside
- * it), each change once, in order.
- */
-function slidesShown(page: Page, ms: number): Promise<number[]> {
-  return page.evaluate(async (ms) => {
-    const shown: number[] = []
-    const until = Date.now() + ms
-    while (Date.now() < until) {
-      const response = await fetch(
-        'http://church-pc.invalid/api/presentation/state',
-      ).catch(() => null)
-      const data = response?.ok ? (await response.json()).data : null
-      const slide = data?.temporaryContent?.data?.currentSlideIndex
-      if (typeof slide === 'number' && shown.at(-1) !== slide) shown.push(slide)
-      await new Promise((resolve) => setTimeout(resolve, 5))
-    }
-    return shown
-  }, ms)
-}
-
 /** Only the PC serves music: a browser's own server answers 503. */
 async function onThePc(page: Page): Promise<boolean> {
   return (await pageApi(page, 'GET', '/api/music/folders')).status === 200
-}
-
-/** The join link's church id and device token. */
-function joinParts(joinUrl: string) {
-  const params = new URLSearchParams(joinUrl.split('#')[1])
-  return {
-    churchId: (params.get('c') ?? '').slice(0, 16),
-    token: params.get('t') ?? '',
-  }
-}
-
-async function mintDevice(
-  api: APIRequestContext,
-  userId: number,
-  name: string,
-) {
-  const device = await api.post('/api/sync/cloud/devices', {
-    data: { userId, name },
-  })
-  expect(device.status()).toBe(201)
-  return (await device.json()).data.joinUrl as string
 }
 
 test.describe
@@ -345,7 +267,7 @@ test.describe
       )
       expect(refused.status).toBe(403)
       // The backend refuses its token too.
-      const { churchId, token } = joinParts(links.viewer)
+      const { churchId, token } = joinTarget(service.url, links.viewer)
       const direct = await request.put(
         `${service.url}/live/churches/${churchId}`,
         {
@@ -377,7 +299,7 @@ test.describe
         .toEqual([songTitle, 3])
 
       // The PC holds the live state: a browser's own write is refused…
-      const { churchId, token } = joinParts(links.b)
+      const { churchId, token } = joinTarget(service.url, links.b)
       const direct = await request.put(
         `${service.url}/live/churches/${churchId}`,
         {

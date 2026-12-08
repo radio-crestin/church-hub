@@ -54,10 +54,15 @@ export interface LiveWriter {
   peerId: string | null
 }
 
-/** The church PC's hold on the live state: other devices only follow. */
+/**
+ * The church PC's hold on the live state: other devices only follow. Held
+ * until the backend says it ended (the stream's `lease: null`, or a hello
+ * without one). The backend also sends `expiresAt`, its own deadline as of
+ * the last take: the PC's renewals move it every 10 s unannounced, and by
+ * the backend's clock, so it is left out here and never read.
+ */
 export interface LiveLease {
   deviceId: string
-  expiresAt: number
 }
 
 /** The backend's live state of the church (GET, the stream's hello). */

@@ -9,7 +9,7 @@ import { isOwnLive, markOwnLive, setShownLive, shownLive } from './liveShown'
 import type { LiveTarget } from './liveUrl'
 import { sendLiveState } from './sendLiveState'
 import { LIVE_STATE_MAX_AGE_MS, shouldAdoptLive } from './shouldAdoptLive'
-import { pcHoldsLease, shouldShowMeshLive } from './shouldShowMeshLive'
+import { shouldShowMeshLive } from './shouldShowMeshLive'
 import { toLiveState } from './toLiveState'
 import type { LiveChange, LiveLease, LiveSnapshot, LiveState } from './types'
 import { createLogger } from '../../utils/logger'
@@ -54,7 +54,7 @@ export function createLiveSession(
   const abort = new AbortController()
   /** The newest state the backend confirmed, ours or another device's. */
   let confirmed: KnownState | null = null
-  /** The church PC's lease, as the stream last told it. */
+  /** The church PC's lease, as the backend last told it: held until it says not. */
   let lease: LiveLease | null = null
   /**
    * A state shown from the mesh, until the backend's stream brings it:
@@ -223,7 +223,7 @@ export function createLiveSession(
     forgetMeshState()
     markOwnLive(id)
     publisher.publish(id, state)
-    if (options.isPc || !pcHoldsLease(lease)) {
+    if (options.isPc || !lease) {
       options.mesh?.broadcast({ type: 'live', id, state, prevSeq })
     }
   }

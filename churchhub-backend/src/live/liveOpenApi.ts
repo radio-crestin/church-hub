@@ -45,10 +45,15 @@ export const liveSchemas = {
   },
   LiveLease: {
     type: 'object',
-    description: 'The church PC’s hold on the live state: other devices can’t publish while it lasts.',
+    description:
+      'The church PC’s hold on the live state: other devices can’t publish while it lasts. A follower treats it as held until the stream says otherwise (`lease: null`, or a hello without one).',
     properties: {
       deviceId: { type: 'string' },
-      expiresAt: { type: 'integer', description: 'Epoch ms; 30 s after it was last taken' },
+      expiresAt: {
+        type: 'integer',
+        description:
+          'Epoch ms, by this service’s clock: 30 s after the PC last took or renewed it. Renewals move it unannounced, so a follower never reads it as the end of the lease.',
+      },
     },
     required: ['deviceId', 'expiresAt'],
   },
