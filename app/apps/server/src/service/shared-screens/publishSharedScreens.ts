@@ -11,6 +11,7 @@ import {
   readSharedScreens,
 } from './sharedScreenStore'
 import { syncShareRoom } from './shareRoom'
+import { refreshShareQr } from './showShareQr'
 import type { SharedScreen } from './types'
 import { log } from '../../utils/fileLogger'
 import { onDisplayChange, onPresentationStateBroadcast } from '../../websocket'
@@ -208,6 +209,7 @@ async function sendRevokes() {
 
 async function publishAll() {
   await sendRevokes()
+  await refreshShareQr()
   const shares = readSharedScreens()
   syncShareRoom(shares.length > 0)
   dropEnded(

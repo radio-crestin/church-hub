@@ -5,6 +5,7 @@ export {
   unshareScreen,
 } from './manageSharedScreens'
 export { startSharedScreens } from './publishSharedScreens'
+export { showShareQr } from './showShareQr'
 export type {
   BlobRef,
   DirectMessage,

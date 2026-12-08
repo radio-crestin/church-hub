@@ -229,7 +229,7 @@ test('a browser operator shares with getDisplayMedia into the same stream', asyn
   await setAppLanguage(page, 'en')
   try {
     await page.goto('/present')
-    await page.getByRole('button', { name: 'Share Screen' }).click()
+    await page.getByRole('button', { name: 'Project my screen' }).click()
 
     const projection = await browser.newPage({
       viewport: { width: 800, height: 450 },
@@ -240,12 +240,12 @@ test('a browser operator shares with getDisplayMedia into the same stream', asyn
       .poll(() => readCenterPixel(stream), { timeout: 20_000 })
       .toEqual(expect.objectContaining({ isGreen: true }))
 
-    await page.getByRole('button', { name: 'Stop Sharing' }).click()
+    await page.getByRole('button', { name: 'Stop projecting' }).click()
     await expect(projection.getByTestId('screen-share-view')).toBeHidden({
       timeout: 10_000,
     })
     await expect(
-      page.getByRole('button', { name: 'Share Screen' }),
+      page.getByRole('button', { name: 'Project my screen' }),
     ).toBeVisible()
     await projection.close()
   } finally {
@@ -260,7 +260,7 @@ test('the desktop app picks a window and captures it natively', async ({
   await fakeDesktopShell(page, 'main')
   await setAppLanguage(page, 'en')
   await page.goto('/present')
-  await page.getByRole('button', { name: 'Share Screen' }).click()
+  await page.getByRole('button', { name: 'Project my screen' }).click()
 
   const picker = page.getByRole('dialog', { name: 'Share a screen or window' })
   await expect(picker).toBeVisible()
@@ -282,9 +282,11 @@ test('the desktop app picks a window and captures it natively', async ({
   // ...which its frames are accepted with, and the share is on the screens.
   const jpeg = await makeJpeg(page, '#10c010')
   expect((await postFrame(request, token, jpeg)).status()).toBe(204)
-  await expect(page.getByRole('button', { name: 'Stop Sharing' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Stop projecting' }),
+  ).toBeVisible()
 
-  await page.getByRole('button', { name: 'Stop Sharing' }).click()
+  await page.getByRole('button', { name: 'Stop projecting' }).click()
   await expect
     .poll(async () => (await shellCalls(page, 'screen_capture_stop')).length)
     .toBeGreaterThan(0)

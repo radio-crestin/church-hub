@@ -15,6 +15,10 @@
       "livestream": "Live Stream",
       "kiosk": "Kiosk"
     },
+    "shareQr": {
+      "caption": "Scan to follow live",
+      "alt": "QR code of the live link"
+    },
     "createAndConfigure": "Create & Configure",
     "deleteConfirmTitle": "Delete Screen?",
     "deleteConfirmMessage": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
@@ -419,8 +423,8 @@
     "openSong": "Open Song",
     "openBible": "Open Bible",
     "screenShare": {
-      "start": "Share Screen",
-      "stop": "Stop Sharing",
+      "start": "Project my screen",
+      "stop": "Stop projecting",
       "error": {
         "notSupported": "Screen sharing is not supported in this browser",
         "failed": "Failed to start screen sharing",

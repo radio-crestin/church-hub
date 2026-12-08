@@ -34,3 +34,11 @@ export const unshareScreen = (id: string) =>
   request<{ revoked: boolean }>(`/api/shared-screens/${id}`, {
     method: 'DELETE',
   })
+
+/** Shows the screen's newest link as a QR code on it, or its content again. */
+export const showShareQr = (screenId: number, shown: boolean) =>
+  request<{ screenId: number; url: string | null }>('/api/shared-screens/qr', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ screenId, shown }),
+  })

@@ -137,7 +137,10 @@ function ScreenLayout() {
           <KioskWakeLockManager />
           <KioskFullscreenManager />
           <KioskScreenDimManager />
-          <Outlet />
+          {/* What a screen says itself (its QR code's line) is in the app's language */}
+          <I18nProvider>
+            <Outlet />
+          </I18nProvider>
         </WebSocketProvider>
       </QueryClientProvider>
     </ThemeProvider>

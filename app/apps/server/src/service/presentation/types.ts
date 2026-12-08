@@ -31,6 +31,11 @@ export interface PresentationState {
   temporaryContent: TemporaryContent | null
   slideHighlights: TextStyleRange[]
   updatedAt: number
+  /**
+   * Screens showing a live link's QR code instead of their content, with the
+   * link, by screen id (shareQr.ts).
+   */
+  shareQr?: Record<string, string>
 }
 
 /**
