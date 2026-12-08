@@ -7,16 +7,6 @@ import {
 import { weriftMeshRtc } from '../../../server/src/service/live-mesh/weriftMeshRtc'
 import type { LiveTarget } from '../../../server/src/service/live-sync/liveUrl'
 
-/** The church and device token a join link carries (parseJoinLink). */
-export function joinTarget(serviceUrl: string, joinUrl: string): LiveTarget {
-  const params = new URLSearchParams(joinUrl.split('#')[1])
-  return {
-    serviceUrl,
-    churchId: (params.get('c') ?? '').slice(0, 16),
-    token: params.get('t') ?? '',
-  }
-}
-
 /**
  * A device of the church in its WebRTC mesh, run by the spec itself (the
  * PC's mesh on werift, with a device's token): it sees which peers are

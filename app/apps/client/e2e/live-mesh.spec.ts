@@ -9,7 +9,8 @@ import {
 
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
-import { connectedTo, joinTarget, meshProbe } from './helpers/mesh-probe'
+import { joinTarget } from './helpers/join-target'
+import { connectedTo, meshProbe } from './helpers/mesh-probe'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {

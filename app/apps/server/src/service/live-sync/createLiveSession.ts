@@ -22,7 +22,7 @@ const logger = createLogger('live-sync')
 export interface LiveSessionOptions {
   /** The church PC: it holds the lease, and never follows a browser's lead. */
   isPc: boolean
-  /** A browser hears the PC holds the live state: its page moves to the PC. */
+  /** A browser hears the PC took the live state: its page moves to the PC. */
   onPcLive: (lease: LiveLease | null) => void
   /**
    * The church's WebRTC mesh (live-mesh), when this device is in it: live
@@ -107,8 +107,20 @@ export function createLiveSession(
     }
     // Refused (the PC holds the live state, or for good): the screens keep
     // what was just presented here; the church's next change still shows.
-    if (outcome.kind === 'pcLive') options.onPcLive(outcome.lease)
+    if (outcome.kind === 'pcLive') onRefusedForPc(outcome.lease)
     publisher.dropPending()
+  }
+
+  /**
+   * The backend refused a state: the PC holds the live state. The page
+   * moves to the PC only for a lease this browser didn't know of: one the
+   * stream already told it of is the PC's it just couldn't reach (remote
+   * access off), which refuses each state presented here.
+   */
+  function onRefusedForPc(refusedBy: LiveLease | null) {
+    const known = lease !== null && lease.deviceId === refusedBy?.deviceId
+    if (refusedBy) lease = refusedBy
+    if (!known) options.onPcLive(refusedBy)
   }
 
   const publisher = createLivePublisher(

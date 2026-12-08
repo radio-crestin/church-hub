@@ -6,6 +6,7 @@ import {
   expect,
   type Locator,
   type Page,
+  type Response,
   test,
 } from '@playwright/test'
 
@@ -16,10 +17,17 @@ import {
   WEBM_FIXTURE,
 } from './helpers/background-media'
 import { FakeS3 } from './helpers/fake-s3'
+import { joinTarget } from './helpers/join-target'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
 import { SYNC_BUCKET, SyncService } from './helpers/sync-service'
-import { findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
+import { liveUrl } from '../../server/src/service/live-sync/liveUrl'
 
 /**
  * Media stored on the church PC on a phone running the web app (T-215): a
@@ -41,6 +49,11 @@ const s3 = new FakeS3()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
 
+/** The backend's answer to a live state the phone's server sent it. */
+const isLiveWrite = (response: Response) =>
+  response.request().method() === 'PUT' &&
+  /^\/live\/churches\/[^/]+$/.test(new URL(response.url()).pathname)
+
 /** A church media file in the bucket: `.../media/<sha256>`. */
 const BUCKET_MEDIA = /\/churches\/[^/]+\/media\/[0-9a-f]{64}$/
 
@@ -52,6 +65,18 @@ async function onThePc(page: Page): Promise<boolean> {
 async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
   const res = await request.put('/api/remote-access', { data: { enabled } })
   expect(res.ok()).toBe(true)
+}
+
+/** Whether the church PC holds the church's live state (its lease). */
+async function pcHoldsLiveState(
+  request: APIRequestContext,
+  joinUrl: string,
+): Promise<boolean> {
+  const target = joinTarget(service.url, joinUrl)
+  const res = await request.get(liveUrl(target), {
+    headers: { Authorization: `Bearer ${target.token}` },
+  })
+  return res.ok() && (await res.json()).lease !== null
 }
 
 /** The church's media index as the PC published it, or null. */
@@ -208,6 +233,13 @@ test.describe
         )
         .not.toBeNull()
       expect(mediaIndex()?.[video.id]).toBeUndefined()
+
+      // The PC holds the church's live state before the phone opens the
+      // app, as it does once it has run a while (it takes it within 15 s
+      // of joining the cloud). One taking it later would move the phone.
+      await expect
+        .poll(() => pcHoldsLiveState(request, joinUrl), { timeout: 60_000 })
+        .toBe(true)
     })
 
     test.afterAll(async ({ request }) => {
@@ -252,14 +284,26 @@ test.describe
       await setRemoteAccess(request, false)
       await expect.poll(() => onThePc(page), { timeout: 90_000 }).toBe(false)
       await waitForApp(page)
+      // From here the PC, out of reach, holds the live state: the backend
+      // refuses what the phone's server sends it. The phone, which couldn't
+      // reach the PC, stays on its own server instead of starting over to
+      // try again: only the spec's own visit loads the page.
+      const pageLoads: string[] = []
+      const countPageLoad = () => pageLoads.push(new URL(page.url()).pathname)
+      page.on('load', countPageLoad)
+      // Its pages show before the church's library has come in (it fills
+      // behind them): the songs this spec opens are there once it has.
+      await waitForLibrary(page)
       // The song came with its background from the church's bucket.
       await expect
         .poll(() => storedBackground(page, imageSongTitle), { timeout: 60_000 })
         .toMatchObject({ type: 'image', imageUrl: `${MEDIA_API}/${imageId}` })
 
-      const src = await loadedBackgroundImage(
-        await showSong(page, imageSongTitle),
-      )
+      const refused = phone.waitForEvent('response', isLiveWrite)
+      const background = await showSong(page, imageSongTitle)
+      expect((await refused).status()).toBe(409)
+
+      const src = await loadedBackgroundImage(background)
       const { hash } = mediaIndex()?.[imageId] ?? { hash: '' }
       expect(src.startsWith(`${s3.endpoint}/${SYNC_BUCKET}/churches/`)).toBe(
         true,
@@ -267,6 +311,11 @@ test.describe
       expect(src).toMatch(BUCKET_MEDIA)
       expect(src.endsWith(`/media/${hash}`)).toBe(true)
       expect(s3.requests).toContain(`GET ${new URL(src).pathname}`)
+
+      // A start over would follow the refusal at once.
+      await page.waitForTimeout(1000)
+      page.off('load', countPageLoad)
+      expect(pageLoads).toEqual([expect.stringMatching(/^\/songs\/\d+$/)])
     })
 
     test('a video the PC keeps to itself shows as unavailable', async () => {
