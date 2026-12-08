@@ -18,6 +18,7 @@ import {
   startWebApp,
   WebAppNoticePage,
 } from './features/public-app'
+import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
 import { followSystemTheme } from './features/public-app/utils/followSystemTheme'
 import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
@@ -43,7 +44,12 @@ async function renderPage(page: React.ReactNode) {
   hideLoadingScreen()
   const root = document.getElementById('app')
   if (!root) return
-  ReactDOM.createRoot(root).render(<React.StrictMode>{page}</React.StrictMode>)
+  ReactDOM.createRoot(root).render(
+    <React.StrictMode>
+      <FirstPaintMarks />
+      {page}
+    </React.StrictMode>,
+  )
 }
 
 /** The landing page's embedded app, or what it projects. */

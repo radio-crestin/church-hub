@@ -32,6 +32,23 @@ export const SLOW_4G: LinkProfile = {
 
 const TICK_MS = 20
 
+/** One request through the link: when it went, and its answer's bytes as they reached the browser. */
+export interface LinkRequest {
+  url: string
+  startedAt: number
+  delivered: { at: number; bytes: number }[]
+}
+
+/** Notes each chunk of an answer as it reaches the browser. */
+function recordDelivery(request: LinkRequest): Transform {
+  return new Transform({
+    transform: (chunk: Buffer, _encoding, done: TransformCallback) => {
+      request.delivered.push({ at: Date.now(), bytes: chunk.length })
+      done(null, chunk)
+    },
+  })
+}
+
 /** One direction of the link: chunks wait their turn at its rate. */
 class Pipe {
   private freeAt = 0
@@ -65,6 +82,8 @@ export class SlowNetwork {
   downloadedBytes = 0
   /** Requests sent through the link so far. */
   requestCount = 0
+  /** Every request through the link, in order (the boot measurements). */
+  readonly requests: LinkRequest[] = []
   private server: Server | undefined
   private readonly down: Pipe
   private readonly up: Pipe
@@ -87,7 +106,13 @@ export class SlowNetwork {
 
   private forward(req: IncomingMessage, res: ServerResponse): void {
     this.requestCount++
-    const target = new URL(req.url ?? '/')
+    const sent: LinkRequest = {
+      url: req.url ?? '/',
+      startedAt: Date.now(),
+      delivered: [],
+    }
+    this.requests.push(sent)
+    const target = new URL(sent.url)
     const outgoing = request(
       {
         host: target.hostname,
@@ -103,7 +128,10 @@ export class SlowNetwork {
             answer.on('data', (chunk: Buffer) => {
               this.downloadedBytes += chunk.length
             })
-            answer.pipe(this.down.throttle()).pipe(res)
+            answer
+              .pipe(this.down.throttle())
+              .pipe(recordDelivery(sent))
+              .pipe(res)
           },
           this.slow ? this.profile.latencyMs : 0,
         )

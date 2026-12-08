@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 
 import { forwardRequest } from './forward-request'
 import { makeTempDir, removeTempDir } from './temp-dir'
@@ -16,6 +17,11 @@ const DEMO_PAGES = /^\/demo(\/screen)?\/?$/
 
 /** Hashed build output, cached as nginx.conf has it served. */
 const IMMUTABLE = 'public, max-age=31536000, immutable'
+
+/** What nginx gzips (gzip_types and gzip_min_length in deploy/nginx.conf). */
+const GZIPPED_TYPES =
+  /^(text\/|application\/(json|manifest\+json|wasm)|image\/svg)/
+const GZIP_MIN_BYTES = 1024
 
 /**
  * This worker's build, made once: it is the whole app with the browser
@@ -51,7 +57,10 @@ const TYPES: Record<string, string> = {
  */
 export class PublicAppServer {
   readonly url = PUBLIC_APP_URL
+  /** Gzips answers as nginx does: what a phone downloads (boot measurements). */
+  gzip = false
   private server: Server | undefined
+  private readonly gzipped = new Map<string, Buffer>()
 
   constructor(private readonly backendUrl?: string) {}
 
@@ -100,13 +109,22 @@ export class PublicAppServer {
       try {
         const body = await readFile(file)
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
+        const gzip =
+          this.gzip &&
+          GZIPPED_TYPES.test(type) &&
+          body.length >= GZIP_MIN_BYTES &&
+          /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')
         res
           .writeHead(200, {
             ...headers,
             'Content-Type': type,
             ...(path.startsWith('/assets/') && { 'Cache-Control': IMMUTABLE }),
+            ...(gzip && {
+              'Content-Encoding': 'gzip',
+              Vary: 'Accept-Encoding',
+            }),
           })
-          .end(body)
+          .end(gzip ? this.gzippedOf(file, body) : body)
       } catch {
         res.writeHead(404, headers).end()
       }
@@ -115,6 +133,14 @@ export class PublicAppServer {
     await new Promise<void>((resolve) =>
       this.server?.listen(Number(port), '127.0.0.1', resolve),
     )
+  }
+
+  private gzippedOf(file: string, body: Buffer): Buffer {
+    const kept = this.gzipped.get(file)
+    if (kept) return kept
+    const zipped = gzipSync(body)
+    this.gzipped.set(file, zipped)
+    return zipped
   }
 
   /** Stops it; nothing to do when it never started (a failed build). */

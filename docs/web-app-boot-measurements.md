@@ -1,0 +1,53 @@
+# Web app boot measurements
+How fast the public web app (`bun run build:public`, hub.radiocrestin.ro) shows each kind of page on a phone's slow 4G, and how big its downloads are.
+Open it before and after a change to the web app's start, its bundle or its service worker, to measure the change.
+
+## The marks
+The app marks its start in the Performance timeline (`church-hub:<step>`, `markStep` in `app/apps/client/src/features/public-app/utils/`); a trace shows them too.
+- **FCP** (the browser's first contentful paint): the loading screen of `index.html`, before any script.
+- **`shell-painted`**: React's first paint, a page of the web app's own (a song's link, a church's page, the sign-in) or the app's shell (`router.tsx`).
+- **`content`**: the page's content on screen: a song's link or a church's page at their first paint (drawn from data fetched before they render), the app at its first route rendered.
+- The app's own steps (`app-start`, `server-ready`, `app-loaded`, …): `startWebApp.ts`.
+
+## Measure the pages
+`app/apps/client/e2e/web-app-boot-scenarios.spec.ts`, opt-in (it takes about ten minutes). From `app/apps/client`, with the client built for your port:
+
+```sh
+VITE_API_PORT=<port> VITE_SERVER_PORT=<port> bun run build
+CI=1 E2E_WORKERS=1 TEST_PORT=<port> E2E_BOOT_TIMELINE=1 \
+  bunx playwright test e2e/web-app-boot-scenarios.spec.ts --reporter=line --retries=0 --output=<dir>
+```
+
+- Scenarios: a guest's first visit (`/present`), a song's link anonymous and on a device of its church, a church member with the PC reachable and on the browser's own server.
+- Runs: **cold** (service worker blocked, HTTP cache emptied; a member keeps the church in the browser), **first** (a visitor's first visit, the service worker installing), **warm** (a second visit).
+- The link is DevTools' Slow 4G for the page and its workers (`e2e/helpers/slow-network.ts`), with the public app served gzipped as nginx serves it. The PC's answers over WebRTC skip the link: they are neither slowed nor counted.
+- It prints a table and writes `web-app-boot.json` (one row per visit) under `<dir>`: compare two runs' files to see a change.
+- Columns: ms from the navigation to FCP, `shell-painted` and `content`; KB and requests over the link before `content`; the heavy files among them (the browser server's worker, sqlite-wasm, the seed fixtures, the church's library).
+- `e2e/web-app-boot-timeline.spec.ts` (same switch) follows a church the size of a real one through sign-in, first sync and reloads.
+
+## Measure the bundle
+```sh
+bun run build:public && bun run size:public            # report
+bun run size:public <distDir> --budget 300              # fails when the entry is over 300 KB gz
+```
+It prints the entry script and stylesheet, the largest files and the service worker's precache, as they go over the wire (gzipped where nginx gzips). It runs in no CI or release gate.
+
+## Baseline
+2026-12-08, before the speed-ups (branch `perf/web-boot-measurements`, on a MacBook, Slow 4G, no CPU throttling). Seconds from the navigation; KB and requests before `content`.
+
+| Scenario | Run | Loading screen | Content | KB | Requests | Heavy before content |
+|---|---|---|---|---|---|---|
+| Guest | cold | 1.3 | 88.2 | 13,541 | 19 | worker, sqlite-wasm, both fixtures |
+| Guest | first | 1.2 | 98.7 | 15,944 | 87 | worker, sqlite-wasm, both fixtures |
+| Guest | warm | 0.0 | 0.9 | 0 | 0 | – |
+| Song link, anonymous | cold | 1.3 | 4.1 | 423 | 6 | – |
+| Song link, anonymous | first | 1.2 | 4.1 | 423 | 7 | – |
+| Song link, anonymous | warm | 0.0 | 0.6 | 0 | 1 | – |
+| Song link, joined device | cold | 1.2 | 4.1 | 423 | 6 | – |
+| Song link, joined device | warm | 0.0 | 0.6 | 0 | 1 | – |
+| Member, PC reachable | cold | 1.2 | 14.7 | 1,369 | 20 | – |
+| Member, PC reachable | warm | 0.0 | 3.9 | 14 | 8 | – |
+| Member, browser server | cold | 1.3 | 17.9 | 2,203 | 27 | worker, sqlite-wasm |
+| Member, browser server | warm | 0.0 | 2.1 | 1 | 6 | – |
+
+`shell-painted` comes with `content` everywhere (within 70 ms). Bundle: entry 356 KB gz (1,115 KB raw), stylesheet 18 KB gz, router chunk 899 KB gz, worker 443 KB gz, sqlite-wasm 402 KB gz, fixtures 8,327 + 3,000 KB; precache 141 files, 6,963 KB over the wire.

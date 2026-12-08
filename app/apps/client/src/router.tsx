@@ -5,6 +5,7 @@ import './styles.css'
 import './features/presentation/utils/bundledFonts'
 
 import { demoHistory } from './features/demo'
+import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
 // Initialize PostHog early for error tracking
 import { initPostHog, posthog } from './posthog'
@@ -72,6 +73,12 @@ try {
 } catch {
   // Non-fatal — navigation logging is best-effort.
 }
+
+// The first route on screen is the app's content (docs/web-app-boot-measurements.md).
+const stopMarkingContent = router.subscribe('onRendered', () => {
+  stopMarkingContent()
+  markAfterPaint('content')
+})
 
 // Check if we're running in Tauri context
 const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
@@ -156,6 +163,7 @@ function reportStartupFailure(
 // App wrapper that handles mobile API URL configuration
 function App() {
   const [needsSetup, setNeedsSetup] = React.useState(needsApiUrlConfiguration())
+  React.useEffect(() => markAfterPaint('shell-painted'), [])
 
   if (needsSetup) {
     return (
