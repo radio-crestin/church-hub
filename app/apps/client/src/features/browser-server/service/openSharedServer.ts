@@ -152,6 +152,7 @@ async function shareWithTabs(
       // The worker failed under the page: it starts again.
       server.tunnel.onClose(() => {
         if (state.role === 'leader' && state.server === server) {
+          logger.warn('The server stopped under this tab: starting again')
           window.location.reload()
         }
       })
@@ -291,7 +292,9 @@ async function shareWithTabs(
   document.addEventListener('visibilitychange', claimIfVisible)
   // Back from the back/forward cache, its server gone: it starts again.
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) window.location.reload()
+    if (!event.persisted) return
+    logger.warn('Back from the back/forward cache: starting again')
+    window.location.reload()
   })
 
   const lock = await requestLock(lockName, { ifAvailable: true })

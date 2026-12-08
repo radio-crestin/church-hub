@@ -383,7 +383,8 @@ test.describe
       // As an older version kept it: the church's database in the one pool.
       const churchId = churchIds.get(grace) ?? ''
       const files = await context.newPage()
-      await files.goto(`${publicApp.url}/robots.txt`)
+      // A plain file of the app's origin: its OPFS, without the app running.
+      await files.goto(`${publicApp.url}/favicon.ico`)
       await files.evaluate(async (pool) => {
         const root = await navigator.storage.getDirectory()
         const from = await (
@@ -404,7 +405,17 @@ test.describe
           await copy.write(bytes)
           await copy.close()
         }
-        await root.removeEntry(pool, { recursive: true })
+        // The closed tab's worker may hold the pool's files a moment longer.
+        const deadline = Date.now() + 15_000
+        for (;;) {
+          try {
+            await root.removeEntry(pool, { recursive: true })
+            break
+          } catch (error) {
+            if (Date.now() > deadline) throw error
+            await new Promise((resolve) => setTimeout(resolve, 250))
+          }
+        }
       }, `.church-hub-church-${churchId}`)
 
       // A tab of an older version runs that pool: the notice, not reported.

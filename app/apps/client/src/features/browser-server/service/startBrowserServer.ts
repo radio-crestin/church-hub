@@ -2,6 +2,7 @@ import {
   createTunnel,
   type Tunnel,
 } from '~/features/remote-access/tunnel/createTunnel'
+import { createLogger } from '~/utils/logger'
 import { OtherTabError } from './otherTabError'
 import { requestLock, tabsCanShare } from './requestLock'
 import type {
@@ -16,6 +17,8 @@ import type {
   StopMessage,
 } from '../worker/protocol'
 import { churchKey, serverLockName } from '../worker/serverNames'
+
+const logger = createLogger('browser-server')
 
 function createServerWorker(): Worker {
   return new Worker(
@@ -135,6 +138,7 @@ export function startBrowserServer(
 
   return new Promise((resolve, reject) => {
     worker.onerror = (event) => {
+      logger.error(`The browser server stopped: ${event.message}`)
       reject(new Error(event.message || 'The browser server stopped'))
       channel.onclose?.(new Event('close'))
     }
