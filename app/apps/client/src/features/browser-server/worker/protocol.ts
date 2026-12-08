@@ -179,7 +179,7 @@ export type TabMessage =
     }
   /** The tab leaves its session (it takes the server over, or moves on). */
   | { type: 'bye'; leader: string; tab: string; session: string }
-  /** The server has no such session (a newer one replaced it): hello again. */
+  /** The server has no such session (it ended): hello again. */
   | { type: 'gone'; leader: string; tab: string; session: string }
   /** The server runs: tabs not using it yet say hello. */
   | { type: 'ready'; leader: string }

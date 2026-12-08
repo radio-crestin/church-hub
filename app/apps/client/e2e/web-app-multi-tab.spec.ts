@@ -118,6 +118,44 @@ const olderTabWouldRun = (page: Page) =>
     ),
   )
 
+/** Resolves once a tab's server listens for the others (its worker holds its leader's lock). */
+const serverListening = (page: Page) =>
+  page.evaluate(async () => {
+    for (;;) {
+      const held = (await navigator.locks.query()).held ?? []
+      if (held.some((lock) => lock.name?.startsWith('church-hub-leader:'))) {
+        return
+      }
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+  })
+
+interface TabMessages {
+  /** What the page posted to the church's tabs. */
+  posted: string[]
+  /** The sessions the server welcomed the page to, one per welcome. */
+  welcomed: string[]
+}
+
+/** Records, from its next load, what `page` says and hears on the church's tabs channel. */
+function recordTabMessages(page: Page, churchId: string) {
+  return page.addInitScript((name) => {
+    const seen: TabMessages = { posted: [], welcomed: [] }
+    ;(window as unknown as { e2eTabs: TabMessages }).e2eTabs = seen
+    const post = BroadcastChannel.prototype.postMessage
+    BroadcastChannel.prototype.postMessage = function (message) {
+      if (this.name === name) seen.posted.push(message?.type)
+      return post.call(this, message)
+    }
+    new BroadcastChannel(name).onmessage = (event) => {
+      if (event.data?.type === 'welcome') seen.welcomed.push(event.data.session)
+    }
+  }, `church-hub-tabs:church-${churchId}`)
+}
+
+const tabMessages = (page: Page) =>
+  page.evaluate(() => (window as unknown as { e2eTabs: TabMessages }).e2eTabs)
+
 /**
  * Holds the server's worker in `page` still for `ms`, as a phone does a
  * tab in the background with its worker; resolves when it runs again.
@@ -459,20 +497,34 @@ test.describe
         .getByTestId('web-sign-in-church')
         .filter({ hasText: HOPE.name })
         .click()
-      // Hope kept in this browser: the second tab opens before the first's app shows.
-      await expect
-        .poll(() =>
-          first.evaluate(
-            () => localStorage.getItem('church-hub-church-bindings') ?? '',
-          ),
-        )
-        .toContain(churchIds.get(hope) ?? '-')
       const second = await context.newPage()
+      await recordTabMessages(second, churchIds.get(hope) ?? '-')
+      // A plain file of the app's origin, to see its locks from.
+      await second.goto(`${publicApp.url}/favicon.ico`)
+      await serverListening(second)
+
+      // The first's server held still mid-start, until the second (Hope
+      // kept in this browser now) asked it for a session.
+      let asked = false
+      const holding = (async () => {
+        while (!asked) await holdServerStill(first, 250)
+      })()
       await second.goto(`${publicApp.url}/${hope}/songs`)
+      await expect
+        .poll(async () => (await tabMessages(second)).posted)
+        .toContain('hello')
+      asked = true
+      await holding
+
       await waitForApp(second)
       await waitForApp(first)
       expect(await runsServer(first)).toBe(true)
       expect(await runsServer(second)).toBe(false)
+      // Asked during the start and again once the server was ready: both
+      // answered with the one session, what it asked between kept.
+      const { welcomed } = await tabMessages(second)
+      expect(welcomed).toHaveLength(2)
+      expect(new Set(welcomed).size).toBe(1)
 
       // The second's session holds: one request after another, both ways.
       const title = `E2E Tabs Early ${RUN}`

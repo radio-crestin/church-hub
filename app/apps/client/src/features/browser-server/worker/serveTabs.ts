@@ -25,8 +25,8 @@ const holdForLife = (name: string) =>
  * over their BroadcastChannel: each tab that says hello gets a tunnel
  * session of its own, as the page running it has, ended once the tab goes
  * (its lock frees) or says bye. Every message names its session, so one
- * meant for a session a newer hello replaced is never taken for the new
- * one: its tab hears it is gone and says hello again. While the worker
+ * meant for a session that ended is never taken for a newer one: its tab
+ * hears it is gone and says hello again. While the worker
  * lives it holds the leader's lock, so the tabs learn the moment it goes,
  * and it answers their pings. What the server tells its page
  * (`announce`) every tab hears too.
@@ -58,17 +58,28 @@ export async function serveTabs({ channel: name, leader }: TabSharing) {
     })
   }
 
+  const openSession = (tab: string, target: TunnelTarget): string => {
+    const session = crypto.randomUUID()
+    const send = (text: string) =>
+      post({ type: 'toTab', leader, tab, session, text })
+    sessions.set(tab, {
+      id: session,
+      tunnel: createTunnelSession(send, target),
+    })
+    return session
+  }
+
+  /**
+   * Gives the tab its session. A hello said twice (one while the server
+   * started, one on its 'ready') keeps the session the tab has: what it
+   * asks there meanwhile is answered. A tab that leaves says bye first.
+   */
   const welcome = (tab: string) => {
     if (!serving) {
       waiting.add(tab)
       return
     }
-    end(tab)
-    const session = crypto.randomUUID()
-    const send = (text: string) =>
-      post({ type: 'toTab', leader, tab, session, text })
-    const tunnel = createTunnelSession(send, serving.target)
-    sessions.set(tab, { id: session, tunnel })
+    const session = sessions.get(tab)?.id ?? openSession(tab, serving.target)
     post({
       type: 'welcome',
       leader,

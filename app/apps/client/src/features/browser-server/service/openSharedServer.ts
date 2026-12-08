@@ -254,7 +254,7 @@ async function shareWithTabs(
     if (to !== tab || state.role !== 'follower') return
     if (state.session === session) state.deliver(text)
   })
-  // The server replaced this tab's session (a newer hello): hello again.
+  // The server has no such session any more: hello again.
   channel.on('gone', ({ tab: to, session }) => {
     if (to !== tab || state.role !== 'follower') return
     if (state.session !== session) return
