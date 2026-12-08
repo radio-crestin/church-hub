@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { BackendStatusDetails } from './BackendStatusDetails'
 import { useBackendStatus } from '../hooks/useBackendStatus'
 import type { BackendStatus } from '../service/backendStatus'
@@ -49,16 +50,10 @@ export function BackendStatusIndicator({
         return
       setAnchor(null)
     }
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAnchor(null)
-    }
     document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
+    return () => document.removeEventListener('pointerdown', close)
   }, [anchor])
+  useCloseOnEscape(!!anchor, () => setAnchor(null))
 
   if (!status || !key) return null
   const label = t(key)

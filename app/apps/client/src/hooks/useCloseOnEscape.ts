@@ -1,0 +1,24 @@
+import { useEffect, useRef } from 'react'
+
+/**
+ * While `isOpen`, Escape closes the menu or popover, and only it. The press
+ * is taken in the capture phase and stopped there, so the page's own Escape
+ * (hiding the projection, going back to the list) and a dialog around the
+ * popover never see it.
+ */
+export function useCloseOnEscape(isOpen: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  useEffect(() => {
+    if (!isOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      onCloseRef.current()
+    }
+    window.addEventListener('keydown', closeOnEscape, true)
+    return () => window.removeEventListener('keydown', closeOnEscape, true)
+  }, [isOpen])
+}

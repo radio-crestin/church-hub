@@ -2,6 +2,8 @@ import { Bold, Highlighter, Underline, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
+
 interface ContextMenuPosition {
   x: number
   y: number
@@ -31,7 +33,7 @@ export function TextStyleContextMenu({
   const { t } = useTranslation('presentation')
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // Close on click outside
+  // Close on click outside or Escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -39,20 +41,10 @@ export function TextStyleContextMenu({
       }
     }
 
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose()
-      }
-    }
-
     document.addEventListener('mousedown', handleClickOutside)
-    document.addEventListener('keydown', handleEscape)
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-      document.removeEventListener('keydown', handleEscape)
-    }
+    return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [onClose])
+  useCloseOnEscape(true, onClose)
 
   // Adjust position if menu would go off screen
   useEffect(() => {

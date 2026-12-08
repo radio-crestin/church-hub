@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
+
 /**
  * A popover anchored under the right edge of its button, kept on screen,
  * closed by a click outside it or Escape.
@@ -19,16 +21,10 @@ export function useAnchoredPopover(width: number) {
       )
         setAnchor(null)
     }
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAnchor(null)
-    }
     document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', escape)
-    }
+    return () => document.removeEventListener('mousedown', close)
   }, [anchor])
+  useCloseOnEscape(!!anchor, () => setAnchor(null))
 
   const open = () => {
     const rect = buttonRef.current?.getBoundingClientRect()

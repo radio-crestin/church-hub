@@ -2,6 +2,7 @@ import { Check, MonitorPlay } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { useHasPermission } from '~/ui/PermissionGate'
 import { useToast } from '~/ui/toast/useToast'
 import { usePreviewScreen } from '../hooks/usePreviewScreen'
@@ -38,16 +39,10 @@ export function PreviewScreenPicker({
     const closeOutside = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
     }
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
     document.addEventListener('pointerdown', closeOutside)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
+    return () => document.removeEventListener('pointerdown', closeOutside)
   }, [open])
+  useCloseOnEscape(open, () => setOpen(false))
 
   if (!canEdit || !screens || screens.length < 2 || !previewScreen) return null
 

@@ -19,6 +19,7 @@ import { WebAccountItem } from '~/features/public-app/components/WebAccountItem'
 import { UserEmail } from '~/features/users/components/UserEmail'
 import { getLocalUsers, login, performLogout } from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
+import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { usePermissions } from '~/provider/permissions-provider'
 import { captureActivity } from '~/utils/activity-logger'
 import { UserAvatar } from './UserAvatar'
@@ -125,17 +126,12 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
     }
   }, [open])
 
-  // Close on Escape (or step back from the password prompt first).
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (selected) setSelected(null)
-      else setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, selected])
+  // Escape steps back from the password prompt, else closes the menu; the
+  // projection stays as it is.
+  useCloseOnEscape(open, () => {
+    if (selected) setSelected(null)
+    else setOpen(false)
+  })
 
   if (!isAuthenticated) return null
 

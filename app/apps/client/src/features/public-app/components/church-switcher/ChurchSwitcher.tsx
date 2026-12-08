@@ -1,8 +1,9 @@
 import { ChevronsUpDown } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { ChurchAvatar } from './ChurchAvatar'
 import { ChurchHeader } from './ChurchHeader'
 import { ChurchSwitcherPanel } from './ChurchSwitcherPanel'
@@ -54,16 +55,10 @@ export function ChurchSwitcher({ isCollapsed }: { isCollapsed: boolean }) {
     return () => window.removeEventListener('resize', update)
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      triggerRef.current?.focus()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open])
+  useCloseOnEscape(open, () => {
+    setOpen(false)
+    triggerRef.current?.focus()
+  })
 
   const frame = `shrink-0 border-b border-line p-2 ${isCollapsed ? 'md:px-0' : ''}`
   if (!hasOtherChurches) {
