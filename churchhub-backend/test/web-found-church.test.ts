@@ -65,7 +65,7 @@ test('a founded church is the account’s, named, with the founder as its super 
   const response = await found()
   expect(response.status).toBe(201)
   const church = (await response.json()) as { churchId: string; slug: string; token: string; userName: string; readUrl: string }
-  expect(church.slug).toBe('biserica-harul-cluj-napoca')
+  expect(church.slug).toBe('harul-cluj-napoca')
   expect(church.readUrl).toStartWith(`https://bucket.test/sync/churches/${church.churchId}-`)
 
   const store = createSyncStore(env)
@@ -133,10 +133,11 @@ test('a church is found by words of its name or city, only what its page shows',
   await registerChurch(store, 'Biserica Ascunsă', OTHER)
 
   expect((await search('harul')).churches).toEqual([
-    { name: 'Biserica Harul', city: 'Cluj-Napoca', country: 'RO', slug: 'biserica-harul-cluj-napoca' },
+    { name: 'Biserica Harul', city: 'Cluj-Napoca', country: 'RO', slug: 'harul-cluj-napoca' },
   ])
-  expect((await search('Emanuel Arad')).churches.map((c) => c.slug)).toEqual(['biserica-emanuel-arad'])
-  expect((await search('biserica')).churches).toHaveLength(2)
+  // The words every church's name has are left out of the search too.
+  expect((await search('Biserica Creștină Harul')).churches.map((c) => c.slug)).toEqual(['harul-cluj-napoca'])
+  expect((await search('Emanuel Arad')).churches.map((c) => c.slug)).toEqual(['emanuel-arad'])
   expect((await search('ascunsa')).churches).toEqual([])
   // Too short to search.
   expect((await search('bi')).churches).toEqual([])

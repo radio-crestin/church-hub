@@ -2,7 +2,6 @@ import { Hono } from 'hono'
 import { openAuditLog } from '../admin/openAuditLog'
 import { addDevice } from '../sync/addDevice'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
-import { churchPrefix } from '../sync/churchPrefix'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
 import { compactAfter } from '../sync/compactAfter'
@@ -17,16 +16,19 @@ import { verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { syncOpenApi } from '../sync/openapi'
 import { parseChanges } from '../sync/parseChanges'
 import { readInstallation } from '../sync/readInstallation'
-import { noteDeviceSeen } from '../sync/noteDeviceSeen'
-import { readCaller } from '../sync/readCaller'
 import { readJsonBody } from '../sync/readJsonBody'
 import { refuseAdminDevice } from '../sync/refuseAdminDevice'
 import { registerChurch } from '../sync/registerChurch'
 import { requirePermission } from '../sync/requirePermission'
 import { revokeDevice } from '../sync/revokeDevice'
 import { rotatePath } from '../sync/rotatePath'
-import type { ChurchState, SyncStore } from '../sync/state/ChurchState'
-import { deviceAccount } from '../sync/deviceAccount'
+import { describeDevice } from '../sync/describeDevice'
+import { readLocation } from '../sync/readLocation'
+import { setPcRoom } from '../sync/setPcRoom'
+import { syncCaller } from '../sync/syncCaller'
+import { churchOfAddress } from '../churchProfile/churchOfAddress'
+import { ensureChurchAddress } from '../churchProfile/ensureChurchAddress'
+import { limitPublicReads } from '../utils/limitPublicReads'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
@@ -45,24 +47,6 @@ sync.onError(handleSyncError)
 // Every /sync route, the owner's (/sync/owner/*) included. Each body is
 // capped where it is read (readJsonBody, or a route's own limit).
 sync.use('/sync/*', advertiseGzipBodies)
-
-/**
- * The caller and its church (readCaller), with a phone's or browser's call
- * noted as when it was last seen. Only here: the /live routes write no
- * church state.
- */
-async function syncCaller(...args: Parameters<typeof readCaller>) {
-  const { who, church } = await readCaller(...args)
-  return { who, church: await noteDeviceSeen(args[1], church, who) }
-}
-
-/** Where the church is read from now, after a write or a rotation. */
-function readLocation(store: SyncStore, state: ChurchState) {
-  return {
-    pathSecret: state.pathSecret,
-    readUrl: store.bucket.publicUrl(churchPrefix(state.id, state.pathSecret)),
-  }
-}
 
 sync.get('/sync/openapi.json', (c) => c.json(syncOpenApi))
 
@@ -151,17 +135,40 @@ sync.get('/sync/churches/:churchId/path', async (c) => {
 sync.get('/sync/churches/:churchId/device', async (c) => {
   const store = createSyncStore(c.env)
   const { who, church } = await syncCaller(c, store)
-  const { profile } = church.state
+  return c.json(await describeDevice(store, church, who))
+})
+
+/**
+ * GET /sync/churches/by-slug/:slug/device: what GET …/device answers, for
+ * a device that knows only its church's address and its token (a short
+ * join link, `/<slug>/join#t=…`), with the church's id and where it is
+ * read. An unknown address is refused like a bad token (401).
+ */
+sync.get('/sync/churches/by-slug/:slug/device', async (c) => {
+  await limitPublicReads(c)
+  const store = createSyncStore(c.env)
+  const churchId = await churchOfAddress(store, c.req.param('slug'))
+  if (!churchId) throw new SyncError(401, 'unauthorized', 'Invalid token')
+  const { who, church } = await syncCaller(c, store, { churchId })
   return c.json({
-    deviceId: who.deviceId,
-    userId: who.userId,
-    isServer: who.isServer,
-    isAdmin: who.admin !== null,
-    expiresAt: who.admin?.expiresAt ?? null,
-    // What the web app names it by, and its address (/<slug>/…), followed on a rename.
-    church: { name: profile?.name ?? null, slug: profile?.slug ?? null },
-    account: deviceAccount(church.state, who.userId),
+    churchId,
+    readUrl: readLocation(store, church.state).readUrl,
+    ...(await describeDevice(store, church, who)),
   })
+})
+
+/**
+ * PUT /sync/churches/:churchId/pc-room: where the church PC answers over
+ * WebRTC (its remote access room and relay; null room: off), for its
+ * devices to read instead of their join link's. The church PC only.
+ */
+sync.put('/sync/churches/:churchId/pc-room', async (c) => {
+  const store = createSyncStore(c.env)
+  const { who, church } = await syncCaller(c, store)
+  if (!who.isServer) {
+    throw new SyncError(403, 'forbidden', 'Only the church server has a room')
+  }
+  return c.json({ pc: await setPcRoom(store, church, await readJsonBody(c)) })
 })
 
 /** GET /sync/churches/:churchId/devices: every device, revoked ones too. */
@@ -172,7 +179,10 @@ sync.get('/sync/churches/:churchId/devices', async (c) => {
   return c.json({ devices: listDevices(church.state) })
 })
 
-/** POST /sync/churches/:churchId/devices: a token for one of the users. */
+/**
+ * POST /sync/churches/:churchId/devices: a token for one of the users, and
+ * the church's address its join link opens (`/<slug>/join`).
+ */
 sync.post('/sync/churches/:churchId/devices', async (c) => {
   const store = createSyncStore(c.env)
   const { who, church } = await syncCaller(c, store)
@@ -182,8 +192,9 @@ sync.post('/sync/churches/:churchId/devices', async (c) => {
     throw new SyncError(400, 'invalid_request', 'userId and name are required')
   }
   const name = body.name.slice(0, 200)
+  const { church: current, slug } = await ensureChurchAddress(store, church)
   // A super admin's device makes only devices bound to the same admin and expiry.
-  const device = who.admin
+  const { deviceId, token } = who.admin
     ? await addAdminDevice(store, who.churchId, {
         userId: body.userId,
         name: `${name} (${deviceName('admin', who.admin.account.email)})`,
@@ -191,9 +202,9 @@ sync.post('/sync/churches/:churchId/devices', async (c) => {
         audit: openAuditLog(c.env),
         action: 'add_device_as_admin',
         after: { parentDeviceId: who.deviceId },
-      })
-    : await addDevice(store, who.churchId, { userId: body.userId, name })
-  return c.json(device, 201)
+      }, current)
+    : await addDevice(store, who.churchId, { userId: body.userId, name }, current)
+  return c.json({ deviceId, token, slug }, 201)
 })
 
 /** DELETE /sync/churches/:churchId/devices/:deviceId: revoke, rotate the path. */

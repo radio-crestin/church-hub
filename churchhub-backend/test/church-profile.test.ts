@@ -42,9 +42,20 @@ test('slugify drops diacritics, lower-cases and joins words with one hyphen', ()
 })
 
 test('a church slug is its name and city, without the city twice', () => {
-  expect(churchSlug('Biserica Emanuel', 'Arad')).toBe('biserica-emanuel-arad')
-  expect(churchSlug('Biserica Emanuel Arad', 'Arad')).toBe('biserica-emanuel-arad')
+  expect(churchSlug('Biserica Emanuel', 'Arad')).toBe('emanuel-arad')
+  expect(churchSlug('Biserica Emanuel Arad', 'Arad')).toBe('emanuel-arad')
   expect(churchSlug('Betel', 'Târgu Mureș')).toBe('betel-targu-mures')
+})
+
+test('a church slug leaves out the words every church’s name has, with diacritics or without', () => {
+  expect(churchSlug('Biserica Creștină Baptistă Emanuel', 'Arad')).toBe('emanuel-arad')
+  expect(churchSlug('Biserica Crestina Baptista Emanuel', 'Arad')).toBe('emanuel-arad')
+  expect(churchSlug('Biserică Penticostală Betel', 'Brașov')).toBe('betel-brasov')
+  expect(churchSlug('Biserica Penticostala Betel', 'Brasov')).toBe('betel-brasov')
+  expect(churchSlug('Biserica Adventistă Speranța', 'Iași')).toBe('speranta-iasi')
+  expect(churchSlug('Biserica Adventista Speranta', 'Iasi')).toBe('speranta-iasi')
+  // A name made only of them keeps them: something has to name the church.
+  expect(churchSlug('Biserica Baptistă', 'Arad')).toBe('biserica-baptista-arad')
 })
 
 test('reserved and malformed slugs are refused', () => {
@@ -54,22 +65,22 @@ test('reserved and malformed slugs are refused', () => {
   for (const slug of ['admin', 'ab', 'Biserica-Mare', 'two--hyphens', '-lead', 'x'.repeat(61) + '-y']) {
     expect(() => checkSlug(slug)).toThrow()
   }
-  expect(() => checkSlug('biserica-emanuel-arad')).not.toThrow()
+  expect(() => checkSlug('emanuel-arad')).not.toThrow()
 })
 
 test('the owner names the church and gets a slug derived from it', async () => {
   const { store, churchId } = await ownedChurch()
   const profile = await setChurchProfile(store, churchId, ALICE, EMANUEL)
-  expect(profile).toMatchObject({ ...EMANUEL, slug: 'biserica-emanuel-arad', previousSlugs: [] })
+  expect(profile).toMatchObject({ ...EMANUEL, slug: 'emanuel-arad', previousSlugs: [] })
 
-  const page = await readPublicChurch(store, 'biserica-emanuel-arad')
-  expect(page).toMatchObject({ ...EMANUEL, slug: 'biserica-emanuel-arad' })
+  const page = await readPublicChurch(store, 'emanuel-arad')
+  expect(page).toMatchObject({ ...EMANUEL, slug: 'emanuel-arad' })
   expect(page.churchMatch).toBe(await churchMatch(churchId))
   expect(JSON.stringify(page)).not.toContain(churchId)
   // The public page holds nothing private.
   expect(JSON.stringify(page)).not.toContain('alice')
   const [owned] = await listOwnedChurches(store, ALICE)
-  expect(owned.profile?.slug).toBe('biserica-emanuel-arad')
+  expect(owned.profile?.slug).toBe('emanuel-arad')
 })
 
 test('a colliding name gets a numbered suffix; a one-word name the country', async () => {
@@ -78,7 +89,7 @@ test('a colliding name gets a numbered suffix; a one-word name the country', asy
   const second = await ownedChurch(store, BOB)
   await setChurchProfile(store, first.churchId, ALICE, EMANUEL)
   const taken = await setChurchProfile(store, second.churchId, BOB, EMANUEL)
-  expect(taken.slug).toBe('biserica-emanuel-arad-2')
+  expect(taken.slug).toBe('emanuel-arad-2')
 
   const third = await ownedChurch(store)
   const oneWord = await setChurchProfile(store, third.churchId, ALICE, {
@@ -97,31 +108,31 @@ test('a slug another church has is refused with a free suggestion', async () => 
   await setChurchProfile(store, second.churchId, BOB, { ...EMANUEL, name: 'Betel' })
 
   const error = await refusal(
-    setChurchProfile(store, second.churchId, BOB, { ...EMANUEL, slug: 'biserica-emanuel-arad' })
+    setChurchProfile(store, second.churchId, BOB, { ...EMANUEL, slug: 'emanuel-arad' })
   )
   expect(error.status).toBe(409)
   expect(error.code).toBe('slug_taken')
-  expect(error.details.suggestion).toBe('biserica-emanuel-arad-2')
+  expect(error.details.suggestion).toBe('emanuel-arad-2')
   // Bob's church keeps its slug, Alice's page is untouched.
   expect((await readPublicChurch(store, 'betel-arad')).churchMatch).toBe(await churchMatch(second.churchId))
-  expect((await readPublicChurch(store, 'biserica-emanuel-arad')).churchMatch).toBe(await churchMatch(first.churchId))
+  expect((await readPublicChurch(store, 'emanuel-arad')).churchMatch).toBe(await churchMatch(first.churchId))
 })
 
 test('a renamed church keeps its old slug leading to it, and can take it back', async () => {
   const { store, churchId } = await ownedChurch()
   await setChurchProfile(store, churchId, ALICE, EMANUEL)
-  const renamed = await setChurchProfile(store, churchId, ALICE, { ...EMANUEL, slug: 'emanuel-arad' })
-  expect(renamed.previousSlugs).toEqual(['biserica-emanuel-arad'])
+  const renamed = await setChurchProfile(store, churchId, ALICE, { ...EMANUEL, slug: 'emanuel-din-arad' })
+  expect(renamed.previousSlugs).toEqual(['emanuel-arad'])
 
-  const viaOld = await readPublicChurch(store, 'biserica-emanuel-arad')
-  expect(viaOld.slug).toBe('emanuel-arad')
+  const viaOld = await readPublicChurch(store, 'emanuel-arad')
+  expect(viaOld.slug).toBe('emanuel-din-arad')
   // Without a slug, the name changes and the slug stays.
   const sameSlug = await setChurchProfile(store, churchId, ALICE, { ...EMANUEL, name: 'Emanuel' })
-  expect(sameSlug.slug).toBe('emanuel-arad')
+  expect(sameSlug.slug).toBe('emanuel-din-arad')
   // Taking an old slug back needs no claim: it is still the church's.
-  const back = await setChurchProfile(store, churchId, ALICE, { ...EMANUEL, slug: 'biserica-emanuel-arad' })
-  expect(back.slug).toBe('biserica-emanuel-arad')
-  expect(back.previousSlugs).toEqual(['emanuel-arad'])
+  const back = await setChurchProfile(store, churchId, ALICE, { ...EMANUEL, slug: 'emanuel-arad' })
+  expect(back.slug).toBe('emanuel-arad')
+  expect(back.previousSlugs).toEqual(['emanuel-din-arad'])
 })
 
 test('old slugs past the last five are freed for other churches', async () => {
@@ -146,7 +157,7 @@ test('only the owner names the church; a guest church can not have a page', asyn
   const guest = await registerChurch(store, 'Guest PC')
   expect((await refusal(setChurchProfile(store, guest.churchId, ALICE, EMANUEL))).code).toBe('not_owner')
   // A refused attempt leaves no slug behind.
-  expect((await refusal(readPublicChurch(store, 'biserica-emanuel-arad'))).status).toBe(404)
+  expect((await refusal(readPublicChurch(store, 'emanuel-arad'))).status).toBe(404)
 })
 
 test('an unknown or malformed slug has no page', async () => {

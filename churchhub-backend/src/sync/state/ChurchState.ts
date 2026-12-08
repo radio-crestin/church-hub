@@ -105,8 +105,46 @@ export interface ChurchState {
    * (setChurchProfile). Null or absent: not named yet.
    */
   profile?: ChurchProfile | null
+  /**
+   * The church's address before it is named (`/<slug>/…` on the web app),
+   * from its PC's name (ensureChurchAddress): unlisted, so it leads only
+   * the church's own devices to it. It keeps doing so once named.
+   */
+  autoSlug?: string | null
+  /**
+   * The church PC's remote access room and its relay, as the PC last said
+   * (null: remote access off; absent: a PC that never said): its devices
+   * read it here instead of from their join link.
+   */
+  pcRoom?: PcRoom | null
+  /** The screen links that stand, so a link's device finds where to reach its screen. */
+  screenLinks?: ScreenLinkRecord[]
   createdAt: number
   updatedAt: number
+}
+
+/** Where the church PC answers over WebRTC: its room on a signaling relay. */
+export interface PcRoom {
+  room: string
+  relayUrl: string
+}
+
+/**
+ * Where a screen link's device reaches its screen (the PC's room, or the
+ * phone's that made it), kept by the hash of the link's token: the token
+ * itself never reaches the service.
+ */
+export interface ScreenLinkRecord {
+  /** SHA-256 (hex) of the link's token. */
+  tokenHash: string
+  screenId: number
+  relayUrl: string
+  /** The room of the server that made the link. */
+  room: string
+  /** The church PC's room, preferred when it answers; null when the PC made it. */
+  pcRoom: string | null
+  /** Unix ms the link stops working. */
+  expiresAt: number
 }
 
 /** Where the service keeps state and publishes, and the key protecting both. */

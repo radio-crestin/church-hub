@@ -58,9 +58,9 @@ test('the owner names the church with a ticket; anyone reads its page by slug', 
     country: 'ro',
   })
   expect(saved.status).toBe(200)
-  expect(await saved.json()).toMatchObject({ slug: 'biserica-emanuel-arad', country: 'RO' })
+  expect(await saved.json()).toMatchObject({ slug: 'emanuel-arad', country: 'RO' })
 
-  const page = await call('/sync/public/churches/biserica-emanuel-arad')
+  const page = await call('/sync/public/churches/emanuel-arad')
   expect(page.status).toBe(200)
   expect(page.headers.get('Cache-Control')).toBe('no-store')
   const body = await page.json()
@@ -103,9 +103,10 @@ test('a device learns its church’s name and address, and follows a new one', a
       })
     ).json()) as { church: { name: string | null; slug: string | null } }
 
-  expect((await device()).church).toEqual({ name: null, slug: null })
+  // Before it is named, its address comes from its PC's name ("PC": one word).
+  expect((await device()).church).toEqual({ name: null, slug: 'pc-2' })
   await putProfile(churchId, ticket, { name: 'Biserica Emanuel', city: 'Arad', country: 'RO' })
-  expect((await device()).church).toEqual({ name: 'Biserica Emanuel', slug: 'biserica-emanuel-arad' })
+  expect((await device()).church).toEqual({ name: 'Biserica Emanuel', slug: 'emanuel-arad' })
   // Renamed with a new address (a rename alone keeps the old one).
   await putProfile(churchId, ticket, { name: 'Biserica Harul', city: 'Arad', country: 'RO', slug: 'biserica-harul-arad' })
   expect((await device()).church).toEqual({ name: 'Biserica Harul', slug: 'biserica-harul-arad' })

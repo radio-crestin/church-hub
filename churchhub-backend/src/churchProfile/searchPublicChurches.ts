@@ -1,6 +1,7 @@
 import type { SyncStore } from '../sync/state/ChurchState'
-import { slugOwner } from './claimSlug'
+import { listedSlugOwner } from './claimSlug'
 import { readStoredPublicChurch } from './publicChurch'
+import { dropCommonWords } from './dropCommonWords'
 import { slugify } from './slugify'
 
 const SLUGS_PREFIX = 'public-slugs/'
@@ -20,17 +21,19 @@ export interface FoundChurch {
 
 /**
  * Named churches whose page address holds every word of the query (it is
- * made of the church's name and city: "harul cluj" finds
- * biserica-harul-cluj-napoca), for someone looking for their church to
+ * made of the church's name and city: "biserica harul cluj" finds
+ * harul-cluj-napoca, the words every church has left out of both), for
+ * someone looking for their church to
  * ask to join. Only churches that have a page (a name) are found, and only
- * what the page shows anyway: name, city, country and address. The
- * listing reads no church; only the matches' pages are read.
+ * what the page shows anyway: name, city, country and address; never by a
+ * slug from a PC's name (unlisted). The listing reads no church; only the
+ * matches' pages are read.
  */
 export async function searchPublicChurches(
   store: SyncStore,
   query: string
 ): Promise<FoundChurch[]> {
-  const words = slugify(query).split('-').filter(Boolean)
+  const words = dropCommonWords(slugify(query)).split('-').filter(Boolean)
   if (words.join('').length < MIN_QUERY_LENGTH) return []
   const slugs = (await store.states.list(SLUGS_PREFIX))
     .filter((key) => key.endsWith(SLUG_SUFFIX))
@@ -41,7 +44,7 @@ export async function searchPublicChurches(
   // An old slug leads to the church too: each church once, its page as it is now.
   for (const slug of slugs) {
     if (churches.size >= MAX_SEARCH_RESULTS) break
-    const churchId = await slugOwner(store, slug)
+    const churchId = await listedSlugOwner(store, slug)
     if (!churchId || churches.has(churchId)) continue
     const page = await readStoredPublicChurch(store, churchId)
     if (page) {

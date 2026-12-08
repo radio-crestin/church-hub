@@ -9,6 +9,7 @@ import {
 } from '../churchProfile/churchProfileOpenApi'
 import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
+import { screenLinksOpenApiPaths } from '../screenLinks/screenLinksOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
 import { deviceAccountSchema } from './deviceAccount'
@@ -42,6 +43,28 @@ const location = {
     },
   },
   required: ['pathSecret', 'readUrl'],
+}
+
+/** The church as a device sees it: its name and its address on the web app. */
+const churchOfDevice = {
+  type: 'object',
+  description:
+    'The church’s name as its owner set it (null until named), and its address: the web app runs under /<slug>/ and follows a rename. Before it is named, the address is a slug from its PC’s name (e.g. iosif-laptop): unlisted, it has no public page and no search finds it.',
+  properties: {
+    name: { type: ['string', 'null'] },
+    slug: { type: 'string' },
+  },
+}
+
+/** Where the church PC answers over WebRTC, as the PC last said. */
+const pcRoom = {
+  type: ['object', 'null'],
+  description:
+    'The church PC’s remote access room and relay, as the PC last said (null: remote access off). Absent when the PC never said (an older version): a device keeps the room its join link carried.',
+  properties: {
+    room: { type: 'string' },
+    relayUrl: { type: 'string' },
+  },
 }
 
 const unauthorized = error(
@@ -292,15 +315,8 @@ export const syncOpenApi = {
                       type: ['integer', 'null'],
                       description: 'Unix seconds its token expires (an admin\'s device); null: never',
                     },
-                    church: {
-                      type: 'object',
-                      description:
-                        'The church’s name and page slug as its owner set them (null until named): the web app runs under /<slug>/ and follows a rename.',
-                      properties: {
-                        name: { type: ['string', 'null'] },
-                        slug: { type: ['string', 'null'] },
-                      },
-                    },
+                    church: churchOfDevice,
+                    pc: pcRoom,
                     account: deviceAccountSchema,
                   },
                 },
@@ -308,6 +324,85 @@ export const syncOpenApi = {
             },
           },
           '401': unauthorized,
+        },
+      },
+    },
+    '/sync/churches/by-slug/{slug}/device': {
+      get: {
+        summary: 'The device behind a token, by the church’s address',
+        description:
+          'What GET /sync/churches/{churchId}/device answers, plus the church’s id and read URL, for a device that knows only its church’s address and its token: a short join link (`<web app>/<slug>/join#t=<token>`). Any slug of the church leads there: its page’s, an old one, or the one from its PC’s name. An unknown address is refused like a bad token (401). Rate limited per IP like the public pages (429).',
+        security: [{ deviceToken: [] }],
+        parameters: [
+          {
+            name: 'slug',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'The church, the device and its user',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    churchId: { type: 'string' },
+                    readUrl: { type: 'string', description: 'Where the church is read now' },
+                    deviceId: { type: 'string' },
+                    userId: { type: ['string', 'null'] },
+                    isServer: { type: 'boolean' },
+                    isAdmin: { type: 'boolean' },
+                    expiresAt: { type: ['integer', 'null'] },
+                    church: churchOfDevice,
+                    pc: pcRoom,
+                    account: deviceAccountSchema,
+                  },
+                },
+              },
+            },
+          },
+          '401': unauthorized,
+          '429': error('Too many requests from this address (code rate_limited)'),
+        },
+      },
+    },
+    '/sync/churches/{churchId}/pc-room': {
+      put: {
+        summary: 'Where the church PC answers',
+        description:
+          'The church PC’s remote access room and its signaling relay (room null: remote access off), kept for its devices to read on every start (GET …/device) instead of from the join link they opened. Written only when it changed. The church PC’s token only (403 otherwise).',
+        security: [{ deviceToken: [] }],
+        parameters: [churchId],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  room: { type: ['string', 'null'], pattern: '^[A-Za-z0-9_-]{16,128}$' },
+                  relayUrl: { type: 'string', description: 'Required with a room' },
+                },
+                required: ['room'],
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'As kept',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { pc: pcRoom } },
+              },
+            },
+          },
+          '400': error('A malformed room or relay (code invalid_request)'),
+          '401': unauthorized,
+          '403': error('Not the church PC’s token (code forbidden)'),
         },
       },
     },
@@ -382,14 +477,22 @@ export const syncOpenApi = {
         },
         responses: {
           '201': {
-            description: 'The new device and its token',
+            description: 'The new device, its token, and the church’s address its join link opens',
             content: {
               'application/json': {
                 schema: {
                   type: 'object',
                   properties: {
                     deviceId: { type: 'string' },
-                    token: { type: 'string' },
+                    token: {
+                      type: 'string',
+                      description: 'chs_ + 128 random bits, base64url (older tokens are 256 bits; both work)',
+                    },
+                    slug: {
+                      type: 'string',
+                      description:
+                        'The church’s address: its page’s slug once named, else one from its PC’s name (given now if it had none). Its join link is <web app>/<slug>/join#t=<token>.',
+                    },
                   },
                 },
               },
@@ -655,6 +758,7 @@ export const syncOpenApi = {
     ...adminOpenApiPaths,
     ...cdnOpenApiPaths,
     ...liveOpenApiPaths,
+    ...screenLinksOpenApiPaths,
     '/sync/openapi.json': {
       get: {
         summary: 'This document',
