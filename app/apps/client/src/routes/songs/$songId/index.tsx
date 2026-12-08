@@ -547,10 +547,12 @@ function SongPreviewPage() {
   }, [isScheduleLive, scheduleNav, presentedSlideIndex, navigateTemporary])
 
   const handleHidePresentation = useCallback(async () => {
-    // With Preview mode on, keep the (previously) live slide staged so the
-    // operator's small stage retains the text after the projection is hidden.
-    if (previewMode && presentedSlideIndex !== null) {
-      setStagedSlideIndex(presentedSlideIndex)
+    // Hiding keeps the operator on the slide that was live: it stays selected
+    // (and, with Preview mode on, staged), so showing again resumes there
+    // instead of from the first slide.
+    if (presentedSlideIndex !== null) {
+      setSelectedSlideIndex(presentedSlideIndex)
+      if (previewMode) setStagedSlideIndex(presentedSlideIndex)
     }
     await clearTemporary.mutateAsync()
   }, [previewMode, presentedSlideIndex, clearTemporary])

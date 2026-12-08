@@ -1,4 +1,9 @@
-import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  useNavigate,
+  useRouter,
+  useSearch,
+} from '@tanstack/react-router'
 import { Eye, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -77,11 +82,15 @@ export const Route = createFileRoute('/songs/')({
   }),
 })
 
+const isOnSongList = (pathname: string) =>
+  pathname.replace(/\/$/, '') === '/songs'
+
 function SongsPage() {
   const { t } = useTranslation('songs')
   const { t: tCommon } = useTranslation('common')
   const { t: tSchedules } = useTranslation('schedules')
   const navigate = useNavigate()
+  const router = useRouter()
   const {
     q: searchQuery = '',
     fromSong,
@@ -188,6 +197,12 @@ function SongsPage() {
     // Wait for presentation state to load before making navigation decisions
     if (presentationState === undefined) return
 
+    // Decided once, on open: a song going live later must not pull the
+    // operator away from the list, and a song they already clicked (the router
+    // moves to it before it loads) wins over the live one.
+    hasNavigatedOnOpen.current = true
+    if (!isOnSongList(router.state.location.pathname)) return
+
     // Priority 1: Navigate to currently presented song
     if (presentationState?.temporaryContent?.type === 'song') {
       const presentedSongId = presentationState.temporaryContent.data.songId
@@ -221,7 +236,7 @@ function SongsPage() {
         replace: true,
       })
     }
-  }, [presentationState, navigate, searchQuery, fromSong])
+  }, [presentationState, navigate, router, searchQuery, fromSong])
 
   const handleSongClick = (songId: number) => {
     navigate({
