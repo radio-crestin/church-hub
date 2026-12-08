@@ -10,11 +10,9 @@ import {
 } from '~/features/browser-server'
 import { startLiveMesh } from '~/features/live-mesh'
 import { installTunnel, type Tunnel } from '~/features/remote-access'
-import {
-  parseScreenLinkUrl,
-  startScreenDisplay,
-  startScreenHost,
-} from '~/features/screen-links'
+import { startScreenHost } from '~/features/screen-links/service/screenHost'
+import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
+import { startScreenDisplay } from '~/features/screen-links/service/startScreenDisplay'
 import {
   setLoadingError,
   updateLoadingMessage,

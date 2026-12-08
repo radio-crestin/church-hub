@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
-import { Button } from '~/ui/button'
+import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
 import { ChurchSearchResults } from './ChurchSearchResults'

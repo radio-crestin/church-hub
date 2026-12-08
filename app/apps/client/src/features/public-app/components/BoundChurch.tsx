@@ -1,7 +1,7 @@
 import { ArrowRightLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
+import { Button } from '~/ui/button/Button'
 import { appHomeOf } from '../service/appHome'
 import type { ChurchBinding } from '../service/churchBinding'
 

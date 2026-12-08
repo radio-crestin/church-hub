@@ -1,11 +1,13 @@
 export {
   clearApiUrl,
-  clearStoredUserToken,
   getStoredApiUrl,
-  getStoredUserToken,
   isValidApiUrl,
   parseAuthUrl,
   setApiUrl,
-  setStoredUserToken,
   testApiConnection,
 } from './api-url'
+export {
+  clearStoredUserToken,
+  getStoredUserToken,
+  setStoredUserToken,
+} from './userToken'

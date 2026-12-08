@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
+import { Button } from '~/ui/button/Button'
 
 interface SessionNoticeProps {
   /** Key of `publicApp`: its `title` and `body` are shown. */
