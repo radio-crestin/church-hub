@@ -13,8 +13,9 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
+import { AddChurchItem } from '~/features/public-app/components/AddChurchItem'
 import { LeaveChurchItem } from '~/features/public-app/components/LeaveChurchItem'
-import { pageChurch } from '~/features/public-app/service/pageChurch'
+import { WebAccountItem } from '~/features/public-app/components/WebAccountItem'
 import { UserEmail } from '~/features/users/components/UserEmail'
 import { getLocalUsers, login, performLogout } from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
@@ -224,10 +225,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
           </div>
         </div>
 
-        {/* A guest web app has nothing under its header */}
-        {(!isWebApp || pageChurch()) && (
-          <div className="-mx-1 my-1 h-px bg-line" />
-        )}
+        <div className="-mx-1 my-1 h-px bg-line" />
 
         {selected ? (
           /* Inline password prompt for a protected account */
@@ -363,9 +361,13 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
               </>
             ) : null}
 
-            {/* Log out; the web app leaves its church instead */}
+            {/* Log out; the web app signs in or out of Google, and leaves its church instead */}
             {isWebApp ? (
-              <LeaveChurchItem />
+              <>
+                <WebAccountItem />
+                <AddChurchItem />
+                <LeaveChurchItem />
+              </>
             ) : (
               <button
                 type="button"

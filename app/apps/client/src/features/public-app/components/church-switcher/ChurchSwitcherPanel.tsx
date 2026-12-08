@@ -1,5 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { LogIn, LogOut, Plus, Search } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,16 +9,13 @@ import {
   useSwitcherChurches,
 } from '../../hooks/useSwitcherChurches'
 import { goToChurch } from '../../service/goToChurch'
-import { endWebSignIn } from '../../service/webSession'
-import { ADD_CHURCH_PATH, LOGIN_PATH } from '../../service/webSignIn'
-
-const footerItem =
-  'flex min-h-11 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-fg hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus md:min-h-9'
+import { ADD_CHURCH_PATH } from '../../service/webSignIn'
 
 /**
  * The church switcher's panel: the account's churches (a super admin
  * searches every church) and the ones this browser keeps, one tap to go
- * to another; starting or joining one more; signing out of the web app.
+ * to another; starting or joining one more (signing in and out of the
+ * web app is in the account menu: WebAccountItem).
  */
 export function ChurchSwitcherPanel({
   currentId,
@@ -27,7 +23,6 @@ export function ChurchSwitcherPanel({
   currentId: string | null
 }) {
   const { t } = useTranslation('sidebar')
-  const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
   const [openingId, setOpeningId] = useState<string | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
@@ -41,11 +36,6 @@ export function ChurchSwitcherPanel({
       setOpeningId(null)
       setOpenFailed(true)
     })
-  }
-
-  const signOut = async () => {
-    await endWebSignIn()
-    await queryClient.invalidateQueries({ queryKey: ['church-switcher'] })
   }
 
   return (
@@ -100,41 +90,18 @@ export function ChurchSwitcherPanel({
         )}
       </div>
 
-      <div className="-mx-0 mt-1 border-t border-line px-1 pt-1">
-        {!list.signedIn && !list.loading && (
-          <a
-            href={LOGIN_PATH}
-            className={footerItem}
-            data-testid="church-switcher-sign-in"
-          >
-            <LogIn strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
-            {t('churchSwitcher.signIn')}
-          </a>
-        )}
+      <div className="mt-1 border-t border-line px-1 pt-1">
         <a
           href={ADD_CHURCH_PATH}
-          className={footerItem}
+          className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1.5 text-sm font-medium text-fg hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus md:min-h-9"
           data-testid="church-switcher-add"
         >
-          <Plus strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
-          {t('churchSwitcher.add')}
+          {/* As wide as a church's avatar, so the label lines up with the names. */}
+          <span className="flex w-8 shrink-0 justify-center">
+            <Plus strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
+          </span>
+          <span className="truncate">{t('churchSwitcher.add')}</span>
         </a>
-        {list.email && (
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className={footerItem}
-            data-testid="church-switcher-sign-out"
-          >
-            <LogOut
-              strokeWidth={1.5}
-              className="h-4 w-4 shrink-0 text-fg-label"
-            />
-            <span className="truncate">
-              {t('churchSwitcher.signOut', { email: list.email })}
-            </span>
-          </button>
-        )}
       </div>
     </div>
   )

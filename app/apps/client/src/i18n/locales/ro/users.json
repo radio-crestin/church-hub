@@ -55,5 +55,9 @@
     "title": "Ieși din această biserică?",
     "message": "Dispozitivul uită biserica și se deschide ca invitat. Va avea nevoie de un link nou ca să se conecteze din nou.",
     "cancel": "Anulează"
+  },
+  "webAccount": {
+    "signIn": "Conectează-te cu Google",
+    "signOut": "Deconectează-te ({{email}})"
   }
 }

@@ -1,3 +1,7 @@
+import {
+  forgetAccountChurches,
+  rememberAccountChurches,
+} from './accountChurches'
 import { appHomeOf } from './appHome'
 import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
 import { activateChurch, saveChurchBinding } from './churchBinding'
@@ -127,8 +131,13 @@ export async function fetchMemberChurches(
   markStep('churches-requested')
   const listed = await memberRequest<MemberChurchesPage>(
     `/churches${search ? `?${search}` : ''}`,
-  )
+  ).catch((error: Error) => {
+    if (error.message === 'no_session') forgetAccountChurches()
+    throw error
+  })
   markStep('churches-listed')
+  // The whole list (unsearched, first page): the sidebar's switcher reads it.
+  if (!search) rememberAccountChurches(listed.churches.map((c) => c.churchId))
   // One of them is likely opened next: its start gets ready meanwhile.
   if (listed.churches.length > 0) prefetchChurchApp()
   return listed

@@ -90,9 +90,7 @@
     "current": "Open now",
     "empty": "No church matches.",
     "failed": "Couldn't load your churches. Try again.",
-    "signIn": "Sign in to see all your churches",
-    "add": "Start or join a church",
-    "signOut": "Sign out of {{email}}",
+    "add": "Add a church",
     "opening": "Opening…"
   }
 }

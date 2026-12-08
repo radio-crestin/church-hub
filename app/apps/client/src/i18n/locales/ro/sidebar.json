@@ -91,9 +91,7 @@
     "current": "Deschisă acum",
     "empty": "Nicio biserică nu se potrivește.",
     "failed": "Bisericile tale nu s-au putut încărca. Încearcă din nou.",
-    "signIn": "Conectează-te ca să vezi toate bisericile tale",
-    "add": "Pornește o biserică sau alătură-te uneia",
-    "signOut": "Deconectează-te ({{email}})",
+    "add": "Adaugă o biserică",
     "opening": "Se deschide…"
   }
 }
