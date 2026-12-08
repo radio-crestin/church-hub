@@ -160,10 +160,11 @@ test.describe
           localStorage.getItem('church-hub-church-bindings'),
         ),
       ).toBeNull()
+      await expect(visit.getByTestId('shared-song-open-in-app')).toHaveCount(0)
       await visitor.close()
     })
 
-    test('a device of the church opens the link in the app, on the song', async ({
+    test('a device of the church sees the song at once, and can open it in the app', async ({
       browser,
       request,
     }) => {
@@ -186,6 +187,12 @@ test.describe
       await page.goto(joinUrl)
       await waitForApp(page)
       await page.goto(link)
+      // The song shows straight from its shared copy: no app to start, no
+      // library to sync first, so nothing to say it has not synced yet.
+      await expect(page.getByTestId('shared-song')).toContainText(title, {
+        timeout: 15_000,
+      })
+      await page.getByTestId('shared-song-open-in-app').click()
       await expect(page).toHaveURL(
         new RegExp(`^${publicApp.url}/songs/\\d+$`),
         { timeout: 60_000 },
