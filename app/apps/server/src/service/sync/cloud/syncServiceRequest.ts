@@ -1,6 +1,6 @@
 import type { CloudIdentity } from './cloudIdentityStore'
 import { getInstallation } from './getInstallation'
-import { gzipJsonStream } from './gzipJsonStream'
+import { gzipJsonBody } from './gzipJsonBody'
 import { oneWriteAtATime } from './oneWriteAtATime'
 import { setServerConflict } from './serverConflict'
 import { reportTokenRefused } from './tokenRefused'
@@ -60,9 +60,9 @@ export async function syncServiceRequest<T>(
   const token = identity?.serverToken ?? ownerTicket
   const installation = getInstallation()
   // A gzipped file (a library shard) goes as it is; anything else as JSON,
-  // gzipped and streamed when the service takes it.
+  // gzipped when the service takes it.
   const binary = body instanceof Uint8Array
-  const send = (gzip: boolean) =>
+  const send = async (gzip: boolean) =>
     fetch(url, {
       method,
       headers: {
@@ -83,7 +83,7 @@ export async function syncServiceRequest<T>(
         : body === undefined
           ? undefined
           : gzip
-            ? gzipJsonStream(body)
+            ? await gzipJsonBody(body)
             : JSON.stringify(body),
       signal: AbortSignal.timeout(
         method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS,

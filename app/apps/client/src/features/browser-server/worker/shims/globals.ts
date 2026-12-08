@@ -3,7 +3,8 @@ import { Buffer } from 'buffer'
 /**
  * The globals the server's modules read when they load or run, in the
  * browser build: `process` (env, platform), Node's `Buffer` (some modules
- * make one as they load) and the part of `Bun` the shared code calls.
+ * make one as they load), `setImmediate` and the part of `Bun` the shared
+ * code calls.
  * Imported first by the worker, before any server module.
  */
 const scope = globalThis as unknown as Record<string, unknown>
@@ -22,6 +23,22 @@ scope.process ??= {
 }
 
 scope.Buffer ??= Buffer
+
+/**
+ * Node's setImmediate, which the server yields the event loop with
+ * (`nextTurn`, a turn between chunks of work): a message to itself runs it
+ * on the next task, without setTimeout's 4 ms clamp on a long loop.
+ */
+const immediates: (() => void)[] = []
+const turns = new MessageChannel()
+turns.port1.onmessage = () => immediates.shift()?.()
+scope.setImmediate ??= (
+  callback: (...args: unknown[]) => void,
+  ...args: unknown[]
+) => {
+  immediates.push(() => callback(...args))
+  turns.port2.postMessage(null)
+}
 
 const FNV_OFFSET = 0xcbf29ce484222325n
 const FNV_PRIME = 0x100000001b3n
