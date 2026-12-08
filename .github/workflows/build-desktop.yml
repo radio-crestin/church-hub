@@ -226,7 +226,9 @@ jobs:
           fi
 
       # Tauri's WebKitGTK shell, the tray/shortcut plugins, rodio's ALSA
-      # output and the MIDI module's ALSA/JACK bindings.
+      # output, the MIDI module's ALSA/JACK bindings, and screen sharing's
+      # capture (xcap: PipeWire through bindgen/libclang, xcb with randr,
+      # gbm/EGL/Wayland for Wayland screenshots).
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
@@ -235,7 +237,9 @@ jobs:
             build-essential file patchelf \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
             libssl-dev libxdo-dev \
-            libasound2-dev libpulse-dev libjack-jackd2-dev
+            libasound2-dev libpulse-dev libjack-jackd2-dev \
+            libpipewire-0.3-dev libspa-0.2-dev clang libclang-dev \
+            libxcb1-dev libxcb-randr0-dev libgbm-dev libegl-dev libwayland-dev
 
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
