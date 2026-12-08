@@ -1,14 +1,14 @@
 import type { Plugin, PluginOption } from 'vite'
-import { VitePWA } from 'vite-plugin-pwa'
+import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 
 import { securityPolicyVersion } from './deploy/securityHeaders'
 
 /**
  * The public web app (T-168): the same client, built with its own entry
  * (`src/publicApp.tsx`) as a PWA for static hosting on Cloudflare Pages.
- * Its service worker precaches the app (the browser server and its
- * sqlite-wasm too, T-175) and keeps the church's reads from the bucket, so
- * it opens and works offline.
+ * Its service worker precaches only the app's shell and keeps every other
+ * file of the app once a page used it, with the church's reads from the
+ * bucket, so what was opened once opens and works offline.
  */
 export const isPublicAppBuild = process.env.VITE_PUBLIC_APP === '1'
 
@@ -85,24 +85,90 @@ function posthogWithoutExternalScripts(): Plugin {
   }
 }
 
+type ManifestTransform = NonNullable<
+  NonNullable<VitePWAOptions['workbox']>['manifestTransforms']
+>[number]
+
+/** The page, its icons and manifest: the shell beside the entry's files. */
+const SHELL_PAGE_FILES = /^[^/]+\.(html|png|ico|webmanifest)$/
+
+/**
+ * The app's shell, all its service worker precaches: the page, its icons
+ * and manifest, and the entry script with the scripts and styles it loads
+ * at once (read off the bundle). Everything else (the app's routes, the
+ * browser server, sqlite-wasm, fonts, PDF and Word export, legacy imports)
+ * is kept once a page used it (runtimeCaching), never downloaded ahead.
+ */
+function appShell(): { plugin: Plugin; keepShell: ManifestTransform } {
+  const entryFiles = new Set<string>()
+  const plugin: Plugin = {
+    name: 'church-hub-app-shell',
+    generateBundle(_, bundle) {
+      const add = (fileName: string) => {
+        const chunk = bundle[fileName]
+        if (entryFiles.has(fileName) || chunk?.type !== 'chunk') return
+        entryFiles.add(fileName)
+        for (const css of chunk.viteMetadata?.importedCss ?? []) {
+          entryFiles.add(css)
+        }
+        for (const imported of chunk.imports) add(imported)
+      }
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type === 'chunk' && chunk.isEntry) add(chunk.fileName)
+      }
+    },
+  }
+  const keepShell: ManifestTransform = (entries) => {
+    const manifest = entries.filter(
+      ({ url }) => SHELL_PAGE_FILES.test(url) || entryFiles.has(url),
+    )
+    const missing = [...entryFiles].filter(
+      (file) => !manifest.some(({ url }) => url === file),
+    )
+    if (entryFiles.size === 0 || missing.length > 0) {
+      throw new Error(`The app's shell is not all precached: ${missing}`)
+    }
+    return { manifest }
+  }
+  return { plugin, keepShell }
+}
+
 export function publicAppPlugins(): PluginOption[] {
+  const shell = appShell()
   return [
     publicEntry(),
     posthogWithoutExternalScripts(),
     securityPolicyInHashes(),
+    shell.plugin,
     VitePWA({
       registerType: 'autoUpdate',
       // index.html already links public/site.webmanifest.
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2,webmanifest,wasm}'],
-        // The app's largest chunks and the browser server are a few MB.
-        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        globPatterns: ['*.{html,png,ico,webmanifest}', 'assets/*.{js,css}'],
+        manifestTransforms: [shell.keepShell],
+        // Over it a file is left out before keepShell sees it: the entry
+        // is about 1 MB; keepShell fails the build when it is missing.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [OTHER_SERVICES, LANDING_PAGES, DEMO_PAGES],
         // `/` is not the app's page by default: on the hub it is the landing.
         directoryIndex: null,
         runtimeCaching: [
+          {
+            // The app's other files (hashed, never changed), kept once a
+            // page used them, the least used dropped first; not the seed
+            // fixtures (`.gz`), which the browser server keeps itself.
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin &&
+              url.pathname.includes('/assets/') &&
+              !url.pathname.endsWith('.gz'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'app-files',
+              expiration: { maxEntries: 200, purgeOnQuotaError: true },
+            },
+          },
           {
             // `/` and `/en/` (LANDING_PAGES; the worker gets this function's
             // source, so the pattern is written out): what the network
