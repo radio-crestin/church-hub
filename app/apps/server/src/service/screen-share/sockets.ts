@@ -8,23 +8,21 @@ import {
   relayIngestMessage,
   viewerMessage,
 } from './relay'
-import { endScreenShareSession, isScreenShareActive } from './session'
+import { endScreenShareSession, frameArrived, isShareReplaced } from './session'
 import type { WebSocketData } from '../../websocket'
-import { getPresentationState } from '../presentation/presentation-state'
 
 type Socket = ServerWebSocket<WebSocketData>
 
-/** Other content replaced the share on the screens: the share ends. */
-function shareReplaced() {
-  return (
-    isScreenShareActive() &&
-    getPresentationState().temporaryContent?.type !== 'screen_share'
-  )
-}
-
+/**
+ * The desktop app's stream socket puts the share on the screens as it opens
+ * (its token was checked before the upgrade, and its capture is running): it
+ * sends nothing until a screen watches, and none watches before that. Each
+ * screen then switches on its own first drawn frame.
+ */
 export function openScreenShareSocket(ws: Socket) {
-  if (ws.data.screenShare === 'ingest') openIngest(ws)
-  else openViewer(ws)
+  if (ws.data.screenShare !== 'ingest') return openViewer(ws)
+  openIngest(ws)
+  frameArrived()
 }
 
 export function screenShareSocketMessage(ws: Socket, message: string | Buffer) {
@@ -33,7 +31,8 @@ export function screenShareSocketMessage(ws: Socket, message: string | Buffer) {
     return
   }
   if (typeof message === 'string') return
-  if (shareReplaced()) {
+  // Other content replaced the share on the screens: the share ends.
+  if (isShareReplaced()) {
     endScreenShareSession()
     return
   }

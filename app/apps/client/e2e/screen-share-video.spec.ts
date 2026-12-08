@@ -160,6 +160,34 @@ test('the ingest socket takes only the running share token', async ({
   expect(await refused(`/api/screen-share/ingest?token=${token}`)).toBe(false)
 })
 
+test("the desktop app's stream socket puts the share on the screens before any frame", async ({
+  page,
+  request,
+}) => {
+  const shown = async () =>
+    (await (await request.get('/api/presentation/state')).json()).data
+      ?.temporaryContent?.type ?? null
+  await page.goto('/')
+  const token = await startShare(request)
+  expect(await shown()).not.toBe('screen_share')
+  // The desktop app sends nothing until a screen watches, and no screen
+  // watches a share that isn't on it: the open socket is the signal.
+  await page.evaluate(async (token) => {
+    const socket = new WebSocket(
+      `${location.origin.replace(/^http/, 'ws')}/api/screen-share/ingest?token=${token}`,
+    )
+    await new Promise((resolve, reject) => {
+      socket.onopen = resolve
+      socket.onerror = reject
+    })
+    Object.assign(window, { __ingest: socket })
+  }, token)
+  await expect.poll(shown, { timeout: 10_000 }).toBe('screen_share')
+  await page.evaluate(() =>
+    (window as unknown as { __ingest: WebSocket }).__ingest.close(),
+  )
+})
+
 test('a browser screen decodes the H.264 stream with WebCodecs', async ({
   page,
   browser,
@@ -245,7 +273,9 @@ test('JPEG frames from the ingest socket reach the MJPEG screens', async ({
     }
     socket.send(new Uint8Array([3, 0xff, 0xd8, 0xff, 0xd9]))
     let text = ''
-    while (reader && !text.includes('Content-Length: 4')) {
+    // The 4-byte JPEG, then the next part's headers (sent with each frame).
+    const jpegText = '\xff\xd8\xff\xd9'
+    while (reader && !text.includes(`${jpegText}\r\n--`)) {
       const { value, done } = await reader.read()
       if (done) break
       text += new TextDecoder('latin1').decode(value)
@@ -327,9 +357,11 @@ for (const sharer of [
       await projection.goto(`/screen/${screenId}`)
       const view = projection.getByTestId('screen-share-view')
       if (sharer.failsLater) {
-        await expect(view.locator('[data-renderer="video"]')).toBeVisible({
+        // Loading H.264 behind the screen's content, which never comes.
+        await expect(view.locator('[data-renderer="video"]')).toBeAttached({
           timeout: 15_000,
         })
+        await expect(view).toBeHidden()
         await page.evaluate(() =>
           (
             window as unknown as { __sharer: { noVideo: () => void } }
