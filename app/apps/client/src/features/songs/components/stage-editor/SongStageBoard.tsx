@@ -402,6 +402,7 @@ export function SongStageBoard({
   }, [])
 
   const handleHide = useCallback(() => {
+    wasOnLastSlideRef.current = false
     void clearTemporary.mutateAsync()
   }, [clearTemporary])
 
@@ -451,10 +452,10 @@ export function SongStageBoard({
   }, [expandedSlides])
 
   // Bumped when the song leaves the projector after its last slide — Next
-  // past the end, the program moving on, Hide on the last verse. The song is
-  // over: a stage that was following it goes back to its first slide (see
-  // the stage editor), instead of keeping the last one highlighted as if the
-  // song were still running.
+  // past the end, the program moving on. The song is over: a stage that was
+  // following it goes back to its first slide (see the stage editor), instead
+  // of keeping the last one highlighted as if the song were still running.
+  // Hide (Esc) is not an ending: the stage stays on the slide that was live.
   const [restartSeq, setRestartSeq] = useState(0)
   const lastSlideIndex = expandedSlides.length - 1
   const wasOnLastSlideRef = useRef(false)
