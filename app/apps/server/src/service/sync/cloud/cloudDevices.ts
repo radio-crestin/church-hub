@@ -5,6 +5,7 @@ import {
   updateCloudIdentity,
 } from './cloudIdentityStore'
 import { closeDeviceSessions } from './deviceSessions'
+import { publishPcRoom } from './publishPcRoom'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
 import { getUserUuid } from '../../users/getUserUuid'
 import { idByUuid } from '../records/idByUuid'
@@ -24,6 +25,8 @@ async function mintDevice(
   return syncServiceRequest<{
     deviceId: string
     token: string
+    /** The church's address its join link opens; absent from an older service. */
+    slug?: string
   }>({ serviceUrl: identity.serviceUrl, identity }, 'POST', '/devices', {
     userId: userUuid,
     name,
@@ -81,19 +84,24 @@ export async function addCloudDevice(input: {
   const identity = await requireIdentity()
   const userUuid = getUserUuid(input.userId)
   if (!userUuid) throw new Error('unknown_user')
+  // The short link carries no room: the phone reads the PC's from the service.
+  await publishPcRoom(identity)
   let response = await mintDevice(identity, userUuid, input.name)
   if (unknownUser(response)) {
     response = await mintOnceSynced(identity, userUuid, input.name)
   }
   if (response.status !== 201) throw serviceError(response)
+  const { deviceId, token, slug = null } = response.body
   return {
-    ...response.body,
+    deviceId,
+    token,
     churchId: identity.churchId,
     readUrl: identity.readUrl,
     joinUrl: buildJoinUrl({
       readUrl: identity.readUrl,
-      token: response.body.token,
+      token,
       serviceUrl: identity.serviceUrl,
+      slug,
     }),
   }
 }

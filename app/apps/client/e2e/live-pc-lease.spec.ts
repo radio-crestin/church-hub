@@ -199,7 +199,7 @@ test.describe
 
       // The probe, an admin's device of the spec's own, joins the mesh: the
       // PC is its hub, and relays what the browsers send.
-      probe = meshProbe(joinTarget(service.url, links.probe))
+      probe = meshProbe(await joinTarget(service.url, links.probe))
       await connectedTo(probe, 1)
     })
 

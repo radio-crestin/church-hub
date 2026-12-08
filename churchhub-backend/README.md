@@ -324,16 +324,25 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
 
 - **Naming**: the owner (`cho_` ticket) sends `PUT /sync/owner/churches/:id/profile`
   `{ name, city, country, slug? }`. Without a slug the church keeps its
-  own, or gets one from its name and city (`biserica-emanuel-arad`:
-  diacritics dropped, the city left out when the name ends with it, a
-  `-2`…`-10` or random suffix when taken). A slug is 3–60 lower-case
+  own, or gets one from its name and city ("Biserica Creștină Emanuel",
+  Arad → `emanuel-arad`: diacritics dropped, the words every church's name
+  has left out (`src/churchProfile/dropCommonWords.ts`), the city left out
+  when the name ends with it, a `-2`…`-10` or random suffix when taken). A slug is 3–60 lower-case
   letters and digits in at least two hyphenated words, never one of
   `RESERVED_SLUGS` (`src/churchProfile/reservedSlugs.ts`: every top-level
   path the hub host uses; import it, don't copy it). A slug another
   church has answers `409 slug_taken` with a free `suggestion`.
+- **Before it is named**, every church still has an address on the web
+  app (`/<slug>/…`): a slug from its PC's name (`iosif-laptop.local` →
+  `iosif-laptop`; an all-digit or one-word name takes the suffix rule),
+  given the first time a device asks (`ensureChurchAddress`). It is
+  unlisted: no public page, no search, no shared library under it, then or
+  once named; it leads only the church's own devices home
+  (`GET /sync/churches/by-slug/:slug/device`, with a device token).
 - **Uniqueness**: `public-slugs/<slug>.json` (state bucket, private) names
-  the church a slug leads to, created with `If-None-Match: *`. The
-  church's last five old slugs keep leading to it; older ones are freed.
+  the church a slug leads to (`unlisted: true` for a PC-name slug), created
+  with `If-None-Match: *`. The church's last five old slugs keep leading
+  to it; older ones are freed.
 - **Public page**: `public-profiles/<churchId>.json` (state bucket) holds
   only what the page may show; `GET /sync/public/churches/:slug` reads
   it (an old slug too: compare its `slug`), rate-limited per IP
@@ -347,6 +356,15 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
   results), for the web app's "find your church"; it answers only what
   their pages show (name, city, country, slug), rate-limited and never
   cached like the page (`src/churchProfile/searchPublicChurches.ts`).
+- **Short links** carry the church's address and a token, nothing else:
+  a join link `/<slug>/join#t=<chs_…>` finds the church, its read path and
+  the PC's room (which the PC keeps current: `PUT …/pc-room`) by
+  `GET /sync/churches/by-slug/:slug/device`; a screen link
+  `/<slug>/screen/<id>#g=<scr_…>` finds its relay and rooms by
+  `GET /sync/churches/by-slug/:slug/screen-link`, kept by its maker
+  (`PUT /sync/churches/:id/screen-links/:tokenHash`, the token's SHA-256).
+  Both are rate-limited like the public pages, and refuse an unknown
+  address like a bad token (401).
 
 ## Cloud backup (`/backup/*`)
 

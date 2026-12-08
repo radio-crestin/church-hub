@@ -117,11 +117,12 @@ test.describe
       const qr = page.getByTestId('join-qr')
       await expect(qr).toBeVisible()
       joinUrl = (await qr.getAttribute('data-url')) ?? ''
-      // Everything in the fragment: no server logs the token. `s` names the
-      // sync service, always (a link without it means the legacy backend).
+      // Short: the church's address (from the PC's name: it isn't named),
+      // and in the fragment, which no server logs, the 128-bit token and
+      // the sync service (left out only for the hub's).
       expect(joinUrl).toMatch(
         new RegExp(
-          `^${publicApp.url}/join#c=[A-Za-z0-9_-]{16}-[A-Za-z0-9_-]{43}&t=[^&]+&s=${escapeRegExp(encodeURIComponent(service.url))}$`,
+          `^${publicApp.url}/[a-z0-9]+(?:-[a-z0-9]+)+/join#t=chs_[A-Za-z0-9_-]{22}&s=${escapeRegExp(encodeURIComponent(service.url))}$`,
         ),
       )
       await expect(page.getByTestId('cloud-device')).toContainText('E2E phone')
@@ -135,7 +136,9 @@ test.describe
       const page = await phone.newPage()
       await page.goto(joinUrl)
       await waitForApp(page)
-      await expect(page).toHaveURL(new RegExp(`^${publicApp.url}/(?!join)`))
+      // The app runs under the church's address, though it isn't named.
+      const slug = new URL(joinUrl).pathname.split('/')[1]
+      await expect(page).toHaveURL(new RegExp(`^${publicApp.url}/${slug}/`))
       // The library arrives behind the open app (its first sync: 26,000
       // songs take half a minute, longer beside other specs).
       await expect
@@ -209,6 +212,34 @@ test.describe
       await phone.close()
     })
 
+    test('an old link (a released version’s) still joins; the read path in it is never read', async ({
+      browser,
+      request,
+    }) => {
+      const minted = await request.post('/api/sync/cloud/devices', {
+        data: { userId: phoneUserId, name: 'E2E old-link phone' },
+      })
+      expect(minted.status()).toBe(201)
+      const { churchId, token } = (await minted.json()).data
+      // The read path's secret is the service's to name: a wrong one joins.
+      const fragment = new URLSearchParams({
+        c: `${churchId}-${'x'.repeat(43)}`,
+        t: token,
+        s: service.url,
+      })
+      const phone = await browser.newContext({ ...devices['Pixel 7'] })
+      const page = await phone.newPage()
+      await page.goto(`${publicApp.url}/join#${fragment}`)
+      await waitForApp(page)
+      // It runs under the church's address, as a short link's phone does.
+      const slug = new URL(joinUrl).pathname.split('/')[1]
+      await expect(page).toHaveURL(new RegExp(`^${publicApp.url}/${slug}/`))
+      await expect
+        .poll(() => findSong(page, title), { timeout: 120_000 })
+        .toBeTruthy()
+      await phone.close()
+    })
+
     test('a link that is not a join link says so', async ({ browser }) => {
       const phone = await browser.newContext()
       const page = await phone.newPage()
@@ -217,6 +248,24 @@ test.describe
         'data-notice',
         'joinFailed.invalid',
       )
+      // A short link with no token is none either.
+      await page.goto(`${publicApp.url}/nu-exista/join#s=x`)
+      await expect(page.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'joinFailed.invalid',
+      )
+      // An address no church has, or a token the church never gave, lets nobody in.
+      const slug = new URL(joinUrl).pathname.split('/')[1]
+      for (const link of [
+        `nu-exista/join#t=chs_${'x'.repeat(22)}&s=${encodeURIComponent(service.url)}`,
+        `${slug}/join#t=chs_${'x'.repeat(22)}&s=${encodeURIComponent(service.url)}`,
+      ]) {
+        await page.goto(`${publicApp.url}/${link}`)
+        await expect(page.getByTestId('session-notice')).toHaveAttribute(
+          'data-notice',
+          'joinFailed.refused',
+        )
+      }
       await phone.close()
     })
   })

@@ -267,7 +267,7 @@ test.describe
       )
       expect(refused.status).toBe(403)
       // The backend refuses its token too.
-      const { churchId, token } = joinTarget(service.url, links.viewer)
+      const { churchId, token } = await joinTarget(service.url, links.viewer)
       const direct = await request.put(
         `${service.url}/live/churches/${churchId}`,
         {
@@ -299,7 +299,7 @@ test.describe
         .toEqual([songTitle, 3])
 
       // The PC holds the live state: a browser's own write is refused…
-      const { churchId, token } = joinTarget(service.url, links.b)
+      const { churchId, token } = await joinTarget(service.url, links.b)
       const direct = await request.put(
         `${service.url}/live/churches/${churchId}`,
         {

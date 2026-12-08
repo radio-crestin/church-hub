@@ -15,6 +15,7 @@ import { joinChurch } from './joinChurch'
 import { requestedChurch } from './pageChurch'
 import { parseJoinLink } from './parseJoinLink'
 import { refreshBinding } from './refreshBinding'
+import { joinPathSlug } from '../utils/joinPathSlug'
 
 const logger = createLogger('public-app')
 
@@ -33,8 +34,11 @@ function forgetJoinLink() {
   window.history.replaceState(null, '', BASE)
 }
 
-async function openJoinLink(hash: string): Promise<ChurchSession> {
-  const link = parseJoinLink(hash)
+async function openJoinLink(
+  hash: string,
+  slug: string | null,
+): Promise<ChurchSession> {
+  const link = parseJoinLink(hash, slug)
   if (!link) {
     forgetJoinLink()
     return { kind: 'joinFailed', reason: 'invalid' }
@@ -84,12 +88,16 @@ async function startingBinding(
 
 /**
  * The web app's church, as it starts: joining with the link it was opened
- * with, the church its address names or else the active one, or none
- * (never joined, or removed, here or while the app ran).
+ * with (`/join#…`, or a short one at `/<slug>/join#…`), the church its
+ * address names or else the active one, or none (never joined, or
+ * removed, here or while the app ran).
  */
 export async function openChurchSession(): Promise<ChurchSession> {
   const { pathname, hash } = window.location
-  if (pathname === `${BASE}join` && hash.length > 1) return openJoinLink(hash)
+  const joinSlug = joinPathSlug(pathname)
+  if (joinSlug !== undefined && hash.length > 1) {
+    return openJoinLink(hash, joinSlug)
+  }
   const saved = requestedChurch() ?? getChurchBinding()
   const removedMeanwhile = takeChurchRemoved()
   const binding = !removedMeanwhile && saved && (await startingBinding(saved))

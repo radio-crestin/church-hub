@@ -1,22 +1,36 @@
 import { getPublicAppUrl } from './getPublicAppUrl'
+import { serviceParam } from './serviceParam'
 import { getRemoteAccessSettings } from '../../remote-access/remoteAccessSettings'
 import { getSignalingBaseUrl } from '../../signaling/signalingBaseUrl'
 
 /**
- * The link (and QR code) a phone opens to join this church server (T-168):
- * `<public app>/join#c=<churchId>-<pathSecret>&t=<deviceToken>&p=<pcSignalId>`.
- * Everything sits in the fragment, so no server ever logs it. `p` is the
- * computer's remote access room, when that is on, where the phone reaches
- * it over WebRTC (T-174); `r` the signaling relay of that room, only when it
- * isn't the sync service; `s` the sync service, always: the public app reads
- * a link without it (a released version's) as the legacy backend's, and this
- * church may be on another one.
+ * The link (and QR code) a phone opens to join this church server (T-168).
+ * Everything after `#` sits in the fragment, so no server ever logs it.
+ *
+ * With the church's address (`slug`, from the service): the short link,
+ * `<public app>/<slug>/join#t=<deviceToken>`, plus `&s=<sync service>`
+ * off the hub's. The phone finds the church, its read path and the PC's
+ * room by the address and the token (GET …/by-slug/:slug/device).
+ *
+ * Without one (an older service): the long link,
+ * `<public app>/join#c=<churchId>-<pathSecret>&t=<deviceToken>&p=<pcSignalId>`,
+ * `r` the PC room's relay when it isn't the sync service, `s` the sync
+ * service always: the public app reads a long link without it (a released
+ * version's) as the legacy backend's.
  */
 export function buildJoinUrl(input: {
   readUrl: string
   token: string
   serviceUrl: string
+  slug: string | null
 }): string {
+  if (input.slug) {
+    const fragment = new URLSearchParams({
+      t: input.token,
+      ...serviceParam(input.serviceUrl),
+    })
+    return `${getPublicAppUrl()}/${input.slug}/join#${fragment}`
+  }
   // The read URL ends in the church's prefix, `churches/<churchId>-<pathSecret>`.
   const church = input.readUrl.replace(/\/+$/, '').split('/').pop() ?? ''
   const params = new URLSearchParams({ c: church, t: input.token })

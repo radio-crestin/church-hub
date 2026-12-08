@@ -127,15 +127,16 @@ test.describe
       await form.getByTestId('church-profile-save').click()
 
       const url = page.getByTestId('church-page-url')
-      await expect(url).toHaveText(/\/biserica-betel-oradea$/, SLOW)
+      // The words every church's name has stay out of its address.
+      await expect(url).toHaveText(/\/betel-oradea$/, SLOW)
       const status = (await (await request.get('/api/sync/status')).json()).data
       expect(status.cloud.profile).toMatchObject({
         name: 'Biserica Betel',
         city: 'Oradea',
         country: 'RO',
-        slug: 'biserica-betel-oradea',
+        slug: 'betel-oradea',
       })
-      const page1 = await publicPage('biserica-betel-oradea')
+      const page1 = await publicPage('betel-oradea')
       expect(page1.status).toBe(200)
       expect(page1.body).toMatchObject({
         name: 'Biserica Betel',
@@ -147,29 +148,29 @@ test.describe
     test('a taken address offers a free one; the old address leads to the new', async ({
       page,
     }) => {
-      await otherChurchWithSlug('betel-oradea')
+      await otherChurchWithSlug('betel-din-oradea')
       await page.goto('/settings/cloud')
       const card = page.getByTestId('church-profile')
       await card.getByTestId('church-profile-edit').click()
 
       const form = page.getByTestId('church-profile-form')
-      await form.getByTestId('church-profile-slug').fill('betel-oradea')
+      await form.getByTestId('church-profile-slug').fill('betel-din-oradea')
       await form.getByTestId('church-profile-save').click()
       const taken = form.getByTestId('church-profile-taken')
       await expect(taken).toBeVisible()
-      await taken.getByRole('button', { name: /betel-oradea-2/ }).click()
+      await taken.getByRole('button', { name: /betel-din-oradea-2/ }).click()
       await expect(form.getByTestId('church-profile-slug')).toHaveValue(
-        'betel-oradea-2',
+        'betel-din-oradea-2',
       )
       await form.getByTestId('church-profile-save').click()
 
       await expect(page.getByTestId('church-page-url')).toHaveText(
-        /\/betel-oradea-2$/,
+        /\/betel-din-oradea-2$/,
       )
-      const viaOld = await publicPage('biserica-betel-oradea')
-      expect(viaOld.body.slug).toBe('betel-oradea-2')
+      const viaOld = await publicPage('betel-oradea')
+      expect(viaOld.body.slug).toBe('betel-din-oradea-2')
       // The other church keeps its address.
-      expect((await publicPage('betel-oradea')).body.name).toBe('Betel')
+      expect((await publicPage('betel-din-oradea')).body.name).toBe('Betel')
     })
 
     test('a shared screen’s link lives under the church’s address', async ({
@@ -189,7 +190,7 @@ test.describe
         id: string
         url: string
       }
-      expect(url).toMatch(/\/betel-oradea-2\/watch#c=v1[\w-]{43}&r=/)
+      expect(url).toMatch(/\/betel-din-oradea-2\/watch#c=v1[\w-]{43}&r=/)
       await request.delete(`/api/shared-screens/${id}`)
     })
   })
