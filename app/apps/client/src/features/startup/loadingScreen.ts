@@ -257,6 +257,12 @@ export function hideLoadingScreen() {
   const observer = new MutationObserver(() => {
     if (appIsDrawn(app)) done()
   })
-  observer.observe(app, { childList: true, subtree: true })
+  // A wait ends by a new page drawn, or by its marker dropped in place.
+  observer.observe(app, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-app-pending'],
+  })
   const cap = setTimeout(done, MAX_WAIT_FOR_APP_MS)
 }
