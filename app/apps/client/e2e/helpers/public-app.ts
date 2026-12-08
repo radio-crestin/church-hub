@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { forwardRequest } from './forward-request'
 import { makeTempDir, removeTempDir } from './temp-dir'
 import { securityHeaders } from '../../deploy/securityHeaders'
 import { PUBLIC_APP_URL, SYNC_SERVICE_PORT } from '../../playwright.config'
@@ -44,11 +45,15 @@ const TYPES: Record<string, string> = {
  * and its hashed assets cached for good, as nginx.conf serves them,
  * plus plain http to this machine, where the spec's services listen
  * (production's are https); the demo's pages with the demo's.
- * Built against the spec's sync service, its default.
+ * Built against the spec's sync service, its default. Given `backendUrl`,
+ * it is the hub: `/api/…` and `/cdn/…` go to that backend, as the hub's
+ * ingress sends them (`/api` taken off the path).
  */
 export class PublicAppServer {
   readonly url = PUBLIC_APP_URL
   private server: Server | undefined
+
+  constructor(private readonly backendUrl?: string) {}
 
   private build(): string {
     if (distDir) return distDir
@@ -83,6 +88,11 @@ export class PublicAppServer {
     const appHeaders = securityHeaders(indexHtml, ownServices)
     const demoHeaders = securityHeaders(indexHtml, ownServices, "'self'")
     this.server = createServer(async (req, res) => {
+      if (this.backendUrl && /^\/(api|cdn)\//.test(req.url ?? '')) {
+        req.url = req.url?.replace(/^\/api\//, '/')
+        await forwardRequest(this.backendUrl, req, res)
+        return
+      }
       const path = normalize(decodeURIComponent(req.url ?? '/').split('?')[0])
       const headers = DEMO_PAGES.test(path) ? demoHeaders : appHeaders
       // Any path that isn't a file is the app's (the SPA fallback).

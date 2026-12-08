@@ -116,12 +116,33 @@ describe('GET /cdn/*', () => {
     expect(response.headers.get('Content-Type')).toBe('video/mp4')
   })
 
-  test('never serves a stored page as one', async () => {
-    bucketAnswers(() => new Response('<script>x</script>', { headers: { 'Content-Type': 'text/html' } }))
-    const response = await get(`${CHURCH}/media/${'a'.repeat(64)}`)
-    expect(response.headers.get('Content-Type')).toBe('application/octet-stream')
-    expect(response.headers.get('Content-Security-Policy')).toContain('sandbox')
-    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
+  test.each(['text/html', 'image/svg+xml', 'application/xml', 'text/xml', 'application/xhtml+xml', null])(
+    'never serves a stored page as one (%s): bytes, a download, sandboxed, in no frame',
+    async (type) => {
+      bucketAnswers(
+        () => new Response('<script>x</script>', { headers: type ? { 'Content-Type': type } : {} })
+      )
+      const response = await get(`${CHURCH}/media/${'a'.repeat(64)}`)
+      expect(response.headers.get('Content-Type')).toBe('application/octet-stream')
+      expect(response.headers.get('Content-Disposition')).toBe('attachment')
+      expect(response.headers.get('Content-Security-Policy')).toBe(
+        "sandbox; default-src 'none'; frame-ancestors 'none'"
+      )
+      expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    }
+  )
+
+  test('what the service publishes stays inline, still sandboxed and in no frame', async () => {
+    for (const type of ['image/png', 'video/mp4', 'application/json']) {
+      bucketAnswers(() => new Response('x', { headers: { 'Content-Type': type } }))
+      const response = await get(`${CHURCH}/media/${'a'.repeat(64)}`)
+      expect(response.headers.get('Content-Type')).toBe(type)
+      expect(response.headers.get('Content-Disposition')).toBeNull()
+      expect(response.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'")
+    }
+    // Missing objects too.
+    const missing = await get('sync-state/abc.bin')
+    expect(missing.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'")
   })
 
   test('private keys never reach the bucket', async () => {

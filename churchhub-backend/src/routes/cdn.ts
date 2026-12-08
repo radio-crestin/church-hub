@@ -3,7 +3,7 @@ import type { Context } from 'hono'
 import type { Bindings } from '../types'
 import { cdnCacheControl, NO_STORE } from '../cdn/cdnCacheControl'
 import { isPublicKey } from '../cdn/isPublicKey'
-import { safeContentType } from '../cdn/safeContentType'
+import { OPAQUE_TYPE, safeContentType } from '../cdn/safeContentType'
 import { requestLogger } from '../middleware/requestLogger'
 
 /**
@@ -21,11 +21,14 @@ const PASSED_HEADERS = ['Content-Length', 'Content-Range', 'Accept-Ranges', 'ETa
 const PASSED_STATUSES = new Set([200, 206, 304, 416])
 const FORWARDED_HEADERS = ['Range', 'If-None-Match', 'If-Modified-Since']
 
-/** Public data on the app's origin: readable from any page, never runnable as one. */
+/**
+ * Public data on the app's origin: readable from any page, never runnable
+ * as one, nor shown inside one.
+ */
 const BASE_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Expose-Headers': 'ETag, Content-Length, Content-Range, Accept-Ranges',
-  'Content-Security-Policy': "default-src 'none'; sandbox",
+  'Content-Security-Policy': "sandbox; default-src 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
 }
 
@@ -73,7 +76,11 @@ cdn.on(['GET', 'HEAD'], '/cdn/*', async (c) => {
     const value = upstream.headers.get(name)
     if (value) answer.set(name, value)
   }
-  answer.set('Content-Type', safeContentType(upstream.headers.get('Content-Type')))
+  const type = safeContentType(upstream.headers.get('Content-Type'))
+  answer.set('Content-Type', type)
+  // Anything but what the service publishes (an HTML, SVG or XML file
+  // among them) is a download, never a page.
+  if (type === OPAQUE_TYPE) answer.set('Content-Disposition', 'attachment')
   answer.set('Cache-Control', upstream.status === 416 ? NO_STORE : cdnCacheControl(key))
   const body = c.req.method === 'HEAD' || upstream.status === 304 ? null : upstream.body
   return new Response(body, { status: upstream.status, headers: answer })

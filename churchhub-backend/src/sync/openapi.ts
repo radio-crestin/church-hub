@@ -76,7 +76,7 @@ export const syncOpenApi = {
         in: 'cookie',
         name: '__Secure-chweb',
         description:
-          'The web app’s kept sign-in (POST /sync/member/session): HttpOnly, Secure, SameSite=Strict, sent only to the member routes’ path; 30 days for a member, 12 hours for a super admin. It only mints tickets (POST /sync/member/session/refresh), sent with an Origin of an allowed web app or this service.',
+          'The web app’s kept sign-in (POST /sync/member/session): HttpOnly, Secure, SameSite=Strict, sent only to the member routes’ path; 30 days for a member, 12 hours for a super admin, from the Google sign-in, never extended; it ends on sign-out, in every browser. It only mints member tickets (POST /sync/member/session/refresh), sent with an Origin of an allowed web app or this service.',
       },
       adminSession: {
         type: 'apiKey',
@@ -95,7 +95,13 @@ export const syncOpenApi = {
         type: 'http',
         scheme: 'bearer',
         description:
-          'An owner ticket (cho_…) from the Google sign-in (/sync/owner/sign-in), valid one hour.',
+          'An owner ticket (cho_…) from the Google sign-in (/sync/owner/sign-in), valid one hour: the owner’s proof.',
+      },
+      memberTicket: {
+        type: 'http',
+        scheme: 'bearer',
+        description:
+          'A member ticket (chm_…, a super admin’s chma_…) the web app’s kept sign-in renews (POST /sync/member/session/refresh), valid one hour at most: the member routes (/sync/member/*) only.',
       },
     },
     schemas: {

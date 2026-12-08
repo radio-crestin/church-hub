@@ -8,13 +8,28 @@ import type { OwnerIdentity } from './OwnerIdentity'
 export const OWNER_TICKET_TTL_SECONDS = 60 * 60
 
 /**
- * The two tickets a Google sign-in hands out, signed with SYNC_SECRET under
- * their own names, so neither passes for the other: the owner's (`cho_`,
- * every sign-in) and a Church Hub super admin's (`cha_`, only to the web
- * app's sign-in page, for an allowlisted account: adminTicket.ts).
+ * The tickets the service hands out, signed with SYNC_SECRET under their
+ * own names, so none passes for another:
+ * - owner (`cho_`): every Google sign-in; the owner's proof (recover,
+ *   reset, transfer…)
+ * - admin (`cha_`): a Church Hub super admin's, beside the owner's, only to
+ *   the web app's sign-in page, for an allowlisted account (adminTicket.ts)
+ * - member (`chm_`), memberAdmin (`chma_`): what the web app's kept
+ *   sign-in renews (routes/memberSession.ts), a member's or a super
+ *   admin's; only the member routes take them (verifyMemberTicket), never as
+ *   the owner's proof, which takes a fresh Google sign-in
  */
-export type TicketKind = 'owner' | 'admin'
-const PREFIX: Record<TicketKind, string> = { owner: 'cho_', admin: 'cha_' }
+export type TicketKind = 'owner' | 'admin' | 'member' | 'memberAdmin'
+const PREFIX: Record<TicketKind, string> = {
+  owner: 'cho',
+  admin: 'cha',
+  member: 'chm',
+  memberAdmin: 'chma',
+}
+const KIND_OF_PREFIX = new Map(
+  Object.entries(PREFIX).map(([kind, prefix]) => [prefix, kind as TicketKind])
+)
+const TICKET = /^(ch[a-z]{1,2})_([A-Za-z0-9_-]+)\.([0-9a-f]{64})$/
 
 interface TicketPayload {
   sub: string
@@ -27,21 +42,31 @@ function sign(kind: TicketKind, payload: string, secret: string): Promise<string
   return hashToken(`${kind}-ticket:${payload}`, secret)
 }
 
-/** A ticket of `kind` for a Google-verified account, valid an hour. */
+/**
+ * A ticket of `kind` for a Google-verified account, valid an hour, or
+ * until `notAfter` (unix seconds) when that comes first.
+ */
 export async function createTicket(
   kind: TicketKind,
   account: OwnerIdentity,
   secret: string,
-  now = Math.floor(Date.now() / 1000)
+  now = Math.floor(Date.now() / 1000),
+  notAfter = Number.POSITIVE_INFINITY
 ): Promise<{ ticket: string; expiresAt: number }> {
-  const exp = now + OWNER_TICKET_TTL_SECONDS
+  const exp = Math.min(now + OWNER_TICKET_TTL_SECONDS, notAfter)
   const payload = toBase64url(
     JSON.stringify({ sub: account.googleSub, email: account.email, exp })
   )
   return {
-    ticket: `${PREFIX[kind]}${payload}.${await sign(kind, payload, secret)}`,
+    ticket: `${PREFIX[kind]}_${payload}.${await sign(kind, payload, secret)}`,
     expiresAt: exp,
   }
+}
+
+/** The kind a ticket says it is (by its prefix, not yet verified); null for none. */
+export function ticketKind(ticket: string | undefined | null): TicketKind | null {
+  const prefix = ticket?.match(TICKET)?.[1]
+  return (prefix && KIND_OF_PREFIX.get(prefix)) || null
 }
 
 /** The account behind a ticket of `kind`; 401 when it is forged, expired or another kind. */
@@ -55,9 +80,9 @@ export async function verifyTicket(
     'owner_unauthorized',
     'Sign in with Google again'
   )
-  const match = ticket?.match(/^ch[oa]_([A-Za-z0-9_-]+)\.([0-9a-f]{64})$/)
-  if (!match || !ticket?.startsWith(PREFIX[kind])) throw refused
-  const [, payload, signature] = match
+  const match = ticket?.match(TICKET)
+  if (!match || match[1] !== PREFIX[kind]) throw refused
+  const [, , payload, signature] = match
   if (!constantTimeEqual(signature, await sign(kind, payload, secret))) throw refused
   const data = JSON.parse(fromBase64url(payload)) as TicketPayload
   if (data.exp < Math.floor(Date.now() / 1000)) throw refused
@@ -75,7 +100,7 @@ export const createOwnerTicket = (owner: OwnerIdentity, secret: string, now?: nu
 export const verifyOwnerTicket = (ticket: string | undefined | null, secret: string) =>
   verifyTicket('owner', ticket, secret)
 
-/** The ticket of an `Authorization: Bearer cho_…` (or `cha_…`) header. */
+/** The ticket of an `Authorization: Bearer ch…_…` header (cho_, cha_, chm_, chma_). */
 export function ticketFromHeader(header: string | undefined): string | null {
-  return header?.match(/^Bearer\s+(ch[oa]_\S+)$/i)?.[1] ?? null
+  return header?.match(/^Bearer\s+(ch[a-z]{1,2}_\S+)$/i)?.[1] ?? null
 }

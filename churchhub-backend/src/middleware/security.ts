@@ -2,9 +2,11 @@ import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
 import type { MiddlewareHandler } from 'hono'
 import type { Bindings } from '../types'
+import { refuseFraming } from './refuseFraming'
 
 /**
- * Creates security middleware array for the Hono app.
+ * Creates security middleware array for the Hono app: its pages shown in
+ * no frame (X-Frame-Options and CSP frame-ancestors), nothing sniffed.
  */
 export function createSecurityMiddleware(): MiddlewareHandler<{
   Bindings: Bindings
@@ -16,6 +18,7 @@ export function createSecurityMiddleware(): MiddlewareHandler<{
       referrerPolicy: 'strict-origin-when-cross-origin',
       strictTransportSecurity: 'max-age=31536000; includeSubDomains',
     }),
+    refuseFraming(),
   ]
 }
 
