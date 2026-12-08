@@ -26,7 +26,10 @@ import { waitForApp, waitForLibrary } from './helpers/web-app'
  * From the app's marks (markStep): the HTML's loading screen (FCP),
  * `shell-painted` and `content`, and what went over the link before
  * `content`. Prints a table and writes `web-app-boot.json` to the test's
- * output folder; asserts nothing. Opt-in: E2E_BOOT_TIMELINE=1.
+ * output folder; asserts nothing. Opt-in: E2E_BOOT_TIMELINE=1; with
+ * E2E_BOOT_HTTP2=1 the web app is served over https with HTTP/2, as the hub
+ * serves it (public-app.ts; the link's tunnel per connection:
+ * slow-network.ts).
  * docs/web-app-boot-measurements.md.
  */
 
@@ -35,10 +38,18 @@ test.skip(
   'A measurement: run it with E2E_BOOT_TIMELINE=1',
 )
 
+const HTTP2 = Boolean(process.env.E2E_BOOT_HTTP2)
+
 // Chromium hides its host addresses behind mDNS names the PC's WebRTC peer
-// can't resolve (pc-over-webrtc.spec.ts).
+// can't resolve (pc-over-webrtc.spec.ts). Over https, the server's
+// certificate is self-signed: accepted, the service worker's included.
 test.use({
-  launchOptions: { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] },
+  launchOptions: {
+    args: [
+      '--disable-features=WebRtcHideLocalIpsWithMdns',
+      ...(HTTP2 ? ['--ignore-certificate-errors'] : []),
+    ],
+  },
 })
 
 type Run = 'cold' | 'first' | 'warm'
@@ -51,7 +62,10 @@ interface Visit {
   shellPaintedMs: number | null
   contentMs: number
   kBBeforeContent: number
+  /** Over the link: an https connection counts once (HTTP/2's tunnel). */
   requestsBeforeContent: number
+  /** The page's own requests (Resource Timing), its workers' left out. */
+  pageFilesBeforeContent: number
   /** The worker, sqlite-wasm, the seed fixtures, the church's library. */
   heavyBeforeContent: string[]
 }
@@ -99,9 +113,14 @@ async function phone(browser: Browser, run: Run): Promise<BrowserContext> {
     ...devices['Pixel 7'],
     locale: 'en-US',
     proxy: { server: network.url },
+    ignoreHTTPSErrors: HTTP2,
     serviceWorkers: run === 'cold' ? 'block' : 'allow',
   })
 }
+
+/** The web app's address as served: https with HTTP/2 or plain http. */
+const served = (url: string) =>
+  HTTP2 ? url.replace(publicApp.url, publicApp.secureUrl) : url
 
 /** A file's name without its build hash. */
 const nameOf = (url: string) =>
@@ -169,6 +188,14 @@ async function measure(
     .flatMap((request) => request.delivered)
     .filter((chunk) => chunk.at <= marks.content)
     .reduce((sum, chunk) => sum + chunk.bytes, 0)
+  const pageFiles = await page.evaluate(
+    (content) =>
+      performance
+        .getEntriesByType('resource')
+        .filter((entry) => performance.timeOrigin + entry.startTime <= content)
+        .length,
+    marks.content,
+  )
   const since = (at: number | null) => (at === null ? null : at - navigatedAt)
   visits.push({
     scenario,
@@ -178,6 +205,7 @@ async function measure(
     contentMs: marks.content - navigatedAt,
     kBBeforeContent: Math.round(bytes / 1024),
     requestsBeforeContent: before.length,
+    pageFilesBeforeContent: pageFiles,
     heavyBeforeContent: before
       .filter((request) => HEAVY.test(request.url))
       .map((request) => nameOf(request.url)),
@@ -204,7 +232,7 @@ async function joinedPage(
   library = false,
 ): Promise<Page> {
   const page = await context.newPage()
-  await page.goto(joinUrl)
+  await page.goto(served(joinUrl))
   await waitForApp(page)
   if (library) await waitForLibrary(page)
   return page
@@ -226,17 +254,17 @@ async function scenario(
   const coldPage = await setUp(cold)
   await linkQuiet()
   await clearHttpCache(cold, coldPage)
-  await measure(coldPage, url(), name, 'cold')
+  await measure(coldPage, served(url()), name, 'cold')
   await cold.close()
 
   const warm = await phone(browser, 'warm')
   const warmPage = await setUp(warm)
-  if (firstVisit) await measure(warmPage, url(), name, 'first')
-  else await warmPage.goto(url())
+  if (firstVisit) await measure(warmPage, served(url()), name, 'first')
+  else await warmPage.goto(served(url()))
   await marksOf(warmPage)
   await serviceWorkerReady(warmPage)
   await linkQuiet()
-  await measure(warmPage, url(), name, 'warm')
+  await measure(warmPage, served(url()), name, 'warm')
   await warm.close()
 }
 
@@ -244,10 +272,10 @@ const seconds = (ms: number | null) =>
   (ms === null ? '–' : `${(ms / 1000).toFixed(1)} s`).padStart(8)
 
 function table(): string {
-  const header = `${'scenario'.padEnd(34)}${'run'.padEnd(6)}${'loading'.padStart(8)}${'shell'.padStart(8)}${'content'.padStart(8)}${'KB'.padStart(7)}${'req'.padStart(5)}  heavy before content`
+  const header = `${'scenario'.padEnd(34)}${'run'.padEnd(6)}${'loading'.padStart(8)}${'shell'.padStart(8)}${'content'.padStart(8)}${'KB'.padStart(7)}${'req'.padStart(5)}${'files'.padStart(6)}  heavy before content`
   const rows = visits.map(
     (visit) =>
-      `${visit.scenario.padEnd(34)}${visit.run.padEnd(6)}${seconds(visit.htmlLoadingMs)}${seconds(visit.shellPaintedMs)}${seconds(visit.contentMs)}${String(visit.kBBeforeContent).padStart(7)}${String(visit.requestsBeforeContent).padStart(5)}  ${visit.heavyBeforeContent.join(', ') || '–'}`,
+      `${visit.scenario.padEnd(34)}${visit.run.padEnd(6)}${seconds(visit.htmlLoadingMs)}${seconds(visit.shellPaintedMs)}${seconds(visit.contentMs)}${String(visit.kBBeforeContent).padStart(7)}${String(visit.requestsBeforeContent).padStart(5)}${String(visit.pageFilesBeforeContent).padStart(6)}  ${visit.heavyBeforeContent.join(', ') || '–'}`,
   )
   return [header, ...rows].join('\n')
 }
@@ -261,14 +289,17 @@ test.describe
       test.setTimeout(900_000)
       s3.signedWritesOnly = true
       await s3.start()
+      publicApp.gzip = true
+      publicApp.tls = HTTP2
+      await publicApp.start()
       await service.start(s3.endpoint, {
-        ALLOWED_ORIGINS: publicApp.url,
+        ALLOWED_ORIGINS: [publicApp.url, publicApp.secureUrl]
+          .filter(Boolean)
+          .join(','),
         SYNC_COMPACT_AFTER: '100000',
       })
       stopRelay = await relayToService(service.url)
       await network.start()
-      publicApp.gzip = true
-      await publicApp.start()
 
       const connected = await request.post('/api/sync/cloud', {
         data: { serviceUrl: service.url },
@@ -309,8 +340,13 @@ test.describe
 
     test.afterAll(async ({ request }) => {
       test.setTimeout(120_000)
-      process.stdout.write(`\nWeb app boot (slow 4G)\n${table()}\n`)
-      const json = test.info().outputPath('web-app-boot.json')
+      const protocol = HTTP2 ? 'HTTP/2' : 'HTTP/1.1'
+      process.stdout.write(
+        `\nWeb app boot (slow 4G, ${protocol})\n${table()}\n`,
+      )
+      const json = test
+        .info()
+        .outputPath(HTTP2 ? 'web-app-boot-http2.json' : 'web-app-boot.json')
       writeFileSync(json, JSON.stringify(visits, null, 2))
       process.stdout.write(`Written to ${json}\n`)
       try {
