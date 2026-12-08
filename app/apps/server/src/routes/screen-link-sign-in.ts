@@ -14,7 +14,10 @@ export async function handleScreenLinkSignIn(req: Request): Promise<Response> {
   const token = typeof body?.token === 'string' ? body.token : ''
   const link = token ? await findScreenLink(token) : null
   if (!link) {
-    return Response.json({ error: 'Not a standing screen link' }, { status: 401 })
+    return Response.json(
+      { error: 'Not a standing screen link' },
+      { status: 401 },
+    )
   }
   const maxAgeSeconds = Math.floor((link.expiresAt - Date.now()) / 1000)
   const { tokenHash: _, ...info } = link
