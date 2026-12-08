@@ -1,5 +1,6 @@
 import { closeMjpegStreams, publishFrame } from './mjpeg-stream'
 import { createLogger } from '../../utils/logger'
+import { getPresentationState } from '../presentation/presentation-state'
 
 const logger = createLogger('screen-share')
 
@@ -12,6 +13,16 @@ interface Session {
   startedAt: number
   lastFrameAt: number
   watchdog: ReturnType<typeof setInterval>
+  /** Its first frame came, and with it the share went on the screens. */
+  onScreens: boolean
+  onFirstFrame: () => void
+}
+
+interface SessionEvents {
+  /** The first frame came: put the share on the screens. */
+  onFirstFrame: () => void
+  /** The frames stopped coming: take it off them. */
+  onStale: () => void
 }
 
 let session: Session | null = null
@@ -22,9 +33,13 @@ export function isScreenShareActive() {
 
 /**
  * Starts a share (replacing any running one) and returns the ingest token the
- * sharer sends its frames with. `onStale` runs if the frames stop coming.
+ * sharer sends its frames with. The screens keep what they show until the
+ * first frame comes, so they never wait on a share with nothing to draw.
  */
-export function startScreenShareSession(onStale: () => void): string {
+export function startScreenShareSession({
+  onFirstFrame,
+  onStale,
+}: SessionEvents): string {
   endScreenShareSession()
   const now = Date.now()
   const watchdog = setInterval(() => {
@@ -39,6 +54,8 @@ export function startScreenShareSession(onStale: () => void): string {
     startedAt: now,
     lastFrameAt: now,
     watchdog,
+    onScreens: false,
+    onFirstFrame,
   }
   logger.info('Screen share started')
   return session.token
@@ -54,6 +71,24 @@ export function endScreenShareSession(): boolean {
   return true
 }
 
+/** A frame came from the sharer: the first one puts the share on the screens. */
+export function frameArrived() {
+  if (!session) return
+  session.lastFrameAt = Date.now()
+  if (session.onScreens) return
+  session.onScreens = true
+  logger.info('First frame: the share goes on the screens')
+  session.onFirstFrame()
+}
+
+/** Other content replaced the share once it was on the screens. */
+export function isShareReplaced(): boolean {
+  return (
+    session?.onScreens === true &&
+    getPresentationState().temporaryContent?.type !== 'screen_share'
+  )
+}
+
 export type FrameResult = 'accepted' | 'no_session' | 'bad_token'
 
 export function acceptFrame(
@@ -62,8 +97,8 @@ export function acceptFrame(
 ): FrameResult {
   if (!session) return 'no_session'
   if (token !== session.token) return 'bad_token'
-  session.lastFrameAt = Date.now()
   publishFrame(jpeg)
+  frameArrived()
   logger.trace(`Frame of ${jpeg.byteLength} bytes`)
   return 'accepted'
 }

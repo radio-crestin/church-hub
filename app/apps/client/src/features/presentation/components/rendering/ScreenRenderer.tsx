@@ -70,6 +70,7 @@ export function ScreenRenderer({
     morphLines,
     nextSlideData,
     leaving,
+    share,
     presentationState,
   } = usePresentationContent({
     screen: ownScreen,
@@ -724,19 +725,7 @@ export function ScreenRenderer({
         >
           {containerSize.width > 0 && containerSize.height > 0 && (
             <>
-              {contentType === 'screen_share' &&
-              presentationState?.temporaryContent?.type === 'screen_share' ? (
-                <ScreenShareView
-                  session={presentationState.temporaryContent.data.startedAt}
-                  nativeWindow={isTauri() && isNativeDisplayWindow}
-                  videoElement={
-                    (
-                      screen.contentConfigs
-                        .screen_share as ScreenShareContentConfig
-                    )?.videoElement
-                  }
-                />
-              ) : (
+              {!share?.shown && (
                 // The typewriter is part of what the congregation sees: the
                 // projection always plays it.
                 <TypewriterContext value>
@@ -755,6 +744,23 @@ export function ScreenRenderer({
                     videoSound={screen.type === 'primary'}
                   />
                 </TypewriterContext>
+              )}
+              {share && (
+                // Loads over the content, hidden, and replaces it with its
+                // first frame (useShareOnScreen)
+                <ScreenShareView
+                  key={share.session}
+                  session={share.session}
+                  hidden={!share.shown}
+                  onFirstFrame={share.onFirstFrame}
+                  nativeWindow={isTauri() && isNativeDisplayWindow}
+                  videoElement={
+                    (
+                      screen.contentConfigs
+                        .screen_share as ScreenShareContentConfig
+                    )?.videoElement
+                  }
+                />
               )}
             </>
           )}

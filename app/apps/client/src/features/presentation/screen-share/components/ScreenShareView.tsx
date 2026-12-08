@@ -1,5 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Constraint, VideoElementConfig } from '../../types'
 import { useGpuShareSurface } from '../hooks/useGpuShareSurface'
@@ -18,24 +17,36 @@ interface ScreenShareViewProps {
   videoElement?: VideoElementConfig
   /** A desktop projector window: Rust may draw the share with the GPU. */
   nativeWindow?: boolean
+  /** Loading behind what the screen shows, until its first frame is drawn. */
+  hidden?: boolean
+  /** The share's first frame is drawn: the screen can switch to it. */
+  onFirstFrame?: () => void
 }
 
 /**
  * The shared screen, placed by the screen's settings: drawn by the GPU in a
  * desktop projector window when it can, else the MJPEG stream in an <img>.
+ * Mounted `hidden` behind the screen's content, it says when its first frame
+ * is drawn, so the screen switches straight to it.
  */
 export function ScreenShareView({
   session,
   videoElement,
   nativeWindow = false,
+  hidden = false,
+  onFirstFrame,
 }: ScreenShareViewProps) {
-  const { t } = useTranslation('presentation')
   const surfaceRef = useRef<HTMLDivElement>(null)
   const objectFit = videoElement?.objectFit ?? 'contain'
   const gpu = useGpuShareSurface(surfaceRef, nativeWindow, objectFit)
   // A dropped stream (server restart, network) reconnects on a new URL.
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState(false)
+  const drawn = gpu || loaded
+
+  useEffect(() => {
+    if (drawn) onFirstFrame?.()
+  }, [drawn, onFirstFrame])
 
   const containerStyle = useMemo(() => {
     if (!videoElement) return { inset: 0 }
@@ -57,8 +68,9 @@ export function ScreenShareView({
 
   return (
     <div
-      className="absolute bg-black flex items-center justify-center overflow-hidden"
+      className={`absolute bg-black flex items-center justify-center overflow-hidden ${hidden ? 'invisible' : ''}`}
       style={containerStyle}
+      aria-hidden={hidden || undefined}
       data-testid="screen-share-view"
     >
       <div
@@ -80,11 +92,6 @@ export function ScreenShareView({
               setTimeout(() => setAttempt((n) => n + 1), 1000)
             }}
           />
-        )}
-        {!gpu && !loaded && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black text-white/70 text-lg">
-            {t('controlRoom.screenShare.waiting')}
-          </div>
         )}
       </div>
     </div>

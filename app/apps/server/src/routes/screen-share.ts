@@ -8,6 +8,7 @@ import {
   acceptFrame,
   endScreenShareSession,
   isScreenShareActive,
+  isShareReplaced,
   openMjpegStream,
   startScreenShareSession,
 } from '../service/screen-share'
@@ -42,7 +43,7 @@ export async function handleScreenShareRoutes(
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/screen-share/')) return null
 
-  // POST /api/screen-share/start - Put the share on the screens, get the ingest token
+  // POST /api/screen-share/start - Start a share (on the screens from its first frame), get the ingest token
   if (req.method === 'POST' && url.pathname === '/api/screen-share/start') {
     const permError = checkPermission('control_room.control')
     if (permError) return permError
@@ -50,12 +51,16 @@ export async function handleScreenShareRoutes(
       scheduleId?: number
       scheduleItemIndex?: number
     }
-    const token = startScreenShareSession(clearScreenShareContent)
-    const state = presentTemporaryScreenShare({
-      scheduleId: body.scheduleId,
-      scheduleItemIndex: body.scheduleItemIndex,
+    const token = startScreenShareSession({
+      onFirstFrame: () =>
+        broadcastPresentationState(
+          presentTemporaryScreenShare({
+            scheduleId: body.scheduleId,
+            scheduleItemIndex: body.scheduleItemIndex,
+          }),
+        ),
+      onStale: clearScreenShareContent,
     })
-    broadcastPresentationState(state)
     return handleCors(req, json({ data: { token } }))
   }
 
@@ -71,12 +76,7 @@ export async function handleScreenShareRoutes(
   // POST /api/screen-share/frame - One JPEG frame from the sharer
   if (req.method === 'POST' && url.pathname === '/api/screen-share/frame') {
     // Other content replaced the share on the screens: the sharer stops.
-    if (
-      isScreenShareActive() &&
-      getPresentationState().temporaryContent?.type !== 'screen_share'
-    ) {
-      endScreenShareSession()
-    }
+    if (isShareReplaced()) endScreenShareSession()
     const jpeg = new Uint8Array(await req.arrayBuffer())
     if (jpeg.byteLength === 0 || jpeg.byteLength > MAX_FRAME_BYTES) {
       return handleCors(req, json({ error: 'Invalid frame size' }, 413))

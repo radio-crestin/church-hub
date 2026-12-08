@@ -14,6 +14,7 @@ import {
   useContentTypeHandoff,
 } from './useContentTypeHandoff'
 import { usePresentationState } from './usePresentationState'
+import { type ShareOnScreen, useShareOnScreen } from './useShareOnScreen'
 import type { NextSlideData } from '../components/rendering/types'
 import { useSongUpdateTimestamp } from '../context/WebSocketContext'
 import type {
@@ -123,6 +124,11 @@ interface UsePresentationContentResult {
    * drawn with; drawn by ScreenContentLayers. Null otherwise.
    */
   leaving: ShownContent<ContentData, NextSlideData | undefined> | null
+  /**
+   * The live screen share: mount its ScreenShareView (hidden until `shown`)
+   * over the content, which stays until the share's first frame is drawn.
+   */
+  share: ShareOnScreen | null
   presentationState: ReturnType<typeof usePresentationState>['data']
 }
 
@@ -248,6 +254,11 @@ export function usePresentationContent({
   const includeNextSlide =
     includeNextSlideOption ?? screen?.nextSlideConfig?.enabled ?? false
   const songUpdateTimestamp = useSongUpdateTimestamp()
+  const share = useShareOnScreen(
+    presentationState?.temporaryContent,
+    !previewContent && !presentationState?.isHidden,
+  )
+  const shareShown = share?.shown ?? false
 
   const [contentType, setContentType] = useState<ContentType>('empty')
   const [contentData, setContentData] = useState<ContentData>({})
@@ -566,7 +577,8 @@ export function usePresentationContent({
         }
 
         if (temp.type === 'screen_share') {
-          if (isCancelled) return
+          // What is on screen stays until the share's first frame is drawn
+          if (isCancelled || !shareShown) return
           showContent('screen_share', {})
           setNextSlideData(undefined)
           return
@@ -650,6 +662,7 @@ export function usePresentationContent({
     previewContent,
     beginExit,
     cancelExit,
+    shareShown,
   ])
 
   // Calculate visibility
@@ -673,5 +686,12 @@ export function usePresentationContent({
     isVisible,
   )
 
-  return { ...shown, screen, morphLines, isExitAnimating, presentationState }
+  return {
+    ...shown,
+    screen,
+    morphLines,
+    isExitAnimating,
+    share,
+    presentationState,
+  }
 }

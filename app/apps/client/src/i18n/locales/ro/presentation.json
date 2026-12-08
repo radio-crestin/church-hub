@@ -428,7 +428,6 @@
         "notSupported": "Partajarea ecranului nu merge în acest browser",
         "failed": "Partajarea ecranului nu a putut porni"
       },
-      "waiting": "Se așteaptă ecranul partajat…",
       "picker": {
         "title": "Partajează un ecran sau o fereastră",
         "screens": "Ecrane",

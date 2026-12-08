@@ -101,6 +101,7 @@ export function LivePreview({
     morphLines,
     isVisible,
     leaving,
+    share,
   } = usePresentationContent({
     screen: ownScreen,
     includeNextSlide: false,
@@ -238,6 +239,7 @@ export function LivePreview({
               morphLines={morphLines}
               isVisible={isVisible}
               leaving={leaving}
+              share={share}
               styleRanges={styleRanges}
               clockOverride={clockOverride}
               hideBackground={hideBackground}

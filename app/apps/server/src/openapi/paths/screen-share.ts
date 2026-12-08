@@ -16,7 +16,7 @@ export const screenSharePaths = {
       tags: ['Screen Share'],
       summary: 'Start a screen share',
       description:
-        'Puts the screen share on the screens (replacing any running share) and returns the ingest token the sharer sends its frames with. The desktop app captures natively in Rust; a browser operator captures with getDisplayMedia.',
+        'Starts a screen share (replacing any running share) and returns the ingest token the sharer sends its frames with. The share goes on the screens when its first frame arrives, so the screens keep what they show until there is something to draw. The desktop app captures natively in Rust; a browser operator captures with getDisplayMedia.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       requestBody: {
         required: false,
@@ -34,7 +34,8 @@ export const screenSharePaths = {
       },
       responses: {
         '200': {
-          description: 'The share is on the screens',
+          description:
+            'The share started; it goes on the screens with its first frame',
           content: {
             'application/json': {
               schema: {
