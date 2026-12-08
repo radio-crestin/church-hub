@@ -17,7 +17,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { basename, dirname, extname, join, relative } from 'node:path'
+import { basename, dirname, extname, join, relative, sep } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { STRINGS } from '../src/i18n/strings'
@@ -85,18 +85,23 @@ function listFiles(dir: string): string[] {
   )
 }
 
+/** A path relative to `from`, with `/` between its parts on every OS (Windows gives `\`). */
+function urlPathFrom(from: string, file: string): string {
+  return relative(from, file).split(sep).join('/')
+}
+
 /** Copies src/assets under content-hashed names; returns path → URL. */
 function publishAssets() {
   const urls = new Map<string, string>()
   for (const file of listFiles(ASSET_SOURCES)) {
     const body = readFileSync(file)
     const hash = createHash('sha256').update(body).digest('hex').slice(0, 10)
-    const path = relative(ASSET_SOURCES, file)
+    const path = urlPathFrom(ASSET_SOURCES, file)
     const name = `${basename(path, extname(path))}-${hash}${extname(path)}`
     const target = join(DIST, ASSETS_DIR, dirname(path), name)
     mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target, body)
-    urls.set(path, `/${relative(DIST, target)}`)
+    urls.set(path, `/${urlPathFrom(DIST, target)}`)
   }
   return (path: string) => {
     const url = urls.get(path)

@@ -5,7 +5,7 @@
  *
  *   PORT=4173 bun scripts/serve.ts   (LANDING_OUT_DIR: serve another build)
  */
-import { join, normalize } from 'node:path'
+import { join, posix } from 'node:path'
 
 import { ASSETS_DIR } from '../src/site'
 
@@ -16,7 +16,8 @@ const COMPRESSIBLE = /\.(html|css|js|xml|txt|svg)$/
 
 /** `/` and `/en/` are their index.html; `/en` redirects to `/en/`. */
 function filePath(pathname: string) {
-  const path = normalize(decodeURIComponent(pathname))
+  // A URL path: POSIX on every OS, so its `/` stays `/` on Windows too.
+  const path = posix.normalize(decodeURIComponent(pathname))
   return path.endsWith('/') ? `${path}index.html` : path
 }
 
