@@ -1,13 +1,15 @@
+import { removeHtmlTags } from '@church-hub/song-formats'
+
 import { expandSongSlidesWithChoruses } from '../presentation/expand-song-slides'
 import type { NextItemPreview } from '../presentation/types'
 import type { ScheduleItem } from '../schedules/types'
 
 function toPlainPreview(html: string): string {
-  return html
+  const lines = html
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
     .replace(/<\/(p|div|h[1-6])>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
+  return removeHtmlTags(lines)
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }

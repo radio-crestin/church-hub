@@ -1,3 +1,5 @@
+import { removeHtmlTags } from '@church-hub/song-formats'
+
 import type { PublicProgram } from './types'
 import { getRawDatabase } from '../../db'
 
@@ -12,9 +14,9 @@ interface ItemRow {
 
 /** The first line of a slide's text, without its markup. */
 function firstLine(html: string | null): string | null {
-  const text = (html ?? '')
-    .replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
+  const text = removeHtmlTags(
+    (html ?? '').replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n'),
+  )
     .split('\n')
     .map((line) => line.trim())
     .find(Boolean)
