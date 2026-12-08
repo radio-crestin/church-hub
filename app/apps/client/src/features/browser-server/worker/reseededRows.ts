@@ -34,9 +34,12 @@ const tableExists = (table: string) =>
 /**
  * What a church's database holds before its start's seeds run. The seeds
  * are a new PC's library (the default roles and their permissions,
- * categories, settings, a first admin); in a browser that mirrors a church
- * they would add to the church's rows, or re-create the ones it removed,
- * and send them up. Null for a database that isn't a church's yet.
+ * categories, settings, a first admin), each seeded once per database
+ * (seedOnce): a start seeds only what this one never had, a default new in
+ * an update or a first start reopened before the church was read. In a
+ * browser that mirrors a church they would add to the church's rows and
+ * send them up; the church's PC brings what an update adds. Null for a
+ * database that isn't a church's yet.
  */
 export function markChurchRows(): SyncedRowsMark | null {
   if (!tableExists('cloud_sync') || !tableExists('sync_pending')) return null

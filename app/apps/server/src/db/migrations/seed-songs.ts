@@ -1,3 +1,4 @@
+import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
 import defaultSongsFile from '../fixtures/default-songs.json' with {
   type: 'file',
@@ -38,9 +39,12 @@ interface SongFixture {
   slides: SongSlideFixture[]
 }
 
+/** The default songs, as one seedOnce item. */
+const DEFAULT_SONGS = 'songs:default_library'
+
 /**
- * Seeds default songs from fixture file.
- * Uses title uniqueness to avoid duplicates on subsequent runs.
+ * Seeds default songs from fixture file, into a database without songs,
+ * once (seedOnce): a church that removed every song doesn't get them back.
  *
  * To update fixtures:
  * 1. Add/edit songs in the UI
@@ -163,7 +167,7 @@ export function seedSongs(db: Database): void {
         seededCount++
       }
     })
-    seedAll()
+    seedOnce(db, DEFAULT_SONGS, seedAll)
 
     log('info', `Seeded ${seededCount} song(s) from fixtures`)
   } catch (error) {

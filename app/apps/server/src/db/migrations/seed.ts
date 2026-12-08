@@ -1,3 +1,4 @@
+import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
 
 const DEBUG = process.env.DEBUG === 'true'
@@ -100,9 +101,14 @@ const ROLE_TEMPLATES: Record<string, string[]> = {
   ],
 }
 
+const roleItem = (role: string) => `role:${role}`
+const permissionItem = (role: string, permission: string) =>
+  `role_permission:${role}:${permission}`
+
 /**
- * Seeds system roles and their permissions
- * Uses INSERT OR IGNORE to avoid duplicates on subsequent runs
+ * Seeds the system roles and their template permissions, each once per
+ * database (seedOnce): a permission the church took from a role, or a role
+ * it removed, stays removed; one new in an update reaches the role once.
  * @throws Error if seeding fails
  */
 export function seedSystemRoles(db: Database): void {
@@ -116,40 +122,33 @@ export function seedSystemRoles(db: Database): void {
     const message =
       error instanceof Error ? error.message : 'Unknown error during seeding'
     throw new Error(
-      `[seed] Failed to seed system roles: ${message}. Ensure the 'roles' and 'role_permissions' tables exist and have the correct schema.`,
+      `[seed] Failed to seed system roles: ${message}. Ensure the 'roles', 'role_permissions' and 'seeded_defaults' tables exist and have the correct schema.`,
     )
   }
 }
 
 function seedRoleTemplates(db: Database): void {
+  const findRole = db.query<{ id: number }, [string]>(
+    'SELECT id FROM roles WHERE name = ?',
+  )
   for (const [roleName, permissions] of Object.entries(ROLE_TEMPLATES)) {
-    // Insert role if it doesn't exist
-    db.run('INSERT OR IGNORE INTO roles (name, is_system) VALUES (?, 1)', [
-      roleName,
-    ])
-
-    // Get the role ID
-    const role = db
-      .query('SELECT id FROM roles WHERE name = ?')
-      .get(roleName) as { id: number } | null
-
-    if (!role) {
-      throw new Error(
-        `[seed] Failed to insert or retrieve role '${roleName}'. The roles table may be missing or corrupted.`,
-      )
-    }
-
-    // Insert permissions for this role
-    for (const permission of permissions) {
-      db.run(
-        'INSERT OR IGNORE INTO role_permissions (role_id, permission) VALUES (?, ?)',
-        [role.id, permission],
-      )
-    }
-    log(
-      'debug',
-      `Seeded role: ${roleName} with ${permissions.length} permissions`,
+    seedOnce(db, roleItem(roleName), () =>
+      db.run('INSERT OR IGNORE INTO roles (name, is_system) VALUES (?, 1)', [
+        roleName,
+      ]),
     )
+    // Gone: the church removed it, and its permissions with it.
+    const role = findRole.get(roleName)
+    for (const permission of permissions) {
+      seedOnce(db, permissionItem(roleName, permission), () => {
+        if (!role) return
+        db.run(
+          'INSERT OR IGNORE INTO role_permissions (role_id, permission) VALUES (?, ?)',
+          [role.id, permission],
+        )
+      })
+    }
+    log('debug', `Seeded role: ${roleName}`)
   }
 
   log('debug', 'System roles seeding complete')

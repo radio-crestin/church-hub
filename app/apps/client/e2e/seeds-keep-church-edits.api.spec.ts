@@ -1,0 +1,267 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { ExtraServer } from './helpers/extra-server'
+import { FakeS3 } from './helpers/fake-s3'
+import { withDatabase } from './helpers/plain-secrets'
+import { type Change, published } from './helpers/published-changes'
+import { SyncService } from './helpers/sync-service'
+
+/**
+ * A start seeds each default (a system role and its permissions, a song
+ * category, a church setting, the first admin) once per database. What the
+ * church removed afterwards stays removed when the PC restarts, on the PC
+ * and in its church's bucket: the restart sends none of it back. A
+ * permission new in an update still reaches its role, once.
+ */
+
+test.describe.configure({ mode: 'serial', timeout: 600_000 })
+
+/** A permission the church takes from "presenter". */
+const REMOVED_PERMISSION = 'songs.present_now'
+/** A default category the church deletes (its 198 songs go with it). */
+const REMOVED_CATEGORY = 'Laudele Domnului'
+/** A default church setting the church deletes. */
+const REMOVED_SETTING = 'search_synonyms'
+/** One of "viewer"'s template permissions, as if an update added it. */
+const NEW_PERMISSION = 'displays.view'
+/** The rows a start's seeds write, none of them a restart's to send. */
+const SEEDED_TYPES = ['role', 'user', 'song_category', 'setting']
+
+const s3 = new FakeS3()
+const service = new SyncService()
+const pc = new ExtraServer()
+let api: APIRequestContext
+let churchId = ''
+let readUrl = ''
+let phoneToken = ''
+
+const now = () => Math.floor(Date.now() / 1000)
+const pcEnv = () => ({ CHURCH_HUB_SYNC_URL: service.url })
+const sorted = (items: string[]) => [...items].sort()
+
+async function syncUntilIdle() {
+  await expect
+    .poll(
+      async () => {
+        await api.post('/api/sync/now')
+        return (await (await api.get('/api/sync/status')).json()).data
+          .pendingCount
+      },
+      { timeout: 180_000, intervals: [500, 1000, 2000] },
+    )
+    .toBe(0)
+}
+
+async function rolePermissions(name: string): Promise<string[]> {
+  const roles = (await (await api.get('/api/roles')).json()).data as {
+    name: string
+    permissions: string[]
+  }[]
+  return roles.find((role) => role.name === name)?.permissions ?? []
+}
+
+async function categoryNames(): Promise<string[]> {
+  const categories = (await (await api.get('/api/categories')).json()).data as {
+    name: string
+  }[]
+  return categories.map((category) => category.name)
+}
+
+async function setting(key: string): Promise<unknown> {
+  return (await (await api.get(`/api/settings/app_settings/${key}`)).json())
+    .data
+}
+
+/** The latest change of each row `matches` names, as the bucket holds them. */
+async function latestOf(
+  type: string,
+  matches: (change: Change) => boolean,
+): Promise<Change[]> {
+  const changes = (await published(readUrl)).filter(
+    (change) => change.type === type,
+  )
+  const uuids = new Set(changes.filter(matches).map((change) => change.uuid))
+  return [...uuids].map(
+    (uuid) => changes.filter((change) => change.uuid === uuid).at(-1) as Change,
+  )
+}
+
+/** The role `name` as the church's bucket holds it last. */
+async function publishedRole(name: string): Promise<Change> {
+  const [role] = await latestOf('role', (change) => change.data?.name === name)
+  expect(role, `role ${name} in the bucket`).toBeTruthy()
+  return role
+}
+
+/** The church's admin, on a phone, sets a role's permissions; the PC applies it. */
+async function setRolePermissions(name: string, permissions: string[]) {
+  const role = await publishedRole(name)
+  const response = await fetch(
+    `${service.url}/sync/churches/${churchId}/changes`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${phoneToken}`,
+      },
+      body: JSON.stringify({
+        changes: [
+          {
+            type: 'role',
+            uuid: role.uuid,
+            op: 'upsert',
+            baseVersion: role.version,
+            data: { ...role.data, permissions, updatedAt: now() + 5 },
+          },
+        ],
+      }),
+    },
+  )
+  expect(response.status, JSON.stringify(await response.json())).toBe(200)
+  await expect
+    .poll(
+      async () => {
+        await api.post('/api/sync/now')
+        return sorted(await rolePermissions(name))
+      },
+      { timeout: 60_000, intervals: [500, 1000, 2000] },
+    )
+    .toEqual(sorted(permissions))
+}
+
+/**
+ * Restarts the PC (`edit`: its database meanwhile) and syncs it. The
+ * changes it published since, of the kinds its seeds write.
+ */
+async function restartPc(
+  edit?: Parameters<typeof withDatabase>[1],
+): Promise<Change[]> {
+  await syncUntilIdle()
+  const before = (await published(readUrl)).length
+  await api.dispose()
+  await pc.stop()
+  if (edit) withDatabase(pc.databasePath, edit)
+  await pc.start(pcEnv())
+  api = await pc.adminRequest()
+  await syncUntilIdle()
+  return (await published(readUrl))
+    .slice(before)
+    .filter((change) => SEEDED_TYPES.includes(change.type))
+}
+
+test.beforeAll(async () => {
+  await s3.start()
+  await service.start(s3.endpoint, { SYNC_COMPACT_AFTER: '100000' })
+  await pc.start(pcEnv())
+  api = await pc.adminRequest()
+  const connected = await api.post('/api/sync/cloud', {
+    data: { serviceUrl: service.url },
+  })
+  expect(connected.status()).toBe(200)
+  ;({ churchId, readUrl } = (await connected.json()).data)
+  await syncUntilIdle()
+
+  const users = (await (await api.get('/api/auth/local-users')).json())
+    .data as { id: number; isSuperAdmin: boolean }[]
+  const minted = await api.post('/api/sync/cloud/devices', {
+    data: {
+      userId: users.find((user) => user.isSuperAdmin)?.id,
+      name: 'E2E admin phone',
+    },
+  })
+  expect(minted.status()).toBe(201)
+  phoneToken = (await minted.json()).data.token
+})
+
+test.afterAll(async () => {
+  await api?.dispose()
+  await pc.dispose()
+  await service.dispose()
+  await s3.stop()
+})
+
+test('what the church removed stays removed after the PC restarts, on the PC and in its bucket', async () => {
+  const template = await rolePermissions('presenter')
+  expect(template).toContain(REMOVED_PERMISSION)
+  await setRolePermissions(
+    'presenter',
+    template.filter((permission) => permission !== REMOVED_PERMISSION),
+  )
+  const categories = (await (await api.get('/api/categories')).json()).data as {
+    id: number
+    name: string
+  }[]
+  const category = categories.find((item) => item.name === REMOVED_CATEGORY)
+  expect(category, 'a default category').toBeTruthy()
+  expect((await api.delete(`/api/categories/${category?.id}`)).ok()).toBe(true)
+  expect(await setting(REMOVED_SETTING)).not.toBeNull()
+  expect(
+    (await api.delete(`/api/settings/app_settings/${REMOVED_SETTING}`)).ok(),
+  ).toBe(true)
+
+  const sent = await restartPc()
+
+  expect(sent).toEqual([])
+  expect(await rolePermissions('presenter')).not.toContain(REMOVED_PERMISSION)
+  expect(await categoryNames()).not.toContain(REMOVED_CATEGORY)
+  expect(await setting(REMOVED_SETTING)).toBeNull()
+  expect((await publishedRole('presenter')).data?.permissions).not.toContain(
+    REMOVED_PERMISSION,
+  )
+  const removedCategory = await latestOf(
+    'song_category',
+    (change) => change.data?.name === REMOVED_CATEGORY,
+  )
+  expect(removedCategory.map((change) => change.op)).toEqual(['delete'])
+  const [synonyms] = await latestOf(
+    'setting',
+    (change) => change.uuid === REMOVED_SETTING,
+  )
+  expect(synonyms.op).toBe('delete')
+})
+
+test('a permission new in an update reaches its role once', async () => {
+  // The database as a version whose "viewer" template lacked the permission
+  // left it: the role without it, and never offered it.
+  const sent = await restartPc((db) => {
+    db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
+    db.prepare(
+      `DELETE FROM role_permissions WHERE permission = ?
+         AND role_id = (SELECT id FROM roles WHERE name = 'viewer')`,
+    ).run(NEW_PERMISSION)
+    db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+      `role_permission:viewer:${NEW_PERMISSION}`,
+    )
+    db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
+  })
+
+  expect(await rolePermissions('viewer')).toContain(NEW_PERMISSION)
+  expect(sent.map((change) => [change.type, change.data?.name])).toEqual([
+    ['role', 'viewer'],
+  ])
+  expect((await publishedRole('viewer')).data?.permissions).toContain(
+    NEW_PERMISSION,
+  )
+
+  // The church takes it away again: the next restart leaves it out.
+  await setRolePermissions(
+    'viewer',
+    (await rolePermissions('viewer')).filter(
+      (permission) => permission !== NEW_PERMISSION,
+    ),
+  )
+  expect(await restartPc()).toEqual([])
+  expect(await rolePermissions('viewer')).not.toContain(NEW_PERMISSION)
+})
+
+test('an update from a version that seeded on every start keeps what the church removed', async () => {
+  // Versions before seeded_defaults had none: every default it shipped had
+  // been seeded, so what is missing now, the church removed.
+  const sent = await restartPc((db) => db.exec('DROP TABLE seeded_defaults'))
+
+  expect(sent).toEqual([])
+  expect(await rolePermissions('presenter')).not.toContain(REMOVED_PERMISSION)
+  expect(await rolePermissions('viewer')).not.toContain(NEW_PERMISSION)
+  expect(await categoryNames()).not.toContain(REMOVED_CATEGORY)
+  expect(await setting(REMOVED_SETTING)).toBeNull()
+})

@@ -1,4 +1,5 @@
 import { getRawDatabase } from '../../db/connection'
+import { forgetSeededDefaults } from '../../db/migrations/forgetSeededDefaults'
 import { seedBibleTranslations } from '../../db/migrations/seed-bibles'
 import { seedDefaultScreens } from '../../db/migrations/seed-screens'
 import { seedAppSettings } from '../../db/migrations/seed-settings'
@@ -68,6 +69,7 @@ export function performFactoryReset(
     // Clear app settings
     log('debug', 'Clearing app_settings...')
     db.run('DELETE FROM app_settings')
+    forgetSeededDefaults(db, 'setting')
     // New signaling host keys: links and pairing codes shared before stop
     db.run('DELETE FROM server_secrets')
 
@@ -85,6 +87,8 @@ export function performFactoryReset(
       db.run('DELETE FROM song_slides')
       db.run('DELETE FROM songs')
       db.run('DELETE FROM song_categories')
+      forgetSeededDefaults(db, 'song_category')
+      forgetSeededDefaults(db, 'songs')
     }
 
     // Re-seed defaults

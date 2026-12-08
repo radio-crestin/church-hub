@@ -1,4 +1,3 @@
-import { gunzipSync } from 'node:zlib'
 import {
   type APIRequestContext,
   expect,
@@ -8,6 +7,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { FakeS3 } from './helpers/fake-s3'
+import { type Change, published } from './helpers/published-changes'
 import { SyncService } from './helpers/sync-service'
 import {
   SECRET_NAME,
@@ -28,45 +28,9 @@ import {
  * allows is put back and shown with the permission it needed.
  */
 
-interface Ref {
-  seq: number
-  key: string
-}
-interface Change {
-  type: string
-  uuid: string
-  op: 'upsert' | 'delete'
-  version: number
-  author: string | null
-  data?: Record<string, unknown>
-}
-
 const s3 = new FakeS3()
 const service = new SyncService()
 const now = () => Math.floor(Date.now() / 1000)
-
-async function readGzip<T>(url: string): Promise<T> {
-  const response = await fetch(url)
-  expect(response.status).toBe(200)
-  return JSON.parse(
-    gunzipSync(Buffer.from(await response.arrayBuffer())).toString('utf8'),
-  ) as T
-}
-
-/** Every change published since the church started, oldest first. */
-async function published(readUrl: string): Promise<Change[]> {
-  const head = (await (await fetch(`${readUrl}/head.json`)).json()) as {
-    segments: Ref[]
-  }
-  const changes: Change[] = []
-  for (const ref of head.segments) {
-    changes.push(
-      ...(await readGzip<{ changes: Change[] }>(`${readUrl}/${ref.key}`))
-        .changes,
-    )
-  }
-  return changes
-}
 
 /**
  * The synonyms setting holding one group for `word`, in the shape the app

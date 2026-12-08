@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 
+import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
 import { sealSecret } from '../../service/secret-store/sealSecret'
 import { secretPlaces } from '../../service/secret-store/secretPlaces'
@@ -29,14 +30,17 @@ function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex')
 }
 
+/** The first admin a new database starts with, as a seedOnce item. */
+const SUPER_ADMIN_DEFAULT = 'user:super_admin'
+
 /**
  * Adds the auth-related columns introduced by the users/permissions feature:
  *  - `is_super_admin`: marks the built-in owner account (always full access).
  *  - `password_hash`: optional Argon2id login password (null = none).
  *
- * Then bootstraps a single Super Admin user when none exists yet so a fresh
- * install (and existing token-only databases) always has an owner identity.
- * Idempotent: safe to run on every boot.
+ * Then bootstraps a single Super Admin user, once per database (seedOnce),
+ * so a fresh install always has an owner identity, and one the church
+ * removed isn't made again. Idempotent: safe to run on every boot.
  */
 export function addUserAuthFields(db: Database): void {
   const columns = db
@@ -61,7 +65,7 @@ export function addUserAuthFields(db: Database): void {
     db.run('ALTER TABLE users ADD COLUMN email TEXT')
   }
 
-  ensureSuperAdmin(db)
+  seedOnce(db, SUPER_ADMIN_DEFAULT, () => ensureSuperAdmin(db))
 }
 
 /**

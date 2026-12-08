@@ -60,6 +60,7 @@ import { seedSongCategories } from './seed-song-categories'
 import { seedSongs } from './seed-songs'
 import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
+import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
 import type { Database } from 'bun:sqlite'
 import { type BootStep, setBootStep } from '../../utils/bootState'
@@ -187,6 +188,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Initialize presentation_state singleton row
   runStep('init_presentation_state', 'Initializing presentation state', () =>
     initializePresentationState(rawDb),
+  )
+
+  // Where the seeds remember each default they seeded, so they seed it once
+  // (seedOnce): before every seed.
+  runStep('track_seeded_defaults', 'Tracking seeded defaults', () =>
+    trackSeededDefaults(rawDb),
   )
 
   // Seed system roles and permissions
