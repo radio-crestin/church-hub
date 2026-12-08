@@ -80,6 +80,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'custom-page',
   'live-translation',
   'monitor-badge',
+  'share-screen',
   'song-key',
   // Words that would pass for Church Hub's own pages.
   'church-hub',
