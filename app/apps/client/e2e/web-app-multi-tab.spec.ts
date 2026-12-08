@@ -99,7 +99,7 @@ function runsServer(page: Page): Promise<boolean> {
         return new Promise(() => {})
       })
     })
-    const { held } = await navigator.locks.query()
+    const held = (await navigator.locks.query()).held ?? []
     const me = held.find((lock) => lock.name === probe)?.clientId
     return held.some(
       (lock) =>
