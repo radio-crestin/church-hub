@@ -164,40 +164,69 @@ test.describe('Landing page navigation', () => {
     await page.context().close()
   })
 
-  test('a browser with a church opens the app instead of signing in', async ({
-    browser,
-  }) => {
-    for (const viewport of [
-      { width: 1440, height: 900 },
-      { width: 390, height: 844 },
-    ]) {
+  const signIn = (page: Page) =>
+    page.getByRole('banner').getByRole('link', { name: 'Conectează-te' })
+  const openApp = (page: Page) =>
+    page.getByRole('banner').getByRole('link', {
+      name: 'Deschide aplicația',
+      exact: true,
+    })
+  const heroCta = (page: Page) => page.locator('#hero-title + * [data-cta]')
+
+  for (const [device, viewport] of [
+    ['a computer', { width: 1440, height: 900 }],
+    ['a phone', { width: 390, height: 844 }],
+  ] as const) {
+    test(`on ${device} the bar has one account button and the hero both actions`, async ({
+      browser,
+    }) => {
       const signedOut = await open(browser, viewport)
       const banner = signedOut.getByRole('banner')
-      if (viewport.width < 1024) {
-        await banner.getByRole('button', { name: 'Meniu' }).click()
-      }
+      // Download and the web app are the hero's, not the bar's.
       await expect(
-        banner.getByRole('link', { name: 'Conectează-te' }),
-      ).toHaveAttribute('href', '/login')
-      await expect(
-        banner.getByRole('link', { name: 'Deschide aplicația' }),
+        banner.getByRole('link', { name: /^Descarcă|aplicația web/ }),
       ).toHaveCount(0)
+      await expect(signIn(signedOut)).toBeVisible()
+      await expect(signIn(signedOut)).toHaveAttribute('href', '/login')
+      await expect(openApp(signedOut)).toBeHidden()
+      // Signed in or not, the bar's button keeps a 44px finger target.
+      const button = await signIn(signedOut).boundingBox()
+      expect(button?.height).toBe(36)
+
+      const hero = heroCta(signedOut)
+      const download = hero.locator('[data-cta-link]')
+      const webApp = hero.getByRole('link', { name: 'Deschide aplicația web' })
+      await expect(download).toBeVisible()
+      await expect(webApp).toBeVisible()
+      await expect(webApp).toHaveAttribute('href', '/present')
+      // Beside the download on a computer, under it on a phone.
+      const box = async (locator: typeof download) => {
+        const found = await locator.boundingBox()
+        if (!found) throw new Error('not laid out')
+        return found
+      }
+      const downloadBox = await box(download)
+      const webAppBox = await box(webApp)
+      if (viewport.width < 640) {
+        expect(webAppBox.y).toBeGreaterThan(downloadBox.y + downloadBox.height)
+        expect(webAppBox.x).toBeCloseTo(downloadBox.x, 0)
+      } else {
+        expect(webAppBox.y).toBeCloseTo(downloadBox.y, 0)
+        expect(webAppBox.height).toBeCloseTo(downloadBox.height, 0)
+        expect(webAppBox.x).toBeGreaterThan(downloadBox.x + downloadBox.width)
+      }
       await signedOut.context().close()
 
+      // A browser with a church: Open the app, there before the first paint.
       const withChurch = await open(browser, viewport, { hasChurch: true })
-      const bar = withChurch.getByRole('banner')
-      if (viewport.width < 1024) {
-        await bar.getByRole('button', { name: 'Meniu' }).click()
-      }
-      await expect(
-        bar.getByRole('link', { name: 'Deschide aplicația' }),
-      ).toHaveAttribute('href', '/present')
-      await expect(
-        bar.getByRole('link', { name: 'Conectează-te' }),
-      ).toHaveCount(0)
+      await expect(withChurch.locator('html')).toHaveClass(/has-church/)
+      await expect(openApp(withChurch)).toBeVisible()
+      await expect(openApp(withChurch)).toHaveAttribute('href', '/present')
+      await expect(signIn(withChurch)).toBeHidden()
+      expect((await openApp(withChurch).boundingBox())?.height).toBe(36)
       await withChurch.context().close()
-    }
-  })
+    })
+  }
 
   test('the bar gets its hairline once the page scrolls', async ({
     browser,
@@ -229,9 +258,10 @@ test.describe('Landing page navigation', () => {
     await expect(menu.getByRole('list', { name: 'Produs' })).toBeVisible()
     await expect(menu.getByRole('list', { name: 'Resurse' })).toBeVisible()
     await expect(menu.getByRole('link', { name: /^Cântări/ })).toBeFocused()
+    // The account button stays in the bar: the menu has no second one.
     await expect(
-      menu.getByRole('link', { name: 'Conectează-te' }),
-    ).toHaveAttribute('href', '/login')
+      menu.getByRole('link', { name: /^Conectează-te|^Descarcă/ }),
+    ).toHaveCount(0)
     // The page under it stays put.
     expect(
       await page.evaluate(

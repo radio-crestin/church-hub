@@ -523,12 +523,11 @@ test.describe('Landing page', () => {
         },
         path,
       )
-      // The top bar keeps Download on a phone; sign-in is in the footer.
+      // The top bar keeps sign-in on a phone; Download is the hero's.
       const isRo = path === '/'
       await expect(
         page.getByRole('banner').getByRole('link', {
-          name: isRo ? 'Descarcă' : 'Download',
-          exact: true,
+          name: isRo ? 'Conectează-te' : 'Sign in',
         }),
       ).toBeVisible()
       await expect(
