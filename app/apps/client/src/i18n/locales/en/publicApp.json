@@ -49,6 +49,11 @@
       "notDirect": "The shared video plays only on a direct connection to the church computer, which this device doesn't have right now.",
       "full": "Too many people are watching the shared video right now. It starts as soon as there is room."
     },
+    "layout": {
+      "label": "Layout",
+      "fit": "Fit to phone",
+      "shared": "As shared"
+    },
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen"
   },

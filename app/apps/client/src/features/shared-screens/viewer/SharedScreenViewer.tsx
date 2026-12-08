@@ -15,10 +15,14 @@ import {
   type ViewerFeed,
 } from './createViewerFeed'
 import { FullscreenButton } from './FullscreenButton'
+import { canFullscreen } from './fullscreen'
+import { LayoutToggle } from './LayoutToggle'
 import type { WatchTarget } from './parseWatchUrl'
 import { SharedScreenStage } from './SharedScreenStage'
 import type { ViewerFrame } from './toFrame'
+import { useViewerLayout } from './useViewerLayout'
 import { useWakeLock } from './useWakeLock'
+import { ViewerControls } from './ViewerControls'
 import { ViewerNotice } from './ViewerNotice'
 import { ViewerStatus } from './ViewerStatus'
 import { type WatchVideoBlock, watchVideoSource } from './watchVideoSource'
@@ -63,6 +67,8 @@ function useFeed(target: WatchTarget) {
 
 function Viewer({ target }: { target: WatchTarget }) {
   const { state, videoSource, videoBlock } = useFeed(target)
+  const { canFit, layout, choose } = useViewerLayout()
+  const rootRef = useRef<HTMLDivElement>(null)
   useWakeLock(state?.status !== 'ended')
 
   if (state?.status === 'ended') {
@@ -75,13 +81,18 @@ function Viewer({ target }: { target: WatchTarget }) {
   }
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 bg-black"
       data-testid="shared-screen-viewer"
       data-via={state?.via ?? ''}
     >
       {state?.frame && (
         <ShareStreamSourceContext.Provider value={videoSource}>
-          <SharedScreenStage frame={state.frame} videoBlock={videoBlock} />
+          <SharedScreenStage
+            frame={state.frame}
+            videoBlock={videoBlock}
+            layout={layout}
+          />
         </ShareStreamSourceContext.Provider>
       )}
       {(!state?.frame || state.status === 'reconnecting') && (
@@ -91,7 +102,12 @@ function Viewer({ target }: { target: WatchTarget }) {
           }
         />
       )}
-      <FullscreenButton />
+      {(canFit || canFullscreen()) && (
+        <ViewerControls>
+          {canFit && <LayoutToggle layout={layout} onChoose={choose} />}
+          <FullscreenButton target={rootRef} />
+        </ViewerControls>
+      )}
     </div>
   )
 }

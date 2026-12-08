@@ -49,6 +49,11 @@
       "notDirect": "Videoclipul partajat se vede doar printr-o conexiune directă cu calculatorul bisericii, pe care acest dispozitiv nu o are acum.",
       "full": "Prea mulți urmăresc acum videoclipul partajat. Pornește imediat ce se eliberează un loc."
     },
+    "layout": {
+      "label": "Cum se afișează",
+      "fit": "Potrivit pe telefon",
+      "shared": "Ca pe ecran"
+    },
     "fullscreen": "Ecran complet",
     "exitFullscreen": "Ieșire din ecran complet"
   },
