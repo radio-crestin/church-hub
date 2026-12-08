@@ -1,8 +1,18 @@
-import { beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  setSystemTime,
+  spyOn,
+  test,
+} from 'bun:test'
 import app from '../src/index'
 import { hostedRoomId } from '../src/signal/hostedRoomId'
 import * as timing from '../src/utils/constantTimeEqual'
 import { createMemoryKv } from '../src/node/createMemoryKv'
+import { MAX_MARKS, markedWithin, rememberMark } from '../src/signal/seenMarks'
 
 /**
  * The WebRTC signaling relay, on an in-memory KV. A hosted room ("h1…" id)
@@ -241,6 +251,102 @@ describe('a released app (no host key)', () => {
   })
 })
 
+describe('a room whose host is gone without closing it', () => {
+  const T0 = new Date('2026-01-01T10:00:00Z').getTime()
+  const at = (seconds: number) => setSystemTime(new Date(T0 + seconds * 1000))
+
+  afterEach(() => setSystemTime())
+
+  test('reads closed once its host is no longer seen, though still registered', async () => {
+    at(0)
+    await host(ROOM).register(HOST_KEY)
+    at(121)
+    expect(written.has(`room:${ROOM}`)).toBe(true)
+    expect(await listener(ROOM).check()).toBe(false)
+    expect((await call(`/signal/${ROOM}/offer`, { offer: SDP })).status).toBe(404)
+    // The host polls again (it was only out of reach): open at once.
+    await host(ROOM).offers(HOST_KEY)
+    expect(await listener(ROOM).check()).toBe(true)
+  })
+
+  test('stays open while its host polls', async () => {
+    at(0)
+    await host(ROOM).register(HOST_KEY)
+    at(100)
+    await host(ROOM).offers(HOST_KEY)
+    at(200)
+    expect(await listener(ROOM).check()).toBe(true)
+  })
+
+  test('costs a read and a write per half minute of polls every 2 s', async () => {
+    at(0)
+    await host(ROOM).register(HOST_KEY)
+    const kv = env.SIGNALING_KV as KVNamespace
+    const puts = spyOn(kv, 'put')
+    const gets = spyOn(kv, 'get')
+    for (let second = 2; second <= 60; second += 2) {
+      at(second)
+      await host(ROOM).offers(HOST_KEY)
+    }
+    const seenWrites = puts.mock.calls.filter(([key]) => key === `seen:${ROOM}`)
+    expect(seenWrites).toHaveLength(2)
+    // The room's read, before each mark; nothing reads the mark itself.
+    expect(gets.mock.calls.filter(([key]) => key === `room:${ROOM}`)).toHaveLength(2)
+    expect(gets.mock.calls.filter(([key]) => key === `seen:${ROOM}`)).toHaveLength(0)
+  })
+
+  test('polled by a host whose room is not registered, writes nothing', async () => {
+    expect((await host(ROOM).offers(HOST_KEY)).status).toBe(200)
+    expect((await call(`/signal/${LEGACY_ID}/offers`)).status).toBe(200)
+    expect(written.size).toBe(0)
+  })
+
+  test('polled over the write limit, a released app’s room answers and writes nothing', async () => {
+    at(0)
+    await call('/signal/register', { secret: LEGACY_ID })
+    env.SIGNAL_RATE_LIMITER = { limit: async () => ({ success: false }) }
+    const kv = env.SIGNALING_KV as KVNamespace
+    const puts = spyOn(kv, 'put')
+    at(60)
+    expect((await call(`/signal/${LEGACY_ID}/offers`)).status).toBe(200)
+    expect(puts).not.toHaveBeenCalled()
+  })
+
+  test('polled over the write limit, a hosted room’s host is still seen, as never counted', async () => {
+    at(0)
+    await host(ROOM).register(HOST_KEY)
+    env.SIGNAL_RATE_LIMITER = { limit: async () => ({ success: false }) }
+    at(60)
+    await host(ROOM).offers(HOST_KEY)
+    at(150)
+    expect(await listener(ROOM).check()).toBe(true)
+  })
+
+  test('registered before hosts were seen, stays open until its next register', async () => {
+    // As the version before wrote it: no tracksHost, no seen mark.
+    await (env.SIGNALING_KV as KVNamespace).put(
+      `room:${ROOM}`,
+      JSON.stringify({ createdAt: Date.now(), active: true })
+    )
+    expect(await listener(ROOM).check()).toBe(true)
+    expect((await call(`/signal/${ROOM}/offer`, { offer: SDP })).status).toBe(200)
+  })
+
+  test('closed by its host, reads closed at once', async () => {
+    await host(ROOM).register(HOST_KEY)
+    await host(ROOM).unregister(HOST_KEY)
+    expect(written.has(`seen:${ROOM}`)).toBe(false)
+    expect(await listener(ROOM).check()).toBe(false)
+  })
+})
+
+test('remembers at most MAX_MARKS rooms, the least recently marked out', () => {
+  rememberMark('first', 1)
+  for (let i = 0; i < MAX_MARKS; i++) rememberMark(`room-${i}`, 2)
+  expect(markedWithin('first', 2, 1000)).toBe(false)
+  expect(markedWithin(`room-${MAX_MARKS - 1}`, 2, 1000)).toBe(true)
+})
+
 describe('refuses', () => {
   test('a secret that is too short, too long or has other characters', async () => {
     for (const secret of ['short', 'x'.repeat(600), `${LEGACY_ID}:x`, 42]) {
@@ -259,7 +365,7 @@ describe('refuses', () => {
       offer: 'x'.repeat(65 * 1024),
     })
     expect(response.status).toBe(400)
-    expect([...written.keys()]).toEqual([`room:${ROOM}`])
+    expect([...written.keys()]).toEqual([`room:${ROOM}`, `seen:${ROOM}`])
   })
 
   test('an offer to a room that is not open', async () => {

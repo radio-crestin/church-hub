@@ -1,12 +1,17 @@
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { authorizeHost } from '../signal/authorizeHost'
+import {
+  markHostPolled,
+  registerRoom,
+  roomIsOpen,
+  unregisterRoom,
+} from '../signal/hostSeen'
 import { refuseOverLimit } from '../signal/refuseOverLimit'
 import {
   ANSWER_TTL,
   MAX_PENDING_OFFERS,
   OFFER_TTL,
-  ROOM_TTL,
   SDP_MAX_LENGTH,
   SECRET_PATTERN,
   SESSION_ID_PATTERN,
@@ -28,6 +33,10 @@ import { publicBaseUrl } from '../utils/publicBaseUrl'
  * - a listener (a phone) holds the room id alone: it checks whether the room
  *   is open, leaves its own offer and reads the answer to it, by the session
  *   id only it was given.
+ * A room is open while it is registered and its host is seen: it polls for
+ * offers every few seconds (signal/hostSeen.ts), so a host gone without
+ * closing its room (switched off) reads closed within minutes, not the hour
+ * a registered room lasts.
  */
 const signal = new Hono<{ Bindings: Bindings }>()
 
@@ -75,10 +84,7 @@ signal.post('/signal/register', async (c) => {
   const refused = await authorizeHost(c, secret)
   if (refused) return refused
 
-  await c.env.SIGNALING_KV.put(`room:${secret}`, JSON.stringify({
-    createdAt: Date.now(),
-    active: true,
-  }), { expirationTtl: ROOM_TTL })
+  await registerRoom(c.env, secret)
 
   return c.json({ success: true })
 })
@@ -94,7 +100,7 @@ signal.post('/signal/unregister', async (c) => {
   const refused = await authorizeHost(c, secret)
   if (refused) return refused
 
-  await c.env.SIGNALING_KV.delete(`room:${secret}`)
+  await unregisterRoom(c.env, secret)
   return c.json({ success: true })
 })
 
@@ -110,9 +116,7 @@ signal.post('/signal/:secret/offer', async (c) => {
   const limited = await refuseOverLimit(c)
   if (limited) return limited
 
-  // Verify room exists
-  const room = await c.env.SIGNALING_KV.get(`room:${secret}`)
-  if (!room) return invalidRoom(c)
+  if (!(await roomIsOpen(c.env, secret))) return invalidRoom(c)
 
   const offer = (await readBody(c))?.offer
   if (!isSdp(offer)) return c.json({ error: 'offer is required' }, 400)
@@ -152,6 +156,7 @@ signal.get('/signal/:secret/offers', async (c) => {
   if (!secret) return c.json({ offers: [] })
   const refused = await authorizeHost(c, secret)
   if (refused) return refused
+  await markHostPolled(c, secret)
 
   const pendingKey = `pending:${secret}`
   const existing = await c.env.SIGNALING_KV.get(pendingKey)
@@ -231,14 +236,14 @@ signal.get('/signal/:secret/answer/:sessionId', async (c) => {
 })
 
 /**
- * GET /signal/:secret/check (listener)
- * Whether the room is open (the host is there).
+ * GET /signal/:secret/check (listener, and the host)
+ * Whether the room is open and its host still there (roomIsOpen); nothing
+ * else of it. Returns: { active: boolean }
  */
 signal.get('/signal/:secret/check', async (c) => {
   const secret = roomSecret(c)
   if (!secret) return c.json({ active: false })
-  const room = await c.env.SIGNALING_KV.get(`room:${secret}`)
-  return c.json({ active: !!room })
+  return c.json({ active: await roomIsOpen(c.env, secret) })
 })
 
 /**

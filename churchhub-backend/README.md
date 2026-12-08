@@ -36,6 +36,22 @@ This worker provides a stateless OAuth flow using:
 > and register `https://churchub-backend.radiocrestin.ro/auth/drive/callback`
 > as an additional authorized redirect URI on the SAME OAuth client.
 
+## Open rooms (`/signal/:room/check`)
+
+A room is open while it is registered (an hour from the host's last
+register) and its host is seen. Register marks it seen (`seen:<room>`, for
+`SIGNAL_HOST_SEEN_SECONDS`, default 120), and so do the host's polls for
+offers (every 2 s; a hidden browser tab's, every minute): at most once per
+quarter of that time per room and process (a memory map of at most 10,000
+rooms), for a registered room only (a released app's room within
+`SIGNAL_RATE_LIMITER`, as its other host writes). A PC
+switched off without closing its room (the desktop app kills its server on
+exit) or off the internet reads closed within two minutes: `check` answers
+`active: false` and offers to it get 404, so phones run the church
+themselves at once instead of waiting 20 s for an answer. `check` says
+nothing else of a room. A room registered before this rule came in counts
+as open, as before, until its host registers it again (within 30 minutes).
+
 ## ICE servers (`/signal/:room/ice-servers`)
 
 Every peer asks the relay which ICE servers to connect with before it

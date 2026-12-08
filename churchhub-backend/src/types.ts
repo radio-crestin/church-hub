@@ -39,6 +39,11 @@ export interface Bindings {
    */
   SIGNAL_RATE_LIMITER?: RateLimit
   /**
+   * Seconds a signaling room stays open after its host was last seen
+   * (signal/hostSeen.ts); default 120. Tests shorten it.
+   */
+  SIGNAL_HOST_SEEN_SECONDS?: string
+  /**
    * ICE servers handed to a room's peers (GET /signal/:secret/ice-servers):
    * STUN_URLS replaces the public STUN list; TURN_URLS (comma-separated,
    * e.g. turn:turn.example.org:3478?transport=udp,turns:turn.example.org:443?transport=tcp)
