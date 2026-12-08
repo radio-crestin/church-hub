@@ -1,4 +1,3 @@
-import { createHmac } from 'node:crypto'
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import app from '../src/index'
 import { createMemoryKv } from '../src/node/createMemoryKv'
@@ -37,6 +36,20 @@ async function ask(room: string, hostKey?: string) {
   const headers: Record<string, string> = { 'CF-Connecting-IP': '203.0.113.7' }
   if (hostKey) headers.Authorization = `Bearer ${hostKey}`
   return app.request(`https://backend.test/signal/${room}/ice-servers`, { headers }, env)
+}
+
+/** Whether `credential` is coturn's REST password for `username`: base64(HMAC-SHA1(TURN_SECRET, username)). */
+async function isTurnPassword(username: string, credential: string) {
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(TURN_SECRET),
+    { name: 'HMAC', hash: 'SHA-1' },
+    false,
+    ['verify']
+  )
+  const signature = Uint8Array.from(atob(credential), (c) => c.charCodeAt(0))
+  return crypto.subtle.verify('HMAC', key, signature, encoder.encode(username))
 }
 
 const turnOf = async (res: Response) =>
@@ -102,9 +115,7 @@ describe('TURN credentials', () => {
     expect(Number(expiry) - before).toBeGreaterThanOrEqual(3600)
     expect(Number(expiry) - before).toBeLessThanOrEqual(3601)
     expect(id).toMatch(/^[0-9a-f]{8}$/)
-    expect(turn?.credential).toBe(
-      createHmac('sha1', TURN_SECRET).update(turn?.username ?? '').digest('base64')
-    )
+    expect(await isTurnPassword(turn?.username ?? '', turn?.credential ?? '')).toBe(true)
     expect(JSON.parse(text).ttl).toBe(3600)
     expect(text).not.toContain(TURN_SECRET)
   })
