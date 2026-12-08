@@ -178,6 +178,7 @@ const phones = `
   .nav-item{height:44px}
   .btn,input:not([type=checkbox]),select,.segmented button{min-height:44px;font-size:16px}
   .field-inline{min-height:44px}
+  button.text-link{min-height:44px}
   .btn.icon{width:44px}
   .search{max-width:none;flex-basis:100%}
   .toolbar .hint{margin-left:0}
