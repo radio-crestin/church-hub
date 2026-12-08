@@ -8,9 +8,16 @@ import type { SharedSongResult } from '../service/sharedSong'
 
 /**
  * A song's public page (T-177): its words, with chords over them when it
- * has any, for anyone who opens its link.
+ * has any, for anyone who opens its link; on a device of its church, a way
+ * into the app on the song.
  */
-export function SharedSongPage({ result }: { result: SharedSongResult }) {
+export function SharedSongPage({
+  result,
+  onOpenInApp,
+}: {
+  result: SharedSongResult
+  onOpenInApp: (() => void) | null
+}) {
   const { t } = useTranslation('publicApp')
   const song = result.kind === 'found' ? result.song : null
   const hasChords =
@@ -37,17 +44,29 @@ export function SharedSongPage({ result }: { result: SharedSongResult }) {
             <AppMark size={24} />
             {t('appName')}
           </span>
-          {hasChords && (
-            <button
-              type="button"
-              aria-pressed={showChords}
-              onClick={() => setShowChords((shown) => !shown)}
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-fg-body transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-pressed:bg-selected aria-pressed:text-fg"
-              data-testid="shared-song-chords-toggle"
-            >
-              {t('song.chords')}
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {hasChords && (
+              <button
+                type="button"
+                aria-pressed={showChords}
+                onClick={() => setShowChords((shown) => !shown)}
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-fg-body transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-pressed:bg-selected aria-pressed:text-fg"
+                data-testid="shared-song-chords-toggle"
+              >
+                {t('song.chords')}
+              </button>
+            )}
+            {onOpenInApp && (
+              <button
+                type="button"
+                onClick={onOpenInApp}
+                className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                data-testid="shared-song-open-in-app"
+              >
+                {t('song.openInApp')}
+              </button>
+            )}
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-2xl px-4 py-8">

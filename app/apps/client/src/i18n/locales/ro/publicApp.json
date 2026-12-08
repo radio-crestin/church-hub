@@ -26,6 +26,7 @@
     "chords": "Acorduri",
     "key": "Tonalitate {{key}}",
     "sharedWith": "Partajată cu Church Hub",
+    "openInApp": "Deschide în Church Hub",
     "notFound": {
       "title": "Această cântare nu mai este partajată",
       "body": "Biserica a oprit partajarea ei sau linkul nu este complet."

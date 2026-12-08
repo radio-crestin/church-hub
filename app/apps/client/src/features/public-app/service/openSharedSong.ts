@@ -15,14 +15,22 @@ import {
 
 const BASE = import.meta.env.BASE_URL
 
+/** A song's public page, and, on a device of the church that shared it, the
+ * way into the app on that song. */
+export interface SharedSongOpen {
+  result: SharedSongResult
+  openInApp: (() => void) | null
+}
+
 /**
- * A song's link (T-177): its public page, or, on a device joined to the
- * church that shared it, the song in the app (null: the app starts, on
- * the song). Null too when the page is no song link. A link of the older
- * form (`/song/<id>`) of a church named since moves under the church's
- * page (`/<slug>/song/<id>`).
+ * A song's link (T-177): its public page, drawn straight from the shared
+ * copy, on every device: one small request, no app or library to start
+ * first. On a device joined to the church that shared it, the page also
+ * opens the song in the app. Null when the page is no song link. A link of
+ * the older form (`/song/<id>`) of a church named since moves under the
+ * church's page (`/<slug>/song/<id>`).
  */
-export async function openSharedSong(): Promise<SharedSongResult | null> {
+export async function openSharedSong(): Promise<SharedSongOpen | null> {
   const link = sharedSongLink()
   if (!link) return null
   const { linkId, slug } = link
@@ -44,17 +52,18 @@ export async function openSharedSong(): Promise<SharedSongResult | null> {
     )
   }
   if (
-    result.kind === 'found' &&
-    binding &&
-    (await isOwnChurchSong(result.song, binding.churchId, linkId))
+    result.kind !== 'found' ||
+    !binding ||
+    !(await isOwnChurchSong(result.song, binding.churchId, linkId))
   ) {
-    activateChurch(binding.churchId)
-    window.history.replaceState(
-      null,
-      '',
-      `${churchBase(binding)}songs/shared/${encodeURIComponent(result.song.songUuid)}`,
-    )
-    return null
+    return { result, openInApp: null }
   }
-  return result
+  const appUrl = `${churchBase(binding)}songs/shared/${encodeURIComponent(result.song.songUuid)}`
+  return {
+    result,
+    openInApp: () => {
+      activateChurch(binding.churchId)
+      window.location.assign(appUrl)
+    },
+  }
 }

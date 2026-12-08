@@ -78,9 +78,13 @@ void (async () => {
       />,
     )
   }
-  // A song's link: its page, or the song in the app on its church's device.
+  // A song's link: its page, straight from the shared copy.
   const shared = await openSharedSong()
-  if (shared) return renderPage(<SharedSongPage result={shared} />)
+  if (shared) {
+    return renderPage(
+      <SharedSongPage result={shared.result} onOpenInApp={shared.openInApp} />,
+    )
+  }
   const church = await openChurchPage()
   if (church) return renderPage(<ChurchPage result={church} />)
   const notice = await startWebApp()
