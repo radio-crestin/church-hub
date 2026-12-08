@@ -10,9 +10,11 @@ import { pageApi, waitForApp } from './helpers/web-app'
  * The web app's Google sign-in lives in the account menu at the bottom of
  * the sidebar, above "Leave this church": signed in, it signs out; signed
  * out, it signs in. The church switcher at the top keeps only "Add a
- * church", lined up with the churches. Every item fits on one line, in
- * English and Romanian, on a desktop and on a phone. Against the
- * self-hosted backend, Google and the bucket stood in for.
+ * church", lined up with the churches. A guest (no church) gets "Sign in
+ * with Google" under its user row, without opening a menu, until signed
+ * in. Every item fits on one line, in English and Romanian, on a desktop
+ * and on a phone. Against the self-hosted backend, Google and the bucket
+ * stood in for.
  */
 
 const ACCOUNT = { sub: 'google-menu-user', email: 'account.menu@example.com' }
@@ -51,7 +53,9 @@ async function foundChurch() {
   expect(response.status).toBe(201)
 }
 
-async function openChurch(page: Page, lang: keyof typeof TEXTS) {
+type Lang = keyof typeof TEXTS
+
+async function openChurch(page: Page, lang: Lang) {
   google.account = ACCOUNT
   await page.goto(`${publicApp.url}/login`)
   await page.getByTestId('web-sign-in').click()
@@ -60,7 +64,26 @@ async function openChurch(page: Page, lang: keyof typeof TEXTS) {
     .filter({ hasText: CHURCH.name })
     .click()
   await waitForApp(page)
-  // The church's saved language, then the app shown in it.
+  await showIn(page, lang)
+}
+
+/** A browser with no church: the web app as a guest. */
+async function openAsGuest(page: Page, lang: Lang) {
+  google.account = ACCOUNT
+  await page.goto(publicApp.url)
+  await waitForApp(page)
+  await showIn(page, lang)
+}
+
+/** Google stood in for answered, and /login lists the account's church. */
+async function expectSignedInOnLogin(page: Page) {
+  await expect(
+    page.getByTestId('web-sign-in-church').filter({ hasText: CHURCH.name }),
+  ).toBeVisible({ timeout: 30_000 })
+}
+
+async function showIn(page: Page, lang: Lang) {
+  // The app's saved language, then the app shown in it.
   const saved = await pageApi(page, 'POST', '/api/settings/app_settings', {
     key: 'language',
     value: lang,
@@ -142,15 +165,17 @@ async function checkMenus(page: Page, texts: Texts) {
   await expectOneLine(leave)
   await expectAbove(signOut, leave)
   await expect(menu.getByText(texts.signIn)).toHaveCount(0)
+  // A church's user is no guest: no sign-in button under the user row.
+  await expect(page.getByTestId('guest-sign-in')).toHaveCount(0)
 
   // Signed out: it signs in, in the same place.
   await signOut.click()
   const signIn = menu.getByTestId('account-menu-sign-in')
   await expect(signIn).toHaveText(texts.signIn)
-  await expect(signIn).toHaveAttribute('href', '/login')
   await expectOneLine(signIn)
   await expectAbove(signIn, leave)
   await page.keyboard.press('Escape')
+  await expect(page.getByTestId('guest-sign-in')).toHaveCount(0)
 
   // ...and never in the church switcher.
   const signedOutSwitcher = await openChurchSwitcher(page)
@@ -158,9 +183,40 @@ async function checkMenus(page: Page, texts: Texts) {
   await expect(signedOutSwitcher.getByText(texts.signIn)).toHaveCount(0)
   await page.keyboard.press('Escape')
 
-  // Reopened, the account menu still offers the sign-in.
+  // Reopened, the account menu still offers the sign-in: straight to Google.
   menu = await openAccountMenu(page, texts)
-  await expect(menu.getByTestId('account-menu-sign-in')).toBeVisible()
+  await menu.getByTestId('account-menu-sign-in').click()
+  await expectSignedInOnLogin(page)
+}
+
+async function checkGuest(page: Page, texts: Texts) {
+  // Under the guest's user row, as tall and as wide as it, on one line.
+  await showSidebar(page)
+  const row = page.getByRole('button', { name: texts.account, exact: true })
+  const button = page.getByTestId('guest-sign-in')
+  await expect(button).toHaveText(texts.signIn)
+  await expectOneLine(button)
+  await expectAbove(row, button)
+  const [rowBox, buttonBox] = [
+    await row.boundingBox(),
+    await button.boundingBox(),
+  ]
+  expect(
+    Math.abs((rowBox?.height ?? 0) - (buttonBox?.height ?? -9)),
+  ).toBeLessThan(1)
+  expect(Math.abs((rowBox?.x ?? 0) - (buttonBox?.x ?? -9))).toBeLessThan(1)
+  expect(
+    Math.abs((rowBox?.width ?? 0) - (buttonBox?.width ?? -9)),
+  ).toBeLessThan(1)
+
+  // It starts the Google sign-in; signed in, the guest has none.
+  await button.click()
+  await expectSignedInOnLogin(page)
+  await page.goto(publicApp.url)
+  await waitForApp(page)
+  await showSidebar(page)
+  await expect(row).toBeVisible()
+  await expect(page.getByTestId('guest-sign-in')).toHaveCount(0)
 }
 
 test.describe
@@ -210,6 +266,19 @@ test.describe
         const page = await context.newPage()
         await openChurch(page, lang)
         await checkMenus(page, TEXTS[lang])
+        await context.close()
+      })
+
+      test(`a guest signs in from under its user row, ${name}`, async ({
+        browser,
+      }) => {
+        const context = await browser.newContext({
+          viewport: { width, height },
+          hasTouch: width < 768,
+        })
+        const page = await context.newPage()
+        await openAsGuest(page, lang)
+        await checkGuest(page, TEXTS[lang])
         await context.close()
       })
     }

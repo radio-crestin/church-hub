@@ -15,6 +15,7 @@ import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import { ChurchSwitcher } from '../../features/public-app/components/church-switcher/ChurchSwitcher'
+import { GuestSignInButton } from '../../features/public-app/components/GuestSignInButton'
 import {
   usePageUnreadCounts,
   useSidebarConfig,
@@ -291,6 +292,7 @@ export function Sidebar({
             {/* Current user — opens the account page (profile, permissions,
                 switch user, log out), replacing the current page content. */}
             <CurrentUserButton isCollapsed={isCollapsed} />
+            {isWebApp && <GuestSignInButton isCollapsed={isCollapsed} />}
           </div>
         </nav>
 

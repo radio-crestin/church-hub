@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { accountMenuIcon, accountMenuItem } from './accountMenuItem'
 import { useSwitcherChurches } from '../hooks/useSwitcherChurches'
 import { endWebSignIn } from '../service/webSession'
-import { LOGIN_PATH } from '../service/webSignIn'
+import { startWebSignIn } from '../service/webSignIn'
 
 /**
- * The web app's Google sign-in, in the account menu: signed out, a way to
- * sign in (and see every church of the account in the church switcher);
- * signed in, a way to sign out.
+ * The web app's Google sign-in, in the account menu: signed out, straight
+ * to Google (then every church of the account, on /login); signed in, a
+ * way to sign out.
  */
 export function WebAccountItem() {
   const { t } = useTranslation('users')
@@ -41,13 +41,14 @@ export function WebAccountItem() {
   }
 
   return (
-    <a
-      href={LOGIN_PATH}
+    <button
+      type="button"
+      onClick={() => startWebSignIn(null)}
       className={accountMenuItem}
       data-testid="account-menu-sign-in"
     >
       <LogIn strokeWidth={1.5} className={accountMenuIcon} />
       <span className="truncate">{t('webAccount.signIn')}</span>
-    </a>
+    </button>
   )
 }
