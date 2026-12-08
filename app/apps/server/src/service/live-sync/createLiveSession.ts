@@ -10,6 +10,7 @@ import type { LiveTarget } from './liveUrl'
 import { sendLiveState } from './sendLiveState'
 import { LIVE_STATE_MAX_AGE_MS, shouldAdoptLive } from './shouldAdoptLive'
 import { shouldShowMeshLive } from './shouldShowMeshLive'
+import { showsAnything } from './showsAnything'
 import { toLiveState } from './toLiveState'
 import type { LiveChange, LiveLease, LiveSnapshot, LiveState } from './types'
 import { createLogger } from '../../utils/logger'
@@ -169,11 +170,13 @@ export function createLiveSession(
    * Whether the screens show something presented here after the backend's
    * newest (its time, `updatedAt`): one on its way to the backend, or one
    * presented before the page started again, which this device kept.
+   * Screens with nothing on them never do, however new their stamp: a new
+   * device's, or a stale slide cleared as the page started.
    */
   function presentedSince(updatedAt: number): boolean {
-    return (
-      publisher.hasPending() || getPresentationState().updatedAt > updatedAt
-    )
+    if (publisher.hasPending()) return true
+    const own = getPresentationState()
+    return showsAnything(own) && own.updatedAt > updatedAt
   }
 
   /** The backend's newest, known without being shown: it is older. */
