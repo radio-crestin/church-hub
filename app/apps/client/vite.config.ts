@@ -7,6 +7,7 @@ import type { Plugin } from 'vite'
 import { defineConfig, loadEnv } from 'vite'
 import viteTsConfigPaths from 'vite-tsconfig-paths'
 
+import { appChunks } from './appChunks'
 import { serverInBrowser } from './browserServerBuild'
 import {
   isPublicAppBuild,
@@ -14,7 +15,6 @@ import {
   publicAppPlugins,
   securityPolicyInHashes,
 } from './publicAppBuild'
-import { SHELL_NAMESPACES } from './src/i18n/shellNamespaces'
 import tauriConf from '../../tauri/tauri.conf.json'
 
 const host = process.env.TAURI_DEV_HOST
@@ -101,16 +101,6 @@ function socketErrorHandler(): Plugin {
   }
 }
 
-const SHELL_TEXTS = new RegExp(
-  `/i18n/locales/(en|ro)/(${SHELL_NAMESPACES.join('|')})\\.json$`,
-)
-
-/** One file per language for the shell's texts, not one per namespace. */
-function shellTextsChunk(id: string): string | undefined {
-  const language = SHELL_TEXTS.exec(id)?.[1]
-  return language && `texts-${language}`
-}
-
 const config = defineConfig(({ mode }) => {
   // Load env from app/ directory (two levels up from apps/client)
   const env = loadEnv(mode, '../../', ['VITE_'])
@@ -138,7 +128,10 @@ const config = defineConfig(({ mode }) => {
       ...(isPublicAppBuild && { outDir: 'dist-public', emptyOutDir: true }),
       rollupOptions: {
         output: {
-          manualChunks: shellTextsChunk,
+          manualChunks: appChunks(),
+          // Only the modules appChunks names: their imports stay where
+          // Rollup puts them, so the web app's own pages load no group.
+          onlyExplicitManualChunks: true,
         },
       },
     },
