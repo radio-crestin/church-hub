@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { AnimatedText } from './AnimatedText'
 import type { AnimationConfig, TextStyle } from '../../types'
+import { NO_ANIMATION } from '../../utils/noAnimation'
 
 interface ClockTextProps {
   /** Whether to show seconds in the time display */
@@ -24,13 +25,6 @@ interface ClockTextProps {
   slideTransitionOut?: AnimationConfig
   /** Animation for new content entering during slide transitions */
   slideTransitionIn?: AnimationConfig
-}
-
-const NO_ANIMATION: AnimationConfig = {
-  type: 'none',
-  duration: 0,
-  delay: 0,
-  easing: 'linear',
 }
 
 /**

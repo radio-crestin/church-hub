@@ -14,8 +14,8 @@ import { checksTimingBudgets } from './helpers/timing-budgets'
  * changed), every kept line stays perfectly still on the same DOM node while
  * a changed line, even one sharing most of its words, fades out and in as a
  * whole line, with the slide's transition. A slide that keeps no line
- * ("… slide 1" → "… slide 2") crossfades as a whole. Only a Bible reference
- * changes a single part: its verse number.
+ * ("… slide 1" → "… slide 2") crossfades as a whole. A Bible reference
+ * swaps its verse number at once (bible-reference-instant.spec.ts).
  */
 
 const stamp = Date.now()
@@ -42,7 +42,7 @@ const CHORUS_SLIDES = [
   OTHER_VERSE,
 ]
 
-/** Two verses in a row: the reference changes only its verse number. */
+/** Two verses in a row. */
 const VERSES = [
   {
     verse: 16,
@@ -118,12 +118,6 @@ interface SlideChange {
    * aren't kept either, they leave with it.
    */
   changedLine?: string
-  /**
-   * Text that marks the element watched, when it isn't the slide's main text
-   * (a Bible reference holds its book name). Only that element must not
-   * crossfade as a whole.
-   */
-  holds?: string
 }
 
 /**
@@ -137,7 +131,7 @@ async function sampleSlideChange(
   action: () => Promise<unknown>,
 ): Promise<Frame[]> {
   await page.evaluate(
-    ({ root, incoming, outgoing, holds, changedLine }) =>
+    ({ root, incoming, outgoing, changedLine }) =>
       new Promise<void>((started) => {
         type Marked = HTMLElement & { __kept?: boolean }
         const inRoot = (selector: string) => [
@@ -145,18 +139,9 @@ async function sampleSlideChange(
         ]
         // The slide's own text: not a slide fading out under it
         const currentText = () =>
-          holds
-            ? inRoot('[data-line]')
-                .map((line) => line.parentElement?.parentElement as Marked)
-                .find(
-                  (text) =>
-                    text.textContent?.includes(holds) &&
-                    !text.closest('[data-leaving]') &&
-                    !text.closest('[data-leaving-lines]'),
-                )
-            : inRoot('[data-style-anchor]').find(
-                (anchor) => !anchor.closest('[data-leaving]'),
-              )
+          inRoot('[data-style-anchor]').find(
+            (anchor) => !anchor.closest('[data-leaving]'),
+          )
         const wordsIn = (element: Element | undefined) => [
           ...(element?.querySelectorAll<Marked>('[data-token]') ?? []),
         ]
@@ -243,9 +228,7 @@ async function sampleSlideChange(
                   .map((word) => word.textContent ?? ''),
                 // Empty elements (the gamă, "Amin") crossfade nothing.
                 slideCrossfade: inRoot('[data-leaving]').some((layer) =>
-                  holds
-                    ? layer.textContent?.includes(holds)
-                    : layer.textContent?.trim(),
+                  layer.textContent?.trim(),
                 ),
                 drawn,
               }
@@ -334,10 +317,9 @@ async function expectOnlyTheChangeAnimates(
   page: Page,
   request: APIRequestContext,
   change: SlideChange,
-  present: () => Promise<APIResponse> = () => nextSlide(request),
 ) {
   const frames = await sampleSlideChange(page, change, async () =>
-    expect((await present()).ok()).toBeTruthy(),
+    expect((await nextSlide(request)).ok()).toBeTruthy(),
   )
   const leaving = change.changedLine?.split(' ') ?? [change.outgoing]
 
@@ -503,24 +485,6 @@ test.describe('Slide changes animate only the lines that changed', () => {
       incoming: 'Păstorul',
       outgoing: 'Mărire',
     })
-  })
-
-  test('Ioan 3:16 to Ioan 3:17: only the verse number of the reference changes', async ({
-    page,
-    request,
-  }) => {
-    expect((await presentVerse(request, 0)).ok()).toBeTruthy()
-    await page.goto(`/screen/${screenId}`)
-    await expect(page.getByText(VERSES[0].text).last()).toBeVisible()
-    await waitForStillScreen(page)
-
-    await expectOnlyTheChangeAnimates(
-      page,
-      request,
-      { root: '', incoming: '17', outgoing: '16', holds: 'Ioan' },
-      () => presentVerse(request, 1),
-    )
-    await expect(page.getByText(VERSES[1].text).last()).toBeVisible()
   })
 
   test('the Control Room preview fades the changed line whole too', async ({
