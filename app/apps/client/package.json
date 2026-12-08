@@ -9,6 +9,7 @@
     "build:public": "cross-env VITE_PUBLIC_APP=1 vite build",
     "deploy:public": "bun run build:public && bunx wrangler pages deploy dist-public --project-name church-hub",
     "preview": "vite preview",
+    "size:public": "bun scripts/check-public-bundle-size.ts",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui",
     "test:e2e:headed": "npx playwright test --headed"
