@@ -2,6 +2,8 @@ import i18n, { type BackendModule, type ResourceKey } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
+import { SHELL_NAMESPACES } from './shellNamespaces'
+
 /**
  * The app's translations, a file per language and namespace, each loaded
  * when first needed: the app downloads its language only, never the other.
@@ -15,29 +17,6 @@ const translationFiles = import.meta.glob<ResourceKey>(
   ],
   { import: 'default' },
 )
-
-/** What the app's shell (sidebar, dialogs, every page's frame) uses. */
-const SHELL_NAMESPACES = [
-  'bible',
-  'common',
-  'gallery',
-  'livestream',
-  'notifications',
-  'onboarding',
-  'presentation',
-  'releaseNotes',
-  'schedules',
-  'settings',
-  'sidebar',
-  'songDiscovery',
-  'songHistory',
-  'songKey',
-  'songLibrary',
-  'songs',
-  'users',
-]
-// Only their own pages use `music`, `liveTranslation` and `privacy`: their
-// `useTranslation` loads them with the page.
 
 const translationsOnDemand: BackendModule = {
   type: 'backend',

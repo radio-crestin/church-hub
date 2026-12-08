@@ -72,8 +72,9 @@ test.describe
         })
 
         const [ownTexts, otherTexts, notNeeded] = await Promise.all([
-          publicApp.chunkPath(`src/i18n/locales/${language}/songs.json`),
-          publicApp.chunkPath(`src/i18n/locales/${other}/common.json`),
+          // The shell's texts, one file per language (vite.config.ts).
+          publicApp.chunkPath(`texts-${language}`),
+          publicApp.chunkPath(`texts-${other}`),
           Promise.all(
             notOnTheSongsPage(language).map((chunk) =>
               publicApp.chunkPath(chunk),

@@ -14,6 +14,7 @@ import {
   publicAppPlugins,
   securityPolicyInHashes,
 } from './publicAppBuild'
+import { SHELL_NAMESPACES } from './src/i18n/shellNamespaces'
 import tauriConf from '../../tauri/tauri.conf.json'
 
 const host = process.env.TAURI_DEV_HOST
@@ -100,6 +101,16 @@ function socketErrorHandler(): Plugin {
   }
 }
 
+const SHELL_TEXTS = new RegExp(
+  `/i18n/locales/(en|ro)/(${SHELL_NAMESPACES.join('|')})\\.json$`,
+)
+
+/** One file per language for the shell's texts, not one per namespace. */
+function shellTextsChunk(id: string): string | undefined {
+  const language = SHELL_TEXTS.exec(id)?.[1]
+  return language && `texts-${language}`
+}
+
 const config = defineConfig(({ mode }) => {
   // Load env from app/ directory (two levels up from apps/client)
   const env = loadEnv(mode, '../../', ['VITE_'])
@@ -122,10 +133,15 @@ const config = defineConfig(({ mode }) => {
       viteReact(),
       ...(isPublicAppBuild ? publicAppPlugins() : []),
     ],
-    ...(isPublicAppBuild && {
-      base: publicAppBase,
-      build: { outDir: 'dist-public', emptyOutDir: true },
-    }),
+    ...(isPublicAppBuild && { base: publicAppBase }),
+    build: {
+      ...(isPublicAppBuild && { outDir: 'dist-public', emptyOutDir: true }),
+      rollupOptions: {
+        output: {
+          manualChunks: shellTextsChunk,
+        },
+      },
+    },
     // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
     // 1. prevent Vite from obscuring rust errors
     clearScreen: false,
