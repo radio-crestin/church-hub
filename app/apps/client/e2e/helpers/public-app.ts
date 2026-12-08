@@ -17,6 +17,7 @@ import { extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
+import { fileInside } from './file-inside'
 import { forwardRequest } from './forward-request'
 import { selfSignedCert } from './self-signed-cert'
 import { makeTempDir, removeTempDir } from './temp-dir'
@@ -167,8 +168,9 @@ export class PublicAppServer {
       )
       const headers = DEMO_PAGES.test(path) ? demoHeaders : appHeaders
       // Any path that isn't a file is the app's (the SPA fallback).
-      const file = join(dist, extname(path) ? path : 'index.html')
+      const file = fileInside(dist, extname(path) ? path : 'index.html')
       try {
+        if (!file) throw new Error(`${path} is outside the build`)
         const moved = this.serverClockOffsetMs !== 0 && SERVER_WORKER.test(path)
         const body = moved
           ? Buffer.concat([

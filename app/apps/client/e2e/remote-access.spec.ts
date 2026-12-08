@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { escapeRegExp } from './helpers/escape-reg-exp'
 import { ExtraServer } from './helpers/extra-server'
 import { openPairedPhone } from './helpers/paired-phone'
 import { startSignalingRelay } from './helpers/signaling-relay'
@@ -79,7 +80,7 @@ test.describe('Remote access', () => {
     await expect(qr).toHaveAttribute(
       'data-url',
       new RegExp(
-        `#remote=[\\w-]+&relay=${encodeURIComponent(SIGNALING_RELAY_URL).replace(/\./g, '\\.')}`,
+        `#remote=[\\w-]+&relay=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}`,
       ),
     )
   })

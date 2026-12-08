@@ -204,7 +204,7 @@ async function main() {
       compile(binaryPath),
     )
     await check('the build bakes in CHURCH_HUB_BUILD_BACKEND_URL', () =>
-      readFileSync(binaryPath).includes(BAKED_BACKEND_URL),
+      readFileSync(binaryPath).includes(Buffer.from(BAKED_BACKEND_URL)),
     )
 
     proc = spawn({
