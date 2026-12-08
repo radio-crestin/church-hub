@@ -131,6 +131,14 @@ export const screenSharePaths = {
           schema: { type: 'string' },
           description: 'The token from POST /api/screen-share/start',
         },
+        {
+          name: 'video',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', enum: ['0', '1'], default: '1' },
+          description:
+            '0: this sharer has no H.264 encoder (Linux) and sends JPEG only; the screens then show the MJPEG stream.',
+        },
       ],
       responses: {
         '101': { description: 'Switching to the WebSocket protocol' },

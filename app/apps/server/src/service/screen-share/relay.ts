@@ -68,9 +68,13 @@ function sendViewers() {
 
 onMjpegViewersChange(sendViewers)
 
-/** Tells every viewer whether H.264 comes (else they show the MJPEG stream). */
+/**
+ * Tells every viewer whether H.264 comes (else they show the MJPEG stream):
+ * not before the sharer connects, nor from a sharer without an H.264 encoder.
+ */
 function sendSource(socket?: Socket) {
-  const message = JSON.stringify({ type: 'source', video: ingest !== null })
+  const video = ingest?.data.screenShareVideo === true
+  const message = JSON.stringify({ type: 'source', video })
   for (const target of socket ? [socket] : viewers.keys()) target.send(message)
 }
 
@@ -79,7 +83,9 @@ export function openIngest(socket: Socket) {
   ingest = socket
   lastConfig = null
   for (const viewer of viewers.values()) viewer.needsKeyframe = true
-  logger.info('Sharer connected (H.264)')
+  logger.info(
+    `Sharer connected (${socket.data.screenShareVideo ? 'H.264' : 'JPEG only'})`,
+  )
   sendViewers()
   sendSource()
 }

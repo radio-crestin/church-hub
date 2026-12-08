@@ -35,9 +35,10 @@ function upgrade(
   req: Request,
   server: FetchServer,
   role: 'ingest' | 'viewer',
+  sendsVideo = false,
 ): Response | typeof SOCKET_UPGRADED {
   const upgraded = server.upgrade(req, {
-    data: { clientId: '', screenShare: role },
+    data: { clientId: '', screenShare: role, screenShareVideo: sendsVideo },
   })
   return upgraded
     ? SOCKET_UPGRADED
@@ -62,7 +63,8 @@ export async function handleScreenShareRoutes(
 ): Promise<Response | typeof SOCKET_UPGRADED | null> {
   if (!url.pathname.startsWith('/api/screen-share/')) return null
 
-  // GET /api/screen-share/ingest?token= - The sharer's stream socket (H.264)
+  // GET /api/screen-share/ingest?token=&video= - The sharer's stream socket
+  // (H.264, or JPEG only with video=0: a sharer with no H.264 encoder)
   if (req.method === 'GET' && url.pathname === '/api/screen-share/ingest') {
     const result = checkIngestToken(url.searchParams.get('token'))
     if (result === 'no_session') {
@@ -72,7 +74,8 @@ export async function handleScreenShareRoutes(
       logger.warning('Stream refused: wrong ingest token')
       return handleCors(req, json({ error: 'Invalid screen share token' }, 403))
     }
-    return upgrade(req, server, 'ingest')
+    const sendsVideo = url.searchParams.get('video') !== '0'
+    return upgrade(req, server, 'ingest', sendsVideo)
   }
 
   // GET /api/screen-share/stream - A screen's stream socket (H.264 for WebCodecs)

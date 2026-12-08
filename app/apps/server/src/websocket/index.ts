@@ -29,6 +29,8 @@ export interface WebSocketData {
   local?: boolean
   /** A screen-share stream socket (routes/screen-share.ts), not a client. */
   screenShare?: 'ingest' | 'viewer'
+  /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
+  screenShareVideo?: boolean
 }
 
 export type PresentationMessage = {
