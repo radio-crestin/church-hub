@@ -6,27 +6,32 @@
  */
 import './shims/globals'
 
-import {
-  bootBrowserServer,
-  churchDatabaseFile,
-  prefetchChurchStart,
-} from './bootBrowserServer'
-import { openStorage } from './database'
-import { fillLibrary } from './fillLibrary'
+import { bootBrowserServer, prefetchChurchStart } from './bootBrowserServer'
+import { DatabaseHeldError, releaseStorage, type Storage } from './database'
+import { fillLibrary, stopFillingLibrary } from './fillLibrary'
+import { forgetChurchFiles } from './forgetChurchFiles'
 import type {
   BootMessage,
   ConnectMessage,
   ForgetMessage,
   MeshReceiveMessage,
   PrefetchMessage,
+  ServerEvent,
   StartMessage,
+  StopMessage,
 } from './protocol'
+import { serveTabs } from './serveTabs'
 import { workerTarget } from './workerTarget'
 import { createFetchHandler } from '../../../../../server/src/http/createFetchHandler'
 import { createMeshBridge } from '../../../../../server/src/service/live-mesh/createMeshBridge'
-import { startLiveSync } from '../../../../../server/src/service/live-sync'
+import {
+  startLiveSync,
+  stopLiveSync,
+} from '../../../../../server/src/service/live-sync'
 import { createTunnelSession } from '../../../../../server/src/service/remote-access/tunnelSession'
+import { cloudSyncSettled } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { onTokenRefused } from '../../../../../server/src/service/sync/cloud/tokenRefused'
+import { stopSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
 import { createLogger } from '../../../../../server/src/utils/logger'
 
 const logger = createLogger('browser-server')
@@ -38,29 +43,49 @@ const mesh = createMeshBridge((message) => post({ type: 'meshSend', message }))
 
 let session: ReturnType<typeof createTunnelSession> | null = null
 let target: ReturnType<typeof workerTarget> | null = null
+let storage: Storage | null = null
 
 async function start(message: StartMessage): Promise<void> {
+  // The browser's other tabs of this database hear what its page hears.
+  const tabs = message.tabs ? await serveTabs(message.tabs) : null
+  const report = (event: ServerEvent) => {
+    post(event)
+    tabs?.announce(event)
+  }
   // A revoked device loses the church on the request that finds it out.
-  if (message.mode === 'church') onTokenRefused(() => post({ type: 'revoked' }))
+  if (message.mode === 'church')
+    onTokenRefused(() => report({ type: 'revoked' }))
   try {
     const booted = await bootBrowserServer(message, (step) =>
-      post({ type: 'progress', step }),
+      report({ type: 'progress', step }),
     )
+    storage = booted.storage
     target = workerTarget(createFetchHandler())
     session = createTunnelSession(post, target)
-    post({ type: 'ready', ...booted })
+    post({
+      type: 'ready',
+      userToken: booted.userToken,
+      persistent: storage.pool !== null,
+    })
+    tabs?.serve(target, booted.userToken)
     // The church's screens, in step with its other devices (T-3044).
     if (message.mode === 'church') {
       startLiveSync({
-        onPcLive: () => post({ type: 'pcLive' }),
+        onPcLive: () => report({ type: 'pcLive' }),
         openMesh: () => mesh.port,
       })
     }
   } catch (error) {
-    logger.error(`Boot failed: ${error instanceof Error ? error.stack : error}`)
+    const otherTab = error instanceof DatabaseHeldError
+    if (!otherTab) {
+      logger.error(
+        `Boot failed: ${error instanceof Error ? error.stack : error}`,
+      )
+    }
     post({
       type: 'failed',
       message: error instanceof Error ? error.message : String(error),
+      otherTab,
     })
     return
   }
@@ -80,9 +105,31 @@ function connect(port: MessagePort | undefined): void {
 }
 
 async function forget({ churchId }: ForgetMessage): Promise<void> {
-  const storage = await openStorage()
-  storage.pool?.unlink(churchDatabaseFile(churchId))
-  post({ type: 'forgotten' })
+  post({ type: 'forgotten', done: await forgetChurchFiles(churchId) })
+}
+
+/** How long a stop waits for a sync cycle under way (its upload) to finish. */
+const SETTLE_MS = 5000
+
+/**
+ * Another tab takes the server over: its background work stops first (the
+ * schedule, the live state, the library filling in), a sync cycle under way
+ * finishes, then the database's files go to that tab.
+ */
+async function stop(): Promise<void> {
+  stopSyncScheduler()
+  stopFillingLibrary()
+  try {
+    await stopLiveSync()
+    await Promise.race([
+      cloudSyncSettled(),
+      new Promise((resolve) => setTimeout(resolve, SETTLE_MS)),
+    ])
+    if (storage) releaseStorage(storage)
+  } catch (error) {
+    logger.warning(`The database was not released cleanly: ${error}`)
+  }
+  post({ type: 'stopped' })
 }
 
 async function prefetch(): Promise<void> {
@@ -103,6 +150,7 @@ self.onmessage = (
     | ForgetMessage
     | PrefetchMessage
     | MeshReceiveMessage
+    | StopMessage
     | string
   >,
 ) => {
@@ -113,4 +161,5 @@ self.onmessage = (
   else if (event.data.type === 'connect') connect(event.ports[0])
   else if (event.data.type === 'forget') void forget(event.data)
   else if (event.data.type === 'prefetch') void prefetch()
+  else if (event.data.type === 'stop') void stop()
 }

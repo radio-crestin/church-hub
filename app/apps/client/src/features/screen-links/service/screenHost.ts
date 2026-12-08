@@ -1,4 +1,8 @@
-import type { BrowserServer } from '~/features/browser-server'
+import {
+  answerForTabs,
+  askServerTab,
+  type BrowserServer,
+} from '~/features/browser-server'
 import {
   fetchIceServers,
   relayFetch,
@@ -33,6 +37,8 @@ interface Host {
 }
 
 let host: Host | null = null
+/** The church's server runs in this browser: its tab hosts the links. */
+let hostedInBrowser = false
 
 /** This phone's host key for its church, kept so a reload keeps its room. */
 function hostKey(churchId: string): string {
@@ -119,32 +125,52 @@ function openRoom(current: Host, key: string, room: string) {
   }
 }
 
+interface HostedAt {
+  relay: string
+  room: string
+  pcRoom: string | null
+}
+
 /**
  * The phone running the church's server (T-175) hosts its screen links
  * (T-214): it keeps a room open on the relay while any link stands, and
- * answers the devices that open one. Called once the server is up.
+ * answers the devices that open one; the browser's other tabs of the
+ * church have it host theirs. Called once the server is up in this tab.
  */
 export async function startScreenHost(
   server: BrowserServer,
   church: { relay: string; churchId: string; pcRoom: string | null },
 ): Promise<void> {
   host = { server, ...church, peers: new Map(), stop: null }
+  answerForTabs('hostScreens', hostScreens)
+  answerForTabs('disconnectScreens', disconnectScreens)
   if (await hasScreenLinks(host)) await hostScreens()
 }
 
-/** Whether this page can host screen links (the phone's own server). */
-export const canHostScreens = () => host !== null
+/** Another tab takes the church's server over: it hosts the links from now on. */
+export async function stopScreenHost(): Promise<void> {
+  await stopHostingScreens()
+  host = null
+}
+
+/** Set as a tab uses the church's server running in this browser. */
+export function hostScreensInBrowser(): void {
+  hostedInBrowser = true
+}
+
+/**
+ * Whether this page's links are hosted by the browser (this tab, or the
+ * one running the church's server), not the church PC.
+ */
+export const canHostScreens = () => hostedInBrowser
 
 /**
  * Opens the room (a link was just made); resolves once the relay has it.
- * Returns where devices reach it, for the link.
+ * Returns where devices reach it, for the link. The tab running the
+ * church's server opens it.
  */
-export async function hostScreens(): Promise<{
-  relay: string
-  room: string
-  pcRoom: string | null
-}> {
-  if (!host) throw new Error('This page runs no church server to host')
+export async function hostScreens(): Promise<HostedAt> {
+  if (!host) return askServerTab<HostedAt>('hostScreens')
   const key = hostKey(host.churchId)
   const room = await hostedRoomId(key)
   if (!host.stop) {
@@ -163,6 +189,12 @@ export async function hostScreens(): Promise<{
  * revoked): those whose link still stands connect again.
  */
 export function disconnectScreens(): void {
+  if (!host) {
+    void askServerTab('disconnectScreens').catch((error) =>
+      logger.warn('Screens not disconnected', error),
+    )
+    return
+  }
   // Closing the channels first tells the device at once; the connection
   // alone ends only when its ICE times out, the slide still showing.
   for (const [pc, channels] of host?.peers ?? []) {

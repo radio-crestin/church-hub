@@ -10,6 +10,7 @@ import { useEffect } from 'react'
 import { isTauri } from '~/config'
 import { MobileConnectionGuard } from '~/features/api-url-config'
 import { LoginGate, LoginPairingPrompt } from '~/features/auth'
+import { ServerTabAsleepNotice } from '~/features/browser-server/components/ServerTabAsleepNotice'
 import { HistoryNavigationManager } from '~/features/history-navigation'
 import {
   GlobalAppShortcutManager,
@@ -163,6 +164,7 @@ function MainLayout() {
               <I18nProvider>
                 <ToastProvider>
                   <ServerChangedNotice />
+                  <ServerTabAsleepNotice />
                   <LoginPairingPrompt />
                   <LoginGate>
                     <ScreenShareProvider>

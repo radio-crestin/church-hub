@@ -1,6 +1,11 @@
-export { OtherTabError } from './service/holdServerLock'
 export {
-  connectToOpener,
+  openSharedServer,
+  type SharedServer,
+  type SharedServerEvents,
+} from './service/openSharedServer'
+export { OtherTabError } from './service/otherTabError'
+export { answerForTabs, askServerTab } from './service/serverTab'
+export {
   connectToServerIn,
   type OpenerServer,
   shareServer,
