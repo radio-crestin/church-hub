@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./src/i18n/config.ts",
+    "./src/features/presentation/utils/bundledFonts.ts",
+    "./src/features/browser-server/worker/shims/globals.ts"
+  ],
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",

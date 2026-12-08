@@ -1,12 +1,13 @@
 import { execSync } from 'child_process'
 import { fileURLToPath } from 'url'
 import tailwindcss from '@tailwindcss/vite'
-import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
+import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig, loadEnv } from 'vite'
 import viteTsConfigPaths from 'vite-tsconfig-paths'
 
+import { appChunks } from './appChunks'
 import { serverInBrowser } from './browserServerBuild'
 import {
   isPublicAppBuild,
@@ -113,17 +114,27 @@ const config = defineConfig(({ mode }) => {
       viteTsConfigPaths({
         projects: ['./tsconfig.json'],
       }),
-      TanStackRouterVite({
+      tanstackRouter({
         routeFileIgnorePattern: '(^[A-Z].*)',
+        // Each route's component loads with its route, not with the router.
+        autoCodeSplitting: true,
       }),
       tailwindcss(),
       viteReact(),
       ...(isPublicAppBuild ? publicAppPlugins() : []),
     ],
-    ...(isPublicAppBuild && {
-      base: publicAppBase,
-      build: { outDir: 'dist-public', emptyOutDir: true },
-    }),
+    ...(isPublicAppBuild && { base: publicAppBase }),
+    build: {
+      ...(isPublicAppBuild && { outDir: 'dist-public', emptyOutDir: true }),
+      rollupOptions: {
+        output: {
+          manualChunks: appChunks(),
+          // Only the modules appChunks names: their imports stay where
+          // Rollup puts them, so the web app's own pages load no group.
+          onlyExplicitManualChunks: true,
+        },
+      },
+    },
     // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
     // 1. prevent Vite from obscuring rust errors
     clearScreen: false,

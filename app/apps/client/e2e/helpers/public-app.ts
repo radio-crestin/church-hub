@@ -1,11 +1,24 @@
 import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import { createServer, type Server } from 'node:http'
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from 'node:http'
+import {
+  createSecureServer,
+  type Http2SecureServer,
+  type Http2ServerRequest,
+  type Http2ServerResponse,
+} from 'node:http2'
+import type { AddressInfo } from 'node:net'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 import { forwardRequest } from './forward-request'
+import { selfSignedCert } from './self-signed-cert'
 import { makeTempDir, removeTempDir } from './temp-dir'
 import { securityHeaders } from '../../deploy/securityHeaders'
 import { PUBLIC_APP_URL, SYNC_SERVICE_PORT } from '../../playwright.config'
@@ -73,7 +86,15 @@ export class PublicAppServer {
    * it is set, so a phone started after it is unset runs on time.
    */
   serverClockOffsetMs = 0
+  /**
+   * Also serves it over https with HTTP/2, as the hub does, at `secureUrl`
+   * (a port of its own; a self-signed certificate the browser must accept).
+   */
+  tls = false
+  /** The https address, once started with `tls`. */
+  secureUrl = ''
   private server: Server | undefined
+  private secureServer: Http2SecureServer | undefined
   private readonly gzipped = new Map<string, Buffer>()
 
   constructor(private readonly backendUrl?: string) {}
@@ -111,10 +132,18 @@ export class PublicAppServer {
     const ownServices = ['http://127.0.0.1:*']
     const appHeaders = securityHeaders(indexHtml, ownServices)
     const demoHeaders = securityHeaders(indexHtml, ownServices, "'self'")
-    this.server = createServer(async (req, res) => {
+    const serve = async (
+      req: IncomingMessage | Http2ServerRequest,
+      res: ServerResponse | Http2ServerResponse,
+    ) => {
       if (this.backendUrl && /^\/(api|cdn)\//.test(req.url ?? '')) {
         req.url = req.url?.replace(/^\/api\//, '/')
-        await forwardRequest(this.backendUrl, req, res)
+        // The hub's backend is reached over plain http only (no `tls`).
+        await forwardRequest(
+          this.backendUrl,
+          req as IncomingMessage,
+          res as ServerResponse,
+        )
         return
       }
       const path = normalize(decodeURIComponent(req.url ?? '/').split('?')[0])
@@ -152,11 +181,21 @@ export class PublicAppServer {
       } catch {
         res.writeHead(404, headers).end()
       }
-    })
+    }
+    const server = createServer(serve)
+    this.server = server
     const { port } = new URL(this.url)
     await new Promise<void>((resolve) =>
-      this.server?.listen(Number(port), '127.0.0.1', resolve),
+      server.listen(Number(port), '127.0.0.1', resolve),
     )
+    if (!this.tls) return
+    const secure = createSecureServer(
+      { ...selfSignedCert(), allowHTTP1: true },
+      serve,
+    )
+    this.secureServer = secure
+    await new Promise<void>((resolve) => secure.listen(0, '127.0.0.1', resolve))
+    this.secureUrl = `https://127.0.0.1:${(secure.address() as AddressInfo).port}`
   }
 
   /**
@@ -184,10 +223,15 @@ export class PublicAppServer {
 
   /** Stops it; nothing to do when it never started (a failed build). */
   async stop(): Promise<void> {
-    const server = this.server
+    const { server, secureServer } = this
     this.server = undefined
+    this.secureServer = undefined
     if (!server) return
     server.closeAllConnections()
-    await new Promise<void>((resolve) => server.close(() => resolve()))
+    await Promise.all([
+      new Promise<void>((resolve) => server.close(() => resolve())),
+      secureServer &&
+        new Promise<void>((resolve) => secureServer.close(() => resolve())),
+    ])
   }
 }

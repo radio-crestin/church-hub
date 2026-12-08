@@ -21,8 +21,9 @@ CI=1 E2E_WORKERS=1 TEST_PORT=<port> E2E_BOOT_TIMELINE=1 \
 - Scenarios: a guest's first visit (`/present`), a song's link anonymous and on a device of its church, a church member with the PC reachable and on the browser's own server.
 - Runs: **cold** (service worker blocked, HTTP cache emptied; a member keeps the church in the browser), **first** (a visitor's first visit, the service worker installing), **warm** (a second visit).
 - The link is DevTools' Slow 4G for the page and its workers (`e2e/helpers/slow-network.ts`), with the public app served gzipped as nginx serves it. The PC's answers over WebRTC skip the link: they are neither slowed nor counted.
+- Over HTTP/1.1 by default (six connections, each request waiting 563 ms on its own). `E2E_BOOT_HTTP2=1` serves the public app over https with HTTP/2, as the hub does (`e2e/helpers/public-app.ts`, a throwaway self-signed certificate); the link then tunnels each connection, each request still a round trip but all at once. Over HTTP/2 the link sees connections, not files: `req` counts connections and the heavy files column stays empty; `files` counts the page's own requests in both. Its warm runs are unreliable: a service worker over a self-signed certificate may never become ready (the guest's warm run hung on P2).
 - It prints a table and writes `web-app-boot.json` (one row per visit) under `<dir>`: compare two runs' files to see a change.
-- Columns: ms from the navigation to FCP, `shell-painted` and `content`; KB and requests over the link before `content`; the heavy files among them (the browser server's worker, sqlite-wasm, the seed fixtures, the church's library).
+- Columns: ms from the navigation to FCP, `shell-painted` and `content`; KB and requests over the link before `content`; `files`, the page's own requests before it (Resource Timing, its workers' left out); the heavy files among them (the browser server's worker, sqlite-wasm, the seed fixtures, the church's library).
 - `e2e/web-app-boot-timeline.spec.ts` (same switch) follows a church the size of a real one through sign-in, first sync and reloads.
 
 ## Measure the bundle
@@ -30,24 +31,38 @@ CI=1 E2E_WORKERS=1 TEST_PORT=<port> E2E_BOOT_TIMELINE=1 \
 bun run build:public && bun run size:public            # report
 bun run size:public --budget 100                        # the entry’s budget: fails over 100 KB gz
 ```
-It prints the entry script and stylesheet, the largest files and the service worker's precache, as they go over the wire (gzipped where nginx gzips). It runs in no CI or release gate. The entry only picks the page (`src/publicApp.tsx`); each page's code loads when shown, so keep the pages' imports narrow: an index (`~/ui/button`, a feature's `index.ts`) can pull in the whole app.
+It prints the entry script and stylesheet, the largest files and the service worker's precache, as they go over the wire (gzipped where nginx gzips). It runs in no CI or release gate. The entry only picks the page (`src/publicApp.tsx`); each page's code loads when shown, so keep the pages' imports narrow: an index (`~/ui/button`, a feature's `index.ts`) can pull in the whole app. In the app, each route's component is its own chunk (`autoCodeSplitting`, `vite.config.ts`); the client's modules are declared free of side effects (`package.json` `sideEffects` lists the few that have some: add any new one), so an index no longer keeps what nobody uses; texts load per language (`src/i18n/config.ts`); a few groups keep a main page to about 15 files (`appChunks.ts`: the main pages' shared code, the app's icons, each language's shell texts; nothing the web app's own pages use); and what only a click needs (exports, the slide editor, the QR encoder) is imported when used. `e2e/web-app-page-code.spec.ts` checks a page downloads none of it.
 
 ## Results
-Slow 4G on a MacBook, no CPU throttling; seconds from the navigation, KB and requests before `content`. **Baseline**: 2026-12-08, before the speed-ups (`perf/web-boot-measurements`). **P1**: the service worker precaches the shell only and installs after the content (`perf/web-sw-shell-only`). **P2**: an entry that only picks the page, each page's code and PostHog loaded when needed (`perf/web-small-entry`). Rows: `web-app-boot.json` of each run.
+Slow 4G on a MacBook, no CPU throttling; seconds from the navigation, KB and requests before `content`. **Baseline**: 2026-12-08, before the speed-ups (`perf/web-boot-measurements`). **P1**: the service worker precaches the shell only and installs after the content (`perf/web-sw-shell-only`). **P2**: an entry that only picks the page, each page's code and PostHog loaded when needed (`perf/web-small-entry`). **P4**: the app split by route, texts per language, exports and editors loaded when used (`perf/web-route-splitting`). Rows: `web-app-boot.json` of each run.
 
-| Scenario | Run | Loading screen | Content (baseline → P1 → P2) | KB | Requests | Heavy before content (P2) |
+| Scenario | Run | Loading screen | Content (baseline → P1 → P2 → P4) | KB | Requests | Heavy before content (P2, P4) |
 |---|---|---|---|---|---|---|
-| Guest | cold | 1.3 | 88.2 → 86.8 → 87.7 | 13,541 → 13,542 → 13,391 | 19 → 20 → 40 | worker, sqlite-wasm, both fixtures |
-| Guest | first | 1.2 | 98.7 → 87.9 → 92.1 | 15,944 → 13,593 → 13,442 | 87 → 30 → 51 | worker, sqlite-wasm, both fixtures |
-| Guest | warm | 0.0 | 0.9 → 1.1 → 1.1 | 0 → 0 → 0 | 0 → 0 → 0 | – |
-| Song link, anonymous | cold | 1.3 | 4.1 → 4.1 → 2.5 | 423 → 421 → 164 | 6 → 5 → 8 | – |
-| Song link, anonymous | first | 1.2 | 4.1 → 4.1 → 2.5 | 423 → 421 → 164 | 7 → 5 → 8 | – |
-| Song link, anonymous | warm | 0.0 | 0.6 → 0.6 → 0.6 | 0 → 0 → 0 | 1 → 1 → 1 | – |
-| Song link, joined device | cold | 1.2 | 4.1 → 4.1 → 2.3 | 423 → 421 → 164 | 6 → 5 → 8 | – |
-| Song link, joined device | warm | 0.0 | 0.6 → 0.6 → 0.6 | 0 → 0 → 0 | 1 → 1 → 1 | – |
-| Member, PC reachable | cold | 1.2 | 14.7 → 14.7 → 15.1 | 1,369 → 1,367 → 1,216 | 20 → 19 → 40 | – |
-| Member, PC reachable | warm | 0.0 | 3.9 → 4.8 → 4.3 | 14 → 12 → 12 | 8 → 9 → 8 | – |
-| Member, browser server | cold | 1.3 | 17.9 → 17.9 → 20.1 | 2,203 → 2,201 → 2,050 | 27 → 26 → 47 | worker, sqlite-wasm |
-| Member, browser server | warm | 0.0 | 2.1 → 1.9 → 2.0 | 1 → 1 → 1 | 6 → 6 → 6 | – |
+| Guest | cold | 1.3 | 88.2 → 86.8 → 87.7 → 84.0 | 13,541 → 13,542 → 13,391 → 12,767 | 19 → 20 → 40 → 56 | worker, sqlite-wasm, both fixtures |
+| Guest | first | 1.2 | 98.7 → 87.9 → 92.1 → 84.5 | 15,944 → 13,593 → 13,442 → 13,004 | 87 → 30 → 51 → 66 | worker, sqlite-wasm, both fixtures |
+| Guest | warm | 0.0 | 0.9 → 1.1 → 1.1 → 0.6 | 0 → 0 → 0 → 0 | 0 → 0 → 0 → 3 | – |
+| Song link, anonymous | cold | 1.3 | 4.1 → 4.1 → 2.5 → 2.5 | 423 → 421 → 164 → 166 | 6 → 5 → 8 → 9 | – |
+| Song link, anonymous | first | 1.2 | 4.1 → 4.1 → 2.5 → 2.5 | 423 → 421 → 164 → 168 | 7 → 5 → 8 → 9 | – |
+| Song link, anonymous | warm | 0.0 | 0.6 → 0.6 → 0.6 → 0.6 | 0 → 0 → 0 → 0 | 1 → 1 → 1 → 1 | – |
+| Song link, joined device | cold | 1.2 | 4.1 → 4.1 → 2.3 → 2.5 | 423 → 421 → 164 → 166 | 6 → 5 → 8 → 9 | – |
+| Song link, joined device | warm | 0.0 | 0.6 → 0.6 → 0.6 → 0.6 | 0 → 0 → 0 → 0 | 1 → 1 → 1 → 1 | – |
+| Member, PC reachable | cold | 1.2 | 14.7 → 14.7 → 15.1 → 14.8 | 1,369 → 1,367 → 1,216 → 738 | 20 → 19 → 40 → 56 | – |
+| Member, PC reachable | warm | 0.0 | 3.9 → 4.8 → 4.3 → 4.8 | 14 → 12 → 12 → 12 | 8 → 9 → 8 → 10 | – |
+| Member, browser server | cold | 1.3 | 17.9 → 17.9 → 20.1 → 17.8 | 2,203 → 2,201 → 2,050 → 1,577 | 27 → 26 → 47 → 63 | worker, sqlite-wasm |
+| Member, browser server | warm | 0.0 | 2.1 → 1.9 → 2.0 → 1.9 | 1 → 1 → 1 → 1 | 6 → 6 → 6 → 7 | – |
 
 `shell-painted` comes with `content` everywhere (within 70 ms). Bundle (both): entry 356 KB gz (1,115 KB raw), stylesheet 18 KB gz, router chunk 899 KB gz, worker 443 KB gz, sqlite-wasm 402 KB gz, fixtures 8,327 + 3,000 KB. Precache: baseline 141 files, 6,963 KB over the wire; P1 10 files, 416 KB (the page, icons, manifest, entry script and stylesheet), the rest kept once a page uses it. P1's gain is the guest's first visit, whose service worker no longer downloads the whole app beside it; the member's warm 3.9 → 4.8 is the PC's WebRTC answer varying between runs. P2: entry 91 KB gz (281 KB raw: React, i18next, the page picker), budget 100 KB; a song's page adds 5 KB gz, a church's 19, the sign-in 27, the app's start 23, the router chunk 941 KB gz (it took what the entry no longer holds); precache 150 KB. A song's link: 4.1 → 2.5 s. The members' cold runs vary by about 2 s: a second P2 run gave 14.4 and 18.0 s; more requests, as the app's code comes in smaller chunks, but less of it.
+
+P4 (bundle): the app's router core (what every page of the app loads first) 941 → 165 KB gz (a 125 KB router chunk and 20 small ones), each route's own chunk 2–26 KB gz; a main page (songs, a song, the Bible, a program) adds 190–220 KB gz in 15–20 files: its own chunk, `app-pages` (128 KB gz, the code two or more main pages share) and `app-icons` (11 KB gz). Before those groups it was the same bytes in 70–80 files, half of them single icons, and members started 3–4 s slower over HTTP/1.1. The texts were both languages' in the router chunk (about 130 KB gz); now only the app's language's shell texts load, in one file (51 KB gz English, 57 KB Romanian), and Music's, Live Translation's and Privacy's with their pages. The PowerPoint writer, jszip, the slide editor (130 KB gz), the release notes, other languages' Bible book names and the QR encoder load when used. Entry 92 KB gz, precache 152 KB; the web app's own pages download the same files as on P2.
+
+P2 and P4 measured in one session (2026-12-09, P2 = main's app code with this harness), seconds to content, cold unless said; KB over the link:
+
+| Scenario | HTTP/1.1 P2 → P4 | HTTP/2 P2 → P4 | KB P2 → P4 |
+|---|---|---|---|
+| Member, PC reachable | 15.0 → 14.8 | 13.4 → 10.6 | 1,230 → 738 |
+| Member, browser server | 18.0 → 17.8 | 17.4 → 15.1 | 2,070 → 1,577 |
+| Song link, anonymous (cold / first) | 2.5 / 2.5 → 2.5 / 2.5 | 3.7 / 3.6 → 3.5 / 3.6 | 165 → 166 |
+| Song link, joined device | 2.4 → 2.5 | 2.6 → 2.7 | 165 → 166 |
+| Guest (cold) | 85.7 → 84.0 | 86.3 → 83.2 | 13,411 → 12,767 |
+
+Over HTTP/2 the members start 2–3 s sooner; over HTTP/1.1 the two are level, P4 downloading 40% less in 56–63 requests (P2 40–48). The song link pays https's handshakes over HTTP/2 (3.5 s against 2.5) on both. Warm runs are the same on both over HTTP/1.1 (0.6 s, 1.9 s, 4.8 s: the PC's answer over WebRTC).

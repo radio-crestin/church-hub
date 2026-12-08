@@ -18,7 +18,7 @@ import { useToast } from '~/ui/toast'
 import { AddProgramModal } from './AddProgramModal'
 import { AddScheduleItemModal } from './AddScheduleItemModal'
 import { BiblePassagePickerModal } from './BiblePassagePickerModal'
-import { InsertSlideModal } from './InsertSlideModal'
+import { InsertSlideModalWhenOpen } from './InsertSlideModalWhenOpen'
 import { ScenePickerModal } from './ScenePickerModal'
 import { useAddItemToSchedule } from '../hooks'
 import {
@@ -185,7 +185,7 @@ export const ScheduleItemEditors = forwardRef<
         onAddCancelled={() => setShowAddMenu(true)}
       />
 
-      <InsertSlideModal
+      <InsertSlideModalWhenOpen
         isOpen={showSlideModal || !!editingSlideItem}
         onClose={() => {
           // Adding (not editing) came from the type menu — go back to it.

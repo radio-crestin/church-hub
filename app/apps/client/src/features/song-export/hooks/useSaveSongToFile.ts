@@ -2,11 +2,7 @@ import { useCallback, useState } from 'react'
 
 import type { SongWithSlides } from '~/features/songs/types'
 import type { ExportFormat } from '../components/ExportFormatModal'
-import {
-  generateOpenSongXml,
-  generatePptxBase64,
-  sanitizeFilename,
-} from '../utils'
+import { generateOpenSongXml, sanitizeFilename } from '../utils'
 
 export type SaveFormat = ExportFormat | 'pdf' | 'docx'
 
@@ -133,8 +129,10 @@ async function generateSongFile(
   format: SaveFormat,
 ): Promise<Uint8Array> {
   switch (format) {
-    case 'pptx':
+    case 'pptx': {
+      const { generatePptxBase64 } = await import('../utils/generatePptx')
       return pptxToBytes(await generatePptxBase64(song))
+    }
     case 'pdf': {
       const { generatePdf } = await import('../utils/generatePdf')
       return generatePdf(song)

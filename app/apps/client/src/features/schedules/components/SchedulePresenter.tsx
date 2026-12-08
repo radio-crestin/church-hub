@@ -56,7 +56,7 @@ import { AddProgramModal } from './AddProgramModal'
 import { AddScheduleItemModal } from './AddScheduleItemModal'
 import { BiblePassagePickerModal } from './BiblePassagePickerModal'
 import { EditAsTextModal } from './EditAsTextModal'
-import { InsertSlideModal } from './InsertSlideModal'
+import { InsertSlideModalWhenOpen } from './InsertSlideModalWhenOpen'
 import { ScenePickerModal } from './ScenePickerModal'
 import { ScheduleAutomationSection } from './ScheduleAutomationSection'
 import { ScheduleItemsPanel } from './ScheduleItemsPanel'
@@ -1187,7 +1187,7 @@ export function SchedulePresenter({
       />
 
       {/* Insert Slide Modal */}
-      <InsertSlideModal
+      <InsertSlideModalWhenOpen
         isOpen={showSlideModal || !!editingSlideItem}
         onClose={() => {
           // Reopen add menu if we were adding (not editing) a slide

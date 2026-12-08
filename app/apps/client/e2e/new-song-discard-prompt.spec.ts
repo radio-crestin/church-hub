@@ -16,7 +16,11 @@ test.describe('New song: discard prompt', () => {
     await page.goto('/songs/new')
     await page.getByTestId('song-editor-cancel').click()
     await expect(page).toHaveURL(/\/songs\/?(\?|$)/)
-    await expect(page.getByText('Unsaved Changes')).toBeHidden()
+    // The editor may stay mounted, its prompt closed, while the songs
+    // list's code loads: only an open prompt counts.
+    await expect(
+      page.getByRole('heading', { name: 'Unsaved Changes' }),
+    ).toBeHidden()
   })
 
   test('a new song with a typed title asks first', async ({ page }) => {

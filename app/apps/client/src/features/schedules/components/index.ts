@@ -1,7 +1,6 @@
 export { AddScheduleItemModal } from './AddScheduleItemModal'
 export { AddSongToScheduleModal } from './AddSongToScheduleModal'
 export { BiblePassagePickerModal } from './BiblePassagePickerModal'
-export { InsertSlideModal } from './InsertSlideModal'
 export { ControlRoomQueue } from './queue/ControlRoomQueue'
 export { RenameScheduleModal } from './RenameScheduleModal'
 export { ScheduleAnnouncementSlideRow } from './ScheduleAnnouncementSlideRow'

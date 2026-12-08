@@ -1,5 +1,5 @@
 import { isOpenSongXml, mightBeOpenSongFile } from '@church-hub/song-formats'
-import JSZip from 'jszip'
+import type JSZip from 'jszip'
 
 import { yieldToMain } from '~/utils/async-utils'
 import type {
@@ -54,6 +54,7 @@ export async function extractFilesFromZip(
   const errors: string[] = []
 
   try {
+    const { default: JSZip } = await import('jszip')
     const zip = await JSZip.loadAsync(zipData)
     const allFilePaths = Object.keys(zip.files)
 
