@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useSidebarConfig } from '~/features/sidebar-config'
 import { useSidebarItemClick } from '../sidebar/use-sidebar-item-click'
 import { useSidebarMenuItems } from '../sidebar/use-sidebar-menu-items'
 
@@ -28,6 +29,10 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
   const location = useLocation()
   const menuItems = useSidebarMenuItems()
   const handleItemClick = useSidebarItemClick()
+  // Which pages get a tab is known only once the configuration answers:
+  // until then the bar stays empty, so "More" never shows alone, full
+  // width, and then shrinks as the other tabs arrive.
+  const { isLoading: pagesLoading } = useSidebarConfig()
 
   const tabs = TAB_ITEM_IDS.flatMap((id) => {
     const item = menuItems.find((menuItem) => menuItem.id === id)
@@ -44,38 +49,41 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
       data-testid="mobile-tab-bar"
       className="flex h-14 bg-panel border-t border-line"
     >
-      {tabs.map((item) => {
-        const isActive =
-          location.pathname === item.to ||
-          location.pathname.startsWith(`${item.to}/`)
-        const Icon = item.icon
-        return (
-          <Link
-            key={item.id}
-            to={item.to}
-            data-testid={`mobile-tab-${item.id}`}
-            aria-current={isActive ? 'page' : undefined}
-            onClick={(e) => handleItemClick(item.to, e)}
-            className={tabClass(isActive)}
-          >
-            <Icon size={20} strokeWidth={1.5} />
-            <span className="truncate max-w-full px-1">
-              {SHORT_LABEL_KEYS[item.id]
-                ? t(SHORT_LABEL_KEYS[item.id])
-                : item.label}
-            </span>
-          </Link>
-        )
-      })}
-      <button
-        type="button"
-        data-testid="mobile-tab-more"
-        onClick={onOpenMore}
-        className={tabClass(false)}
-      >
-        <Menu size={20} strokeWidth={1.5} />
-        <span>{t('tabs.more')}</span>
-      </button>
+      {!pagesLoading &&
+        tabs.map((item) => {
+          const isActive =
+            location.pathname === item.to ||
+            location.pathname.startsWith(`${item.to}/`)
+          const Icon = item.icon
+          return (
+            <Link
+              key={item.id}
+              to={item.to}
+              data-testid={`mobile-tab-${item.id}`}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={(e) => handleItemClick(item.to, e)}
+              className={tabClass(isActive)}
+            >
+              <Icon size={20} strokeWidth={1.5} />
+              <span className="truncate max-w-full px-1">
+                {SHORT_LABEL_KEYS[item.id]
+                  ? t(SHORT_LABEL_KEYS[item.id])
+                  : item.label}
+              </span>
+            </Link>
+          )
+        })}
+      {!pagesLoading && (
+        <button
+          type="button"
+          data-testid="mobile-tab-more"
+          onClick={onOpenMore}
+          className={tabClass(false)}
+        >
+          <Menu size={20} strokeWidth={1.5} />
+          <span>{t('tabs.more')}</span>
+        </button>
+      )}
     </nav>
   )
 }
