@@ -3,21 +3,32 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePreviewScreen } from '~/features/presentation/hooks/usePreviewScreen'
+import { useScreens } from '~/features/presentation/hooks/useScreens'
 import { Button } from '~/ui/button/Button'
 import { useHasPermission } from '~/ui/PermissionGate'
 import { ShareScreenModal } from './ShareScreenModal'
 
 /**
- * Control Room's "Live link": the screen its preview mirrors, watched live
- * by anyone with the link (named apart from "Share screen", which puts this
- * computer's screen on the projector). Only for who manages the screens.
+ * Control Room's "Live link": a screen watched live by anyone with the link,
+ * the one its preview mirrors unless the operator picks another (named apart
+ * from "Share screen", which puts this computer's screen on the projector).
+ * Only for who manages the screens.
  */
 export function ShareLiveButton() {
   const { t } = useTranslation('settings')
   const canShare = useHasPermission('displays.edit')
   const { previewScreen } = usePreviewScreen()
+  const { data: screens = [] } = useScreens()
   const [open, setOpen] = useState(false)
+  const [chosenId, setChosenId] = useState<number | null>(null)
   if (!canShare || !previewScreen) return null
+  const shared =
+    screens.find((screen) => screen.id === chosenId) ?? previewScreen
+
+  const close = () => {
+    setOpen(false)
+    setChosenId(null)
+  }
 
   return (
     <>
@@ -36,9 +47,11 @@ export function ShareLiveButton() {
       </Button>
       {open && (
         <ShareScreenModal
-          screenId={previewScreen.id}
-          screenName={previewScreen.name}
-          onClose={() => setOpen(false)}
+          key={shared.id}
+          screenId={shared.id}
+          screenName={shared.name}
+          screenChoice={{ screens, onChange: setChosenId }}
+          onClose={close}
         />
       )}
     </>

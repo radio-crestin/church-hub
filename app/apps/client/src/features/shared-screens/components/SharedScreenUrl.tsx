@@ -2,9 +2,10 @@ import { Copy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
+import { OpenLinkButton } from './OpenLinkButton'
 import { useCopyLink } from '../hooks/useCopyLink'
 
-/** A live link as text, to select or copy. */
+/** A live link as text, to select, copy or open in a new tab. */
 export function SharedScreenUrl({ url }: { url: string }) {
   const { t } = useTranslation('settings')
   const copy = useCopyLink()
@@ -22,6 +23,7 @@ export function SharedScreenUrl({ url }: { url: string }) {
         <Copy size={16} strokeWidth={1.5} />
         {t('sections.screens.share.copy')}
       </Button>
+      <OpenLinkButton url={url} />
     </div>
   )
 }

@@ -1557,6 +1557,7 @@
         "controlRoomAction": "Live link",
         "title": "Share “{{name}}” live",
         "description": "Anyone with the link watches this screen live on a phone or laptop, in step with the projector. They see only this screen and can't change anything.",
+        "screen": "Screen",
         "expiry": "Link works for",
         "expiryChoice": {
           "3": "3 hours",
@@ -1570,6 +1571,7 @@
         "linkLabel": "Live link",
         "qrAlt": "QR code of the live link",
         "copy": "Copy",
+        "open": "Open",
         "copied": "Link copied",
         "active": "Active links",
         "none": "No active links for this screen.",

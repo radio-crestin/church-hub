@@ -18,9 +18,16 @@ const logger = createLogger('shared-screens')
 const EXPIRY_CHOICES = ['3', '24', '168', 'never'] as const
 type ExpiryChoice = (typeof EXPIRY_CHOICES)[number]
 
+interface ScreenChoice {
+  screens: readonly { id: number; name: string }[]
+  onChange: (screenId: number) => void
+}
+
 interface ShareScreenModalProps {
   screenId: number
   screenName: string
+  /** Lets the operator pick which screen to share (the Control Room). */
+  screenChoice?: ScreenChoice
   onClose: () => void
 }
 
@@ -32,12 +39,14 @@ interface ShareScreenModalProps {
 export function ShareScreenModal({
   screenId,
   screenName,
+  screenChoice,
   onClose,
 }: ShareScreenModalProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const expiryId = useId()
+  const screenFieldId = useId()
   const { links, share, unshare } = useSharedScreens(screenId)
   const [expiry, setExpiry] = useState<ExpiryChoice>('24')
   const [followHidden, setFollowHidden] = useState(true)
@@ -92,6 +101,23 @@ export function ShareScreenModal({
         </div>
 
         <div className="flex flex-col gap-3">
+          {screenChoice && screenChoice.screens.length > 1 && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={screenFieldId} className="text-sm text-fg-label">
+                {t('sections.screens.share.screen')}
+              </label>
+              <NativeSelect
+                id={screenFieldId}
+                value={String(screenId)}
+                testId="share-screen-choice"
+                options={screenChoice.screens.map((screen) => ({
+                  value: String(screen.id),
+                  label: screen.name,
+                }))}
+                onChange={(value) => screenChoice.onChange(Number(value))}
+              />
+            </div>
+          )}
           <div className="flex flex-col gap-1.5">
             <label htmlFor={expiryId} className="text-sm text-fg-label">
               {t('sections.screens.share.expiry')}

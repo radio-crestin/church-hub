@@ -1580,6 +1580,7 @@
         "controlRoomAction": "Link în direct",
         "title": "Distribuie „{{name}}” în direct",
         "description": "Oricine are linkul urmărește ecranul în direct pe telefon sau laptop, la fel ca pe proiector. Vede doar acest ecran și nu poate schimba nimic.",
+        "screen": "Ecran",
         "expiry": "Linkul funcționează",
         "expiryChoice": {
           "3": "3 ore",
@@ -1593,6 +1594,7 @@
         "linkLabel": "Linkul în direct",
         "qrAlt": "Codul QR al linkului în direct",
         "copy": "Copiază",
+        "open": "Deschide",
         "copied": "Link copiat",
         "active": "Linkuri active",
         "none": "Niciun link activ pentru acest ecran.",

@@ -2,6 +2,7 @@ import { Copy, Eye } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
+import { OpenLinkButton } from './OpenLinkButton'
 import { useCopyLink } from '../hooks/useCopyLink'
 import type { SharedScreenInfo } from '../types'
 
@@ -11,7 +12,7 @@ interface SharedScreenLinkRowProps {
   onRevoke: () => void
 }
 
-/** One live link: when it expires, how many watch it, copy and revoke. */
+/** One live link: when it expires, how many watch it, copy, open and revoke. */
 export function SharedScreenLinkRow({
   link,
   revoking,
@@ -52,6 +53,7 @@ export function SharedScreenLinkRow({
         >
           <Copy size={14} strokeWidth={1.75} />
         </Button>
+        <OpenLinkButton url={link.url} compact />
         <Button
           variant="outline"
           size="sm"
