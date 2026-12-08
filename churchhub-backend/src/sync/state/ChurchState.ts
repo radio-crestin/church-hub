@@ -135,7 +135,7 @@ export interface PcRoom {
  * itself never reaches the service.
  */
 export interface ScreenLinkRecord {
-  /** SHA-256 (hex) of the link's token. */
+  /** SHA-256 (base64url) of the link's token. */
   tokenHash: string
   screenId: number
   relayUrl: string

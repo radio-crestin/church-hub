@@ -8,8 +8,8 @@ const tokenHash = {
   name: 'tokenHash',
   in: 'path',
   required: true,
-  description: 'SHA-256 (hex) of the link’s token: the token itself never reaches the service',
-  schema: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+  description: 'SHA-256 (base64url) of the link’s token: the token itself never reaches the service',
+  schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' },
 }
 
 const churchId = { name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }
