@@ -260,66 +260,96 @@ test('JPEG frames from the ingest socket reach the MJPEG screens', async ({
   expect(result).toEqual({ toldOfMjpeg: true, gotFrame: true })
 })
 
-test('a sharer without H.264 (Linux) streams JPEG, and the screens show it as MJPEG', async ({
-  page,
-  browser,
-  request,
-}) => {
-  await page.goto('/')
-  const created = await request.post('/api/screens', {
-    data: { name: `E2E Share JPEG ${Date.now()}`, type: 'primary' },
-  })
-  const screenId = (await created.json()).data.id as number
-  const projection = await browser.newPage({
-    viewport: { width: 800, height: 450 },
-  })
-  try {
-    const token = await startShare(request)
-    // The Linux desktop app: video=0, then a red JPEG five times a second.
-    await page.evaluate(async (token) => {
-      const socket = new WebSocket(
-        `${location.origin.replace(/^http/, 'ws')}/api/screen-share/ingest?token=${token}&video=0`,
+for (const sharer of [
+  {
+    title: 'a sharer without H.264 (Linux) streams JPEG',
+    query: '&video=0',
+    failsLater: false,
+  },
+  {
+    title: 'a sharer whose H.264 encoder fails goes on with JPEG',
+    query: '',
+    failsLater: true,
+  },
+]) {
+  test(`${sharer.title}, and the screens show it as MJPEG`, async ({
+    page,
+    browser,
+    request,
+  }) => {
+    await page.goto('/')
+    const created = await request.post('/api/screens', {
+      data: { name: `E2E Share JPEG ${Date.now()}`, type: 'primary' },
+    })
+    const screenId = (await created.json()).data.id as number
+    const projection = await browser.newPage({
+      viewport: { width: 800, height: 450 },
+    })
+    try {
+      const token = await startShare(request)
+      // The desktop app without H.264 (video=0 up front, or the "no video"
+      // message once its encoder fails), sending a red JPEG five times a second.
+      await page.evaluate(
+        async ({ token, query }) => {
+          const socket = new WebSocket(
+            `${location.origin.replace(/^http/, 'ws')}/api/screen-share/ingest?token=${token}${query}`,
+          )
+          await new Promise((resolve, reject) => {
+            socket.onopen = resolve
+            socket.onerror = reject
+          })
+          const canvas = document.createElement('canvas')
+          canvas.width = 640
+          canvas.height = 360
+          const context = canvas.getContext('2d')
+          if (!context) throw new Error('no 2d context')
+          context.fillStyle = '#e01010'
+          context.fillRect(0, 0, 640, 360)
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, 'image/jpeg', 0.9),
+          )
+          if (!blob) throw new Error('JPEG encode failed')
+          const jpeg = new Uint8Array(await blob.arrayBuffer())
+          const message = new Uint8Array(1 + jpeg.length)
+          message[0] = 3
+          message.set(jpeg, 1)
+          const timer = setInterval(() => socket.send(message), 200)
+          Object.assign(window, {
+            __sharer: {
+              stop: () => clearInterval(timer),
+              noVideo: () => socket.send(new Uint8Array([4])),
+            },
+          })
+        },
+        { token, query: sharer.query },
       )
-      await new Promise((resolve, reject) => {
-        socket.onopen = resolve
-        socket.onerror = reject
-      })
-      const canvas = document.createElement('canvas')
-      canvas.width = 640
-      canvas.height = 360
-      const context = canvas.getContext('2d')
-      if (!context) throw new Error('no 2d context')
-      context.fillStyle = '#e01010'
-      context.fillRect(0, 0, 640, 360)
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.9),
-      )
-      if (!blob) throw new Error('JPEG encode failed')
-      const jpeg = new Uint8Array(await blob.arrayBuffer())
-      const message = new Uint8Array(1 + jpeg.length)
-      message[0] = 3
-      message.set(jpeg, 1)
-      const timer = setInterval(() => socket.send(message), 200)
-      Object.assign(window, {
-        __sharer: { stop: () => clearInterval(timer) },
-      })
-    }, token)
 
-    await projection.goto(`/screen/${screenId}`)
-    const view = projection.getByTestId('screen-share-view')
-    // Told no H.264 comes, the screen shows the MJPEG stream instead.
-    const stream = view.locator('[data-renderer="stream"] img')
-    await expect(stream).toBeVisible({ timeout: 15_000 })
-    await expect
-      .poll(() => readCenterPixel(stream), { timeout: 15_000 })
-      .toEqual(expect.objectContaining({ isRed: true }))
-  } finally {
-    await page.evaluate(() =>
-      (
-        window as unknown as { __sharer?: { stop: () => void } }
-      ).__sharer?.stop(),
-    )
-    await request.delete(`/api/screens/${screenId}`)
-    await projection.close()
-  }
-})
+      await projection.goto(`/screen/${screenId}`)
+      const view = projection.getByTestId('screen-share-view')
+      if (sharer.failsLater) {
+        await expect(view.locator('[data-renderer="video"]')).toBeVisible({
+          timeout: 15_000,
+        })
+        await page.evaluate(() =>
+          (
+            window as unknown as { __sharer: { noVideo: () => void } }
+          ).__sharer.noVideo(),
+        )
+      }
+      // Told no H.264 comes, the screen shows the MJPEG stream instead.
+      const stream = view.locator('[data-renderer="stream"] img')
+      await expect(stream).toBeVisible({ timeout: 15_000 })
+      await expect
+        .poll(() => readCenterPixel(stream), { timeout: 15_000 })
+        .toEqual(expect.objectContaining({ isRed: true }))
+    } finally {
+      await page.evaluate(() =>
+        (
+          window as unknown as { __sharer?: { stop: () => void } }
+        ).__sharer?.stop(),
+      )
+      await request.delete(`/api/screens/${screenId}`)
+      await projection.close()
+    }
+  })
+}

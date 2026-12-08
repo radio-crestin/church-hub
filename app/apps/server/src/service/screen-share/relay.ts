@@ -15,7 +15,8 @@ import type { WebSocketData } from '../../websocket'
  * skips frames until the next keyframe instead of building a backlog.
  *
  * Wire format (binary, first byte the kind) in the Rust sharer's
- * stream/messages.rs: 1 config (avcC), 2 video (one access unit), 3 JPEG.
+ * stream/messages.rs: 1 config (avcC), 2 video (one access unit), 3 JPEG,
+ * 4 no video (its H.264 encoder failed: JPEG only from now on).
  */
 
 const logger = createLogger('screen-share')
@@ -23,6 +24,7 @@ const logger = createLogger('screen-share')
 const CONFIG = 1
 const VIDEO = 2
 const JPEG = 3
+const NO_VIDEO = 4
 
 /** Buffered bytes beyond which a viewer is behind (besides a keyframe in flight). */
 const BEHIND_BYTES = 256 * 1024
@@ -139,6 +141,11 @@ export function relayIngestMessage(socket: Socket, message: Uint8Array) {
       break
     case JPEG:
       publishFrame(message.subarray(1))
+      break
+    case NO_VIDEO:
+      logger.warning('The sharer has no H.264 after all: JPEG only')
+      socket.data.screenShareVideo = false
+      sendSource()
       break
     default:
       logger.debug(`Unknown stream message kind ${message[0]}`)

@@ -37,6 +37,9 @@ const REPEAT_AFTER: Duration = Duration::from_secs(1);
 const PING_AFTER: Duration = Duration::from_secs(2);
 const IDLE_WAIT: Duration = Duration::from_millis(250);
 const RECONNECT_AFTER: Duration = Duration::from_millis(500);
+/// H.264 failures in a row (no encoder, or encodes failing) after which the
+/// share goes on as MJPEG only.
+const MAX_VIDEO_FAILURES: u32 = 3;
 
 pub struct StreamPublisher {
     stop: Arc<AtomicBool>,
@@ -106,6 +109,9 @@ struct Session<'a> {
     socket: IngestSocket,
     viewers: Viewers,
     encoder: Option<(EncoderSettings, Box<dyn VideoEncoder>)>,
+    /// H.264 goes out (false: none here, or it kept failing).
+    video_on: bool,
+    video_failures: u32,
     bitrate: Bitrate,
     want_key: bool,
     sent_config: Option<Vec<u8>>,
@@ -124,6 +130,8 @@ impl<'a> Session<'a> {
             socket,
             viewers: Viewers::default(),
             encoder: None,
+            video_on: h264::AVAILABLE,
+            video_failures: 0,
             bitrate: Bitrate::new(target_bitrate(1920, 1080, fps)),
             want_key: true,
             sent_config: None,
@@ -149,7 +157,7 @@ impl<'a> Session<'a> {
             if let Some(frame) = &fresh {
                 self.last_seq = frame.seq;
             }
-            if self.viewers.video > 0 && h264::AVAILABLE {
+            if self.viewers.video > 0 && self.video_on {
                 if let Some(frame) = self.due(&fresh, self.last_video, self.want_key) {
                     self.send_video(frame)?;
                 }
@@ -272,11 +280,7 @@ impl<'a> Session<'a> {
             settings.bitrate = self.bitrate.current();
             match new_encoder(settings) {
                 Ok(encoder) => self.encoder = Some((settings, encoder)),
-                Err(e) => {
-                    log(Level::Warning, &format!("no H.264 encoder: {e}"));
-                    self.encoder = None;
-                    return Ok(());
-                }
+                Err(e) => return self.video_failed(&format!("no H.264 encoder: {e}")),
             }
             self.want_key = true;
         }
@@ -287,15 +291,9 @@ impl<'a> Session<'a> {
         let encoded = match encoder.encode(frame, self.want_key) {
             Ok(Some(encoded)) => encoded,
             Ok(None) => return Ok(()),
-            Err(e) => {
-                log(
-                    Level::Warning,
-                    &format!("H.264 encode failed, restarting the encoder: {e}"),
-                );
-                self.encoder = None;
-                return Ok(());
-            }
+            Err(e) => return self.video_failed(&format!("H.264 encode failed: {e}")),
         };
+        self.video_failures = 0;
         self.last_video = Some(Instant::now());
         if encoded.key {
             self.want_key = false;
@@ -326,6 +324,23 @@ impl<'a> Session<'a> {
                 frame.captured_at.elapsed().as_secs_f64() * 1000.0
             ),
         );
+        Ok(())
+    }
+
+    /// Drops the encoder (the next frame makes a new one); after
+    /// MAX_VIDEO_FAILURES in a row, tells the screens to switch to MJPEG.
+    fn video_failed(&mut self, error: &str) -> Result<(), String> {
+        self.encoder = None;
+        self.video_failures += 1;
+        log(Level::Warning, error);
+        if self.video_failures >= MAX_VIDEO_FAILURES {
+            log(
+                Level::Warning,
+                "no H.264: the screens get the share as MJPEG",
+            );
+            self.video_on = false;
+            self.socket.send(messages::no_video())?;
+        }
         Ok(())
     }
 

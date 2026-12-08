@@ -6,6 +6,8 @@
 //! - 2 video: u8 flags (bit 0: keyframe), u64 capture time in µs since the
 //!   share started, then one access unit in AVCC (4-byte lengths).
 //! - 3 jpeg: one JPEG frame, for viewers without WebCodecs.
+//! - 4 no video: no payload. The H.264 encoder failed for good; from now on
+//!   only JPEG comes, so the screens switch to MJPEG.
 //!
 //! Text messages from the sidecar: JSON `Control`.
 
@@ -14,6 +16,7 @@ use serde::Deserialize;
 pub const CONFIG: u8 = 1;
 pub const VIDEO: u8 = 2;
 pub const JPEG: u8 = 3;
+pub const NO_VIDEO: u8 = 4;
 
 pub fn config(width: u32, height: u32, avcc: &[u8]) -> Vec<u8> {
     let mut message = Vec::with_capacity(5 + avcc.len());
@@ -38,6 +41,10 @@ pub fn jpeg(jpeg: &[u8]) -> Vec<u8> {
     message.push(JPEG);
     message.extend_from_slice(jpeg);
     message
+}
+
+pub fn no_video() -> Vec<u8> {
+    vec![NO_VIDEO]
 }
 
 /// What the sidecar tells the sharer.

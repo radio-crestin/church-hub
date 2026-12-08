@@ -8,8 +8,10 @@
 //! Windows capture already maps its frame to the CPU).
 //!
 //! Hardware MFTs are asynchronous: they ask for input and announce output
-//! with events. The software MFT is synchronous. A hardware encoder that
-//! fails once is not tried again in this run; the software one takes over.
+//! with events. The software MFT is synchronous. Encoders differ in which
+//! settings they take, so only the media types are required. A hardware
+//! encoder that fails is not tried again in this run; the software one
+//! takes over.
 
 use super::nv12::to_nv12;
 use super::{EncodedFrame, EncoderSettings, VideoEncoder};
@@ -40,6 +42,27 @@ fn mf<T>(what: &str, result: windows::core::Result<T>) -> Result<T, String> {
     result.map_err(|e| format!("{what}: {e}"))
 }
 
+/// Media Foundation started on this thread; shut down when dropped, after
+/// the encoder's COM objects (it is the encoder's last field).
+struct MfRuntime;
+
+impl MfRuntime {
+    fn start() -> Result<MfRuntime, String> {
+        unsafe {
+            // S_FALSE (already initialised) is fine; MTA is what MF wants.
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            mf("MFStartup", MFStartup(MF_VERSION, MFSTARTUP_LITE))?;
+        }
+        Ok(MfRuntime)
+    }
+}
+
+impl Drop for MfRuntime {
+    fn drop(&mut self) {
+        let _ = unsafe { MFShutdown() };
+    }
+}
+
 pub struct MfEncoder {
     transform: IMFTransform,
     codec: ICodecAPI,
@@ -52,10 +75,13 @@ pub struct MfEncoder {
     provides_samples: bool,
     /// Input requests an asynchronous encoder made that no frame answered yet.
     inputs_wanted: u32,
-    /// Outputs an asynchronous encoder finished, oldest first.
+    /// Finished access units (Annex B), oldest first.
     ready: VecDeque<Vec<u8>>,
     frames: i64,
+    /// A keyframe was asked for and hasn't come out yet.
+    key_pending: bool,
     config: Option<Vec<u8>>,
+    _runtime: MfRuntime,
 }
 
 // The encoder lives on the stream thread that made it (a COM MTA thread).
@@ -63,17 +89,14 @@ unsafe impl Send for MfEncoder {}
 
 impl MfEncoder {
     pub fn new(settings: EncoderSettings) -> Result<MfEncoder, String> {
-        unsafe {
-            // S_FALSE (already initialised) is fine; MTA is what MF wants.
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            mf("MFStartup", MFStartup(MF_VERSION, MFSTARTUP_LITE))?;
-        }
         if !HARDWARE_FAILED.load(Ordering::Relaxed) {
-            for activate in hardware_encoders() {
-                let name = friendly_name(&activate);
-                let made = unsafe { activate.ActivateObject::<IMFTransform>() }
-                    .map_err(|e| e.to_string())
-                    .and_then(|t| MfEncoder::configure(t, Some(activate.clone()), settings));
+            let encoders = hardware_encoders();
+            for activate in &encoders {
+                let name = friendly_name(activate);
+                let made = MfRuntime::start().and_then(|runtime| {
+                    let transform = mf("activate", unsafe { activate.ActivateObject() })?;
+                    MfEncoder::configure(transform, Some(activate.clone()), settings, runtime)
+                });
                 match made {
                     Ok(encoder) => {
                         log_started(&name, settings);
@@ -85,7 +108,12 @@ impl MfEncoder {
                     }
                 }
             }
+            // None took the stream: don't activate them again for each size.
+            if !encoders.is_empty() {
+                HARDWARE_FAILED.store(true, Ordering::Relaxed);
+            }
         }
+        let runtime = MfRuntime::start()?;
         let transform: IMFTransform = mf("the software H.264 encoder", unsafe {
             CoCreateInstance(
                 &CLSID_MSH264EncoderMFT,
@@ -93,7 +121,7 @@ impl MfEncoder {
                 CLSCTX_INPROC_SERVER,
             )
         })?;
-        let encoder = MfEncoder::configure(transform, None, settings)?;
+        let encoder = MfEncoder::configure(transform, None, settings, runtime)?;
         log_started("Microsoft (software)", settings);
         Ok(encoder)
     }
@@ -102,6 +130,7 @@ impl MfEncoder {
         transform: IMFTransform,
         activate: Option<IMFActivate>,
         settings: EncoderSettings,
+        runtime: MfRuntime,
     ) -> Result<MfEncoder, String> {
         unsafe {
             let events = match transform.GetAttributes() {
@@ -123,51 +152,46 @@ impl MfEncoder {
                 Err(_) => None,
             };
             let codec = mf("ICodecAPI", transform.cast::<ICodecAPI>())?;
-            // Rate control is set before the output type, which fixes it.
-            set_value(
-                &codec,
-                &CODECAPI_AVEncCommonRateControlMode,
-                VARIANT::from(eAVEncCommonRateControlMode_CBR.0 as u32),
-            )?;
-            set_value(
-                &codec,
-                &CODECAPI_AVEncCommonMeanBitRate,
-                VARIANT::from(settings.bitrate),
-            )?;
-            set_value(&codec, &CODECAPI_AVLowLatencyMode, VARIANT::from(true))?;
-            // Optional: not every encoder takes them, and their defaults are
-            // close (no B-frames in low-latency mode).
-            let _ = set_value(
-                &codec,
-                &CODECAPI_AVEncMPVDefaultBPictureCount,
-                VARIANT::from(0u32),
-            );
-            let _ = set_value(
-                &codec,
-                &CODECAPI_AVEncMPVGOPSize,
-                VARIANT::from(settings.fps * 4),
-            );
+            // Before the output type, which fixes some of them. Encoders take
+            // different subsets (and types); a refused one keeps its default.
+            let fps = settings.fps.max(1);
+            let rate_control = eAVEncCommonRateControlMode_CBR.0 as u32;
+            for (api, value) in [
+                (
+                    CODECAPI_AVEncCommonRateControlMode,
+                    VARIANT::from(rate_control),
+                ),
+                (
+                    CODECAPI_AVEncCommonMeanBitRate,
+                    VARIANT::from(settings.bitrate),
+                ),
+                (CODECAPI_AVEncMPVDefaultBPictureCount, VARIANT::from(0u32)),
+                (CODECAPI_AVEncMPVGOPSize, VARIANT::from(fps * 4)),
+            ] {
+                optional(&codec, &api, value);
+            }
+            // VT_BOOL for Microsoft's encoder; some vendors take VT_UI4.
+            if set_value(&codec, &CODECAPI_AVLowLatencyMode, VARIANT::from(true)).is_err() {
+                optional(&codec, &CODECAPI_AVLowLatencyMode, VARIANT::from(1u32));
+            }
 
             let output = mf("output type", media_type(&MFVideoFormat_H264, settings))?;
             mf(
                 "bitrate",
                 output.SetUINT32(&MF_MT_AVG_BITRATE, settings.bitrate),
             )?;
-            mf(
-                "profile",
-                output.SetUINT32(&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_High.0 as u32),
-            )?;
-            mf(
-                "set the output type",
-                transform.SetOutputType(0, &output, 0),
-            )?;
+            let high = eAVEncH264VProfile_High.0 as u32;
+            mf("profile", output.SetUINT32(&MF_MT_MPEG2_PROFILE, high))?;
+            if transform.SetOutputType(0, &output, 0).is_err() {
+                // Some hardware encoders offer Main/Baseline only.
+                let _ = output.DeleteItem(&MF_MT_MPEG2_PROFILE);
+                mf(
+                    "set the output type",
+                    transform.SetOutputType(0, &output, 0),
+                )?;
+            }
             let input = mf("input type", media_type(&MFVideoFormat_NV12, settings))?;
             mf("set the input type", transform.SetInputType(0, &input, 0))?;
-
-            let info = mf("output stream info", transform.GetOutputStreamInfo(0))?;
-            let provides = (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0
-                | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES.0) as u32;
-            let output_size = info.cbSize.max(settings.width * settings.height * 3 / 2);
 
             for message in [
                 MFT_MESSAGE_NOTIFY_BEGIN_STREAMING,
@@ -175,20 +199,36 @@ impl MfEncoder {
             ] {
                 mf("start streaming", transform.ProcessMessage(message, 0))?;
             }
-            Ok(MfEncoder {
+            let mut encoder = MfEncoder {
                 transform,
                 codec,
                 events,
                 activate,
                 settings,
-                output_size,
-                provides_samples: info.dwFlags & provides != 0,
+                output_size: 0,
+                provides_samples: false,
                 inputs_wanted: 0,
                 ready: VecDeque::new(),
                 frames: 0,
+                key_pending: false,
                 config: None,
-            })
+                _runtime: runtime,
+            };
+            encoder.read_output_stream_info()?;
+            Ok(encoder)
         }
+    }
+
+    fn read_output_stream_info(&mut self) -> Result<(), String> {
+        let info = mf("output stream info", unsafe {
+            self.transform.GetOutputStreamInfo(0)
+        })?;
+        let provides =
+            (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES.0) as u32;
+        self.provides_samples = info.dwFlags & provides != 0;
+        let picture = self.settings.width * self.settings.height * 3 / 2;
+        self.output_size = info.cbSize.max(picture);
+        Ok(())
     }
 
     /// The frame as an NV12 sample at the encoder's size.
@@ -217,7 +257,8 @@ impl MfEncoder {
         }
     }
 
-    /// The next event of an asynchronous encoder, waiting up to `wait`.
+    /// The next event of an asynchronous encoder, waiting up to `wait`. An
+    /// error event fails the encoder at once.
     fn next_event(
         events: &IMFMediaEventGenerator,
         wait: Duration,
@@ -226,8 +267,12 @@ impl MfEncoder {
         loop {
             match unsafe { events.GetEvent(MF_EVENT_FLAG_NO_WAIT) } {
                 Ok(event) => {
-                    let kind = mf("event type", unsafe { event.GetType() })?;
-                    return Ok(Some(MF_EVENT_TYPE(kind as i32)));
+                    let kind = MF_EVENT_TYPE(mf("event type", unsafe { event.GetType() })? as i32);
+                    if kind == MEError {
+                        let status = unsafe { event.GetStatus() }.unwrap_or_default();
+                        return Err(format!("the encoder failed: {status:?}"));
+                    }
+                    return Ok(Some(kind));
                 }
                 Err(e) if e.code() == MF_E_NO_EVENTS_AVAILABLE => {
                     if Instant::now() >= deadline {
@@ -243,16 +288,16 @@ impl MfEncoder {
     /// Asynchronous: feeds `sample` once the encoder asks, then waits for
     /// its output. An encoder that asks for the next frame first gets one
     /// frame interval more; past that, the output comes with a later call.
-    /// Outputs are handed back in order, one a call, none dropped.
     fn encode_async(
         &mut self,
         events: &IMFMediaEventGenerator,
         sample: &IMFSample,
-    ) -> Result<Option<Vec<u8>>, String> {
+    ) -> Result<(), String> {
+        let ready_before = self.ready.len();
         while self.inputs_wanted == 0 {
             match Self::next_event(events, ASYNC_WAIT)? {
                 Some(e) if e == METransformNeedInput => self.inputs_wanted += 1,
-                Some(e) if e == METransformHaveOutput => self.pull_ready()?,
+                Some(e) if e == METransformHaveOutput => self.pull_output()?,
                 Some(_) => {}
                 None => return Err("the encoder asked for no frame".into()),
             }
@@ -262,9 +307,9 @@ impl MfEncoder {
         })?;
         self.inputs_wanted -= 1;
         let mut wait = ASYNC_WAIT;
-        while self.ready.is_empty() {
+        while self.ready.len() == ready_before {
             match Self::next_event(events, wait)? {
-                Some(e) if e == METransformHaveOutput => self.pull_ready()?,
+                Some(e) if e == METransformHaveOutput => self.pull_output()?,
                 Some(e) if e == METransformNeedInput => {
                     self.inputs_wanted += 1;
                     wait = Duration::from_secs(1) / self.settings.fps.max(1);
@@ -273,27 +318,30 @@ impl MfEncoder {
                 None => break,
             }
         }
-        Ok(self.ready.pop_front())
-    }
-
-    /// The output an asynchronous encoder announced, queued.
-    fn pull_ready(&mut self) -> Result<(), String> {
-        if let Some(unit) = self.pull_output()? {
-            self.ready.push_back(unit);
-        }
         Ok(())
     }
 
-    /// Synchronous: one frame in, whatever is ready out.
-    fn encode_sync(&mut self, sample: &IMFSample) -> Result<Option<Vec<u8>>, String> {
+    /// Synchronous: whatever is pending out, the frame in, its output out.
+    fn encode_sync(&mut self, sample: &IMFSample) -> Result<(), String> {
+        self.drain_sync()?;
         mf("encode", unsafe {
             self.transform.ProcessInput(0, sample, 0)
         })?;
-        self.pull_output()
+        self.drain_sync()
     }
 
-    /// One encoded access unit (Annex B), or None when none is ready.
-    fn pull_output(&mut self) -> Result<Option<Vec<u8>>, String> {
+    fn drain_sync(&mut self) -> Result<(), String> {
+        loop {
+            let before = self.ready.len();
+            self.pull_output()?;
+            if self.ready.len() == before {
+                return Ok(());
+            }
+        }
+    }
+
+    /// Queues one finished access unit (Annex B), if the encoder has one.
+    fn pull_output(&mut self) -> Result<(), String> {
         loop {
             let sample = if self.provides_samples {
                 None
@@ -316,20 +364,25 @@ impl MfEncoder {
             match result {
                 Ok(()) => {
                     let sample = sample.ok_or("the encoder returned no sample")?;
-                    return unsafe { read_sample(&sample) }.map(Some);
+                    self.ready.push_back(unsafe { read_sample(&sample) }?);
+                    return Ok(());
                 }
-                Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => return Ok(None),
-                Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => unsafe {
+                Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => return Ok(()),
+                Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => {
                     // The encoder changed its output type: take the new one.
-                    let changed = mf(
-                        "new output type",
-                        self.transform.GetOutputAvailableType(0, 0),
-                    )?;
-                    mf(
-                        "set the new output type",
-                        self.transform.SetOutputType(0, &changed, 0),
-                    )?;
-                },
+                    unsafe {
+                        let changed = mf(
+                            "new output type",
+                            self.transform.GetOutputAvailableType(0, 0),
+                        )?;
+                        mf(
+                            "set the new output type",
+                            self.transform.SetOutputType(0, &changed, 0),
+                        )?;
+                    }
+                    self.read_output_stream_info()?;
+                    self.config = None;
+                }
                 Err(e) => return Err(format!("encoder output: {e}")),
             }
         }
@@ -345,37 +398,44 @@ impl MfEncoder {
         let unit = annexb_to_avcc(&header);
         Some(avcc_config(unit.sps.as_deref()?, unit.pps.as_deref()?))
     }
+
+    fn encode_frame(&mut self, frame: &Frame, force_key: bool) -> Result<(), String> {
+        // Asked once per request: the caller repeats it until the keyframe
+        // comes out, which an encoder holding frames back delays.
+        if force_key && !self.key_pending {
+            self.key_pending = true;
+            let key = VARIANT::from(1u32);
+            if let Err(e) = set_value(&self.codec, &CODECAPI_AVEncVideoForceKeyFrame, key) {
+                log(Level::Debug, &format!("keyframe not forced: {e}"));
+            }
+        }
+        let sample = self.input_sample(frame)?;
+        match self.events.clone() {
+            Some(events) => self.encode_async(&events, &sample),
+            None => self.encode_sync(&sample),
+        }
+    }
 }
 
 impl VideoEncoder for MfEncoder {
     fn encode(&mut self, frame: &Frame, force_key: bool) -> Result<Option<EncodedFrame>, String> {
-        if force_key {
-            set_value(
-                &self.codec,
-                &CODECAPI_AVEncVideoForceKeyFrame,
-                VARIANT::from(1u32),
-            )?;
-        }
-        let sample = self.input_sample(frame)?;
-        let encoded = match self.events.clone() {
-            Some(events) => self.encode_async(&events, &sample),
-            None => self.encode_sync(&sample),
-        };
-        let stream = match encoded {
-            Ok(Some(stream)) => stream,
-            Ok(None) => return Ok(None),
-            Err(e) => {
-                if self.activate.is_some() {
-                    HARDWARE_FAILED.store(true, Ordering::Relaxed);
-                }
-                return Err(e);
+        if let Err(e) = self.encode_frame(frame, force_key) {
+            if self.activate.is_some() {
+                HARDWARE_FAILED.store(true, Ordering::Relaxed);
             }
+            return Err(e);
+        }
+        let Some(stream) = self.ready.pop_front() else {
+            return Ok(None);
         };
         let unit = annexb_to_avcc(&stream);
         if let (Some(sps), Some(pps)) = (&unit.sps, &unit.pps) {
             self.config = Some(avcc_config(sps, pps));
         } else if unit.idr && self.config.is_none() {
             self.config = self.header_config();
+        }
+        if unit.idr {
+            self.key_pending = false;
         }
         Ok(Some(EncodedFrame {
             data: unit.data,
@@ -385,13 +445,10 @@ impl VideoEncoder for MfEncoder {
     }
 
     fn set_bitrate(&mut self, bits_per_second: u32) {
-        match set_value(
-            &self.codec,
-            &CODECAPI_AVEncCommonMeanBitRate,
-            VARIANT::from(bits_per_second),
-        ) {
+        let rate = VARIANT::from(bits_per_second);
+        match set_value(&self.codec, &CODECAPI_AVEncCommonMeanBitRate, rate) {
             Ok(()) => self.settings.bitrate = bits_per_second,
-            Err(e) => log(Level::Warning, &format!("H.264 bitrate not changed: {e}")),
+            Err(e) => log(Level::Debug, &format!("H.264 bitrate not changed: {e}")),
         }
     }
 }
@@ -408,8 +465,8 @@ impl Drop for MfEncoder {
             if let Some(activate) = &self.activate {
                 let _ = activate.ShutdownObject();
             }
-            let _ = MFShutdown();
         }
+        // The COM fields are released next, then `_runtime` shuts MF down.
     }
 }
 
@@ -428,6 +485,12 @@ fn log_started(name: &str, settings: EncoderSettings) {
 
 fn set_value(codec: &ICodecAPI, api: &GUID, value: VARIANT) -> Result<(), String> {
     mf("encoder setting", unsafe { codec.SetValue(api, &value) })
+}
+
+fn optional(codec: &ICodecAPI, api: &GUID, value: VARIANT) {
+    if let Err(e) = set_value(codec, api, value) {
+        log(Level::Debug, &format!("{api:?} left at its default: {e}"));
+    }
 }
 
 /// The hardware H.264 encoders that take NV12, best first.
@@ -462,21 +525,21 @@ fn hardware_encoders() -> Vec<IMFActivate> {
     if list.is_null() {
         return Vec::new();
     }
-    let activates = unsafe {
+    unsafe {
         let entries = std::slice::from_raw_parts_mut(list, count as usize);
         let taken = entries.iter_mut().filter_map(Option::take).collect();
         CoTaskMemFree(Some(list as *const _));
         taken
-    };
-    activates
+    }
 }
 
 fn friendly_name(activate: &IMFActivate) -> String {
     let mut name = [0u16; 128];
     let mut length = 0u32;
-    match unsafe { activate.GetString(&MFT_FRIENDLY_NAME_Attribute, &mut name, Some(&mut length)) }
-    {
-        Ok(()) => String::from_utf16_lossy(&name[..length as usize]),
+    let read =
+        unsafe { activate.GetString(&MFT_FRIENDLY_NAME_Attribute, &mut name, Some(&mut length)) };
+    match read {
+        Ok(()) => String::from_utf16_lossy(&name[..(length as usize).min(name.len())]),
         Err(_) => "hardware".into(),
     }
 }
@@ -561,7 +624,7 @@ mod tests {
                 format: PixelFormat::Bgra,
             },
         };
-        // An encoder may hold the first frame back: give it a few.
+        // An encoder may hold the first frames back: give it a few.
         let first = (0..10)
             .find_map(|_| encoder.encode(&frame, true).unwrap())
             .expect("an encoded frame");
