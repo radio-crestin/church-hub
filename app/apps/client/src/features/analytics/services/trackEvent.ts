@@ -1,5 +1,4 @@
-import posthog from 'posthog-js'
-
+import { startedPostHog } from './postHogClient'
 import type { ClientEventName, ClientEventProperties } from '../analyticsEvents'
 
 /**
@@ -10,6 +9,7 @@ export function trackEvent<E extends ClientEventName>(
   name: E,
   properties: ClientEventProperties<E> = {},
 ): void {
-  if (!posthog.__loaded || posthog.has_opted_out_capturing()) return
+  const posthog = startedPostHog()
+  if (!posthog || posthog.has_opted_out_capturing()) return
   posthog.capture(name, properties)
 }

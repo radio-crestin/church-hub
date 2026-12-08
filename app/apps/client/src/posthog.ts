@@ -1,4 +1,4 @@
-import posthog, { type CaptureResult } from 'posthog-js'
+import type { CaptureResult, PostHog } from 'posthog-js'
 
 import { isWebApp } from './config'
 import {
@@ -8,6 +8,13 @@ import {
 } from './features/analytics/services/analyticsConsent'
 import { getDeviceId } from './features/analytics/services/deviceId'
 import { installInteractionTracking } from './features/analytics/services/installInteractionTracking'
+import {
+  loadPostHog,
+  postHogConsented,
+  postHogStarted,
+  setPostHogConsent,
+  whenPostHogLoaded,
+} from './features/analytics/services/postHogClient'
 import { trackEvent } from './features/analytics/services/trackEvent'
 import {
   getCurrentFeature,
@@ -73,10 +80,13 @@ function isPostHogDisabledRoute(): boolean {
 /**
  * Starts PostHog, anonymously (see docs/privacy-policy.md): a random device
  * id, no person profile, no IP or place kept, only the events and properties
- * in features/analytics/analyticsEvents.ts, text masked in the replay.
+ * in features/analytics/analyticsEvents.ts, text masked in the replay. Its
+ * code loads first (postHogClient.ts): turned off meanwhile, it never starts.
  */
-function startPostHog(installId: string): void {
-  if (posthog.__loaded) return
+async function startPostHog(installId: string): Promise<void> {
+  setPostHogConsent(true)
+  const posthog = await loadPostHog()
+  if (posthog.__loaded || !postHogConsented()) return
 
   posthog.init(POSTHOG_TOKEN, {
     api_host: API_HOST,
@@ -127,11 +137,12 @@ function startPostHog(installId: string): void {
     environment: window.__envMode || 'development',
   })
 
+  postHogStarted(posthog)
   // Boot heartbeat — filter `app_started` + `component:"client"` in the
   // PostHog dashboard to confirm the client's capture path is healthy.
   posthog.capture('app_started')
   // Started after the first page resolved (waiting for the server's
-  // answer): that page's view was not sent yet.
+  // answer, or for PostHog's code): that page's view was not sent yet.
   if (isRouteKnown()) trackEvent('$pageview', { feature: getCurrentFeature() })
   installInteractionTracking()
 
@@ -140,7 +151,7 @@ function startPostHog(installId: string): void {
   // our sidebar via the JS API. Calling `hide()` once isn't enough: the
   // widget re-shows itself after various internal events, so we keep
   // the suppression running for the life of the page.
-  keepConversationsWidgetHidden()
+  keepConversationsWidgetHidden(posthog)
 }
 
 /**
@@ -150,12 +161,16 @@ function startPostHog(installId: string): void {
 export function applyConsent(consent: AnalyticsConsent): void {
   if (isPostHogDisabledRoute()) return
   if (consent.enabled) {
-    startPostHog(consent.installId)
+    void startPostHog(consent.installId)
     return
   }
-  if (!posthog.__loaded) return
-  posthog.stopSessionRecording()
-  posthog.opt_out_capturing()
+  setPostHogConsent(false)
+  // Never loaded for that, but after a start under way.
+  whenPostHogLoaded((posthog) => {
+    if (!posthog.__loaded) return
+    posthog.stopSessionRecording()
+    posthog.opt_out_capturing()
+  })
 }
 
 /** Asks the server (it may still be starting) and applies its answer. */
@@ -177,11 +192,11 @@ async function syncConsent(attempt = 1): Promise<void> {
 export function initPostHog(): void {
   if (isPostHogDisabledRoute()) return
   const cached = getCachedConsent()
-  if (cached?.enabled) startPostHog(cached.installId)
+  if (cached?.enabled) void startPostHog(cached.installId)
   void syncConsent()
 }
 
-function keepConversationsWidgetHidden(): void {
+function keepConversationsWidgetHidden(posthog: PostHog): void {
   let loadAttempts = 0
   const armSuppression = () => {
     if (posthog.conversations?.isAvailable?.()) {
@@ -209,5 +224,3 @@ function keepConversationsWidgetHidden(): void {
   }
   armSuppression()
 }
-
-export { posthog }

@@ -28,6 +28,7 @@ interface PostHogTraffic {
 }
 
 const TYPED_TEXT = 'SecretLyricLine 192.168.1.77'
+const ERROR_WHILE_OFF = 'E2E error while usage data is off'
 
 function decodeBody(request: Request): unknown[] {
   const buffer = request.postDataBuffer()
@@ -213,6 +214,32 @@ test.describe('Anonymous usage data', () => {
 
     expect(traffic.requests).toEqual([])
     expect(traffic.events).toEqual([])
+  })
+
+  test('an error reported while it was off is never sent once it is turned on', async ({
+    page,
+  }) => {
+    await setUsageData(page, false)
+    const traffic = await interceptPostHog(page)
+    await page.goto('/settings/privacy')
+    const toggle = page.getByTestId('usage-data-toggle')
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+
+    // Reported (error-handler.ts) before PostHog's code ever loaded.
+    await page.evaluate((message) => {
+      setTimeout(() => {
+        throw new Error(message)
+      })
+    }, ERROR_WHILE_OFF)
+    await page.waitForTimeout(500)
+
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await expect
+      .poll(() => traffic.events.map(({ event }) => event), { timeout: 20000 })
+      .toContain('app_started')
+    await page.waitForTimeout(4000)
+    expect(JSON.stringify(traffic.events)).not.toContain(ERROR_WHILE_OFF)
   })
 
   for (const [lang, title, toggleLabel] of [

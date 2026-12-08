@@ -8,7 +8,7 @@ import { demoHistory } from './features/demo'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
 // Initialize PostHog early for error tracking
-import { initPostHog, posthog } from './posthog'
+import { initPostHog } from './posthog'
 import { apiFetch } from './utils/apiFetch'
 import { appBasepath } from './utils/appBasepath'
 
@@ -25,6 +25,7 @@ try {
 
 import { getApiUrl, isMobile, needsApiUrlConfiguration } from './config'
 import { trackPageView } from './features/analytics'
+import { withPostHog } from './features/analytics/services/postHogClient'
 import { ApiUrlSetup } from './features/api-url-config'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
@@ -153,11 +154,7 @@ function reportStartupFailure(
     component: 'router',
     ...diagnostics,
   })
-  try {
-    posthog.capture('startup_failed', diagnostics)
-  } catch {
-    // PostHog not ready — the captureError above already logged it.
-  }
+  withPostHog((posthog) => posthog.capture('startup_failed', diagnostics))
 }
 
 // App wrapper that handles mobile API URL configuration

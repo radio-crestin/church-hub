@@ -44,16 +44,19 @@ export async function expectInstalledAfterContent(page: Page): Promise<void> {
       const at = (name: string) =>
         performance.getEntriesByName(name)[0]?.startTime ?? -1
       const registered = at('church-hub:sw-registered')
-      return (
-        registered >= 0 && { content: at('church-hub:content'), registered }
-      )
+      return registered >= 0
+        ? { content: at('church-hub:content'), registered }
+        : null
     },
     null,
     { timeout: 60_000 },
   )
-  const { content, registered } = (await marks.jsonValue()) || {}
+  const { content, registered } = (await marks.jsonValue()) as {
+    content: number
+    registered: number
+  }
   expect(content).toBeGreaterThanOrEqual(0)
-  expect(registered).toBeGreaterThan(content ?? Number.POSITIVE_INFINITY)
+  expect(registered).toBeGreaterThan(content)
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
 }
 

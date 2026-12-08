@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { AppMark } from '~/ui/brand/AppMark'
-import { Button } from '~/ui/button'
+import { Button } from '~/ui/button/Button'
 import { SessionNotice } from './SessionNotice'
 import { appHomeOf } from '../service/appHome'
 import type { WebAppNotice } from '../service/startWebApp'

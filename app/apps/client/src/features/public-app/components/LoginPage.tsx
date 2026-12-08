@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { StartupCard } from '~/features/startup/components/StartupCard'
 import { AppMark } from '~/ui/brand/AppMark'
-import { Button } from '~/ui/button'
+import { Button } from '~/ui/button/Button'
 import { BoundChurch } from './BoundChurch'
 import { NoChurchHome } from './NoChurchHome'
 import { SignedInAs } from './SignedInAs'

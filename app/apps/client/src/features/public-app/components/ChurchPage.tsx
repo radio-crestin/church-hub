@@ -24,8 +24,8 @@ import {
   churchMatchOf,
   type PublicChurch,
 } from '../service/churchPage'
+import { loginPathFor } from '../service/loginPath'
 import { fetchManifest } from '../service/publicLibrary'
-import { loginPathFor } from '../service/webSignIn'
 
 const BASE = import.meta.env.BASE_URL
 const queryClient = new QueryClient({

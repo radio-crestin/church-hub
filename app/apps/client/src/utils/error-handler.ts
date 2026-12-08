@@ -1,9 +1,11 @@
 /**
  * Global error handler for the client application.
  * Captures unhandled errors, promise rejections, and provides
- * structured error reporting to PostHog and the console logger.
+ * structured error reporting to PostHog and the console logger. PostHog
+ * loads apart (postHogClient.ts): what comes before it is sent once it
+ * starts.
  */
-import { posthog } from '~/posthog'
+import { withPostHog } from '~/features/analytics/services/postHogClient'
 import { forwardErrorToServer } from './forwardErrorToServer'
 import { createLogger } from './logger'
 
@@ -28,11 +30,13 @@ export function captureError(error: unknown, context?: ErrorContext): void {
     stack: err.stack,
   })
 
-  posthog.captureException(err, {
-    source: context?.source ?? 'unknown',
-    component: context?.component,
-    ...context,
-  })
+  withPostHog((posthog) =>
+    posthog.captureException(err, {
+      source: context?.source ?? 'unknown',
+      component: context?.component,
+      ...context,
+    }),
+  )
 
   // Also persist to the local on-disk log via the server (the browser can't
   // write to disk; PostHog is blocked on /screen/* and offline).
@@ -51,13 +55,15 @@ export function captureError(error: unknown, context?: ErrorContext): void {
 export function captureWarning(message: string, context?: ErrorContext): void {
   logger.warn(`${context?.source ?? 'unknown'}: ${message}`, context)
 
-  posthog.capture('warning', {
-    level: 'warning',
-    message,
-    source: context?.source ?? 'unknown',
-    component: context?.component,
-    ...context,
-  })
+  withPostHog((posthog) =>
+    posthog.capture('warning', {
+      level: 'warning',
+      message,
+      source: context?.source ?? 'unknown',
+      component: context?.component,
+      ...context,
+    }),
+  )
 
   forwardErrorToServer({
     message,

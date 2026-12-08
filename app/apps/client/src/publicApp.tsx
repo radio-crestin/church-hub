@@ -3,23 +3,16 @@ import ReactDOM from 'react-dom/client'
 
 import './styles.css'
 
-import { isDemoPage, isDemoScreenPage } from './features/demo'
-import {
-  addingChurch,
-  ChurchPage,
-  churchAskedFor,
-  LOGIN_PATH,
-  LoginPage,
-  openChurchPage,
-  openSharedSong,
-  readSignInReturn,
-  SharedSongPage,
-  startWebApp,
-  WebAppNoticePage,
-} from './features/public-app'
+import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
+import { bindingOfSlug } from './features/public-app/service/churchBinding'
+import { churchSlugOfPath } from './features/public-app/service/churchPage'
+import { LOGIN_PATH } from './features/public-app/service/loginPath'
+import { openChurchPage } from './features/public-app/service/openChurchPage'
+import { openSharedSong } from './features/public-app/service/openSharedSong'
 import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
+import { sharedSongLink } from './features/public-app/service/sharedSong'
 import { followSystemTheme } from './features/public-app/utils/followSystemTheme'
 import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
 import { hideLoadingScreen } from './features/startup/loadingScreen'
@@ -34,6 +27,11 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * link, that screen live; a church's address (`/<slug>`) opens the
  * church's page, and `/login` the sign-in of a church's users. `/demo` is
  * the landing page's embedded app, apart from all of that (features/demo).
+ *
+ * This file only picks the page from the address (and the churches this
+ * browser keeps): each page's code loads when it is the one shown, beside
+ * its data, so a song's link downloads that page alone, not the app.
+ * docs/web-app-boot-measurements.md measures it.
  */
 // The demo installs nothing: it is a page inside another.
 if (!isDemoPage()) void registerServiceWorkerWhenIdle()
@@ -65,6 +63,63 @@ async function startDemoPage(): Promise<void> {
   return startDemo()
 }
 
+/** The web sign-in: Google, then the churches this account is a user of. */
+async function showLoginPage(): Promise<void> {
+  const [{ LoginPage }, signIn] = await Promise.all([
+    import('./features/public-app/components/LoginPage'),
+    import('./features/public-app/service/webSignIn'),
+  ])
+  return renderPage(
+    <LoginPage
+      signIn={signIn.readSignInReturn()}
+      church={signIn.churchAskedFor()}
+      adding={signIn.addingChurch()}
+    />,
+  )
+}
+
+/** A song's link: its page, straight from the shared copy. */
+async function showSharedSong(): Promise<void> {
+  const [shared, { SharedSongPage }] = await Promise.all([
+    openSharedSong(),
+    import('./features/public-app/components/SharedSongPage'),
+  ])
+  if (!shared) return
+  return renderPage(
+    <SharedSongPage result={shared.result} onOpenInApp={shared.openInApp} />,
+  )
+}
+
+const loadChurchPage = () =>
+  import('./features/public-app/components/ChurchPage')
+
+/**
+ * A church's page, when the address is one (null: the app opens). Its code
+ * loads beside the church, but on a browser keeping that church, where
+ * most of its addresses open the app.
+ */
+async function showChurchPage(slug: string): Promise<boolean> {
+  const code = bindingOfSlug(slug) ? null : loadChurchPage()
+  const church = await openChurchPage()
+  if (!church) return false
+  const { ChurchPage } = await (code ?? loadChurchPage())
+  await renderPage(<ChurchPage result={church} />)
+  return true
+}
+
+/** The app (startWebApp), or what keeps it from starting. */
+async function startApp(): Promise<void> {
+  const { startWebApp } = await import(
+    './features/public-app/service/startWebApp'
+  )
+  const notice = await startWebApp()
+  if (!notice) return
+  const { WebAppNoticePage } = await import(
+    './features/public-app/components/WebAppNoticePage'
+  )
+  return renderPage(<WebAppNoticePage notice={notice} />)
+}
+
 void (async () => {
   if (isDemoPage()) return startDemoPage()
   // A shared screen's link (T-3028): that screen live, nothing else.
@@ -75,25 +130,9 @@ void (async () => {
     )
     return renderPage(<SharedScreenViewer target={watch} />)
   }
-  // The web sign-in: Google, then the churches this account is a user of.
-  if (window.location.pathname === LOGIN_PATH) {
-    return renderPage(
-      <LoginPage
-        signIn={readSignInReturn()}
-        church={churchAskedFor()}
-        adding={addingChurch()}
-      />,
-    )
-  }
-  // A song's link: its page, straight from the shared copy.
-  const shared = await openSharedSong()
-  if (shared) {
-    return renderPage(
-      <SharedSongPage result={shared.result} onOpenInApp={shared.openInApp} />,
-    )
-  }
-  const church = await openChurchPage()
-  if (church) return renderPage(<ChurchPage result={church} />)
-  const notice = await startWebApp()
-  if (notice) await renderPage(<WebAppNoticePage notice={notice} />)
+  if (window.location.pathname === LOGIN_PATH) return showLoginPage()
+  if (sharedSongLink()) return showSharedSong()
+  const slug = churchSlugOfPath()
+  if (slug && (await showChurchPage(slug))) return
+  return startApp()
 })()

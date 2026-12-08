@@ -2,10 +2,10 @@ import { Check, Copy, Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
+import { Button } from '~/ui/button/Button'
 import { createLogger } from '~/utils/logger'
+import { LOGIN_PATH } from '../service/loginPath'
 import type { FoundChurch } from '../service/searchPublicChurches'
-import { LOGIN_PATH } from '../service/webSignIn'
 
 const BASE = import.meta.env.BASE_URL
 const logger = createLogger('public-app')

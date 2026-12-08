@@ -1,5 +1,5 @@
 import type { DeviceAccount } from '~/features/browser-server'
-import { clearStoredUserToken } from '~/service/api-url'
+import { clearStoredUserToken } from '~/service/api-url/userToken'
 import {
   CHURCH_BINDINGS_KEY,
   SINGLE_CHURCH_BINDING_KEY,
