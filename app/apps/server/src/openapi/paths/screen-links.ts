@@ -31,7 +31,7 @@ export const screenLinkPaths = {
       tags: ['Screen Links'],
       summary: 'Make a screen link',
       description:
-        'A link another device (a TV, a laptop) shows this screen through, over WebRTC: the web app on a phone hosts it when the church PC is off. Its token is answered once; only its SHA-256 is kept, in a synced setting, so the PC honours it when it is back. The token signs in with the read permissions a screen needs (not users or logs) and expires after a day. Needs control_room.control.',
+        'A link another device (a TV, a laptop) shows this screen through, over WebRTC: the web app on a phone hosts it when the church PC is off. Its token (128 random bits) is answered once; only its SHA-256 is kept, in a synced setting, so the PC honours it when it is back. The token signs in with the read permissions a screen needs (not users or logs) and expires after a day. Connected to cloud sync, the sync service keeps where the link is reached (its relay and rooms) by the token’s SHA-256, and `address` names the church’s address: the link is then `<web app>/<slug>/screen/<screenId>#g=<token>` (plus `&s=<serviceUrl>` off the hub’s). Needs control_room.control.',
       security,
       requestBody: {
         required: true,
@@ -40,7 +40,20 @@ export const screenLinkPaths = {
             schema: {
               type: 'object',
               required: ['screenId'],
-              properties: { screenId: { type: 'integer' } },
+              properties: {
+                screenId: { type: 'integer' },
+                reach: {
+                  type: 'object',
+                  description:
+                    'Where the link is reached when a phone hosts it (its room, and the church PC’s to try first). Absent: this PC’s remote access room, when on.',
+                  properties: {
+                    relay: { type: 'string' },
+                    room: { type: 'string' },
+                    pcRoom: { type: ['string', 'null'] },
+                  },
+                  required: ['relay', 'room'],
+                },
+              },
             },
           },
         },
@@ -57,6 +70,15 @@ export const screenLinkPaths = {
                   type: 'string',
                   description:
                     'Sent as X-User-Auth by the device that opens the link',
+                },
+                address: {
+                  type: ['object', 'null'],
+                  description:
+                    'The church’s address and sync service the short link resolves through; null when the sync service doesn’t keep it (not connected, no internet reach, an older service, offline): the link then carries the relay and rooms.',
+                  properties: {
+                    slug: { type: 'string' },
+                    serviceUrl: { type: 'string' },
+                  },
                 },
               },
             },

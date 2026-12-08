@@ -13,3 +13,18 @@ export interface ScreenLink {
 
 /** A link as listed: no hash. */
 export type ScreenLinkInfo = Omit<ScreenLink, 'tokenHash'>
+
+/** Where a link's device reaches its screen: a relay, and the rooms to try. */
+export interface ScreenLinkReach {
+  relay: string
+  /** The room of the server that made the link (this PC's, or the phone's). */
+  room: string
+  /** The church PC's room, tried first; null when the PC made the link. */
+  pcRoom: string | null
+}
+
+/** Where a short link resolves: the church's address and its sync service. */
+export interface ScreenLinkAddress {
+  slug: string
+  serviceUrl: string
+}

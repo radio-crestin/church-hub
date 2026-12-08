@@ -9,3 +9,9 @@
 export const CURRENT_BACKEND_URL = (
   import.meta.env.VITE_SYNC_SERVICE_URL || 'https://hub.radiocrestin.ro/api'
 ).replace(/\/+$/, '')
+
+/**
+ * The hub's backend: a short link (join, screen) resolving through it
+ * names no service (`s`); one through any other names it.
+ */
+export const HUB_BACKEND_URL = 'https://hub.radiocrestin.ro/api'
