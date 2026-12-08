@@ -1,7 +1,455 @@
 [
   {
+    "version": "0.1.108",
+    "date": "2026-12-08T21:29:35+02:00",
+    "features": [
+      {
+        "scope": "sidebar",
+        "message": "open page windows at 80% of the screen, centred"
+      },
+      {
+        "scope": "sidebar",
+        "message": "open WhatsApp inside the app by default"
+      },
+      {
+        "scope": "music",
+        "message": "show the playing track in its row and pause it from there"
+      }
+    ],
+    "bugFixes": [
+      {
+        "scope": "web",
+        "message": "a song's link shows the song at once, on every device"
+      },
+      {
+        "scope": "web-app",
+        "message": "a phone's tab bar shows its tabs together, once known"
+      },
+      {
+        "scope": "presentation",
+        "message": "the Bible reference swaps at once from verse to verse"
+      },
+      {
+        "scope": "live-translation",
+        "message": "say why Start can't be used, and explain a refused start"
+      },
+      {
+        "scope": "menu",
+        "message": "the More button matches the buttons beside it, and leaves no focus ring after a mouse pick"
+      },
+      {
+        "scope": "auth",
+        "message": "Google sign-in works from the PC's server on any port"
+      },
+      {
+        "scope": "macos",
+        "message": "hand WebKit the WebCrypto master key, so WhatsApp never asks for the keychain password"
+      },
+      {
+        "scope": "presentation",
+        "message": "slide changes dissolve smoothly instead of snapping"
+      },
+      {
+        "scope": "preview",
+        "message": "pin Previous / Next to the panel's bottom; the screen fills the room above"
+      },
+      {
+        "scope": "presentation",
+        "message": "a changed lyric line fades out and in whole, never word by word"
+      },
+      {
+        "scope": "boot",
+        "message": "show a loading page, not raw JSON, to a browser opening the app mid-start"
+      },
+      {
+        "scope": "presentation",
+        "message": "a slide change fits its text without laying it out a dozen times"
+      },
+      {
+        "scope": "web",
+        "message": "the public web image copies the server code the browser server compiles"
+      }
+    ],
+    "changes": [
+      {
+        "scope": null,
+        "message": "release notes: v0.1.108 in English and Romanian"
+      },
+      {
+        "scope": null,
+        "message": "a 91 KB entry; each public page loads only its own code"
+      },
+      {
+        "scope": null,
+        "message": "the service worker precaches only the app's shell, after the page shows"
+      },
+      {
+        "scope": null,
+        "message": "measure each kind of page's boot, and the public build's download sizes"
+      },
+      {
+        "scope": null,
+        "message": "Esc keeps the slide it hid; the song list opens the song clicked"
+      },
+      {
+        "scope": null,
+        "message": "web app: one status card from the church picked to the app"
+      },
+      {
+        "scope": null,
+        "message": "screen share: native streaming capture, zero-copy GPU projector, H.264 to browser screens"
+      },
+      {
+        "scope": null,
+        "message": "simpler church and account menus: Google sign-in in the account menu, a guest's sign-in button, no switcher for a single church"
+      },
+      {
+        "scope": null,
+        "message": "admin panel: in English and Romanian, like the app"
+      },
+      {
+        "scope": null,
+        "message": "screen share: screens keep their content until the share's first frame, then switch straight to it"
+      },
+      {
+        "scope": null,
+        "message": "retry the song-library download through a passing outage; lint clean on main"
+      },
+      {
+        "scope": null,
+        "message": "web session and custom pages: renewed tickets for the member routes only, sign-out everywhere; hub answers refuse framing, /cdn files as downloads"
+      },
+      {
+        "scope": null,
+        "message": "zip 9.4.1 via tauri-plugin-updater 2.14.1, cookie 0.18.3"
+      },
+      {
+        "scope": null,
+        "message": "each default once per database, so what the church removed stays removed"
+      },
+      {
+        "scope": null,
+        "message": "web app: a church opens in about 2 s on slow 4G, its library syncing behind the pages; later starts read only what changed"
+      },
+      {
+        "scope": null,
+        "message": "Church Hub Cloud: the owner's session acts only for whoever signed in for it on the church computer"
+      },
+      {
+        "scope": null,
+        "message": "live sync: the slide presented last stays; an older backend state never comes back over it"
+      },
+      {
+        "scope": null,
+        "message": "web app: several churches per browser, each at its own address (/<slug>/…), with a switcher; Settings › Church Hub Cloud details; Google emails in the user selector"
+      },
+      {
+        "scope": null,
+        "message": "live mesh: the church's devices online connect over WebRTC; slides and edit notices go peer to peer, the backend still the truth"
+      },
+      {
+        "scope": null,
+        "message": "live sync: the church's slide goes through the backend in real time, kept in S3, the PC holding it while on"
+      },
+      {
+        "scope": null,
+        "message": "the app on a laptop and the church's screen beside it, as a tour you can pause and take over; a Linear-style header; a split download"
+      },
+      {
+        "scope": null,
+        "message": "web app + backend: opening a church from /login takes 2-3 store round trips and one call, not 7-10"
+      },
+      {
+        "scope": null,
+        "message": "web app: every page in the sidebar; the church PC's pages work through it, or say what they need"
+      },
+      {
+        "scope": null,
+        "message": "web app + admin: /login remembers the account, one sign-in for the web app and the admin panel, and the panel rebuilt with a sidebar"
+      },
+      {
+        "scope": null,
+        "message": "web app: after opening or starting a church it goes to its own page (/present), never / (the landing page on the hub)"
+      },
+      {
+        "scope": null,
+        "message": "web app: someone in no church starts one in the browser, or finds theirs and asks to be added"
+      },
+      {
+        "scope": null,
+        "message": "a product page with a download for this computer, GitHub, and the visitor's language"
+      },
+      {
+        "scope": null,
+        "message": "web + backend: Church Hub super admins see every church and shared library on the web app; the admin panel online"
+      },
+      {
+        "scope": null,
+        "message": "web app: sign-in, members and church pages on the hub's backend (hub.radiocrestin.ro/api), now that its Google callbacks are registered"
+      },
+      {
+        "scope": null,
+        "message": "web app: CSP worker-src allows blob:, for PostHog's bundled session recorder"
+      },
+      {
+        "scope": null,
+        "message": "web app: PostHog without CDN scripts; landing: its nginx image with production's headers"
+      },
+      {
+        "scope": null,
+        "message": "web app: a security policy change renames every script, so cached workers (Cloudflare, browsers, the service worker) never keep the old CSP"
+      },
+      {
+        "scope": null,
+        "message": "web app: its CSP allows WebAssembly ('wasm-unsafe-eval'), so the browser server's sqlite-wasm starts; every web app spec runs under production's headers"
+      },
+      {
+        "scope": null,
+        "message": "caching end to end (backend API, desktop server, song lists, web app nginx)"
+      },
+      {
+        "scope": null,
+        "message": "backend + app: one host for the current app, hub.radiocrestin.ro (API under /api, public bucket under /cdn)"
+      },
+      {
+        "scope": null,
+        "message": "a church's users sign in on the web app (hub.radiocrestin.ro/login or the church's page) and get Church Hub with their permissions"
+      },
+      {
+        "scope": null,
+        "message": "song links and shared sets live under the church's page (hub.radiocrestin.ro/<slug>/…)"
+      },
+      {
+        "scope": null,
+        "message": "a church's page at hub.radiocrestin.ro/<slug>, controlled by its Public user"
+      },
+      {
+        "scope": null,
+        "message": "name the church at the Church Hub Cloud sign-in and give it a page address (hub.radiocrestin.ro/<slug>)"
+      },
+      {
+        "scope": null,
+        "message": "ICE servers come from the backend; an optional TURN server with short-lived credentials"
+      },
+      {
+        "scope": null,
+        "message": "hardening, reconnects and an efficient listener fan-out for 20–30 devices"
+      },
+      {
+        "scope": null,
+        "message": "Songs, Bible and Developer get subpages in the settings sidebar"
+      },
+      {
+        "scope": null,
+        "message": "Church Hub Cloud is its own page, with a local-or-cloud selector and its benefits"
+      },
+      {
+        "scope": null,
+        "message": "share a screen live by a link, drawn from state, relayed to many viewers"
+      },
+      {
+        "scope": null,
+        "message": "the church keeps working when Church Hub's backend is down, hangs or fails"
+      },
+      {
+        "scope": null,
+        "message": "the public page at hub.radiocrestin.ro/, in Romanian and English"
+      },
+      {
+        "scope": null,
+        "message": "every back button says where it leads"
+      },
+      {
+        "scope": null,
+        "message": "song links and library shares use random ids that name nothing of the church"
+      },
+      {
+        "scope": null,
+        "message": "cloud and Google Drive backups hold no saved keys, passwords or sign-ins"
+      },
+      {
+        "scope": null,
+        "message": "song sources: Sync now answers at once and publishes in the background, one at a time"
+      },
+      {
+        "scope": null,
+        "message": "subpages in the registry; Live Stream's YouTube, OBS, mixer and scenes are its subpages"
+      },
+      {
+        "scope": null,
+        "message": "right-click a slide to present it or edit it in a dialog; double-click shows it"
+      },
+      {
+        "scope": null,
+        "message": "builds with no backend baked in use the current one, not the legacy Worker"
+      },
+      {
+        "scope": null,
+        "message": "PowerPoint mode lets go of the last slide, editor ends with Cancel/Save, every missing translation key added"
+      },
+      {
+        "scope": null,
+        "message": "large uploads go gzipped and streamed, the backend takes them capped on their decompressed size"
+      },
+      {
+        "scope": null,
+        "message": "Church Hub Cloud: one Google sign-in for cloud sync and cloud backups"
+      },
+      {
+        "scope": null,
+        "message": "curate the Church Hub Library in the backend admin panel, not in the app"
+      },
+      {
+        "scope": null,
+        "message": "songs settings: group the page, and put every way of sharing songs on it"
+      },
+      {
+        "scope": null,
+        "message": "the settings page shows how many changes wait to sync, not every one of them"
+      },
+      {
+        "scope": null,
+        "message": "compaction gzips the snapshot a row at a time, and a failed one no longer fails the write"
+      },
+      {
+        "scope": null,
+        "message": "secret-store: on macOS keep the data key in a file, never the Keychain, so no password prompt can appear"
+      },
+      {
+        "scope": null,
+        "message": "ask to sign in for sync and online access, or use only this computer"
+      },
+      {
+        "scope": null,
+        "message": "conditional writes work on stores that match If-Match only on the bare ETag"
+      },
+      {
+        "scope": null,
+        "message": "embedded pages sit in the content area, below the title bar, with an unread badge from their title"
+      },
+      {
+        "scope": null,
+        "message": "review-build: build review apps outside ~/Documents, log the sidecar's startup"
+      },
+      {
+        "scope": null,
+        "message": "open the main window at 90% of the screen, and keep the onboarding's buttons on screen"
+      },
+      {
+        "scope": null,
+        "message": "song slides left-aligned like the Bible, Amin bottom-right"
+      },
+      {
+        "scope": null,
+        "message": "right-click menus on songs, Bible verses and sidebar pages"
+      },
+      {
+        "scope": null,
+        "message": "the current scene's badge is a solid red fill, easy to spot"
+      },
+      {
+        "scope": null,
+        "message": "CH-177 Curated Church Hub Library: submissions, a curator page, publishing to the shared library"
+      },
+      {
+        "scope": null,
+        "message": "T-214 Web app: other devices show a phone's screen over WebRTC (the phone hosts the room)"
+      },
+      {
+        "scope": null,
+        "message": "index a song's words in whole-text passes, cutting a fresh install's start by ~3 s"
+      },
+      {
+        "scope": null,
+        "message": "song-sources-release asserts the removed /managed endpoint is a 404 (CH-220)"
+      },
+      {
+        "scope": null,
+        "message": "a slide's text starts its fade on the same frame as its background"
+      },
+      {
+        "scope": null,
+        "message": "T-218 Phone's in-browser server answers right after a song save: rowid-keyed song search index, sync merges only changed rows"
+      },
+      {
+        "scope": null,
+        "message": "T-215 Web app: images and videos stored on the church PC don't load when the phone runs on its own"
+      },
+      {
+        "scope": null,
+        "message": "T-201 One song editor: Edit in the top bar opens the slide (PowerPoint) editor with text, chords and all song settings; the separate edit page goes"
+      },
+      {
+        "scope": null,
+        "message": "release gate: unknown API paths answer 404, a covered background finishes its exit, and four specs made reliable"
+      }
+    ],
+    "written": {
+      "en": {
+        "features": [
+          "Screen sharing is rebuilt: the projector shows the shared screen or window smoothly, at full resolution and up to 60 frames a second, browser screens get a sharp video stream, and each screen keeps its slide until the share's first frame arrives.",
+          "On Linux, the app now needs PipeWire's library. Ubuntu 22.04 and newer, Debian 12, Fedora 34 and newer and Linux Mint 21 and newer already have it; if yours doesn't, install it with: sudo apt install libpipewire-0.3-0",
+          "Share a screen live with a link: anyone who opens it watches that screen on a phone or laptop, in step with the projector, with no account. A phone running the app can also show its screen on a TV or laptop.",
+          "Church Hub Cloud has its own page in Settings: one Google sign-in keeps the library in step on every device and backs it up, the first-run setup offers it, and the church gets a name and its own web page, where the Public user chooses which songs and programs anyone may see.",
+          "Church members sign in on the web with Google and use Church Hub in the browser with their own permissions, even when the church computer is off. Phones join by QR code or link, and one browser can switch between several churches.",
+          "Programs can run as automated presentations, and the Control Room has a queue: add songs, Bible verses, music, gallery videos or whole programs, and Next walks through them.",
+          "Share your songs with other churches, each share with its own link; download other churches' shared libraries, send songs to the Church Hub Library, and share a single song by link.",
+          "One song editor: Edit in the top bar opens the slide editor with the words, chords and every song setting. Right-click any slide to show it or edit it in place; double-click shows it.",
+          "Bible: verses by topic, bookmarks presented one after another or on a timer, slideshows with an adjustable reading speed, bigger or smaller text, and double-click a verse to show it.",
+          "Calmer slide changes: only what changes moves and slides dissolve smoothly. Song lyrics are left-aligned like Bible verses, with Amin at the bottom right, and two new templates type the text out like a typewriter.",
+          "Right-click menus on songs, Bible verses and sidebar pages. WhatsApp opens inside the app, with its unread count on its sidebar row.",
+          "A fresh, quieter design: a grouped sidebar, settings with subpages and a search, back buttons that say where they lead, and phone layouts with a bottom tab bar."
+        ],
+        "bugFixes": [
+          "Passwords and keys saved in the app are stored encrypted, backups no longer contain them, and each user can only do what their permissions allow.",
+          "Phone remote control and live-translation links are better protected: after updating, pair your phones again and share the listener link again.",
+          "Esc hides a song but keeps its slide, so showing it again resumes where you were, and the song list opens the song you click, not the one on the screen.",
+          "The app keeps working when Church Hub's online service is down or slow; a quiet row in the sidebar shows the changes waiting to sync.",
+          "On macOS the app no longer asks for the Keychain password, WhatsApp included.",
+          "Defaults the church removed, such as a category, a permission or a setting, no longer come back after a restart.",
+          "The Bible reference on screen changes at once from verse to verse.",
+          "Closing the app, even with a force quit, also stops its background server, so it starts cleanly next time.",
+          "A fresh install starts about 3 seconds faster, and song search updates much faster after importing many songs.",
+          "Resurse Creștine songs with dots in their names import correctly, and a failed download says why.",
+          "When a user is removed or turned off, their phones are signed out right away.",
+          "Seeking in a song no longer makes a strange sound."
+        ]
+      },
+      "ro": {
+        "features": [
+          "Partajarea ecranului a fost refăcută: proiectorul arată ecranul sau fereastra partajată fluid, la rezoluție completă și cu până la 60 de cadre pe secundă, ecranele din browser primesc un video clar, iar fiecare ecran își păstrează diapozitivul până sosește primul cadru.",
+          "Pe Linux, aplicația are nevoie acum de biblioteca PipeWire. Ubuntu 22.04 sau mai nou, Debian 12, Fedora 34 sau mai nou și Linux Mint 21 sau mai nou o au deja; dacă a ta nu o are, o instalezi cu: sudo apt install libpipewire-0.3-0",
+          "Poți transmite un ecran în direct printr-un link: oricine îl deschide urmărește ecranul pe telefon sau laptop, în pas cu proiectorul, fără cont. Un telefon care rulează aplicația își poate arăta și el ecranul pe un televizor sau laptop.",
+          "Church Hub Cloud are pagina lui în Setări: o singură conectare cu Google ține biblioteca la zi pe toate dispozitivele și îi face copii de siguranță, configurarea de la prima pornire ți-l propune, iar biserica primește un nume și propria pagină web, unde utilizatorul Public alege ce cântări și programe poate vedea oricine.",
+          "Membrii bisericii se conectează pe web cu Google și folosesc Church Hub în browser, cu drepturile lor, chiar și când calculatorul bisericii e oprit. Telefoanele se alătură cu un cod QR sau un link, iar în același browser poți trece de la o biserică la alta.",
+          "Programele pot rula ca prezentări automate, iar Camera de control are o coadă: adaugi cântări, versete, muzică, videoclipuri din galerie sau programe întregi, iar „Următorul” le parcurge pe rând.",
+          "Îți poți împărtăși cântările cu alte biserici, fiecare partajare cu linkul ei; descarci bibliotecile partajate de alte biserici, trimiți cântări în Biblioteca Church Hub și poți trimite o singură cântare printr-un link.",
+          "Un singur editor de cântări: „Editează” din bara de sus deschide editorul de diapozitive, cu versurile, acordurile și toate setările cântării. Clic dreapta pe orice diapozitiv ca să-l arăți sau să-l editezi pe loc; dublu clic îl arată.",
+          "Biblia: versete pe teme, versete marcate prezentate pe rând sau cu temporizator, prezentări automate cu viteză de citire reglabilă, text mai mare sau mai mic și dublu clic pe un verset ca să-l arăți.",
+          "Diapozitivele se schimbă mai liniștit: se mișcă doar ce se schimbă, iar trecerile sunt line. Versurile cântărilor sunt aliniate la stânga, ca versetele, cu „Amin” jos în dreapta, iar două șabloane noi scriu textul ca la mașina de scris.",
+          "Meniuri la clic dreapta pe cântări, versete și paginile din meniul lateral. WhatsApp se deschide în aplicație, iar numărul mesajelor necitite apare lângă el în meniul lateral.",
+          "Un aspect nou, mai aerisit: meniul lateral pe grupuri, setări cu subpagini și căutare, butoane „Înapoi” care spun unde duc și pagini adaptate pentru telefon, cu bară de file jos."
+        ],
+        "bugFixes": [
+          "Parolele și cheile salvate în aplicație sunt păstrate criptat, copiile de siguranță nu le mai conțin, iar fiecare utilizator poate face doar ce îi permit drepturile lui.",
+          "Controlul de pe telefon și linkurile pentru traducerea live sunt mai bine protejate: după actualizare, asociază din nou telefoanele și trimite din nou linkul pentru ascultători.",
+          "Esc ascunde cântarea, dar păstrează diapozitivul, așa că atunci când o arăți din nou continui de unde ai rămas; iar lista de cântări deschide cântarea pe care dai clic, nu pe cea de pe ecran.",
+          "Aplicația merge mai departe când serviciul online Church Hub e căzut sau lent; un rând discret în meniul lateral arată modificările care așteaptă să fie sincronizate.",
+          "Pe macOS, aplicația nu mai cere parola din Keychain, nici pentru WhatsApp.",
+          "Ce a șters biserica dintre valorile implicite, de exemplu o categorie, un drept sau o setare, nu mai reapare după repornire.",
+          "Referința biblică de pe ecran se schimbă imediat de la un verset la altul.",
+          "La închiderea aplicației (chiar și forțată) se oprește și serverul din fundal, așa că pornește curat data viitoare.",
+          "La o instalare nouă, aplicația pornește cu aproximativ 3 secunde mai repede, iar căutarea cântărilor se actualizează mult mai repede după importul multor cântări.",
+          "Cântările de pe Resurse Creștine cu puncte în nume se importă corect, iar o descărcare eșuată spune de ce.",
+          "Când un utilizator e șters sau dezactivat, telefoanele lui sunt deconectate imediat.",
+          "Derularea într-o piesă nu mai produce un sunet ciudat."
+        ]
+      }
+    }
+  },
+  {
     "version": "0.1.107",
-    "date": "2026-11-27T00:57:28+02:00",
+    "date": "2026-11-27T01:01:44+02:00",
     "features": [
       {
         "scope": "presentation",
@@ -31,6 +479,14 @@
       }
     ],
     "changes": [
+      {
+        "scope": null,
+        "message": "the public-join spec signs its phone in as its own user"
+      },
+      {
+        "scope": null,
+        "message": "release notes: v0.1.107 covers shared song libraries"
+      },
       {
         "scope": null,
         "message": "song-sources: publish Resurse Creștine only to the song-sources release"
