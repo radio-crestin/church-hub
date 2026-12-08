@@ -78,5 +78,22 @@ export interface WatchRequest {
   have: string[]
 }
 
+/**
+ * A direct viewer's first message on its video channel (share-video):
+ * whether it decodes H.264 (else it takes JPEG frames). Then only `size`
+ * and `keyframe`, as the church's browser screens send.
+ */
+export interface DirectVideoHello {
+  type: 'hello'
+  h264: boolean
+}
+
+/**
+ * The PC on a viewer's video channel, besides the stream's own messages:
+ * the share is off the screens (hidden, replaced), or as many viewers as
+ * it streams to already watch it.
+ */
+export type DirectVideoControl = { type: 'off' } | { type: 'full' }
+
 /** The blob texts a snapshot is built with, by hash. */
 export type Blobs = Map<string, string>

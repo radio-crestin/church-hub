@@ -1,6 +1,11 @@
 import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 
 import type { SharedScreenFrame } from './buildSnapshot'
+import {
+  attachDirectVideo,
+  closeDirectVideo,
+  VIDEO_CHANNEL,
+} from './directVideo'
 import { latestFrame } from './latestFrames'
 import type { DirectMessage, WatchRequest } from './types'
 import { log } from '../../utils/fileLogger'
@@ -39,6 +44,8 @@ interface DirectViewer {
   watching: string | null
   /** The blobs it holds: never sent twice. */
   has: Set<string>
+  /** Its channels for the share's video (directVideo). */
+  videos: Set<RTCDataChannel>
 }
 
 const viewers = new Set<DirectViewer>()
@@ -60,6 +67,8 @@ function send(viewer: DirectViewer, message: DirectMessage) {
 
 function close(viewer: DirectViewer) {
   viewers.delete(viewer)
+  // The video stops at once; the last message gets its grace.
+  for (const video of viewer.videos) closeDirectVideo(video)
   setTimeout(() => {
     viewer.channel.close()
     void viewer.pc.close()
@@ -105,11 +114,25 @@ function receive(viewer: DirectViewer, message: unknown) {
   sendFrame(viewer, frame)
 }
 
+/** A video channel, only for a viewer on the same connection that watches. */
+function attachVideo(pc: RTCPeerConnection, channel: RTCDataChannel) {
+  const viewer = [...viewers].find(
+    (candidate) => candidate.pc === pc && candidate.watching !== null,
+  )
+  if (!viewer) return channel.close()
+  viewer.videos.add(channel)
+  channel.stateChange.subscribe((state) => {
+    if (state === 'closed') viewer.videos.delete(channel)
+  })
+  attachDirectVideo(channel)
+}
+
 /**
  * Answers a viewer's WebRTC offer (from this PC's share room), connecting
  * through `iceServers` (the relay's; STUN only for werift: toWeriftConfig):
- * its data channel then carries the shared screen it asks for. Returns the
- * answer.
+ * its data channel then carries the shared screen it asks for, and a second
+ * one the share's video while the screens show it (directVideo). Returns
+ * the answer.
  */
 export async function answerViewerOffer(
   offerSdp: string,
@@ -125,7 +148,14 @@ export async function answerViewerOffer(
     bundlePolicy: 'max-bundle',
   })
   pc.onDataChannel.subscribe((channel) => {
-    const viewer: DirectViewer = { pc, channel, watching: null, has: new Set() }
+    if (channel.label === VIDEO_CHANNEL) return attachVideo(pc, channel)
+    const viewer: DirectViewer = {
+      pc,
+      channel,
+      watching: null,
+      has: new Set(),
+      videos: new Set(),
+    }
     viewers.add(viewer)
     const unframe = createUnframer((message) => receive(viewer, message))
     channel.onMessage.subscribe((data) => {
