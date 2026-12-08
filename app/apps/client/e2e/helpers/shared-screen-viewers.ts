@@ -14,6 +14,8 @@ export interface LoadViewer {
   busy: () => boolean
   /** Opens the share's video channel, as the viewer page does (direct only). */
   openVideo: () => Promise<VideoProbe>
+  /** Closes only the snapshots' channel, keeping the connection (direct only). */
+  closeMain: () => void
   close: () => void
 }
 
@@ -22,6 +24,8 @@ export interface VideoProbe {
   /** Control messages' types, in order: `source`, or `full` / `off`. */
   controls: () => string[]
   bytes: () => number
+  /** The PC closed it (or refused it). */
+  closed: () => boolean
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -76,6 +80,7 @@ export async function relayViewer(
     bytes: () => bytes,
     busy: () => false,
     openVideo: () => Promise.reject(new Error('No video through the relay')),
+    closeMain: () => controller.abort(),
     close: () => controller.abort(),
   }
 }
@@ -137,13 +142,22 @@ export async function directViewer(
         if (typeof data === 'string') controls.push(JSON.parse(data).type)
         else videoBytes += data.byteLength
       })
+      let closed = false
+      video.stateChanged.subscribe((state) => {
+        if (state === 'closed') closed = true
+      })
       await new Promise<void>((resolve) => {
         if (video.readyState === 'open') return resolve()
         video.stateChanged.subscribe((state) => state === 'open' && resolve())
       })
       video.send(JSON.stringify({ type: 'hello', h264: true }))
-      return { controls: () => controls, bytes: () => videoBytes }
+      return {
+        controls: () => controls,
+        bytes: () => videoBytes,
+        closed: () => closed,
+      }
     },
+    closeMain: () => dc.close(),
     close: () => void pc.close(),
   }
 }

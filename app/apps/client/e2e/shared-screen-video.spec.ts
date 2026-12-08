@@ -273,56 +273,76 @@ test.describe
       }
     })
 
-    test(`the PC streams the video to ${MAX_VIDEO_VIEWERS} viewers at once, and to none once the screens stop showing it`, async ({
+    /** A share by the H.264 sharer on `page`, on the screens; its link's room. */
+    async function h264ShareWithLink(page: Page, request: APIRequestContext) {
+      await page.goto('/api/presentation/state')
+      test.skip(!(await hasH264(page)), 'this browser build has no H.264')
+      const link = await shareScreen(request)
+      const fragment = new URLSearchParams(link.url.split('#')[1])
+      await startSharer(page, await startShare(request), '#10c010')
+      await expect
+        .poll(
+          async () =>
+            (await (await request.get('/api/presentation/state')).json()).data
+              ?.temporaryContent?.type,
+        )
+        .toBe('screen_share')
+      return {
+        link,
+        channel: fragment.get('c') as string,
+        room: fragment.get('p') as string,
+      }
+    }
+
+    /** A direct viewer that already gets the snapshots. */
+    async function watchingViewer(room: string, channel: string) {
+      const viewer = await directViewer(SIGNALING_RELAY_URL, room, channel)
+      await expect.poll(() => viewer.arrivals.size).toBeGreaterThan(0)
+      return viewer
+    }
+
+    test(`the PC streams the video to ${MAX_VIDEO_VIEWERS} viewers at once, one channel each, and to none once the screens stop showing it`, async ({
       page,
       request,
     }) => {
-      await page.goto('/api/presentation/state')
-      const link = await shareScreen(request)
-      const fragment = new URLSearchParams(link.url.split('#')[1])
-      const channel = fragment.get('c') as string
-      const room = fragment.get('p') as string
-      const feed = startFrameFeed(
-        request,
-        await startShare(request),
-        await makeJpeg(page, '#e01010'),
-      )
+      const { link, channel, room } = await h264ShareWithLink(page, request)
       const viewers: LoadViewer[] = []
       try {
-        await expect
-          .poll(
-            async () =>
-              (await (await request.get('/api/presentation/state')).json()).data
-                ?.temporaryContent?.type,
-          )
-          .toBe('screen_share')
         for (let i = 0; i <= MAX_VIDEO_VIEWERS; i++) {
-          const viewer = await directViewer(SIGNALING_RELAY_URL, room, channel)
-          viewers.push(viewer)
-          await expect.poll(() => viewer.arrivals.size).toBeGreaterThan(0)
+          viewers.push(await watchingViewer(room, channel))
         }
         const probes: VideoProbe[] = []
         for (const viewer of viewers) {
           const probe = await viewer.openVideo()
           await expect.poll(() => probe.controls().length).toBeGreaterThan(0)
           probes.push(probe)
+          // A second channel from the same viewer is refused: one slot each.
+          if (viewer === viewers[0]) {
+            const extra = await viewer.openVideo()
+            await expect.poll(() => extra.closed()).toBe(true)
+            expect(extra.controls()).toEqual([])
+            await expect.poll(() => videoViewers(page)).toBe(1)
+          }
         }
         expect(probes.map((probe) => probe.controls()[0])).toEqual([
           ...Array(MAX_VIDEO_VIEWERS).fill('source'),
           'full',
         ])
-        // The ones let in get the frames (JPEG: no H.264 from this sharer).
+        await expect.poll(() => videoViewers(page)).toBe(MAX_VIDEO_VIEWERS)
+        // The ones let in get the frames.
         await expect
           .poll(() => probes[0].bytes(), { timeout: 10_000 })
           .toBeGreaterThan(1000)
 
-        // Taken off the screens, the share stops reaching the viewers too.
+        // Taken off the screens, the share stops reaching the viewers too,
+        // and every slot is free again.
         await request.post('/api/presentation/clear-temporary')
         for (const probe of probes.slice(0, MAX_VIDEO_VIEWERS)) {
           await expect.poll(() => probe.controls()).toContain('off')
+          await expect.poll(() => probe.closed()).toBe(true)
         }
+        await expect.poll(() => videoViewers(page)).toBe(0)
       } finally {
-        feed.stop()
         for (const viewer of viewers) viewer.close()
         await request.delete(`/api/shared-screens/${link.id}`)
       }

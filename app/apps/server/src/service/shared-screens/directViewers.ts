@@ -44,8 +44,8 @@ interface DirectViewer {
   watching: string | null
   /** The blobs it holds: never sent twice. */
   has: Set<string>
-  /** Its channels for the share's video (directVideo). */
-  videos: Set<RTCDataChannel>
+  /** Its one channel for the share's video (directVideo), while open. */
+  video: RTCDataChannel | null
 }
 
 const viewers = new Set<DirectViewer>()
@@ -68,7 +68,7 @@ function send(viewer: DirectViewer, message: DirectMessage) {
 function close(viewer: DirectViewer) {
   viewers.delete(viewer)
   // The video stops at once; the last message gets its grace.
-  for (const video of viewer.videos) closeDirectVideo(video)
+  if (viewer.video) closeDirectVideo(viewer.video)
   setTimeout(() => {
     viewer.channel.close()
     void viewer.pc.close()
@@ -114,17 +114,24 @@ function receive(viewer: DirectViewer, message: unknown) {
   sendFrame(viewer, frame)
 }
 
-/** A video channel, only for a viewer on the same connection that watches. */
+/**
+ * A video channel, only for a viewer on the same connection that watches,
+ * one at a time: a second one is refused, so a viewer takes one slot.
+ */
 function attachVideo(pc: RTCPeerConnection, channel: RTCDataChannel) {
   const viewer = [...viewers].find(
     (candidate) => candidate.pc === pc && candidate.watching !== null,
   )
-  if (!viewer) return channel.close()
-  viewer.videos.add(channel)
-  channel.stateChange.subscribe((state) => {
-    if (state === 'closed') viewer.videos.delete(channel)
+  if (!viewer || viewer.video) {
+    // Not inside onDataChannel: werift acknowledges the opening after it,
+    // and a reset sent first leaves the viewer an ack for a closed channel.
+    setTimeout(() => channel.close(), CLOSE_GRACE_MS)
+    return
+  }
+  viewer.video = channel
+  attachDirectVideo(channel, () => {
+    if (viewer.video === channel) viewer.video = null
   })
-  attachDirectVideo(channel)
 }
 
 /**
@@ -154,7 +161,7 @@ export async function answerViewerOffer(
       channel,
       watching: null,
       has: new Set(),
-      videos: new Set(),
+      video: null,
     }
     viewers.add(viewer)
     const unframe = createUnframer((message) => receive(viewer, message))

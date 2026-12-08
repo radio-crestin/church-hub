@@ -39,7 +39,15 @@ const HELLO_WITHIN_MS = 10_000
 /** Lets the refusal reach the viewer before its channel closes. */
 const CLOSE_GRACE_MS = 500
 
-const channels = new Set<RTCDataChannel>()
+interface VideoChannel {
+  /** Its place among the relay's viewers, once it streams. */
+  sink: StreamSink | null
+  /** Its owner lets it go (a viewer may open another later). */
+  onEnd: () => void
+}
+
+/** Every video channel open now, streaming or not. */
+const channels = new Map<RTCDataChannel, VideoChannel>()
 
 /** The screens show the share now: hidden, or replaced, they don't. */
 function screensShowShare(): boolean {
@@ -55,8 +63,28 @@ function control(channel: RTCDataChannel, message: DirectVideoControl) {
   if (channel.readyState === 'open') channel.send(JSON.stringify(message))
 }
 
+/**
+ * Frees the channel's slot among the video viewers and tells its owner,
+ * once, however it ends: the server closing it, or the viewer.
+ */
+function release(channel: RTCDataChannel) {
+  const video = channels.get(channel)
+  if (!video) return
+  channels.delete(channel)
+  if (video.sink) closeViewer(video.sink)
+  video.onEnd()
+}
+
+/** Ends a viewer's video at once. */
+function end(channel: RTCDataChannel) {
+  release(channel)
+  channel.close()
+}
+
+/** Says why, frees the slot at once, closes once the message is out. */
 function refuse(channel: RTCDataChannel, message: DirectVideoControl) {
   control(channel, message)
+  release(channel)
   setTimeout(() => channel.close(), CLOSE_GRACE_MS)
 }
 
@@ -85,11 +113,14 @@ function channelSink(channel: RTCDataChannel): StreamSink {
 
 /** Starts streaming to `channel` once its viewer says what it decodes. */
 function start(channel: RTCDataChannel, hello: DirectVideoHello) {
+  const video = channels.get(channel)
+  if (!video) return
   if (!screensShowShare()) return refuse(channel, { type: 'off' })
   if (remoteViewerCount() >= MAX_VIDEO_VIEWERS) {
     return refuse(channel, { type: 'full' })
   }
   const sink = channelSink(channel)
+  video.sink = sink
   openViewer(sink, {
     remote: true,
     h264: hello.h264 === true,
@@ -104,11 +135,8 @@ function start(channel: RTCDataChannel, hello: DirectVideoHello) {
     } catch (error) {
       // Our viewers never send one: whoever did is cut off.
       logger.warn('Unreadable video message', { error: String(error) })
-      channel.close()
+      end(channel)
     }
-  })
-  channel.stateChange.subscribe((state) => {
-    if (state === 'closed') closeViewer(sink)
   })
 }
 
@@ -116,34 +144,32 @@ function start(channel: RTCDataChannel, hello: DirectVideoHello) {
  * A direct viewer's channel for the share's video (the same messages the
  * church's browser screens get: H.264, or JPEG frames when H.264 can't
  * come), while the screens show the share. Read-only: the viewer can only
- * say its size and ask for a keyframe.
+ * say its size and ask for a keyframe. `onEnd` runs once when it ends,
+ * whoever ends it.
  */
-export function attachDirectVideo(channel: RTCDataChannel) {
-  channels.add(channel)
+export function attachDirectVideo(channel: RTCDataChannel, onEnd: () => void) {
+  channels.set(channel, { sink: null, onEnd })
   channel.stateChange.subscribe((state) => {
-    if (state === 'closed') channels.delete(channel)
+    if (state === 'closed') release(channel)
   })
-  const timer = setTimeout(() => channel.close(), HELLO_WITHIN_MS)
+  const timer = setTimeout(() => end(channel), HELLO_WITHIN_MS)
   channel.onMessage.once((data) => {
     clearTimeout(timer)
     try {
       start(channel, JSON.parse(String(data)) as DirectVideoHello)
     } catch (error) {
       logger.warn('Unreadable video hello', { error: String(error) })
-      channel.close()
+      end(channel)
     }
   })
 }
 
-/** Ends a viewer's video at once (its link revoked or expired). */
-export function closeDirectVideo(channel: RTCDataChannel) {
-  channels.delete(channel)
-  channel.close()
-}
+/** Ends a viewer's video at once: its link ended, or the viewer left. */
+export const closeDirectVideo = end
 
 // The screens stopped showing the share (hidden, or another slide): so do
 // the viewers, which keep its last frame.
 onPresentationStateBroadcast(() => {
   if (channels.size === 0 || screensShowShare()) return
-  for (const channel of channels) refuse(channel, { type: 'off' })
+  for (const channel of [...channels.keys()]) refuse(channel, { type: 'off' })
 })
