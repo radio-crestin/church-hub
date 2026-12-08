@@ -6,3 +6,5 @@
 !churchhub-backend/tsconfig.node.json
 !churchhub-backend/src
 !app/packages/song-formats/src
+!app/apps/client/src/i18n/locales/en/admin.json
+!app/apps/client/src/i18n/locales/ro/admin.json

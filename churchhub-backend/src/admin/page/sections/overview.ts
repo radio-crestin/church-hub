@@ -1,19 +1,19 @@
 /** Overview: the service's counts, each a way into its section, and the newest audit entries. */
 const stat = (id: string, href: string, label: string) =>
-  `<a class="stat" href="${href}"><span class="stat-label">${label}</span><span class="stat-value" id="${id}">–</span></a>`
+  `<a class="stat" href="${href}"><span class="stat-label" data-t="overview.${label}"></span><span class="stat-value" id="${id}">–</span></a>`
 
 const markup = `
 <section class="section" id="section-overview" hidden>
   <div class="stats">
-    ${stat('statChurches', '#churches', 'Churches')}
-    ${stat('statAccounts', '#backups', 'Cloud backup accounts')}
-    ${stat('statWaiting', '#curation', 'Songs waiting for review')}
-    ${stat('statFeatured', '#curation', 'Featured sources')}
+    ${stat('statChurches', '#churches', 'churches')}
+    ${stat('statAccounts', '#backups', 'accounts')}
+    ${stat('statWaiting', '#curation', 'waiting')}
+    ${stat('statFeatured', '#curation', 'featured')}
   </div>
   <div class="panel">
-    <div class="panel-head"><h2>Recent activity</h2><a class="text-link" href="#audit">Open the audit log</a></div>
+    <div class="panel-head"><h2 data-t="overview.recent"></h2><a class="text-link" href="#audit" data-t="overview.openAudit"></a></div>
     <div class="table-wrap"><table class="data">
-      <thead><tr><th>When</th><th class="opt">Admin</th><th>Action</th><th class="num opt">Status</th></tr></thead>
+      <thead><tr><th data-t="audit.columns.when"></th><th class="opt" data-t="audit.columns.admin"></th><th data-t="audit.columns.action"></th><th class="num opt" data-t="audit.columns.status"></th></tr></thead>
       <tbody id="overviewAudit"></tbody>
     </table></div>
   </div>
@@ -29,12 +29,12 @@ async function loadOverview() {
     const o = await api('/directory/overview')
     const values = [count(o.churches.count) + (o.churches.more ? '+' : ''), count(o.accounts), count(o.submissionsWaiting), count(o.featuredSources)]
     STATS.forEach((id, index) => { $(id).textContent = values[index] })
-    if (!o.recentAudit.length) return showState($('overviewAudit'), 4, 'Nothing has happened in the panel yet.')
+    if (!o.recentAudit.length) return showState($('overviewAudit'), 4, t('overview.empty'))
     showRows($('overviewAudit'), o.recentAudit.map((entry) => el('tr', {},
-      cell(when(entry.at), 'nowrap'), cell(entry.admin || 'Not signed in', 'opt'), actionCell(entry), cell(String(entry.status), 'num opt'))))
+      cell(when(entry.at), 'nowrap'), cell(entry.admin || t('common.notSignedIn'), 'opt'), actionCell(entry), cell(String(entry.status), 'num opt'))))
   } catch (error) {
     for (const id of STATS) $(id).textContent = '–'
-    showError($('overviewAudit'), 4, 'the overview', error, loadOverview)
+    showError($('overviewAudit'), 4, 'overview.loadFailed', error, loadOverview)
   }
 }
 SECTIONS.overview = { show: loadOverview }

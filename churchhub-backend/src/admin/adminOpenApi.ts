@@ -33,7 +33,7 @@ const page = (summary: string, description: string, responses: Record<string, un
 export const adminOpenApiPaths = {
   '/admin': page('The admin panel’s page', 'A static page (its script under a per-response CSP nonce) that reads and changes everything through admin/api, relative to itself.', { '200': { description: 'HTML' }, '429': refused['429'] }),
   '/admin/sign-in': page('Sign in with Google', 'Redirects to Google (PKCE, openid email) with a flow cookie (__Secure-chadmin-flow, Lax, 10 minutes, the panel’s path only), so only this browser can finish the sign-in. The callback is <the base the request came through>/admin/callback.', { '302': { description: 'To Google' }, '429': refused['429'] }),
-  '/admin/callback': page('Google’s answer', 'An allowlisted, Google-verified account gets the session cookie (__Secure-chadmin) and is sent back to the panel, audited (sign_in); anyone else gets 403, counted in /metrics on the internal listener, not audited.', { '200': { description: 'Signed in: back to the panel' }, '403': { description: 'Not an admin' }, '429': refused['429'] }),
+  '/admin/callback': page('Google’s answer', 'An allowlisted, Google-verified account gets the session cookie (__Secure-chadmin) and is sent back to the panel, audited (sign_in); anyone else gets 403 and is sent back to the panel’s sign-in (#refused), counted in /metrics on the internal listener, not audited.', { '200': { description: 'Signed in: back to the panel' }, '403': { description: 'Not an admin: back to the sign-in' }, '429': refused['429'] }),
   '/admin/api/session': { get: call('The signed-in admin, its CSRF token and the quota bounds') },
   '/admin/api/sign-out': { post: call('Sign out') },
   '/admin/api/accounts': {

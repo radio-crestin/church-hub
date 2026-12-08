@@ -5,13 +5,13 @@ const markup = `
 <section class="section" id="section-audit" hidden>
   <div class="panel">
     <div class="toolbar">
-      <label class="search">${icon('search')}<input id="auditFilter" type="search" placeholder="Filter by admin, action or target" aria-label="Filter the audit log"></label>
-      <label class="field-inline"><span class="hint">Show</span><select id="auditLimit"><option value="100">Newest 100</option><option value="200">Newest 200</option><option value="500">Newest 500</option></select></label>
-      <label class="field-inline"><input type="checkbox" id="auditChanges"><span>Changes only</span></label>
+      <label class="search">${icon('search')}<input id="auditFilter" type="search" data-t-placeholder="audit.filter" data-t-aria-label="audit.filterLabel"></label>
+      <label class="field-inline"><span class="hint" data-t="audit.show"></span><select id="auditLimit">${[100, 200, 500].map((n) => `<option value="${n}"></option>`).join('')}</select></label>
+      <label class="field-inline"><input type="checkbox" id="auditChanges"><span data-t="audit.changesOnly"></span></label>
       <span class="hint" id="auditCount" role="status"></span>
     </div>
     <div class="table-wrap"><table class="data">
-      <thead><tr><th>When</th><th class="opt">Admin</th><th>Action</th><th class="opt">Change</th><th class="num">Status</th></tr></thead>
+      <thead><tr><th data-t="audit.columns.when"></th><th class="opt" data-t="audit.columns.admin"></th><th data-t="audit.columns.action"></th><th class="opt" data-t="audit.columns.change"></th><th class="num" data-t="audit.columns.status"></th></tr></thead>
       <tbody id="audit"></tbody>
     </table></div>
   </div>
@@ -26,12 +26,12 @@ function renderAudit() {
   const needle = $('auditFilter').value.trim().toLowerCase()
   const changesOnly = $('auditChanges').checked
   const shown = auditEntries.filter((e) => !(changesOnly && e.action.startsWith('GET '))).filter((e) => !needle || [e.admin, e.action, actionText(e), e.target].join(' ').toLowerCase().includes(needle))
-  $('auditCount').textContent = needle ? count(shown.length) + ' of ' + count(auditEntries.length) : plural(auditEntries.length, 'entry', 'entries')
-  if (!shown.length) return showState($('audit'), 5, auditEntries.length ? 'No entry matches “' + needle + '”.' : 'The audit log is empty.')
+  $('auditCount').textContent = needle ? t('audit.shownOf', { shown: count(shown.length), total: count(auditEntries.length) }) : tn('audit.count', auditEntries.length)
+  if (!shown.length) return showState($('audit'), 5, auditEntries.length ? t('audit.noMatch', { query: needle }) : t('audit.empty'))
   showRows($('audit'), shown.map((e) => {
     const action = actionCell(e)
     if (e.target && !e.action.includes(e.target)) action.append(el('span', { className: 'sub mono', textContent: e.target }))
-    return el('tr', {}, cell(when(e.at), 'nowrap'), cell(e.admin || 'Not signed in', 'opt'), action, cell(changeText(e), 'mono change opt'), cell(e.status >= 400 ? e.status + ' · Refused' : String(e.status), 'num nowrap'))
+    return el('tr', {}, cell(when(e.at), 'nowrap'), cell(e.admin || t('common.notSignedIn'), 'opt'), action, cell(changeText(e), 'mono change opt'), cell(e.status >= 400 ? t('audit.refused', { status: e.status }) : String(e.status), 'num nowrap'))
   }))
 }
 
@@ -40,9 +40,10 @@ async function loadAudit() {
   try {
     ;({ entries: auditEntries } = await api('/audit?limit=' + $('auditLimit').value))
     renderAudit()
-  } catch (error) { showError($('audit'), 5, 'the audit log', error, loadAudit) }
+  } catch (error) { showError($('audit'), 5, 'audit.loadFailed', error, loadAudit) }
 }
 
+for (const option of $('auditLimit').options) option.textContent = t('audit.newest', { n: count(Number(option.value)) })
 $('auditFilter').addEventListener('input', debounced(renderAudit, 150))
 $('auditLimit').onchange = loadAudit
 $('auditChanges').onchange = renderAudit

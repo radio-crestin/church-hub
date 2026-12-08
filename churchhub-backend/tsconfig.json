@@ -16,7 +16,8 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
-      "@church-hub/song-formats/*": ["../app/packages/song-formats/src/*"]
+      "@church-hub/song-formats/*": ["../app/packages/song-formats/src/*"],
+      "@church-hub/locales/*": ["../app/apps/client/src/i18n/locales/*"]
     }
   },
   "include": ["src/**/*"],

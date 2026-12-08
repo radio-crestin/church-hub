@@ -136,10 +136,17 @@ adminApp.get('/admin/sign-in', async (c) => {
 })
 
 /**
+ * The callback's page: straight on to the panel (`../admin`, relative, so
+ * under any base's prefix), which says in its own language what happened.
+ */
+const backToPanel = (url: string) =>
+  `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${url}"><title>Church Hub</title><a href="${url}">Church Hub</a>`
+
+/**
  * GET /admin/callback: Google's answer. An allowlisted account gets a
- * session cookie; the page then navigates to the panel itself (`../admin`,
- * relative, so under any base's prefix), so the Strict cookie is sent (it
- * isn't on the redirect chain that started at Google).
+ * session cookie; the page then navigates to the panel itself, so the
+ * Strict cookie is sent (it isn't on the redirect chain that started at
+ * Google). A refused account is sent to the panel's sign-in (#refused).
  */
 adminApp.get('/admin/callback', async (c) => {
   const { settings, bucket } = storage(c)
@@ -155,10 +162,7 @@ adminApp.get('/admin/callback', async (c) => {
   countAdminSignIn(allowed ? 'success' : 'failure')
   if (!allowed) {
     console.warn('[admin] sign-in refused: not on the allowlist, or not verified')
-    return c.html(
-      '<!doctype html><meta charset="utf-8"><title>Not allowed</title><p>This Google account may not use the admin panel.</p>',
-      403
-    )
+    return c.html(backToPanel('../admin#refused'), 403)
   }
   await appendAudit(bucket, {
     at: Date.now(),
@@ -184,9 +188,7 @@ adminApp.get('/admin/callback', async (c) => {
     )
     setWebSessionCookie(c, token, session.exp - Math.floor(Date.now() / 1000), webSessionPath(c.env))
   }
-  return c.html(
-    '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../admin"><title>Signed in</title><a href="../admin">Continue</a>'
-  )
+  return c.html(backToPanel('../admin'))
 })
 
 /**

@@ -99,6 +99,7 @@ const panels = `
 .intro{color:var(--label);margin-bottom:8px;max-width:72ch}
 .text-link{color:var(--label);font-size:12px;line-height:16px;text-underline-offset:3px}
 .text-link:hover{color:var(--fg)}
+button.text-link{justify-self:start;padding:0;border:0;background:none;text-decoration:underline;cursor:pointer}
 .split{display:grid;gap:12px;align-items:start;min-width:0}
 .detail{display:grid;gap:12px;align-content:start;scroll-margin-top:68px}
 .detail h2{overflow-wrap:anywhere}
@@ -177,6 +178,7 @@ const phones = `
   .nav-item{height:44px}
   .btn,input:not([type=checkbox]),select,.segmented button{min-height:44px;font-size:16px}
   .field-inline{min-height:44px}
+  button.text-link{min-height:44px}
   .btn.icon{width:44px}
   .search{max-width:none;flex-basis:100%}
   .toolbar .hint{margin-left:0}
