@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '~/ui/modal'
+import { accountMenuIcon, accountMenuItem } from './accountMenuItem'
 import { appHomeOf } from '../service/appHome'
 import { forgetChurchBinding, getChurchBinding } from '../service/churchBinding'
 import { pageChurch } from '../service/pageChurch'
@@ -32,10 +33,11 @@ export function LeaveChurchItem() {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-fg hover:bg-hover"
+        className={accountMenuItem}
+        data-testid="account-menu-leave-church"
       >
-        <LogOut strokeWidth={1.5} className="h-4 w-4" />
-        {t('leaveChurch.button')}
+        <LogOut strokeWidth={1.5} className={accountMenuIcon} />
+        <span className="truncate">{t('leaveChurch.button')}</span>
       </button>
       <ConfirmModal
         isOpen={confirming}

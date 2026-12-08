@@ -55,5 +55,9 @@
     "title": "Leave this church?",
     "message": "This device forgets the church and opens as a guest. It needs a new link to join again.",
     "cancel": "Cancel"
+  },
+  "webAccount": {
+    "signIn": "Sign in with Google",
+    "signOut": "Sign out of {{email}}"
   }
 }

@@ -39,8 +39,8 @@ const fromMember = (
 /**
  * The churches to switch between: the account's (a super admin's: every
  * church, searched on the backend) when this browser is signed in on the
- * web app, and the ones it keeps either way. `signedIn` false: only the
- * kept ones, and a way to sign in.
+ * web app, and the ones it keeps either way. `email` null: signed out,
+ * only the kept ones.
  */
 export function useSwitcherChurches(query: string, enabled: boolean) {
   const remote = useQuery({
@@ -69,9 +69,7 @@ export function useSwitcherChurches(query: string, enabled: boolean) {
     churches,
     email: remote.data?.email ?? null,
     superAdmin: remote.data?.superAdmin ?? false,
-    signedIn: remote.isSuccess,
     loading: remote.isLoading,
     failed: remote.isError && remote.error.message !== 'no_session',
-    refetch: remote.refetch,
   }
 }
