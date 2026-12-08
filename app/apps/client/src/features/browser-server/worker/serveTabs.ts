@@ -5,7 +5,11 @@ import {
   type TunnelTarget,
 } from '../../../../../server/src/service/remote-access/tunnelSession'
 
-type Session = ReturnType<typeof createTunnelSession>
+/** A tab's tunnel session, and its id: a newer one for the same tab replaces it. */
+interface Session {
+  id: string
+  tunnel: ReturnType<typeof createTunnelSession>
+}
 
 /** Resolves once this worker holds `name`, which it keeps for its life. */
 const holdForLife = (name: string) =>
@@ -20,9 +24,12 @@ const holdForLife = (name: string) =>
  * The server's worker serves the browser's other tabs of its database
  * over their BroadcastChannel: each tab that says hello gets a tunnel
  * session of its own, as the page running it has, ended once the tab goes
- * (its lock frees) or says bye. While the worker lives it holds the
- * leader's lock, so the tabs learn the moment it goes. What the server
- * tells its page (`announce`) every tab hears too.
+ * (its lock frees) or says bye. Every message names its session, so one
+ * meant for a session a newer hello replaced is never taken for the new
+ * one: its tab hears it is gone and says hello again. While the worker
+ * lives it holds the leader's lock, so the tabs learn the moment it goes,
+ * and it answers their pings. What the server tells its page
+ * (`announce`) every tab hears too.
  */
 export async function serveTabs({ channel: name, leader }: TabSharing) {
   await holdForLife(leaderLockName(leader))
@@ -35,9 +42,11 @@ export async function serveTabs({ channel: name, leader }: TabSharing) {
   let serving: { target: TunnelTarget; userToken: string } | null = null
 
   const end = (tab: string) => {
-    sessions.get(tab)?.close()
+    sessions.get(tab)?.tunnel.close()
     sessions.delete(tab)
   }
+  const current = (tab: string, session: string) =>
+    sessions.get(tab)?.id === session ? sessions.get(tab) : undefined
 
   /** Ends the tab's session once the tab is gone, however it went. */
   const watch = (tab: string) => {
@@ -55,9 +64,18 @@ export async function serveTabs({ channel: name, leader }: TabSharing) {
       return
     }
     end(tab)
-    const send = (text: string) => post({ type: 'toTab', leader, tab, text })
-    sessions.set(tab, createTunnelSession(send, serving.target))
-    post({ type: 'welcome', leader, tab, userToken: serving.userToken })
+    const session = crypto.randomUUID()
+    const send = (text: string) =>
+      post({ type: 'toTab', leader, tab, session, text })
+    const tunnel = createTunnelSession(send, serving.target)
+    sessions.set(tab, { id: session, tunnel })
+    post({
+      type: 'welcome',
+      leader,
+      tab,
+      session,
+      userToken: serving.userToken,
+    })
     watch(tab)
   }
 
@@ -65,9 +83,14 @@ export async function serveTabs({ channel: name, leader }: TabSharing) {
     const message = event.data
     if (message.type === 'hello') welcome(message.tab)
     else if (message.type === 'toLeader' && message.leader === leader) {
-      sessions.get(message.tab)?.receive(message.text)
+      const { tab, session } = message
+      const open = current(tab, session)
+      if (open) open.tunnel.receive(message.text)
+      else post({ type: 'gone', leader, tab, session })
     } else if (message.type === 'bye' && message.leader === leader) {
-      end(message.tab)
+      if (current(message.tab, message.session)) end(message.tab)
+    } else if (message.type === 'ping' && message.leader === leader) {
+      post({ type: 'pong', leader, tab: message.tab, id: message.id })
     }
   }
 

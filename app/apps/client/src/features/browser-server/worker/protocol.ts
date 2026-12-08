@@ -54,6 +54,11 @@ export interface ChurchConnection {
 export interface TabSharing {
   channel: string
   leader: string
+  /**
+   * Another tab ran it until now (it closed, or handed it over): what that
+   * one presented stays on the screens.
+   */
+  takeover: boolean
 }
 
 /**
@@ -150,15 +155,38 @@ export type BootMessage =
 export type TabMessage =
   /** A tab asks the server for a session of its own. */
   | { type: 'hello'; tab: string }
-  | { type: 'welcome'; leader: string; tab: string; userToken: string }
-  /** The tunnel's protocol, between a tab and the server. */
-  | { type: 'toLeader'; leader: string; tab: string; text: string }
-  | { type: 'toTab'; leader: string; tab: string; text: string }
-  /** The tab leaves the server (it takes it over, or moves to a new one). */
-  | { type: 'bye'; leader: string; tab: string }
+  | {
+      type: 'welcome'
+      leader: string
+      tab: string
+      session: string
+      userToken: string
+    }
+  /** The tunnel's protocol, between a tab's session and the server. */
+  | {
+      type: 'toLeader'
+      leader: string
+      tab: string
+      session: string
+      text: string
+    }
+  | {
+      type: 'toTab'
+      leader: string
+      tab: string
+      session: string
+      text: string
+    }
+  /** The tab leaves its session (it takes the server over, or moves on). */
+  | { type: 'bye'; leader: string; tab: string; session: string }
+  /** The server has no such session (a newer one replaced it): hello again. */
+  | { type: 'gone'; leader: string; tab: string; session: string }
   /** The server runs: tabs not using it yet say hello. */
   | { type: 'ready'; leader: string }
   | { type: 'event'; leader: string; event: ServerEvent }
+  /** A tab checks the server still answers (its tab may be asleep). */
+  | { type: 'ping'; leader: string; tab: string; id: number }
+  | { type: 'pong'; leader: string; tab: string; id: number }
   /** A visible tab asks the hidden one running the server to hand it over. */
   | { type: 'claim'; tab: string }
   /** The server stopped for `tab`, which takes the lock and starts it. */

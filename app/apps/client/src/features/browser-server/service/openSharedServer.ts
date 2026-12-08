@@ -1,15 +1,25 @@
 import type { Tunnel } from '~/features/remote-access/tunnel/createTunnel'
 import { createLogger } from '~/utils/logger'
+import { askServerTabOver } from './askServerTabOver'
 import { createHandoverTunnel } from './handoverTunnel'
 import { hiddenTabsSleep } from './hiddenTabsSleep'
-import { type HeldLock, requestLock, tabsCanShare } from './requestLock'
+import { OtherTabError } from './otherTabError'
+import {
+  type HeldLock,
+  requestLock,
+  requestSharedLock,
+  tabsCanShare,
+} from './requestLock'
 import { answerHere, setServerTabAsker } from './serverTab'
 import { type BrowserServer, startBrowserServer } from './startBrowserServer'
 import { openTabChannel, type TabChannel } from './tabChannel'
 import { tabTunnel } from './tabTunnel'
+import { watchServerTab } from './watchServerTab'
 import type { BootStep, StartMessage } from '../worker/protocol'
 import {
   databaseKey,
+  LEGACY_LOCK,
+  LEGACY_WAIT_MS,
   leaderLockName,
   serverLockName,
   tabLockName,
@@ -22,8 +32,6 @@ const logger = createLogger('browser-server')
 const WAITING_MS = 4000
 /** A tab that handed the server over lets its lock go past this, unclaimed. */
 const CLAIM_MS = 5000
-/** A tab asking the server's tab to do something gives up past this. */
-const ASK_MS = 10_000
 
 export interface SharedServer {
   /** The app's tunnel: to this tab's server, or another tab's. */
@@ -45,10 +53,17 @@ export interface SharedServerEvents {
 }
 
 type Role =
-  | { role: 'leader'; leader: string; server: BrowserServer; lock: HeldLock }
+  | {
+      role: 'leader'
+      leader: string
+      server: BrowserServer
+      /** The database's lock, and the old version's, held shared. */
+      locks: HeldLock[]
+    }
   | {
       role: 'follower'
       leader: string
+      session: string
       tunnel: Tunnel
       deliver: (text: string) => void
     }
@@ -125,7 +140,7 @@ async function shareWithTabs(
 
   const sayHello = () => channel.post({ type: 'hello', tab })
 
-  /** Stops using another tab's server. */
+  /** Stops using another tab's server (its session says bye). */
   const leaveLeader = () => {
     if (state.role !== 'follower') return
     const { tunnel } = state
@@ -134,20 +149,29 @@ async function shareWithTabs(
     tunnel.close()
   }
 
+  /**
+   * Starts the server here, holding its database's lock. A tab of an older
+   * version running the shared pool of before holds the old lock alone: the
+   * notice, never a second sync as the same device.
+   */
   const lead = async (lock: HeldLock) => {
     queued?.abort()
     queued = null
     leaveLeader()
     const leader = crypto.randomUUID()
     ownLeader = leader
+    const locks = [lock]
     try {
+      const legacy = await requestSharedLock(LEGACY_LOCK, LEGACY_WAIT_MS)
+      if (!legacy) throw new OtherTabError()
+      locks.push(legacy)
       const server = await startBrowserServer(
-        { ...start, tabs: { channel: channelName, leader } },
+        { ...start, tabs: { channel: channelName, leader, takeover: opened } },
         (step) => !opened && events.onStep(step),
         events.onRevoked,
         events.onPcLive,
       )
-      state = { role: 'leader', leader, server, lock }
+      state = { role: 'leader', leader, server, locks }
       handover.use(server.tunnel)
       // The worker failed under the page: it starts again.
       server.tunnel.onClose(() => {
@@ -159,7 +183,7 @@ async function shareWithTabs(
       events.onLead(server)
       open(server.userToken)
     } catch (error) {
-      lock.release()
+      for (const held of locks) held.release()
       if (!opened) return reject(error)
       logger.error('Taking the server over failed', error)
       window.location.reload()
@@ -201,32 +225,41 @@ async function shareWithTabs(
     handover.detach()
     events.onStepDown()
     await leading.server.stop()
+    const [serverLock, ...others] = leading.locks
+    for (const held of others) held.release()
     channel.post({ type: 'released', leader: leading.leader, tab: claimer })
     const stolen = await Promise.race([
-      leading.lock.lost.then(() => true),
+      serverLock.lost.then(() => true),
       sleep(CLAIM_MS).then(() => false),
     ])
-    if (!stolen) leading.lock.release()
+    if (!stolen) serverLock.release()
     handingOver = false
     queueToLead()
   }
 
-  channel.on('welcome', ({ leader, tab: to, userToken }) => {
+  channel.on('welcome', ({ leader, tab: to, session, userToken }) => {
     if (to !== tab || state.role === 'leader' || leader === ownLeader) return
+    // The session in use already: a hello said twice answered twice.
+    if (state.role === 'follower' && state.session === session) return
     leaveLeader()
     heard = true
-    const link = tabTunnel(channel, tab, leader)
-    state = { role: 'follower', leader, ...link }
+    const link = tabTunnel(channel, tab, leader, session)
+    state = { role: 'follower', leader, session, ...link }
     handover.use(link.tunnel)
     watchLeader(leader)
     open(userToken)
     claimIfVisible()
   })
-  channel.on('toTab', ({ leader, tab: to, text }) => {
-    if (to !== tab || state.role !== 'follower' || state.leader !== leader) {
-      return
-    }
-    state.deliver(text)
+  channel.on('toTab', ({ tab: to, session, text }) => {
+    if (to !== tab || state.role !== 'follower') return
+    if (state.session === session) state.deliver(text)
+  })
+  // The server replaced this tab's session (a newer hello): hello again.
+  channel.on('gone', ({ tab: to, session }) => {
+    if (to !== tab || state.role !== 'follower') return
+    if (state.session !== session) return
+    leaveLeader()
+    sayHello()
   })
   channel.on('ready', ({ leader }) => {
     if (leader === ownLeader || state.role === 'leader') return
@@ -254,40 +287,14 @@ async function shareWithTabs(
     )
   })
 
-  let asked = 0
-  const answers = new Map<
-    number,
-    (answer: { value?: unknown; error?: string }) => void
-  >()
-  setServerTabAsker((kind) => {
-    if (state.role === 'leader') return answerHere(kind)
-    const id = ++asked
-    return new Promise((done, fail) => {
-      const timer = setTimeout(() => {
-        answers.delete(id)
-        fail(new Error(`No tab answered ${kind}`))
-      }, ASK_MS)
-      answers.set(id, ({ value, error }) => {
-        clearTimeout(timer)
-        if (error) fail(new Error(error))
-        else done(value)
-      })
-      channel.post({ type: 'ask', tab, id, kind })
-    })
-  })
-  channel.on('ask', ({ tab: from, id, kind }) => {
-    if (state.role !== 'leader') return
-    answerHere(kind).then(
-      (value) => channel.post({ type: 'answer', tab: from, id, value }),
-      (error) =>
-        channel.post({ type: 'answer', tab: from, id, error: String(error) }),
-    )
-  })
-  channel.on('answer', ({ tab: to, id, value, error }) => {
-    if (to !== tab) return
-    answers.get(id)?.({ value, error })
-    answers.delete(id)
-  })
+  askServerTabOver(channel, tab, () => state.role === 'leader')
+  // A server tab asleep: the page says so; a phone asks for the server again.
+  watchServerTab(
+    channel,
+    tab,
+    () => (state.role === 'follower' ? state.leader : null),
+    claimIfVisible,
+  )
 
   document.addEventListener('visibilitychange', claimIfVisible)
   // Back from the back/forward cache, its server gone: it starts again.

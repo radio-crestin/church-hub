@@ -4,6 +4,10 @@
     "description": "Another Church Hub app started and took over this window's server, so the songs you see come from that app. To get this app's data back, close the other app and restart this one.",
     "dismiss": "Close"
   },
+  "serverTabAsleep": {
+    "title": "Open in another tab",
+    "body": "Church Hub runs in another tab of this browser, which isn't answering right now. Open that tab for a moment, then come back here."
+  },
   "addMenu": {
     "button": "Add",
     "title": "Add Item",

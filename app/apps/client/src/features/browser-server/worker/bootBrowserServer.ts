@@ -108,7 +108,8 @@ export async function bootBrowserServer(
   rebuildStaleSearchIndexes()
   // A church's slide outlives a reload: the live stream brings it up to date.
   if (start.mode === 'church') stopStalePresentation()
-  else stopPresentation()
+  // A guest's stops with a new start, not when a tab takes the server over.
+  else if (!start.tabs?.takeover) stopPresentation()
   if (start.mode === 'church') startSyncScheduler()
   setBootReady()
   return {

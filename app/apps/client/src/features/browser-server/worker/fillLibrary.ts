@@ -35,6 +35,14 @@ const RETRY = { firstMs: 5_000, maxMs: 60_000 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Set as the server stops (another tab takes it over): nothing more fills in here. */
+let stopped = false
+
+/** Stops filling the library: the tab taking the server over fills in the rest. */
+export function stopFillingLibrary(): void {
+  stopped = true
+}
+
 /** True once this database read the church's library (a first sync done). */
 export async function hasReadChurch(): Promise<boolean> {
   return ((await getCloudIdentity())?.seq ?? 0) > 0
@@ -60,7 +68,7 @@ async function readChurchLibrary(): Promise<void> {
  * is (nothing at all for a church whose first library never went up).
  */
 async function syncUntilRead(): Promise<void> {
-  for (let failures = 0; ; ) {
+  for (let failures = 0; !stopped; ) {
     const result = await runCloudSyncCycle({ waitsItsTurn: true })
     if (result.success || (await hasReadChurch())) break
     failures++
@@ -136,5 +144,5 @@ export async function fillLibrary(start: StartMessage): Promise<void> {
   if (start.mode === 'church' && !(await hasReadChurch())) {
     await readChurchLibrary()
   }
-  if (needsBible()) await seedBible()
+  if (!stopped && needsBible()) await seedBible()
 }

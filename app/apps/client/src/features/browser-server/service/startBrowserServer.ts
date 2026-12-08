@@ -16,7 +16,7 @@ import type {
   StartMessage,
   StopMessage,
 } from '../worker/protocol'
-import { churchKey, serverLockName } from '../worker/serverNames'
+import { churchKey, LEGACY_LOCK, serverLockName } from '../worker/serverNames'
 
 const logger = createLogger('browser-server')
 
@@ -42,7 +42,8 @@ function forgetInWorker(churchId: string): Promise<boolean> {
 /**
  * Deletes what this browser kept of a church (its database): the device
  * left it, or the church removed it. False while a tab runs the church's
- * server: it is left for a later start.
+ * server, or one of an older version runs the shared pool of before: it is
+ * left for a later start.
  */
 export async function forgetChurchDatabase(churchId: string): Promise<boolean> {
   if (!tabsCanShare()) return forgetInWorker(churchId)
@@ -50,9 +51,15 @@ export async function forgetChurchDatabase(churchId: string): Promise<boolean> {
     ifAvailable: true,
   })
   if (!lock) return false
+  // Only a tab of an older version holds it alone: the forget waits for a later start.
+  const legacy = await requestLock(LEGACY_LOCK, {
+    mode: 'shared',
+    ifAvailable: true,
+  })
   try {
-    return await forgetInWorker(churchId)
+    return legacy ? await forgetInWorker(churchId) : false
   } finally {
+    legacy?.release()
     lock.release()
   }
 }
@@ -95,7 +102,7 @@ export interface BrowserServer {
 }
 
 /** How long a stopping worker gets to let its database go. */
-const STOP_MS = 2000
+const STOP_MS = 8000
 
 /** Asks the worker to let its database go, then ends it. */
 function stopWorker(worker: Worker): Promise<void> {
@@ -139,6 +146,8 @@ export function startBrowserServer(
   return new Promise((resolve, reject) => {
     worker.onerror = (event) => {
       logger.error(`The browser server stopped: ${event.message}`)
+      // Its database's files go with it, before the tab lets its lock go.
+      worker.terminate()
       reject(new Error(event.message || 'The browser server stopped'))
       channel.onclose?.(new Event('close'))
     }

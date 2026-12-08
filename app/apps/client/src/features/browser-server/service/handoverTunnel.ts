@@ -1,6 +1,27 @@
 import type { Tunnel } from '~/features/remote-access/tunnel/createTunnel'
 
 type Socket = ReturnType<Tunnel['openSocket']>
+type Response = Awaited<ReturnType<Tunnel['request']>>
+
+/**
+ * A request no server answered by then ends (504), never hanging the page:
+ * the server's tab asleep, or gone without a word.
+ */
+const REQUEST_MS = 120_000
+
+/** `answer`, or a 504 once REQUEST_MS pass first. */
+function withinTime(answer: Promise<Response>): Promise<Response> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(
+      () => resolve({ status: 504, headers: [], body: new Uint8Array() }),
+      REQUEST_MS,
+    )
+    void answer.then((response) => {
+      clearTimeout(timer)
+      resolve(response)
+    })
+  })
+}
 
 /**
  * The tunnel a tab's app keeps for its life while the server under it
@@ -8,7 +29,7 @@ type Socket = ReturnType<Tunnel['openSocket']>
  * use now (`use`), and while there is none (`detach`: the server's tab
  * went, or handed it over) waits for the next. What was in flight on a
  * detached tunnel ends as it closes; the app's WebSockets open again, on
- * the next.
+ * the next. A request unanswered past REQUEST_MS ends (504).
  */
 export function createHandoverTunnel() {
   let current: Tunnel | null = null
@@ -37,7 +58,8 @@ export function createHandoverTunnel() {
   }
 
   const tunnel: Tunnel = {
-    request: (message) => next().then((inUse) => inUse.request(message)),
+    request: (message) =>
+      withinTime(next().then((inUse) => inUse.request(message))),
     openSocket: (path, events) =>
       current ? current.openSocket(path, events) : openLater(path, events),
     // It outlives every tunnel it carries: nothing to close.

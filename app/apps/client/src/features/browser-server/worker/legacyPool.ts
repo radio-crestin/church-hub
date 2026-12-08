@@ -5,6 +5,7 @@ import {
   type Sqlite3,
   type Storage,
 } from './database'
+import { LEGACY_POOL_LOCK, LEGACY_WAIT_MS } from './serverNames'
 import { createLogger } from '../../../../../server/src/utils/logger'
 
 const logger = createLogger('browser-server')
@@ -14,8 +15,6 @@ const logger = createLogger('browser-server')
  * own: one pool, which only one tab could open.
  */
 const LEGACY_POOL = 'church-hub'
-/** Held for its life by a tab of an older version running that pool. */
-const LEGACY_LOCK = 'church-hub-browser-server'
 
 async function hasLegacyPool(): Promise<boolean> {
   try {
@@ -42,9 +41,11 @@ async function openLegacyPool(
 }
 
 /**
- * Works on the old shared pool, when this browser still has one: under its
- * lock, so a tab of an older version still running it is never disturbed
- * (DatabaseHeldError then).
+ * Works on the old shared pool, when this browser still has one: one tab
+ * at a time (another moving its own database out waits its turn). A tab of
+ * an older version, which runs that pool, never runs beside this version's
+ * server tabs (LEGACY_LOCK, held shared by them); past LEGACY_WAIT_MS:
+ * DatabaseHeldError.
  */
 export async function withLegacyPool(
   sqlite3: Sqlite3,
@@ -52,14 +53,18 @@ export async function withLegacyPool(
 ): Promise<void> {
   if (!(await hasLegacyPool())) return
   if (!('locks' in navigator)) return openLegacyPool(sqlite3, use)
-  await navigator.locks.request(
-    LEGACY_LOCK,
-    { ifAvailable: true },
-    async (lock) => {
-      if (!lock) throw new DatabaseHeldError()
-      await openLegacyPool(sqlite3, use)
-    },
-  )
+  try {
+    await navigator.locks.request(
+      LEGACY_POOL_LOCK,
+      { signal: AbortSignal.timeout(LEGACY_WAIT_MS) },
+      () => openLegacyPool(sqlite3, use),
+    )
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new DatabaseHeldError()
+    }
+    throw error
+  }
 }
 
 /**

@@ -108,6 +108,79 @@ function runsServer(page: Page): Promise<boolean> {
   })
 }
 
+/** Whether a tab of an older version, opened now, would get the old pool (its lock alone). */
+const olderTabWouldRun = (page: Page) =>
+  page.evaluate(() =>
+    navigator.locks.request(
+      'church-hub-browser-server',
+      { ifAvailable: true },
+      (lock) => lock !== null,
+    ),
+  )
+
+/**
+ * Holds the server's worker in `page` still for `ms`, as a phone does a
+ * tab in the background with its worker; resolves when it runs again.
+ */
+function holdServerStill(page: Page, ms: number): Promise<void> {
+  const worker = page
+    .workers()
+    .find((candidate) => candidate.url().includes('browserServer'))
+  if (!worker) throw new Error('This tab runs no server worker')
+  return worker.evaluate((ms) => {
+    const until = Date.now() + ms
+    while (Date.now() < until) {
+      // Nothing runs on the worker meanwhile.
+    }
+  }, ms)
+}
+
+/** Copies a pool's files into another (OPFS), as one origin's storage. */
+function copyPool(page: Page, from: string, to: string) {
+  return page.evaluate(
+    async ({ from, to }) => {
+      const root = await navigator.storage.getDirectory()
+      const source = await (
+        await root.getDirectoryHandle(from)
+      ).getDirectoryHandle('.opaque')
+      const target = await (
+        await root.getDirectoryHandle(to, { create: true })
+      ).getDirectoryHandle('.opaque', { create: true })
+      for await (const [name, handle] of (
+        source as unknown as {
+          entries(): AsyncIterable<[string, FileSystemFileHandle]>
+        }
+      ).entries()) {
+        const bytes = await (await handle.getFile()).arrayBuffer()
+        const copy = await (
+          await target.getFileHandle(`${from}-${name}`, { create: true })
+        ).createWritable()
+        await copy.write(bytes)
+        await copy.close()
+      }
+    },
+    { from, to },
+  )
+}
+
+/** Deletes a pool, once the closed tab's worker lets its files go. */
+function removePool(page: Page, pool: string) {
+  return page.evaluate(async (pool) => {
+    const root = await navigator.storage.getDirectory()
+    const deadline = Date.now() + 15_000
+    for (;;) {
+      try {
+        await root.removeEntry(pool, { recursive: true })
+        return
+      } catch (error) {
+        if ((error as DOMException).name === 'NotFoundError') return
+        if (Date.now() > deadline) throw error
+        await new Promise((resolve) => setTimeout(resolve, 250))
+      }
+    }
+  }, pool)
+}
+
 /** Marks the page, to tell later that it never reloaded. */
 const markPage = (page: Page) =>
   page.evaluate(() => {
@@ -196,6 +269,8 @@ test.describe
       expect(await runsServer(first)).toBe(true)
       expect(await runsServer(second)).toBe(false)
       expect(await runsServer(third)).toBe(false)
+      // A tab of an older version opened now is refused the old pool.
+      expect(await olderTabWouldRun(second)).toBe(false)
 
       // Each works, on the one database: a song made in one is in all.
       const title = `E2E Tabs Song ${RUN}`
@@ -371,52 +446,121 @@ test.describe
       await context.close()
     })
 
-    test('a church kept in the shared pool of before opens as it was; an older tab holding it gets an honest notice', async ({
+    test('a tab opened while the first is still starting works too', async ({
+      browser,
+    }) => {
+      // A browser that never opened Hope: the first tab's start is a first one.
+      const context = await newContext(browser)
+      google.account = ACCOUNT
+      const first = await context.newPage()
+      await first.goto(`${publicApp.url}/login`)
+      await first.getByTestId('web-sign-in').click()
+      await first
+        .getByTestId('web-sign-in-church')
+        .filter({ hasText: HOPE.name })
+        .click()
+      // Hope kept in this browser: the second tab opens before the first's app shows.
+      await expect
+        .poll(() =>
+          first.evaluate(
+            () => localStorage.getItem('church-hub-church-bindings') ?? '',
+          ),
+        )
+        .toContain(churchIds.get(hope) ?? '-')
+      const second = await context.newPage()
+      await second.goto(`${publicApp.url}/${hope}/songs`)
+      await waitForApp(second)
+      await waitForApp(first)
+      expect(await runsServer(first)).toBe(true)
+      expect(await runsServer(second)).toBe(false)
+
+      // The second's session holds: one request after another, both ways.
+      const title = `E2E Tabs Early ${RUN}`
+      const songId = await createSong(second, title, 'Opened early')
+      for (let i = 0; i < 3; i++) {
+        expect(await songTitle(second, songId)).toBe(title)
+      }
+      expect(await songTitle(first, songId)).toBe(title)
+      await context.close()
+    })
+
+    test('the server’s tab asleep: the other tab says so, then goes on once it wakes', async ({
       browser,
     }) => {
       const context = await newContext(browser)
       const first = await openFromLogin(context, GRACE.name)
+      const second = await openTab(context, grace)
+      await expect(second.getByTestId('server-tab-asleep')).toHaveCount(0)
+
+      const asleep = holdServerStill(first, 15_000)
+      await expect(second.getByTestId('server-tab-asleep')).toBeVisible({
+        timeout: 14_000,
+      })
+      // What it asks meanwhile waits for the server, and gets its answer.
+      const title = `E2E Tabs Asleep ${RUN}`
+      const made = pageApi(second, 'POST', '/api/songs', {
+        title,
+        slides: [{ content: '<p>Asked while asleep</p>', sortOrder: 0 }],
+      })
+      await asleep
+      expect((await made).status).toBe(201)
+      await expect(second.getByTestId('server-tab-asleep')).toHaveCount(0, {
+        timeout: 20_000,
+      })
+      await context.close()
+    })
+
+    test('a guest’s slide stays on the screens when the server moves to another tab', async ({
+      browser,
+    }) => {
+      // No church: the guest's server, shared the same way.
+      const context = await newContext(browser)
+      const first = await context.newPage()
+      await first.goto(publicApp.url)
+      await waitForApp(first)
+      const second = await context.newPage()
+      await second.goto(publicApp.url)
+      await waitForApp(second)
+      expect(await runsServer(first)).toBe(true)
+
+      const title = `E2E Tabs Guest ${RUN}`
+      await present(first, await createSong(first, title, 'A guest’s slide'))
+      await first.close()
+      await expect
+        .poll(() => runsServer(second), { timeout: 30_000 })
+        .toBe(true)
+      const state = await pageApi(second, 'GET', '/api/presentation/state')
+      expect(
+        (
+          state.json?.data as {
+            temporaryContent: { data: { title?: string } } | null
+          }
+        ).temporaryContent?.data.title,
+      ).toBe(title)
+      await context.close()
+    })
+
+    test('churches kept in the shared pool of before open as they were, two at once; an older tab holding it gets an honest notice', async ({
+      browser,
+    }) => {
+      const context = await newContext(browser)
+      const first = await openFromLogin(context, GRACE.name)
+      // Hope kept in this browser too.
+      await switchTo(first, hope, HOPE.name)
+      await switchTo(first, grace, GRACE.name)
       const title = `E2E Tabs Kept ${RUN}`
       const songId = await createSong(first, title, 'Kept before the move')
       await first.close()
 
-      // As an older version kept it: the church's database in the one pool.
-      const churchId = churchIds.get(grace) ?? ''
+      // As an older version kept them: both databases in the one pool.
       const files = await context.newPage()
       // A plain file of the app's origin: its OPFS, without the app running.
       await files.goto(`${publicApp.url}/favicon.ico`)
-      await files.evaluate(async (pool) => {
-        const root = await navigator.storage.getDirectory()
-        const from = await (
-          await root.getDirectoryHandle(pool)
-        ).getDirectoryHandle('.opaque')
-        const to = await (
-          await root.getDirectoryHandle('.church-hub', { create: true })
-        ).getDirectoryHandle('.opaque', { create: true })
-        for await (const [name, handle] of (
-          from as unknown as {
-            entries(): AsyncIterable<[string, FileSystemFileHandle]>
-          }
-        ).entries()) {
-          const bytes = await (await handle.getFile()).arrayBuffer()
-          const copy = await (
-            await to.getFileHandle(name, { create: true })
-          ).createWritable()
-          await copy.write(bytes)
-          await copy.close()
-        }
-        // The closed tab's worker may hold the pool's files a moment longer.
-        const deadline = Date.now() + 15_000
-        for (;;) {
-          try {
-            await root.removeEntry(pool, { recursive: true })
-            break
-          } catch (error) {
-            if (Date.now() > deadline) throw error
-            await new Promise((resolve) => setTimeout(resolve, 250))
-          }
-        }
-      }, `.church-hub-church-${churchId}`)
+      for (const slug of [grace, hope]) {
+        const pool = `.church-hub-church-${churchIds.get(slug)}`
+        await copyPool(files, pool, '.church-hub')
+        await removePool(files, pool)
+      }
 
       // A tab of an older version runs that pool: the notice, not reported.
       await files.evaluate(
@@ -437,10 +581,26 @@ test.describe
       await blocked.close()
       await files.close()
 
-      // That tab gone: the church opens from what it kept, moved out of it.
-      const page = await openTab(context, grace)
-      expect(await songTitle(page, songId)).toBe(title)
-      const sharedPoolLeft = await page.evaluate(async () => {
+      // That tab gone, both churches open at once (a restored session),
+      // each moving its database out of the old pool in turn.
+      const [gracePage, hopePage] = await Promise.all([
+        context.newPage(),
+        context.newPage(),
+      ])
+      await Promise.all([
+        gracePage.goto(`${publicApp.url}/${grace}/songs`),
+        hopePage.goto(`${publicApp.url}/${hope}/songs`),
+      ])
+      await Promise.all([waitForApp(gracePage), waitForApp(hopePage)])
+      for (const page of [gracePage, hopePage]) {
+        await expect(page.getByText(OTHER_TAB_CARD)).toHaveCount(0)
+        expect(await runsServer(page)).toBe(true)
+      }
+      expect(await songTitle(gracePage, songId)).toBe(title)
+      await expect(hopePage.getByTestId('church-switcher-name')).toHaveText(
+        HOPE.name,
+      )
+      const sharedPoolLeft = await gracePage.evaluate(async () => {
         const root = await navigator.storage.getDirectory()
         return root.getDirectoryHandle('.church-hub').then(
           () => true,

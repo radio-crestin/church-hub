@@ -210,6 +210,11 @@ export async function runCloudSyncCycle({
   return running
 }
 
+/** Resolves once no sync cycle runs (one running finishes, its upload included). */
+export async function cloudSyncSettled(): Promise<void> {
+  while (running) await running.catch(() => {})
+}
+
 async function cloudSyncCycle(): Promise<SyncCycleResult> {
   // Whatever the outcome, this cycle answers the writes announced so far.
   const notice = takeChangeNotice()

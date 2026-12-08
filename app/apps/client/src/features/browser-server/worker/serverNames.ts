@@ -30,3 +30,17 @@ export const tabLockName = (tab: string) => `church-hub-tab:${tab}`
 
 /** Held by the server's worker for its life: its tabs learn it went. */
 export const leaderLockName = (leader: string) => `church-hub-leader:${leader}`
+
+/**
+ * Held for its life, alone, by a tab of an older version running the one
+ * shared pool of before. Every server tab of this version holds it shared,
+ * so such a tab, opened now, is refused (its own notice) and never runs a
+ * second sync as the same device.
+ */
+export const LEGACY_LOCK = 'church-hub-browser-server'
+
+/** Held while a tab moves a database out of the old shared pool, or deletes one there. */
+export const LEGACY_POOL_LOCK = 'church-hub-legacy-pool'
+
+/** How long a tab waits for those locks before it gives up (DatabaseHeldError). */
+export const LEGACY_WAIT_MS = 10_000
