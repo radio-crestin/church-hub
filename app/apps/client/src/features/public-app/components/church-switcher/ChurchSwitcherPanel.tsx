@@ -9,7 +9,7 @@ import {
   useSwitcherChurches,
 } from '../../hooks/useSwitcherChurches'
 import { goToChurch } from '../../service/goToChurch'
-import { ADD_CHURCH_PATH } from '../../service/webSignIn'
+import { ADD_CHURCH_PATH } from '../../service/loginPath'
 
 /**
  * The church switcher's panel: the account's churches (a super admin

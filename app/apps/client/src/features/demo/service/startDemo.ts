@@ -1,5 +1,5 @@
 import { shareServer, startBrowserServer } from '~/features/browser-server'
-import { showBootStep } from '~/features/public-app'
+import { showBootStep } from '~/features/public-app/service/showBootStep'
 import {
   setLoadingError,
   updateLoadingMessage,
