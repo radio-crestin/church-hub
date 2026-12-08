@@ -38,6 +38,7 @@ import {
   type StartupResult,
 } from './features/startup/pollServerHealth'
 import { startupLang, startupText } from './features/startup/startupText'
+import { i18nReady } from './i18n/config'
 import { routeTree } from './routeTree.gen'
 import DefaultCatchBoundary from './ui/DefaultCatchBoundary'
 import { ErrorBoundary } from './ui/error-boundary'
@@ -197,6 +198,13 @@ function mountReact() {
   logClientTiming('react_render_called')
 }
 
+/** The app, once the shell's texts are in; the loading screen until then. */
+async function showApp() {
+  await i18nReady
+  hideLoadingScreen()
+  mountReact()
+}
+
 const retryDelayMs = isTauriCheck ? 250 : 500
 
 /** Desktop: true once the bundled server failed to start or has exited. */
@@ -268,8 +276,7 @@ async function runDesktopStartup(): Promise<void> {
   logClientTiming('after_pollServerHealth')
 
   if (result.status === 'ready') {
-    hideLoadingScreen()
-    mountReact()
+    await showApp()
     logClientTiming('loading_screen_hidden')
     return
   }
@@ -291,15 +298,13 @@ let phoneFailureReported = false
 async function runMobileStartup(): Promise<void> {
   logClientTiming('mobile_mode')
   if (needsApiUrlConfiguration()) {
-    hideLoadingScreen()
-    mountReact()
+    await showApp()
     return
   }
 
   const apiUrl = getApiUrl()
   if (!apiUrl) {
-    hideLoadingScreen()
-    mountReact()
+    await showApp()
     return
   }
 
@@ -313,8 +318,7 @@ async function runMobileStartup(): Promise<void> {
   })
 
   if (result.status === 'ready') {
-    hideLoadingScreen()
-    mountReact()
+    await showApp()
     return
   }
 
@@ -382,8 +386,7 @@ if (typeof window !== 'undefined') {
     signInWithScreenLink()
       .then((signedIn) => {
         if (!signedIn) return
-        hideLoadingScreen()
-        mountReact()
+        return showApp()
       })
       .catch((error) => {
         captureError(error, { source: 'startup', component: 'screen-links' })
