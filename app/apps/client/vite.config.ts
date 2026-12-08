@@ -1,7 +1,7 @@
 import { execSync } from 'child_process'
 import { fileURLToPath } from 'url'
 import tailwindcss from '@tailwindcss/vite'
-import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
+import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig, loadEnv } from 'vite'
@@ -113,8 +113,10 @@ const config = defineConfig(({ mode }) => {
       viteTsConfigPaths({
         projects: ['./tsconfig.json'],
       }),
-      TanStackRouterVite({
+      tanstackRouter({
         routeFileIgnorePattern: '(^[A-Z].*)',
+        // Each route's component loads with its route, not with the router.
+        autoCodeSplitting: true,
       }),
       tailwindcss(),
       viteReact(),
