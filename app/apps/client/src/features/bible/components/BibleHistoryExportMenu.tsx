@@ -9,6 +9,8 @@ import {
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
+
 export type BibleHistoryExportScope = 'session' | 'all'
 
 interface BibleHistoryExportMenuProps {
@@ -66,23 +68,17 @@ export function BibleHistoryExportMenu({
   }, [open])
 
   // Close on Escape or on a click outside the trigger and the menu.
+  useCloseOnEscape(open, () => setOpen(false))
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as Node
       if (menuRef.current?.contains(target)) return
       if (triggerRef.current?.contains(target)) return
       setOpen(false)
     }
-    document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onPointerDown)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('mousedown', onPointerDown)
-    }
+    return () => document.removeEventListener('mousedown', onPointerDown)
   }, [open])
 
   const handleChoose = useCallback(
