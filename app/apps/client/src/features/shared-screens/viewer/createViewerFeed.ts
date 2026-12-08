@@ -3,7 +3,7 @@ import { createBlobStore } from './blobStore'
 import type { WatchTarget } from './parseWatchUrl'
 import { toFrame, type ViewerFrame } from './toFrame'
 import type { EndReason, Transport, TransportEvents } from './transport'
-import { watchDirect } from './watchDirect'
+import { type DirectTransport, watchDirect } from './watchDirect'
 import { watchRelay } from './watchRelay'
 import type { SharedScreenSnapshot } from '../types'
 
@@ -21,6 +21,12 @@ export interface FeedState {
   via: 'relay' | 'direct' | null
 }
 
+export interface ViewerFeed {
+  /** A channel for the share's video, straight from the PC; null via the relay. */
+  openVideo: () => RTCDataChannel | null
+  stop: () => void
+}
+
 /**
  * A shared screen's live frames, for its viewer page: directly from the
  * church PC when it takes this viewer, else through the relay (only one at
@@ -31,7 +37,7 @@ export interface FeedState {
 export function createViewerFeed(
   target: WatchTarget,
   onState: (state: FeedState) => void,
-): { stop: () => void } {
+): ViewerFeed {
   const blobs = createBlobStore(
     (hash) => `${target.relay}/shared-screens/${target.channel}/blobs/${hash}`,
   )
@@ -49,7 +55,7 @@ export function createViewerFeed(
   let relayUp = false
   let directUp = false
   let relay: Transport | null = null
-  let direct: Transport | null = null
+  let direct: DirectTransport | null = null
   let grace: ReturnType<typeof setTimeout> | undefined
 
   const ended = () => state.status === 'ended'
@@ -163,6 +169,7 @@ export function createViewerFeed(
   document.addEventListener('visibilitychange', wakeWhenShown)
 
   return {
+    openVideo: () => (directUp ? (direct?.openVideo() ?? null) : null),
     stop: () => {
       clearTimeout(grace)
       relay?.stop()
