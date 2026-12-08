@@ -184,9 +184,11 @@ async function measure(
   }
   const sent = network.requests.slice(from)
   const before = sent.filter((request) => request.startedAt <= marks.content)
-  const bytes = sent
+  // Every byte the link delivered meanwhile, an HTTP/2 connection opened
+  // before (and reused) included.
+  const bytes = network.requests
     .flatMap((request) => request.delivered)
-    .filter((chunk) => chunk.at <= marks.content)
+    .filter((chunk) => chunk.at >= navigatedAt && chunk.at <= marks.content)
     .reduce((sum, chunk) => sum + chunk.bytes, 0)
   const pageFiles = await page.evaluate(
     (content) =>
