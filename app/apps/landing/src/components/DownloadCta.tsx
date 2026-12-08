@@ -3,6 +3,7 @@ import { useId } from 'react'
 
 import { usePage } from './PageContext'
 import { installerVersion } from '../release/describeInstaller'
+import { installerHref } from '../release/installerHref'
 import { PLATFORMS, type Platform } from '../release/pickDownloads'
 import { RELEASES_URL } from '../site'
 
@@ -20,7 +21,7 @@ function DownloadMenuItem({ platform }: { platform: Platform }) {
     <a
       role="menuitem"
       tabIndex={-1}
-      href={installer?.url ?? RELEASES_URL}
+      href={installerHref(installer)}
       className="download-menu-item"
       data-cta-menu-item={platform}
       // A system the build's release lacks appears once GitHub has it.

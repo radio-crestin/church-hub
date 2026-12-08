@@ -1,3 +1,4 @@
+import { inlineJson } from './inlineJson'
 import { LOCALE_CHOICE_KEY, LOCALES, pagePath } from '../site'
 
 /**
@@ -18,4 +19,4 @@ const PATHS = Object.fromEntries(
  * No storage (blocked cookies): the visitor stays where they are. Inline, so
  * nothing flashes; the CSP allows it by its sha256 hash (deploy/securityHeaders.ts).
  */
-export const LANGUAGE_SCRIPT = `(function(){try{if(${ROBOTS}.test(navigator.userAgent))return;var paths=${JSON.stringify(PATHS)};var here=document.documentElement.lang;var want=localStorage.getItem(${JSON.stringify(LOCALE_CHOICE_KEY)});if(!paths[want]){want='en';var langs=navigator.languages||[navigator.language];for(var i=0;i<langs.length;i++){var code=String(langs[i]).slice(0,2).toLowerCase();if(paths[code]){want=code;break}}}if(want!==here)location.replace(paths[want]+location.search+location.hash)}catch(e){}})()`
+export const LANGUAGE_SCRIPT = `(function(){try{if(${ROBOTS}.test(navigator.userAgent))return;var paths=${inlineJson(PATHS)};var here=document.documentElement.lang;var want=localStorage.getItem(${inlineJson(LOCALE_CHOICE_KEY)});if(!paths[want]){want='en';var langs=navigator.languages||[navigator.language];for(var i=0;i<langs.length;i++){var code=String(langs[i]).slice(0,2).toLowerCase();if(paths[code]){want=code;break}}}if(want!==here)location.replace(paths[want]+location.search+location.hash)}catch(e){}})()`

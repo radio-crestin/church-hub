@@ -3,6 +3,7 @@ import { usePage } from './PageContext'
 import { fill } from '../i18n/fill'
 import { installerVersion } from '../release/describeInstaller'
 import { formatReleaseDate } from '../release/formatReleaseDate'
+import { installerHref } from '../release/installerHref'
 import {
   OPTIONAL_PLATFORMS,
   PLATFORMS,
@@ -42,7 +43,7 @@ function DownloadRow({ platform }: { platform: Platform }) {
         </p>
       </div>
       <a
-        href={installer?.url ?? RELEASES_URL}
+        href={installerHref(installer)}
         className="button-secondary focus-ring shrink-0"
         data-download={platform}
         data-label={button}
