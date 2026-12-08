@@ -11,12 +11,7 @@ import type {
   ExportResult,
   SongFileFormat,
 } from '../types'
-import {
-  downloadBlob,
-  generateOpenSongXml,
-  generatePptxBase64,
-  sanitizeFilename,
-} from '../utils'
+import { downloadBlob, generateOpenSongXml, sanitizeFilename } from '../utils'
 
 // Check if we're in Tauri (folder export only available in desktop app)
 const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
@@ -39,6 +34,7 @@ async function generateFileContent(
   format: SongFileFormat,
 ): Promise<Uint8Array> {
   if (format === 'pptx') {
+    const { generatePptxBase64 } = await import('../utils/generatePptx')
     const base64Data = await generatePptxBase64(song)
     const binaryString = atob(base64Data)
     const bytes = new Uint8Array(binaryString.length)

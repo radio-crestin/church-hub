@@ -1,4 +1,4 @@
-import JSZip from 'jszip'
+import type JSZip from 'jszip'
 
 import { isOpenSongXml } from './isOpenSongXml'
 import { mightBeOpenSongFile } from './mightBeOpenSongFile'
@@ -44,6 +44,7 @@ async function readPlainOpenSongZip(zip: JSZip): Promise<SongBundleFile[]> {
 export async function readSongBundleZip(
   data: ArrayBuffer | Uint8Array,
 ): Promise<SongBundleZip> {
+  const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(data)
   const manifestText = await zip.file('manifest.json')?.async('string')
   if (!manifestText) {

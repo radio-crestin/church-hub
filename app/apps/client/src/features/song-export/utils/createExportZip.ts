@@ -1,5 +1,4 @@
 import { sanitizeFilename } from '@church-hub/song-formats'
-import JSZip from 'jszip'
 
 /**
  * Song file for export
@@ -21,6 +20,7 @@ export async function createExportZip(
   songs: ExportFile[],
   onProgress?: ProgressCallback,
 ): Promise<Blob> {
+  const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
 
   for (let i = 0; i < songs.length; i++) {

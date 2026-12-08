@@ -1,5 +1,4 @@
 import { sanitizeFilename } from '@church-hub/song-formats'
-import JSZip from 'jszip'
 
 import {
   generateChurchProgramJson,
@@ -7,7 +6,6 @@ import {
 } from './generateChurchProgramJson'
 import type { ScheduleWithItems } from '../../schedules/types'
 import { generateScheduleText } from '../../schedules/utils/generateScheduleText'
-import { generatePptx } from '../../song-export/utils/generatePptx'
 
 /**
  * Progress callback type for schedule ZIP generation
@@ -33,6 +31,11 @@ export async function generateScheduleZip(
   schedule: ScheduleWithItems,
   onProgress?: ProgressCallback,
 ): Promise<Blob> {
+  // The archive and slide writers (~360 KB) load with the first export.
+  const [{ default: JSZip }, { generatePptx }] = await Promise.all([
+    import('jszip'),
+    import('../../song-export/utils/generatePptx'),
+  ])
   const zip = new JSZip()
   const sanitizedScheduleTitle = sanitizeFilename(schedule.title)
 

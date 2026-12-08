@@ -1,5 +1,3 @@
-import JSZip from 'jszip'
-
 import { resolvePartPath } from './resolvePartPath'
 import { parseXml } from '../xml/parseXml'
 
@@ -31,6 +29,7 @@ function relsPathOf(path: string): string {
 export async function openPptxPackage(
   data: ArrayBuffer | Blob,
 ): Promise<PptxPackage> {
+  const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(data)
   const docs = new Map<string, Promise<Document | null>>()
   const relations = new Map<string, Promise<Map<string, PptxRelationship>>>()
