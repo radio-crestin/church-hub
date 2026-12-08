@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { accountMenuIcon, accountMenuItem } from './accountMenuItem'
 import { useHasOtherChurches } from '../hooks/useHasOtherChurches'
-import { ADD_CHURCH_PATH } from '../service/webSignIn'
+import { ADD_CHURCH_PATH } from '../service/loginPath'
 
 /**
  * "Add a church" in the account menu, while the sidebar shows the church
