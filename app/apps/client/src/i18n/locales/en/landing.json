@@ -13,7 +13,7 @@
     "github": "GitHub",
     "stars": "{{count}} stars on GitHub",
     "signIn": "Sign in",
-    "openApp": "Open dashboard",
+    "openApp": "Open the app",
     "language": "Language",
     "home": "Church Hub, home",
     "product": "Product",
@@ -72,7 +72,8 @@
       "Free, with no subscription",
       "Works without internet",
       "Open source on GitHub"
-    ]
+    ],
+    "openWebApp": "Open the web app"
   },
   "cta": {
     "download": "Download for free",

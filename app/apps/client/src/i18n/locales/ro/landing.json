@@ -72,7 +72,8 @@
       "Gratuit, fără abonament",
       "Merge fără internet",
       "Open source, pe GitHub"
-    ]
+    ],
+    "openWebApp": "Deschide aplicația web"
   },
   "cta": {
     "download": "Descarcă gratuit",

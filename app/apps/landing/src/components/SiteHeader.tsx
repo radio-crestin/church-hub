@@ -11,9 +11,9 @@ import { pagePath } from '../site'
 
 /**
  * The bar over the page: the mark, Product and Resources dropdowns,
- * Questions, then the language, GitHub, sign-in and Download. Narrow
- * screens keep the mark and Download, the rest in a menu
- * (src/styles/navigation.css, src/client/navigation.ts).
+ * Questions, then the language, GitHub and the account button (Sign in, or
+ * Open the app). Narrow screens keep the mark and the account button, the
+ * rest in a menu (src/styles/navigation.css, src/client/navigation.ts).
  */
 export function SiteHeader() {
   const { locale, strings } = usePage()
@@ -28,7 +28,7 @@ export function SiteHeader() {
           className="site-nav-home focus-ring"
         >
           <AppMark size={24} />
-          Church Hub
+          <span className="site-nav-name">Church Hub</span>
         </a>
         <nav aria-label={nav.label} className="site-nav-links">
           <ul>
@@ -47,14 +47,8 @@ export function SiteHeader() {
             <LanguageSwitch />
             <GitHubButton />
             <span className="site-nav-divider" aria-hidden="true" />
-            <AccountLinks className="nav-link focus-ring" />
           </div>
-          <a
-            href="#download"
-            className="button-primary focus-ring site-nav-download"
-          >
-            {nav.download}
-          </a>
+          <AccountLinks />
           <MenuButton />
         </div>
       </div>
