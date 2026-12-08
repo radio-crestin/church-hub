@@ -12,7 +12,16 @@ export interface LoadViewer {
   bytes: () => number
   /** Answered `busy`: the PC takes no more direct viewers. */
   busy: () => boolean
+  /** Opens the share's video channel, as the viewer page does (direct only). */
+  openVideo: () => Promise<VideoProbe>
   close: () => void
+}
+
+/** A viewer's video channel: the PC's text messages on it, the bytes it sent. */
+export interface VideoProbe {
+  /** Control messages' types, in order: `source`, or `full` / `off`. */
+  controls: () => string[]
+  bytes: () => number
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -66,6 +75,7 @@ export async function relayViewer(
     arrivals,
     bytes: () => bytes,
     busy: () => false,
+    openVideo: () => Promise.reject(new Error('No video through the relay')),
     close: () => controller.abort(),
   }
 }
@@ -119,6 +129,21 @@ export async function directViewer(
     arrivals,
     bytes: () => bytes,
     busy: () => busy,
+    openVideo: async () => {
+      const video = pc.createDataChannel('share-video')
+      const controls: string[] = []
+      let videoBytes = 0
+      video.onMessage.subscribe((data) => {
+        if (typeof data === 'string') controls.push(JSON.parse(data).type)
+        else videoBytes += data.byteLength
+      })
+      await new Promise<void>((resolve) => {
+        if (video.readyState === 'open') return resolve()
+        video.stateChanged.subscribe((state) => state === 'open' && resolve())
+      })
+      video.send(JSON.stringify({ type: 'hello', h264: true }))
+      return { controls: () => controls, bytes: () => videoBytes }
+    },
     close: () => void pc.close(),
   }
 }
