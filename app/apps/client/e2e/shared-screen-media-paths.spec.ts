@@ -12,6 +12,7 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
+import { relayOnly } from './helpers/shared-screen-viewers'
 import { SyncService } from './helpers/sync-service'
 import { SIGNALING_RELAY_URL } from '../playwright.config'
 
@@ -77,8 +78,11 @@ async function relayedSnapshot(channel: string): Promise<string> {
   return text
 }
 
+/** A viewer page, through the relay only (relayOnly), and what it was answered. */
 async function openViewer(browser: Browser) {
-  const viewer = await (await browser.newContext()).newPage()
+  const context = await browser.newContext()
+  await relayOnly(context)
+  const viewer = await context.newPage()
   const answers: { url: string; text: string }[] = []
   viewer.on('response', async (response) => {
     const body = await response.text().catch(() => '')
@@ -173,8 +177,7 @@ test.describe
       expect(shared.status()).toBe(201)
       const data = (await shared.json()).data as { id: string; url: string }
       shareId = data.id
-      // Through the relay only (no direct link to the PC).
-      watchUrl = data.url.replace(/&p=[^&]*/, '')
+      watchUrl = data.url
     })
 
     test('no snapshot or answer the viewer gets names the church’s path', async ({

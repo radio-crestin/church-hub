@@ -21,6 +21,8 @@ import {
 import {
   directViewer,
   type LoadViewer,
+  relayOnly,
+  sharedScreenRoom,
   type VideoProbe,
 } from './helpers/shared-screen-viewers'
 import { startSignalingRelay } from './helpers/signaling-relay'
@@ -86,11 +88,18 @@ async function shareScreen(request: APIRequestContext): Promise<Share> {
   return (await res.json()).data
 }
 
-/** The link without the PC's room: the viewer watches through the relay only. */
-const relayOnly = (url: string) => url.replace(/&p=[^&]*/, '')
-
-async function openViewer(browser: Browser, url: string) {
-  const page = await (await browser.newContext()).newPage()
+/**
+ * A viewer page of `url`: it watches the PC directly once it can, or with
+ * `relay`, through the relay only (relayOnly).
+ */
+async function openViewer(
+  browser: Browser,
+  url: string,
+  { relay = false } = {},
+) {
+  const context = await browser.newContext()
+  if (relay) await relayOnly(context)
+  const page = await context.newPage()
   await page.goto(url)
   return page
 }
@@ -247,7 +256,7 @@ test.describe
       const tag = Date.now()
       await presentSong(request, `Relay slide ${tag}`)
       const link = await shareScreen(request)
-      const viewer = await openViewer(browser, relayOnly(link.url))
+      const viewer = await openViewer(browser, link.url, { relay: true })
       await expect(
         viewer.getByText(`Relay slide ${tag}`, { exact: true }).last(),
       ).toBeVisible({ timeout: 30_000 })
@@ -273,7 +282,7 @@ test.describe
       }
     })
 
-    /** A share by the H.264 sharer on `page`, on the screens; its link's room. */
+    /** A share by the H.264 sharer on `page`, on the screens; the PC's room. */
     async function h264ShareWithLink(page: Page, request: APIRequestContext) {
       await page.goto('/api/presentation/state')
       test.skip(!(await hasH264(page)), 'this browser build has no H.264')
@@ -287,10 +296,11 @@ test.describe
               ?.temporaryContent?.type,
         )
         .toBe('screen_share')
+      const channel = fragment.get('c') as string
       return {
         link,
-        channel: fragment.get('c') as string,
-        room: fragment.get('p') as string,
+        channel,
+        room: await sharedScreenRoom(SIGNALING_RELAY_URL, channel),
       }
     }
 
