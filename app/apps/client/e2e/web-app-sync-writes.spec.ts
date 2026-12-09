@@ -47,6 +47,7 @@ const PC_ONLY: [method: string, path: string][] = [
   ['POST', '/api/presentation/temporary-image'],
   ['POST', '/api/presentation/temporary-video'],
   ['PUT', '/api/schedules/1/items/1/midi'],
+  ['PUT', '/api/users/1/password'],
 ]
 
 async function syncPcUntilIdle(api: APIRequestContext) {

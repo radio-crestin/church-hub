@@ -29,7 +29,8 @@
     "hasPassword": "Password protected",
     "remove": "Remove password",
     "removed": "Password removed",
-    "updated": "Password updated"
+    "updated": "Password updated",
+    "needsChurchPc": "Passwords are set on the church computer."
   },
   "switchUser": "Switch user",
   "logout": "Log out",

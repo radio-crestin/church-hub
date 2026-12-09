@@ -1,15 +1,15 @@
 /**
  * What only the church PC can do: its hardware (OBS, the mixer, MIDI,
  * audio, screen share), its files (music, backups, the database file, logs,
- * PowerPoint conversion, the gallery and the MIDI files of programs), its
- * network (remote access, LAN addresses, downloads from sites that don't
- * let a browser read them: the Bibles on GitHub), live translation and AI
- * (the PC's keys), the song sources' bucket publishing and the church's
- * public page (published from the PC, which holds its songs share). In a
- * browser these routes answer 503 `needs_church_pc`; the pages that need
- * them say so (PcOnlyPageGate), and the app hides what else leads to them.
- * A gallery file itself is read from the church's bucket (cloudMediaResponse),
- * before this list is asked.
+ * PowerPoint conversion, the gallery, the MIDI files of programs, login
+ * passwords), its network (remote access, LAN addresses, downloads from
+ * sites that don't let a browser read them: the Bibles on GitHub), live
+ * translation and AI (the PC's keys), the song sources' bucket publishing
+ * and the church's public page (published from the PC, which holds its
+ * songs share). In a browser these routes answer 503 `needs_church_pc`;
+ * the pages that need them say so (PcOnlyPageGate), and the app hides what
+ * else leads to them. A gallery file itself is read from the church's
+ * bucket (cloudMediaResponse), before this list is asked.
  */
 const PC_ONLY_PREFIXES = [
   '/api/backup',
@@ -37,14 +37,20 @@ const PC_ONLY_PREFIXES = [
   '/api/songs/correct-lyrics',
 ]
 
-/** A program item's MIDI file: stored, timed and played on the PC. */
-const PROGRAM_ITEM_MIDI = /^\/api\/schedules\/\d+\/items\/\d+\/midi(\/|$)/
+/**
+ * A program item's MIDI file (stored, timed and played on the PC) and a
+ * login password (it stays on the PC, never synced).
+ */
+const PC_ONLY_PATHS = [
+  /^\/api\/schedules\/\d+\/items\/\d+\/midi(\/|$)/,
+  /^\/api\/users\/\d+\/password$/,
+]
 
 const NEEDS_CHURCH_PC = 'needs_church_pc'
 
 export function needsChurchPc(pathname: string): boolean {
   return (
-    PROGRAM_ITEM_MIDI.test(pathname) ||
+    PC_ONLY_PATHS.some((path) => path.test(pathname)) ||
     PC_ONLY_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     )

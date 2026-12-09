@@ -29,7 +29,8 @@
     "hasPassword": "Protejat cu parolă",
     "remove": "Elimină parola",
     "removed": "Parola a fost eliminată",
-    "updated": "Parola a fost actualizată"
+    "updated": "Parola a fost actualizată",
+    "needsChurchPc": "Parolele se stabilesc pe calculatorul bisericii."
   },
   "switchUser": "Schimbă utilizatorul",
   "logout": "Deconectare",
