@@ -15,9 +15,13 @@ export interface SharedScreenFrame {
   blobs: Blobs
   /** The blobs it can't be drawn without; the others are to preload. */
   required: Set<string>
+  /** The church's bucket object of each gallery file it shows, by hash. */
+  mediaKeys: Map<string, string>
 }
 
 interface SnapshotInput {
+  /** The shared screen's channel: its gallery files are read through it. */
+  channel: string
   screenId: number
   expiresAt: number | null
   state: PresentationState
@@ -59,8 +63,8 @@ function otherTemplateIds(
  * What one shared screen shows now, as a snapshot whose large parts are
  * blobs: the screen with its settings, the templates it may switch to, the
  * presentation state (its slides, verses and entries apart), and while a
- * program runs, its other items to preload. Gallery files point at the
- * church's bucket. Null once the screen is gone.
+ * program runs, its other items to preload. Gallery files are read through
+ * the relay (withCloudMedia). Null once the screen is gone.
  */
 export async function buildSnapshot(
   input: SnapshotInput,
@@ -79,11 +83,14 @@ export async function buildSnapshot(
     // Its own QR code only: another screen's link is not this one's to send.
     shareQr: ownQr ? { [input.screenId]: ownQr } : {},
   }
-  const { value, preload: media } = await withCloudMedia({
-    screen: ownScreen,
-    templates,
-    presentation,
-  })
+  const {
+    value,
+    preload: media,
+    keys: mediaKeys,
+  } = await withCloudMedia(
+    { screen: ownScreen, templates, presentation },
+    input.channel,
+  )
 
   const blobs: Blobs = new Map()
   const snapshot: SharedScreenSnapshot = {
@@ -107,5 +114,5 @@ export async function buildSnapshot(
   snapshot.preload = programPreload(input.state, blobs).filter(
     (hash) => !required.has(hash),
   )
-  return { snapshot, blobs, required }
+  return { snapshot, blobs, required, mediaKeys }
 }

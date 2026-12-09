@@ -19,11 +19,18 @@ const etagOf = (body: Buffer) =>
  * (304), If-Match and If-None-Match: * on PUT (412), as conditional writes.
  * Multipart uploads (create, upload part, list parts, list uploads, complete, abort) work
  * too, for the cloud backup bucket; presigned query strings are ignored.
+ * Like the church bucket's CORS rule, a page may PUT a presigned upload
+ * (preflight answered); a sent sha256 checksum is checked (400 BadDigest),
+ * each object keeps its Content-Type, GET answers a Range, and a PUT with
+ * x-amz-copy-source copies.
  */
 export class FakeS3 {
   readonly objects = new Map<string, Buffer>()
   /** Each object's Cache-Control, as its PUT sent it. */
   readonly cacheControl = new Map<string, string>()
+  /** Each object's Content-Type and Content-Disposition, as its PUT sent them. */
+  readonly contentType = new Map<string, string>()
+  readonly contentDisposition = new Map<string, string>()
   /** Every request, as "METHOD /path", so a spec can see what was sent. */
   readonly requests: string[] = []
   /**
@@ -146,8 +153,20 @@ export class FakeS3 {
     const [rawPath, query = ''] = (req.url ?? '/').split('?')
     const path = decodeURIComponent(rawPath)
     this.requests.push(`${req.method} ${path}`)
-    // A public bucket's CORS rule: the public app reads it from its origin.
+    // A public bucket's CORS rule: the public app reads it from its origin,
+    // and uploads to it with a presigned PUT.
     res.setHeader('Access-Control-Allow-Origin', '*')
+    if (req.method === 'OPTIONS') {
+      res
+        .writeHead(204, {
+          'Access-Control-Allow-Methods': 'GET, HEAD, PUT',
+          'Access-Control-Allow-Headers':
+            req.headers['access-control-request-headers'] ?? '',
+          'Access-Control-Max-Age': '600',
+        })
+        .end()
+      return
+    }
     if (req.method === 'GET' && /(^|&)list-type=/.test(query)) {
       if (!req.headers.authorization) {
         res.writeHead(403).end()
@@ -203,16 +222,41 @@ export class FakeS3 {
           res.writeHead(412).end()
           return
         }
+        const copySource = req.headers['x-amz-copy-source']
+        if (typeof copySource === 'string') {
+          const from = decodeURIComponent(copySource)
+          const source = this.objects.get(from)
+          if (!source) {
+            res.writeHead(404).end('<Error><Code>NoSuchKey</Code></Error>')
+            return
+          }
+          this.objects.set(path, source)
+          this.contentType.set(path, this.contentType.get(from) ?? '')
+          res.writeHead(200).end('<CopyObjectResult/>')
+          return
+        }
         const body = Buffer.concat(chunks)
+        const checksum = req.headers['x-amz-checksum-sha256']
+        if (
+          checksum &&
+          checksum !== createHash('sha256').update(body).digest('base64')
+        ) {
+          res.writeHead(400).end('<Error><Code>BadDigest</Code></Error>')
+          return
+        }
         this.objects.set(path, body)
         const cacheControl = req.headers['cache-control']
         if (cacheControl) this.cacheControl.set(path, cacheControl)
+        this.contentType.set(path, req.headers['content-type'] ?? '')
+        const disposition = req.headers['content-disposition']
+        if (disposition) this.contentDisposition.set(path, disposition)
         res.writeHead(200, { ETag: etagOf(body) }).end()
       })
       return
     }
     if (req.method === 'DELETE') {
       this.objects.delete(path)
+      this.contentType.delete(path)
       res.writeHead(204).end()
       return
     }
@@ -234,8 +278,31 @@ export class FakeS3 {
         return
       }
       const etag = etagOf(body)
+      const type = this.contentType.get(path) || 'application/octet-stream'
       if (req.method === 'HEAD') {
-        res.writeHead(200, { 'Content-Length': body.length, ETag: etag }).end()
+        res
+          .writeHead(200, {
+            'Content-Length': body.length,
+            'Content-Type': type,
+            ETag: etag,
+          })
+          .end()
+        return
+      }
+      const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/)
+      if (range) {
+        const start = Number(range[1])
+        const end = range[2] ? Number(range[2]) : body.length - 1
+        const part = body.subarray(start, end + 1)
+        if (!signed) this.reads.push({ path, status: 206, bytes: part.length })
+        res
+          .writeHead(206, {
+            'Content-Length': part.length,
+            'Content-Range': `bytes ${start}-${start + part.length - 1}/${body.length}`,
+            'Content-Type': type,
+            ETag: etag,
+          })
+          .end(part)
         return
       }
       if (req.headers['if-none-match'] === etag) {
@@ -245,7 +312,11 @@ export class FakeS3 {
       }
       if (!signed) this.reads.push({ path, status: 200, bytes: body.length })
       res
-        .writeHead(200, { 'Content-Length': body.length, ETag: etag })
+        .writeHead(200, {
+          'Content-Length': body.length,
+          'Content-Type': type,
+          ETag: etag,
+        })
         .end(body)
     }
     const underPrefix = [...this.readDelays]
