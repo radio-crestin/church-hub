@@ -153,9 +153,9 @@
 }
 
 /* On phones the split button takes the width, and its menu the button's;
-   the web app goes under what the download says about itself, as wide,
-   and before a note (a phone's says the installer is for the computer):
-   the order the keyboard reaches them too. */
+   the web app goes under all the download says about itself (its version
+   line and a note, a phone's saying the installer is for the computer), as
+   wide, so the note never reads as the web app's. */
 @media (width < 40rem) {
   .cta {
     display: flex;
@@ -169,11 +169,6 @@
   .cta-web-app {
     order: 1;
     margin-top: 1rem;
-  }
-
-  .cta-note {
-    order: 2;
-    margin-top: 0.75rem;
   }
 
   .download-split {

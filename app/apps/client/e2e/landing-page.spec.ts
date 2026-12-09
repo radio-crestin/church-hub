@@ -496,12 +496,20 @@ test.describe('Landing page', () => {
         hints: null,
         viewport: { width, height: 800 },
       })
-      await expect(
-        hero(page).getByText(
-          'Church Hub se instalează pe calculatorul bisericii.',
-        ),
-      ).toBeVisible()
+      const note = hero(page).getByText(
+        'Church Hub se instalează pe calculatorul bisericii.',
+      )
+      await expect(note).toBeVisible()
       await expect(heroLink(page)).toHaveAttribute('href', '#download')
+      // The note stays with the download; the web app, a phone's way in, follows it.
+      const webApp = hero(page).getByRole('link', {
+        name: 'Deschide aplicația web',
+      })
+      const noteBox = await note.boundingBox()
+      const webAppBox = await webApp.boundingBox()
+      expect(webAppBox?.y).toBeGreaterThan(
+        (noteBox?.y ?? Number.POSITIVE_INFINITY) + (noteBox?.height ?? 0),
+      )
       await expect(page.locator('#download [data-current]')).toHaveCount(0)
       await context.close()
     }
