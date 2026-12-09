@@ -62,6 +62,21 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
   // sqlite-wasm compiles it while it downloads only when served as wasm.
   '.wasm': 'application/wasm',
+  // The built-in themes' photos and videos (assets/theme-backgrounds/).
+  '.jpg': 'image/jpeg',
+  '.mp4': 'video/mp4',
+}
+
+/** A `bytes=a-b` range of a body this long, as nginx answers it; else null. */
+function byteRange(header: string | undefined, size: number) {
+  const match = header?.match(/^bytes=(\d*)-(\d*)$/)
+  if (!match || (!match[1] && !match[2])) return null
+  const start = match[1]
+    ? Number(match[1])
+    : Math.max(0, size - Number(match[2]))
+  const end =
+    match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1
+  return start <= end ? { start, end } : null
 }
 
 /**
@@ -168,6 +183,19 @@ export class PublicAppServer {
           GZIPPED_TYPES.test(type) &&
           body.length >= GZIP_MIN_BYTES &&
           /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')
+        const range =
+          gzip || moved ? null : byteRange(req.headers.range, body.length)
+        if (range) {
+          res
+            .writeHead(206, {
+              ...headers,
+              'Content-Type': type,
+              'Accept-Ranges': 'bytes',
+              'Content-Range': `bytes ${range.start}-${range.end}/${body.length}`,
+            })
+            .end(body.subarray(range.start, range.end + 1))
+          return
+        }
         res
           .writeHead(200, {
             ...headers,

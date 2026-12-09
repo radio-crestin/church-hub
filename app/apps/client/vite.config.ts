@@ -169,7 +169,7 @@ const config = defineConfig(({ mode }) => {
     worker: {
       format: 'es',
       plugins: () => [
-        serverInBrowser(),
+        serverInBrowser({ shipThemeBackgrounds: isPublicAppBuild }),
         ...(isPublicAppBuild ? [securityPolicyInHashes()] : []),
       ],
     },
