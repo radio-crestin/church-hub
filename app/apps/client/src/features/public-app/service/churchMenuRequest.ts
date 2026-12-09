@@ -15,20 +15,21 @@ export function requestChurchMenu(request: ChurchMenuRequest): void {
 }
 
 /**
- * `?signin` in the address, as the menu's request: taken off the address
- * first, so a reload or a shared link doesn't open the menu again.
+ * `?signin` in the address (`add`: `?signin=add`, to join or start a
+ * church), null without it: taken off the address first, so a reload or a
+ * shared link doesn't ask again (finishSignIn's signInAsked acts on it).
  */
-export function takeSignInParam(): void {
+export function takeSignInParam(): 'open' | 'add' | null {
   const url = new URL(window.location.href)
-  if (!url.searchParams.has(SIGN_IN_PARAM)) return
-  const add = url.searchParams.get(SIGN_IN_PARAM) === 'add'
-  requestChurchMenu(add ? 'add' : 'open')
+  if (!url.searchParams.has(SIGN_IN_PARAM)) return null
+  const asked = url.searchParams.get(SIGN_IN_PARAM) === 'add' ? 'add' : 'open'
   url.searchParams.delete(SIGN_IN_PARAM)
   window.history.replaceState(
     null,
     '',
     `${url.pathname}${url.search}${url.hash}`,
   )
+  return asked
 }
 
 /** The request the menu opens with, if any (read as it mounts). */

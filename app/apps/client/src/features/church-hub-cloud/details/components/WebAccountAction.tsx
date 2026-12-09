@@ -22,7 +22,7 @@ export function WebAccountAction({ signedIn }: { signedIn: boolean }) {
         size="sm"
         variant="ghost"
         className="max-md:min-h-11"
-        onClick={() => startWebSignIn(null)}
+        onClick={() => startWebSignIn()}
         data-testid="cloud-details-sign-in"
       >
         <LogIn strokeWidth={1.5} className="h-4 w-4" />

@@ -28,8 +28,9 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * device of its church); a shared screen's
  * link, that screen live; a church's address (`/<slug>`) opens the
  * church's page. Signing in and choosing a church happen in the app's
- * church menu (`?signin` opens it); `/login`, where Google sends the
- * sign-in back, draws nothing and goes on to the app (finishSignIn).
+ * church menu; `?signin` signs in (Google, when signed out) and opens it;
+ * `/login`, where Google sends the sign-in back, draws nothing and goes on
+ * to the app (finishSignIn).
  * `/demo` is the landing page's embedded app, apart from all of that
  * (features/demo).
  *
@@ -106,7 +107,11 @@ async function showChurchPage(slug: string): Promise<boolean> {
 
 /** The app (startWebApp), or what keeps it from starting. */
 async function startApp(): Promise<void> {
-  takeSignInParam()
+  const asked = takeSignInParam()
+  if (asked) {
+    const flow = await import('./features/public-app/service/finishSignIn')
+    if (await flow.signInAsked(asked === 'add')) return
+  }
   const { startWebApp } = await import(
     './features/public-app/service/startWebApp'
   )

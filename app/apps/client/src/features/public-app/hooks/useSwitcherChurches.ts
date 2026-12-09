@@ -70,6 +70,8 @@ export function useSwitcherChurches(query: string, enabled: boolean) {
     churches,
     email: remote.data?.email ?? null,
     superAdmin: remote.data?.superAdmin ?? false,
+    /** The backend answered (signed in or out): `email` and `superAdmin` are known. */
+    answered: remote.data !== undefined || remote.isError,
     adminPanelUrl: remote.data?.adminPanelUrl ?? null,
     loading: remote.isLoading,
     failed: remote.isError && remote.error.message !== 'no_session',

@@ -8,9 +8,13 @@ const BASE = import.meta.env.BASE_URL
  */
 export const SIGN_IN_RETURN_PATH = `${BASE}login`
 
-/** The query that opens the app's church menu: `?signin`, or `?signin=add` on joining or starting a church. */
+/**
+ * The query that signs in (straight to Google when signed out) and opens
+ * the app's church menu: `?signin`, or `?signin=add` on joining or
+ * starting a church.
+ */
 export const SIGN_IN_PARAM = 'signin'
 
-/** The web app at `root`, its church menu open (`add`: on joining or starting a church). */
+/** The web app at `root`, signing in, then its church menu open (`add`: on joining or starting a church). */
 export const signInUrlOf = (root: string, add = false) =>
   `${root.replace(/\/+$/, '')}/present?${SIGN_IN_PARAM}${add ? '=add' : ''}`

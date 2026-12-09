@@ -12,7 +12,7 @@ const logger = createLogger('public-app')
  * signed out, Google first (then the same, finishSignIn).
  */
 export async function signInFromChurchPage(slug: string): Promise<void> {
-  if (!(await resumeWebSignIn())) return startWebSignIn(slug)
+  if (!(await resumeWebSignIn())) return startWebSignIn({ slug })
   const opened = await openSignedInChurch(slug).catch((error) => {
     logger.warn('Opening the church after the sign-in failed', error)
     return false

@@ -3,8 +3,8 @@ import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
 import { activateChurch, saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { memberRequest } from './memberRequest'
-import { prefetchChurchApp } from './prefetchChurchApp'
 import { SIGN_IN_RETURN_PATH } from './signInPaths'
+import { rememberSuperAdmin } from './superAdminHint'
 import { markStep } from '../utils/markStep'
 
 const PENDING_KEY = 'church-hub-web-sign-in'
@@ -36,7 +36,7 @@ export interface MemberChurchesPage {
 }
 
 export type SignInReturn =
-  | {
+  | ({
       kind: 'signedIn'
       /**
        * What the member routes are called with: a Church Hub super admin's
@@ -44,19 +44,29 @@ export type SignInReturn =
        * else the account's own ticket.
        */
       ticket: string
-      slug: string | null
-    }
-  | { kind: 'failed'; error: string }
+    } & SignInStart)
+  | ({ kind: 'failed'; error: string } & SignInStart)
+
+/** What a sign-in was started for, carried through Google. */
+export interface SignInStart {
+  /** The church page it was started from: that church opens when the account is one of its users. */
+  slug: string | null
+  /** Started to join or start a church: the app opens on that. */
+  add: boolean
+}
 
 /**
  * Sends the browser to the Google sign-in (the backend's, the one the
  * church PC's owner uses); it comes back to SIGN_IN_RETURN_PATH
- * (finishSignIn). `slug`: the church it was started from, opened at once
- * when the account is one of its users.
+ * (finishSignIn), which carries on with what it was started for.
  */
-export function startWebSignIn(slug: string | null): void {
+export function startWebSignIn({
+  slug = null,
+  add = false,
+}: Partial<SignInStart> = {}): void {
   const nonce = crypto.randomUUID()
-  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nonce, slug }))
+  const start: SignInStart = { slug, add }
+  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nonce, ...start }))
   const url = new URL(`${CURRENT_BACKEND_URL}/sync/owner/sign-in`)
   url.searchParams.set(
     'returnUrl',
@@ -86,17 +96,19 @@ function signInParams(): URLSearchParams {
 export function readSignInReturn(): SignInReturn | null {
   const params = signInParams()
   if (!params.has('nonce')) return null
-  const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? 'null') as {
-    nonce: string
-    slug: string | null
-  } | null
+  const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? 'null') as
+    | ({ nonce: string } & SignInStart)
+    | null
   sessionStorage.removeItem(PENDING_KEY)
   if (!pending || pending.nonce !== params.get('nonce')) {
-    return { kind: 'failed', error: 'unknown_sign_in' }
+    return { kind: 'failed', error: 'unknown_sign_in', slug: null, add: false }
   }
+  const start = { slug: pending.slug, add: pending.add === true }
   const ticket = params.get('adminTicket') ?? params.get('ticket')
-  if (!ticket) return { kind: 'failed', error: params.get('error') ?? 'failed' }
-  return { kind: 'signedIn', ticket, slug: pending.slug }
+  if (!ticket) {
+    return { kind: 'failed', error: params.get('error') ?? 'failed', ...start }
+  }
+  return { kind: 'signedIn', ticket, ...start }
 }
 
 /**
@@ -114,10 +126,12 @@ export async function fetchMemberChurches(
   markStep('churches-requested')
   const listed = await memberRequest<MemberChurchesPage>(
     `/churches${search ? `?${search}` : ''}`,
-  )
+  ).catch((error: Error) => {
+    if (error.message === 'no_session') rememberSuperAdmin(false)
+    throw error
+  })
   markStep('churches-listed')
-  // One of them is likely opened next: its start gets ready meanwhile.
-  if (listed.churches.length > 0) prefetchChurchApp()
+  rememberSuperAdmin(listed.superAdmin)
   return listed
 }
 

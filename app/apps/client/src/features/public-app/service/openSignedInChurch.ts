@@ -1,5 +1,6 @@
 import { getChurchBinding } from './churchBinding'
 import { goToChurch } from './goToChurch'
+import { prefetchChurchApp } from './prefetchChurchApp'
 import { fetchMemberChurches, type MemberChurch } from './webSignIn'
 
 /**
@@ -29,6 +30,8 @@ export async function openSignedInChurch(
   slug: string | null,
 ): Promise<boolean> {
   const page = await fetchMemberChurches()
+  // A church opens next, or a guest's app: its start gets ready meanwhile.
+  prefetchChurchApp()
   const church = churchToOpen(page.churches, page.superAdmin, slug)
   if (!church) return false
   await goToChurch(church)

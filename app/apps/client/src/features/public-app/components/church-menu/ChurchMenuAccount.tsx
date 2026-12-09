@@ -77,7 +77,7 @@ export function ChurchMenuAccount({
       <Button
         variant="outline"
         className="h-11 w-full md:h-9"
-        onClick={() => startWebSignIn(null)}
+        onClick={() => startWebSignIn()}
         data-testid="church-menu-sign-in"
       >
         <GoogleMark className="h-4 w-4" />
