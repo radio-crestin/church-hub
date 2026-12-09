@@ -75,6 +75,7 @@ export async function publishMedia(
         // Counted against the church's storage until listed or gone.
         index.pending[item.hash] = {
           size: item.size,
+          type: item.type,
           expiresAt: Math.floor(Date.now() / 1000) + UPLOAD_TTL_SECONDS,
         }
         continue

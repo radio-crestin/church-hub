@@ -20,6 +20,7 @@ export interface DeletedMedia {
 /** A presigned upload not listed yet: counted against the church's storage. */
 export interface PendingUpload {
   size: number
+  type: string
   /** Unix seconds the presigned URL stops working. */
   expiresAt: number
 }

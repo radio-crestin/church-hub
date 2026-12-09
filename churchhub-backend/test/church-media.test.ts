@@ -365,3 +365,38 @@ test('a path move’s cleanup resumes until the old path answers nothing', async
   const after = (await readChurch(store, churchId))?.state.pathSecret ?? ''
   expect((await fetch(`https://s3.test/sync/${churchPrefix(churchId, after)}/media/${sha256(bytes)}`)).status).toBe(200)
 })
+
+test('a hash is one file: another size or type for it is refused, never charged anew', async () => {
+  const { churchId, editor } = await church()
+  const small = jpeg(100, 13)
+  // Signed small, then asked again with the same hash and a larger size.
+  expect((await put(churchId, editor, describeFile(small))).status).toBe(200)
+  const larger = await put(churchId, editor, { ...describeFile(small), size: 4000 })
+  expect(larger.status).toBe(409)
+  expect(((await larger.json()) as Answer).code).toBe('media_conflict')
+  expect((await put(churchId, editor, { ...describeFile(small), type: 'image/png' })).status).toBe(409)
+
+  // The same for a listed file.
+  const listed = jpeg(200, 14)
+  await upload(churchId, editor, listed)
+  expect((await put(churchId, editor, { ...describeFile(listed), size: 300 })).status).toBe(409)
+  const index = await mediaIndex(churchId)
+  expect(index.pending[sha256(small)]).toMatchObject({ size: 100, type: 'image/jpeg' })
+})
+
+test('bytes that are not the hash they were signed for are deleted and refused', async () => {
+  const { store, churchId, editor } = await church()
+  const signedFor = jpeg(500, 15)
+  expect((await put(churchId, editor, describeFile(signedFor))).status).toBe(200)
+  // A store that ignores the signed checksum took other bytes of that length.
+  const state = (await readChurch(store, churchId))?.state
+  const key = `sync/${churchPrefix(churchId, state?.pathSecret ?? '')}/media/${sha256(signedFor)}`
+  harness.s3.objects.set(key, jpeg(500, 16))
+  harness.s3.headers.set(key, { type: 'image/jpeg', disposition: 'attachment' })
+
+  const listed = await put(churchId, editor, describeFile(signedFor))
+  expect(listed.status).toBe(409)
+  expect(((await listed.json()) as Answer).code).toBe('media_conflict')
+  expect(harness.s3.objects.has(key)).toBe(false)
+  expect((await mediaIndex(churchId)).pending[sha256(signedFor)]).toBeUndefined()
+})

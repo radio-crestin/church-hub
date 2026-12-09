@@ -8,8 +8,8 @@ import { findMediaType, type MediaType } from './mediaTypes'
 import { mediaUsage } from './mediaUsage'
 import type { MediaUploadRequest } from './parseMediaUpload'
 import { type MediaUpload, presignMediaUpload, UPLOAD_TTL_SECONDS } from './presignMediaUpload'
-import { SNIFF_BYTES, sniffMediaType } from './sniffMediaType'
 import { updateMediaIndex } from './updateMediaIndex'
+import { verifyStoredMedia } from './verifyStoredMedia'
 
 export type ListedMedia = MediaEntry & { id: string }
 
@@ -53,7 +53,23 @@ function refuseDeleted(index: MediaIndex, file: MediaUploadRequest) {
   }
 }
 
+/**
+ * The same content listed or pending with another size or type is refused
+ * (409): a hash is only ever one file, so a larger size never rides on a
+ * smaller one's charge.
+ */
+function refuseMismatch(index: MediaIndex, file: MediaUploadRequest) {
+  const known = [
+    ...Object.values(index.media).filter((entry) => entry.hash === file.hash),
+    ...(index.pending[file.hash] ? [index.pending[file.hash]] : []),
+  ]
+  if (known.some((entry) => entry.size !== file.size || entry.type !== file.type)) {
+    throw new SyncError(409, 'media_conflict', 'This content is known with another size or type')
+  }
+}
+
 function refuseOverQuota(index: MediaIndex, file: MediaUploadRequest, limits: MediaLimits) {
+  refuseMismatch(index, file)
   const usedBytes = mediaUsage(index)
   const charged = isListed(index, file.hash) || index.pending[file.hash] !== undefined
   if (!charged && usedBytes + file.size > limits.maxBytes) {
@@ -74,37 +90,6 @@ function refuseTooManyPending(index: MediaIndex, file: MediaUploadRequest) {
 
 const isListed = (index: MediaIndex, hash: string) =>
   Object.values(index.media).some((entry) => entry.hash === hash)
-
-/**
- * Whether the file is in the bucket. A new object (no id lists its hash
- * yet) must start like its type's files, or it is deleted and refused; a
- * listed one is never deleted here. Either way it is this file: the
- * length and type it was stored with are the ones sent.
- */
-async function checkStored(
-  store: SyncStore,
-  prefix: string,
-  key: string,
-  file: MediaUploadRequest,
-  listed: boolean
-): Promise<boolean> {
-  const head = await store.bucket.head(key)
-  if (!head) return false
-  if (!listed) {
-    const start = await store.bucket.readStart(key, SNIFF_BYTES)
-    if (!start || !sniffMediaType(head.type, start)) {
-      await store.bucket.delete(key)
-      await updateMediaIndex(store.bucket, prefix, (index) => {
-        delete index.pending[file.hash]
-      })
-      throw new SyncError(415, 'unsupported_type', 'The file is not the type it claims')
-    }
-  }
-  if (head.size !== file.size || head.type !== file.type) {
-    throw new SyncError(409, 'media_conflict', 'This file is stored with another size or type')
-  }
-  return true
-}
 
 /**
  * Puts one file in the church's media (`<prefix>/media/<sha256>`, listed in
@@ -129,8 +114,9 @@ export async function putMediaItem(
   const key = mediaKey(prefix, file.hash)
   const { index } = await readMediaIndex(store.bucket, prefix)
   refuseDeleted(index, file)
+  refuseMismatch(index, file)
   const known = listedId(index, file)
-  const stored = await checkStored(store, prefix, key, file, isListed(index, file.hash))
+  const stored = await verifyStoredMedia(store, prefix, key, file, isListed(index, file.hash))
   if (known && stored) return { media: { id: known, ...index.media[known] } }
   refuseOverQuota(index, file, limits)
   if (!stored) {
@@ -140,6 +126,7 @@ export async function putMediaItem(
       refuseTooManyPending(latest, file)
       latest.pending[file.hash] = {
         size: file.size,
+        type: file.type,
         expiresAt: Math.floor(Date.now() / 1000) + UPLOAD_TTL_SECONDS,
       }
     })
