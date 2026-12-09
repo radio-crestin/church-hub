@@ -10,9 +10,16 @@ export async function sha256Base64Url(text: string): Promise<string> {
   return toBase64Url(new Uint8Array(digest))
 }
 
-/** The channel a publish key opens: "v1" + base64url(SHA-256(key)). */
-export async function sharedScreenChannel(publishKey: string): Promise<string> {
-  return `v1${await sha256Base64Url(publishKey)}`
+/** A channel id's form: "v1" (the first links) or "v2" (the short ones). */
+export type ChannelForm = 'v1' | 'v2'
+
+/**
+ * The channel a publish key opens, in `form`: "v1" + base64url(SHA-256(key)),
+ * or "v2" + its first 22 characters (CHANNEL_PATTERN).
+ */
+export async function sharedScreenChannel(publishKey: string, form: ChannelForm): Promise<string> {
+  const hash = await sha256Base64Url(publishKey)
+  return form === 'v2' ? `v2${hash.slice(0, 22)}` : `v1${hash}`
 }
 
 /** A blob's id: its text's SHA-256, base64url, cut to 32 characters. */

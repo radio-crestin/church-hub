@@ -22,7 +22,7 @@ let s3: MemoryS3
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
-  channel = await sharedScreenChannel(KEY)
+  channel = await sharedScreenChannel(KEY, 'v2')
 })
 
 beforeEach(() => {

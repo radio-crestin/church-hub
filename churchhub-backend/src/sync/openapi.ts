@@ -373,7 +373,7 @@ export const syncOpenApi = {
       put: {
         summary: 'Where the church PC answers',
         description:
-          'The church PC’s remote access room and its signaling relay (room null: remote access off), kept for its devices to read on every start (GET …/device) instead of from the join link they opened. Written only when it changed. The church PC’s token only (403 otherwise).',
+          'The church PC’s remote access room and its signaling relay (room null: remote access off), kept for its devices to read on every start (GET …/device) instead of from the join link they opened. Written only when it changed. Answers with the church’s address too (given now if it had none), which the PC puts in the links it makes (`/<slug>/watch`). The church PC’s token only (403 otherwise).',
         security: [{ deviceToken: [] }],
         parameters: [churchId],
         requestBody: {
@@ -393,10 +393,13 @@ export const syncOpenApi = {
         },
         responses: {
           '200': {
-            description: 'As kept',
+            description: 'As kept, and the church’s address',
             content: {
               'application/json': {
-                schema: { type: 'object', properties: { pc: pcRoom } },
+                schema: {
+                  type: 'object',
+                  properties: { pc: pcRoom, slug: { type: 'string' } },
+                },
               },
             },
           },

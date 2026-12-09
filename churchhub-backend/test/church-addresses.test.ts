@@ -181,7 +181,10 @@ test('the PC says where it answers; its devices read it instead of their link’
   const put = (token: string, body: unknown) =>
     call(`/sync/churches/${churchId}/pc-room`, bearer(token, { method: 'PUT', body: JSON.stringify(body) }))
   const room = { room: ROOM, relayUrl: 'https://relay.test/api/' }
-  expect((await put(serverToken, room)).status).toBe(200)
+  const said = await put(serverToken, room)
+  expect(said.status).toBe(200)
+  // The church's address comes back, for the links the PC makes (/<slug>/watch).
+  expect(await said.json()).toEqual({ pc: { room: ROOM, relayUrl: 'https://relay.test/api' }, slug: 'iosif-laptop' })
   expect((await deviceOf(churchId, phone.token)).pc).toEqual({ room: ROOM, relayUrl: 'https://relay.test/api' })
   const joined = await call('/sync/churches/by-slug/iosif-laptop/device', bearer(phone.token))
   expect(((await joined.json()) as { pc: unknown }).pc).toEqual({ room: ROOM, relayUrl: 'https://relay.test/api' })
