@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-import { waitForApp } from './web-app'
+import { pageApi, waitForApp } from './web-app'
 
 /**
  * The web app's sign-in, from the church menu at the sidebar's foot
@@ -9,6 +9,21 @@ import { waitForApp } from './web-app'
  * the app, the account's only church opens on a browser with none, else
  * the app starts with its church menu open on the account's churches.
  */
+
+/**
+ * The web app shown in `lang`: its saved language (a guest's and a new
+ * church's is Romanian), then reloaded. The church menu, open by itself
+ * after a sign-in, is closed by the reload.
+ */
+export async function showWebAppIn(page: Page, lang: 'en' | 'ro') {
+  const saved = await pageApi(page, 'POST', '/api/settings/app_settings', {
+    key: 'language',
+    value: lang,
+  })
+  expect(saved.status).toBe(200)
+  await page.reload()
+  await waitForApp(page)
+}
 
 /** Signs in on the web app at `appUrl`, and waits for the app it lands in. */
 export async function signInOnWeb(page: Page, appUrl: string): Promise<void> {

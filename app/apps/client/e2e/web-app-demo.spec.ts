@@ -201,8 +201,8 @@ test.describe
     }) => {
       const context = await browser.newContext()
       const page = await context.newPage()
-      // The web app's sign-in page installs its service worker.
-      await page.goto(`${publicApp.url}/login`)
+      // A page of the web app (a church's address) installs its service worker.
+      await page.goto(`${publicApp.url}/e2e-no-such-church`)
       await page.waitForFunction(async () =>
         Boolean((await navigator.serviceWorker.ready).active),
       )

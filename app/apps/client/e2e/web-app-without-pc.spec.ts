@@ -12,6 +12,7 @@ import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import { findSchedule, findSong, pageApi, waitForApp } from './helpers/web-app'
+import { openChurchMenu } from './helpers/web-sign-in'
 
 /**
  * The web app runs the church server itself when no church PC answers
@@ -257,20 +258,19 @@ test.describe
 
     test('the phone leaves its church: it opens as a guest, the church gone from it', async () => {
       const page = phonePage
-      // Bound to its device's user: the account menu has no other account.
+      // Bound to its device's user: the church menu leaves the church.
       await pageApi(page, 'POST', '/api/settings/app_settings', {
         key: 'language',
         value: 'en',
       })
       await page.reload()
       await waitForApp(page)
-      // On a phone the account is under More.
-      await page.getByRole('button', { name: 'More' }).click()
-      await page.getByRole('button', { name: 'Account' }).click()
-      await expect(page.getByText('Log out')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Leave this church' }).click()
+      // On a phone the church menu is under More; no "Log out" in it.
+      const menu = await openChurchMenu(page)
+      await expect(menu.getByText('Log out')).toHaveCount(0)
+      await menu.getByTestId('church-menu-leave').click()
       await page
-        .getByRole('dialog')
+        .locator('dialog[open]')
         .getByRole('button', { name: 'Leave this church' })
         .click()
 

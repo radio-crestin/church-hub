@@ -156,12 +156,12 @@ test.describe
       await expect(page.getByTestId('church-place')).toContainText(
         'Cluj-Napoca, Romania',
       )
-      // The page's own code: not the app, the sign-in or PostHog.
+      // The page's own code: not the app, the sign-in's or PostHog.
       const notNeeded = await Promise.all(
         [
           'router',
           'src/features/public-app/service/startWebApp.ts',
-          'src/features/public-app/components/LoginPage.tsx',
+          'src/features/public-app/service/signInFromChurchPage.ts',
           'posthog-js/dist/module.full.no-external.js',
         ].map((chunk) => publicApp.chunkPath(chunk)),
       )
@@ -367,12 +367,16 @@ test.describe
         locale: 'en-US',
       })
       const nobody = await stranger.newPage()
-      await nobody.goto(`${publicApp.url}/login`)
-      await nobody.getByTestId('web-sign-in').click()
-      await expect(nobody.getByTestId('web-sign-in-no-church')).toContainText(
+      await nobody.goto(`${publicApp.url}/${SLUG}`)
+      await nobody.getByTestId('church-sign-in').click()
+      // Back in the app, its church menu says the account is in no church.
+      await expect(nobody.getByTestId('church-menu-empty')).toBeVisible({
+        timeout: 150_000,
+      })
+      await expect(nobody.getByTestId('church-menu-email')).toHaveText(
         STRANGER.email,
       )
-      expect(nobody.url()).not.toContain('nonce')
+      expect(nobody.url()).not.toMatch(/nonce|ticket/)
       await stranger.close()
 
       google.account = MEMBER

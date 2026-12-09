@@ -200,7 +200,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       webAppUrl: {
                         type: 'string',
                         description:
-                          'The web app churches’ pages are on (<webAppUrl>/<slug>), and its sign-in (<webAppUrl>/login): CHURCH_HUB_PUBLIC_APP_URL, else the hub.',
+                          'The web app churches’ pages are on (<webAppUrl>/<slug>), and its sign-in (<webAppUrl>/present?signin): CHURCH_HUB_PUBLIC_APP_URL, else the hub.',
                       },
                     },
                   },

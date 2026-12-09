@@ -12,7 +12,11 @@ import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
-import { openChurchMenu, signInOnWeb } from './helpers/web-sign-in'
+import {
+  openChurchMenu,
+  showWebAppIn,
+  signInOnWeb,
+} from './helpers/web-sign-in'
 
 /**
  * A Church Hub super admin on the web app (an account on the backend's
@@ -101,16 +105,6 @@ async function church(name: string, users: ReturnType<typeof user>[]) {
     body: JSON.stringify({ changes: users }),
   })
   return registered as { churchId: string; serverToken: string }
-}
-
-/** The app shown in English (its saved language), reloaded. */
-async function showInEnglish(page: Page) {
-  await pageApi(page, 'POST', '/api/settings/app_settings', {
-    key: 'language',
-    value: 'en',
-  })
-  await page.reload()
-  await waitForApp(page)
 }
 
 /** Signed in on the web app as `account`; `phone`: on a Pixel 7, else a desktop. */
@@ -213,7 +207,7 @@ test.describe
       await expect(menu.getByTestId('church-menu-church')).toHaveText([
         new RegExp(GRACE),
       ])
-      await showInEnglish(page)
+      await showWebAppIn(page, 'en')
       await openAdminPage(page)
       const churches = page.getByTestId('admin-church')
       await expect(churches.filter({ hasText: HARVEST })).toHaveAttribute(
@@ -251,7 +245,7 @@ test.describe
       browser,
     }) => {
       const { context, page } = await signedIn(browser, ADMIN, true)
-      await showInEnglish(page)
+      await showWebAppIn(page, 'en')
       await openAdminPage(page)
       await page
         .getByTestId('admin-church')

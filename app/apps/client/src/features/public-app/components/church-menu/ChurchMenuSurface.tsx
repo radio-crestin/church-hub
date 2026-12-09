@@ -1,7 +1,9 @@
 import {
   type ReactNode,
   type RefObject,
+  useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
@@ -53,6 +55,19 @@ export function ChurchMenuSurface({
 }: ChurchMenuSurfaceProps) {
   const isPhone = !useMediaQuery('(min-width: 768px)')
   const [place, setPlace] = useState<Place | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  // Once shown, keyboard focus goes into the menu (its search, on a
+  // desktop; a phone's keyboard stays down): Tab then walks its items,
+  // not the page under it.
+  const shown = isPhone || place !== null
+  useEffect(() => {
+    const panel = panelRef.current
+    if (!shown || !panel) return
+    const search = panel.querySelector<HTMLInputElement>('input[type="search"]')
+    ;(isPhone ? null : search)?.focus()
+    if (!panel.contains(document.activeElement)) panel.focus()
+  }, [shown, isPhone])
 
   useLayoutEffect(() => {
     const element = trigger.current
@@ -75,9 +90,11 @@ export function ChurchMenuSurface({
         aria-hidden="true"
       />
       <div
+        ref={panelRef}
         role="dialog"
         aria-label={label}
-        className={`fixed z-[61] flex flex-col border-line bg-panel shadow-popover ${surface}`}
+        tabIndex={-1}
+        className={`fixed z-[61] flex flex-col border-line bg-panel shadow-popover outline-none ${surface}`}
         style={isPhone ? undefined : (place ?? { visibility: 'hidden' })}
         data-testid="church-menu-panel"
       >

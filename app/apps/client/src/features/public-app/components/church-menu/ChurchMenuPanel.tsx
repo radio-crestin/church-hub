@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
-import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { ChurchMenuAccount } from './ChurchMenuAccount'
 import { ChurchMenuRow } from './ChurchMenuRow'
 import { LeaveChurchItem } from './LeaveChurchItem'
@@ -41,7 +40,6 @@ export function ChurchMenuPanel({
   onJoin,
 }: ChurchMenuPanelProps) {
   const { t } = useTranslation('sidebar')
-  const isPhone = !useMediaQuery('(min-width: 768px)')
   const [query, setQuery] = useState('')
   const [openingId, setOpeningId] = useState<string | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
@@ -85,7 +83,6 @@ export function ChurchMenuPanel({
           />
           <input
             type="search"
-            autoFocus={!isPhone}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t(

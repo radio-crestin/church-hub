@@ -1,16 +1,24 @@
 import { randomUUID } from 'node:crypto'
-import { type Browser, devices, expect, test } from '@playwright/test'
+import {
+  type Browser,
+  devices,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
+import { openChurchMenu, signInOnWeb } from './helpers/web-sign-in'
 
 /**
- * The web app keeps its sign-in: after Google once, /login shows the
- * account's churches on every later visit, a browser that has a church
- * offers to open it (or switch), and "Sign out" ends it. A Church Hub
+ * The web app keeps its sign-in: after Google once, its church menu knows
+ * the account on every later visit, a browser that has a church opens it
+ * (/login and ?signin too, with the menu open), and "Sign out" ends it. A
+ * Church Hub
  * super admin signed in there reaches the admin panel without signing in
  * again, moves through its sidebar, and comes back to the web app still
  * signed in; the panel's sign-out signs the web app out too. Against the
@@ -86,26 +94,27 @@ const user = (name: string, data: Record<string, unknown>) => {
   }
 }
 
-/** A browser on the web app's sign-in page (a phone: the sidebar must fold). */
-async function onLogin(browser: Browser) {
+/** A phone (the sidebar folds), signed in as `account` (Google stood in for). */
+async function signedIn(browser: Browser, account: typeof ADMIN) {
+  google.account = account
   const context = await browser.newContext({
     ...devices['Pixel 7'],
     locale: 'en-US',
   })
   const page = await context.newPage()
-  await page.goto(`${publicApp.url}/login`)
+  await signInOnWeb(page, publicApp.url)
   return { context, page }
 }
 
-/** Google, the first time. */
-async function signInWithGoogle(
-  page: import('@playwright/test').Page,
-  account: typeof ADMIN,
-) {
-  google.account = account
-  await page.getByTestId('web-sign-in').click()
-  await expect(page.getByTestId('web-sign-out')).toBeVisible()
-  await expect(page.locator('main')).toContainText(account.email)
+/** The account the church menu says is signed in, or null (it offers the sign-in). */
+async function signedInAs(page: Page): Promise<string | null> {
+  const menu = await openChurchMenu(page)
+  const email = menu.getByTestId('church-menu-email')
+  const signIn = menu.getByTestId('church-menu-sign-in')
+  await expect(email.or(signIn)).toBeVisible()
+  const who = (await email.isVisible()) ? await email.textContent() : null
+  await page.keyboard.press('Escape')
+  return who
 }
 
 test.describe
@@ -152,24 +161,19 @@ test.describe
       await s3.stop()
     })
 
-    test('signed in once, /login shows the churches on every visit; Sign out ends it', async ({
+    test('signed in once, the church menu knows the account on every visit; Sign out ends it', async ({
       browser,
     }) => {
-      const { context, page } = await onLogin(browser)
-      await signInWithGoogle(page, MEMBER)
-      await expect(page.getByTestId('web-sign-in-church')).toContainText(CHURCH)
+      // The member's only church opens by itself.
+      const { context, page } = await signedIn(browser, MEMBER)
+      expect(await signedInAs(page)).toBe(MEMBER.email)
 
       // Later visits: no Google (the stand-in would now answer as someone else).
       google.account = NOBODY
       for (let visit = 0; visit < 2; visit++) {
-        await page.goto(`${publicApp.url}/login`)
-        await expect(page.getByTestId('web-sign-in-church')).toContainText(
-          CHURCH,
-        )
-        await expect(page.getByTestId('web-signed-in-as')).toContainText(
-          MEMBER.email,
-        )
-        await expect(page.getByTestId('web-sign-in')).toHaveCount(0)
+        await page.reload()
+        await waitForApp(page)
+        expect(await signedInAs(page)).toBe(MEMBER.email)
       }
       // Nothing of the sign-in is readable by the page's scripts.
       const stored = await page.evaluate(() =>
@@ -181,43 +185,45 @@ test.describe
       )
       expect(stored).not.toMatch(/ch[oaw][s_]/)
 
-      await page.getByTestId('web-sign-out').click()
-      await expect(page.getByTestId('web-sign-in')).toBeVisible()
-      await page.goto(`${publicApp.url}/login`)
-      await expect(page.getByTestId('web-sign-in')).toBeVisible()
+      const menu = await openChurchMenu(page)
+      await menu.getByTestId('church-menu-sign-out').click()
+      await expect(menu.getByTestId('church-menu-sign-in')).toBeVisible()
+      await page.reload()
+      await waitForApp(page)
+      expect(await signedInAs(page)).toBeNull()
       await context.close()
     })
 
-    test('a browser with a church offers to open it, or switch', async ({
+    test('a browser with a church opens it; /login and ?signin keep it, the menu open', async ({
       browser,
     }) => {
-      const { context, page } = await onLogin(browser)
-      await signInWithGoogle(page, MEMBER)
-      await page.getByTestId('web-sign-in-church').click()
-      await waitForApp(page)
+      const { context, page } = await signedIn(browser, MEMBER)
       // The app's own page (it routes on by permissions), never the site's root.
       expect(new URL(page.url()).pathname).not.toMatch(/^\/(login)?$/)
 
-      await page.goto(`${publicApp.url}/login`)
-      await expect(page.getByTestId('web-open-church')).toHaveText(
-        `Open ${CHURCH}`,
-      )
-      await page.getByTestId('web-switch-church').click()
-      await expect(page.getByTestId('web-sign-in-church')).toContainText(CHURCH)
-
-      await page.goto(`${publicApp.url}/login`)
-      await page.getByTestId('web-open-church').click()
-      await waitForApp(page)
-      expect(new URL(page.url()).pathname).not.toMatch(/^\/(login)?$/)
+      for (const address of ['/login', '/present?signin']) {
+        await page.goto(`${publicApp.url}${address}`)
+        await expect(page.getByTestId('church-menu-panel')).toBeVisible({
+          timeout: 150_000,
+        })
+        await expect(page.getByTestId('church-menu-name')).toHaveText(CHURCH)
+        await expect(
+          page.getByTestId('church-menu-church').filter({ hasText: CHURCH }),
+        ).toHaveAttribute('aria-current', 'true')
+        expect(new URL(page.url()).pathname).not.toMatch(/^\/(login)?$/)
+      }
       await context.close()
     })
 
     test('a super admin reaches the admin panel and back without signing in again', async ({
       browser,
     }) => {
-      const { context, page } = await onLogin(browser)
-      await signInWithGoogle(page, ADMIN)
-      await expect(page.getByTestId('super-admin-home')).toBeVisible()
+      const { context, page } = await signedIn(browser, ADMIN)
+      // The app's Admin page, from the sidebar (a phone's drawer).
+      await page.keyboard.press('Escape')
+      await page.getByTestId('mobile-tab-more').click()
+      await page.getByTestId('sidebar-link-admin').click()
+      await expect(page.getByTestId('admin-page')).toBeVisible()
       const panelUrl = await page
         .getByTestId('admin-panel-link')
         .getAttribute('href')
@@ -250,8 +256,11 @@ test.describe
         context.waitForEvent('page'),
         page.locator('#openWebApp').click(),
       ])
-      await expect(webApp.getByTestId('super-admin-home')).toBeVisible()
-      await expect(webApp.getByTestId('web-sign-in')).toHaveCount(0)
+      await expect(webApp.getByTestId('church-menu-panel')).toBeVisible({
+        timeout: 150_000,
+      })
+      await waitForApp(webApp)
+      expect(await signedInAs(webApp)).toBe(ADMIN.email)
       await webApp.close()
 
       // The panel's sign-out signs the web app out too.
@@ -260,17 +269,19 @@ test.describe
       await openNav()
       await page.locator('#signOut').click()
       await expect(page.locator('#signedOut')).toBeVisible()
-      await page.goto(`${publicApp.url}/login`)
-      await expect(page.getByTestId('web-sign-in')).toBeVisible()
+      await page.goto(`${publicApp.url}/present`)
+      await waitForApp(page)
+      expect(await signedInAs(page)).toBeNull()
       await context.close()
     })
 
     test('a member signed in on the web app gets no panel', async ({
       browser,
     }) => {
-      const { context, page } = await onLogin(browser)
-      await signInWithGoogle(page, MEMBER)
-      await expect(page.getByTestId('admin-panel-link')).toHaveCount(0)
+      const { context, page } = await signedIn(browser, MEMBER)
+      await page.getByTestId('mobile-tab-more').click()
+      await expect(page.getByTestId('church-menu')).toBeInViewport()
+      await expect(page.getByTestId('sidebar-link-admin')).toHaveCount(0)
       await page.goto(`${service.url}/admin`)
       await expect(
         page.getByRole('link', { name: /sign in with google/i }),

@@ -500,8 +500,9 @@ for released apps that have the old curator page.
   only counted (`/metrics`), so nobody signed out can flood the log.
 
 **Super admins on the web app.** The same allowlist makes an account a
-Church Hub super admin on the web app (`/login`). Signing in there (the
-owner sign-in, returning to a `/login` page) an allowlisted account also gets
+Church Hub super admin on the web app (its church menu, and its Admin page
+at `/admin`). Signing in there (the owner sign-in, returning to the web
+app's `/login` address) an allowlisted account also gets
 an admin ticket (`cha_`, an hour); only that ticket, and the `chma_` its
 kept sign-in renews, give an admin's powers on the member routes
 (`src/routes/members.ts`), the allowlist checked again on every call; an
@@ -532,7 +533,8 @@ every browser). The panel's API takes its own cookie only, never a ticket:
 a super admin's web session reaches it only through that renewal, from the
 panel's own page, within the session's 12 hours and while the account is on
 the allowlist. Its "Open web app"
-link is `WEB_APP_URL` (default `/login` on the panel's host).
+link is `WEB_APP_URL` (default `/login` on the panel's host, which signs
+in and opens the web app's church menu).
 
 | Name | |
 |---|---|

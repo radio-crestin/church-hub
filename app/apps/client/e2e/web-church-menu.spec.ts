@@ -10,11 +10,12 @@ import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
-import { pageApi, waitForApp } from './helpers/web-app'
+import { waitForApp } from './helpers/web-app'
 import {
   churchMenuName,
   openChurchMenu,
   openFromChurchMenu,
+  showWebAppIn as showIn,
   signInOnWeb,
 } from './helpers/web-sign-in'
 
@@ -64,7 +65,6 @@ const TEXTS = {
     noChurch: 'Încă nu ești la nicio biserică.',
   },
 }
-type Lang = keyof typeof TEXTS
 
 const s3 = new FakeS3()
 const google = new FakeGoogle()
@@ -97,17 +97,6 @@ async function newPage(browser: Browser, phone = false) {
     locale: 'en-US',
   })
   return { context, page: await context.newPage() }
-}
-
-/** The app shown in `lang` (its saved language), reloaded. */
-async function showIn(page: Page, lang: Lang) {
-  const saved = await pageApi(page, 'POST', '/api/settings/app_settings', {
-    key: 'language',
-    value: lang,
-  })
-  expect(saved.status).toBe(200)
-  await page.reload()
-  await waitForApp(page)
 }
 
 /** The address holds no sign-in answer, and is the app's, not /login. */
