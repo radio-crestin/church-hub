@@ -29,7 +29,7 @@ export function SharedLibraryList() {
       {libraries.length === 0 ? (
         <ListMessage>{t('admin.libraries.none')}</ListMessage>
       ) : (
-        <ul className="-mx-3 divide-y divide-line border-y border-line">
+        <ul className="-mx-3 divide-y divide-line border-t border-line">
           {libraries.map((library) => (
             <SharedLibraryRow key={library.sourceId} library={library} />
           ))}
