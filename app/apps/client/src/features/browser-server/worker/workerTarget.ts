@@ -98,9 +98,9 @@ class WorkerSocket implements TunnelSocket {
 
 /**
  * Where the page's tunnel replays in this worker: the server's own fetch
- * handler, each request as the server runs it (its own acting user), and
- * the routes only the church PC has refused first. Gallery files are read
- * from the church's bucket: the PC holds them, not this browser. Each
+ * handler, each request as the server runs it (its own acting user). Gallery
+ * files are read from the church's bucket (the PC holds them, not this
+ * browser), and the routes only the church PC has are refused, first. Each
  * request counts as in flight until answered: background work (a first
  * sync, the Bible's seed) waits for it (requestPriority).
  */
@@ -113,9 +113,9 @@ export function workerTarget(handleRequest: HandleRequest): TunnelTarget {
   return {
     origin: ORIGIN,
     fetch: async (url, init) => {
-      if (needsChurchPc(url.pathname)) return needsChurchPcResponse()
       const mediaId = cloudMediaId(url, init?.method ?? 'GET')
       if (mediaId) return cloudMediaResponse(mediaId)
+      if (needsChurchPc(url.pathname)) return needsChurchPcResponse()
       // Counted, so background work (a first sync) waits for it.
       return trackRequest(() =>
         runAsRequest(() => handleRequest(toServerRequest(url, init), server)),

@@ -61,6 +61,7 @@ const PC_PAGES = [
   { id: 'livestream', path: '/livestream' },
   { id: 'music', path: '/music' },
   { id: 'live_translation', path: '/live-translation' },
+  { id: 'gallery', path: '/gallery' },
 ]
 const WHATSAPP_ID = 'custom_e2e_web_whatsapp'
 

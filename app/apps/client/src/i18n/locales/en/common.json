@@ -114,12 +114,14 @@
     "reasons": {
       "livestream": "Live Stream controls OBS and YouTube on the church computer.",
       "music": "Music plays from the church computer's folders, through its speakers.",
-      "live_translation": "Live translation listens to the sound coming into the church computer."
+      "live_translation": "Live translation listens to the sound coming into the church computer.",
+      "gallery": "The gallery’s pictures and videos are kept on the church computer."
     },
     "remoteControl": {
       "livestream": "OBS and YouTube run on the church computer: you control them from here.",
       "music": "Music plays through the church computer's speakers, not this device's.",
-      "live_translation": "Live translation runs on the church computer: you start and stop it from here."
+      "live_translation": "Live translation runs on the church computer: you start and stop it from here.",
+      "gallery": "The gallery is on the church computer: what you upload from here is kept there."
     }
   }
 }
