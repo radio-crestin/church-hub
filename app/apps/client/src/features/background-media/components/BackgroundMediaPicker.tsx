@@ -153,7 +153,7 @@ export function BackgroundMediaPicker({
           <Loader2 className="h-5 w-5 animate-spin text-fg-hint" />
         </div>
       ) : isError ? (
-        <p className="text-xs text-red-600 dark:text-red-400">
+        <p className="text-xs text-fg">
           {t('screens.background.errors.loadFailed')}
         </p>
       ) : items.length === 0 ? (

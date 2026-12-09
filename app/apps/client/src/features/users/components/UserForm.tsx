@@ -235,7 +235,7 @@ export function UserForm({
         <button
           type="submit"
           disabled={isLoading || !name.trim()}
-          className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg
+          className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg
             transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? (
