@@ -89,3 +89,28 @@ export async function signInAndOpen(
   if ((await churchMenuName(page).textContent()) === church) return
   await openFromChurchMenu(page, church)
 }
+
+/** The app's base in the page's address (`/<slug>`, or `` for a church with none). */
+export function appBaseOf(page: Page): string {
+  const path = new URL(page.url()).pathname
+  const at = path.search(
+    /\/(present|songs|bible|schedules|dashboard|settings|admin)(\/|$)/,
+  )
+  return at > 0 ? path.slice(0, at) : ''
+}
+
+/**
+ * Leaves the church open in `page` from Settings › Church Hub Cloud
+ * (`This device`), confirming, and waits for the app it opens next.
+ */
+export async function leaveChurch(page: Page) {
+  const origin = new URL(page.url()).origin
+  await page.goto(`${origin}${appBaseOf(page)}/settings/cloud`)
+  await waitForApp(page)
+  await page.getByTestId('leave-church').click()
+  await page
+    .locator('dialog[open]')
+    .getByRole('button', { name: /^(Leave this church|Ieși din biserică)$/ })
+    .click()
+  await waitForApp(page)
+}

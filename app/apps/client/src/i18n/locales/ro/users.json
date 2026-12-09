@@ -55,6 +55,8 @@
     "button": "Ieși din biserică",
     "title": "Ieși din această biserică?",
     "message": "Dispozitivul uită biserica și se deschide ca invitat. Va avea nevoie de un link nou ca să se conecteze din nou.",
-    "cancel": "Anulează"
+    "cancel": "Anulează",
+    "sectionTitle": "Acest dispozitiv",
+    "sectionBody": "Ieșirea șterge biserica și datele ei de pe acest dispozitiv. Ca să revii, conectează-te din nou sau folosește un link de alăturare."
   }
 }

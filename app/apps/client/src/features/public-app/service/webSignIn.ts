@@ -1,5 +1,6 @@
 import { appHomeOf } from './appHome'
 import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
+import { churchAddressOf, safeRest } from './churchAddress'
 import { activateChurch, saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { memberRequest } from './memberRequest'
@@ -53,6 +54,8 @@ export interface SignInStart {
   slug: string | null
   /** Started to join or start a church: the app opens on that. */
   add: boolean
+  /** The page under the church's address it was started for (`/songs/12`): it opens there. */
+  rest: string | null
 }
 
 /**
@@ -63,9 +66,10 @@ export interface SignInStart {
 export function startWebSignIn({
   slug = null,
   add = false,
+  rest = null,
 }: Partial<SignInStart> = {}): void {
   const nonce = crypto.randomUUID()
-  const start: SignInStart = { slug, add }
+  const start: SignInStart = { slug, add, rest }
   sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nonce, ...start }))
   const url = new URL(`${CURRENT_BACKEND_URL}/sync/owner/sign-in`)
   url.searchParams.set(
@@ -101,9 +105,20 @@ export function readSignInReturn(): SignInReturn | null {
     | null
   sessionStorage.removeItem(PENDING_KEY)
   if (!pending || pending.nonce !== params.get('nonce')) {
-    return { kind: 'failed', error: 'unknown_sign_in', slug: null, add: false }
+    return {
+      kind: 'failed',
+      error: 'unknown_sign_in',
+      slug: null,
+      add: false,
+      rest: null,
+    }
   }
-  const start = { slug: pending.slug, add: pending.add === true }
+  const start: SignInStart = {
+    slug: pending.slug,
+    add: pending.add === true,
+    // Checked again: it becomes an address once the church opens.
+    rest: pending.rest ? safeRest(pending.rest) : null,
+  }
   const ticket = params.get('adminTicket') ?? params.get('ticket')
   if (!ticket) {
     return { kind: 'failed', error: params.get('error') ?? 'failed', ...start }
@@ -138,13 +153,13 @@ export async function fetchMemberChurches(
 /**
  * Opens a church in this browser as the account's user (a super admin who
  * is none: as the church's super admin, audited): a device of its own,
- * bound from the backend's answer, then the app.
+ * bound from the backend's answer, then the app, on `rest` (a page under
+ * the church's address, safeRest-checked) or its home.
  */
-export async function openMemberChurch({
-  churchId,
-  name,
-  slug,
-}: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>): Promise<void> {
+export async function openMemberChurch(
+  { churchId, name, slug }: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>,
+  rest?: string,
+): Promise<void> {
   markStep('device-requested')
   const device = await memberRequest<OpenedDevice>(
     `/churches/${encodeURIComponent(churchId)}/devices`,
@@ -159,5 +174,7 @@ export async function openMemberChurch({
   saveChurchBinding(binding)
   activateChurch(binding.churchId)
   markStep('joined')
-  window.location.replace(appHomeOf(binding))
+  window.location.replace(
+    rest ? churchAddressOf(binding, rest) : appHomeOf(binding),
+  )
 }

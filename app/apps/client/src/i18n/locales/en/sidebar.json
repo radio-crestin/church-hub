@@ -98,12 +98,15 @@
     "search": "Search your churches",
     "searchAll": "Search all churches",
     "kept": "On this browser",
-    "current": "Open now",
     "noMatch": "No church matches.",
     "noChurch": "You’re not in a church yet.",
     "failed": "Couldn’t load your churches. Try again.",
     "join": "Join or start a church",
     "joinWithLink": "Join with a link",
-    "opening": "Opening…"
-  }
+    "opening": "Opening…",
+    "signInFor": "Sign in to open {{church}}",
+    "signInForHint": "Only the people of {{church}} can see this. Use the Google account the church added to your user.",
+    "switchTo": "Switch to"
+  },
+  "homePage": "Church Hub home page"
 }

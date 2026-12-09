@@ -207,9 +207,9 @@ test.describe
           timeout: 150_000,
         })
         await expect(page.getByTestId('church-menu-name')).toHaveText(CHURCH)
-        await expect(
-          page.getByTestId('church-menu-church').filter({ hasText: CHURCH }),
-        ).toHaveAttribute('aria-current', 'true')
+        await expect(page.getByTestId('church-menu-current')).toContainText(
+          CHURCH,
+        )
         expect(new URL(page.url()).pathname).not.toMatch(/^\/(login)?$/)
       }
       await context.close()

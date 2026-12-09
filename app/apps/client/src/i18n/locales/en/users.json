@@ -55,6 +55,8 @@
     "button": "Leave this church",
     "title": "Leave this church?",
     "message": "This device forgets the church and opens as a guest. It needs a new link to join again.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "sectionTitle": "This device",
+    "sectionBody": "Leaving forgets the church and its data on this device. To come back, sign in again or use a join link."
   }
 }

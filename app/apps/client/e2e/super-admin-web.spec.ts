@@ -297,9 +297,8 @@ test.describe
       // A member: their one church opens; no Admin in its sidebar.
       const member = await signedIn(browser, MEMBER)
       const menu = await openChurchMenu(member.page)
-      await expect(menu.getByTestId('church-menu-church')).toHaveText([
-        new RegExp(GRACE),
-      ])
+      await expect(menu.getByTestId('church-menu-current')).toContainText(GRACE)
+      await expect(menu.getByTestId('church-menu-church')).toHaveCount(0)
       await member.page.keyboard.press('Escape')
       await expect(await adminRow(member.page)).toHaveCount(0)
 

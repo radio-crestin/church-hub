@@ -23,16 +23,17 @@ const JoinOrStartDialog = lazy(() =>
 
 /**
  * The web app's church menu, at the foot of its sidebar (bottom left):
- * signing in with Google, the churches to switch between, joining or
- * starting one, signing out and leaving. It opens by itself when the app
- * was asked to (`?signin`, a sign-in just back: churchMenuRequest).
+ * signing in with Google, the church open here and the others to switch
+ * to, joining or starting one, and signing out. It opens by itself when
+ * the app was asked to (`?signin`, a sign-in just back, a shared page to
+ * sign in for: churchMenuRequest).
  */
 export function ChurchMenu({ isCollapsed }: { isCollapsed: boolean }) {
   const { t } = useTranslation('sidebar')
   const queryClient = useQueryClient()
   const [request] = useState(pendingChurchMenuRequest)
-  const [open, setOpen] = useState(request === 'open' || request === 'failed')
-  const [joining, setJoining] = useState(request === 'add')
+  const [open, setOpen] = useState(request !== null && request.kind !== 'add')
+  const [joining, setJoining] = useState(request?.kind === 'add')
   const triggerRef = useRef<HTMLButtonElement>(null)
   const account = useSwitcherChurches('', joining)
 
@@ -74,7 +75,8 @@ export function ChurchMenu({ isCollapsed }: { isCollapsed: boolean }) {
           onClose={close}
         >
           <ChurchMenuPanel
-            signInFailed={request === 'failed'}
+            signInFailed={request?.kind === 'failed'}
+            signInFor={request?.kind === 'signInFor' ? request : null}
             onJoin={() => {
               setOpen(false)
               setJoining(true)

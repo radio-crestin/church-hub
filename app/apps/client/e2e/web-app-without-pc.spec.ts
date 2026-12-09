@@ -12,7 +12,7 @@ import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import { findSchedule, findSong, pageApi, waitForApp } from './helpers/web-app'
-import { openChurchMenu } from './helpers/web-sign-in'
+import { leaveChurch, openChurchMenu } from './helpers/web-sign-in'
 
 /**
  * The web app runs the church server itself when no church PC answers
@@ -265,16 +265,13 @@ test.describe
       })
       await page.reload()
       await waitForApp(page)
-      // On a phone the church menu is under More; no "Log out" in it.
+      // On a phone the church menu is under More; no "Log out" in it, and
+      // leaving is in Settings › Church Hub Cloud.
       const menu = await openChurchMenu(page)
       await expect(menu.getByText('Log out')).toHaveCount(0)
-      await menu.getByTestId('church-menu-leave').click()
-      await page
-        .locator('dialog[open]')
-        .getByRole('button', { name: 'Leave this church' })
-        .click()
+      await page.keyboard.press('Escape')
+      await leaveChurch(page)
 
-      await waitForApp(page)
       expect(await findSong(page, songTitleFromPhone)).toBeUndefined()
       const library = await pageApi(page, 'GET', '/api/songs/search?q=isus')
       expect((library.json?.data as unknown[]).length).toBeGreaterThan(0)

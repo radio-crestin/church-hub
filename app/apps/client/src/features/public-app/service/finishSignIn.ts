@@ -2,6 +2,7 @@ import { updateLoadingMessage } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
 import { createLogger } from '~/utils/logger'
 import { requestChurchMenu } from './churchMenuRequest'
+import { isChurchSlug } from './churchPage'
 import { openSignedInChurch } from './openSignedInChurch'
 import { keepWebSignIn, resumeWebSignIn } from './webSession'
 import {
@@ -18,11 +19,18 @@ const APP_PATH = `${import.meta.env.BASE_URL}present`
 /**
  * Signed in: the church it should open by itself (true: the browser goes
  * there), else the app, its church menu open (false), on joining or
- * starting a church when that is what it was for.
+ * starting a church when that is what it was for. Started for a page of a
+ * church (`rest`): that page, or its address again, which says the
+ * account has no access (openSharedAddress).
  */
-async function carryOn({ slug, add }: SignInStart): Promise<boolean> {
+async function carryOn({ slug, add, rest }: SignInStart): Promise<boolean> {
+  if (isChurchSlug(slug) && rest) {
+    if (await openSignedInChurch(slug, rest)) return true
+    window.location.replace(`${import.meta.env.BASE_URL}${slug}${rest}`)
+    return true
+  }
   if (!add && (await openSignedInChurch(slug))) return true
-  requestChurchMenu(add ? 'add' : 'open')
+  requestChurchMenu({ kind: add ? 'add' : 'open' })
   return false
 }
 
@@ -30,7 +38,7 @@ async function carryOn({ slug, add }: SignInStart): Promise<boolean> {
 async function keepAnswer(answer: SignInReturn): Promise<boolean> {
   if (answer.kind === 'failed') {
     logger.warn(`The web sign-in failed: ${answer.error}`)
-    requestChurchMenu('failed')
+    requestChurchMenu({ kind: 'failed' })
     return false
   }
   updateLoadingMessage(startupText('signingIn'))
@@ -51,7 +59,7 @@ async function orMenuSaysFailed(step: () => Promise<boolean>) {
     return await step()
   } catch (error) {
     logger.warn('Finishing the web sign-in failed', error)
-    requestChurchMenu('failed')
+    requestChurchMenu({ kind: 'failed' })
     return false
   }
 }
@@ -63,7 +71,7 @@ async function orMenuSaysFailed(step: () => Promise<boolean>) {
  * joining or starting a church (false).
  */
 export function signInAsked(add: boolean): Promise<boolean> {
-  return orMenuSaysFailed(() => signInFor({ slug: null, add }))
+  return orMenuSaysFailed(() => signInFor({ slug: null, add, rest: null }))
 }
 
 /**
@@ -80,6 +88,6 @@ export function finishSignIn(): Promise<boolean> {
   window.history.replaceState(null, '', APP_PATH)
   if (answer) return orMenuSaysFailed(() => keepAnswer(answer))
   return orMenuSaysFailed(() =>
-    signInFor({ slug: query.get('church'), add: query.has('add') }),
+    signInFor({ slug: query.get('church'), add: query.has('add'), rest: null }),
   )
 }

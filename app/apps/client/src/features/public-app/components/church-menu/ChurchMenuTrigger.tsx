@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { ChurchAvatar } from './ChurchAvatar'
+import { personIn } from './ChurchMenuCurrent'
 import { useSwitcherChurches } from '../../hooks/useSwitcherChurches'
 import { pageChurch } from '../../service/pageChurch'
 
@@ -20,10 +21,11 @@ function useTriggerText() {
   const church = pageChurch()
   const account = useSwitcherChurches('', !church)
   if (church) {
+    const title = church.churchName ?? t('churchMenu.unnamed')
     return {
       church: true,
-      title: church.churchName ?? t('churchMenu.unnamed'),
-      detail: userName ?? '',
+      title,
+      detail: personIn(title, userName),
       invites: false,
     }
   }

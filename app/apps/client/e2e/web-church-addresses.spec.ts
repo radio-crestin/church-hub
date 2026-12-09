@@ -7,7 +7,7 @@ import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
 import {
-  openChurchMenu,
+  leaveChurch,
   openFromChurchMenu,
   signInAndOpen,
 } from './helpers/web-sign-in'
@@ -259,15 +259,8 @@ test.describe
       await second.close()
 
       // The first tab leaves its own church, Grace: Hope stays, and opens.
-      const leave = /^(Leave this church|Ieși din biserică)$/
-      const menu = await openChurchMenu(first)
-      await menu.getByTestId('church-menu-leave').click()
-      await first
-        .locator('dialog[open]')
-        .getByRole('button', { name: leave })
-        .click()
+      await leaveChurch(first)
       await expect(first).toHaveURL(new RegExp(`/${hope}/`))
-      await waitForApp(first)
       expect(await keptHere(first)).toEqual({
         active: churchIds.get(hope),
         kept: [churchIds.get(hope)],
@@ -316,14 +309,16 @@ test.describe
       await context.close()
     })
 
-    test('a visitor at a church’s app address gets its page; app routes never pass for a church', async ({
+    test('a visitor at a church’s app address is asked to sign in for it; app routes never pass for a church', async ({
       browser,
     }) => {
       const context = await browser.newContext({ ...devices['Pixel 7'] })
       const page = await context.newPage()
       await page.goto(`${publicApp.url}/${grace}/songs/12`)
-      await expect(page.getByText(GRACE.name).first()).toBeVisible()
-      expect(pathOf(page)).toBe(`/${grace}`)
+      const signIn = page.getByTestId('church-menu-sign-in-block')
+      await expect(signIn).toBeVisible({ timeout: 150_000 })
+      await expect(signIn).toContainText(GRACE.name)
+      expect(pathOf(page)).not.toContain(grace)
 
       // The backend refuses an app route as a church's address.
       const response = await fetch(

@@ -196,26 +196,45 @@ test.describe
       await openFromChurchMenu(page, first.name)
       await showIn(page, 'en')
 
-      // The menu: the account, both churches (this one checked), join, leave.
+      // The menu: this church once, the other to switch to, join, the
+      // account once and Sign out. No leaving here (it is in Settings).
       let menu = await openChurchMenu(page)
-      await expect(
-        menu.getByTestId('church-menu-church').filter({ hasText: first.name }),
-      ).toHaveAttribute('aria-current', 'true')
+      await expect(menu.getByTestId('church-menu-current')).toContainText(
+        first.name,
+      )
+      await expect(menu.getByTestId('church-menu-church')).toHaveText([
+        new RegExp(second.name),
+      ])
+      await expect(menu.getByTestId('church-menu-search')).toHaveCount(0)
       await expect(menu.getByTestId('church-menu-join')).toHaveText(
         TEXTS.en.join,
       )
-      await expect(menu.getByTestId('church-menu-leave')).toHaveText(
-        TEXTS.en.leave,
+      await expect(menu.getByTestId('church-menu-email')).toHaveText(
+        TWO.account.email,
       )
+      await expect(menu.getByTestId('church-menu-sign-out')).toHaveText(
+        TEXTS.en.signOut,
+      )
+      await expect(menu.getByText(TEXTS.en.leave)).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(menu).toBeHidden()
+
+      // Switching from the songs list opens the other church's songs list.
+      await page.getByTestId('sidebar-link-songs').click()
+      await expect(page).toHaveURL(/\/songs(\?|$)/)
       await openFromChurchMenu(page, second.name)
+      expect(new URL(page.url()).pathname).toBe(
+        `/${slugs.get(second.name)}/songs`,
+      )
 
       // Signed out: the sign-in is back in the same place, the churches stay.
       menu = await openChurchMenu(page)
       await menu.getByTestId('church-menu-sign-out').click()
       await expect(menu.getByTestId('church-menu-sign-in')).toBeVisible()
-      await expect(menu.getByTestId('church-menu-church')).toHaveCount(2)
+      await expect(menu.getByTestId('church-menu-current')).toContainText(
+        second.name,
+      )
+      await expect(menu.getByTestId('church-menu-church')).toHaveCount(1)
       await expect(churchMenuName(page)).toHaveText(second.name)
       await context.close()
     })
@@ -234,11 +253,10 @@ test.describe
       expect(box && Math.round(box.y + box.height)).toBe(844)
       expect(box?.width).toBe(390)
       const rows = sheet.getByTestId('church-menu-church')
-      await expect(rows).toHaveCount(2)
+      await expect(rows).toHaveCount(1)
       for (const row of [
         rows.first(),
         sheet.getByTestId('church-menu-join'),
-        sheet.getByTestId('church-menu-leave'),
         sheet.getByTestId('church-menu-sign-out'),
       ]) {
         expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44)

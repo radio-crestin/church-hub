@@ -99,12 +99,15 @@
     "search": "Caută printre bisericile tale",
     "searchAll": "Caută în toate bisericile",
     "kept": "În acest browser",
-    "current": "Deschisă acum",
     "noMatch": "Nicio biserică nu se potrivește.",
     "noChurch": "Încă nu ești la nicio biserică.",
     "failed": "Bisericile tale nu s-au putut încărca. Încearcă din nou.",
     "join": "Alătură-te sau pornește o biserică",
     "joinWithLink": "Alătură-te cu un link",
-    "opening": "Se deschide…"
-  }
+    "opening": "Se deschide…",
+    "signInFor": "Conectează-te ca să deschizi {{church}}",
+    "signInForHint": "Doar oamenii de la {{church}} pot vedea asta. Folosește contul Google pe care biserica l-a adăugat la utilizatorul tău.",
+    "switchTo": "Treci la"
+  },
+  "homePage": "Pagina principală Church Hub"
 }

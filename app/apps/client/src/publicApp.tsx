@@ -6,9 +6,13 @@ import './styles.css'
 import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
+import { appPathAsked } from './features/public-app/service/churchAddress'
 import { bindingOfSlug } from './features/public-app/service/churchBinding'
 import { takeSignInParam } from './features/public-app/service/churchMenuRequest'
-import { churchSlugOfPath } from './features/public-app/service/churchPage'
+import {
+  churchSlugOfPath,
+  type PublicChurch,
+} from './features/public-app/service/churchPage'
 import { openChurchPage } from './features/public-app/service/openChurchPage'
 import { openSharedSong } from './features/public-app/service/openSharedSong'
 import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
@@ -39,6 +43,8 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * its data, so a song's link downloads that page alone, not the app.
  * docs/web-app-boot-measurements.md measures it.
  */
+const BASE = import.meta.env.BASE_URL
+
 // The demo installs nothing: it is a page inside another.
 if (!isDemoPage()) void registerServiceWorkerWhenIdle()
 
@@ -92,14 +98,47 @@ const loadChurchPage = () =>
   import('./features/public-app/components/ChurchPage')
 
 /**
+ * A page of a church this browser doesn't keep, from its address (a link
+ * someone shared): its user gets the page, anyone signed out the app
+ * asking to sign in (false: the app starts), anyone else no access.
+ */
+async function openSharedChurch(
+  church: PublicChurch,
+  rest: string,
+): Promise<boolean> {
+  const { openSharedAddress } = await import(
+    './features/public-app/service/openSharedAddress'
+  )
+  const outcome = await openSharedAddress(church, rest)
+  if (outcome.kind === 'signIn') return false
+  if (outcome.kind === 'opening') return true
+  // The address it was asked at: a reload asks again.
+  window.history.replaceState(null, '', `${BASE}${church.slug}${rest}`)
+  const { NoAccessPage } = await import(
+    './features/public-app/components/NoAccessPage'
+  )
+  await renderPage(
+    <NoAccessPage church={church} email={outcome.email} rest={rest} />,
+  )
+  return true
+}
+
+/**
  * A church's page, when the address is one (null: the app opens). Its code
  * loads beside the church, but on a browser keeping that church, where
- * most of its addresses open the app.
+ * most of its addresses open the app. An app page of a church it doesn't
+ * keep goes by the account (openSharedChurch): the address picks the
+ * church.
  */
 async function showChurchPage(slug: string): Promise<boolean> {
   const code = bindingOfSlug(slug) ? null : loadChurchPage()
+  // Read before openChurchPage moves the address to the church's page.
+  const asked = appPathAsked(slug)
   const church = await openChurchPage()
   if (!church) return false
+  if (asked && church.kind === 'found') {
+    return openSharedChurch(church.church, asked)
+  }
   const { ChurchPage } = await (code ?? loadChurchPage())
   await renderPage(<ChurchPage result={church} />)
   return true

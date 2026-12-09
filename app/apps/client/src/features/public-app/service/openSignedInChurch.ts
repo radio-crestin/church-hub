@@ -22,18 +22,19 @@ function churchToOpen(
 }
 
 /**
- * Right after a sign-in: opens the church it should open by itself
- * (true, the browser goes there), or nothing (false: the church menu
- * offers them all).
+ * Right after a sign-in: opens the church it should open by itself, on
+ * `rest` when given (true, the browser goes there), or nothing (false: the
+ * church menu offers them all).
  */
 export async function openSignedInChurch(
   slug: string | null,
+  rest?: string,
 ): Promise<boolean> {
   const page = await fetchMemberChurches()
   // A church opens next, or a guest's app: its start gets ready meanwhile.
   prefetchChurchApp()
   const church = churchToOpen(page.churches, page.superAdmin, slug)
   if (!church) return false
-  await goToChurch(church)
+  await goToChurch(church, rest)
   return true
 }
