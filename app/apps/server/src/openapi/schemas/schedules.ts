@@ -99,6 +99,10 @@ export const scheduleSchemas = {
     type: 'object',
     properties: {
       id: { type: 'integer' },
+      uuid: {
+        type: 'string',
+        description: 'The church’s identity for it, the same on every device',
+      },
       title: { type: 'string' },
       description: { type: 'string', nullable: true },
       automation: { $ref: '#/components/schemas/ScheduleAutomationSettings' },

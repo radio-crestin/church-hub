@@ -116,6 +116,8 @@ export interface ScheduleAutomationSettings {
  */
 export interface Schedule {
   id: number
+  /** The church's identity for it, the same on every device (links use it). */
+  uuid: string
   title: string
   description: string | null
   automation: ScheduleAutomationSettings

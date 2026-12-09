@@ -88,6 +88,7 @@ export function upsertSchedule(input: UpsertScheduleInput): Schedule | null {
 
     return {
       id: schedule.id,
+      uuid: schedule.uuid,
       title: schedule.title,
       description: schedule.description,
       automation: toScheduleAutomation(schedule),

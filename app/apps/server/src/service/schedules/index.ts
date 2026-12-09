@@ -1,6 +1,7 @@
 export { addItemToSchedule } from './addItemToSchedule'
 export { biblePassageToVerseteTineriEntry } from './biblePassageToVerseteTineriEntry'
 export { deleteSchedule } from './deleteSchedule'
+export { findScheduleByUuid } from './findScheduleByUuid'
 export { formatPassageReference } from './formatPassageReference'
 export { getQueueSchedule } from './getQueueSchedule'
 export {

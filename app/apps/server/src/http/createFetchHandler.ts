@@ -222,6 +222,7 @@ import {
   type AddToScheduleInput,
   addItemToSchedule,
   deleteSchedule,
+  findScheduleByUuid,
   getQueueSchedule,
   getScheduleById,
   getSchedules,
@@ -2849,6 +2850,22 @@ export function createFetchHandler(): (
         new Response(JSON.stringify({ data: schedules }), {
           headers: { 'Content-Type': 'application/json' },
         }),
+      )
+    }
+
+    // GET /api/schedules/by-uuid/:uuid - this device's copy of a program
+    const scheduleByUuid = url.pathname.match(
+      /^\/api\/schedules\/by-uuid\/([0-9A-Za-z-]{1,64})$/,
+    )
+    if (req.method === 'GET' && scheduleByUuid?.[1]) {
+      const permError = checkPermission('programs.view')
+      if (permError) return permError
+      const found = findScheduleByUuid(scheduleByUuid[1])
+      return handleCors(
+        req,
+        found
+          ? Response.json({ data: found })
+          : Response.json({ error: 'schedule_not_found' }, { status: 404 }),
       )
     }
 
