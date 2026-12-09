@@ -31,8 +31,6 @@
     "stopped": "The link no longer opens this song.",
     "retry": "Try again",
     "failed": "The link could not be created. Check the internet connection and try again.",
-    "cloudSyncOff": "Links go through Church Hub Cloud. Turn on cloud sync in Settings > Backup first.",
-    "opening": "Opening the song…",
-    "notOnDevice": "This song is not on this device yet. It will be after the next sync."
+    "cloudSyncOff": "Links go through Church Hub Cloud. Turn on cloud sync in Settings > Backup first."
   }
 }

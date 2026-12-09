@@ -27,6 +27,8 @@ export interface SongTag {
 
 export interface Song {
   id: number
+  /** The church's identity for it, the same on every device (links use it). */
+  uuid: string
   title: string
   categoryId: number | null
   /**

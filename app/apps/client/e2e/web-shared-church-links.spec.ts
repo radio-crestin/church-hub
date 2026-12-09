@@ -128,7 +128,10 @@ test.describe
       await expect(page.getByText('Har și pace').first()).toBeVisible({
         timeout: 60_000,
       })
-      expect(pathOf(page)).toBe(song)
+      // (Its address then names it by uuid, the same on every device.)
+      expect(pathOf(page)).toMatch(
+        new RegExp(`^/${slugOf(HOPE)}/songs/[0-9a-f-]{32,36}$`),
+      )
       await context.close()
     })
 

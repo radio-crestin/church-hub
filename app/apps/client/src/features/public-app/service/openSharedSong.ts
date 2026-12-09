@@ -58,7 +58,7 @@ export async function openSharedSong(): Promise<SharedSongOpen | null> {
   ) {
     return { result, openInApp: null }
   }
-  const appUrl = `${churchBase(binding)}songs/shared/${encodeURIComponent(result.song.songUuid)}`
+  const appUrl = `${churchBase(binding)}songs/${encodeURIComponent(result.song.songUuid)}`
   return {
     result,
     openInApp: () => {

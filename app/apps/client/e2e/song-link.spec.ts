@@ -250,10 +250,13 @@ test.describe
       await expect(page.getByTestId('shared-song')).toContainText(title, {
         timeout: 15_000,
       })
+      // The app opens on it under the church's address (from its PC's name),
+      // by the song's uuid, the same on every device.
       await page.getByTestId('shared-song-open-in-app').click()
-      // The app runs under the church's address (from its PC's name).
       await expect(page).toHaveURL(
-        new RegExp(`^${publicApp.url}/[a-z0-9]+(?:-[a-z0-9]+)+/songs/\\d+$`),
+        new RegExp(
+          `^${publicApp.url}/[a-z0-9]+(?:-[a-z0-9]+)+/songs/[0-9a-f-]{32,36}$`,
+        ),
         { timeout: 60_000 },
       )
       await expect(page.getByText(title).first()).toBeVisible({

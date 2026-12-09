@@ -142,5 +142,23 @@
       "secretAccessKey": "",
       "publicBaseUrl": "https://pub-….r2.dev"
     }
+  },
+  "linkedItem": {
+    "songs": {
+      "opening": "Se deschide cântarea…",
+      "missing": "Cântarea nu este pe acest dispozitiv",
+      "back": "Înapoi la cântări",
+      "copyLink": "Copiază linkul",
+      "copied": "Linkul a fost copiat. Deschide această cântare pentru oamenii bisericii tale."
+    },
+    "schedules": {
+      "opening": "Se deschide prezentarea…",
+      "missing": "Prezentarea nu este pe acest dispozitiv",
+      "back": "Înapoi la prezentări",
+      "copyLink": "Copiază linkul",
+      "copied": "Linkul a fost copiat. Deschide această prezentare pentru oamenii bisericii tale."
+    },
+    "missingHint": "Poate a fost ștearsă sau nu a ajuns încă pe acest dispozitiv.",
+    "copyFailed": "Linkul nu a putut fi copiat."
   }
 }

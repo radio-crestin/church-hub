@@ -33,8 +33,6 @@
     "stopped": "Linkul nu mai deschide această cântare.",
     "retry": "Încearcă din nou",
     "failed": "Linkul nu a putut fi creat. Verifică conexiunea la internet și încearcă din nou.",
-    "cloudSyncOff": "Linkurile trec prin Church Hub Cloud. Pornește întâi sincronizarea în cloud din Setări > Backup.",
-    "opening": "Se deschide cântarea…",
-    "notOnDevice": "Cântarea nu este încă pe acest dispozitiv. Va fi după următoarea sincronizare."
+    "cloudSyncOff": "Linkurile trec prin Church Hub Cloud. Pornește întâi sincronizarea în cloud din Setări > Backup."
   }
 }

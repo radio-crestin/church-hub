@@ -59,7 +59,6 @@ import { Route as SettingsSongsIndexRouteImport } from './routes/settings/songs/
 import { Route as SettingsLivestreamIndexRouteImport } from './routes/settings/livestream/index'
 import { Route as SettingsDeveloperIndexRouteImport } from './routes/settings/developer/index'
 import { Route as SettingsBibleIndexRouteImport } from './routes/settings/bible/index'
-import { Route as SongsSharedUuidRouteImport } from './routes/songs/shared/$uuid'
 import { Route as SongsSongIdEditRouteImport } from './routes/songs/$songId/edit'
 import { Route as SettingsWebhooksWebhookIdRouteImport } from './routes/settings/webhooks/$webhookId'
 import { Route as SettingsSongsYourSongsRouteImport } from './routes/settings/songs/your-songs'
@@ -332,11 +331,6 @@ const SettingsBibleIndexRoute = SettingsBibleIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SettingsBibleRouteRoute,
 } as any)
-const SongsSharedUuidRoute = SongsSharedUuidRouteImport.update({
-  id: '/songs/shared/$uuid',
-  path: '/songs/shared/$uuid',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SongsSongIdEditRoute = SongsSongIdEditRouteImport.update({
   id: '/songs/$songId/edit',
   path: '/songs/$songId/edit',
@@ -515,7 +509,6 @@ export interface FileRoutesByFullPath {
   '/settings/songs/your-songs': typeof SettingsSongsYourSongsRoute
   '/settings/webhooks/$webhookId': typeof SettingsWebhooksWebhookIdRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
-  '/songs/shared/$uuid': typeof SongsSharedUuidRoute
   '/settings/bible/': typeof SettingsBibleIndexRoute
   '/settings/developer/': typeof SettingsDeveloperIndexRoute
   '/settings/livestream/': typeof SettingsLivestreamIndexRoute
@@ -583,7 +576,6 @@ export interface FileRoutesByTo {
   '/settings/songs/your-songs': typeof SettingsSongsYourSongsRoute
   '/settings/webhooks/$webhookId': typeof SettingsWebhooksWebhookIdRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
-  '/songs/shared/$uuid': typeof SongsSharedUuidRoute
   '/settings/bible': typeof SettingsBibleIndexRoute
   '/settings/developer': typeof SettingsDeveloperIndexRoute
   '/settings/livestream': typeof SettingsLivestreamIndexRoute
@@ -658,7 +650,6 @@ export interface FileRoutesById {
   '/settings/songs/your-songs': typeof SettingsSongsYourSongsRoute
   '/settings/webhooks/$webhookId': typeof SettingsWebhooksWebhookIdRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
-  '/songs/shared/$uuid': typeof SongsSharedUuidRoute
   '/settings/bible/': typeof SettingsBibleIndexRoute
   '/settings/developer/': typeof SettingsDeveloperIndexRoute
   '/settings/livestream/': typeof SettingsLivestreamIndexRoute
@@ -734,7 +725,6 @@ export interface FileRouteTypes {
     | '/settings/songs/your-songs'
     | '/settings/webhooks/$webhookId'
     | '/songs/$songId/edit'
-    | '/songs/shared/$uuid'
     | '/settings/bible/'
     | '/settings/developer/'
     | '/settings/livestream/'
@@ -802,7 +792,6 @@ export interface FileRouteTypes {
     | '/settings/songs/your-songs'
     | '/settings/webhooks/$webhookId'
     | '/songs/$songId/edit'
-    | '/songs/shared/$uuid'
     | '/settings/bible'
     | '/settings/developer'
     | '/settings/livestream'
@@ -876,7 +865,6 @@ export interface FileRouteTypes {
     | '/settings/songs/your-songs'
     | '/settings/webhooks/$webhookId'
     | '/songs/$songId/edit'
-    | '/songs/shared/$uuid'
     | '/settings/bible/'
     | '/settings/developer/'
     | '/settings/livestream/'
@@ -911,7 +899,6 @@ export interface RootRouteChildren {
   SongsIndexRoute: typeof SongsIndexRoute
   AuthYoutubeCallbackRoute: typeof AuthYoutubeCallbackRoute
   SongsSongIdEditRoute: typeof SongsSongIdEditRoute
-  SongsSharedUuidRoute: typeof SongsSharedUuidRoute
   SongsSongIdIndexRoute: typeof SongsSongIdIndexRoute
   SchedulesScheduleIdSlidesItemIdRoute: typeof SchedulesScheduleIdSlidesItemIdRoute
 }
@@ -1268,13 +1255,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsBibleIndexRouteImport
       parentRoute: typeof SettingsBibleRouteRoute
     }
-    '/songs/shared/$uuid': {
-      id: '/songs/shared/$uuid'
-      path: '/songs/shared/$uuid'
-      fullPath: '/songs/shared/$uuid'
-      preLoaderRoute: typeof SongsSharedUuidRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/songs/$songId/edit': {
       id: '/songs/$songId/edit'
       path: '/songs/$songId/edit'
@@ -1605,7 +1585,6 @@ const rootRouteChildren: RootRouteChildren = {
   SongsIndexRoute: SongsIndexRoute,
   AuthYoutubeCallbackRoute: AuthYoutubeCallbackRoute,
   SongsSongIdEditRoute: SongsSongIdEditRoute,
-  SongsSharedUuidRoute: SongsSharedUuidRoute,
   SongsSongIdIndexRoute: SongsSongIdIndexRoute,
   SchedulesScheduleIdSlidesItemIdRoute: SchedulesScheduleIdSlidesItemIdRoute,
 }

@@ -142,5 +142,23 @@
       "secretAccessKey": "",
       "publicBaseUrl": "https://pub-….r2.dev"
     }
+  },
+  "linkedItem": {
+    "songs": {
+      "opening": "Opening the song…",
+      "missing": "This song isn’t on this device",
+      "back": "Back to songs",
+      "copyLink": "Copy link",
+      "copied": "Link copied. It opens this song for your church’s people."
+    },
+    "schedules": {
+      "opening": "Opening the presentation…",
+      "missing": "This presentation isn’t on this device",
+      "back": "Back to presentations",
+      "copyLink": "Copy link",
+      "copied": "Link copied. It opens this presentation for your church’s people."
+    },
+    "missingHint": "It may have been deleted, or it hasn’t reached this device yet.",
+    "copyFailed": "The link could not be copied."
   }
 }

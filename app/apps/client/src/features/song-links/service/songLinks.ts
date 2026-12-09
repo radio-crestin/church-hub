@@ -34,8 +34,3 @@ export function shareSongLink(songId: number): Promise<{ url: string }> {
 export function unshareSongLink(songId: number): Promise<null> {
   return call(`/api/song-links/${songId}`, 'DELETE')
 }
-
-/** This device's copy of a shared song, by the church's uuid. */
-export function findSharedSong(uuid: string): Promise<{ songId: number }> {
-  return call(`/api/song-links/by-uuid/${encodeURIComponent(uuid)}`, 'GET')
-}
