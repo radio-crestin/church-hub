@@ -296,12 +296,16 @@ test.describe
 
       const src = await loadedBackgroundImage(background)
       const { hash } = mediaIndex()?.[imageId] ?? { hash: '' }
-      expect(src.startsWith(`${s3.endpoint}/${SYNC_BUCKET}/churches/`)).toBe(
-        true,
+      // Read from the bucket by the phone's own server and handed to the
+      // page as a blob: the church's path never reaches the page.
+      expect(src).toMatch(/^blob:/)
+      const read = s3.requests.find(
+        (line) => line.startsWith('GET ') && line.endsWith(`/media/${hash}`),
       )
-      expect(src).toMatch(BUCKET_MEDIA)
-      expect(src.endsWith(`/media/${hash}`)).toBe(true)
-      expect(s3.requests).toContain(`GET ${new URL(src).pathname}`)
+      expect(read).toMatch(new RegExp(`^GET /${SYNC_BUCKET}/churches/`))
+      expect(read?.slice('GET '.length)).toMatch(BUCKET_MEDIA)
+      const churchPath = read?.match(/churches\/[^/]+/)?.[0] ?? ''
+      expect(await page.content()).not.toContain(churchPath)
 
       // A start over would follow the refusal at once.
       await page.waitForTimeout(1000)
@@ -324,7 +328,7 @@ test.describe
         const src = await loadedBackgroundImage(
           await showSong(page, imageSongTitle),
         )
-        expect(src).toMatch(BUCKET_MEDIA)
+        expect(src).toMatch(/^blob:/)
       } finally {
         await phone.setOffline(false)
       }

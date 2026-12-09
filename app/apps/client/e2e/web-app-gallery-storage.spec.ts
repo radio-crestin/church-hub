@@ -12,6 +12,7 @@ import {
 
 import {
   type BackgroundMedia,
+  BUILT_IN_VIDEO,
   JPEG_FIXTURE,
   label,
   MEDIA_API,
@@ -25,7 +26,7 @@ import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
 import { SYNC_BUCKET, SyncService } from './helpers/sync-service'
-import { pageApi, waitForApp } from './helpers/web-app'
+import { pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
 import { SIGNALING_RELAY_URL } from '../playwright.config'
 
 /**
@@ -36,7 +37,8 @@ import { SIGNALING_RELAY_URL } from '../playwright.config'
  * deletes; files too large or not what they claim are refused with a
  * clear message; another church can neither write nor list; and the PC,
  * back on, copies down what the web app uploaded and presents it with
- * the bucket out of reach.
+ * the bucket out of reach. The built-in video ships with every app: never
+ * uploaded, and deleting it anywhere is remembered.
  */
 
 const s3 = new FakeS3()
@@ -59,12 +61,13 @@ const KEPT_PNG = Buffer.concat([PNG, Buffer.from('kept')])
 const DELETED_PNG = Buffer.concat([PNG, Buffer.from('deleted')])
 const sha256 = (bytes: Buffer) =>
   createHash('sha256').update(bytes).digest('hex')
+const BUILT_IN_HASH = sha256(readFileSync(BUILT_IN_VIDEO.file))
 
 /** The church's media index in the bucket, as the service last wrote it. */
 function mediaIndex(): {
   path: string
   media: Record<string, { hash: string; type: string }>
-  deleted: Record<string, { hash: string }>
+  deleted: Record<string, { hash?: string }>
 } | null {
   const put = [...s3.requests]
     .reverse()
@@ -210,6 +213,11 @@ test.describe
         async () => (await cloudState(webmId)) === 'file_too_large',
       )
       expect(await cloudState(jpegId)).toBe('stored')
+      // Shipped with every app: never uploaded.
+      expect(await cloudState(BUILT_IN_VIDEO.id)).toBe('built_in')
+      expect(s3.requests.some((line) => line.includes(BUILT_IN_HASH))).toBe(
+        false,
+      )
       const stored = `${churchPath()}/media/${sha256(readFileSync(JPEG_FIXTURE))}`
       expect(s3.contentType.get(stored)).toBe('image/jpeg')
       expect(s3.contentDisposition.get(stored)).toBe('attachment')
@@ -255,6 +263,45 @@ test.describe
         )
         .toBeGreaterThan(0)
       expect(await page.content()).not.toContain(churchSecretPath())
+    })
+
+    test('the web app ships the built-in video, and deleting it is remembered', async () => {
+      const builtIn = (await listOnPhone(page)).find(
+        (item) => item.id === BUILT_IN_VIDEO.id,
+      )
+      expect(builtIn?.cloud).toBe('built_in')
+      const served = await page.evaluate(
+        async ({ url }) => {
+          const response = await fetch(url, {
+            headers: { Range: 'bytes=0-15' },
+          })
+          return {
+            status: response.status,
+            type: response.headers.get('content-type'),
+          }
+        },
+        { url: `${WEB_APP_API}${MEDIA_API}/${BUILT_IN_VIDEO.id}` },
+      )
+      expect([200, 206]).toContain(served.status)
+      expect(served.type).toBe('video/mp4')
+      expect(s3.requests.some((line) => line.includes(BUILT_IN_HASH))).toBe(
+        false,
+      )
+
+      const deleted = await pageApi(
+        page,
+        'DELETE',
+        `${MEDIA_API}/${BUILT_IN_VIDEO.id}`,
+      )
+      expect(deleted.status, JSON.stringify(deleted.json)).toBeLessThan(300)
+      expect(mediaIndex()?.deleted[BUILT_IN_VIDEO.id]).toBeDefined()
+      await expect
+        .poll(async () =>
+          (await listOnPhone(page)).some(
+            (item) => item.id === BUILT_IN_VIDEO.id,
+          ),
+        )
+        .toBe(false)
     })
 
     test('with the PC off, the web app uploads to the bucket, presents and deletes', async () => {
@@ -383,6 +430,8 @@ test.describe
         expect(Buffer.from(await passed.body()).equals(KEPT_PNG)).toBe(true)
       }
       await syncPcUntil(api, () => existsSync(pcCopy(keptId)))
+      // The built-in video deleted from the web app: gone here too.
+      await syncPcUntil(api, () => !existsSync(pcCopy(BUILT_IN_VIDEO.id)))
       const listed = (
         (await (await api.get(MEDIA_API)).json()).data as BackgroundMedia[]
       ).map((item) => item.id)
