@@ -16,6 +16,8 @@ const OBJECT = `churches/church1-s3cr3tpath/media/${HASH}`
 
 let channel: string
 let env: Record<string, unknown>
+/** The memory KV's clock, moved by the tests. */
+let now = Date.now()
 let s3: MemoryS3
 const realFetch = globalThis.fetch
 
@@ -27,8 +29,9 @@ beforeEach(() => {
   s3 = new MemoryS3()
   s3.objects.set(`sync/${OBJECT}`, new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]))
   s3.headers.set(`sync/${OBJECT}`, { type: 'image/jpeg', disposition: 'attachment' })
+  now = Date.now()
   env = {
-    SIGNALING_KV: createMemoryKv(),
+    SIGNALING_KV: createMemoryKv(() => now),
     SHARED_SCREENS_HUB: createMemoryHub(),
     S3_ENDPOINT: 'https://s3.test',
     S3_BUCKET: 'sync',
@@ -54,11 +57,22 @@ const call = (path: string, init: RequestInit = {}, key?: string) =>
     env
   )
 
-const name = (key: string, hash = HASH, publishKey = KEY) =>
-  call(`/shared-screens/${channel}/media/${hash}`, { method: 'PUT', body: JSON.stringify({ key }) }, publishKey)
+const name = (key: string, hash = HASH, publishKey = KEY, expiresAt: number | null = null) =>
+  call(
+    `/shared-screens/${channel}/media/${hash}`,
+    { method: 'PUT', body: JSON.stringify({ key, expiresAt }) },
+    publishKey
+  )
+
+/** What the screen shows, as its PC sends it: the link stops at `expiresAt`. */
+const show = (expiresAt: number | null = null) =>
+  call(`/shared-screens/${channel}/snapshot`, { method: 'PUT', body: JSON.stringify({ expiresAt }) }, KEY)
+
+const read = () => call(`/shared-screens/${channel}/media/${HASH}`)
 
 test('a viewer reads a file its PC named, without the church’s path, with ranges', async () => {
-  expect((await call(`/shared-screens/${channel}/media/${HASH}`)).status).toBe(404)
+  expect((await show()).status).toBe(200)
+  expect((await read()).status).toBe(404)
   expect((await name(OBJECT)).status).toBe(204)
 
   const file = await call(`/shared-screens/${channel}/media/${HASH}`)
@@ -86,10 +100,44 @@ test('only the channel’s PC names files, only gallery files of the hash named'
 })
 
 test('a revoked shared screen serves no file, at once', async () => {
+  await show()
   await name(OBJECT)
   const before = await call(`/shared-screens/${channel}/media/${HASH}`)
   expect(before.status).toBe(200)
   expect(before.headers.get('Cache-Control')).toBe('private, no-store')
   expect((await call(`/shared-screens/${channel}`, { method: 'DELETE' }, KEY)).status).toBe(204)
   expect((await call(`/shared-screens/${channel}/media/${HASH}`)).status).toBe(410)
+})
+
+test('a file is kept no longer than the link works: once it expired, 410', async () => {
+  const expiresAt = Date.now() + 10 * 60_000
+  await show(expiresAt)
+  // A later expiry than the link's is never taken.
+  expect((await name(OBJECT, HASH, KEY, expiresAt + 24 * 3600_000)).status).toBe(204)
+  expect((await read()).status).toBe(200)
+  now = expiresAt + 1000
+  const realNow = Date.now
+  Date.now = () => now
+  try {
+    expect((await read()).status).toBe(410)
+    // The PC naming a file of the expired link is refused.
+    expect((await name(OBJECT, HASH, KEY, expiresAt)).status).toBe(410)
+  } finally {
+    Date.now = realNow
+  }
+})
+
+test('the mapping itself expires with the link, even if the snapshot is kept', async () => {
+  const expiresAt = Date.now() + 2 * 60_000
+  await name(OBJECT, HASH, KEY, expiresAt)
+  // A new snapshot that never expires (the PC prolonged the link) can't bring back a mapping past its own expiry.
+  await show()
+  now = expiresAt + 1000
+  expect((await read()).status).toBe(404)
+})
+
+test('with no snapshot of the channel, its files answer 410', async () => {
+  expect((await name(OBJECT)).status).toBe(204)
+  expect((await read()).status).toBe(410)
+  expect((await call(`/shared-screens/${channel}/media/${HASH}`, { method: 'HEAD' })).status).toBe(410)
 })
