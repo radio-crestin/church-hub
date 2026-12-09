@@ -56,14 +56,39 @@ const unknownChannel = (c: SharedScreenContext) =>
 const unavailable = (c: SharedScreenContext) =>
   c.json({ error: 'Shared screens need the Node runtime', code: 'not_available' }, 503)
 
-/** Why the channel no longer shows anything, or null while it does. */
-async function endedReason(c: SharedScreenContext, channel: string) {
+/**
+ * Why the channel no longer shows anything, or null while it does. With
+ * `failClosed`, a channel the relay holds no snapshot of (never shown,
+ * expired, or gone) has ended too (`unknown`).
+ */
+async function endedReason(
+  c: SharedScreenContext,
+  channel: string,
+  { failClosed = false } = {}
+) {
   const kv = c.env.SIGNALING_KV
   const revoked = await kv.get(sharedScreenKeys.revoked(channel))
   if (revoked) return 'revoked'
   const stored = await kv.get(sharedScreenKeys.snapshot(channel))
-  const expiresAt = stored ? readExpiresAt(JSON.parse(stored)) : null
+  if (!stored) return failClosed ? 'unknown' : null
+  const expiresAt = readExpiresAt(JSON.parse(stored))
   return expiresAt !== null && expiresAt <= Date.now() ? 'expired' : null
+}
+
+/**
+ * When a channel's link stops working (epoch ms, null for never): the
+ * earlier of what the PC says and what its snapshot says, so a later
+ * expiry never outlives the link.
+ */
+async function linkExpiresAt(
+  c: SharedScreenContext,
+  channel: string,
+  sent: number | null
+): Promise<number | null> {
+  const stored = await c.env.SIGNALING_KV.get(sharedScreenKeys.snapshot(channel))
+  const known = stored ? readExpiresAt(JSON.parse(stored)) : null
+  if (sent === null) return known
+  return known === null ? sent : Math.min(sent, known)
 }
 
 /** The publisher's checks: a channel, its key, within the limit. */
@@ -117,21 +142,31 @@ sharedScreens.get('/shared-screens/:channel/blobs/:hash', async (c) => {
 
 /**
  * PUT /shared-screens/:channel/media/:hash (the PC)
- * Body: { key }, the church's bucket object of a gallery file the screen
- * shows (`churches/<id>-<secret>/media/<hash>`). Viewers then read it from
- * here (GET), never learning the church's secret path. Answers 204.
+ * Body: { key, expiresAt }, the church's bucket object of a gallery file
+ * the screen shows (`churches/<id>-<secret>/media/<hash>`) and when the
+ * link stops working (epoch ms, null for never). Viewers then read it from
+ * here (GET), never learning the church's secret path; it is kept no
+ * longer than the link works (nor than its snapshot says). Answers 204;
+ * 410 once the link has expired.
  */
 sharedScreens.put('/shared-screens/:channel/media/:hash', limit(1024), async (c) => {
   const checked = await publisherChannel(c)
   if ('refused' in checked) return checked.refused
   const hash = c.req.param('hash')
-  const { key } = ((await c.req.json().catch(() => null)) ?? {}) as { key?: unknown }
-  const named = typeof key === 'string' ? key.match(MEDIA_KEY_PATTERN) : null
+  const body = ((await c.req.json().catch(() => null)) ?? {}) as {
+    key?: unknown
+    expiresAt?: unknown
+  }
+  const named = typeof body.key === 'string' ? body.key.match(MEDIA_KEY_PATTERN) : null
   if (!MEDIA_HASH_PATTERN.test(hash) || named?.[1] !== hash) {
     return c.json({ error: 'Not a gallery file of this hash' }, 400)
   }
-  await c.env.SIGNALING_KV.put(sharedScreenKeys.media(checked.channel, hash), key as string, {
-    expirationTtl: STATE_TTL,
+  const expiresAt = await linkExpiresAt(c, checked.channel, readExpiresAt(body))
+  if (expiresAt !== null && expiresAt <= Date.now()) {
+    return c.json({ error: 'This shared screen ended', code: 'expired' }, 410)
+  }
+  await c.env.SIGNALING_KV.put(sharedScreenKeys.media(checked.channel, hash), body.key as string, {
+    expirationTtl: stateTtl(expiresAt, STATE_TTL),
   })
   return c.body(null, 204)
 })
@@ -146,14 +181,16 @@ const SHARED_MEDIA_CACHE = 'private, no-store'
  * GET|HEAD /shared-screens/:channel/media/:hash (a viewer)
  * A gallery file the screen shows, read from the church's bucket and
  * passed on (Range, nosniff, never cached by a shared cache): only what
- * its PC named for this channel, checked on every request while the
- * channel shows anything.
+ * its PC named for this channel, checked on every request: 410 once the
+ * link is revoked or expired, or the relay holds no snapshot of it.
  */
 sharedScreens.on(['GET', 'HEAD'], '/shared-screens/:channel/media/:hash', async (c) => {
   const channel = channelOf(c)
   const hash = c.req.param('hash')
   if (!channel || !MEDIA_HASH_PATTERN.test(hash)) return unknownChannel(c)
-  if (await endedReason(c, channel)) return c.json({ error: 'This shared screen ended' }, 410)
+  if (await endedReason(c, channel, { failClosed: true })) {
+    return c.json({ error: 'This shared screen ended' }, 410)
+  }
   const key = await c.env.SIGNALING_KV.get(sharedScreenKeys.media(channel, hash))
   if (!key || !MEDIA_KEY_PATTERN.test(key)) return c.json({ error: 'No such file' }, 404)
   return proxyBucketObject(c, key, SHARED_MEDIA_CACHE)

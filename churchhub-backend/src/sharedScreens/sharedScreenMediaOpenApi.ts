@@ -14,7 +14,7 @@ export const sharedScreenMediaOpenApiPaths = {
     put: {
       summary: 'Name a gallery file a shared screen shows',
       description:
-        'The church PC, with the channel’s publish key (Authorization: Bearer). Body { key }: the church’s bucket object, churches/<id>-<secret>/media/<hash>, of the hash in the path. Viewers then read it through GET here, never the bucket itself, so the church’s secret path never reaches them. Kept as long as the channel’s state (24 hours after the last write).',
+        'The church PC, with the channel’s publish key (Authorization: Bearer). Body { key, expiresAt }: the church’s bucket object, churches/<id>-<secret>/media/<hash>, of the hash in the path, and when the link stops working (epoch ms, null for never). Viewers then read it through GET here, never the bucket itself, so the church’s secret path never reaches them. Kept until the link expires (the earlier of `expiresAt` and the channel’s snapshot’s), at most 24 hours after the last write.',
       parameters: [
         { name: 'channel', in: 'path', required: true, schema: { type: 'string' } },
         { name: 'hash', in: 'path', required: true, schema: { type: 'string', pattern: '^[0-9a-f]{64}$' } },
@@ -23,7 +23,14 @@ export const sharedScreenMediaOpenApiPaths = {
         required: true,
         content: {
           'application/json': {
-            schema: { type: 'object', required: ['key'], properties: { key: { type: 'string' } } },
+            schema: {
+              type: 'object',
+              required: ['key'],
+              properties: {
+                key: { type: 'string' },
+                expiresAt: { type: ['number', 'null'], description: 'When the link stops working, epoch ms' },
+              },
+            },
           },
         },
       },
@@ -31,12 +38,13 @@ export const sharedScreenMediaOpenApiPaths = {
         '204': { description: 'Named' },
         '400': error('Not a gallery file of this hash'),
         '401': error('Not the channel’s publish key'),
+        '410': error('The link has expired'),
       },
     },
     get: {
       summary: 'A gallery file a shared screen shows (a viewer)',
       description:
-        'Read from the church’s bucket and passed on: Range and conditional requests, the stored type (or bytes, as an attachment), nosniff, a sandbox CSP and `Cache-Control: private, no-store` (no shared cache keeps it past a revoke or an expiry). Only files the channel’s PC named, checked on every request while the channel shows anything.',
+        'Read from the church’s bucket and passed on: Range and conditional requests, the stored type (or bytes, as an attachment), nosniff, a sandbox CSP and `Cache-Control: private, no-store` (no shared cache keeps it past a revoke or an expiry). Only files the channel’s PC named, checked on every request: 410 once the link is revoked or expired, or when the relay holds no snapshot of the channel.',
       parameters: [
         { name: 'channel', in: 'path', required: true, schema: { type: 'string' } },
         { name: 'hash', in: 'path', required: true, schema: { type: 'string' } },
@@ -46,7 +54,7 @@ export const sharedScreenMediaOpenApiPaths = {
         '200': { description: 'The file' },
         '206': { description: 'The range asked for' },
         '404': error('No such channel or file'),
-        '410': error('The shared screen was revoked or expired'),
+        '410': error('The shared screen was revoked or expired, or has no snapshot'),
       },
     },
   },
