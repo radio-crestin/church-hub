@@ -6,8 +6,8 @@ import { hostedRoomId } from '../src/signal/hostedRoomId'
 
 /**
  * The relay's guards: unauthenticated writes are limited per address (a
- * hosted room's host is never counted), and the listener page runs only its
- * own script. Run with `bun test` from churchhub-backend/.
+ * hosted room's host only when it opens a new room), and the listener page
+ * runs only its own script. Run with `bun test` from churchhub-backend/.
  */
 const HOST_KEY = 'host-key-0123456789abcdefghijklmnopqrstuvw'
 const LEGACY_ID = 'abcdefghijklmnopqrstuvwxyz012345'
@@ -67,6 +67,20 @@ describe('the write limit per address', () => {
       const res = await post('/signal/register', { secret: ROOM }, '203.0.113.7', HOST_KEY)
       expect(res.status).toBe(200)
     }
+  })
+
+  test('counts the opening of new hosted rooms, never registering an open one', async () => {
+    const keys = Array.from({ length: LIMIT + 1 }, (_, i) => `${HOST_KEY}${i}`)
+    const rooms = await Promise.all(keys.map((key) => hostedRoomId(key)))
+    for (let i = 0; i < LIMIT; i++) {
+      expect((await post('/signal/register', { secret: rooms[i] }, '203.0.113.9', keys[i])).status).toBe(200)
+    }
+    const refused = await post('/signal/register', { secret: rooms[LIMIT] }, '203.0.113.9', keys[LIMIT])
+    expect(refused.status).toBe(429)
+    const check = await app.request(`https://backend.test/signal/${rooms[LIMIT]}/check`, {}, env)
+    expect((await check.json()).active).toBe(false)
+    // The rooms already open keep registering, over the limit too.
+    expect((await post('/signal/register', { secret: rooms[0] }, '203.0.113.9', keys[0])).status).toBe(200)
   })
 
   test('counts a released app’s room, which has no host key', async () => {
