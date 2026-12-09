@@ -5,7 +5,11 @@ import { addDevice } from '../src/sync/addDevice'
 import { authenticate } from '../src/sync/authenticate'
 import { churchPrefix } from '../src/sync/churchPrefix'
 import { commitChanges } from '../src/sync/commitChanges'
-import { PURGE_AFTER_SECONDS } from '../src/sync/media/updateMediaIndex'
+import { MAX_PENDING_UPLOADS } from '../src/sync/media/putMediaItem'
+import {
+  PURGE_AFTER_SECONDS,
+  PURGE_UNLISTED_AFTER_SECONDS,
+} from '../src/sync/media/updateMediaIndex'
 import { registerChurch } from '../src/sync/registerChurch'
 import { createSyncStore } from '../src/sync/state/createSyncStore'
 import { readChurch } from '../src/sync/state/readChurch'
@@ -157,7 +161,7 @@ test('a file whose bytes are not its type is deleted and refused', async () => {
   const answer = await upload(churchId, editor, html)
   expect(answer.code).toBe('unsupported_type')
   expect(harness.s3.keys().some((key) => key.endsWith(sha256(html)))).toBe(false)
-  expect(await mediaIndex(churchId)).toBeNull()
+  expect(await mediaIndex(churchId)).toMatchObject({ media: {}, pending: {} })
 })
 
 test('too large, another type or over the church’s storage: refused with a clear code', async () => {
@@ -276,4 +280,88 @@ test('revoking a device moves the media to the new path; the old one is cleared'
   expect(harness.s3.objects.has(at(after))).toBe(true)
   expect(harness.s3.objects.has(at(before))).toBe(false)
   expect((await mediaIndex(churchId)).media[media?.id ?? '']).toBeDefined()
+})
+
+test('uploads handed out and never listed count against the storage, and stop at a limit', async () => {
+  const { churchId, editor } = await church()
+  // Signed, uploaded, never listed: still the church's bytes.
+  const first = jpeg(3000, 8)
+  const { upload: signed } = (await (await put(churchId, editor, describeFile(first))).json()) as Answer
+  await fetch(signed?.url ?? '', { method: 'PUT', headers: signed?.headers, body: first })
+  const over = await put(churchId, editor, describeFile(jpeg(2000, 9)))
+  expect(over.status).toBe(413)
+  expect(((await over.json()) as Answer).code).toBe('quota_exceeded')
+  // Asking again for the same file is no new charge.
+  expect((await put(churchId, editor, describeFile(first))).status).toBe(200)
+})
+
+test('at most a set number of uploads may wait to be listed', async () => {
+  const roomy = { ...env, SYNC_MEDIA_MAX_BYTES: String(1024 ** 3) } as Bindings
+  const store = createSyncStore(roomy)
+  const { churchId, serverToken } = await registerChurch(store, 'PC')
+  const ask = (seed: number) =>
+    app.request(
+      `https://backend.test${items(churchId)}`,
+      withToken('POST', serverToken, describeFile(jpeg(100, seed))),
+      roomy
+    )
+  for (let seed = 0; seed < MAX_PENDING_UPLOADS; seed++) {
+    expect((await ask(seed)).status).toBe(200)
+  }
+  const refused = await ask(MAX_PENDING_UPLOADS)
+  expect(refused.status).toBe(429)
+  expect(((await refused.json()) as Answer).code).toBe('too_many_uploads')
+})
+
+test('an upload never listed is deleted once its URL expired', async () => {
+  const { churchId, editor } = await church()
+  const orphan = jpeg(500, 10)
+  const { upload: signed } = (await (await put(churchId, editor, describeFile(orphan))).json()) as Answer
+  await fetch(signed?.url ?? '', { method: 'PUT', headers: signed?.headers, body: orphan })
+  const stored = () => harness.s3.keys().some((key) => key.endsWith(`/media/${sha256(orphan)}`))
+  expect(stored()).toBe(true)
+
+  // A later write (another file listed), well after the URL expired.
+  const other = jpeg(100, 11)
+  const { upload: next } = (await (await put(churchId, editor, describeFile(other))).json()) as Answer
+  await fetch(next?.url ?? '', { method: 'PUT', headers: next?.headers, body: other })
+  const realNow = Date.now
+  Date.now = () => realNow() + (15 * 60 + PURGE_UNLISTED_AFTER_SECONDS + 60) * 1000
+  try {
+    await put(churchId, editor, describeFile(other))
+  } finally {
+    Date.now = realNow
+  }
+  expect(stored()).toBe(false)
+  const index = await mediaIndex(churchId)
+  expect(index.pending[sha256(orphan)]).toBeUndefined()
+  expect(Object.values(index.media).map((m) => (m as { hash: string }).hash)).toEqual([sha256(other)])
+})
+
+test('a path move’s cleanup resumes until the old path answers nothing', async () => {
+  const { store, churchId, serverToken, editor } = await church()
+  const bytes = jpeg(900, 12)
+  await upload(churchId, editor, bytes)
+  const before = (await readChurch(store, churchId))?.state.pathSecret ?? ''
+  const old = `sync/${churchPrefix(churchId, before)}`
+  // More objects than one request deletes.
+  for (let n = 0; n < 600; n++) harness.s3.objects.set(`${old}/log/${n}-x.json.gz`, new Uint8Array(1))
+
+  const devices = (await (await call(`/sync/churches/${churchId}/devices`, withToken('GET', serverToken))).json()) as {
+    devices: { id: string; userId: string | null }[]
+  }
+  const phone = devices.devices.find((device) => device.userId === 'editor')
+  await call(`/sync/churches/${churchId}/devices/${phone?.id}`, withToken('DELETE', serverToken))
+  const left = () => [...harness.s3.objects.keys()].filter((key) => key.startsWith(`${old}/`))
+  expect(left().length).toBeGreaterThan(0)
+  expect((await readChurch(store, churchId))?.state.stalePrefixes).toEqual([churchPrefix(churchId, before)])
+
+  // The church's next request finishes it.
+  await call(`/sync/churches/${churchId}/devices`, withToken('GET', serverToken))
+  expect(left()).toEqual([])
+  expect((await readChurch(store, churchId))?.state.stalePrefixes).toBeUndefined()
+  // The revoked device's URL of the file answers nothing.
+  expect((await fetch(`https://s3.test/${old}/media/${sha256(bytes)}`)).status).toBe(404)
+  const after = (await readChurch(store, churchId))?.state.pathSecret ?? ''
+  expect((await fetch(`https://s3.test/sync/${churchPrefix(churchId, after)}/media/${sha256(bytes)}`)).status).toBe(200)
 })

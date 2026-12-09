@@ -7,11 +7,14 @@ import { type MediaLimits, maxFileBytes } from './mediaLimits'
 import { findMediaType, type MediaType } from './mediaTypes'
 import { mediaUsage } from './mediaUsage'
 import type { MediaUploadRequest } from './parseMediaUpload'
-import { type MediaUpload, presignMediaUpload } from './presignMediaUpload'
+import { type MediaUpload, presignMediaUpload, UPLOAD_TTL_SECONDS } from './presignMediaUpload'
 import { SNIFF_BYTES, sniffMediaType } from './sniffMediaType'
 import { updateMediaIndex } from './updateMediaIndex'
 
 export type ListedMedia = MediaEntry & { id: string }
+
+/** Uploads a church may have handed out and not listed at once. */
+export const MAX_PENDING_UPLOADS = 50
 
 /** Listed (the file is the church's now), or to upload, then call again. */
 export type PutMediaResult = { media: ListedMedia } | { upload: MediaUpload }
@@ -52,11 +55,20 @@ function refuseDeleted(index: MediaIndex, file: MediaUploadRequest) {
 
 function refuseOverQuota(index: MediaIndex, file: MediaUploadRequest, limits: MediaLimits) {
   const usedBytes = mediaUsage(index)
-  if (!isListed(index, file.hash) && usedBytes + file.size > limits.maxBytes) {
+  const charged = isListed(index, file.hash) || index.pending[file.hash] !== undefined
+  if (!charged && usedBytes + file.size > limits.maxBytes) {
     throw new SyncError(413, 'quota_exceeded', "The church's storage is full", {
       usedBytes,
       quotaBytes: limits.maxBytes,
     })
+  }
+}
+
+/** A new upload beyond the church's limit of unlisted ones is refused (429). */
+function refuseTooManyPending(index: MediaIndex, file: MediaUploadRequest) {
+  const pending = Object.keys(index.pending)
+  if (!pending.includes(file.hash) && pending.length >= MAX_PENDING_UPLOADS) {
+    throw new SyncError(429, 'too_many_uploads', 'Too many uploads in progress; try again later')
   }
 }
 
@@ -71,6 +83,7 @@ const isListed = (index: MediaIndex, hash: string) =>
  */
 async function checkStored(
   store: SyncStore,
+  prefix: string,
   key: string,
   file: MediaUploadRequest,
   listed: boolean
@@ -81,6 +94,9 @@ async function checkStored(
     const start = await store.bucket.readStart(key, SNIFF_BYTES)
     if (!start || !sniffMediaType(head.type, start)) {
       await store.bucket.delete(key)
+      await updateMediaIndex(store.bucket, prefix, (index) => {
+        delete index.pending[file.hash]
+      })
       throw new SyncError(415, 'unsupported_type', 'The file is not the type it claims')
     }
   }
@@ -114,16 +130,28 @@ export async function putMediaItem(
   const { index } = await readMediaIndex(store.bucket, prefix)
   refuseDeleted(index, file)
   const known = listedId(index, file)
-  const stored = await checkStored(store, key, file, isListed(index, file.hash))
+  const stored = await checkStored(store, prefix, key, file, isListed(index, file.hash))
   if (known && stored) return { media: { id: known, ...index.media[known] } }
   refuseOverQuota(index, file, limits)
-  if (!stored) return { upload: await presignMediaUpload(store.bucket, prefix, file) }
+  if (!stored) {
+    await updateMediaIndex(store.bucket, prefix, (latest) => {
+      refuseDeleted(latest, file)
+      refuseOverQuota(latest, file, limits)
+      refuseTooManyPending(latest, file)
+      latest.pending[file.hash] = {
+        size: file.size,
+        expiresAt: Math.floor(Date.now() / 1000) + UPLOAD_TTL_SECONDS,
+      }
+    })
+    return { upload: await presignMediaUpload(store.bucket, prefix, file) }
+  }
 
   const { result } = await updateMediaIndex(store.bucket, prefix, (latest) => {
     refuseDeleted(latest, file)
     const id = listedId(latest, file)
     if (id) return { id, ...latest.media[id] }
     refuseOverQuota(latest, file, limits)
+    delete latest.pending[file.hash]
     const entry: MediaEntry = {
       hash: file.hash,
       size: file.size,

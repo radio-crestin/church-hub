@@ -4,7 +4,7 @@ import type { ChurchState, SyncStore } from '../state/ChurchState'
 import type { MediaIndex } from './mediaIndex'
 import type { MediaLimits } from './mediaLimits'
 import { mediaUsage } from './mediaUsage'
-import { type MediaUpload, presignMediaUpload } from './presignMediaUpload'
+import { type MediaUpload, presignMediaUpload, UPLOAD_TTL_SECONDS } from './presignMediaUpload'
 import { updateMediaIndex } from './updateMediaIndex'
 
 /** A file the church may not keep in the bucket, and why. */
@@ -25,7 +25,10 @@ export interface PublishMediaResult {
 function withinLimits(index: MediaIndex, items: MediaItem[], limits: MediaLimits) {
   const kept: MediaItem[] = []
   const skipped: SkippedMedia[] = []
-  const counted = new Set(Object.values(index.media).map((entry) => entry.hash))
+  const counted = new Set([
+    ...Object.values(index.media).map((entry) => entry.hash),
+    ...Object.keys(index.pending),
+  ])
   let total = mediaUsage(index)
   for (const item of items) {
     if (item.size > limits.maxFileBytes) {
@@ -69,8 +72,14 @@ export async function publishMedia(
       if (index.deleted[item.id]) continue
       if (!stored.has(item.hash)) {
         missing.set(item.hash, item)
+        // Counted against the church's storage until listed or gone.
+        index.pending[item.hash] = {
+          size: item.size,
+          expiresAt: Math.floor(Date.now() / 1000) + UPLOAD_TTL_SECONDS,
+        }
         continue
       }
+      delete index.pending[item.hash]
       index.media[item.id] ??= {
         hash: item.hash,
         size: item.size,

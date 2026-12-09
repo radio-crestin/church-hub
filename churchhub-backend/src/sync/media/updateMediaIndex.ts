@@ -7,18 +7,32 @@ import { type MediaIndex, mediaIndexKey, mediaKey, readMediaIndex } from './medi
 export const PURGE_AFTER_SECONDS = 7 * 24 * 3600
 /** A deletion is remembered this long, for devices that were off meanwhile. */
 export const FORGET_DELETED_AFTER_SECONDS = 90 * 24 * 3600
+/**
+ * An upload never listed goes this long after its URL expired (an upload
+ * that started in time may still be arriving).
+ */
+export const PURGE_UNLISTED_AFTER_SECONDS = 3600
 const MAX_ATTEMPTS = 5
 
 const now = () => Math.floor(Date.now() / 1000)
 
 /**
- * Ages the deletions (in place): objects no live id shares after the grace
- * period are marked purged and returned (to delete once the index is
- * saved), and deletions older than the memory period are forgotten.
+ * Ages the deletions and the uploads (in place): objects no live id shares
+ * after the grace period, and uploads never listed once their URL expired
+ * a while ago, are returned (to delete once the index is saved); deletions
+ * older than the memory period are forgotten.
  */
 function ageDeletions(index: MediaIndex, at: number): string[] {
   const live = new Set(Object.values(index.media).map((entry) => entry.hash))
   const purge = new Set<string>()
+  for (const [hash, pending] of Object.entries(index.pending)) {
+    if (live.has(hash)) {
+      delete index.pending[hash]
+    } else if (at - pending.expiresAt > PURGE_UNLISTED_AFTER_SECONDS) {
+      delete index.pending[hash]
+      purge.add(hash)
+    }
+  }
   for (const [id, deleted] of Object.entries(index.deleted)) {
     if (at - deleted.deletedAt > FORGET_DELETED_AFTER_SECONDS) {
       delete index.deleted[id]

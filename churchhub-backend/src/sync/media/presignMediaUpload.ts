@@ -3,7 +3,7 @@ import { IMMUTABLE_CACHE_CONTROL } from '../writeSnapshot'
 import { mediaKey } from './mediaIndex'
 
 /** How long a presigned upload stays valid. */
-const UPLOAD_TTL_SECONDS = 15 * 60
+export const UPLOAD_TTL_SECONDS = 15 * 60
 
 export interface MediaUpload {
   hash: string
