@@ -65,6 +65,7 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
     'saveBackgroundMedia.ts',
   ),
   'service/cloud-media/pendingMediaDeletes.ts': shim('pendingMediaDeletes.ts'),
+  'service/cloud-media/keepCloudMediaCopy.ts': shim('keepCloudMediaCopy.ts'),
 }
 
 /**

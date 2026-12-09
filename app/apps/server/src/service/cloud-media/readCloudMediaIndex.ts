@@ -28,7 +28,7 @@ export async function readCloudMediaIndex(
     if (response.status === 404) {
       last = { readUrl, at: Date.now(), index: { media: {}, deleted: {} } }
     } else {
-      if (!response.ok) throw new Error(`media index ${response.status}`)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const read = (await response.json()) as Partial<CloudMediaIndex>
       last = {
         readUrl,
@@ -37,7 +37,11 @@ export async function readCloudMediaIndex(
       }
     }
   } catch (error) {
-    logger.warning(`Media index unavailable: ${String(error)}`)
+    // The error, never the URL: it holds the church's secret path.
+    const reason = (error as Error).message.startsWith('HTTP ')
+      ? (error as Error).message
+      : (error as Error).name
+    logger.warning(`Media index unavailable: ${reason}`)
     if (last?.readUrl !== readUrl) {
       last = { readUrl, at: Date.now(), index: { media: {}, deleted: {} } }
     }
