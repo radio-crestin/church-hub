@@ -172,10 +172,10 @@ void (async () => {
     )
     return renderPage(<SharedScreenViewer target={watch} />)
   }
-  if (window.location.pathname === SIGN_IN_RETURN_PATH) return finishSignIn()
-  if (sharedSongLink()) return showSharedSong()
   // A short join or screen link, under the church's address: the app's.
   if (isShortLink(new URL(window.location.href))) return startApp()
+  if (window.location.pathname === SIGN_IN_RETURN_PATH) return finishSignIn()
+  if (sharedSongLink()) return showSharedSong()
   const slug = churchSlugOfPath()
   if (slug && (await showChurchPage(slug))) return
   return startApp()
