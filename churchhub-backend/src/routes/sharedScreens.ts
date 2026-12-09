@@ -1,11 +1,14 @@
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { proxyBucketObject } from '../cdn/proxyBucketObject'
 import { authorizePublisher } from '../sharedScreens/authorizePublisher'
 import {
   BLOB_HASH_PATTERN,
   BLOB_MAX_BYTES,
   CHANNEL_PATTERN,
   MAX_VIEWERS,
+  MEDIA_HASH_PATTERN,
+  MEDIA_KEY_PATTERN,
   REVOKED_TTL,
   SNAPSHOT_MAX_BYTES,
   STATE_TTL,
@@ -110,6 +113,50 @@ sharedScreens.get('/shared-screens/:channel/blobs/:hash', async (c) => {
   c.header('Cache-Control', 'public, max-age=31536000, immutable')
   c.header('Content-Type', 'application/json')
   return c.body(text)
+})
+
+/**
+ * PUT /shared-screens/:channel/media/:hash (the PC)
+ * Body: { key }, the church's bucket object of a gallery file the screen
+ * shows (`churches/<id>-<secret>/media/<hash>`). Viewers then read it from
+ * here (GET), never learning the church's secret path. Answers 204.
+ */
+sharedScreens.put('/shared-screens/:channel/media/:hash', limit(1024), async (c) => {
+  const checked = await publisherChannel(c)
+  if ('refused' in checked) return checked.refused
+  const hash = c.req.param('hash')
+  const { key } = ((await c.req.json().catch(() => null)) ?? {}) as { key?: unknown }
+  const named = typeof key === 'string' ? key.match(MEDIA_KEY_PATTERN) : null
+  if (!MEDIA_HASH_PATTERN.test(hash) || named?.[1] !== hash) {
+    return c.json({ error: 'Not a gallery file of this hash' }, 400)
+  }
+  await c.env.SIGNALING_KV.put(sharedScreenKeys.media(checked.channel, hash), key as string, {
+    expirationTtl: STATE_TTL,
+  })
+  return c.body(null, 204)
+})
+
+/**
+ * A shared screen's files are its viewers' alone, for as long as the link
+ * works: no shared cache may keep them past a revoke or an expiry.
+ */
+const SHARED_MEDIA_CACHE = 'private, no-store'
+
+/**
+ * GET|HEAD /shared-screens/:channel/media/:hash (a viewer)
+ * A gallery file the screen shows, read from the church's bucket and
+ * passed on (Range, nosniff, never cached by a shared cache): only what
+ * its PC named for this channel, checked on every request while the
+ * channel shows anything.
+ */
+sharedScreens.on(['GET', 'HEAD'], '/shared-screens/:channel/media/:hash', async (c) => {
+  const channel = channelOf(c)
+  const hash = c.req.param('hash')
+  if (!channel || !MEDIA_HASH_PATTERN.test(hash)) return unknownChannel(c)
+  if (await endedReason(c, channel)) return c.json({ error: 'This shared screen ended' }, 410)
+  const key = await c.env.SIGNALING_KV.get(sharedScreenKeys.media(channel, hash))
+  if (!key || !MEDIA_KEY_PATTERN.test(key)) return c.json({ error: 'No such file' }, 404)
+  return proxyBucketObject(c, key, SHARED_MEDIA_CACHE)
 })
 
 /**

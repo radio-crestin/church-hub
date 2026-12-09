@@ -12,6 +12,7 @@ import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
 import { deviceAccountSchema } from './deviceAccount'
+import { sharedScreenMediaOpenApiPaths } from '../sharedScreens/sharedScreenMediaOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
 import { ENTITY_TYPES } from './types'
@@ -645,6 +646,7 @@ export const syncOpenApi = {
         },
       },
     },
+    ...sharedScreenMediaOpenApiPaths,
     ...ownerOpenApiPaths,
     ...libraryOpenApiPaths,
     ...songLinksOpenApiPaths,

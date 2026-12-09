@@ -58,6 +58,8 @@ async function presignedIsValid(request: Request, bodyLength: number) {
  */
 export class MemoryS3 {
   readonly objects = new Map<string, Uint8Array>()
+  /** Each object's Content-Type and Content-Disposition, as written. */
+  readonly headers = new Map<string, { type: string; disposition: string }>()
   /** When each object was last written (unix ms), as ListObjectsV2 reports it. */
   readonly modified = new Map<string, number>()
   readonly uploads = new Map<string, Upload>()
@@ -172,6 +174,16 @@ export class MemoryS3 {
         return new Response(null, { status: 204 })
       }
     }
+    const copySource = request.headers.get('x-amz-copy-source')
+    if (request.method === 'PUT' && copySource) {
+      const from = copySource.slice(1).split('/').map(decodeURIComponent).join('/')
+      const source = this.objects.get(from)
+      if (!source) return new Response('<Error><Code>NoSuchKey</Code></Error>', { status: 404 })
+      this.objects.set(path, source)
+      this.headers.set(path, this.headers.get(from) ?? { type: '', disposition: '' })
+      this.modified.set(path, Date.now())
+      return new Response('<CopyObjectResult/>')
+    }
     if (request.method === 'PUT') {
       const existing = this.objects.get(path)
       const ifMatch = request.headers.get('If-Match')
@@ -182,19 +194,38 @@ export class MemoryS3 {
       ) {
         return new Response(null, { status: 412 })
       }
+      // A store that checks a sent checksum refuses any other bytes.
+      const checksum = request.headers.get('x-amz-checksum-sha256')
+      if (checksum && checksum !== createHash('sha256').update(bytes).digest('base64')) {
+        return new Response('<Error><Code>BadDigest</Code></Error>', { status: 400 })
+      }
       this.objects.set(path, bytes)
+      this.headers.set(path, {
+        type: request.headers.get('Content-Type') ?? '',
+        disposition: request.headers.get('Content-Disposition') ?? '',
+      })
       this.modified.set(path, Date.now())
       return new Response(null, { headers: { ETag: etagOf(bytes) } })
     }
     if (request.method === 'DELETE') {
       this.objects.delete(path)
+      this.headers.delete(path)
       return new Response(null, { status: 204 })
     }
     const found = this.objects.get(path)
     if (!found) return new Response(null, { status: 404 })
-    const headers = { ETag: etagOf(found), 'Content-Length': String(found.length) }
-    return request.method === 'HEAD'
-      ? new Response(null, { headers })
-      : new Response(found, { headers })
+    const headers = {
+      ETag: etagOf(found),
+      'Content-Length': String(found.length),
+      'Content-Type': this.headers.get(path)?.type || 'application/octet-stream',
+    }
+    if (request.method === 'HEAD') return new Response(null, { headers })
+    const range = request.headers.get('Range')?.match(/^bytes=(\d+)-(\d+)$/)
+    if (!range) return new Response(found, { headers })
+    const part = found.slice(Number(range[1]), Number(range[2]) + 1)
+    return new Response(part, {
+      status: 206,
+      headers: { ...headers, 'Content-Length': String(part.length) },
+    })
   }
 }

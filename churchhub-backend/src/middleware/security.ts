@@ -3,6 +3,7 @@ import { secureHeaders } from 'hono/secure-headers'
 import type { MiddlewareHandler } from 'hono'
 import type { Bindings } from '../types'
 import { refuseFraming } from './refuseFraming'
+import { shareMediaAcrossOrigins } from './shareMediaAcrossOrigins'
 
 /**
  * Creates security middleware array for the Hono app: its pages shown in
@@ -12,6 +13,7 @@ export function createSecurityMiddleware(): MiddlewareHandler<{
   Bindings: Bindings
 }>[] {
   return [
+    shareMediaAcrossOrigins(),
     secureHeaders({
       xFrameOptions: 'DENY',
       xContentTypeOptions: 'nosniff',
