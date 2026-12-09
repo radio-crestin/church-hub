@@ -259,7 +259,7 @@ test.describe
       await second.close()
 
       // The first tab leaves its own church, Grace: Hope stays, and opens.
-      await leaveChurch(first)
+      await leaveChurch(first, GRACE.name)
       await expect(first).toHaveURL(new RegExp(`/${hope}/`))
       expect(await keptHere(first)).toEqual({
         active: churchIds.get(hope),

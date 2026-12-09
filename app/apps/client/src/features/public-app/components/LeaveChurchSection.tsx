@@ -28,7 +28,8 @@ function leavePageChurch() {
 export function LeaveChurchSection() {
   const { t } = useTranslation('users')
   const [confirming, setConfirming] = useState(false)
-  if (!pageChurch()) return null
+  const church = pageChurch()
+  if (!church) return null
 
   return (
     <SettingsSection
@@ -47,7 +48,9 @@ export function LeaveChurchSection() {
       </Button>
       <ConfirmModal
         isOpen={confirming}
-        title={t('leaveChurch.title')}
+        title={t('leaveChurch.title', {
+          church: church.churchName ?? t('leaveChurch.thisChurch'),
+        })}
         message={t('leaveChurch.message')}
         confirmLabel={t('leaveChurch.button')}
         cancelLabel={t('leaveChurch.cancel')}

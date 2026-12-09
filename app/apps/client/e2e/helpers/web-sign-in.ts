@@ -101,15 +101,17 @@ export function appBaseOf(page: Page): string {
 
 /**
  * Leaves the church open in `page` from Settings › Church Hub Cloud
- * (`This device`), confirming, and waits for the app it opens next.
+ * (`This device`), confirming (the confirmation names `church` when
+ * given), and waits for the app it opens next.
  */
-export async function leaveChurch(page: Page) {
+export async function leaveChurch(page: Page, church?: string) {
   const origin = new URL(page.url()).origin
   await page.goto(`${origin}${appBaseOf(page)}/settings/cloud`)
   await waitForApp(page)
   await page.getByTestId('leave-church').click()
-  await page
-    .locator('dialog[open]')
+  const dialog = page.locator('dialog[open]')
+  if (church) await expect(dialog).toContainText(church)
+  await dialog
     .getByRole('button', { name: /^(Leave this church|Ieși din biserică)$/ })
     .click()
   await waitForApp(page)
