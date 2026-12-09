@@ -119,6 +119,7 @@ import {
   type SearchVersesInput,
   searchBible,
 } from '../service/bible'
+import { isBibleDownloadUrl } from '../service/bible/isBibleDownloadUrl'
 import {
   addBookmark as addBibleBookmark,
   addBookmarkNote as addBibleBookmarkNote,
@@ -5975,16 +5976,7 @@ export function createFetchHandler(): (
         )
       }
 
-      // Validate URL is from Holy-Bible-XML-Format repository
-      const allowedHosts = [
-        'github.com/radio-crestin/Holy-Bible-XML-Format',
-        'raw.githubusercontent.com/radio-crestin/Holy-Bible-XML-Format',
-      ]
-      const isAllowedUrl = allowedHosts.some((host) =>
-        downloadUrl.includes(host),
-      )
-
-      if (!isAllowedUrl) {
+      if (!isBibleDownloadUrl(downloadUrl)) {
         return handleCors(
           req,
           new Response(
