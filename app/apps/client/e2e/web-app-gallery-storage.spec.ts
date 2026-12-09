@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   type APIRequestContext,
   type BrowserContext,
@@ -22,8 +23,10 @@ import {
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
+import { relayToService } from './helpers/relay-to-service'
 import { SYNC_BUCKET, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
+import { SIGNALING_RELAY_URL } from '../playwright.config'
 
 /**
  * Every gallery upload is kept in the church's storage (its bucket) and
@@ -43,6 +46,8 @@ const publicApp = new PublicAppServer()
 const pc = new ExtraServer()
 const pcEnv = () => ({
   CHURCH_HUB_SYNC_URL: service.url,
+  // Never the production relay: the service, through the relay address.
+  CHURCH_HUB_SIGNALING_URL: SIGNALING_RELAY_URL,
   CHURCH_HUB_PUBLIC_APP_URL: publicApp.url,
 })
 
@@ -75,6 +80,16 @@ function mediaIndex(): {
 function churchPath(): string {
   return mediaIndex()?.path.replace(/\/media\/index\.json$/, '') ?? ''
 }
+
+/** `churches/<churchId>-<secret>`: the read capability, never to reach a reader. */
+function churchSecretPath(): string {
+  const path = churchPath().match(/churches\/[^/]+$/)?.[0]
+  expect(path).toBeTruthy()
+  return path as string
+}
+
+/** The PC's own copy of a gallery file, in its data folder. */
+const pcCopy = (id: string) => join(pc.dataDir, 'media', 'backgrounds', id)
 
 async function syncPcUntil(
   api: APIRequestContext,
@@ -130,6 +145,7 @@ test.describe
     let joinUrl = ''
     let phone: BrowserContext
     let page: Page
+    let stopRelay = () => {}
 
     test.beforeAll(async () => {
       // The public app's build (the whole app and its server) takes a while.
@@ -142,6 +158,8 @@ test.describe
         SYNC_COMPACT_AFTER: '100000',
         SYNC_MEDIA_MAX_FILE_BYTES: String(MAX_FILE_BYTES),
       })
+      // The PC's signaling address: the service, which relays shared screens.
+      stopRelay = await relayToService(service.url)
       await publicApp.start()
     })
 
@@ -152,6 +170,7 @@ test.describe
       } finally {
         // Whatever failed, the ports are let go for the next spec.
         await publicApp.stop()
+        stopRelay()
         await service.dispose()
         await s3.stop()
       }
@@ -226,16 +245,16 @@ test.describe
       await expect(item).toBeVisible({ timeout: 60_000 })
       // The file only the PC keeps isn't in the church's gallery.
       await expect(galleryItem(page, webmId)).toHaveCount(0)
+      // Read from the bucket by the page's own server, handed to the page
+      // as a blob: the church's secret path never reaches the page.
       const thumbnail = item.locator('img')
-      await expect(thumbnail).toHaveAttribute(
-        'src',
-        new RegExp(`^${s3.endpoint}/${SYNC_BUCKET}/churches/`),
-      )
+      await expect(thumbnail).toHaveAttribute('src', /^blob:/)
       await expect
         .poll(() =>
           thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth),
         )
         .toBeGreaterThan(0)
+      expect(await page.content()).not.toContain(churchSecretPath())
     })
 
     test('with the PC off, the web app uploads to the bucket, presents and deletes', async () => {
@@ -350,9 +369,20 @@ test.describe
     test('the PC, back on, copies down the web app’s upload and presents it offline', async () => {
       await pc.start(pcEnv())
       const api = await pc.adminRequest()
-      const fromPc = async () =>
-        (await api.get(`${MEDIA_API}/${keptId}`, { maxRedirects: 0 })).status()
-      await syncPcUntil(api, async () => (await fromPc()) === 200)
+      // Before the PC has its copy, it passes the bucket's on: no redirect,
+      // nothing naming the church's secret path.
+      if (!existsSync(pcCopy(keptId))) {
+        const passed = await api.get(`${MEDIA_API}/${keptId}`, {
+          maxRedirects: 0,
+        })
+        expect(passed.status()).toBe(200)
+        expect(passed.headers().location).toBeUndefined()
+        expect(JSON.stringify(passed.headers())).not.toContain(
+          churchSecretPath(),
+        )
+        expect(Buffer.from(await passed.body()).equals(KEPT_PNG)).toBe(true)
+      }
+      await syncPcUntil(api, () => existsSync(pcCopy(keptId)))
       const listed = (
         (await (await api.get(MEDIA_API)).json()).data as BackgroundMedia[]
       ).map((item) => item.id)
@@ -376,6 +406,70 @@ test.describe
         expect(shown.status()).toBe(200)
       } finally {
         s3.statuses.clear()
+        await api.post('/api/presentation/stop')
+        await api.dispose()
+      }
+    })
+
+    test('a shared screen’s viewer gets the gallery file through the relay, never the church’s path', async ({
+      browser,
+    }) => {
+      // The PC is still on from the test before.
+      const api = await pc.adminRequest()
+      try {
+        const screens = (await (await api.get('/api/screens')).json()).data as {
+          id: number
+        }[]
+        const shown = await api.post('/api/presentation/temporary-image', {
+          data: { mediaId: keptId },
+        })
+        expect(shown.status()).toBe(200)
+        const shared = await api.post('/api/shared-screens', {
+          data: {
+            screenId: screens[0].id,
+            expiresInHours: 1,
+            followHidden: true,
+          },
+        })
+        expect(shared.status()).toBe(201)
+        // Through the relay only (no direct link to the PC).
+        const url = ((await shared.json()).data.url as string).replace(
+          /&p=[^&]*/,
+          '',
+        )
+
+        const viewer = await (await browser.newContext()).newPage()
+        const answers: { url: string; text: string }[] = []
+        viewer.on('response', async (response) => {
+          const text = await response.text().catch(() => '')
+          answers.push({
+            url: response.url(),
+            text: `${JSON.stringify(response.headers())} ${text}`,
+          })
+        })
+        const relayed = viewer.waitForResponse(
+          (response) =>
+            response.url().includes(`/media/${sha256(KEPT_PNG)}`) &&
+            response.status() === 200,
+          { timeout: 60_000 },
+        )
+        await viewer.goto(url)
+        expect((await relayed).url()).toMatch(
+          new RegExp(
+            `^${SIGNALING_RELAY_URL}/shared-screens/[^/]+/media/${sha256(KEPT_PNG)}$`,
+          ),
+        )
+        await viewer.waitForTimeout(1000)
+        const secret = churchSecretPath()
+        expect(
+          answers.filter((answer) => answer.text.includes(secret)),
+        ).toEqual([])
+        expect(answers.some((answer) => answer.url.includes(s3.endpoint))).toBe(
+          false,
+        )
+        expect(await viewer.content()).not.toContain(secret)
+        await viewer.context().close()
+      } finally {
         await api.post('/api/presentation/stop')
         await api.dispose()
       }
