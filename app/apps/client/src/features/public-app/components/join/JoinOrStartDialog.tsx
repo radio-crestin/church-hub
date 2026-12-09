@@ -106,7 +106,7 @@ export function JoinOrStartDialog({
                 aria-selected={tab === name}
                 aria-controls="join-or-start-panel"
                 onClick={() => setTab(name)}
-                className="min-h-11 flex-1 rounded-lg px-4 text-sm font-medium text-fg-label aria-selected:bg-selected aria-selected:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus md:min-h-9 md:flex-none"
+                className="min-h-11 flex-auto whitespace-nowrap rounded-lg px-4 text-sm font-medium text-fg-label aria-selected:bg-selected aria-selected:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus md:min-h-9 md:flex-none"
                 data-testid={`no-church-tab-${name}`}
               >
                 {t(`dialog.tabs.${name}`)}
