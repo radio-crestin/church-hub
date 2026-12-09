@@ -13,7 +13,7 @@ import {
   type Http2ServerResponse,
 } from 'node:http2'
 import type { AddressInfo } from 'node:net'
-import { extname, join, normalize } from 'node:path'
+import { extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
@@ -146,7 +146,10 @@ export class PublicAppServer {
         )
         return
       }
-      const path = normalize(decodeURIComponent(req.url ?? '/').split('?')[0])
+      // A URL path: POSIX on every OS, so its `/` stays `/` on Windows too.
+      const path = posix.normalize(
+        decodeURIComponent(req.url ?? '/').split('?')[0],
+      )
       const headers = DEMO_PAGES.test(path) ? demoHeaders : appHeaders
       // Any path that isn't a file is the app's (the SPA fallback).
       const file = join(dist, extname(path) ? path : 'index.html')

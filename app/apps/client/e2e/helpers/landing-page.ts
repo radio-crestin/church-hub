@@ -6,7 +6,7 @@ import {
   type Server,
   type ServerResponse,
 } from 'node:http'
-import { extname, join, normalize } from 'node:path'
+import { extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { freePort } from './free-port'
@@ -109,7 +109,10 @@ export class LandingServer {
       ).join('\n'),
     )
     this.server = createServer(async (req, res) => {
-      const path = normalize(decodeURIComponent(req.url ?? '/').split('?')[0])
+      // A URL path: POSIX on every OS, so its `/` stays `/` on Windows too.
+      const path = posix.normalize(
+        decodeURIComponent(req.url ?? '/').split('?')[0],
+      )
       const file = join(dist, path.endsWith('/') ? `${path}index.html` : path)
       try {
         const body = await readFile(file)
