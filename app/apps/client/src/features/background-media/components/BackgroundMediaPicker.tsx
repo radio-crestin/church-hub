@@ -2,6 +2,8 @@ import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isWebApp } from '~/config'
+import { hasChurchPc } from '~/features/app-runtime'
 import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
@@ -52,11 +54,13 @@ export function BackgroundMediaPicker({
   const { hasPermission } = usePermissions()
   const canView = hasPermission('displays.view')
   const canEdit = hasPermission('displays.edit')
+  // The gallery's files are on the church computer.
+  const galleryHere = !isWebApp || hasChurchPc()
   const {
     data: media = [],
     isLoading,
     isError,
-  } = useBackgroundMediaList({ enabled: canView })
+  } = useBackgroundMediaList({ enabled: canView && galleryHere })
   const uploadMutation = useUploadBackgroundMedia()
   const deleteMutation = useDeleteBackgroundMedia()
   const { confirmUpload, modal: heavyGifWarning } = useConfirmHeavyGifUpload()
@@ -124,6 +128,17 @@ export function BackgroundMediaPicker({
     )
   }
 
+  if (!galleryHere) {
+    return (
+      <p
+        data-testid="background-media-needs-church-pc"
+        className="text-xs text-fg-hint"
+      >
+        {t('common:churchPc.reasons.gallery')}
+      </p>
+    )
+  }
+
   return (
     <div data-testid="background-media-picker" className="space-y-2">
       {canEdit && (
@@ -138,7 +153,7 @@ export function BackgroundMediaPicker({
           <Loader2 className="h-5 w-5 animate-spin text-fg-hint" />
         </div>
       ) : isError ? (
-        <p className="text-xs text-red-600 dark:text-red-400">
+        <p className="text-xs text-fg">
           {t('screens.background.errors.loadFailed')}
         </p>
       ) : items.length === 0 ? (

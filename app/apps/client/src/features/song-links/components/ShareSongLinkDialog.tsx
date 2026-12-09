@@ -3,6 +3,7 @@ import { ExternalLink, Link2Off, RefreshCw } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isServiceUnreachable } from '~/features/backend-status'
 import {
   dangerButton,
   secondaryButton,
@@ -78,7 +79,9 @@ export function ShareSongLinkDialog({
         <p className="text-sm text-fg" role="alert">
           {errorCode === 'cloud_sync_off'
             ? t('link.cloudSyncOff')
-            : t('link.failed')}
+            : isServiceUnreachable(errorCode)
+              ? t('common:errors.serviceUnreachable')
+              : t('link.failed')}
         </p>
       )}
       {url && (

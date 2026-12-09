@@ -2,18 +2,16 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
+import type { AnalyticsConfig } from './types'
 import { getDatabasePath } from '../../utils/paths'
 
-/**
- * Whether anonymous usage data may be sent, and the random id of this
- * install. Kept in a small file next to the database rather than in it:
- * PostHog is used from the very first line of the server (boot heartbeat,
- * boot failures), before the database is open.
+/*
+ * The usage-data choice (AnalyticsConfig), kept in a small file next to the
+ * database rather than in it: PostHog is used from the very first line of
+ * the server (boot heartbeat, boot failures), before the database is open.
+ * The browser build swaps this file (worker/shims/analyticsConfig.ts): a
+ * browser has no file to keep it in.
  */
-export interface AnalyticsConfig {
-  enabled: boolean
-  installId: string
-}
 
 let cached: AnalyticsConfig | null = null
 

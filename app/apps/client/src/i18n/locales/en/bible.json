@@ -101,7 +101,8 @@
       "error": "Could not download the Bible",
       "willImport": "Will be imported as:",
       "language": "Language",
-      "source": "Source:"
+      "source": "Source:",
+      "needsChurchPc": "Bibles are downloaded on the church computer."
     },
     "readingSpeed": {
       "title": "Reading speed",

@@ -30,8 +30,11 @@ const songId = {
 const errors = {
   '403': error('No songs.view, or the service refused (forbidden)'),
   '404': error('No such song (song_not_found)'),
-  '409': error('Cloud sync is off: a link needs it (cloud_sync_off)'),
-  '502': error('The sync service failed'),
+  '409': error(
+    'Cloud sync is off: a link needs it (cloud_sync_off), or another PC holds the church (server_in_use)',
+  ),
+  '502': error('The sync service failed (failed)'),
+  '503': error('The sync service does not answer (service_unreachable)'),
 }
 
 /** Songs shared by a link (T-177): a public page for each. */

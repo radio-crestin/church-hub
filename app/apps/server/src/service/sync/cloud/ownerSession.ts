@@ -71,7 +71,9 @@ export function readTicketEmail(ticket: string): string | null {
   const payload = ticket.match(/^cho_([A-Za-z0-9_-]+)\./)?.[1]
   if (!payload) return null
   try {
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+    // 'base64' reads the URL-safe alphabet too, in Bun and in the browser
+    // build's `buffer` package, which has no 'base64url'.
+    const data = JSON.parse(Buffer.from(payload, 'base64').toString('utf8'))
     return typeof data.email === 'string' ? data.email : null
   } catch {
     return null

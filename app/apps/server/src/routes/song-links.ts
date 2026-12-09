@@ -1,3 +1,4 @@
+import { syncServiceFailure } from './syncServiceFailure'
 import {
   findSongByUuid,
   shareSongLink,
@@ -5,7 +6,6 @@ import {
 } from '../service/song-links'
 import type { Permission } from '../service/users/types'
 import { createLogger } from '../utils/logger'
-import { toErrorMessage } from '../utils/toErrorMessage'
 
 const logger = createLogger('song-links')
 
@@ -15,26 +15,15 @@ const UUID_PATH = /^\/api\/song-links\/by-uuid\/([0-9A-Za-z-]{1,64})$/
 /** Errors the user acts on, with their status. */
 const STATUS_BY_ERROR: Record<string, number> = {
   cloud_sync_off: 409,
+  server_in_use: 409,
   song_not_found: 404,
-}
-
-/** The user's errors as mapped, the service's refusals as they came, else 502. */
-function failure(error: unknown): Response {
-  const message = toErrorMessage(error)
-  const refused = message.match(/^Sync service (4\d\d)(?: (\w+))?/)
-  const status = STATUS_BY_ERROR[message] ?? (Number(refused?.[1]) || 502)
-  if (status === 502) logger.error(`Song link request failed: ${message}`)
-  return Response.json(
-    { error: message, code: refused?.[2] ?? message },
-    { status },
-  )
 }
 
 async function answer(work: () => Promise<unknown>): Promise<Response> {
   try {
     return Response.json({ data: (await work()) ?? null })
   } catch (error) {
-    return failure(error)
+    return syncServiceFailure(error, STATUS_BY_ERROR, logger)
   }
 }
 

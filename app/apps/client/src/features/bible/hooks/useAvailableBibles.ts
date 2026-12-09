@@ -300,10 +300,11 @@ async function fetchAvailableBibles(): Promise<AvailableBiblesData> {
 
 export const AVAILABLE_BIBLES_QUERY_KEY = ['bible', 'available-bibles']
 
-export function useAvailableBibles() {
+export function useAvailableBibles({ enabled = true } = {}) {
   return useQuery({
     queryKey: AVAILABLE_BIBLES_QUERY_KEY,
     queryFn: fetchAvailableBibles,
+    enabled,
     staleTime: 24 * 60 * 60 * 1000, // 24 hours - data doesn't change often
     gcTime: 7 * 24 * 60 * 60 * 1000, // Keep cached for 7 days
     retry: 2,

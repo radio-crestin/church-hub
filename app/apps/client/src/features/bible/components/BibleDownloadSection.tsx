@@ -2,7 +2,8 @@ import { AlertCircle, Download, Globe, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { getApiUrl } from '~/config'
+import { getApiUrl, isWebApp } from '~/config'
+import { hasChurchPc } from '~/features/app-runtime'
 import { Combobox } from '~/ui/combobox'
 import { SectionHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
@@ -18,11 +19,13 @@ export function BibleDownloadSection({
   const { t } = useTranslation('bible')
   const { showToast } = useToast()
   const { mutateAsync: importTranslation, isPending } = useImportTranslation()
+  // GitHub doesn't let a browser read its downloads: the PC fetches them.
+  const downloadsHere = !isWebApp || hasChurchPc()
   const {
     data: biblesData,
     isLoading: isLoadingBibles,
     error: biblesError,
-  } = useAvailableBibles()
+  } = useAvailableBibles({ enabled: downloadsHere })
 
   const [selectedBible, setSelectedBible] = useState<string>('')
   const [isDownloading, setIsDownloading] = useState(false)
@@ -111,8 +114,15 @@ export function BibleDownloadSection({
         }
       />
 
-      {biblesError ? (
-        <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300">
+      {!downloadsHere ? (
+        <p
+          data-testid="bible-download-needs-church-pc"
+          className="text-sm text-fg-hint"
+        >
+          {t('settings.download.needsChurchPc')}
+        </p>
+      ) : biblesError ? (
+        <div className="flex items-center gap-2 rounded-lg border border-line p-3 text-fg">
           <AlertCircle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} />
           <p className="text-sm">{t('settings.download.fetchError')}</p>
         </div>
@@ -139,7 +149,7 @@ export function BibleDownloadSection({
               type="button"
               onClick={handleDownload}
               disabled={!selectedBible || isLoading || isLoadingBibles}
-              className="flex items-center gap-2 h-9 px-3.5 bg-primary hover:bg-indigo-700 disabled:bg-line-strong disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+              className="flex items-center gap-2 h-9 px-3.5 bg-primary hover:bg-primary/90 disabled:bg-line-strong disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />

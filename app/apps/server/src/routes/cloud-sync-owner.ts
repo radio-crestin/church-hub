@@ -1,6 +1,5 @@
-import { serviceUnreachable } from './serviceUnreachable'
+import { syncServiceFailure } from './syncServiceFailure'
 import type { RequestContext } from '../middleware/types'
-import { isServiceUnreachable } from '../service/backend'
 import {
   acceptCloudChurch,
   completeOwnerSignIn,
@@ -42,25 +41,18 @@ const STATUS_BY_ERROR: Record<string, number> = {
 }
 
 /**
- * The answer to a failed owner action: the user's own errors as mapped, the
- * service's refusals of the owner (401 sign in again, 403 not the owner,
- * 409…) with their status, a service that doesn't answer 503
- * service_unreachable, anything else 502.
+ * The answer to a failed owner action: a slug another church has (with a
+ * free one to suggest), else as any action through the sync service
+ * (syncServiceFailure: codes only, the user's own errors as mapped).
  */
 function failure(error: unknown): Response {
-  if (isServiceUnreachable(error)) return serviceUnreachable(error)
   if (error instanceof SlugTakenError) {
     return Response.json(
       { error: error.message, suggestion: error.suggestion },
       { status: 409 },
     )
   }
-  const message = toErrorMessage(error)
-  const refused = Number(message.match(/^Sync service (4\d\d) /)?.[1])
-  const status = STATUS_BY_ERROR[message] ?? (refused || 502)
-  if (status === 502)
-    logger.error(`Cloud sync owner request failed: ${message}`)
-  return Response.json({ error: message }, { status })
+  return syncServiceFailure(error, STATUS_BY_ERROR, logger)
 }
 
 async function answer(work: () => Promise<unknown>): Promise<Response> {

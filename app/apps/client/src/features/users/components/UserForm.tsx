@@ -2,6 +2,8 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isWebApp } from '~/config'
+import { hasChurchPc } from '~/features/app-runtime'
 import { UserPermissions } from './UserPermissions'
 import type { Permission, RoleTemplate, UserWithPermissions } from '../types'
 import { ROLE_TEMPLATES } from '../types'
@@ -38,6 +40,8 @@ export function UserForm({
   const [password, setPassword] = useState('')
   const [email, setEmail] = useState(user?.email ?? '')
   const [showPassword, setShowPassword] = useState(false)
+  // Login passwords stay on the church computer: they never sync.
+  const passwordsHere = !isWebApp || hasChurchPc()
   const [removePassword, setRemovePassword] = useState(false)
   const [permissions, setPermissions] = useState<Permission[]>(
     user?.permissions ?? [],
@@ -133,70 +137,79 @@ export function UserForm({
           </p>
         </div>
 
-        <div>
-          <label
-            htmlFor="user-password"
-            className="block text-sm font-medium text-fg-body mb-1"
-          >
-            {t('users:password.label')}{' '}
-            <span className="text-fg-hint font-normal">
-              ({t('users:password.optional')})
-            </span>
-          </label>
-          <div className="relative">
-            <input
-              id="user-password"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={
-                isEditing && user?.hasPassword
-                  ? t('users:password.changePlaceholder')
-                  : t('users:password.setPlaceholder')
-              }
-              disabled={isLoading || removePassword}
-              autoComplete="new-password"
-              className="block w-full h-9 pl-3 pr-11 bg-field
-              border-0 rounded-[10px] text-sm
-              text-fg placeholder:text-fg-hint
-              focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
-              disabled:opacity-50"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((s) => !s)}
-              tabIndex={-1}
-              disabled={isLoading || removePassword}
-              aria-label={
-                showPassword
-                  ? t('users:password.hide')
-                  : t('users:password.show')
-              }
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-hint transition-colors hover:bg-hover hover:text-fg-label disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-fg-hint"
+        {passwordsHere ? (
+          <div>
+            <label
+              htmlFor="user-password"
+              className="block text-sm font-medium text-fg-body mb-1"
             >
-              {showPassword ? (
-                <EyeOff strokeWidth={1.5} className="h-4 w-4" />
-              ) : (
-                <Eye strokeWidth={1.5} className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-          <p className="text-xs text-fg-hint mt-1">
-            {t('users:password.hint')}
-          </p>
-          {isEditing && user?.hasPassword && (
-            <label className="flex items-center gap-2 mt-2 text-sm text-fg-body">
-              <input
-                type="checkbox"
-                checked={removePassword}
-                onChange={(e) => setRemovePassword(e.target.checked)}
-                disabled={isLoading}
-                className="rounded border-line accent-primary text-primary focus:ring-focus"
-              />
-              {t('users:password.remove')}
+              {t('users:password.label')}{' '}
+              <span className="text-fg-hint font-normal">
+                ({t('users:password.optional')})
+              </span>
             </label>
-          )}
-        </div>
+            <div className="relative">
+              <input
+                id="user-password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={
+                  isEditing && user?.hasPassword
+                    ? t('users:password.changePlaceholder')
+                    : t('users:password.setPlaceholder')
+                }
+                disabled={isLoading || removePassword}
+                autoComplete="new-password"
+                className="block w-full h-9 pl-3 pr-11 bg-field
+                border-0 rounded-[10px] text-sm
+                text-fg placeholder:text-fg-hint
+                focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
+                disabled:opacity-50"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                tabIndex={-1}
+                disabled={isLoading || removePassword}
+                aria-label={
+                  showPassword
+                    ? t('users:password.hide')
+                    : t('users:password.show')
+                }
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-hint transition-colors hover:bg-hover hover:text-fg-label disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-fg-hint"
+              >
+                {showPassword ? (
+                  <EyeOff strokeWidth={1.5} className="h-4 w-4" />
+                ) : (
+                  <Eye strokeWidth={1.5} className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            <p className="text-xs text-fg-hint mt-1">
+              {t('users:password.hint')}
+            </p>
+            {isEditing && user?.hasPassword && (
+              <label className="flex items-center gap-2 mt-2 text-sm text-fg-body">
+                <input
+                  type="checkbox"
+                  checked={removePassword}
+                  onChange={(e) => setRemovePassword(e.target.checked)}
+                  disabled={isLoading}
+                  className="rounded border-line accent-primary text-primary focus:ring-focus"
+                />
+                {t('users:password.remove')}
+              </label>
+            )}
+          </div>
+        ) : (
+          <p
+            data-testid="user-password-needs-church-pc"
+            className="text-xs text-fg-hint"
+          >
+            {t('users:password.needsChurchPc')}
+          </p>
+        )}
 
         <UserPermissions
           permissions={permissions}
@@ -222,7 +235,7 @@ export function UserForm({
         <button
           type="submit"
           disabled={isLoading || !name.trim()}
-          className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg
+          className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg
             transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? (

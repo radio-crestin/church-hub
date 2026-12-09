@@ -3,7 +3,10 @@ const error = (description: string) => ({
   description,
   content: {
     'application/json': {
-      schema: { type: 'object', properties: { error: { type: 'string' } } },
+      schema: {
+        type: 'object',
+        properties: { error: { type: 'string' }, code: { type: 'string' } },
+      },
     },
   },
 })
@@ -41,7 +44,8 @@ const ownerErrors = {
     'Not from localhost, the account does not own the church, or owner_only: no owner is signed in on this PC, or the owner’s session here is another user’s (only whoever signed in for it may act with it)',
   ),
   '409': error('not_connected, already_connected or server_in_use'),
-  '502': error('The sync service refused or failed'),
+  '502': error('The sync service failed (failed)'),
+  '503': error('The sync service does not answer (service_unreachable)'),
 }
 
 const ownedChurch = {

@@ -61,6 +61,7 @@ const PC_PAGES = [
   { id: 'livestream', path: '/livestream' },
   { id: 'music', path: '/music' },
   { id: 'live_translation', path: '/live-translation' },
+  { id: 'gallery', path: '/gallery' },
 ]
 const WHATSAPP_ID = 'custom_e2e_web_whatsapp'
 
@@ -377,7 +378,8 @@ test.describe
         { timeout: 60_000 },
       )
       await waitForApp(page)
-      await expect(page).toHaveURL(/\/live-translation/)
+      const lastPage = PC_PAGES.at(-1)?.path ?? ''
+      await expect(page).toHaveURL(new RegExp(`${lastPage}$`))
       await expect(page.getByTestId('remote-control-notice')).toBeVisible()
       await page.context().close()
     })

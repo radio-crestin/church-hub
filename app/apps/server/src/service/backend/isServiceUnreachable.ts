@@ -1,6 +1,7 @@
 /**
  * Whether an error means the backend is not there to answer (refused, reset,
- * a name that doesn't resolve, a request that timed out, or a 5xx), as
+ * a name that doesn't resolve, a request that timed out, or a 5xx; Bun's
+ * words and a browser's), as
  * opposed to a backend that answered and said no (a refused token, a
  * conflict). Only the first is an outage the app rides out in silence.
  */
@@ -14,6 +15,9 @@ const UNREACHABLE_MESSAGE = new RegExp(
   [
     'unable to connect',
     'fetch failed',
+    // A browser's (the web app's own server): Chrome, Safari.
+    'failed to fetch',
+    'load failed',
     'econnrefused',
     'connectionrefused',
     'econnreset',
