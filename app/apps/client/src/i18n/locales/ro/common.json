@@ -148,17 +148,16 @@
       "opening": "Se deschide cântarea…",
       "missing": "Cântarea nu este pe acest dispozitiv",
       "back": "Înapoi la cântări",
-      "copyLink": "Copiază linkul",
-      "copied": "Linkul a fost copiat. Deschide această cântare pentru oamenii bisericii tale."
+      "copyLink": "Copiază linkul"
     },
     "schedules": {
       "opening": "Se deschide prezentarea…",
       "missing": "Prezentarea nu este pe acest dispozitiv",
       "back": "Înapoi la prezentări",
-      "copyLink": "Copiază linkul",
-      "copied": "Linkul a fost copiat. Deschide această prezentare pentru oamenii bisericii tale."
+      "copyLink": "Copiază linkul"
     },
     "missingHint": "Poate a fost ștearsă sau nu a ajuns încă pe acest dispozitiv.",
-    "copyFailed": "Linkul nu a putut fi copiat."
+    "copyFailed": "Linkul nu a putut fi copiat.",
+    "copied": "Linkul a fost copiat. Îl pot deschide cei din biserica ta."
   }
 }

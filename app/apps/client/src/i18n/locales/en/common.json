@@ -148,17 +148,16 @@
       "opening": "Opening the song…",
       "missing": "This song isn’t on this device",
       "back": "Back to songs",
-      "copyLink": "Copy link",
-      "copied": "Link copied. It opens this song for your church’s people."
+      "copyLink": "Copy link"
     },
     "schedules": {
       "opening": "Opening the presentation…",
       "missing": "This presentation isn’t on this device",
       "back": "Back to presentations",
-      "copyLink": "Copy link",
-      "copied": "Link copied. It opens this presentation for your church’s people."
+      "copyLink": "Copy link"
     },
     "missingHint": "It may have been deleted, or it hasn’t reached this device yet.",
-    "copyFailed": "The link could not be copied."
+    "copyFailed": "The link could not be copied.",
+    "copied": "Link copied. People in your church can open it."
   }
 }

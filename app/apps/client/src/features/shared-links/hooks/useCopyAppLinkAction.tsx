@@ -27,7 +27,7 @@ export function useCopyAppLinkAction(
     onSelect: async () => {
       try {
         await navigator.clipboard.writeText(appLinkOf(kind, uuid))
-        showToast(t(`linkedItem.${kind}.copied`), 'success')
+        showToast(t('linkedItem.copied'), 'success')
       } catch {
         showToast(t('linkedItem.copyFailed'), 'error')
       }
