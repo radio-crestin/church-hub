@@ -32,7 +32,7 @@ export async function reachScreen(
 ): Promise<ScreenReach> {
   let tunnel: Tunnel
   try {
-    tunnel = await openTunnel({ relay, secret: room })
+    tunnel = await openTunnel({ relay, room })
   } catch (error) {
     logger.info('The screen host is not reachable', error)
     return { kind: 'unreachable' }

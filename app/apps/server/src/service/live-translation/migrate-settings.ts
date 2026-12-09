@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+
 import { defaultVoiceForEngine } from './engines'
 import type {
   OutputModality,
@@ -19,7 +21,7 @@ export interface PersistedSettings {
 }
 
 export function generateTargetId(): string {
-  return `tgt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return `tgt-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`
 }
 
 export function defaultSettings(): PersistedSettings {

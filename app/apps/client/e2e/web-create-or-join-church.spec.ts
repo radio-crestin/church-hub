@@ -248,6 +248,19 @@ test.describe
       await expect(
         page.getByText("That isn't a Church Hub join link."),
       ).toBeVisible()
+
+      // A link from any host opens this app's own join page, its fragment
+      // as it came.
+      const fragment = `c=${'A'.repeat(16)}-${'b'.repeat(43)}&t=e2e-token&s=${encodeURIComponent(service.url)}`
+      const opened = page.waitForEvent(
+        'framenavigated',
+        (frame) => frame === page.mainFrame() && frame.url().includes('/join#'),
+      )
+      await page
+        .getByTestId('join-church-link')
+        .fill(`https://elsewhere.example/join#${fragment}`)
+      await page.getByTestId('join-church-link-open').click()
+      expect((await opened).url()).toBe(`${publicApp.url}/join#${fragment}`)
       await context.close()
     })
   })

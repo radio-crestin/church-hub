@@ -8,6 +8,8 @@ import {
   type Page,
 } from '@playwright/test'
 
+import { escapeRegExp } from './escape-reg-exp'
+
 /**
  * Shared bits of the background media specs (screen backgrounds, song
  * backgrounds, the gallery): fixtures, the upload API, UI labels in either
@@ -220,10 +222,6 @@ function translations(
     return [language, text] as const
   })
   return Object.fromEntries(entries) as Record<Language, string>
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 /**

@@ -1,4 +1,5 @@
 import { decodeHtmlEntities } from '../decodeHtmlEntities'
+import { removeHtmlTags } from '../removeHtmlTags'
 
 /**
  * Lyrics as the fingerprint sees them: tags dropped, entities decoded,
@@ -9,7 +10,7 @@ import { decodeHtmlEntities } from '../decodeHtmlEntities'
 export function normalizeLyrics(blocks: string[]): string {
   const seen = new Set<string>()
   for (const block of blocks) {
-    const text = decodeHtmlEntities(block.replace(/<[^>]*>/g, ' '))
+    const text = decodeHtmlEntities(removeHtmlTags(block, ' '))
       .normalize('NFKD')
       .replace(/\p{M}+/gu, '')
       .toLowerCase()

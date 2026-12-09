@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { removeHtmlTags } from '@church-hub/song-formats'
 import {
   type APIRequestContext,
   expect,
@@ -356,7 +357,7 @@ test.describe('PowerPoint import', () => {
       autofitScale: 0.85,
     })
     const items = [...(body?.html ?? '').matchAll(/<li[^>]*>(.*?)<\/li>/g)]
-    expect(items.map((m) => m[1]!.replace(/<[^>]+>/g, ''))).toEqual([
+    expect(items.map((m) => removeHtmlTags(m[1]!))).toEqual([
       'Primul punct',
       'Al doilea punct',
       'Un subpunct',
@@ -620,7 +621,7 @@ test.describe('PowerPoint import', () => {
     expectBox(parts[2], [9_500_000, 1_000_000, 1_500_000, 1_000_000])
     const texts = slide!.elements
       .filter((e) => e.id.startsWith('5-') && e.type === 'text')
-      .map((e) => e.html?.replace(/<[^>]+>/g, ''))
+      .map((e) => e.html && removeHtmlTags(e.html))
     expect(texts).toEqual(['Unu', 'Doi', 'Trei'])
 
     // The chart, as the picture the file gives for it.

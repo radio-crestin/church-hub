@@ -1,6 +1,7 @@
 import { AwsClient } from 'aws4fetch'
 import type { BackupBucketSettings } from '../backupSettings'
 import { putIfMatch } from '../../utils/putIfMatch'
+import { trimTrailingSlashes } from '../../utils/trimTrailingSlashes'
 
 /** How long a presigned upload-part or download URL works. */
 export const PRESIGN_TTL_SECONDS = 15 * 60
@@ -105,7 +106,7 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     retries: 3,
   })
   const urlOf = (endpoint: string, key = '') => {
-    const base = `${endpoint.replace(/\/+$/, '')}/${settings.bucket}`
+    const base = `${trimTrailingSlashes(endpoint)}/${settings.bucket}`
     return key ? `${base}/${key.split('/').map(encodeURIComponent).join('/')}` : base
   }
   const objectUrl = (key: string, query: Record<string, string> = {}) => {

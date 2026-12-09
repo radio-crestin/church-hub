@@ -19,11 +19,16 @@ export async function scriptsLoaded(
   })
 }
 
+/** posthog.com or one of its subdomains (`eu.i.posthog.com`). */
+function isPostHogHost(hostname: string): boolean {
+  return hostname === 'posthog.com' || hostname.endsWith('.posthog.com')
+}
+
 /** Every request of a context to PostHog's servers. */
 export function postHogRequests(context: BrowserContext): string[] {
   const sent: string[] = []
   context.on('request', (request) => {
-    if (new URL(request.url()).hostname.endsWith('posthog.com')) {
+    if (isPostHogHost(new URL(request.url()).hostname)) {
       sent.push(request.url())
     }
   })

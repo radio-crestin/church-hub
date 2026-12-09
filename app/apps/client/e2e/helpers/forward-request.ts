@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
+import { urlOnHost } from './url-on-host'
+
 /** Headers of this connection only; the body is passed on whole. */
 const HOP_BY_HOP = new Set([
   'host',
@@ -34,7 +36,7 @@ export async function forwardRequest(
   res.on('close', () => upstream.abort())
   let response: Response
   try {
-    response = await fetch(`${serviceUrl}${req.url ?? '/'}`, {
+    response = await fetch(urlOnHost(serviceUrl, req.url), {
       method: req.method,
       headers,
       body: chunks.length ? Buffer.concat(chunks) : undefined,

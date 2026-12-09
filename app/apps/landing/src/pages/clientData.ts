@@ -1,3 +1,4 @@
+import { inlineJson } from './inlineJson'
 import type { Strings } from '../i18n/strings'
 import type { Downloads } from '../release/pickDownloads'
 
@@ -12,7 +13,7 @@ export interface ClientData {
   }
 }
 
-/** The JSON for a <script type="application/json">: `<` escaped, so no text closes it. */
+/** The JSON for a <script type="application/json">. */
 export function serializeClientData(data: ClientData) {
-  return JSON.stringify(data).replaceAll('<', '\\u003c')
+  return inlineJson(data)
 }

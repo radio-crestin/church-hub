@@ -16,6 +16,7 @@ import {
 } from '../release/describeInstaller'
 import { fetchLatestRelease } from '../release/fetchReleases'
 import { formatReleaseDate } from '../release/formatReleaseDate'
+import { installerHref } from '../release/installerHref'
 import {
   type Downloads,
   PLATFORMS,
@@ -73,7 +74,7 @@ function showRows(downloads: Downloads, choice: InstallerChoice | null) {
     const link = row.querySelector<HTMLAnchorElement>('[data-download]')
     const version = row.querySelector('[data-download-version]')
     if (link) {
-      link.href = installer.url
+      link.href = installerHref(installer)
       if (link.dataset.label) link.textContent = link.dataset.label
     }
     if (version) version.textContent = installerVersion(installer, lang())
@@ -90,7 +91,7 @@ function showMenuItems(downloads: Downloads, choice: InstallerChoice | null) {
       item.toggleAttribute('data-current', choice?.platform === platform)
       if (!installer) continue
       item.hidden = false
-      item.href = installer.url
+      item.href = installerHref(installer)
       const version = item.querySelector('[data-cta-menu-version]')
       const test = item.querySelector<HTMLElement>('[data-cta-menu-test]')
       if (version) version.textContent = installerVersion(installer, lang())
@@ -129,7 +130,7 @@ function showButtons(
     const noteLine = cta.querySelector<HTMLElement>('[data-cta-note]')
     const alternative = cta.querySelector<HTMLAnchorElement>('[data-cta-alt]')
     if (link && label && meta && platform && installer) {
-      link.href = installer.url
+      link.href = installerHref(installer)
       label.textContent = installerLabel(text, platform)
       meta.textContent = installerMeta(text, platform, installer, lang())
       if (shortLabel)
@@ -141,7 +142,7 @@ function showButtons(
     const noteText = noteLine.querySelector('[data-cta-note-text]')
     if (noteText) noteText.textContent = note
     if (alternative && choice?.note === 'macIntel' && intel) {
-      alternative.href = intel.url
+      alternative.href = installerHref(intel)
       alternative.hidden = false
     }
   }

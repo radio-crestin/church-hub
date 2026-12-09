@@ -1,5 +1,6 @@
 import { CHURCH_SCRIPT } from './churchScript'
 import { CLIENT_DATA_ID, serializeClientData } from './clientData'
+import { inlineJson } from './inlineJson'
 import { LANGUAGE_SCRIPT } from './languageScript'
 import { THEME_SCRIPT } from './themeScript'
 import { DownloadSection } from '../components/DownloadSection'
@@ -113,10 +114,7 @@ function Head({ page, assets }: { page: PageData; assets: PageAssets }) {
       <meta name="twitter:card" content="summary_large_image" />
       <script
         type="application/ld+json"
-        // Our own strings; `<` escaped so no text can close the script.
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replaceAll('<', '\\u003c'),
-        }}
+        dangerouslySetInnerHTML={{ __html: inlineJson(structuredData) }}
       />
     </head>
   )

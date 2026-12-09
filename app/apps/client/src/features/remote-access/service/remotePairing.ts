@@ -1,12 +1,21 @@
 /**
  * How the phone app finds the computer away from the church Wi-Fi: the
  * signaling relay and the computer's room there, read from the pairing QR
- * code's `#remote=<secret>&relay=<url>` (Settings > Phones with remote
- * access on).
+ * code's `#remote=<room>&relay=<url>` (Settings > Phones with remote access
+ * on). The room id is the public part of the computer's host key (server
+ * signaling/hostedRoom): only the computer can host the room, and requests
+ * through the tunnel still need the phone's user token.
  */
 export interface RemotePairing {
   relay: string
-  secret: string
+  room: string
+}
+
+/** A pairing as stored: an older one names its room `secret`. */
+interface StoredPairing {
+  relay: string
+  room?: string
+  secret?: string
 }
 
 const STORAGE_KEY = 'church-hub-remote-pairing'
@@ -30,16 +39,18 @@ export function parseRemotePairing(link: string): RemotePairing | null {
   const hash = link.split('#')[1]
   if (!hash) return null
   const params = new URLSearchParams(hash)
-  const secret = params.get('remote')
+  const room = params.get('remote')
   const relay = params.get('relay')
-  if (!secret || !relay || !isRelayUrl(relay)) return null
-  return { secret, relay: relay.replace(/\/+$/, '') }
+  if (!room || !relay || !isRelayUrl(relay)) return null
+  return { room, relay: relay.replace(/\/+$/, '') }
 }
 
 export function getRemotePairing(): RemotePairing | null {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
-    return stored ? (JSON.parse(stored) as RemotePairing) : null
+    if (!stored) return null
+    const { relay, room, secret } = JSON.parse(stored) as StoredPairing
+    return { relay, room: room ?? secret ?? '' }
   } catch {
     return null
   }

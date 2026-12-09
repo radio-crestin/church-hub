@@ -1,3 +1,5 @@
+import { removeUntilStable } from './removeUntilStable'
+
 const ALLOWED_TAGS = new Set([
   'p',
   'div',
@@ -28,9 +30,9 @@ const ALLOWED_STYLES = new Set([
   'margin-bottom',
 ])
 
-/** Elements dropped with everything in them. */
+/** Comments, and elements dropped with everything in them. */
 const DROPPED_WITH_CONTENT =
-  /<(script|style|iframe|object|embed|template|noscript|textarea|title|svg|math)\b[\s\S]*?<\/\1\s*>/gi
+  /<!--[\s\S]*?-->|<(script|style|iframe|object|embed|template|noscript|textarea|title|svg|math)\b[\s\S]*?<\/\1\s*>/gi
 
 const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g
 const STYLE_ATTRIBUTE = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i
@@ -85,9 +87,7 @@ function sanitizeTag(closing: string, name: string, attributes: string) {
  * other attributes, so nothing in a deck can run or load anything.
  */
 export function sanitizeDeckHtml(html: string): string {
-  const source = html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(DROPPED_WITH_CONTENT, '')
+  const source = removeUntilStable(html, DROPPED_WITH_CONTENT)
   let result = ''
   let last = 0
   for (const match of source.matchAll(TAG)) {

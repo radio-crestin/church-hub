@@ -9,8 +9,10 @@ import {
 import { extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { fileInside } from './file-inside'
 import { freePort } from './free-port'
 import { makeTempDir, removeTempDir } from './temp-dir'
+import { urlOnHost } from './url-on-host'
 import { securityHeaders } from '../../../landing/deploy/securityHeaders'
 
 const LANDING_DIR = fileURLToPath(new URL('../../../landing', import.meta.url))
@@ -48,7 +50,7 @@ async function forward(
   res: ServerResponse,
   upstream: string,
 ) {
-  const answer = await fetch(`${upstream}${req.url ?? '/'}`)
+  const answer = await fetch(urlOnHost(upstream, req.url))
   const headers = [...answer.headers].filter(
     ([name]) => !HOP_HEADERS.includes(name),
   )
@@ -113,8 +115,12 @@ export class LandingServer {
       const path = posix.normalize(
         decodeURIComponent(req.url ?? '/').split('?')[0],
       )
-      const file = join(dist, path.endsWith('/') ? `${path}index.html` : path)
+      const file = fileInside(
+        dist,
+        path.endsWith('/') ? `${path}index.html` : path,
+      )
       try {
+        if (!file) throw new Error(`${path} is outside the build`)
         const body = await readFile(file)
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
         res.writeHead(200, { ...headers, 'Content-Type': type }).end(body)

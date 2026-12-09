@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-/** `text` with every regex metacharacter escaped, to match it literally. */
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
-}
+import { escapeRegExp } from './helpers/escape-reg-exp'
 
 // Each settings category is a nested route under /settings. `text` is a
 // bilingual (en/ro) regex matched inside the content pane (scoped via the

@@ -11,7 +11,7 @@ const IPHONE_UA =
  */
 export interface PhonePairing {
   token: string
-  pairing: { relay: string; secret: string }
+  pairing: { relay: string; room: string }
   computer: string
 }
 

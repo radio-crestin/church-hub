@@ -1,6 +1,7 @@
 import { type APIRequestContext, devices, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { escapeRegExp } from './helpers/escape-reg-exp'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
@@ -120,7 +121,7 @@ test.describe
       // sync service, always (a link without it means the legacy backend).
       expect(joinUrl).toMatch(
         new RegExp(
-          `^${publicApp.url}/join#c=[A-Za-z0-9_-]{16}-[A-Za-z0-9_-]{43}&t=[^&]+&s=${encodeURIComponent(service.url).replace(/\./g, '\\.')}$`,
+          `^${publicApp.url}/join#c=[A-Za-z0-9_-]{16}-[A-Za-z0-9_-]{43}&t=[^&]+&s=${escapeRegExp(encodeURIComponent(service.url))}$`,
         ),
       )
       await expect(page.getByTestId('cloud-device')).toContainText('E2E phone')

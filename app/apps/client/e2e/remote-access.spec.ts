@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { escapeRegExp } from './helpers/escape-reg-exp'
 import { ExtraServer } from './helpers/extra-server'
 import { openPairedPhone } from './helpers/paired-phone'
 import { startSignalingRelay } from './helpers/signaling-relay'
@@ -79,7 +80,7 @@ test.describe('Remote access', () => {
     await expect(qr).toHaveAttribute(
       'data-url',
       new RegExp(
-        `#remote=[\\w-]+&relay=${encodeURIComponent(SIGNALING_RELAY_URL).replace(/\./g, '\\.')}`,
+        `#remote=[\\w-]+&relay=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}`,
       ),
     )
   })
@@ -97,7 +98,7 @@ test.describe('Remote access', () => {
     try {
       const { phone, app } = await openPairedPhone(browser, {
         token: data.token as string,
-        pairing: { relay: room.relay, secret: room.secret },
+        pairing: { relay: room.relay, room: room.secret },
         computer: UNREACHABLE_COMPUTER,
       })
 
@@ -141,7 +142,7 @@ test.describe('Remote access', () => {
     try {
       const { phone, app } = await openPairedPhone(browser, {
         token: data.token as string,
-        pairing: { relay: room.relay, secret: room.secret },
+        pairing: { relay: room.relay, room: room.secret },
         computer: UNREACHABLE_COMPUTER,
       })
       await expectTunnelAs(app, name)
@@ -237,7 +238,7 @@ test.describe('Remote access after a move to a new backend', () => {
           browser,
           {
             token: data.token as string,
-            pairing: { relay, secret: room.secret },
+            pairing: { relay, room: room.secret },
             computer: UNREACHABLE_COMPUTER,
           },
           server.baseURL,
