@@ -20,7 +20,8 @@ const now = () => Math.floor(Date.now() / 1000)
  * Ages the deletions and the uploads (in place): objects no live id shares
  * after the grace period, and uploads never listed once their URL expired
  * a while ago, are returned (to delete once the index is saved); deletions
- * older than the memory period are forgotten.
+ * older than the memory period are forgotten, but a built-in file's (no
+ * hash) is kept for good.
  */
 function ageDeletions(index: MediaIndex, at: number): string[] {
   const live = new Set(Object.values(index.media).map((entry) => entry.hash))
@@ -34,6 +35,7 @@ function ageDeletions(index: MediaIndex, at: number): string[] {
     }
   }
   for (const [id, deleted] of Object.entries(index.deleted)) {
+    if (!deleted.hash) continue
     if (at - deleted.deletedAt > FORGET_DELETED_AFTER_SECONDS) {
       delete index.deleted[id]
     } else if (!deleted.purged && at - deleted.deletedAt > PURGE_AFTER_SECONDS && !live.has(deleted.hash)) {

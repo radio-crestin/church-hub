@@ -7,6 +7,7 @@ import { churchPrefix } from '../src/sync/churchPrefix'
 import { commitChanges } from '../src/sync/commitChanges'
 import { MAX_PENDING_UPLOADS } from '../src/sync/media/putMediaItem'
 import {
+  FORGET_DELETED_AFTER_SECONDS,
   PURGE_AFTER_SECONDS,
   PURGE_UNLISTED_AFTER_SECONDS,
 } from '../src/sync/media/updateMediaIndex'
@@ -399,4 +400,27 @@ test('bytes that are not the hash they were signed for are deleted and refused',
   expect(((await listed.json()) as Answer).code).toBe('media_conflict')
   expect(harness.s3.objects.has(key)).toBe(false)
   expect((await mediaIndex(churchId)).pending[sha256(signedFor)]).toBeUndefined()
+})
+
+test('a built-in file is never uploaded, and its deletion is kept for good', async () => {
+  const { churchId, serverToken, editor } = await church()
+  const builtIn = 'bea7e008-f3d1-4f28-b428-d8ced373f17a.mp4'
+  const refused = await put(churchId, serverToken, { ...describeFile(jpeg(100, 17)), id: builtIn })
+  expect(refused.status).toBe(409)
+  expect(((await refused.json()) as Answer).code).toBe('built_in_media')
+
+  expect((await call(`${items(churchId)}/${builtIn}`, withToken('DELETE', editor))).status).toBe(200)
+  expect((await mediaIndex(churchId)).deleted[builtIn]).toEqual({ deletedAt: expect.any(Number) })
+  // Past the memory period, another change still keeps it.
+  const other = await upload(churchId, editor, jpeg(100, 18))
+  const later = Date.now() + (FORGET_DELETED_AFTER_SECONDS + 60) * 1000
+  const realNow = Date.now
+  Date.now = () => later
+  try {
+    expect((await call(`${items(churchId)}/${other.media?.id}`, withToken('DELETE', editor))).status).toBe(200)
+  } finally {
+    Date.now = realNow
+  }
+  expect((await mediaIndex(churchId)).media[other.media?.id ?? '']).toBeUndefined()
+  expect((await mediaIndex(churchId)).deleted[builtIn]).toBeDefined()
 })

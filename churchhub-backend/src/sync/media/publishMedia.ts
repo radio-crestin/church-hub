@@ -21,6 +21,15 @@ export interface PublishMediaResult {
   skipped: SkippedMedia[]
 }
 
+/** The same content listed or pending with another size or type. */
+function knownOtherwise(index: MediaIndex, item: MediaItem): boolean {
+  const known = [
+    ...Object.values(index.media).filter((entry) => entry.hash === item.hash),
+    ...(index.pending[item.hash] ? [index.pending[item.hash]] : []),
+  ]
+  return known.some((entry) => entry.size !== item.size || entry.type !== item.type)
+}
+
 /** What fits the church's limits, after what it keeps already, in the order sent. */
 function withinLimits(index: MediaIndex, items: MediaItem[], limits: MediaLimits) {
   const kept: MediaItem[] = []
@@ -31,6 +40,8 @@ function withinLimits(index: MediaIndex, items: MediaItem[], limits: MediaLimits
   ])
   let total = mediaUsage(index)
   for (const item of items) {
+    // A hash is one file: another size or type for it never rides on its charge.
+    if (knownOtherwise(index, item)) continue
     if (item.size > limits.maxFileBytes) {
       skipped.push({ id: item.id, reason: 'file_too_large' })
       continue

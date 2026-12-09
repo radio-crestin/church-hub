@@ -2,6 +2,7 @@ import { churchPrefix } from '../churchPrefix'
 import type { ChurchState, SyncStore } from '../state/ChurchState'
 import { SyncError } from '../SyncError'
 import type { SyncCaller } from '../types'
+import { BUILT_IN_MEDIA_IDS } from './builtInMedia'
 import { type MediaEntry, type MediaIndex, mediaKey, readMediaIndex } from './mediaIndex'
 import { type MediaLimits, maxFileBytes } from './mediaLimits'
 import { findMediaType, type MediaType } from './mediaTypes'
@@ -108,6 +109,9 @@ export async function putMediaItem(
 ): Promise<PutMediaResult> {
   if (file.id && !who.isServer) {
     throw new SyncError(400, 'invalid_request', 'Only the church PC names its media')
+  }
+  if (file.id && BUILT_IN_MEDIA_IDS.has(file.id)) {
+    throw new SyncError(409, 'built_in_media', 'Built-in files ship with every app')
   }
   const mediaType = checkedType(file, limits)
   const prefix = churchPrefix(state.id, state.pathSecret)

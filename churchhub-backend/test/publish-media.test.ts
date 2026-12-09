@@ -66,6 +66,14 @@ describe('publishMedia', () => {
     expect(result.uploads.map((u) => u.hash)).toEqual([hash(2)])
   })
 
+  test('a pending hash asked again with another size gets no upload, nor rides on its charge', async () => {
+    const store = memoryStore()
+    await publishMedia(store, state, [image('a.jpg', 1, 10)], limits)
+    const larger = await publishMedia(store, state, [image('a.jpg', 1, 60)], limits)
+    expect(larger.uploads).toEqual([])
+    expect((await index(store)).pending[hash(1)].size).toBe(10)
+  })
+
   test('never deletes nor drops what it does not send, nor lists a deleted id again', async () => {
     const store = memoryStore()
     await store1(store, 9)

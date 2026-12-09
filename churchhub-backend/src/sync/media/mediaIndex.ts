@@ -11,7 +11,8 @@ export interface MediaEntry {
 
 /** An id deleted from the gallery, kept so no device brings it back. */
 export interface DeletedMedia {
-  hash: string
+  /** Its object's content; none for a built-in file, which has no object. */
+  hash?: string
   deletedAt: number
   /** Its object is gone (no live id shared it after the grace period). */
   purged?: true
