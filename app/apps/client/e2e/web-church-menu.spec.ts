@@ -59,7 +59,7 @@ const TEXTS = {
   ro: {
     choose: 'Alege-ți biserica',
     signIn: 'Conectează-te cu Google',
-    join: 'Alătură-te sau pornește o biserică',
+    join: 'Alătură-te sau adaugă o nouă biserică',
     leave: 'Ieși din biserică',
     signOut: 'Deconectează-te',
     noChurch: 'Încă nu ești la nicio biserică.',
@@ -106,13 +106,15 @@ function expectCleanAddress(page: Page) {
   expect(`${url.search}${url.hash}`).not.toMatch(/nonce|ticket|signin/)
 }
 
-/** The item's label fits on one line. */
+/** The item's label fits on one line, whole (not cut short with an ellipsis). */
 async function expectOneLine(item: Locator) {
   const box = await item.evaluate((el) => ({
     height: el.getBoundingClientRect().height,
     lineHeight: Number.parseFloat(getComputedStyle(el).lineHeight),
+    overflow: el.scrollWidth - el.clientWidth,
   }))
   expect(box.height).toBeLessThanOrEqual(box.lineHeight + 1)
+  expect(box.overflow).toBeLessThanOrEqual(0)
 }
 
 test.describe
@@ -236,6 +238,16 @@ test.describe
       )
       await expect(menu.getByTestId('church-menu-church')).toHaveCount(1)
       await expect(churchMenuName(page)).toHaveText(second.name)
+
+      // In Romanian, on the desktop popover: every label whole, on one line.
+      await showIn(page, 'ro')
+      menu = await openChurchMenu(page)
+      await expect(menu.getByTestId('church-menu-join')).toHaveText(
+        TEXTS.ro.join,
+      )
+      await expectOneLine(
+        menu.getByTestId('church-menu-join').locator('span.truncate'),
+      )
       await context.close()
     })
 

@@ -1,18 +1,18 @@
 {
   "appName": "Church Hub",
   "dialog": {
-    "title": "Alătură-te sau pornește o biserică",
-    "body": "Alătură-te bisericii la care mergi sau pornește una. Church Hub rulează apoi chiar aici, în browser.",
+    "title": "Alătură-te sau adaugă o nouă biserică",
+    "body": "Alătură-te bisericii la care mergi sau adaugă o nouă biserică. Church Hub rulează apoi chiar aici, în browser.",
     "close": "Închide",
     "tabs": {
       "join": "Alătură-te",
-      "found": "Pornește una"
+      "found": "Adaugă o nouă biserică"
     }
   },
   "signIn": {
     "button": "Conectează-te cu Google",
     "join": "Conectează-te cu Google ca să-ți cauți biserica și să ceri să te alături.",
-    "found": "Conectează-te cu Google ca să pornești o biserică. Vei fi administratorul ei."
+    "found": "Conectează-te cu Google ca să adaugi o nouă biserică. Vei fi administratorul ei."
   },
   "join": {
     "findLabel": "Caută-ți biserica",
@@ -45,10 +45,10 @@
     "userName": "Numele tău",
     "userHint": "Vei fi administratorul bisericii, cu toate permisiunile, conectat cu acest cont Google.",
     "later": "Totul se păstrează în Church Hub Cloud. Mai târziu, instalează aplicația pe calculatorul bisericii, conectează-te cu acest cont Google în Setări › Church Hub Cloud și alege „Folosește pe acest calculator” ca să muți biserica acolo.",
-    "submit": "Pornește biserica",
-    "failed": "Pornirea bisericii nu a reușit. Încearcă din nou.",
-    "rateLimited": "Prea multe biserici au fost pornite de aici chiar acum. Așteaptă un minut și încearcă din nou.",
-    "tooMany": "Acest cont a pornit deja câte biserici poate."
+    "submit": "Adaugă biserica",
+    "failed": "Adăugarea bisericii nu a reușit. Încearcă din nou.",
+    "rateLimited": "Prea multe biserici au fost adăugate de aici chiar acum. Așteaptă un minut și încearcă din nou.",
+    "tooMany": "Acest cont a adăugat deja câte biserici poate."
   },
   "admin": {
     "title": "Administrare Church Hub",
