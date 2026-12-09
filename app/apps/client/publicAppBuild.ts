@@ -158,10 +158,13 @@ export function publicAppPlugins(): PluginOption[] {
           {
             // The app's other files (hashed, never changed), kept once a
             // page used them, the least used dropped first; not the seed
-            // fixtures (`.gz`), which the browser server keeps itself.
+            // fixtures (`.gz`), which the browser server keeps itself, nor
+            // the themes' photos and videos (themeBackgroundsBuild.ts),
+            // left to the browser's HTTP cache (videos load by ranges).
             urlPattern: ({ sameOrigin, url }) =>
               sameOrigin &&
               url.pathname.includes('/assets/') &&
+              !url.pathname.includes('/assets/theme-backgrounds/') &&
               !url.pathname.endsWith('.gz'),
             handler: 'CacheFirst',
             options: {
