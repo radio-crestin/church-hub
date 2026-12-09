@@ -15,6 +15,7 @@ import { SyncService } from './helpers/sync-service'
 import {
   findSong,
   pageApi,
+  WEB_APP_API,
   waitForApp,
   waitForLibrary,
 } from './helpers/web-app'
@@ -32,6 +33,21 @@ const s3 = new FakeS3()
 const service = new SyncService()
 const hub = new PublicAppServer(service.url)
 const pc = new ExtraServer()
+
+/** What only the church PC has, which the phone's own server refuses. */
+const PC_ONLY: [method: string, path: string][] = [
+  ['POST', '/api/songs/ai-search'],
+  ['POST', '/api/bible/ai-search'],
+  ['POST', '/api/songs/correct-lyrics'],
+  ['GET', '/api/bible/available'],
+  ['GET', '/api/bible/download?url=x'],
+  ['GET', '/api/media/backgrounds'],
+  ['POST', '/api/media/backgrounds'],
+  ['DELETE', '/api/media/backgrounds/x.jpg'],
+  ['POST', '/api/presentation/temporary-image'],
+  ['POST', '/api/presentation/temporary-video'],
+  ['PUT', '/api/schedules/1/items/1/midi'],
+]
 
 async function syncPcUntilIdle(api: APIRequestContext) {
   await expect
@@ -183,5 +199,47 @@ test.describe
       } finally {
         await phone.unroute(`${hub.url}/api/sync/**`)
       }
+    })
+    test('what only the PC has answers needs_church_pc; the gallery and Bible downloads say so', async () => {
+      for (const [method, path] of PC_ONLY) {
+        const answer = await pageApi(
+          page,
+          method,
+          path,
+          method === 'GET' ? undefined : {},
+        )
+        expect(answer.status, `${method} ${path}`).toBe(503)
+        expect(answer.json).toMatchObject({ code: 'needs_church_pc' })
+      }
+      // A gallery file itself is still read from the church's bucket.
+      const file = await page.evaluate(
+        async (api) =>
+          (await fetch(`${api}/api/media/backgrounds/missing.jpg`)).status,
+        WEB_APP_API,
+      )
+      expect(file).not.toBe(503)
+
+      await page.goto(`${hub.url}/gallery`)
+      await waitForApp(page)
+      await expect(page.getByTestId('church-pc-page-state')).toContainText(
+        'The gallery’s pictures and videos are kept on the church computer.',
+      )
+      await page.goto(`${hub.url}/settings/bible/translations`)
+      await waitForApp(page)
+      await expect(
+        page.getByTestId('bible-download-needs-church-pc'),
+      ).toHaveText('Bibles are downloaded on the church computer.')
+    })
+
+    test('turning usage data off on the phone holds after a reload', async () => {
+      const off = await pageApi(page, 'PUT', '/api/analytics', {
+        enabled: false,
+      })
+      expect(off.status).toBe(200)
+      const { installId } = off.json?.data as { installId: string }
+      await page.reload()
+      await waitForApp(page)
+      const after = await pageApi(page, 'GET', '/api/analytics')
+      expect(after.json?.data).toEqual({ enabled: false, installId })
     })
   })
