@@ -156,6 +156,8 @@ export interface BackgroundMedia {
   size: number
   url: string
   createdAt: number
+  /** Where the church keeps it, when it syncs (the church's storage or the PC only). */
+  cloud?: 'stored' | 'pending' | 'file_too_large' | 'quota_exceeded'
 }
 
 export async function uploadMedia(
