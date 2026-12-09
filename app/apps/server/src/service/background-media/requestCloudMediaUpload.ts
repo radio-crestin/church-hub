@@ -40,7 +40,9 @@ function parse(body: unknown): CloudMediaUploadRequest {
  * the church PC (the browser's server): the service answers the file
  * listed (the church had it) or a presigned upload the page sends it
  * with, then asks again. Refusals keep the service's status and code
- * (too large, storage full with its numbers, another type).
+ * (too large, storage full with its numbers, another type); a service
+ * from before uploads were kept answers 503 `needs_church_pc`, so a web
+ * app deployed first never half-uploads.
  */
 export async function requestCloudMediaUpload(
   body: unknown,
@@ -66,6 +68,15 @@ export async function requestCloudMediaUpload(
     }
   } catch (error) {
     if (!(error instanceof CloudMediaRefused)) throw error
+    if (error.code === 'storage_unavailable') {
+      throw new BackgroundMediaError(
+        503,
+        'The church storage takes no uploads yet',
+        {
+          code: 'needs_church_pc',
+        },
+      )
+    }
     throw new BackgroundMediaError(error.status, `Refused: ${error.code}`, {
       code: error.code,
       ...error.details,

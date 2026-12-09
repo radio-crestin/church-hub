@@ -221,6 +221,7 @@
         "fileTooLarge": "This file is too large. Images can be up to 50 MB and videos up to 1 GB.",
         "fileTooLargeForStorage": "This file is too large for the church's storage. It can be up to {{max}}.",
         "storageFull": "The church's storage is full ({{used}} of {{total}} used). Delete files you no longer need from the gallery, then try again.",
+        "needsChurchPc": "Uploads from here need the church computer for now. Upload this file on the church computer.",
         "uploadFailed": "The upload failed. Please try again.",
         "deleteFailed": "The file could not be deleted. Please try again.",
         "loadFailed": "The list of uploaded files could not be loaded."

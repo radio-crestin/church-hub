@@ -17,12 +17,12 @@ const LOCAL_ONLY = new Set(['file_too_large', 'quota_exceeded'])
  * own id: asks, uploads straight to the bucket, asks again (each step
  * repeats harmlessly after a crash). A file the service refuses for its
  * size or the church's storage stays on this PC only (localOnlyMedia); one
- * deleted from the gallery elsewhere goes here too.
+ * deleted from the gallery elsewhere goes here too. True once stored.
  */
 export async function uploadLocalMedia(
   identity: CloudIdentity,
   media: BackgroundMedia,
-): Promise<void> {
+): Promise<boolean> {
   const path = resolveBackgroundMediaPath(media.id)
   const file = {
     id: media.id,
@@ -46,8 +46,11 @@ export async function uploadLocalMedia(
     }
     markLocalOnly(media.id, null)
     logger.info(`Stored ${media.id} in the church's storage`)
+    return true
   } catch (error) {
     if (!(error instanceof CloudMediaRefused)) throw error
+    // A service from before uploads were kept: nothing to send it.
+    if (error.code === 'storage_unavailable') throw error
     if (error.code === 'media_deleted') {
       await deleteLocalBackgroundMedia(media.id)
     } else if (LOCAL_ONLY.has(error.code)) {
@@ -55,5 +58,6 @@ export async function uploadLocalMedia(
     } else {
       logger.warning(`${media.id} not stored: ${error.code}`)
     }
+    return false
   }
 }

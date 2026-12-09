@@ -21,6 +21,9 @@ export function toUploadError(
   if (body.code === 'quota_exceeded') {
     return new BackgroundMediaUploadError('storageFull', message, sizes)
   }
+  if (body.code === 'needs_church_pc') {
+    return new BackgroundMediaUploadError('needsChurchPc', message)
+  }
   if (body.code === 'file_too_large') {
     return new BackgroundMediaUploadError(
       'fileTooLargeForStorage',

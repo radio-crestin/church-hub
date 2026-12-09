@@ -27,4 +27,5 @@ export type BackgroundMediaErrorCode =
   | 'fileTooLarge'
   | 'fileTooLargeForStorage'
   | 'storageFull'
+  | 'needsChurchPc'
   | 'uploadFailed'

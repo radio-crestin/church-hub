@@ -24,6 +24,7 @@
       "fileTooLarge": "Fișierul {{name}} este prea mare. Imaginile pot avea până la 50 MB, iar videoclipurile până la 1 GB.",
       "fileTooLargeForStorage": "Fișierul {{name}} este prea mare pentru spațiul bisericii. Fișierele pot avea cel mult {{max}}.",
       "storageFull": "Fișierul {{name}} nu a fost încărcat: spațiul bisericii este plin ({{used}} din {{total}} folosiți). Șterge fișierele de care nu mai ai nevoie, apoi încearcă din nou.",
+      "needsChurchPc": "{{name}}: deocamdată, fișierele se încarcă doar de pe calculatorul bisericii. Încarcă-l de acolo.",
       "uploadFailed": "Fișierul {{name}} nu a putut fi încărcat. Încearcă din nou."
     }
   },

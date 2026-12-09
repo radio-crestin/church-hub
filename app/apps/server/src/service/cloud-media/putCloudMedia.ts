@@ -18,7 +18,9 @@ export interface CloudMediaFile {
  * Asks the service to put a file in the church's media
  * (`POST media/items`): listed at once when the church has its content, or
  * a presigned upload to send it with, then ask again. A refusal (too
- * large, storage full, deleted, another type) throws CloudMediaRefused.
+ * large, storage full, deleted, another type) throws CloudMediaRefused; a
+ * service from before uploads were kept (no such route) throws it as
+ * `storage_unavailable`.
  */
 export async function putCloudMedia(
   identity: CloudIdentity,
@@ -31,6 +33,9 @@ export async function putCloudMedia(
     file,
   )
   if (response.status === 200) return response.body
+  if (response.status === 404 && !response.body.code) {
+    throw new CloudMediaRefused(404, 'storage_unavailable')
+  }
   if (response.status >= 400 && response.status < 500 && response.body.code) {
     const {
       error: _error,

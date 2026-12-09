@@ -60,10 +60,6 @@ const fileResponses = {
     },
     content: binaryContent,
   },
-  '307': {
-    description: "The church's copy in its bucket (this computer has none)",
-    headers: { Location: { schema: { type: 'string' } } },
-  },
   '400': errorResponse('Malformed media id'),
   '401': { $ref: '#/components/responses/Unauthorized' },
   '403': errorResponse('Missing `displays.view` permission'),
@@ -242,6 +238,9 @@ export const backgroundMediaPaths = {
         '401': { $ref: '#/components/responses/Unauthorized' },
         '403': errorResponse('Missing `displays.edit` permission'),
         '409': errorResponse('The church does not sync to the cloud'),
+        '503': errorResponse(
+          'The sync service keeps no uploads yet (`code` needs_church_pc): upload on the church PC',
+        ),
         '413': errorResponse(
           "Too large for the church's storage (`code` file_too_large, with `maxBytes`) or the storage is full (`code` quota_exceeded, with `usedBytes` and `quotaBytes`)",
         ),
@@ -256,7 +255,7 @@ export const backgroundMediaPaths = {
       tags: ['Background Media'],
       summary: 'Download a screen background',
       description:
-        "Serves this computer's copy with HTTP Range support (needed by WebKit to play mp4), or redirects (307) to the church's copy in its bucket (by content hash, public under the church's secret path). Loaded directly by `<img>` / `<video>` elements, so it relies on the session cookie or, for cookie-less localhost display windows, the view-only localhost access. Requires `displays.view`.",
+        "Serves this computer's copy with HTTP Range support (needed by WebKit to play mp4), or the church's copy, read from its bucket and passed on from this route (Range forwarded; on the PC a copy is kept as it passes): never a redirect, since the bucket's address holds the church's secret path. `404 media_unavailable` when neither has it. Loaded directly by `<img>` / `<video>` elements, so it relies on the session cookie or, for cookie-less localhost display windows, the view-only localhost access. Requires `displays.view`.",
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [idParameter, rangeParameter],
       responses: fileResponses,

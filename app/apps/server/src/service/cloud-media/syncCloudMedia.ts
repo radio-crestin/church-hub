@@ -1,4 +1,5 @@
 import { applyCloudMediaDeletions } from './applyCloudMediaDeletions'
+import { CloudMediaRefused } from './CloudMediaRefused'
 import { downloadCloudMedia } from './downloadCloudMedia'
 import { readCloudMediaIndex } from './readCloudMediaIndex'
 import { sendPendingMediaDeletes } from './sendPendingMediaDeletes'
@@ -63,7 +64,10 @@ async function run(): Promise<void> {
     const toUpload = local
       .filter((media) => !index.media[media.id] && !index.deleted[media.id])
       .sort(byPriority)
-    for (const media of toUpload) await uploadLocalMedia(identity, media)
+    let uploaded = 0
+    for (const media of toUpload) {
+      if (await uploadLocalMedia(identity, media)) uploaded++
+    }
 
     index = await readCloudMediaIndex(identity.readUrl, { fresh: true })
     const held = new Set(local.map((media: BackgroundMedia) => media.id))
@@ -83,15 +87,20 @@ async function run(): Promise<void> {
         `${identity.readUrl}/media/${entry.hash}`,
       )
     }
-    if (toUpload.length + toDownload.length > 0) {
-      logger.info(
-        `Media synced: ${toUpload.length} up, ${toDownload.length} down`,
-      )
+    if (uploaded + toDownload.length > 0) {
+      logger.info(`Media synced: ${uploaded} up, ${toDownload.length} down`)
     }
     markReachable('sync:media')
   } catch (error) {
     // Tried again after the next cycle: an outage is logged once.
-    if (isServiceUnreachable(error)) markUnreachable('sync:media', error)
+    if (
+      error instanceof CloudMediaRefused &&
+      error.code === 'storage_unavailable'
+    ) {
+      logger.info(
+        'The sync service keeps no uploads yet: the gallery stays on this PC',
+      )
+    } else if (isServiceUnreachable(error)) markUnreachable('sync:media', error)
     else logger.error(`Media sync failed: ${toErrorMessage(error)}`)
   }
 }
