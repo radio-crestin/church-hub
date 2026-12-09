@@ -1,4 +1,11 @@
-import { type APIRequestContext, devices, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  type BrowserContext,
+  devices,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { selectAction } from './helpers/actions-menu'
 import { ExtraServer } from './helpers/extra-server'
@@ -44,8 +51,11 @@ test.describe
     test.setTimeout(300_000)
 
     const title = `E2E Web Writes ${Date.now()}`
+    let phone: BrowserContext
+    let page: Page
+    let songId = 0
 
-    test.beforeAll(async () => {
+    test.beforeAll(async ({ browser }) => {
       // The hub's build (the whole app and its server) takes a while.
       test.setTimeout(300_000)
       await s3.start()
@@ -55,21 +65,7 @@ test.describe
         LIBRARY_RATE_LIMIT_PER_MINUTE: '1000',
       })
       await hub.start()
-    })
 
-    test.afterAll(async () => {
-      try {
-        await pc.dispose()
-      } finally {
-        await hub.stop()
-        await service.dispose()
-        await s3.stop()
-      }
-    })
-
-    test('a phone with the PC off shares a song by link and sends it to the library', async ({
-      browser,
-    }) => {
       // The PC joins the service on the hub, publishes a song, mints a
       // phone's link and turns off.
       const serviceUrl = `${hub.url}/api`
@@ -104,8 +100,8 @@ test.describe
       await api.dispose()
       await pc.stop()
 
-      const phone = await browser.newContext({ ...devices['Pixel 7'] })
-      const page = await phone.newPage()
+      phone = await browser.newContext({ ...devices['Pixel 7'] })
+      page = await phone.newPage()
       await page.goto(joinUrl)
       await waitForApp(page)
       await waitForLibrary(page)
@@ -113,14 +109,27 @@ test.describe
         key: 'language',
         value: 'en',
       })
-      const songId = await findSong(page, title)
+      songId = (await findSong(page, title)) ?? 0
       expect(songId).toBeTruthy()
+    })
 
+    test.afterAll(async () => {
+      try {
+        await phone?.close()
+        await pc.dispose()
+      } finally {
+        await hub.stop()
+        await service.dispose()
+        await s3.stop()
+      }
+    })
+
+    test('a phone with the PC off shares a song by link and sends it to the library', async () => {
       await page.goto(`${hub.url}/songs/${songId}`)
       await waitForApp(page)
       await selectAction(page, 'song-actions-menu', 'song-share-link')
       const dialog = page.getByTestId('song-link-dialog')
-      await expect(dialog.getByTestId('song-link-url')).toContainText(`/song/`)
+      await expect(dialog.getByTestId('song-link-url')).toContainText('/song/')
       await dialog.getByRole('button', { name: 'Close' }).click()
 
       // Every write after the service's first answer goes gzipped.
@@ -134,8 +143,9 @@ test.describe
         .getByRole('button', { name: 'Submit 1 song', exact: true })
         .click()
       await expect(page.getByText('1 song sent. Thank you!')).toBeVisible()
+    })
 
-      // A song saved on the phone reaches the church: its sync sends it.
+    test('a song saved on the phone reaches the church: its sync sends it', async () => {
       const saved = await pageApi(page, 'POST', '/api/songs', {
         title: `${title} phone`,
         slides: [{ content: '<p>Saved on the phone</p>', sortOrder: 0 }],
@@ -152,6 +162,26 @@ test.describe
           { timeout: 60_000, intervals: [1000, 2000] },
         )
         .toBe(0)
-      await phone.close()
+    })
+
+    test('with the service out of reach, a link says so, and no error text reaches the page', async () => {
+      await phone.route(`${hub.url}/api/sync/**`, (route) => route.abort())
+      try {
+        const offline = await pageApi(page, 'POST', `/api/song-links/${songId}`)
+        expect(offline).toEqual({
+          status: 503,
+          json: { error: 'service_unreachable' },
+        })
+        await selectAction(page, 'song-actions-menu', 'song-share-link')
+        await expect(
+          page.getByTestId('song-link-dialog').getByRole('alert'),
+        ).toHaveText("The service isn't responding. Try again later.")
+        await page
+          .getByTestId('song-link-dialog')
+          .getByRole('button', { name: 'Close' })
+          .click()
+      } finally {
+        await phone.unroute(`${hub.url}/api/sync/**`)
+      }
     })
   })

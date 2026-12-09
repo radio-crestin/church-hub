@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isServiceUnreachable } from '~/features/backend-status'
 import {
   countSelectedSongs,
   type SongSelection,
@@ -56,7 +57,9 @@ export function SubmitToLibraryDialog({
           ? t('submit.rateLimited')
           : code === 'too_many_songs'
             ? t('submit.tooMany', { max: MAX_SONGS })
-            : t('submit.failed'),
+            : isServiceUnreachable(code)
+              ? t('common:errors.serviceUnreachable')
+              : t('submit.failed'),
         'error',
       )
     },
