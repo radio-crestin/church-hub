@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { buildSnapshot, type SharedScreenFrame } from './buildSnapshot'
 import { endDirectViewers, sendToDirectViewers } from './directViewers'
 import { forgetFrame, setLatestFrame } from './latestFrames'
-import { deleteChannel, putBlob, putSnapshot } from './relayClient'
+import { deleteChannel, putBlob, putMediaKey, putSnapshot } from './relayClient'
 import { sharedScreenChannel } from './sharedScreenChannel'
 import {
   forgetRevoked,
@@ -43,6 +43,8 @@ const RETRY_MS = [1000, 2000, 5000, 10_000, 30_000]
 interface ChannelState {
   /** Blobs the relay holds for it, since `uploadedSince`. */
   uploaded: Set<string>
+  /** Gallery files named to the relay for it (their bucket objects), by hash. */
+  named: Set<string>
   uploadedSince: number
   /** The relay's store they are in: a new one lost them. */
   store: string | null
@@ -57,6 +59,7 @@ function channelState(channel: string): ChannelState {
   if (existing) return existing
   const created: ChannelState = {
     uploaded: new Set(),
+    named: new Set(),
     uploadedSince: Date.now(),
     store: null,
     lastVisible: null,
@@ -93,9 +96,28 @@ async function upload(
   )
 }
 
+/** Names to the relay the gallery files the frame shows that it doesn't know. */
+async function nameMedia(
+  share: SharedScreen,
+  channel: string,
+  state: ChannelState,
+  frame: SharedScreenFrame,
+) {
+  await Promise.all(
+    [...frame.mediaKeys]
+      .filter(([hash]) => !state.named.has(hash))
+      .map(async ([hash, key]) => {
+        if (await putMediaKey(share.publishKey, channel, hash, key)) {
+          state.named.add(hash)
+        }
+      }),
+  )
+}
+
 /** Forgets what the relay held: every blob goes again with the next send. */
 function resendBlobs(state: ChannelState) {
   state.uploaded.clear()
+  state.named.clear()
   state.uploadedSince = Date.now()
 }
 
@@ -127,7 +149,10 @@ async function publishToRelay(
   const first = fresh.filter(
     (hash) => frame.required.has(hash) && !(hash in inline),
   )
-  await upload(share, channel, state, frame, first)
+  await Promise.all([
+    upload(share, channel, state, frame, first),
+    nameMedia(share, channel, state, frame),
+  ])
   const snapshot =
     inlineBytes > 0 ? { ...frame.snapshot, inline } : frame.snapshot
   const rest = fresh.filter(
@@ -163,6 +188,7 @@ async function publishShare(
   const channel = sharedScreenChannel(share.publishKey)
   const state = channelState(channel)
   const frame = await buildSnapshot({
+    channel,
     screenId: share.screenId,
     expiresAt: share.expiresAt,
     state: shownState(share, state, presentation),

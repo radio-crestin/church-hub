@@ -4,6 +4,7 @@ import { getBackgroundMediaTypeById } from '../background-media/getBackgroundMed
 import { resolveBackgroundMediaPath } from '../background-media/resolveBackgroundMediaPath'
 import { publishesCloudVideos } from '../cloud-media/cloudMediaVideos'
 import { hashMediaFile } from '../cloud-media/hashMediaFile'
+import { getSignalingBaseUrl } from '../signaling/signalingBaseUrl'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
 
 const MEDIA_PATH = /^\/api\/media\/backgrounds\/([^/]+)$/
@@ -11,19 +12,16 @@ const MEDIA_PATH = /^\/api\/media\/backgrounds\/([^/]+)$/
 const PRELOAD_VIDEO_BYTES = 8 * 1024 * 1024
 
 interface CloudMedia {
-  url: string
+  hash: string
   preload: boolean
 }
 
 /**
  * A gallery file's copy in the church's bucket (cloud-media publishes it),
- * which a viewer away from the church loads itself; null when the PC
- * doesn't publish it (no cloud sync, a video it keeps).
+ * by content hash; null when the PC doesn't publish it (no cloud sync, a
+ * video it keeps).
  */
-async function cloudMedia(
-  readUrl: string,
-  id: string,
-): Promise<CloudMedia | null> {
+async function cloudMedia(id: string): Promise<CloudMedia | null> {
   const { kind } = getBackgroundMediaTypeById(id)
   const isVideo = kind === 'video'
   if (isVideo && !publishesCloudVideos()) return null
@@ -31,10 +29,7 @@ async function cloudMedia(
   const info = await stat(path).catch(() => null)
   if (!info?.isFile()) return null
   const hash = await hashMediaFile(path, `${id}:${info.size}:${info.mtimeMs}`)
-  return {
-    url: `${readUrl}/media/${hash}`,
-    preload: !isVideo || info.size <= PRELOAD_VIDEO_BYTES,
-  }
+  return { hash, preload: !isVideo || info.size <= PRELOAD_VIDEO_BYTES }
 }
 
 /** Every gallery path (`/api/media/backgrounds/<id>`) anywhere in `value`. */
@@ -66,24 +61,34 @@ function replaceMedia(value: unknown, urls: Map<string, string>): unknown {
 }
 
 /**
- * `value` with its gallery files pointed at their copies in the church's
- * bucket (by content hash: a viewer never loads one twice), and the ones
- * to load ahead. Files that aren't published keep the PC's path, which a
- * viewer can't load: the screen's colour shows instead.
+ * `value` with its gallery files pointed at the relay's copy for this
+ * shared screen (`<relay>/shared-screens/<channel>/media/<hash>`: by
+ * content, so a viewer never loads one twice), the ones to load ahead, and
+ * the church's bucket object of each (`keys`), which the PC names to the
+ * relay. The bucket's address never goes in: its path is the read
+ * capability for the whole church, and a shared screen's link is public.
+ * Files that aren't published keep the PC's path, which a viewer can't
+ * load: the screen's colour shows instead.
  */
 export async function withCloudMedia<T>(
   value: T,
-): Promise<{ value: T; preload: string[] }> {
+  channel: string,
+): Promise<{ value: T; preload: string[]; keys: Map<string, string> }> {
   const ids = mediaIds(value)
+  const keys = new Map<string, string>()
   const identity = ids.size > 0 ? await getCloudIdentity() : null
-  if (!identity) return { value, preload: [] }
+  const prefix = identity?.readUrl.match(/(churches\/[^/]+)\/?$/)?.[1]
+  if (!prefix) return { value, preload: [], keys }
+  const base = `${getSignalingBaseUrl()}/shared-screens/${channel}/media`
   const urls = new Map<string, string>()
   const preload: string[] = []
   for (const id of ids) {
-    const media = await cloudMedia(identity.readUrl, id)
+    const media = await cloudMedia(id)
     if (!media) continue
-    urls.set(id, media.url)
-    if (media.preload) preload.push(media.url)
+    const url = `${base}/${media.hash}`
+    urls.set(id, url)
+    keys.set(media.hash, `${prefix}/media/${media.hash}`)
+    if (media.preload) preload.push(url)
   }
-  return { value: replaceMedia(value, urls) as T, preload }
+  return { value: replaceMedia(value, urls) as T, preload, keys }
 }

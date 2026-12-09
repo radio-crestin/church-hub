@@ -33,6 +33,23 @@ export async function putBlob(
 }
 
 /**
+ * Names the church's bucket object of a gallery file the screen shows: its
+ * viewers read it through the relay, never learning the church's path.
+ */
+export async function putMediaKey(
+  publishKey: string,
+  channel: string,
+  hash: string,
+  key: string,
+): Promise<boolean> {
+  const response = await call(publishKey, `${channel}/media/${hash}`, {
+    method: 'PUT',
+    body: JSON.stringify({ key }),
+  })
+  return response.ok
+}
+
+/**
  * Sends the snapshot; the relay's status and, when it took it, its viewers
  * and the id of the store it keeps blobs in (new once it lost them).
  */
