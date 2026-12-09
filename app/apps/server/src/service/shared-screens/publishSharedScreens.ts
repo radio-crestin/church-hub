@@ -107,7 +107,10 @@ async function nameMedia(
     [...frame.mediaKeys]
       .filter(([hash]) => !state.named.has(hash))
       .map(async ([hash, key]) => {
-        if (await putMediaKey(share.publishKey, channel, hash, key)) {
+        const expiresAt = share.expiresAt
+        if (
+          await putMediaKey(share.publishKey, channel, hash, key, expiresAt)
+        ) {
           state.named.add(hash)
         }
       }),

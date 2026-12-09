@@ -41,10 +41,11 @@ export async function putMediaKey(
   channel: string,
   hash: string,
   key: string,
+  expiresAt: number | null,
 ): Promise<boolean> {
   const response = await call(publishKey, `${channel}/media/${hash}`, {
     method: 'PUT',
-    body: JSON.stringify({ key }),
+    body: JSON.stringify({ key, expiresAt }),
   })
   return response.ok
 }
