@@ -14,10 +14,10 @@ const logger = createLogger('presentation-gallery-media')
 type HandleCors = (req: Request, res: Response) => Response
 
 const PRESENTERS = {
-  '/api/presentation/temporary-image': (mediaId: unknown) =>
-    presentTemporaryImage(getGalleryMediaRef(mediaId, 'image')),
-  '/api/presentation/temporary-video': (mediaId: unknown) =>
-    presentTemporaryVideo(getGalleryMediaRef(mediaId, 'video')),
+  '/api/presentation/temporary-image': async (mediaId: unknown) =>
+    presentTemporaryImage(await getGalleryMediaRef(mediaId, 'image')),
+  '/api/presentation/temporary-video': async (mediaId: unknown) =>
+    presentTemporaryVideo(await getGalleryMediaRef(mediaId, 'video')),
 } as const
 
 function json(body: unknown, status = 200) {
@@ -48,7 +48,7 @@ export async function handlePresentationGalleryMediaRoutes(
     mediaId?: unknown
   } | null
   try {
-    const state = present(body?.mediaId)
+    const state = await present(body?.mediaId)
     // The file replaced any screen share on the screens.
     endScreenShareSession()
     onPresented(state)

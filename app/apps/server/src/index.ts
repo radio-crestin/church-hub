@@ -39,7 +39,7 @@ import {
   warmupSearchIndex as warmupBibleSearchIndex,
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
-import { publishCloudMedia } from './service/cloud-media/publishCloudMedia'
+import { syncCloudMedia } from './service/cloud-media/syncCloudMedia'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
 import { startLiveSync, stopLiveSync } from './service/live-sync'
 import {
@@ -337,9 +337,9 @@ async function main() {
 
   // Start the Drive library sync scheduler (no-op unless sync is enabled).
   // Also performs the on-startup "import changes made elsewhere" sync.
-  // After each cloud sync, phones find the media the church's data shows
-  // in its bucket.
-  setCloudSyncFollowUp(publishCloudMedia)
+  // After each cloud sync, the gallery and the church's storage are made
+  // the same (uploads both ways, deletes).
+  setCloudSyncFollowUp(syncCloudMedia)
   startSyncScheduler()
 
   // Phones and browsers follow the PC's slides through the backend, and the

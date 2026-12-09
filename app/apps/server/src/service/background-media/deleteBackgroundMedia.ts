@@ -1,26 +1,41 @@
-import { unlink } from 'node:fs/promises'
-
 import { BackgroundMediaError } from './BackgroundMediaError'
-import { resolveBackgroundMediaPath } from './resolveBackgroundMediaPath'
+import { deleteLocalBackgroundMedia } from './deleteLocalBackgroundMedia'
 import { createLogger } from '../../utils/logger'
+import { isServiceUnreachable } from '../backend'
+import { deleteCloudMedia } from '../cloud-media/deleteCloudMedia'
+import { addPendingMediaDelete } from '../cloud-media/pendingMediaDeletes'
+import { readCloudMediaIndex } from '../cloud-media/readCloudMediaIndex'
+import { syncCloudMedia } from '../cloud-media/syncCloudMedia'
+import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
 
 const logger = createLogger('background-media')
 
 /**
- * Deletes an uploaded background. Throws {@link BackgroundMediaError} 400 for
- * a malformed id and 404 when the file does not exist (also when a concurrent
- * delete removed it first). Screen configs that still reference its URL are
- * not touched.
+ * Deletes a gallery file: this computer's copy and the church's (every
+ * device then deletes its own). On the PC with the service out of reach,
+ * the church's copy is deleted on the next media sync. Throws
+ * BackgroundMediaError 400 for a malformed id and 404 when neither has
+ * it. Screen configs that still reference its URL are not touched.
  */
 export async function deleteBackgroundMedia(id: string): Promise<void> {
-  const path = resolveBackgroundMediaPath(id)
-  try {
-    await unlink(path)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      throw new BackgroundMediaError(404, 'Background media not found')
-    }
-    throw error
+  const deletedHere = await deleteLocalBackgroundMedia(id)
+  const identity = await getCloudIdentity()
+  const inCloud =
+    identity !== null &&
+    (await readCloudMediaIndex(identity.readUrl, { fresh: true })).media[id] !==
+      undefined
+  if (!deletedHere && !inCloud) {
+    throw new BackgroundMediaError(404, 'Background media not found')
   }
-  logger.info(`Deleted background media ${id}`)
+  if (identity && inCloud) {
+    try {
+      await deleteCloudMedia(identity, id)
+      await readCloudMediaIndex(identity.readUrl, { fresh: true })
+    } catch (error) {
+      if (!deletedHere || !isServiceUnreachable(error)) throw error
+      logger.warning(`Deleting ${id} from the church's storage later: offline`)
+      await addPendingMediaDelete(id)
+    }
+  }
+  if (deletedHere) void syncCloudMedia()
 }

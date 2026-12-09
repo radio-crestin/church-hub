@@ -52,6 +52,19 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   ),
   'service/secret-store/sealSecret.ts': shim('sealSecret.ts'),
   'service/secret-store/openSecret.ts': shim('openSecret.ts'),
+  'service/background-media/listLocalBackgroundMedia.ts': shim(
+    'localBackgroundMedia.ts',
+  ),
+  'service/background-media/findLocalBackgroundMedia.ts': shim(
+    'localBackgroundMedia.ts',
+  ),
+  'service/background-media/deleteLocalBackgroundMedia.ts': shim(
+    'localBackgroundMedia.ts',
+  ),
+  'service/background-media/saveBackgroundMedia.ts': shim(
+    'saveBackgroundMedia.ts',
+  ),
+  'service/cloud-media/pendingMediaDeletes.ts': shim('pendingMediaDeletes.ts'),
 }
 
 /**

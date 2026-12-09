@@ -1,36 +1,46 @@
-import { existsSync } from 'node:fs'
-import { readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
-
 import { BACKGROUND_MEDIA_ID_REGEX } from './constants'
-import { getBackgroundMediaDir } from './getBackgroundMediaDir'
+import { listLocalBackgroundMedia } from './listLocalBackgroundMedia'
 import { toBackgroundMedia } from './toBackgroundMedia'
 import type { BackgroundMedia } from './types'
-import { createLogger } from '../../utils/logger'
-
-const logger = createLogger('background-media')
+import { localOnlyReason } from '../cloud-media/localOnlyMedia'
+import { readPendingMediaDeletes } from '../cloud-media/pendingMediaDeletes'
+import { readCloudMediaIndex } from '../cloud-media/readCloudMediaIndex'
+import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
 
 /**
- * Lists uploaded backgrounds, newest first. Only files named like a media id
- * are returned, so in-progress `.part` uploads and stray files are skipped.
- * A missing folder (nothing uploaded yet) is an empty list.
+ * The church's gallery, newest first: this computer's files and those in
+ * the church's storage (uploaded from anywhere), each once, with where it
+ * is kept (`cloud`, when the church syncs). Files deleted from the gallery
+ * elsewhere, or here while offline, are left out.
  */
 export async function listBackgroundMedia(): Promise<BackgroundMedia[]> {
-  const dir = getBackgroundMediaDir()
-  if (!existsSync(dir)) {
-    return []
+  const local = await listLocalBackgroundMedia()
+  const identity = await getCloudIdentity()
+  if (!identity) return local
+
+  const index = await readCloudMediaIndex(identity.readUrl)
+  const pending = new Set(await readPendingMediaDeletes())
+  const media: BackgroundMedia[] = local
+    .filter(({ id }) => !index.deleted[id])
+    .map((item) => ({
+      ...item,
+      cloud: index.media[item.id]
+        ? 'stored'
+        : (localOnlyReason(item.id) ?? 'pending'),
+    }))
+  const held = new Set(local.map(({ id }) => id))
+  for (const [id, entry] of Object.entries(index.media)) {
+    if (
+      held.has(id) ||
+      pending.has(id) ||
+      !BACKGROUND_MEDIA_ID_REGEX.test(id)
+    ) {
+      continue
+    }
+    media.push({
+      ...toBackgroundMedia(id, entry.size, (entry.createdAt ?? 0) * 1000),
+      cloud: 'stored',
+    })
   }
-
-  const ids = (await readdir(dir)).filter((name) =>
-    BACKGROUND_MEDIA_ID_REGEX.test(name),
-  )
-  const media = await Promise.all(
-    ids.map(async (id) => {
-      const { size, mtimeMs } = await stat(join(dir, id))
-      return toBackgroundMedia(id, size, mtimeMs)
-    }),
-  )
-
-  logger.trace(`Listed ${media.length} background media files`)
   return media.sort((a, b) => b.createdAt - a.createdAt)
 }
