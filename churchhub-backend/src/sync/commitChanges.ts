@@ -123,7 +123,7 @@ export async function commitChanges(
   const { state, etag } = committed
   const seq = state.seq
   const moved = move as PathMove | null
-  if (moved) await finishPathMove(store, state, etag, moved.oldPrefix)
+  if (moved) await finishPathMove(store, state, etag)
   else await publishHead(store, state, etag)
   // Users' sign-in emails, for the web app's sign-in (a hint: the state decides).
   if (changes.some((change) => change.type === 'user')) {

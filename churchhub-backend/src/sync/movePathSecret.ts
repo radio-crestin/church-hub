@@ -33,6 +33,7 @@ export async function movePathSecret(
   })
   const media = await copyChurchMedia(bucket, oldPrefix, prefix)
   church.pathSecret = pathSecret
+  church.stalePrefixes = [...(church.stalePrefixes ?? []), oldPrefix]
   church.snapshot = { seq: church.seq, key }
   church.segments = []
   // The old prefix goes: a reader behind reads the new snapshot.

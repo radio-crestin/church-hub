@@ -3,6 +3,7 @@ import { openAuditLog } from '../admin/openAuditLog'
 import { addDevice } from '../sync/addDevice'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
 import { churchPrefix } from '../sync/churchPrefix'
+import { clearStalePrefixes } from '../sync/clearStalePrefixes'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
 import { compactAfter } from '../sync/compactAfter'
@@ -52,11 +53,15 @@ sync.use('/sync/*', advertiseGzipBodies)
 
 /**
  * The caller and its church (readCaller), with a phone's or browser's call
- * noted as when it was last seen. Only here: the /live routes write no
- * church state.
+ * noted as when it was last seen, and what is left under the paths the
+ * church moved away from deleted (clearStalePrefixes). Only here: the
+ * /live routes write no church state.
  */
 async function syncCaller(...args: Parameters<typeof readCaller>) {
   const { who, church } = await readCaller(...args)
+  if (church.state.stalePrefixes?.length) {
+    await clearStalePrefixes(args[1], church.state.id)
+  }
   return { who, church: await noteDeviceSeen(args[1], church, who) }
 }
 
