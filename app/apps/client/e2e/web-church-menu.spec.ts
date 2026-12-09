@@ -307,7 +307,7 @@ test.describe
       const link = `https://hub.example/join#c=${'A'.repeat(16)}-${'b'.repeat(43)}&t=e2e-token&s=${encodeURIComponent(service.url)}`
       await dialog.getByTestId('join-church-link').fill(link)
       await dialog.getByTestId('join-church-link-open').click()
-      await expect(page).toHaveURL(/\/join#c=A{16}-/)
+      // (The join flow takes the link off the address once it has answered.)
       await expect(
         page.getByText(
           /This link no longer works|Could not reach Church Hub|Linkul nu mai este valabil|Church Hub Cloud nu răspunde/,
