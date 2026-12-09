@@ -192,6 +192,7 @@
         "any": "Încarcă o imagine sau un videoclip"
       },
       "uploading": "Se încarcă…",
+      "uploadingPercent": "Se încarcă… {{percent}}%",
       "select": "Folosește ca fundal",
       "delete": "Șterge",
       "deleteConfirmTitle": "Ștergi acest fișier?",
@@ -221,6 +222,8 @@
       "errors": {
         "unsupportedType": "Acest tip de fișier nu este acceptat. Folosește o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
         "fileTooLarge": "Fișierul este prea mare. Imaginile pot avea până la 50 MB, iar videoclipurile până la 1 GB.",
+        "fileTooLargeForStorage": "Fișierul este prea mare pentru spațiul bisericii. Poate avea cel mult {{max}}.",
+        "storageFull": "Spațiul bisericii este plin ({{used}} din {{total}} folosiți). Șterge din galerie fișierele de care nu mai ai nevoie, apoi încearcă din nou.",
         "uploadFailed": "Încărcarea a eșuat. Încearcă din nou.",
         "deleteFailed": "Fișierul nu a putut fi șters. Încearcă din nou.",
         "loadFailed": "Lista fișierelor încărcate nu a putut fi citită."

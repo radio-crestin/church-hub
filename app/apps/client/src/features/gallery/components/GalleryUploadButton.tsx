@@ -43,12 +43,18 @@ export function GalleryUploadButton({
         ) : (
           <Upload className="mr-2 h-4 w-4" strokeWidth={1.5} />
         )}
-        {progress
-          ? t('upload.progress', {
-              current: progress.current,
-              total: progress.total,
-            })
-          : t('upload.button')}
+        {!progress
+          ? t('upload.button')
+          : progress.sent == null
+            ? t('upload.progress', {
+                current: progress.current,
+                total: progress.total,
+              })
+            : t('upload.progressPercent', {
+                current: progress.current,
+                total: progress.total,
+                percent: Math.round(progress.sent * 100),
+              })}
       </Button>
       <input
         ref={inputRef}

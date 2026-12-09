@@ -11,6 +11,11 @@ export interface BackgroundMedia {
   /** Relative URL (`/api/media/backgrounds/<id>`); resolve with `resolveMediaUrl` */
   url: string
   createdAt: number
+  /**
+   * Where the church keeps it, when it syncs: in its storage, waiting to be
+   * uploaded from the church PC, or only on the PC (too large, storage full)
+   */
+  cloud?: 'stored' | 'pending' | 'file_too_large' | 'quota_exceeded'
 }
 
 /** What a picker reports: the chosen file's kind and URL ('' when cleared). */
@@ -20,4 +25,6 @@ export type BackgroundMediaSelection = Pick<BackgroundMedia, 'kind' | 'url'>
 export type BackgroundMediaErrorCode =
   | 'unsupportedType'
   | 'fileTooLarge'
+  | 'fileTooLargeForStorage'
+  | 'storageFull'
   | 'uploadFailed'

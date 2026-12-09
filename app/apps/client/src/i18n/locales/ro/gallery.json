@@ -15,19 +15,27 @@
   "upload": {
     "button": "Încarcă fișiere",
     "progress": "Se încarcă {{current}} din {{total}}…",
+    "progressPercent": "Se încarcă {{current}} din {{total}}… {{percent}}%",
     "success_one": "{{count}} fișier încărcat",
     "success_few": "{{count}} fișiere încărcate",
     "success_other": "{{count}} de fișiere încărcate",
     "errors": {
       "unsupportedType": "{{name}}: acest tip de fișier nu este acceptat. Folosește o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
       "fileTooLarge": "Fișierul {{name}} este prea mare. Imaginile pot avea până la 50 MB, iar videoclipurile până la 1 GB.",
+      "fileTooLargeForStorage": "Fișierul {{name}} este prea mare pentru spațiul bisericii. Fișierele pot avea cel mult {{max}}.",
+      "storageFull": "Fișierul {{name}} nu a fost încărcat: spațiul bisericii este plin ({{used}} din {{total}} folosiți). Șterge fișierele de care nu mai ai nevoie, apoi încearcă din nou.",
       "uploadFailed": "Fișierul {{name}} nu a putut fi încărcat. Încearcă din nou."
     }
   },
   "item": {
     "preview": "Previzualizează",
     "delete": "Șterge",
-    "present": "Prezintă pe ecrane"
+    "present": "Prezintă pe ecrane",
+    "localOnly": "Doar pe acest calculator",
+    "localOnlyReason": {
+      "file_too_large": "Prea mare pentru spațiul bisericii: telefoanele și aplicația web nu îl pot afișa.",
+      "quota_exceeded": "Spațiul bisericii este plin: telefoanele și aplicația web nu îl pot afișa."
+    }
   },
   "preview": {
     "close": "Închide",

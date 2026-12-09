@@ -15,18 +15,26 @@
   "upload": {
     "button": "Upload files",
     "progress": "Uploading {{current}} of {{total}}…",
+    "progressPercent": "Uploading {{current}} of {{total}}… {{percent}}%",
     "success_one": "{{count}} file uploaded",
     "success_other": "{{count}} files uploaded",
     "errors": {
       "unsupportedType": "{{name}}: this file type isn't supported. Use a JPG, PNG, WebP or GIF image, or an MP4 or WebM video.",
       "fileTooLarge": "{{name}} is too large. Images can be up to 50 MB and videos up to 1 GB.",
+      "fileTooLargeForStorage": "{{name}} is too large for the church's storage. Files can be up to {{max}}.",
+      "storageFull": "{{name}} was not uploaded: the church's storage is full ({{used}} of {{total}} used). Delete files you no longer need, then try again.",
       "uploadFailed": "{{name}} could not be uploaded. Please try again."
     }
   },
   "item": {
     "preview": "Preview",
     "delete": "Delete",
-    "present": "Present on the screens"
+    "present": "Present on the screens",
+    "localOnly": "Only on this computer",
+    "localOnlyReason": {
+      "file_too_large": "Too large for the church's storage, so phones and the web app can't show it.",
+      "quota_exceeded": "The church's storage is full, so phones and the web app can't show it."
+    }
   },
   "preview": {
     "close": "Close",

@@ -16,12 +16,12 @@ import {
   useDeleteBackgroundMedia,
   useUploadBackgroundMedia,
 } from '../hooks'
-import {
-  type BackgroundMedia,
-  type BackgroundMediaKind,
-  type BackgroundMediaSelection,
-  BackgroundMediaUploadError,
+import type {
+  BackgroundMedia,
+  BackgroundMediaKind,
+  BackgroundMediaSelection,
 } from '../service'
+import { uploadErrorValues } from '../utils/uploadErrorValues'
 import { validateBackgroundMediaFile } from '../utils/validateBackgroundMediaFile'
 
 const logger = createLogger('app:background-media')
@@ -49,7 +49,7 @@ export function BackgroundMediaPicker({
   value,
   onChange,
 }: BackgroundMediaPickerProps) {
-  const { t } = useTranslation('presentation')
+  const { t, i18n } = useTranslation('presentation')
   const { showToast } = useToast()
   const { hasPermission } = usePermissions()
   const canView = hasPermission('displays.view')
@@ -89,11 +89,8 @@ export function BackgroundMediaPicker({
       onSuccess: (uploaded) => onChangeRef.current(uploaded),
       onError: (error) => {
         logger.error(`Upload of ${file.name} failed`, error)
-        const code =
-          error instanceof BackgroundMediaUploadError
-            ? error.code
-            : 'uploadFailed'
-        showToast(t(`screens.background.errors.${code}`), 'error')
+        const { code, values } = uploadErrorValues(error, i18n.language)
+        showToast(t(`screens.background.errors.${code}`, values), 'error')
       },
     })
   }
@@ -144,6 +141,7 @@ export function BackgroundMediaPicker({
       {canEdit && (
         <BackgroundMediaUploadButton
           isUploading={uploadMutation.isPending}
+          progress={uploadMutation.progress}
           onFileSelected={(file) => void handleFileSelected(file)}
         />
       )}
