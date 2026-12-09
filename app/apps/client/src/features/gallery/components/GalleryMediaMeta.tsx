@@ -39,6 +39,9 @@ export function GalleryMediaMeta({
             className="truncate"
           >
             {t('item.localOnly')}
+            <span className="sr-only">
+              {`: ${t(`item.localOnlyReason.${media.cloud}`)}`}
+            </span>
           </span>
         </>
       )}
