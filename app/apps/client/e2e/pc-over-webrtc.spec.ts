@@ -378,7 +378,8 @@ test.describe
         { timeout: 60_000 },
       )
       await waitForApp(page)
-      await expect(page).toHaveURL(/\/live-translation/)
+      const lastPage = PC_PAGES.at(-1)?.path ?? ''
+      await expect(page).toHaveURL(new RegExp(`${lastPage}$`))
       await expect(page.getByTestId('remote-control-notice')).toBeVisible()
       await page.context().close()
     })
