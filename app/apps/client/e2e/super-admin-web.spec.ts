@@ -1,20 +1,28 @@
 import { randomUUID } from 'node:crypto'
-import { type Browser, devices, expect, test } from '@playwright/test'
+import {
+  type Browser,
+  devices,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
+import { openChurchMenu, signInOnWeb } from './helpers/web-sign-in'
 
 /**
  * A Church Hub super admin on the web app (an account on the backend's
- * admin allowlist): signed in at /login, they get every church on the
- * service (not only their own), the shared libraries and a link to the
- * admin panel online, and open any church in the app as its super admin,
- * which the church sees in its devices and the admin audit log records.
- * Anyone else still sees only their own churches. Against the self-hosted
- * backend, Google and the bucket stood in for.
+ * admin allowlist): signed in from the church menu, the sidebar has Admin,
+ * the app's page with every church on the service (not only their own),
+ * the shared libraries and a link to the admin panel online; they open any
+ * church in the app as its super admin, which the church sees in its
+ * devices and the admin audit log records. Anyone else gets no Admin, the
+ * page tells them it is admins' only, and the backend refuses their calls.
+ * Against the self-hosted backend, Google and the bucket stood in for.
  */
 
 const ADMIN = { sub: 'google-super-admin', email: 'super.admin@example.com' }
@@ -95,16 +103,48 @@ async function church(name: string, users: ReturnType<typeof user>[]) {
   return registered as { churchId: string; serverToken: string }
 }
 
-async function signedIn(browser: Browser, account: typeof ADMIN) {
+/** The app shown in English (its saved language), reloaded. */
+async function showInEnglish(page: Page) {
+  await pageApi(page, 'POST', '/api/settings/app_settings', {
+    key: 'language',
+    value: 'en',
+  })
+  await page.reload()
+  await waitForApp(page)
+}
+
+/** Signed in on the web app as `account`; `phone`: on a Pixel 7, else a desktop. */
+async function signedIn(
+  browser: Browser,
+  account: typeof ADMIN,
+  phone = false,
+) {
   google.account = account
   const context = await browser.newContext({
-    ...devices['Pixel 7'],
+    ...(phone
+      ? devices['Pixel 7']
+      : { viewport: { width: 1280, height: 860 } }),
     locale: 'en-US',
   })
   const page = await context.newPage()
-  await page.goto(`${publicApp.url}/login`)
-  await page.getByTestId('web-sign-in').click()
+  await signInOnWeb(page, publicApp.url)
   return { context, page }
+}
+
+/** The sidebar's Admin row (its drawer, on a phone). */
+async function adminRow(page: Page) {
+  if (await page.getByTestId('mobile-tab-more').isVisible()) {
+    await page.getByTestId('mobile-tab-more').click()
+  }
+  return page.getByTestId('sidebar-link-admin')
+}
+
+/** The app's admin page, opened from the sidebar. */
+async function openAdminPage(page: Page) {
+  await page.keyboard.press('Escape')
+  await (await adminRow(page)).click()
+  await expect(page.getByTestId('admin-page')).toBeVisible()
+  expect(new URL(page.url()).pathname).toMatch(/\/admin\/?$/)
 }
 
 test.describe
@@ -167,8 +207,14 @@ test.describe
       browser,
     }) => {
       const { context, page } = await signedIn(browser, ADMIN)
-      await expect(page.getByTestId('super-admin-home')).toBeVisible()
-      await expect(page.getByTestId('web-sign-in-no-church')).toHaveCount(0)
+      // Back from Google: the church menu searches every church.
+      const menu = page.getByTestId('church-menu-panel')
+      await menu.getByTestId('church-menu-search').fill(GRACE)
+      await expect(menu.getByTestId('church-menu-church')).toHaveText([
+        new RegExp(GRACE),
+      ])
+      await showInEnglish(page)
+      await openAdminPage(page)
       const churches = page.getByTestId('admin-church')
       await expect(churches.filter({ hasText: HARVEST })).toHaveAttribute(
         'data-access',
@@ -204,7 +250,9 @@ test.describe
     test('opening a church they are no user of lands in the app as its super admin, audited', async ({
       browser,
     }) => {
-      const { context, page } = await signedIn(browser, ADMIN)
+      const { context, page } = await signedIn(browser, ADMIN, true)
+      await showInEnglish(page)
+      await openAdminPage(page)
       await page
         .getByTestId('admin-church')
         .filter({ hasText: HARVEST })
@@ -249,21 +297,43 @@ test.describe
       await context.close()
     })
 
-    test('anyone else still sees only their own churches', async ({
+    test('anyone else sees only their own churches, no Admin, and the backend refuses them', async ({
       browser,
     }) => {
+      // A member: their one church opens; no Admin in its sidebar.
       const member = await signedIn(browser, MEMBER)
-      await expect(member.page.getByTestId('web-sign-in-church')).toHaveText([
+      const menu = await openChurchMenu(member.page)
+      await expect(menu.getByTestId('church-menu-church')).toHaveText([
         new RegExp(GRACE),
       ])
-      await expect(member.page.getByTestId('super-admin-home')).toHaveCount(0)
+      await member.page.keyboard.press('Escape')
+      await expect(await adminRow(member.page)).toHaveCount(0)
+
+      // The page itself, by its address: admins' only, and no church listed.
+      const page = member.page
+      await page.goto(new URL('admin', page.url()).toString())
+      await waitForApp(page)
+      await expect(page.getByTestId('admin-only')).toBeVisible()
+      await expect(page.getByTestId('admin-church')).toHaveCount(0)
       await member.context.close()
 
+      // The backend refuses a member's ticket on the admin's routes.
+      const ticket = mintOwnerTicket(MEMBER)
+      const libraries = await fetch(`${service.url}/sync/member/libraries`, {
+        headers: { Authorization: `Bearer ${ticket}` },
+      })
+      expect(libraries.status).toBe(403)
+      const others = await fetch(
+        `${service.url}/sync/member/churches/${harvest.churchId}/devices`,
+        { method: 'POST', headers: { Authorization: `Bearer ${ticket}` } },
+      )
+      expect(others.status).toBe(403)
+
+      // Someone in no church: offered to join or start one, no Admin.
       const stranger = await signedIn(browser, STRANGER)
-      await expect(
-        stranger.page.getByTestId('web-sign-in-no-church'),
-      ).toContainText(STRANGER.email)
-      await expect(stranger.page.getByTestId('super-admin-home')).toHaveCount(0)
+      await expect(stranger.page.getByTestId('church-menu-empty')).toBeVisible()
+      await stranger.page.keyboard.press('Escape')
+      await expect(await adminRow(stranger.page)).toHaveCount(0)
       await stranger.context.close()
     })
   })
