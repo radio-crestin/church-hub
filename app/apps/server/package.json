@@ -15,7 +15,7 @@
     "bundle:song-libraries": "node ../../scripts/run-bun.js ./scripts/bundle-song-libraries.ts",
     "publish:library": "node ../../scripts/run-bun.js ./scripts/publish-library.ts",
     "smoke:sidecar": "bun scripts/smoke-compiled-sidecar.ts",
-    "test": "bun test src/service/sync"
+    "test": "bun test src/service/sync src/service/cloud-media"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.84",
