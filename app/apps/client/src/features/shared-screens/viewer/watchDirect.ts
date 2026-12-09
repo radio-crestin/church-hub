@@ -6,7 +6,6 @@ import {
 import { iceGathered } from '~/features/remote-access/tunnel/iceGathered'
 import { createLogger } from '~/utils/logger'
 import { backoff, wakeableSleep } from './backoff'
-import type { WatchTarget } from './parseWatchUrl'
 import type { Transport, TransportEvents } from './transport'
 import type { DirectMessage, WatchRequest } from '../types'
 
@@ -79,15 +78,22 @@ async function connect(relay: string, room: string) {
   return { pc, channel }
 }
 
+/** The PC's room on the relay, and the shared screen to ask it for. */
+interface DirectTarget {
+  relay: string
+  room: string
+  channel: string
+}
+
 /**
- * Watches the church PC directly over WebRTC, through the room in the
- * link: the lowest latency near the church, and no relay in between. The
- * PC sends each blob this viewer lacks, then each snapshot. The PC takes a
- * few such viewers (`busy` past them), so this gives way to the relay; it
- * is tried again after any drop.
+ * Watches the church PC directly over WebRTC, through its room (from the
+ * first snapshot, or an older link): the lowest latency near the church,
+ * and no relay in between. The PC sends each blob this viewer lacks, then
+ * each snapshot. The PC takes a few such viewers (`busy` past them), so
+ * this gives way to the relay; it is tried again after any drop.
  */
 export function watchDirect(
-  { relay, room, channel: shared }: WatchTarget,
+  { relay, room, channel: shared }: DirectTarget,
   events: TransportEvents & { onBlob: (hash: string, text: string) => void },
   held: () => string[],
 ): DirectTransport {
@@ -146,7 +152,6 @@ export function watchDirect(
   }
 
   const run = async () => {
-    if (!room) return
     for (let attempt = 0; !stopped; attempt++) {
       try {
         await session(room)

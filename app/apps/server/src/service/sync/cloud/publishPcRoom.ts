@@ -1,3 +1,4 @@
+import { hearChurchAddress } from './churchAddress'
 import type { CloudIdentity } from './cloudIdentityStore'
 import { getInstallation } from './getInstallation'
 import { syncServiceRequest } from './syncServiceRequest'
@@ -14,8 +15,10 @@ let published: string | null = null
  * Tells the sync service where this PC answers over WebRTC (its remote
  * access room and relay; null when off), so the church's devices read it
  * on every start instead of from the join link they opened: a short link
- * carries no room. The church PC only; a browser running the church's
- * server is a device, with no room of its own to tell.
+ * carries no room. The service answers with the church's address, which
+ * the PC's watch links carry (churchAddress). The church PC only; a
+ * browser running the church's server is a device, with no room of its
+ * own to tell.
  */
 export async function publishPcRoom(identity: CloudIdentity): Promise<void> {
   if (!getInstallation()) return
@@ -25,12 +28,15 @@ export async function publishPcRoom(identity: CloudIdentity): Promise<void> {
     : { room: null }
   const said = JSON.stringify([identity.churchId, body])
   if (said === published) return
-  const response = await syncServiceRequest(
+  const response = await syncServiceRequest<{ slug?: unknown }>(
     { serviceUrl: identity.serviceUrl, identity },
     'PUT',
     '/pc-room',
     body,
   )
+  if (response.status === 200) {
+    hearChurchAddress(identity.churchId, response.body.slug)
+  }
   // 404: an older service, which reads rooms from join links only.
   if (response.status === 200 || response.status === 404) published = said
   else

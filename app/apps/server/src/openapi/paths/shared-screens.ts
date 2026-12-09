@@ -17,7 +17,7 @@ const sharedScreen = {
     url: {
       type: 'string',
       description:
-        "The viewers' link: the public web app's /watch page, with the channel, the relay and this PC's room in its fragment",
+        "The viewers' link: the public web app's watch page under the church's address (/<slug>/watch, or /watch before it has one), with the channel in its fragment (#c=…, 128 bits; the relay as &r=… when it isn't the hub's). Viewers read this PC's room from the snapshots. Links made before these (#c=v1…&r=…&p=…) keep working.",
     },
     viewers: {
       type: 'integer',
