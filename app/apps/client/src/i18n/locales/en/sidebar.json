@@ -106,7 +106,8 @@
     "opening": "Opening…",
     "signInFor": "Sign in to open {{church}}",
     "signInForHint": "Only the people of {{church}} can see this. Use the Google account the church added to your user.",
-    "switchTo": "Switch to"
+    "switchTo": "Switch to",
+    "allChurches": "All churches"
   },
   "homePage": "Church Hub home page"
 }

@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 
-const PANEL_MIN_WIDTH = 288
+const PANEL_MIN_WIDTH = 320
 const PANEL_GAP = 8
 const VIEWPORT_MARGIN = 8
 

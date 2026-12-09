@@ -106,6 +106,6 @@
     "title": "You don’t have access to {{church}}",
     "body": "This Google account isn’t one of {{church}}’s users. Ask an administrator of the church to add it, or sign in with another account.",
     "otherAccount": "Use another account",
-    "churchPage": "See the page of {{church}}"
+    "churchPage": "See the church’s page"
   }
 }

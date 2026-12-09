@@ -75,7 +75,7 @@ export function NoAccessPage({ church, email, rest }: NoAccessPageProps) {
             className="flex min-h-11 w-full items-center justify-center rounded-lg px-5 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             data-testid="no-access-church-page"
           >
-            {t('noAccess.churchPage', { church: church.name })}
+            {t('noAccess.churchPage')}
           </a>
         </div>
       </main>

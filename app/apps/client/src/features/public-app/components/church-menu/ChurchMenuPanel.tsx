@@ -63,6 +63,14 @@ export function ChurchMenuPanel({
   const showOthers = others.length > 0 || query !== ''
   const noChurch =
     signedIn && !current && !showOthers && !list.loading && !list.failed
+  const signInShown = !list.loading && !signedIn
+  const listTitle = t(
+    current
+      ? 'churchMenu.switchTo'
+      : list.superAdmin
+        ? 'churchMenu.allChurches'
+        : 'churchMenu.churches',
+  )
 
   const open = (church: SwitcherChurch) => {
     setOpeningId(church.churchId)
@@ -78,22 +86,28 @@ export function ChurchMenuPanel({
       {list.loading && !current && (
         <div className="min-h-12" aria-busy="true" />
       )}
-      {!list.loading && !signedIn && (
+      {signInShown && (
         <ChurchMenuSignIn failed={signInFailed} signInFor={signInFor} />
       )}
-      {!list.loading && !signedIn && current && divider}
-      {current && <ChurchMenuCurrent church={current} />}
+      {signInShown && current && divider}
+      {current && (
+        <ChurchMenuCurrent
+          church={current}
+          city={
+            list.churches.find((church) => church.churchId === current.churchId)
+              ?.city ?? null
+          }
+        />
+      )}
 
       {showOthers && (
         <section
           className="flex min-h-0 flex-1 flex-col"
-          aria-label={t(
-            current ? 'churchMenu.switchTo' : 'churchMenu.churches',
-          )}
+          aria-label={listTitle}
         >
-          {divider}
+          {(current || signInShown) && divider}
           <h3 className="px-1.5 pb-1 pt-1 text-xs font-medium text-fg-hint">
-            {t(current ? 'churchMenu.switchTo' : 'churchMenu.churches')}
+            {listTitle}
           </h3>
           {searchable && (
             <div className="relative shrink-0 pb-1">
