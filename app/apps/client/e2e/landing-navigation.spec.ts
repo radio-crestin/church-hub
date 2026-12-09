@@ -129,7 +129,7 @@ test.describe('Landing page navigation', () => {
     await page.context().close()
   })
 
-  test('each item links to its chapter, the church finder or GitHub', async ({
+  test('each item links to its chapter, the web app’s sign-in or GitHub', async ({
     browser,
   }) => {
     const page = await open(browser)
@@ -143,7 +143,7 @@ test.describe('Landing page navigation', () => {
     ).toHaveAttribute('href', '#story-bible')
     await expect(
       product.getByRole('link', { name: /^Pagina bisericii/ }),
-    ).toHaveAttribute('href', '/login')
+    ).toHaveAttribute('href', '/present?signin')
 
     await page
       .getByRole('banner')
@@ -187,7 +187,7 @@ test.describe('Landing page navigation', () => {
         banner.getByRole('link', { name: /^Descarcă|aplicația web/ }),
       ).toHaveCount(0)
       await expect(signIn(signedOut)).toBeVisible()
-      await expect(signIn(signedOut)).toHaveAttribute('href', '/login')
+      await expect(signIn(signedOut)).toHaveAttribute('href', '/present?signin')
       await expect(openApp(signedOut)).toBeHidden()
       // Signed in or not, the bar's button keeps a 44px finger target.
       const button = await signIn(signedOut).boundingBox()

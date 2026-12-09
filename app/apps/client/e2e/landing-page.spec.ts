@@ -193,7 +193,7 @@ test.describe('Landing page', () => {
     const banner = page.getByRole('banner')
     await expect(
       banner.getByRole('link', { name: 'Conectează-te' }),
-    ).toHaveAttribute('href', '/login')
+    ).toHaveAttribute('href', '/present?signin')
 
     await banner.getByRole('link', { name: 'EN', exact: true }).click()
     await expect(page).toHaveURL(`${landing.url}/en/`)
@@ -203,7 +203,7 @@ test.describe('Landing page', () => {
     )
     await expect(
       page.getByRole('banner').getByRole('link', { name: 'Sign in' }),
-    ).toHaveAttribute('href', '/login')
+    ).toHaveAttribute('href', '/present?signin')
     await context.close()
   })
 
@@ -534,7 +534,7 @@ test.describe('Landing page', () => {
         page
           .getByRole('contentinfo')
           .getByRole('link', { name: isRo ? 'Conectează-te' : 'Sign in' }),
-      ).toHaveAttribute('href', '/login')
+      ).toHaveAttribute('href', '/present?signin')
       // The phone's button names the system; the chip goes to the line below.
       await expect(hero(page).locator('[data-cta-label-short]')).toHaveText(
         path === '/' ? 'Descarcă pentru Windows' : 'Download for Windows',
