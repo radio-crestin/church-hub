@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { normalizeLyrics } from '@church-hub/song-formats'
 
 /**
@@ -8,5 +9,5 @@ import { normalizeLyrics } from '@church-hub/song-formats'
 export function lyricsHash(blocks: string[]): string | null {
   const text = normalizeLyrics(blocks)
   if (!text) return null
-  return new Bun.CryptoHasher('sha256').update(text).digest('hex')
+  return createHash('sha256').update(text).digest('hex')
 }
