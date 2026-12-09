@@ -1,3 +1,5 @@
+import { dropCommonWords } from './dropCommonWords'
+
 /** Letters NFD doesn't split into a base letter and a mark. */
 const LETTERS: Record<string, string> = {
   ß: 'ss',
@@ -37,12 +39,12 @@ export function slugify(text: string): string {
 }
 
 /**
- * A church's slug from its name and city ("Biserica Emanuel", "Arad" →
- * "biserica-emanuel-arad"); the city is left out when the name already
- * ends with it.
+ * A church's slug from its name and city, without the words every church's
+ * name has ("Biserica Creștină Emanuel", "Arad" → "emanuel-arad"); the city
+ * is left out when the name already ends with it.
  */
 export function churchSlug(name: string, city: string): string {
-  const base = slugify(name)
+  const base = dropCommonWords(slugify(name))
   const place = slugify(city)
   if (!place || base === place || base.endsWith(`-${place}`)) return base
   return slugify(`${base}-${place}`)

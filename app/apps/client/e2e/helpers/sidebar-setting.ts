@@ -23,10 +23,13 @@ export async function writeSidebar(
   expect(response.ok()).toBe(true)
 }
 
-/** The sidebar configuration with one more page at its end. */
-export function withPage(sidebar: string, page: unknown): string {
-  const config = JSON.parse(sidebar) as { items: unknown[] }
-  config.items.push(page)
+/**
+ * The sidebar configuration with `page` at its end, in place of any page
+ * with its id (one an interrupted run left behind in the test database).
+ */
+export function withPage(sidebar: string, page: { id: string }): string {
+  const config = JSON.parse(sidebar) as { items: { id?: string }[] }
+  config.items = [...config.items.filter(({ id }) => id !== page.id), page]
   return JSON.stringify(config)
 }
 

@@ -3,7 +3,7 @@ import type { SyncStore } from '../sync/state/ChurchState'
 import { SyncError } from '../sync/SyncError'
 import { isSlug } from './checkSlug'
 import type { ChurchProfile } from './ChurchProfile'
-import { slugOwner } from './claimSlug'
+import { listedSlugOwner } from './claimSlug'
 import {
   NO_PUBLIC_CONTENT,
   type PublicContent,
@@ -123,14 +123,16 @@ export async function writePublicContent(
 
 /**
  * The public page a slug leads to; an old slug of the church leads to it
- * too (its `slug` is then the current one). 404 for anything else.
+ * too (its `slug` is then the current one). 404 for anything else, a slug
+ * from the church's PC name included (unlisted: it leads only the church's
+ * own devices to it).
  */
 export async function readPublicChurch(
   store: SyncStore,
   slug: string
 ): Promise<PublicChurchPage> {
   const notFound = new SyncError(404, 'not_found', 'No church has this address')
-  const churchId = isSlug(slug) ? await slugOwner(store, slug) : null
+  const churchId = isSlug(slug) ? await listedSlugOwner(store, slug) : null
   const page = churchId ? await readStoredPublicChurch(store, churchId) : null
   if (!page) throw notFound
   return {

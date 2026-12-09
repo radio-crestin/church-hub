@@ -4,7 +4,7 @@ import { libraryKeys } from '../library/libraryKeys'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { SyncError } from '../sync/SyncError'
 import { isSlug } from './checkSlug'
-import { slugOwner } from './claimSlug'
+import { listedSlugOwner } from './claimSlug'
 
 /**
  * One of a church's shared libraries, for its page under the church's
@@ -19,7 +19,7 @@ export async function readChurchLibrary(
 ): Promise<{ sourceId: string; manifestUrl: string }> {
   const notFound = new SyncError(404, 'not_found', 'No such shared library')
   if (!isSlug(slug) || !isSourceId(sourceId)) throw notFound
-  const churchId = await slugOwner(store, slug)
+  const churchId = await listedSlugOwner(store, slug)
   if (!churchId || (await churchOfLibrary(store, sourceId)) !== churchId) {
     throw notFound
   }

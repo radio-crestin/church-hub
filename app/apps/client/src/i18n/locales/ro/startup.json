@@ -37,5 +37,7 @@
   "screenLinkRevoked": "Linkul acestui ecran nu mai funcționează.",
   "screenLinkRevokedHint": "A fost revocat sau a expirat. Cereți un link nou.",
   "screenUnreachable": "Telefonul care afișează acest ecran nu poate fi găsit.",
-  "screenUnreachableHint": "Verificați că Church Hub e deschis pe acel telefon. Se reîncearcă automat…"
+  "screenUnreachableHint": "Verificați că Church Hub e deschis pe acel telefon. Se reîncearcă automat…",
+  "screenLookupFailed": "Church Hub nu răspunde, așa că ecranul nu poate fi găsit.",
+  "screenLookupFailedHint": "Verificați conexiunea la internet a acestui dispozitiv. Se reîncearcă automat…"
 }

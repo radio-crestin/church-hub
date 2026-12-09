@@ -15,7 +15,7 @@ export async function liveSnapshot(
   serviceUrl: string,
   joinUrl: string,
 ): Promise<LiveSnapshot> {
-  const target = joinTarget(serviceUrl, joinUrl)
+  const target = await joinTarget(serviceUrl, joinUrl)
   const res = await request.get(liveUrl(target), {
     headers: { Authorization: `Bearer ${target.token}` },
   })

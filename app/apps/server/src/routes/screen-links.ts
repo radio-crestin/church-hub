@@ -2,6 +2,9 @@ import type { RequestContext } from '../middleware'
 import {
   createScreenLink,
   describeScreenLinkEndpoints,
+  forgetScreenLinkReach,
+  keepScreenLinkReach,
+  parseScreenLinkReach,
   readScreenLinks,
   revokeScreenLinks,
   type ScreenLink,
@@ -16,7 +19,7 @@ const info = ({ tokenHash: _, ...link }: ScreenLink): ScreenLinkInfo => link
  * Screen links (T-214): another device (a TV, a laptop) shows one of the
  * church's screens through the server of the phone or PC that made it,
  * over WebRTC, signed in with the link's token alone.
- * POST   /api/screen-links          { screenId } → link + token (control_room.control)
+ * POST   /api/screen-links          { screenId, reach? } → link + token + address (control_room.control)
  * GET    /api/screen-links          → standing links (control_room.control)
  * DELETE /api/screen-links          → revokes every link (control_room.control)
  * DELETE /api/screen-links/:id      → revokes one (control_room.control)
@@ -58,8 +61,12 @@ export async function handleScreenLinkRoutes(
         { status: 400 },
       )
     }
+    const { token, ...link } = await createScreenLink(screenId)
+    const reach = parseScreenLinkReach(body)
+    // The sync service keeps where it is reached: the link stays short.
+    const address = reach ? await keepScreenLinkReach(link, reach) : null
     return Response.json(
-      { data: await createScreenLink(screenId) },
+      { data: { ...info(link), token, address } },
       { status: 201 },
     )
   }
@@ -75,7 +82,11 @@ export async function handleScreenLinkRoutes(
   if (one && req.method === 'DELETE') {
     const denied = checkPermission('control_room.control')
     if (denied) return denied
+    const revoked = readScreenLinks().filter(
+      (link) => !one[1] || link.id === one[1],
+    )
     const removed = revokeScreenLinks(one[1])
+    void forgetScreenLinkReach(revoked)
     if (one[1] && !removed) {
       return Response.json({ error: 'No such link' }, { status: 404 })
     }

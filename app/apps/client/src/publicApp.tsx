@@ -14,6 +14,7 @@ import { openSharedSong } from './features/public-app/service/openSharedSong'
 import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
 import { sharedSongLink } from './features/public-app/service/sharedSong'
 import { followSystemTheme } from './features/public-app/utils/followSystemTheme'
+import { isShortLink } from './features/public-app/utils/isShortLink'
 import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
 import { hideLoadingScreen } from './features/startup/loadingScreen'
 
@@ -132,6 +133,8 @@ void (async () => {
   }
   if (window.location.pathname === LOGIN_PATH) return showLoginPage()
   if (sharedSongLink()) return showSharedSong()
+  // A short join or screen link, under the church's address: the app's.
+  if (isShortLink(new URL(window.location.href))) return startApp()
   const slug = churchSlugOfPath()
   if (slug && (await showChurchPage(slug))) return
   return startApp()

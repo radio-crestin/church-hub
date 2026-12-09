@@ -124,7 +124,10 @@ test.describe
       })
       expect(device.status()).toBe(201)
       joinUrl = (await device.json()).data.joinUrl
-      expect(joinUrl).toContain(`${publicApp.url}/join#`)
+      // Short: the church's address and the token (the church isn't named).
+      expect(joinUrl).toMatch(
+        new RegExp(`^${publicApp.url}/[a-z0-9]+(?:-[a-z0-9]+)+/join#t=chs_`),
+      )
 
       await syncPcUntil(
         api,

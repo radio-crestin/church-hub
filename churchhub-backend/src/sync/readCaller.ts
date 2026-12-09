@@ -8,17 +8,22 @@ import type { SyncStore } from './state/ChurchState'
 import { readChurch } from './state/readChurch'
 
 /**
- * The church in the path, read once, and the device calling for it. The
- * church server's calls are checked against the installation holding its
- * token (checkInstallation); `takeover` makes the caller's the one. `read`
- * reads the church (readCachedChurch where the bucket is too slow).
+ * The church in the path (or `churchId`, found by its address), read once,
+ * and the device calling for it. The church server's calls are checked
+ * against the installation holding its token (checkInstallation);
+ * `takeover` makes the caller's the one. `read` reads the church
+ * (readCachedChurch where the bucket is too slow).
  */
 export async function readCaller(
   c: Context<{ Bindings: Bindings }>,
   store: SyncStore,
-  { takeover = false, read = readChurch }: { takeover?: boolean; read?: typeof readChurch } = {}
+  {
+    takeover = false,
+    read = readChurch,
+    churchId = c.req.param('churchId') ?? '',
+  }: { takeover?: boolean; read?: typeof readChurch; churchId?: string } = {}
 ) {
-  const found = await read(store, c.req.param('churchId') ?? '')
+  const found = await read(store, churchId)
   const who = await authenticate(
     store,
     found,

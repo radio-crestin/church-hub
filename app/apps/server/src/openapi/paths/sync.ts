@@ -765,7 +765,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       joinUrl: {
                         type: 'string',
                         description:
-                          'The link the device opens to join: <public app>/join#c=<churchId>-<pathSecret>&t=<token>[&p=<remote access room>]&s=<sync service> (CHURCH_HUB_PUBLIC_APP_URL; `s` always, since a link without it reads as the legacy backend)',
+                          'The link the device opens to join (CHURCH_HUB_PUBLIC_APP_URL): <public app>/<slug>/join#t=<token>[&s=<sync service>], the church’s address and the device token alone (`s` only off the hub’s service). From an older sync service, which names no address: <public app>/join#c=<churchId>-<pathSecret>&t=<token>[&p=<remote access room>]&s=<sync service>, `s` always, since a long link without it reads as the legacy backend.',
                       },
                     },
                   },

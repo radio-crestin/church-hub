@@ -6,10 +6,16 @@ import {
 } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
 import { setStoredUserToken } from '~/service/api-url'
+import { setAppBasepath } from '~/utils/appBasepath'
 import { createLogger } from '~/utils/logger'
 import { pcRoomActive } from './pcRoomActive'
 import { reachScreen, type ScreenReach, screenLinkStands } from './reachScreen'
-import type { ScreenLinkTarget } from './screenLinkUrl'
+import { type ResolvedScreenLink, resolveScreenLink } from './resolveScreenLink'
+import {
+  isShortScreenLink,
+  type ScreenLinkTarget,
+  type ShortScreenLink,
+} from './screenLinkUrl'
 
 const logger = createLogger('screen-links')
 
@@ -25,6 +31,32 @@ async function reachHost(link: ScreenLinkTarget) {
     if (pc.kind === 'open') return { reach: pc, onPc: true }
   }
   return { reach: await reachScreen(link, link.room), onPc: false }
+}
+
+/** A short link the sync service couldn't name a screen for: why, and a retry when it may pass. */
+function notResolved(resolved: Exclude<ResolvedScreenLink, { kind: 'found' }>) {
+  const refused = resolved.kind === 'refused'
+  setLoadingError(
+    startupText(refused ? 'screenLinkRevoked' : 'screenLookupFailed'),
+    startupText(refused ? 'screenLinkRevokedHint' : 'screenLookupFailedHint'),
+    { label: startupText('retry'), onClick: () => window.location.reload() },
+    undefined,
+    false,
+  )
+  if (!refused) setTimeout(() => window.location.reload(), RETRY_MS)
+}
+
+/**
+ * Where a link's screen is reached: in a long link itself, or, for a short
+ * one, from the sync service (once, then kept). A short link's page runs
+ * the app under the church's address.
+ */
+async function targetOf(
+  link: ScreenLinkTarget | ShortScreenLink,
+): Promise<ResolvedScreenLink> {
+  if (!isShortScreenLink(link)) return { kind: 'found', target: link }
+  setAppBasepath(`${import.meta.env.BASE_URL}${link.slug}/`)
+  return resolveScreenLink(link)
 }
 
 function failed(reach: Exclude<ScreenReach, { kind: 'open' }>) {
@@ -47,8 +79,13 @@ function failed(reach: Exclude<ScreenReach, { kind: 'open' }>) {
  * made the link, over WebRTC, signed in with the link alone. Every 30 s it
  * checks the link still stands, and moves to the PC once the PC is back.
  */
-export async function startScreenDisplay(link: ScreenLinkTarget) {
+export async function startScreenDisplay(
+  opened: ScreenLinkTarget | ShortScreenLink,
+) {
   updateLoadingMessage(startupText('reachingScreen'))
+  const resolved = await targetOf(opened)
+  if (resolved.kind !== 'found') return notResolved(resolved)
+  const link = resolved.target
   const { reach, onPc } = await reachHost(link)
   if (reach.kind !== 'open') return failed(reach)
 

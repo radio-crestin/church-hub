@@ -20,13 +20,14 @@ function withSuffix(base: string, suffix: string): string {
 /**
  * The slugs to try for a church, best first: the base itself, then
  * `base-2`…`base-10`, then random suffixes. A base of one word gets the
- * country code ("emanuel-ro"); an empty one becomes "biserica-…".
+ * country code ("emanuel-ro"), or with none (a church named after its PC)
+ * goes straight to the numbers ("adunare-2"); an empty one becomes
+ * "biserica-…".
  */
 export function* slugCandidates(base: string, country: string): Generator<string> {
-  const twoWords = !base
-    ? 'biserica'
-    : base.includes('-')
-      ? base
+  const twoWords =
+    !base || base.includes('-') || !country
+      ? base || 'biserica'
       : withSuffix(base, country.toLowerCase())
   const usable = (slug: string) => isSlug(slug) && !RESERVED_SLUGS.has(slug)
   if (base && usable(twoWords)) yield twoWords

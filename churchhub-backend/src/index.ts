@@ -15,6 +15,7 @@ import libraries from './routes/libraries'
 import members from './routes/members'
 import memberSession from './routes/memberSession'
 import sharedScreens from './routes/sharedScreens'
+import screenLinks from './routes/screenLinks'
 import songLinks from './routes/songLinks'
 import signal from './routes/signal'
 import sync from './routes/sync'
@@ -43,6 +44,7 @@ app.route('/', syncOwner)
 app.route('/', libraries)
 app.route('/', songLinks)
 app.route('/', sharedScreens)
+app.route('/', screenLinks)
 app.route('/', live)
 app.route('/', churchProfile)
 app.route('/', members)

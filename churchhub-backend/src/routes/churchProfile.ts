@@ -1,4 +1,4 @@
-import { type Context, Hono } from 'hono'
+import { Hono } from 'hono'
 import { parseProfileInput } from '../churchProfile/parseProfileInput'
 import { readChurchLibrary } from '../churchProfile/readChurchLibrary'
 import { parsePublicContent } from '../churchProfile/parsePublicContent'
@@ -21,9 +21,7 @@ import { createSyncStore } from '../sync/state/createSyncStore'
 import { readChurch } from '../sync/state/readChurch'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
-import { clientIp } from '../utils/clientIp'
-
-type ProfileContext = Context<{ Bindings: Bindings }>
+import { limitPublicReads } from '../utils/limitPublicReads'
 
 /**
  * Choosing what anyone may see is choosing a user's permissions (the
@@ -37,15 +35,6 @@ const PUBLISH_PERMISSION = 'users.edit'
  */
 const churchProfile = new Hono<{ Bindings: Bindings }>()
 churchProfile.onError(handleSyncError)
-
-/** 429 past the per-IP budget of public reads. */
-async function limitPublicReads(c: ProfileContext): Promise<void> {
-  if (!c.env.PUBLIC_RATE_LIMITER) return
-  const { success } = await c.env.PUBLIC_RATE_LIMITER.limit({
-    key: `public:${clientIp(c)}`,
-  })
-  if (!success) throw new SyncError(429, 'rate_limited', 'Too many requests')
-}
 
 /** PUT /sync/owner/churches/:churchId/profile: the owner names the church. */
 churchProfile.put('/sync/owner/churches/:churchId/profile', async (c) => {

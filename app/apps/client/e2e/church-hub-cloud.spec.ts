@@ -149,7 +149,7 @@ test.describe
         // The same sign-in named the church and gave it its page's slug.
         await expect(
           connected.getByTestId('onboarding-cloud-page'),
-        ).toContainText('/biserica-emanuel-arad')
+        ).toContainText('/emanuel-arad')
         expect(trips).toHaveLength(1)
       } finally {
         await request.post('/api/settings/app_settings', {

@@ -192,7 +192,7 @@ test.describe
 
       // The probe, an admin's device of the spec's own, sees A, B and the
       // viewer in the mesh; never C.
-      const probe = meshProbe(joinTarget(service.url, links.probe))
+      const probe = meshProbe(await joinTarget(service.url, links.probe))
       probes.push(probe)
       await connectedTo(probe, 3)
       expect(probe.connected()).toHaveLength(3)
@@ -259,7 +259,7 @@ test.describe
       request,
     }) => {
       const [probe] = probes
-      const { churchId, token } = joinTarget(service.url, links.probe)
+      const { churchId, token } = await joinTarget(service.url, links.probe)
       // What the church shows, as the backend has it: the probe changes
       // the slide and sends it over the mesh only, never to the backend.
       const snapshot = (await (
@@ -299,7 +299,7 @@ test.describe
       request,
     }) => {
       const [probe] = probes
-      const { churchId, token } = joinTarget(service.url, links.probe)
+      const { churchId, token } = await joinTarget(service.url, links.probe)
       const live = `${service.url}/live/churches/${churchId}`
       const headers = { Authorization: `Bearer ${token}` }
       const snapshot = (await (
@@ -344,7 +344,7 @@ test.describe
       request,
     }) => {
       const [probe] = probes
-      const { churchId, token } = joinTarget(service.url, links.probe)
+      const { churchId, token } = await joinTarget(service.url, links.probe)
       const live = `${service.url}/live/churches/${churchId}`
       const headers = { Authorization: `Bearer ${token}` }
       const snapshot = (await (
@@ -390,7 +390,7 @@ test.describe
       request,
     }) => {
       const [probe] = probes
-      const { churchId, token } = joinTarget(service.url, links.probe)
+      const { churchId, token } = await joinTarget(service.url, links.probe)
       const snapshot = (await (
         await request.get(`${service.url}/live/churches/${churchId}`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -418,10 +418,10 @@ test.describe
       request,
     }) => {
       // A viewer's device sending a live state itself, as a rogue page might.
-      const viewer = meshProbe(joinTarget(service.url, links.rogue))
+      const viewer = meshProbe(await joinTarget(service.url, links.rogue))
       probes.push(viewer)
       await connectedTo(viewer, 3)
-      const { churchId, token } = joinTarget(service.url, links.probe)
+      const { churchId, token } = await joinTarget(service.url, links.probe)
       const snapshot = (await (
         await request.get(`${service.url}/live/churches/${churchId}`, {
           headers: { Authorization: `Bearer ${token}` },

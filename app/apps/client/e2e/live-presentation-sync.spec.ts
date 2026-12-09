@@ -8,7 +8,7 @@ import {
 
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
-import { joinTarget } from './helpers/join-target'
+import { joinedDevice, joinTarget } from './helpers/join-target'
 import {
   type LiveView,
   liveView,
@@ -140,7 +140,8 @@ test.describe
       links.a = await mintDevice(api, admin, 'E2E browser A')
       links.b = await mintDevice(api, admin, 'E2E browser B')
       links.viewer = await mintDevice(api, viewerId, 'E2E viewer')
-      expect(new URLSearchParams(links.a.split('#')[1]).get('p')).toBeTruthy()
+      // The service names the PC's room to the devices: the links carry none.
+      expect((await joinedDevice(service.url, links.a)).pc?.room).toBeTruthy()
 
       await expect
         .poll(
@@ -267,7 +268,7 @@ test.describe
       )
       expect(refused.status).toBe(403)
       // The backend refuses its token too.
-      const { churchId, token } = joinTarget(service.url, links.viewer)
+      const { churchId, token } = await joinTarget(service.url, links.viewer)
       const direct = await request.put(
         `${service.url}/live/churches/${churchId}`,
         {
@@ -299,7 +300,7 @@ test.describe
         .toEqual([songTitle, 3])
 
       // The PC holds the live state: a browser's own write is refused…
-      const { churchId, token } = joinTarget(service.url, links.b)
+      const { churchId, token } = await joinTarget(service.url, links.b)
       const direct = await request.put(
         `${service.url}/live/churches/${churchId}`,
         {

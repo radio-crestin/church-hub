@@ -74,7 +74,7 @@ test('a shared song names its church’s slug, and none before the church is nam
   const named = await church(true)
   const linkId = await share(named.churchId, named.serverToken)
   const page = await call(`/sync/song-links/${linkId}`)
-  expect(((await page.json()) as { slug: string }).slug).toBe('biserica-emanuel-arad')
+  expect(((await page.json()) as { slug: string }).slug).toBe('emanuel-arad')
 
   // Stopping the link takes the page down at once.
   await call(`/sync/churches/${named.churchId}/song-links/song-1`, withToken('DELETE', named.serverToken))
@@ -84,7 +84,7 @@ test('a shared song names its church’s slug, and none before the church is nam
 test('a library resolves under its own church’s slug only, once published', async () => {
   const { store, churchId } = await church(true)
   const sourceId = `${churchId}-setofsongs1`
-  const path = `/sync/public/churches/biserica-emanuel-arad/libraries/${sourceId}`
+  const path = `/sync/public/churches/emanuel-arad/libraries/${sourceId}`
   expect((await call(path)).status).toBe(404)
 
   await store.bucket.put(libraryKeys.manifest(sourceId), new TextEncoder().encode('{}'), {
@@ -99,7 +99,7 @@ test('a library resolves under its own church’s slug only, once published', as
     manifestUrl: `https://bucket.test/sync/libraries/${sourceId}/manifest.json`,
   })
   // Another church's library is never shown under this church's page.
-  const other = `/sync/public/churches/biserica-emanuel-arad/libraries/AAAAAAAAAAAAAAAA-theirs`
+  const other = `/sync/public/churches/emanuel-arad/libraries/AAAAAAAAAAAAAAAA-theirs`
   expect((await call(other)).status).toBe(404)
 })
 
@@ -116,7 +116,7 @@ test('a current share (lib_…) resolves under the church recorded as its owner'
     })
   }
   const at = (sourceId: string) =>
-    call(`/sync/public/churches/biserica-emanuel-arad/libraries/${sourceId}`)
+    call(`/sync/public/churches/emanuel-arad/libraries/${sourceId}`)
   expect((await at(ours)).status).toBe(200)
   expect((await at(theirs)).status).toBe(404)
 })

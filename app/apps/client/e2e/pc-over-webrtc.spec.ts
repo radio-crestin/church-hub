@@ -7,6 +7,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
@@ -176,10 +177,21 @@ test.describe
       }
     })
 
-    test('the join link names the PC’s room and its relay', () => {
-      const params = new URLSearchParams(joinUrl.split('#')[1])
-      expect(params.get('p')).toMatch(/^[\w-]{16,}$/)
-      expect(params.get('r')).toBe(SIGNALING_RELAY_URL)
+    test('the join link is short; the service names the PC’s room and its relay', async () => {
+      const url = new URL(joinUrl)
+      const params = new URLSearchParams(url.hash.slice(1))
+      expect(url.pathname).toMatch(/^\/[a-z0-9-]+\/join$/)
+      expect([...params.keys()]).toEqual(['t', 's'])
+      const found = await fetch(
+        `${service.url}/sync/churches/by-slug${url.pathname.replace(/\/join$/, '')}/device`,
+        { headers: { Authorization: `Bearer ${params.get('t')}` } },
+      )
+      expect(found.status).toBe(200)
+      const { pc } = (await found.json()) as {
+        pc: { room: string; relayUrl: string }
+      }
+      expect(pc.room).toMatch(/^[\w-]{16,}$/)
+      expect(pc.relayUrl).toBe(SIGNALING_RELAY_URL)
     })
 
     test('a joined phone gets the PC’s live API as its own user, and its songs at once', async ({
@@ -228,6 +240,42 @@ test.describe
       // …and found by the PC's own search.
       expect(await findSong(page, title)).toBeTruthy()
       await phone.close()
+    })
+
+    test('a screen link from the PC is short, and a TV opens the PC’s screen by it', async ({
+      browser,
+      page,
+      request,
+    }) => {
+      const screens = (await (await request.get('/api/screens')).json())
+        .data as { id: number }[]
+      const screenId = screens[0].id
+      await setAppLanguage(page, 'en')
+      await page.goto(`/settings/screens?screen=${screenId}`)
+      await page.getByRole('button', { name: 'More screen actions' }).click()
+      await page.getByTestId('screen-show-elsewhere').click()
+      await page.getByRole('button', { name: 'Advanced' }).click()
+      await page.getByTestId('screen-link-way-internet').check()
+      // The church's address and the link's token: the sync service keeps
+      // the PC's room and relay for it.
+      const url = page.getByTestId('screen-link-url')
+      await expect(url).toHaveValue(
+        new RegExp(
+          `^${publicApp.url}/[a-z0-9]+(?:-[a-z0-9]+)+/screen/${screenId}#g=scr_[\\w-]{22}&s=`,
+        ),
+      )
+
+      const tv = await browser.newContext()
+      const tvPage = await tv.newPage()
+      await tvPage.goto(await url.inputValue())
+      await expect(tvPage.locator('#loading-screen')).toBeHidden({
+        timeout: 60_000,
+      })
+      expect(
+        (await pageApi(tvPage, 'GET', '/api/screen-links/session')).status,
+      ).toBe(200)
+      await page.getByRole('button', { name: 'Revoke link' }).click()
+      await tv.close()
     })
 
     test('with the PC out of reach the phone runs the church’s server itself', async ({
@@ -310,7 +358,7 @@ test.describe
         }
         // Live Stream's settings (OBS, scenes) are the PC's, set from here.
         await nav.getByTestId('sidebar-link-livestream').click()
-        await page.locator('a[href="/settings/livestream/obs"]').click()
+        await page.locator('a[href$="/settings/livestream/obs"]').click()
         await expect(page).toHaveURL(/\/settings\/livestream\/obs$/)
 
         // WhatsApp refuses to be shown inside another site: a new tab.

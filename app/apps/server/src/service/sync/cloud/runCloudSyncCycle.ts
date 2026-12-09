@@ -8,6 +8,7 @@ import type { ChangeNotice } from './committedChanges'
 import { fetchRemoteChanges } from './fetchRemoteChanges'
 import { keysToMerge } from './keysToMerge'
 import { takeChangeNotice } from './noticedChanges'
+import { publishPcRoom } from './publishPcRoom'
 import { pushChanges } from './pushChanges'
 import { refreshReadUrl } from './refreshReadUrl'
 import { rollBackRejected } from './rollBackRejected'
@@ -237,6 +238,8 @@ async function cloudSyncCycle(): Promise<SyncCycleResult> {
       await refreshReadUrl(identity)
       lastCheckInAt = Date.now()
     }
+    // Where this PC answers, for its devices (sent only when it changed).
+    await publishPcRoom(identity)
     let applied = 0
     let reported = 0
     for (let round = 0; round < MAX_CONFLICT_ROUNDS; round++) {

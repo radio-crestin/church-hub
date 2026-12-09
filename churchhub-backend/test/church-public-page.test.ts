@@ -63,7 +63,7 @@ const publish = (churchId: string, token: string, body: unknown) =>
   call(`/sync/churches/${churchId}/public-page`, json(token, body))
 
 const page = async () =>
-  (await call('/sync/public/churches/biserica-emanuel-arad')).json() as Promise<{
+  (await call('/sync/public/churches/emanuel-arad')).json() as Promise<{
     sources: Array<{ sourceId: string; name: string; manifestUrl: string }>
     programs: Array<{ title: string; date: string | null; items: { title: string }[] }>
   }>
@@ -104,7 +104,7 @@ test('the church PC publishes its songs and programs; the page shows them', asyn
   const { ticket } = await createOwnerTicket(ALICE, SYNC_SECRET)
   await call(
     `/sync/owner/churches/${churchId}/profile`,
-    json(ticket, { name: 'Emanuel', city: 'Arad', country: 'RO', slug: 'biserica-emanuel-arad' })
+    json(ticket, { name: 'Emanuel', city: 'Arad', country: 'RO', slug: 'emanuel-arad' })
   )
   expect((await page()).programs).toEqual([SUNDAY])
 

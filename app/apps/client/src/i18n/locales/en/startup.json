@@ -37,5 +37,7 @@
   "screenLinkRevoked": "This screen link no longer works.",
   "screenLinkRevokedHint": "It was revoked or it expired. Ask for a new link.",
   "screenUnreachable": "The phone sharing this screen isn't reachable.",
-  "screenUnreachableHint": "Check that Church Hub is open on that phone. Trying again on its own…"
+  "screenUnreachableHint": "Check that Church Hub is open on that phone. Trying again on its own…",
+  "screenLookupFailed": "Church Hub isn't answering, so this screen can't be found.",
+  "screenLookupFailedHint": "Check this device's internet connection. Trying again on its own…"
 }

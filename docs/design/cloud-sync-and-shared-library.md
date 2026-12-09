@@ -139,7 +139,9 @@ The user (Q-5): «allow the user to login using Google and keep in our backend t
 
 ## 7. Joining: a QR code or a link (T-168)
 
-- On the PC, **"Add a device"** shows a QR code and a link: `https://<public app>/join#c=<churchId>-<pathSecret>&t=<deviceToken>&p=<pcSignalId>`.
+- On the PC, **"Add a device"** shows a QR code and a link: `https://<public app>/<slug>/join#t=<deviceToken>` (`&s=<service>` off the hub's).
+  - The church's address names it; the service answers the church, its read path and the PC's room to the token (`GET /sync/churches/by-slug/:slug/device`).
+  - Links made before short links (`https://<public app>/join#c=<churchId>-<pathSecret>&t=<deviceToken>&p=<pcSignalId>`) still join; the path secret in them is never read.
   - The values sit in the `#` fragment, so they never reach a server log.
   - The device token is minted for the chosen user.
 - **The public page** is the same React client, built as a PWA and hosted statically (Cloudflare Pages: free, with no Worker per page view). Opening the link **binds that browser or phone to that church server**. It stores the church, the token and the PC's signal id, and from then on syncs as section 3 describes.

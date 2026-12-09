@@ -1,4 +1,5 @@
 import {
+  type Browser,
   type BrowserContext,
   devices,
   expect,
@@ -18,6 +19,10 @@ import { pageApi, waitForApp } from './helpers/web-app'
  * makes a screen link; a TV opens it, connects to the phone through the
  * phone's room on the signaling relay, signs in with the link alone and
  * shows what the phone puts live. Revoking the link cuts the TV off.
+ *
+ * The link is short (`/<slug>/screen/<id>#g=…`): the sync service keeps
+ * where the screen is reached, and the TV asks once, then remembers it. A
+ * long link (`/screen/<id>#r=…&h=…&g=…`, made before) still works.
  */
 
 // Chromium hides its host addresses behind mDNS names the other peer can't
@@ -30,6 +35,8 @@ const s3 = new FakeS3()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
 const pc = new ExtraServer()
+/** The sync service's answer to where a short screen link is reached. */
+const LOOKUP = '**/sync/churches/by-slug/*/screen-link'
 
 test.describe
   .serial('A screen link from a phone, with the PC off', () => {
@@ -42,6 +49,21 @@ test.describe
     let tv: BrowserContext
     let tvPage: Page
     let screenLink = ''
+    let slug = ''
+    let screenId = 0
+
+    /** What a TV shows when it opens `link` in a browser of its own. */
+    async function openOnNewTv(
+      browser: Browser,
+      link: string,
+      blockLookup = false,
+    ) {
+      const context = await browser.newContext()
+      if (blockLookup) await context.route(LOOKUP, (route) => route.abort())
+      const page = await context.newPage()
+      await page.goto(link)
+      return { context, page }
+    }
 
     test.beforeAll(async () => {
       test.setTimeout(300_000)
@@ -116,6 +138,7 @@ test.describe
 
       const screens = await pageApi(phonePage, 'GET', '/api/screens')
       const [screen] = screens.json?.data as { id: number }[]
+      screenId = screen.id
       await phonePage.goto(
         `${publicApp.url}/settings/screens?screen=${screen.id}`,
       )
@@ -125,9 +148,15 @@ test.describe
         .click()
       await phonePage.getByTestId('screen-show-elsewhere').click()
       const url = phonePage.getByTestId('screen-link-url')
+      // Short: the church's address, the screen, and in the fragment the
+      // link's own 128-bit token (never the phone's session) and the sync
+      // service (left out only for the hub's). No relay, no room.
       // The phone's server may still be busy finishing its first start.
+      slug = new URL(joinUrl).pathname.split('/')[1]
       await expect(url).toHaveValue(
-        new RegExp(`^${publicApp.url}/screen/${screen.id}#`),
+        new RegExp(
+          `^${publicApp.url}/${slug}/screen/${screen.id}#g=scr_[\\w-]{22}&s=${encodeURIComponent(service.url).replace(/\./g, '\\.')}$`,
+        ),
         { timeout: 30_000 },
       )
       screenLink = await url.inputValue()
@@ -135,9 +164,6 @@ test.describe
       await expect(
         phonePage.getByRole('button', { name: 'Advanced' }),
       ).toHaveCount(0)
-      // The link carries a token of its own, never the phone's session.
-      const fragment = new URLSearchParams(screenLink.split('#')[1])
-      expect(fragment.get('g')).toMatch(/^scr_/)
 
       tv = await browser.newContext({ viewport: { width: 1280, height: 720 } })
       tvPage = await tv.newPage()
@@ -178,7 +204,93 @@ test.describe
       })
     })
 
-    test('revoking the link cuts the TV off', async () => {
+    test('the TV remembers where the screen is: a reload needs no lookup', async () => {
+      await tv.route(LOOKUP, (route) => route.abort())
+      await tvPage.reload()
+      await expect(
+        tvPage.getByText(lyrics, { exact: true }).last(),
+      ).toBeVisible({ timeout: 60_000 })
+      await tv.unroute(LOOKUP)
+    })
+
+    test('a long link (as made before) still shows the screen', async ({
+      browser,
+    }) => {
+      const token = new URLSearchParams(screenLink.split('#')[1]).get('g')
+      const kept = await fetch(
+        `${service.url}/sync/churches/by-slug/${slug}/screen-link`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      expect(kept.status).toBe(200)
+      const reach = (await kept.json()) as {
+        relayUrl: string
+        room: string
+        pcRoom: string | null
+      }
+      const fragment = new URLSearchParams({
+        r: reach.relayUrl,
+        h: reach.room,
+        g: token ?? '',
+        ...(reach.pcRoom && { p: reach.pcRoom }),
+      })
+      const old = await openOnNewTv(
+        browser,
+        `${publicApp.url}/screen/${screenId}#${fragment}`,
+        true,
+      )
+      await expect(
+        old.page.getByText(lyrics, { exact: true }).last(),
+      ).toBeVisible({ timeout: 60_000 })
+      await old.context.close()
+    })
+
+    test('a short link the service doesn’t know, or can’t be asked about, says so', async ({
+      browser,
+    }) => {
+      const unknown = await openOnNewTv(
+        browser,
+        screenLink.replace(/#g=scr_[\w-]+/, `#g=scr_${'x'.repeat(22)}`),
+      )
+      await expect(
+        unknown.page.getByText('This screen link no longer works.'),
+      ).toBeVisible({ timeout: 30_000 })
+      await unknown.context.close()
+
+      const offline = await openOnNewTv(browser, screenLink, true)
+      await expect(
+        offline.page.getByText(
+          "Church Hub isn't answering, so this screen can't be found.",
+        ),
+      ).toBeVisible({ timeout: 30_000 })
+      await expect(
+        offline.page.getByText(
+          "Check this device's internet connection. Trying again on its own…",
+        ),
+      ).toBeVisible()
+      await offline.context.close()
+
+      // In Romanian too, on a TV whose language is set.
+      const romanian = await browser.newContext()
+      await romanian.addInitScript(() =>
+        localStorage.setItem('church-hub-language', 'ro'),
+      )
+      await romanian.route(LOOKUP, (route) => route.abort())
+      const roPage = await romanian.newPage()
+      await roPage.goto(screenLink)
+      await expect(
+        roPage.getByText(
+          'Church Hub nu răspunde, așa că ecranul nu poate fi găsit.',
+        ),
+      ).toBeVisible({ timeout: 30_000 })
+      await expect(
+        roPage.getByText(
+          'Verificați conexiunea la internet a acestui dispozitiv. Se reîncearcă automat…',
+        ),
+      ).toBeVisible()
+      await romanian.close()
+    })
+
+    test('revoking the link cuts the TV off', async ({ browser }) => {
       await phonePage.getByRole('button', { name: 'Revoke link' }).click()
       // Revoked (the phone's server may still be busy with the new song)…
       await expect(phonePage.getByTestId('screen-link-modal')).toHaveCount(0, {
@@ -193,5 +305,11 @@ test.describe
       await expect(
         tvPage.getByText('This screen link no longer works.'),
       ).toBeVisible({ timeout: 60_000 })
+      // The sync service forgot it: a new device hears so at once.
+      const fresh = await openOnNewTv(browser, screenLink)
+      await expect(
+        fresh.page.getByText('This screen link no longer works.'),
+      ).toBeVisible({ timeout: 30_000 })
+      await fresh.context.close()
     })
   })
