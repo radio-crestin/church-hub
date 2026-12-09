@@ -21,27 +21,31 @@ export interface PublishMediaResult {
   skipped: SkippedMedia[]
 }
 
-/** The same content listed or pending with another size or type. */
-function knownOtherwise(index: MediaIndex, item: MediaItem): boolean {
-  const known = [
-    ...Object.values(index.media).filter((entry) => entry.hash === item.hash),
-    ...(index.pending[item.hash] ? [index.pending[item.hash]] : []),
-  ]
-  return known.some((entry) => entry.size !== item.size || entry.type !== item.type)
+type Content = { size: number; type: string }
+
+/** Each content the church keeps or awaits (listed, pending), by hash. */
+function knownContents(index: MediaIndex): Map<string, Content> {
+  const known = new Map<string, Content>()
+  for (const { hash, size, type } of Object.values(index.media)) known.set(hash, { size, type })
+  for (const [hash, { size, type }] of Object.entries(index.pending)) {
+    if (!known.has(hash)) known.set(hash, { size, type })
+  }
+  return known
 }
 
 /** What fits the church's limits, after what it keeps already, in the order sent. */
 function withinLimits(index: MediaIndex, items: MediaItem[], limits: MediaLimits) {
   const kept: MediaItem[] = []
   const skipped: SkippedMedia[] = []
-  const counted = new Set([
-    ...Object.values(index.media).map((entry) => entry.hash),
-    ...Object.keys(index.pending),
-  ])
+  // A hash is one file: the first size and type it is known with (the
+  // index's, else the batch's first) stand, and an item that says otherwise
+  // is left out, never charged as that file nor overwriting it.
+  const contents = knownContents(index)
+  const counted = new Set(contents.keys())
   let total = mediaUsage(index)
   for (const item of items) {
-    // A hash is one file: another size or type for it never rides on its charge.
-    if (knownOtherwise(index, item)) continue
+    const known = contents.get(item.hash)
+    if (known && (known.size !== item.size || known.type !== item.type)) continue
     if (item.size > limits.maxFileBytes) {
       skipped.push({ id: item.id, reason: 'file_too_large' })
       continue
@@ -53,6 +57,7 @@ function withinLimits(index: MediaIndex, items: MediaItem[], limits: MediaLimits
     }
     total += added
     counted.add(item.hash)
+    contents.set(item.hash, { size: item.size, type: item.type })
     kept.push(item)
   }
   return { kept, skipped }
@@ -82,6 +87,7 @@ export async function publishMedia(
     for (const item of kept) {
       if (index.deleted[item.id]) continue
       if (!stored.has(item.hash)) {
+        if (missing.has(item.hash)) continue
         missing.set(item.hash, item)
         // Counted against the church's storage until listed or gone.
         index.pending[item.hash] = {

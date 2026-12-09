@@ -74,6 +74,27 @@ describe('publishMedia', () => {
     expect((await index(store)).pending[hash(1)].size).toBe(10)
   })
 
+  test('within one batch, a hash repeated with another size or type is left out', async () => {
+    const store = memoryStore()
+    const result = await publishMedia(
+      store,
+      state,
+      [
+        image('a.jpg', 1, 10),
+        image('b.jpg', 1, 60),
+        { ...image('c.png', 1, 10), type: 'image/png' },
+        image('d.jpg', 1, 10),
+      ],
+      limits
+    )
+    expect(result.uploads.map((u) => u.hash)).toEqual([hash(1)])
+    expect((await index(store)).pending[hash(1)]).toMatchObject({ size: 10, type: 'image/jpeg' })
+
+    await store1(store, 1)
+    await publishMedia(store, state, [image('a.jpg', 1, 10), image('b.jpg', 1, 60), image('d.jpg', 1, 10)], limits)
+    expect(Object.keys((await index(store)).media)).toEqual(['a.jpg', 'd.jpg'])
+  })
+
   test('never deletes nor drops what it does not send, nor lists a deleted id again', async () => {
     const store = memoryStore()
     await store1(store, 9)
