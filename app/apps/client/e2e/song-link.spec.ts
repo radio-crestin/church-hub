@@ -251,8 +251,9 @@ test.describe
         timeout: 15_000,
       })
       await page.getByTestId('shared-song-open-in-app').click()
+      // The app runs under the church's address (from its PC's name).
       await expect(page).toHaveURL(
-        new RegExp(`^${publicApp.url}/songs/\\d+$`),
+        new RegExp(`^${publicApp.url}/[a-z0-9]+(?:-[a-z0-9]+)+/songs/\\d+$`),
         { timeout: 60_000 },
       )
       await expect(page.getByText(title).first()).toBeVisible({

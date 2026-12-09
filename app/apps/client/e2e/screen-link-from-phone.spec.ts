@@ -262,7 +262,32 @@ test.describe
           "Church Hub isn't answering, so this screen can't be found.",
         ),
       ).toBeVisible({ timeout: 30_000 })
+      await expect(
+        offline.page.getByText(
+          "Check this device's internet connection. Trying again on its own…",
+        ),
+      ).toBeVisible()
       await offline.context.close()
+
+      // In Romanian too, on a TV whose language is set.
+      const romanian = await browser.newContext()
+      await romanian.addInitScript(() =>
+        localStorage.setItem('church-hub-language', 'ro'),
+      )
+      await romanian.route(LOOKUP, (route) => route.abort())
+      const roPage = await romanian.newPage()
+      await roPage.goto(screenLink)
+      await expect(
+        roPage.getByText(
+          'Church Hub nu răspunde, așa că ecranul nu poate fi găsit.',
+        ),
+      ).toBeVisible({ timeout: 30_000 })
+      await expect(
+        roPage.getByText(
+          'Verificați conexiunea la internet a acestui dispozitiv. Se reîncearcă automat…',
+        ),
+      ).toBeVisible()
+      await romanian.close()
     })
 
     test('revoking the link cuts the TV off', async ({ browser }) => {
