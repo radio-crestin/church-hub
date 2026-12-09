@@ -229,16 +229,6 @@ test.describe
         `/${slugs.get(second.name)}/songs`,
       )
 
-      // Signed out: the sign-in is back in the same place, the churches stay.
-      menu = await openChurchMenu(page)
-      await menu.getByTestId('church-menu-sign-out').click()
-      await expect(menu.getByTestId('church-menu-sign-in')).toBeVisible()
-      await expect(menu.getByTestId('church-menu-current')).toContainText(
-        second.name,
-      )
-      await expect(menu.getByTestId('church-menu-church')).toHaveCount(1)
-      await expect(churchMenuName(page)).toHaveText(second.name)
-
       // In Romanian, on the desktop popover: every label whole, on one line.
       await showIn(page, 'ro')
       menu = await openChurchMenu(page)
@@ -248,6 +238,17 @@ test.describe
       await expectOneLine(
         menu.getByTestId('church-menu-join').locator('span.truncate'),
       )
+
+      // Signed out: the sign-in is back in the same place, the churches stay.
+
+      await menu.getByTestId('church-menu-sign-out').click()
+      await expect(menu.getByTestId('church-menu-sign-in')).toBeVisible()
+      await expect(menu.getByTestId('church-menu-current')).toContainText(
+        second.name,
+      )
+      await expect(menu.getByTestId('church-menu-church')).toHaveCount(1)
+      await expect(churchMenuName(page)).toHaveText(second.name)
+
       await context.close()
     })
 
