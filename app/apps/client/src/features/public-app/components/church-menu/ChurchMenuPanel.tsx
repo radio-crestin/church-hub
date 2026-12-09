@@ -118,14 +118,14 @@ export function ChurchMenuPanel({
         )}
         {empty && emptyText && (
           <p
-            className="px-1.5 py-2 text-sm text-fg-hint"
+            className="py-2 pl-12 pr-1.5 text-sm text-fg-hint"
             data-testid="church-menu-empty"
           >
             {emptyText}
           </p>
         )}
         {(list.failed || openFailed) && (
-          <p role="alert" className="px-1.5 py-2 text-sm text-fg">
+          <p role="alert" className="py-2 pl-12 pr-1.5 text-sm text-fg">
             {t('churchMenu.failed')}
           </p>
         )}

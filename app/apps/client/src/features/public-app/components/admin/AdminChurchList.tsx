@@ -62,7 +62,7 @@ export function AdminChurchList({ openingId, onOpen }: AdminChurchListProps) {
       ) : isError ? (
         <ListMessage>{t('admin.failed')}</ListMessage>
       ) : churches.length > 0 ? (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+        <ul className="-mx-3 divide-y divide-line border-y border-line">
           {churches.map((church) => (
             <AdminChurchRow
               key={church.churchId}

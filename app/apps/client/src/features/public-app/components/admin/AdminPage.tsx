@@ -85,8 +85,12 @@ export function AdminPage() {
           )
         }
       />
-      <div className="flex w-full max-w-3xl flex-col gap-3">
-        <p className="text-sm text-fg-label">{t('admin.description')}</p>
+      <p className="max-w-3xl text-sm text-fg-label">
+        {t('admin.description')}
+      </p>
+      {/* One panel, as a page's content sits on (DESIGN.md): its fields and
+          tabs stand out from it in both themes. */}
+      <div className="flex w-full max-w-3xl flex-col gap-3 rounded-xl border border-line bg-panel p-3">
         <div
           role="tablist"
           className="flex w-full rounded-[10px] bg-field p-0.5 sm:inline-flex sm:w-auto sm:self-start"
