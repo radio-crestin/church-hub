@@ -12,6 +12,7 @@ import {
   markUnreachable,
 } from '../backend'
 import { BACKGROUND_MEDIA_ID_REGEX } from '../background-media/constants'
+import { isBuiltInMedia } from '../background-media/isBuiltInMedia'
 import { listLocalBackgroundMedia } from '../background-media/listLocalBackgroundMedia'
 import type { BackgroundMedia } from '../background-media/types'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
@@ -32,7 +33,8 @@ const byPriority = (
  * every uploaded file is kept in the church's bucket, and the PC keeps a
  * copy of each to present offline): sends deletes made offline, deletes
  * copies of files deleted elsewhere, uploads its files the church doesn't
- * have yet (the existing ones too, once: the migration), and copies down
+ * have yet (the existing ones too, once: the migration; never the
+ * built-in ones, which every app ships), and copies down
  * the files other devices uploaded. Runs after each cloud sync and after a
  * gallery change; one run at a time (a call meanwhile runs once more).
  * Each file is its own step, so an interrupted run resumes where it was.
@@ -62,7 +64,12 @@ async function run(): Promise<void> {
 
     const local = await listLocalBackgroundMedia()
     const toUpload = local
-      .filter((media) => !index.media[media.id] && !index.deleted[media.id])
+      .filter(
+        (media) =>
+          !index.media[media.id] &&
+          !index.deleted[media.id] &&
+          !isBuiltInMedia(media.id),
+      )
       .sort(byPriority)
     let uploaded = 0
     for (const media of toUpload) {

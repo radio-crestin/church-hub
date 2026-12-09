@@ -13,9 +13,15 @@ export interface BackgroundMedia {
   createdAt: number
   /**
    * Where the church keeps it, when it syncs: in its storage, waiting to be
-   * uploaded from the church PC, or only on the PC (too large, storage full)
+   * uploaded from the church PC, shipped with every app (built in), or only
+   * on the PC (too large, storage full)
    */
-  cloud?: 'stored' | 'pending' | 'file_too_large' | 'quota_exceeded'
+  cloud?:
+    | 'stored'
+    | 'pending'
+    | 'built_in'
+    | 'file_too_large'
+    | 'quota_exceeded'
 }
 
 /** What a picker reports: the chosen file's kind and URL ('' when cleared). */

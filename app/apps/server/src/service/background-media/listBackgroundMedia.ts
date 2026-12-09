@@ -1,16 +1,25 @@
 import { BACKGROUND_MEDIA_ID_REGEX } from './constants'
+import { isBuiltInMedia } from './isBuiltInMedia'
 import { listLocalBackgroundMedia } from './listLocalBackgroundMedia'
 import { toBackgroundMedia } from './toBackgroundMedia'
 import type { BackgroundMedia } from './types'
 import { localOnlyReason } from '../cloud-media/localOnlyMedia'
 import { readPendingMediaDeletes } from '../cloud-media/pendingMediaDeletes'
 import { readCloudMediaIndex } from '../cloud-media/readCloudMediaIndex'
+import type { CloudMediaState } from '../cloud-media/types'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
+
+function cloudState(id: string, stored: object): CloudMediaState {
+  if (isBuiltInMedia(id)) return 'built_in'
+  if (id in stored) return 'stored'
+  return localOnlyReason(id) ?? 'pending'
+}
 
 /**
  * The church's gallery, newest first: this computer's files and those in
  * the church's storage (uploaded from anywhere), each once, with where it
- * is kept (`cloud`, when the church syncs). Files deleted from the gallery
+ * is kept (`cloud`, when the church syncs; the built-in ones ship with
+ * every app). Files deleted from the gallery
  * elsewhere, or here while offline, are left out.
  */
 export async function listBackgroundMedia(): Promise<BackgroundMedia[]> {
@@ -22,12 +31,7 @@ export async function listBackgroundMedia(): Promise<BackgroundMedia[]> {
   const pending = new Set(await readPendingMediaDeletes())
   const media: BackgroundMedia[] = local
     .filter(({ id }) => !index.deleted[id])
-    .map((item) => ({
-      ...item,
-      cloud: index.media[item.id]
-        ? 'stored'
-        : (localOnlyReason(item.id) ?? 'pending'),
-    }))
+    .map((item) => ({ ...item, cloud: cloudState(item.id, index.media) }))
   const held = new Set(local.map(({ id }) => id))
   for (const [id, entry] of Object.entries(index.media)) {
     if (

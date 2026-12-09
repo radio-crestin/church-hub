@@ -17,8 +17,15 @@ export interface CloudMediaIndex {
 /** Why a file stays on this computer only (the service refused it). */
 export type LocalOnlyReason = 'file_too_large' | 'quota_exceeded'
 
-/** Where a gallery file is kept: in the church's storage, or not (yet). */
-export type CloudMediaState = 'stored' | 'pending' | LocalOnlyReason
+/**
+ * Where a gallery file is kept: in the church's storage, or not (yet), or
+ * shipped with every app (`built_in`).
+ */
+export type CloudMediaState =
+  | 'stored'
+  | 'pending'
+  | 'built_in'
+  | LocalOnlyReason
 
 /** The service's answer to a file: listed, or to upload, then ask again. */
 export type CloudMediaPut =
