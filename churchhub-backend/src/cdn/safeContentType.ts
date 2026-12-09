@@ -1,6 +1,6 @@
-import { MEDIA_TYPES } from '../sync/media/parseMediaItems'
+import { MEDIA_TYPES } from '../sync/media/mediaTypes'
 
-const PUBLISHED_TYPES = new Set(['application/json', 'application/gzip', ...MEDIA_TYPES])
+const PUBLISHED_TYPES = new Set(['application/json', 'application/gzip', ...MEDIA_TYPES.map(({ type }) => type)])
 /** What any other object is served as: bytes. */
 export const OPAQUE_TYPE = 'application/octet-stream'
 

@@ -26,6 +26,12 @@ export interface Bucket {
   get(key: string): Promise<{ bytes: ArrayBuffer; etag: string } | null>
   /** The object's ETag, without its body, or null when it doesn't exist. */
   etag(key: string): Promise<string | null>
+  /** The object's length and type, without its body, or null when it doesn't exist. */
+  head(key: string): Promise<ObjectInfo | null>
+  /** The object's first `length` bytes (fewer when it is shorter), or null when it doesn't exist. */
+  readStart(key: string, length: number): Promise<Uint8Array | null>
+  /** Copies an object inside the bucket, its headers included (no bytes pass through here). */
+  copy(fromKey: string, toKey: string): Promise<void>
   /** Every key under `prefix` (listing needs the service's keys). */
   list(prefix: string): Promise<string[]>
   /** Every object under `prefix` with its ETag as the listing gives it ('' when it gives none). */
@@ -40,6 +46,11 @@ export interface Bucket {
   presignPut(key: string, object: PresignedObject, ttlSeconds: number): Promise<string>
 }
 
+export interface ObjectInfo {
+  size: number
+  type: string
+}
+
 export interface ListedObject {
   key: string
   etag: string
@@ -50,6 +61,29 @@ export interface PresignedObject {
   contentType: string
   contentLength: number
   cacheControl: string
+  /** Signed too, when given (e.g. `attachment`). */
+  contentDisposition?: string
+  /**
+   * The content's sha256 (hex), signed as `x-amz-checksum-sha256`, so a
+   * store that checks it refuses any other bytes.
+   */
+  sha256?: string
+}
+
+/** A hex sha256 as S3's checksum headers carry it (base64). */
+export function checksumHeader(sha256: string): string {
+  const bytes = sha256.match(/../g)?.map((pair) => parseInt(pair, 16)) ?? []
+  return btoa(String.fromCharCode(...bytes))
+}
+
+/** The headers a presigned PUT of `object` must send (each one is signed). */
+export function presignedHeaders(object: PresignedObject): Record<string, string> {
+  return {
+    'Content-Type': object.contentType,
+    'Cache-Control': object.cacheControl,
+    ...(object.contentDisposition && { 'Content-Disposition': object.contentDisposition }),
+    ...(object.sha256 && { 'x-amz-checksum-sha256': checksumHeader(object.sha256) }),
+  }
 }
 
 /** A conditional write that lost: 412, or 409 while another one is in flight. */
@@ -187,6 +221,28 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
       }
     },
     etag: headEtag,
+    async head(key) {
+      const response = await send(objectUrl(key), { method: 'HEAD' })
+      if (response.status === 404) return null
+      return {
+        size: Number(response.headers.get('Content-Length') ?? 0),
+        type: response.headers.get('Content-Type') ?? '',
+      }
+    },
+    async readStart(key, length) {
+      const response = await send(objectUrl(key), {
+        method: 'GET',
+        headers: { Range: `bytes=0-${length - 1}` },
+      })
+      if (response.status === 404) return null
+      return new Uint8Array(await response.arrayBuffer()).slice(0, length)
+    },
+    async copy(fromKey, toKey) {
+      await send(objectUrl(toKey), {
+        method: 'PUT',
+        headers: { 'x-amz-copy-source': `/${name}/${encodeKey(fromKey)}` },
+      })
+    },
     async list(prefix) {
       return (await listObjects(prefix)).map((object) => object.key)
     },
@@ -205,9 +261,8 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
       const signed = await client.sign(url.toString(), {
         method: 'PUT',
         headers: {
-          'Content-Type': object.contentType,
+          ...presignedHeaders(object),
           'Content-Length': String(object.contentLength),
-          'Cache-Control': object.cacheControl,
         },
         aws: { signQuery: true, allHeaders: true },
       })
