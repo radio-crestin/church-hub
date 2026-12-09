@@ -31,6 +31,11 @@ async function markHostSeen(env: Bindings, secret: string) {
   rememberMark(secret, Date.now())
 }
 
+/** Whether the room is registered (its hour since the last register not over). */
+export async function roomRegistered(env: Bindings, secret: string) {
+  return (await env.SIGNALING_KV.get(roomKey(secret))) !== null
+}
+
 /** Opens the room for the hour (ROOM_TTL), its host seen. */
 export async function registerRoom(env: Bindings, secret: string) {
   const room = { createdAt: Date.now(), active: true, tracksHost: true }
@@ -63,7 +68,7 @@ export async function markHostPolled(
   const now = Date.now()
   if (markedWithin(secret, now, (seenSeconds(c.env) * 1000) / 4)) return
   if (!isHostedRoom(secret) && !(await withinWriteLimit(c))) return
-  if ((await c.env.SIGNALING_KV.get(roomKey(secret))) === null) return
+  if (!(await roomRegistered(c.env, secret))) return
   await markHostSeen(c.env, secret)
 }
 

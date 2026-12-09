@@ -51,6 +51,9 @@ exit) or off the internet reads closed within two minutes: `check` answers
 themselves at once instead of waiting 20 s for an answer. `check` says
 nothing else of a room. A room registered before this rule came in counts
 as open, as before, until its host registers it again (within 30 minutes).
+Opening a new hosted room counts against `SIGNAL_RATE_LIMITER` (anyone can
+make a host key); registering a room that is open never does, so a live PC
+is never refused.
 
 ## ICE servers (`/signal/:room/ice-servers`)
 

@@ -5,8 +5,10 @@ import {
   markHostPolled,
   registerRoom,
   roomIsOpen,
+  roomRegistered,
   unregisterRoom,
 } from '../signal/hostSeen'
+import { isHostedRoom } from '../signal/isHostedRoom'
 import { refuseOverLimit } from '../signal/refuseOverLimit'
 import {
   ANSWER_TTL,
@@ -74,6 +76,17 @@ const invalidRoom = (c: SignalContext) =>
   c.json({ error: 'Room not found or inactive' }, 404)
 
 /**
+ * Anyone can make a hosted room's key, so opening a new hosted room counts
+ * against the caller's write limit; registering one that is open (the PC's
+ * every 30 min) never does, so a live PC is never refused. A released app's
+ * room is counted by authorizeHost on every register.
+ */
+async function refuseNewHostedRoomOverLimit(c: SignalContext, secret: string) {
+  if (!isHostedRoom(secret) || (await roomRegistered(c.env, secret))) return null
+  return refuseOverLimit(c)
+}
+
+/**
  * POST /signal/register (host)
  * Opens the room. Body: { secret: string }
  * Header, for a hosted room: Authorization: Bearer <hostKey>
@@ -83,6 +96,8 @@ signal.post('/signal/register', async (c) => {
   if (!isRoomSecret(secret)) return c.json({ error: 'secret is required' }, 400)
   const refused = await authorizeHost(c, secret)
   if (refused) return refused
+  const limited = await refuseNewHostedRoomOverLimit(c, secret)
+  if (limited) return limited
 
   await registerRoom(c.env, secret)
 
