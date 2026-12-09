@@ -20,6 +20,7 @@ export {
   syncStatusQueryKey,
   syncUpdatesQueryKey,
   useLibraryLoading,
+  useLibraryLoadingKnown,
   useMarkEntitySeen,
   useMarkSyncUpdatesSeen,
   useSyncConfig,

@@ -85,7 +85,7 @@ import {
 } from '~/features/songs/hooks'
 import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
-import { useMarkEntitySeen } from '~/features/sync'
+import { useLibraryLoadingKnown, useMarkEntitySeen } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
   useDefaultLayoutMigration,
@@ -272,8 +272,13 @@ function SongPreviewPage() {
   const songQuery = useSong(isValidSongId ? numericId : null)
   const { data: song, isLoading, isError } = songQuery
   // Only the server saying "no such song" (null) means missing. A failed or
-  // slow load is not: it gets a retry instead (T-096).
-  const isSongMissing = !isValidSongId || song === null
+  // slow load is not: it gets a retry instead (T-096). Nor is a song asked
+  // for while the church's library still arrives (a link opened on a new
+  // browser): it waits, and loads again once the library is in.
+  const libraryLoading = useLibraryLoadingKnown()
+  const isSongMissing =
+    !isValidSongId ||
+    (song === null && libraryLoading !== null && !libraryLoading.church)
   const queryClient = useQueryClient()
   const presentTemporarySong = usePresentTemporarySong()
   const navigateTemporary = useNavigateTemporary()

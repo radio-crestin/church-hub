@@ -2,6 +2,7 @@ export {
   type LibraryLoading,
   libraryLoadingQueryKey,
   useLibraryLoading,
+  useLibraryLoadingKnown,
 } from './useLibraryLoading'
 export { useMarkEntitySeen } from './useMarkEntitySeen'
 export { useMarkSyncUpdatesSeen } from './useMarkSyncUpdatesSeen'
