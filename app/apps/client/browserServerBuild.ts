@@ -4,6 +4,10 @@ import { gzipSync } from 'node:zlib'
 import { normalizePath, type Plugin } from 'vite'
 
 import {
+  DEFAULT_BACKGROUNDS_MODULE,
+  defaultBackgroundsModule,
+} from './defaultBackgroundsBuild'
+import {
   THEME_BACKGROUNDS_MODULE,
   themeBackgroundsModule,
 } from './themeBackgroundsBuild'
@@ -66,6 +70,7 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   ),
   'service/cloud-media/pendingMediaDeletes.ts': shim('pendingMediaDeletes.ts'),
   'service/cloud-media/keepCloudMediaCopy.ts': shim('keepCloudMediaCopy.ts'),
+  'service/background-media/serveMediaFile.ts': shim('serveMediaFile.ts'),
 }
 
 /**
@@ -117,6 +122,7 @@ const NODE_BUILTINS = new Set([
 
 const STUB_PREFIX = '\0server-stub:'
 const THEME_BACKGROUNDS = '\0theme-backgrounds'
+const DEFAULT_BACKGROUNDS = '\0default-backgrounds'
 const FIXTURE_PREFIX = '\0fixture-url:'
 
 function isStubbed(id: string): boolean {
@@ -147,8 +153,11 @@ const stub = (path) => new Proxy(function () {}, {
 })
 export default stub(${JSON.stringify(name)})`
 
-/** `shipThemeBackgrounds`: the public build, whose worker serves them. */
-export function serverInBrowser({ shipThemeBackgrounds = false } = {}): Plugin {
+/**
+ * `shipBuiltInMedia`: the public build, whose worker serves the themes'
+ * backgrounds and the built-in gallery files.
+ */
+export function serverInBrowser({ shipBuiltInMedia = false } = {}): Plugin {
   let serving = false
   return {
     name: 'church-hub-server-in-browser',
@@ -159,6 +168,7 @@ export function serverInBrowser({ shipThemeBackgrounds = false } = {}): Plugin {
     async resolveId(id, importer, options) {
       if (SHIMS[id]) return SHIMS[id]
       if (id === THEME_BACKGROUNDS_MODULE) return THEME_BACKGROUNDS
+      if (id === DEFAULT_BACKGROUNDS_MODULE) return DEFAULT_BACKGROUNDS
       if (PACKAGE_SHIMS[id]) {
         return this.resolve(
           PACKAGE_SHIMS[id],
@@ -183,12 +193,12 @@ export function serverInBrowser({ shipThemeBackgrounds = false } = {}): Plugin {
       return SERVER_FILE_SWAPS[serverPath(resolved.id) ?? ''] ?? null
     },
     load(id) {
-      if (id === THEME_BACKGROUNDS) {
-        const mode = serving ? 'serve' : shipThemeBackgrounds ? 'ship' : 'none'
-        return themeBackgroundsModule(mode, (fileName, source) =>
-          this.emitFile({ type: 'asset', fileName, source }),
-        )
-      }
+      const mode = serving ? 'serve' : shipBuiltInMedia ? 'ship' : 'none'
+      const emit = (fileName: string, source: Buffer) =>
+        this.emitFile({ type: 'asset', fileName, source })
+      if (id === THEME_BACKGROUNDS) return themeBackgroundsModule(mode, emit)
+      if (id === DEFAULT_BACKGROUNDS)
+        return defaultBackgroundsModule(mode, emit)
       if (id.startsWith(STUB_PREFIX)) {
         return {
           code: stubModule(id.slice(STUB_PREFIX.length)),
