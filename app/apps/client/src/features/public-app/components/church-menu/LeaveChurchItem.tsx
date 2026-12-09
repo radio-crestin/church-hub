@@ -3,10 +3,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '~/ui/modal'
-import { accountMenuIcon, accountMenuItem } from './accountMenuItem'
-import { appHomeOf } from '../service/appHome'
-import { forgetChurchBinding, getChurchBinding } from '../service/churchBinding'
-import { pageChurch } from '../service/pageChurch'
+import {
+  menuIconClass,
+  menuIconSlotClass,
+  menuItemClass,
+} from './menuItemClass'
+import { appHomeOf } from '../../service/appHome'
+import {
+  forgetChurchBinding,
+  getChurchBinding,
+} from '../../service/churchBinding'
+import { pageChurch } from '../../service/pageChurch'
 
 /**
  * Forgets the church this page runs; the browser opens another it keeps
@@ -19,9 +26,8 @@ function leavePageChurch() {
 }
 
 /**
- * The web app's way out of its church (account menu): the device forgets
- * the church, its database too, and opens as a guest. A web app is bound
- * to one user, so it has no other way to sign out.
+ * The church menu's way out of the church open here: the device forgets
+ * it, its database too, after a confirmation.
  */
 export function LeaveChurchItem() {
   const { t } = useTranslation('users')
@@ -33,10 +39,12 @@ export function LeaveChurchItem() {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className={accountMenuItem}
-        data-testid="account-menu-leave-church"
+        className={menuItemClass}
+        data-testid="church-menu-leave"
       >
-        <LogOut strokeWidth={1.5} className={accountMenuIcon} />
+        <span className={menuIconSlotClass}>
+          <LogOut strokeWidth={1.5} className={menuIconClass} />
+        </span>
         <span className="truncate">{t('leaveChurch.button')}</span>
       </button>
       <ConfirmModal

@@ -12,7 +12,8 @@
     "songKey": "Song Keys",
     "liveTranslation": "Live Translation",
     "kiosk": "Kiosk",
-    "settings": "Settings"
+    "settings": "Settings",
+    "admin": "Admin"
   },
   "actions": {
     "collapse": "Collapse",
@@ -80,17 +81,29 @@
       "description": "Phones and screens on the church Wi-Fi still connect directly. Phones on mobile data reconnect once the service is back."
     }
   },
-  "churchSwitcher": {
-    "label": "Switch church",
+  "churchMenu": {
+    "label": "Church and account",
     "unnamed": "Your church",
-    "guest": "No church yet",
+    "guest": {
+      "title": "Choose your church",
+      "noChurch": "No church yet"
+    },
+    "signIn": "Sign in with Google",
+    "signInTitle": "Sign in to see your churches",
+    "signInHint": "Use the Google account your church added to your user.",
+    "signInFailed": "Signing in didn’t work. Try again.",
+    "signedInAs": "Signed in as",
+    "signOut": "Sign out",
+    "churches": "Your churches",
     "search": "Search your churches",
     "searchAll": "Search all churches",
     "kept": "On this browser",
     "current": "Open now",
-    "empty": "No church matches.",
-    "failed": "Couldn't load your churches. Try again.",
-    "add": "Add a church",
+    "noMatch": "No church matches.",
+    "noChurch": "You’re not in a church yet.",
+    "failed": "Couldn’t load your churches. Try again.",
+    "join": "Join or start a church",
+    "joinWithLink": "Join with a link",
     "opening": "Opening…"
   }
 }

@@ -7,7 +7,7 @@ import {
 } from '../service/churchBinding'
 import { fetchMemberChurches, type MemberChurch } from '../service/webSignIn'
 
-/** A church the switcher offers: one of the account's, or one this browser keeps. */
+/** A church the church menu offers: one of the account's, or one this browser keeps. */
 export interface SwitcherChurch {
   churchId: string
   name: string
@@ -40,7 +40,8 @@ const fromMember = (
  * The churches to switch between: the account's (a super admin's: every
  * church, searched on the backend) when this browser is signed in on the
  * web app, and the ones it keeps either way. `email` null: signed out,
- * only the kept ones.
+ * only the kept ones. One query for the church menu, the sidebar's Admin
+ * and the admin page (its key, `church-switcher`, is reset on sign-out).
  */
 export function useSwitcherChurches(query: string, enabled: boolean) {
   const remote = useQuery({
@@ -69,6 +70,7 @@ export function useSwitcherChurches(query: string, enabled: boolean) {
     churches,
     email: remote.data?.email ?? null,
     superAdmin: remote.data?.superAdmin ?? false,
+    adminPanelUrl: remote.data?.adminPanelUrl ?? null,
     loading: remote.isLoading,
     failed: remote.isError && remote.error.message !== 'no_session',
   }

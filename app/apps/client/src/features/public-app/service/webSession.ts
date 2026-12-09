@@ -1,4 +1,3 @@
-import { forgetAccountChurches } from './accountChurches'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 
 /** The signed-in account, and the ticket the member routes take (an hour). */
@@ -55,7 +54,6 @@ export async function resumeWebSignIn(): Promise<WebSession | null> {
 /** Signs this browser out of the web app (and of the admin panel on the same host). */
 export async function endWebSignIn(): Promise<void> {
   current = null
-  forgetAccountChurches()
   await sessionCall('', 'DELETE')
 }
 

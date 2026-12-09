@@ -9,12 +9,12 @@ import { DEFAULT_COUNTRY } from '~/features/church-profile/service/countryCodes'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
-import { foundWebChurch } from '../service/foundWebChurch'
+import { foundWebChurch } from '../../service/foundWebChurch'
 
 /** Why founding failed, as the backend's code names it. */
 const FAILURES: Record<string, string> = {
-  rate_limited: 'login.found.rateLimited',
-  too_many_churches: 'login.found.tooMany',
+  rate_limited: 'found.rateLimited',
+  too_many_churches: 'found.tooMany',
 }
 
 /**
@@ -24,7 +24,7 @@ const FAILURES: Record<string, string> = {
  * in with the same Google account takes it over.
  */
 export function FoundChurchForm() {
-  const { t } = useTranslation('publicApp')
+  const { t } = useTranslation('churches')
   const [church, setChurch] = useState<ChurchProfileInput>({
     name: '',
     city: '',
@@ -41,8 +41,7 @@ export function FoundChurchForm() {
     if (!complete) return
     setState('busy')
     foundWebChurch({ ...church, userName: userName.trim() }).catch(
-      (error: Error) =>
-        setState(FAILURES[error.message] ?? 'login.found.failed'),
+      (error: Error) => setState(FAILURES[error.message] ?? 'found.failed'),
     )
   }
   const busy = state === 'busy'
@@ -52,17 +51,17 @@ export function FoundChurchForm() {
       <ChurchProfileFields
         idPrefix="found-church"
         labels={{
-          name: t('login.found.name'),
-          namePlaceholder: t('login.found.namePlaceholder'),
-          city: t('login.found.city'),
-          country: t('login.found.country'),
+          name: t('found.name'),
+          namePlaceholder: t('found.namePlaceholder'),
+          city: t('found.city'),
+          country: t('found.country'),
         }}
         value={church}
         onChange={setChurch}
         disabled={busy}
       />
       <div className="space-y-1.5">
-        <Label htmlFor="found-church-user">{t('login.found.userName')}</Label>
+        <Label htmlFor="found-church-user">{t('found.userName')}</Label>
         <Input
           id="found-church-user"
           value={userName}
@@ -72,9 +71,9 @@ export function FoundChurchForm() {
           onChange={(event) => setUserName(event.target.value)}
           data-testid="found-church-user"
         />
-        <p className="text-xs text-fg-hint">{t('login.found.userHint')}</p>
+        <p className="text-xs text-fg-hint">{t('found.userHint')}</p>
       </div>
-      <p className="text-sm text-fg-label">{t('login.found.later')}</p>
+      <p className="text-sm text-fg-label">{t('found.later')}</p>
       {state !== 'idle' && !busy && (
         <p role="alert" className="text-sm font-medium text-fg">
           {t(state)}
@@ -88,7 +87,7 @@ export function FoundChurchForm() {
         data-testid="found-church-submit"
       >
         {busy && <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />}
-        {t('login.found.submit')}
+        {t('found.submit')}
       </Button>
     </form>
   )

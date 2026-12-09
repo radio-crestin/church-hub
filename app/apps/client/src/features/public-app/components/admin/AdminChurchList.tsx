@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { AdminChurchRow } from './AdminChurchRow'
-import { ListMessage } from './ListMessage'
-import { LoadMoreButton } from './LoadMoreButton'
-import { useAdminChurches } from '../hooks/useAdminChurches'
-import type { MemberChurch, MemberChurchesPage } from '../service/webSignIn'
+import { useAdminChurches } from '../../hooks/useAdminChurches'
+import type { MemberChurch } from '../../service/webSignIn'
+import { ListMessage } from '../ListMessage'
+import { LoadMoreButton } from '../LoadMoreButton'
 
 interface AdminChurchListProps {
-  first: MemberChurchesPage
+  /** The church being opened, if any: its row waits. */
+  openingId: string | null
   onOpen: (church: MemberChurch) => void
 }
 
@@ -19,8 +20,8 @@ interface AdminChurchListProps {
  * are a user of first, the rest by name, searched on the backend (by name,
  * place or a user's email) and loaded a page at a time.
  */
-export function AdminChurchList({ first, onOpen }: AdminChurchListProps) {
-  const { t } = useTranslation('publicApp')
+export function AdminChurchList({ openingId, onOpen }: AdminChurchListProps) {
+  const { t } = useTranslation('churches')
   const [query, setQuery] = useState('')
   const { debouncedValue: search } = useDebouncedValue(query.trim(), 300)
   const {
@@ -30,7 +31,7 @@ export function AdminChurchList({ first, onOpen }: AdminChurchListProps) {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useAdminChurches(search, first)
+  } = useAdminChurches(search)
   const churches = useMemo(() => {
     const all = data?.pages.flatMap((page) => page.churches) ?? []
     const others = all
@@ -50,8 +51,8 @@ export function AdminChurchList({ first, onOpen }: AdminChurchListProps) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={t('login.admin.search')}
-          aria-label={t('login.admin.search')}
+          placeholder={t('admin.search')}
+          aria-label={t('admin.search')}
           className="h-11 w-full rounded-[10px] bg-field pl-9 pr-3 text-base text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus md:h-9 md:text-sm"
           data-testid="admin-church-search"
         />
@@ -59,13 +60,14 @@ export function AdminChurchList({ first, onOpen }: AdminChurchListProps) {
       {isLoading ? (
         <div className="h-40 rounded-xl bg-field" aria-busy="true" />
       ) : isError ? (
-        <ListMessage>{t('login.admin.failed')}</ListMessage>
+        <ListMessage>{t('admin.failed')}</ListMessage>
       ) : churches.length > 0 ? (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
           {churches.map((church) => (
             <AdminChurchRow
               key={church.churchId}
               church={church}
+              opening={church.churchId === openingId}
               onOpen={onOpen}
             />
           ))}
@@ -73,17 +75,15 @@ export function AdminChurchList({ first, onOpen }: AdminChurchListProps) {
       ) : (
         <ListMessage testId="admin-churches-empty">
           {hasNextPage
-            ? t('login.admin.noMatchYet')
+            ? t('admin.noMatchYet')
             : search
-              ? t('login.admin.noMatch')
-              : t('login.admin.noChurches')}
+              ? t('admin.noMatch')
+              : t('admin.noChurches')}
         </ListMessage>
       )}
       {hasNextPage && (
         <LoadMoreButton
-          label={
-            search ? t('login.admin.searchMore') : t('login.admin.showMore')
-          }
+          label={search ? t('admin.searchMore') : t('admin.showMore')}
           busy={isFetchingNextPage}
           onClick={() => fetchNextPage()}
           testId="admin-churches-more"

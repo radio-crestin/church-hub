@@ -4,19 +4,16 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
-import { Button } from '~/ui/button/Button'
-import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
 import { ChurchSearchResults } from './ChurchSearchResults'
 import { JoinInstructions } from './JoinInstructions'
-import { ListMessage } from './ListMessage'
+import { JoinLinkForm } from './JoinLinkForm'
 import {
   type FoundChurch,
   searchPublicChurches,
-} from '../service/searchPublicChurches'
-import { joinPathOf } from '../utils/joinPathOf'
+} from '../../service/searchPublicChurches'
+import { ListMessage } from '../ListMessage'
 
-const BASE = import.meta.env.BASE_URL
 /** The backend searches from this many letters on. */
 const MIN_QUERY = 3
 
@@ -31,11 +28,9 @@ interface JoinChurchPanelProps {
  * Admin, and a check once they did.
  */
 export function JoinChurchPanel({ email, onCheckAgain }: JoinChurchPanelProps) {
-  const { t } = useTranslation('publicApp')
+  const { t } = useTranslation('churches')
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<FoundChurch | null>(null)
-  const [link, setLink] = useState('')
-  const [linkInvalid, setLinkInvalid] = useState(false)
   const { debouncedValue: search } = useDebouncedValue(query.trim(), 300)
   const results = useQuery({
     queryKey: ['public-church-search', search],
@@ -43,17 +38,10 @@ export function JoinChurchPanel({ email, onCheckAgain }: JoinChurchPanelProps) {
     enabled: search.length >= MIN_QUERY,
   })
 
-  const openLink = (event: React.FormEvent) => {
-    event.preventDefault()
-    const path = joinPathOf(link, BASE)
-    if (!path) return setLinkInvalid(true)
-    window.location.assign(path)
-  }
-
   return (
     <div className="space-y-5" data-testid="join-church">
       <div className="space-y-3">
-        <Label htmlFor="join-church-search">{t('login.join.findLabel')}</Label>
+        <Label htmlFor="join-church-search">{t('join.findLabel')}</Label>
         <div className="relative">
           <Search
             strokeWidth={1.5}
@@ -64,7 +52,7 @@ export function JoinChurchPanel({ email, onCheckAgain }: JoinChurchPanelProps) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('login.join.findPlaceholder')}
+            placeholder={t('join.findPlaceholder')}
             className="h-11 w-full rounded-[10px] bg-field pl-9 pr-3 text-base text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus md:h-9 md:text-sm"
             data-testid="join-church-search"
           />
@@ -73,7 +61,7 @@ export function JoinChurchPanel({ email, onCheckAgain }: JoinChurchPanelProps) {
           (results.isLoading ? (
             <div className="h-28 rounded-xl bg-field" aria-busy="true" />
           ) : results.isError ? (
-            <ListMessage>{t('login.join.searchFailed')}</ListMessage>
+            <ListMessage>{t('join.searchFailed')}</ListMessage>
           ) : (
             <ChurchSearchResults
               churches={results.data ?? []}
@@ -89,40 +77,9 @@ export function JoinChurchPanel({ email, onCheckAgain }: JoinChurchPanelProps) {
         onCheckAgain={onCheckAgain}
       />
 
-      <form
-        className="space-y-1.5 border-t border-line pt-5"
-        onSubmit={openLink}
-      >
-        <Label htmlFor="join-church-link">{t('login.join.linkLabel')}</Label>
-        <div className="flex gap-2">
-          <Input
-            id="join-church-link"
-            value={link}
-            onChange={(event) => {
-              setLink(event.target.value)
-              setLinkInvalid(false)
-            }}
-            placeholder={t('login.join.linkPlaceholder')}
-            autoCapitalize="none"
-            spellCheck={false}
-            className="h-11 md:h-9"
-            aria-invalid={linkInvalid}
-            data-testid="join-church-link"
-          />
-          <Button
-            type="submit"
-            variant="secondary"
-            className="h-11 shrink-0 md:h-9"
-            disabled={!link.trim()}
-            data-testid="join-church-link-open"
-          >
-            {t('login.join.linkOpen')}
-          </Button>
-        </div>
-        <p className="text-xs text-fg-hint">
-          {linkInvalid ? t('login.join.linkInvalid') : t('login.join.linkHint')}
-        </p>
-      </form>
+      <div className="border-t border-line pt-5">
+        <JoinLinkForm />
+      </div>
     </div>
   )
 }

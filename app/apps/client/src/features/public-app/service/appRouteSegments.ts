@@ -6,6 +6,7 @@
  */
 export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   // The app's routes.
+  'admin',
   'auth',
   'bible',
   'custom-page',
@@ -25,6 +26,7 @@ export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'songs',
   // The web app's own pages.
   'join',
+  // Google's return address (finishSignIn), and old links to it.
   'login',
   'song',
   'watch',

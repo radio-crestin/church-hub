@@ -1,20 +1,20 @@
 import { useTranslation } from 'react-i18next'
 
-import type { SharedLibrary } from '../service/sharedLibraries'
+import type { SharedLibrary } from '../../service/sharedLibraries'
 
 /** One shared song library: its name (marked when unlisted), whose, how many songs, when last published. */
 export function SharedLibraryRow({ library }: { library: SharedLibrary }) {
-  const { t, i18n } = useTranslation('publicApp')
+  const { t, i18n } = useTranslation('churches')
   const updated =
     library.updatedAt &&
-    t('login.admin.libraries.updated', {
+    t('admin.libraries.updated', {
       date: new Intl.DateTimeFormat(i18n.language, {
         dateStyle: 'medium',
       }).format(new Date(library.updatedAt)),
     })
   const meta = [
     library.churchName ?? library.publisher ?? t('appName'),
-    t('login.admin.libraries.songs', { count: library.songCount }),
+    t('admin.libraries.songs', { count: library.songCount }),
     updated,
   ].filter(Boolean)
 
@@ -29,8 +29,8 @@ export function SharedLibraryRow({ library }: { library: SharedLibrary }) {
         </span>
         <span className="shrink-0 rounded-md px-1.5 text-xs text-fg-label ring-1 ring-inset ring-line-strong">
           {library.listed
-            ? t('login.admin.libraries.listed')
-            : t('login.admin.libraries.unlisted')}
+            ? t('admin.libraries.listed')
+            : t('admin.libraries.unlisted')}
         </span>
       </span>
       <span className="text-xs text-fg-hint tabular-nums">

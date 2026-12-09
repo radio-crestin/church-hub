@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
-import { ListMessage } from './ListMessage'
-import type { FoundChurch } from '../service/searchPublicChurches'
-import { countryName } from '../utils/countryName'
+import type { FoundChurch } from '../../service/searchPublicChurches'
+import { countryName } from '../../utils/countryName'
+import { ListMessage } from '../ListMessage'
 
 interface ChurchSearchResultsProps {
   churches: FoundChurch[]
@@ -16,9 +16,9 @@ export function ChurchSearchResults({
   selected,
   onSelect,
 }: ChurchSearchResultsProps) {
-  const { t, i18n } = useTranslation('publicApp')
+  const { t, i18n } = useTranslation('churches')
   if (churches.length === 0) {
-    return <ListMessage>{t('login.join.noResults')}</ListMessage>
+    return <ListMessage>{t('join.noResults')}</ListMessage>
   }
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">

@@ -22,6 +22,7 @@ import { Route as LiveTranslationIndexRouteImport } from './routes/live-translat
 import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as BibleIndexRouteImport } from './routes/bible/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as rootIndexRouteImport } from './routes/(root)/index'
 import { Route as SongsDiscoverRouteImport } from './routes/songs/discover'
 import { Route as ShareScreenScreenIdRouteImport } from './routes/share-screen/$screenId'
@@ -138,6 +139,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const BibleIndexRoute = BibleIndexRouteImport.update({
   id: '/bible/',
   path: '/bible/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const rootIndexRoute = rootIndexRouteImport.update({
@@ -439,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
+  '/admin/': typeof AdminIndexRoute
   '/bible/': typeof BibleIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/gallery/': typeof GalleryIndexRoute
@@ -501,6 +508,7 @@ export interface FileRoutesByTo {
   '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
+  '/admin': typeof AdminIndexRoute
   '/bible': typeof BibleIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/gallery': typeof GalleryIndexRoute
@@ -569,6 +577,7 @@ export interface FileRoutesById {
   '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/(root)/': typeof rootIndexRoute
+  '/admin/': typeof AdminIndexRoute
   '/bible/': typeof BibleIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/gallery/': typeof GalleryIndexRoute
@@ -638,6 +647,7 @@ export interface FileRouteTypes {
     | '/share-screen/$screenId'
     | '/songs/discover'
     | '/'
+    | '/admin/'
     | '/bible/'
     | '/dashboard/'
     | '/gallery/'
@@ -700,6 +710,7 @@ export interface FileRouteTypes {
     | '/share-screen/$screenId'
     | '/songs/discover'
     | '/'
+    | '/admin'
     | '/bible'
     | '/dashboard'
     | '/gallery'
@@ -767,6 +778,7 @@ export interface FileRouteTypes {
     | '/share-screen/$screenId'
     | '/songs/discover'
     | '/(root)/'
+    | '/admin/'
     | '/bible/'
     | '/dashboard/'
     | '/gallery/'
@@ -814,6 +826,7 @@ export interface RootRouteChildren {
   ShareScreenScreenIdRoute: typeof ShareScreenScreenIdRoute
   SongsDiscoverRoute: typeof SongsDiscoverRoute
   rootIndexRoute: typeof rootIndexRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   BibleIndexRoute: typeof BibleIndexRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   GalleryIndexRoute: typeof GalleryIndexRoute
@@ -922,6 +935,13 @@ declare module '@tanstack/react-router' {
       path: '/bible'
       fullPath: '/bible/'
       preLoaderRoute: typeof BibleIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(root)/': {
@@ -1435,6 +1455,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShareScreenScreenIdRoute: ShareScreenScreenIdRoute,
   SongsDiscoverRoute: SongsDiscoverRoute,
   rootIndexRoute: rootIndexRoute,
+  AdminIndexRoute: AdminIndexRoute,
   BibleIndexRoute: BibleIndexRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   GalleryIndexRoute: GalleryIndexRoute,

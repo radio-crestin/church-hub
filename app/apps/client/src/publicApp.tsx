@@ -7,12 +7,13 @@ import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
 import { bindingOfSlug } from './features/public-app/service/churchBinding'
+import { takeSignInParam } from './features/public-app/service/churchMenuRequest'
 import { churchSlugOfPath } from './features/public-app/service/churchPage'
-import { LOGIN_PATH } from './features/public-app/service/loginPath'
 import { openChurchPage } from './features/public-app/service/openChurchPage'
 import { openSharedSong } from './features/public-app/service/openSharedSong'
 import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
 import { sharedSongLink } from './features/public-app/service/sharedSong'
+import { SIGN_IN_RETURN_PATH } from './features/public-app/service/signInPaths'
 import { followSystemTheme } from './features/public-app/utils/followSystemTheme'
 import { isShortLink } from './features/public-app/utils/isShortLink'
 import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
@@ -26,8 +27,11 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * background. A song's link opens its public page (or the song, on a
  * device of its church); a shared screen's
  * link, that screen live; a church's address (`/<slug>`) opens the
- * church's page, and `/login` the sign-in of a church's users. `/demo` is
- * the landing page's embedded app, apart from all of that (features/demo).
+ * church's page. Signing in and choosing a church happen in the app's
+ * church menu (`?signin` opens it); `/login`, where Google sends the
+ * sign-in back, draws nothing and goes on to the app (finishSignIn).
+ * `/demo` is the landing page's embedded app, apart from all of that
+ * (features/demo).
  *
  * This file only picks the page from the address (and the churches this
  * browser keeps): each page's code loads when it is the one shown, beside
@@ -64,19 +68,11 @@ async function startDemoPage(): Promise<void> {
   return startDemo()
 }
 
-/** The web sign-in: Google, then the churches this account is a user of. */
-async function showLoginPage(): Promise<void> {
-  const [{ LoginPage }, signIn] = await Promise.all([
-    import('./features/public-app/components/LoginPage'),
-    import('./features/public-app/service/webSignIn'),
-  ])
-  return renderPage(
-    <LoginPage
-      signIn={signIn.readSignInReturn()}
-      church={signIn.churchAskedFor()}
-      adding={signIn.addingChurch()}
-    />,
-  )
+/** Google's answer (or an old link): the church it opens, else the app with its church menu. */
+async function finishSignIn(): Promise<void> {
+  const flow = await import('./features/public-app/service/finishSignIn')
+  if (await flow.finishSignIn()) return
+  return startApp()
 }
 
 /** A song's link: its page, straight from the shared copy. */
@@ -110,6 +106,7 @@ async function showChurchPage(slug: string): Promise<boolean> {
 
 /** The app (startWebApp), or what keeps it from starting. */
 async function startApp(): Promise<void> {
+  takeSignInParam()
   const { startWebApp } = await import(
     './features/public-app/service/startWebApp'
   )
@@ -131,7 +128,7 @@ void (async () => {
     )
     return renderPage(<SharedScreenViewer target={watch} />)
   }
-  if (window.location.pathname === LOGIN_PATH) return showLoginPage()
+  if (window.location.pathname === SIGN_IN_RETURN_PATH) return finishSignIn()
   if (sharedSongLink()) return showSharedSong()
   // A short join or screen link, under the church's address: the app's.
   if (isShortLink(new URL(window.location.href))) return startApp()

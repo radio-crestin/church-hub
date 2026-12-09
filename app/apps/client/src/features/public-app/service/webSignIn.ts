@@ -1,25 +1,13 @@
-import {
-  forgetAccountChurches,
-  rememberAccountChurches,
-} from './accountChurches'
 import { appHomeOf } from './appHome'
 import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
 import { activateChurch, saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
-import { LOGIN_PATH } from './loginPath'
 import { memberRequest } from './memberRequest'
 import { prefetchChurchApp } from './prefetchChurchApp'
+import { SIGN_IN_RETURN_PATH } from './signInPaths'
 import { markStep } from '../utils/markStep'
 
 const PENDING_KEY = 'church-hub-web-sign-in'
-
-/** Asked for to start or join one more church (ADD_CHURCH_PATH). */
-export const addingChurch = () =>
-  new URLSearchParams(window.location.search).has('add')
-
-/** The church page the sign-in was asked for from (loginPathFor), if any. */
-export const churchAskedFor = () =>
-  new URLSearchParams(window.location.search).get('church')
 
 /** A church the signed-in account may open, and as whom. */
 export interface MemberChurch {
@@ -62,14 +50,18 @@ export type SignInReturn =
 
 /**
  * Sends the browser to the Google sign-in (the backend's, the one the
- * church PC's owner uses); it comes back to /login. `slug`: the church it
- * was started from, opened at once when the account is one of its users.
+ * church PC's owner uses); it comes back to SIGN_IN_RETURN_PATH
+ * (finishSignIn). `slug`: the church it was started from, opened at once
+ * when the account is one of its users.
  */
 export function startWebSignIn(slug: string | null): void {
   const nonce = crypto.randomUUID()
   sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nonce, slug }))
   const url = new URL(`${CURRENT_BACKEND_URL}/sync/owner/sign-in`)
-  url.searchParams.set('returnUrl', `${window.location.origin}${LOGIN_PATH}`)
+  url.searchParams.set(
+    'returnUrl',
+    `${window.location.origin}${SIGN_IN_RETURN_PATH}`,
+  )
   url.searchParams.set('nonce', nonce)
   window.location.assign(url.toString())
 }
@@ -88,12 +80,12 @@ function signInParams(): URLSearchParams {
 
 /**
  * The sign-in's answer, checked against the nonce this browser started it
- * with; null when the page wasn't opened by a sign-in.
+ * with; null when the page wasn't opened by a sign-in. The caller takes
+ * the answer (its ticket) off the address at once.
  */
 export function readSignInReturn(): SignInReturn | null {
   const params = signInParams()
   if (!params.has('nonce')) return null
-  window.history.replaceState(null, '', LOGIN_PATH)
   const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? 'null') as {
     nonce: string
     slug: string | null
@@ -122,13 +114,8 @@ export async function fetchMemberChurches(
   markStep('churches-requested')
   const listed = await memberRequest<MemberChurchesPage>(
     `/churches${search ? `?${search}` : ''}`,
-  ).catch((error: Error) => {
-    if (error.message === 'no_session') forgetAccountChurches()
-    throw error
-  })
+  )
   markStep('churches-listed')
-  // The whole list (unsearched, first page): the sidebar's switcher reads it.
-  if (!search) rememberAccountChurches(listed.churches.map((c) => c.churchId))
   // One of them is likely opened next: its start gets ready meanwhile.
   if (listed.churches.length > 0) prefetchChurchApp()
   return listed

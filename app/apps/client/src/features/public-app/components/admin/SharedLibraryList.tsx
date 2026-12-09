@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next'
 
-import { ListMessage } from './ListMessage'
-import { LoadMoreButton } from './LoadMoreButton'
 import { SharedLibraryRow } from './SharedLibraryRow'
-import { useSharedLibraries } from '../hooks/useSharedLibraries'
+import { useSharedLibraries } from '../../hooks/useSharedLibraries'
+import { ListMessage } from '../ListMessage'
+import { LoadMoreButton } from '../LoadMoreButton'
 
 /** Every shared song library on the service, for a Church Hub super admin, newest publish first. */
 export function SharedLibraryList() {
-  const { t } = useTranslation('publicApp')
+  const { t } = useTranslation('churches')
   const {
     data,
     isLoading,
@@ -23,11 +23,11 @@ export function SharedLibraryList() {
   if (isLoading) {
     return <div className="h-40 rounded-xl bg-field" aria-busy="true" />
   }
-  if (isError) return <ListMessage>{t('login.admin.failed')}</ListMessage>
+  if (isError) return <ListMessage>{t('admin.failed')}</ListMessage>
   return (
     <div className="space-y-3" data-testid="shared-libraries">
       {libraries.length === 0 ? (
-        <ListMessage>{t('login.admin.libraries.none')}</ListMessage>
+        <ListMessage>{t('admin.libraries.none')}</ListMessage>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
           {libraries.map((library) => (
@@ -37,7 +37,7 @@ export function SharedLibraryList() {
       )}
       {hasNextPage && (
         <LoadMoreButton
-          label={t('login.admin.showMore')}
+          label={t('admin.showMore')}
           busy={isFetchingNextPage}
           onClick={() => fetchNextPage()}
           testId="shared-libraries-more"

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { signInUrlOf } from '~/features/public-app/service/signInPaths'
 import type { SyncStatus } from '~/features/sync'
 import { usePermissions } from '~/provider/permissions-provider'
 import { ChurchDevicesSection } from './ChurchDevicesSection'
@@ -81,7 +82,7 @@ export function CloudOverview({
         role={role || null}
         syncStatus={status?.cloud ? status : null}
         canSyncNow={Boolean(status?.cloud) && hasPermission('settings.edit')}
-        manageUrl={`${webRoot}/login`}
+        manageUrl={signInUrlOf(webRoot)}
         accountAction={accountAction}
       />
       {churchId && hasPermission('users.edit') && (

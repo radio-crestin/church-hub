@@ -4,25 +4,25 @@ import { useTranslation } from 'react-i18next'
 import { ChurchAvatar } from './ChurchAvatar'
 import type { SwitcherChurch } from '../../hooks/useSwitcherChurches'
 
-interface ChurchSwitcherRowProps {
+interface ChurchMenuRowProps {
   church: SwitcherChurch
   current: boolean
   opening: boolean
   onOpen: () => void
 }
 
-/** One church in the switcher: where it is, whether this browser keeps it, and opening it. */
-export function ChurchSwitcherRow({
+/** One church in the church menu: where it is, whether this browser keeps it, and opening it. */
+export function ChurchMenuRow({
   church,
   current,
   opening,
   onOpen,
-}: ChurchSwitcherRowProps) {
+}: ChurchMenuRowProps) {
   const { t } = useTranslation('sidebar')
-  const name = church.name || t('churchSwitcher.unnamed')
+  const name = church.name || t('churchMenu.unnamed')
   const detail = current
-    ? t('churchSwitcher.current')
-    : (church.city ?? (church.kept ? t('churchSwitcher.kept') : null))
+    ? t('churchMenu.current')
+    : (church.city ?? (church.kept ? t('churchMenu.kept') : null))
   return (
     <button
       type="button"
@@ -30,7 +30,7 @@ export function ChurchSwitcherRow({
       disabled={current || opening}
       aria-current={current ? 'true' : undefined}
       className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus disabled:cursor-default disabled:hover:bg-transparent md:min-h-10"
-      data-testid="church-switcher-item"
+      data-testid="church-menu-church"
       data-church-id={church.churchId}
     >
       <ChurchAvatar name={name} />
@@ -46,7 +46,7 @@ export function ChurchSwitcherRow({
         <Loader2
           strokeWidth={1.5}
           className="h-4 w-4 shrink-0 animate-spin text-fg-label"
-          aria-label={t('churchSwitcher.opening')}
+          aria-label={t('churchMenu.opening')}
         />
       ) : (
         current && (
