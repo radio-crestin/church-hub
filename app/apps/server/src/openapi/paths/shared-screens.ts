@@ -17,7 +17,7 @@ const sharedScreen = {
     url: {
       type: 'string',
       description:
-        "The viewers' link: the public web app's watch page under the church's address (/<slug>/watch, or /watch before it has one), with the channel in its fragment (#c=…, 128 bits; the relay as &r=… when it isn't the hub's). Viewers read this PC's room from the snapshots. Links made before these (#c=v1…&r=…&p=…) keep working.",
+        "The viewers' link: the public web app's watch page under the church's address (/<slug>/watch, or /watch before it has one), with the channel in its fragment. Short (#c=v2…, 128 bits; the relay as &r=… when it isn't the hub's; viewers read this PC's room from the snapshots) when the relay took the short channel as the link was made; else long (#c=v1…&r=<relay>&p=<this PC's room>), which every web app opens, as are links made before short ones. A link keeps its form.",
     },
     viewers: {
       type: 'integer',
