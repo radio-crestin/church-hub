@@ -94,7 +94,13 @@ const obsSetup = {
     connected: { type: 'boolean', description: 'Church Hub talks to OBS' },
     usesChurchHub: {
       type: 'boolean',
-      description: 'OBS streams to Church Hub’s ingest now',
+      description:
+        'OBS streams to Church Hub’s ingest now, with its port and key',
+    },
+    pointsToChurchHub: {
+      type: 'boolean',
+      description:
+        'OBS streams to a Church Hub ingest address, even with an older port or key',
     },
     canRestore: {
       type: 'boolean',
@@ -162,7 +168,7 @@ export const livestreamSourcePaths = {
       security,
       summary: 'Change the Stream source settings',
       description:
-        'Any of the fields, `camera` by field. Needs `settings.edit`; refused while a stream runs.',
+        'Any of the fields, `camera` by field. A new `ingestPort` also reaches an OBS set to stream to Church Hub. Needs `settings.edit`; refused while a stream runs.',
       requestBody: {
         content: {
           'application/json': {
@@ -191,7 +197,7 @@ export const livestreamSourcePaths = {
       security,
       summary: 'Make a new ingest stream key',
       description:
-        'OBS must be given the new key. Needs `settings.edit`; refused while a stream runs.',
+        'An OBS set to stream to Church Hub gets the new key too; any other OBS must be given it by hand. Needs `settings.edit`; refused while a stream runs.',
       responses: {
         '200': json(config, 'The settings, with the new key'),
         ...live,

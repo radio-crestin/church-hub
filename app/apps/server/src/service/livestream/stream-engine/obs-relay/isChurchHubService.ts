@@ -1,12 +1,13 @@
+import { churchHubIngestPort } from './churchHubIngestPort'
 import type { OBSStreamService } from '../../types'
 
-/** Whether OBS streams to Church Hub's ingest (with its key). */
+/** Whether OBS streams to Church Hub's ingest as it is now: port and key. */
 export function isChurchHubService(
   service: OBSStreamService,
-  ingestKey: string,
+  ingest: { port: number; key: string },
 ): boolean {
   return (
-    service.streamServiceType === 'rtmp_custom' &&
-    service.streamServiceSettings.key === ingestKey
+    churchHubIngestPort(service) === ingest.port &&
+    service.streamServiceSettings.key === ingest.key
   )
 }

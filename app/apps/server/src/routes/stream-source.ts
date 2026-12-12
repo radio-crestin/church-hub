@@ -11,6 +11,7 @@ import {
   getStreamEngineStatus,
   getStreamSourceConfig,
   ingestServerUrls,
+  keepObsOnChurchHub,
   listCaptureDevices,
   obsRelaySetup,
   pickVideoEncoder,
@@ -76,6 +77,17 @@ function refuseWhileLive(): Response | null {
   )
 }
 
+/** A new port or key reaches an OBS set to stream to Church Hub. */
+async function followInObs(): Promise<void> {
+  try {
+    await keepObsOnChurchHub()
+  } catch (error) {
+    logger.warning(
+      `OBS kept the old ingest port or key: ${toErrorMessage(error)}`,
+    )
+  }
+}
+
 /** Runs an OBS request; OBS's refusal goes back as a 502 with its reason. */
 async function obsAction(action: () => Promise<void>): Promise<Response> {
   try {
@@ -105,12 +117,14 @@ async function route(
     } catch (error) {
       return Response.json({ error: toErrorMessage(error) }, { status: 400 })
     }
+    if (body?.ingestPort !== undefined) await followInObs()
     return configResponse(context)
   }
   if (key === `POST ${BASE}/ingest-key`) {
     const refused = refuseWhileLive()
     if (refused) return refused
     renewIngestKey()
+    await followInObs()
     return configResponse(context)
   }
   if (key === `GET ${BASE}/devices`) {

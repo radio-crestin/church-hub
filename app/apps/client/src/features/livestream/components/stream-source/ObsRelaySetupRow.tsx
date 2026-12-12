@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
 import { ConfirmModal } from '~/ui/modal'
+import { ObsNotConnected } from './ObsNotConnected'
+import { RestoreObsButton } from './RestoreObsButton'
+import { TOUCH_BUTTON } from './touchButton'
 import { useObsRelaySetup } from '../../hooks'
 
 /**
@@ -11,9 +14,8 @@ import { useObsRelaySetup } from '../../hooks'
  */
 export function ObsRelaySetupRow({ locked }: { locked: boolean }) {
   const { t } = useTranslation('livestream')
-  const { setup, error, pointToChurchHub, restore, isChanging } =
-    useObsRelaySetup(true)
-  const [ask, setAsk] = useState<'setUp' | 'restore' | null>(null)
+  const { setup, error, pointToChurchHub, isChanging } = useObsRelaySetup(true)
+  const [askSetUp, setAskSetUp] = useState(false)
   if (!setup) return null
 
   const state = !setup.connected
@@ -30,7 +32,11 @@ export function ObsRelaySetupRow({ locked }: { locked: boolean }) {
     >
       <div className="min-w-0 flex-1">
         <p className="text-sm text-fg-body">
-          {t(`sourceSettings.relay.obs.${state}`)}
+          {state === 'notConnected' ? (
+            <ObsNotConnected />
+          ) : (
+            t(`sourceSettings.relay.obs.${state}`)
+          )}
         </p>
         {error && (
           <p role="alert" className="mt-1 text-xs font-medium text-fg">
@@ -40,21 +46,13 @@ export function ObsRelaySetupRow({ locked }: { locked: boolean }) {
       </div>
       {setup.connected && (
         <div className="flex flex-wrap gap-2">
-          {setup.canRestore && (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={locked || isChanging}
-              onClick={() => setAsk('restore')}
-            >
-              {t('sourceSettings.relay.obs.restore')}
-            </Button>
-          )}
+          {setup.canRestore && <RestoreObsButton disabled={locked} />}
           {!setup.usesChurchHub && (
             <Button
               size="sm"
+              className={TOUCH_BUTTON}
               disabled={locked || isChanging}
-              onClick={() => setAsk('setUp')}
+              onClick={() => setAskSetUp(true)}
             >
               {t('sourceSettings.relay.obs.setUp')}
             </Button>
@@ -62,30 +60,17 @@ export function ObsRelaySetupRow({ locked }: { locked: boolean }) {
         </div>
       )}
       <ConfirmModal
-        isOpen={ask === 'setUp'}
+        isOpen={askSetUp}
         title={t('sourceSettings.relay.setUpConfirm.title')}
         message={t('sourceSettings.relay.setUpConfirm.message')}
         confirmLabel={t('sourceSettings.relay.setUpConfirm.confirm')}
         cancelLabel={t('sourceSettings.cancel')}
         onConfirm={() => {
           pointToChurchHub()
-          setAsk(null)
+          setAskSetUp(false)
         }}
-        onCancel={() => setAsk(null)}
+        onCancel={() => setAskSetUp(false)}
         testId="set-up-obs-dialog"
-      />
-      <ConfirmModal
-        isOpen={ask === 'restore'}
-        title={t('sourceSettings.relay.restoreConfirm.title')}
-        message={t('sourceSettings.relay.restoreConfirm.message')}
-        confirmLabel={t('sourceSettings.relay.restoreConfirm.confirm')}
-        cancelLabel={t('sourceSettings.cancel')}
-        onConfirm={() => {
-          restore()
-          setAsk(null)
-        }}
-        onCancel={() => setAsk(null)}
-        testId="restore-obs-dialog"
       />
     </div>
   )

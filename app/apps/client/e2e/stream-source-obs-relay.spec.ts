@@ -191,21 +191,54 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   await expect.poll(playlist).toMatch(/#EXT-X-ENDLIST\n$/)
   await expect.poll(() => push).toBeNull()
 
-  // Back to OBS → YouTube: OBS's own settings come back, once agreed to.
+  // A wrong port is refused here, in words; a new port or key reaches the
+  // OBS set up to stream here, which keeps its own settings to give back.
   await page.goto('/settings/livestream/source')
+  await port.fill('99')
+  await port.blur()
+  await expect(relay.getByRole('alert')).toHaveText(/1024.+65535/)
+  await expect(port).toHaveValue(String(ingestPort))
+  const newPort = await freePort()
+  await port.fill(String(newPort))
+  await port.blur()
+  await expect
+    .poll(() => obs.streamService().streamServiceSettings.server)
+    .toBe(`rtmp://127.0.0.1:${newPort}/live`)
+  await relay.getByRole('button', { name: /^(New key|Cheie nouă)$/ }).click()
+  await page
+    .getByRole('button', { name: /^(Create a new key|Creează o cheie nouă)$/ })
+    .click()
+  const keyShown = page.getByTestId('ingest-key').locator('code')
+  await expect(keyShown).not.toHaveText(key)
+  const newKey = (await keyShown.textContent()) ?? ''
+  await expect
+    .poll(() => obs.streamService().streamServiceSettings.key)
+    .toBe(newKey)
+  await expect(setup).toHaveAttribute('data-state', 'usesChurchHub')
+
+  // Back to OBS → YouTube: OBS's own settings come back, once agreed to,
+  // then or later.
   await page.getByTestId('stream-source-obs-direct').click()
-  const restore = page.getByTestId('restore-obs-on-switch-dialog')
-  await expect(restore).toBeVisible()
-  await restore
+  const offered = page.getByTestId('restore-obs-on-switch-dialog')
+  await expect(offered).toBeVisible()
+  await offered.getByRole('button', { name: /^(Cancel|Anulează)$/ }).click()
+  const still = page.getByTestId('obs-still-on-church-hub')
+  await expect(still).toBeVisible()
+  await still
+    .getByRole('button', { name: /^(Restore OBS|Pune la loc setările OBS)$/ })
+    .click()
+  await page
+    .getByTestId('restore-obs-dialog')
     .getByRole('button', { name: /Put them back|Pune-le la loc/ })
     .click()
   await expect.poll(() => obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
+  await expect(still).toHaveCount(0)
   await context.close()
 
   // The keys never show in the server's logs.
-  expect(server.log).not.toContain(STREAM_NAME)
-  expect(server.log).not.toContain(key)
-  expect(server.log).not.toContain('obs-own-youtube-key')
+  for (const secret of [STREAM_NAME, key, newKey, 'obs-own-youtube-key']) {
+    expect(server.log).not.toContain(secret)
+  }
 })
 
 test('a stream sent to the ingest with a wrong key is dropped', async () => {

@@ -8,7 +8,9 @@ import { Input } from '~/ui/input'
 import { NativeSelect } from '~/ui/select'
 import { DevicePickers } from './DevicePickers'
 import { EncoderInUse } from './EncoderInUse'
+import { FieldError } from './FieldError'
 import { SaveError } from './SaveError'
+import { wholeNumberIn } from './wholeNumberIn'
 import { useCaptureDevices, useStreamSourceConfig } from '../../hooks'
 import type { CameraSettings, StreamSourceConfig } from '../../types'
 import { SettingField } from '../settings-page/SettingField'
@@ -19,6 +21,7 @@ const RESOLUTIONS = [
   { value: '1080p', label: '1080p (1920 × 1080)' },
 ] as const
 const AUDIO_BITRATES = ['96', '128', '160', '192'] as const
+const USUAL_BITRATE = { '720p': 2500, '1080p': 4500 } as const
 
 interface CameraSourceSectionProps {
   config: StreamSourceConfig
@@ -40,17 +43,32 @@ export function CameraSourceSection({
   const [videoBitrate, setVideoBitrate] = useState(
     String(camera.videoBitrateKbps),
   )
+  const [bitrateError, setBitrateError] = useState<string | null>(null)
   useEffect(
     () => setVideoBitrate(String(camera.videoBitrateKbps)),
     [camera.videoBitrateKbps],
   )
 
-  const change = (next: Partial<CameraSettings>) => {
-    if (!locked) update({ camera: next })
+  const change = (next: Partial<CameraSettings>, onError?: () => void) => {
+    if (!locked) update({ camera: next }, { onError })
   }
   const saveVideoBitrate = () => {
-    const value = Number.parseInt(videoBitrate, 10)
-    if (value !== camera.videoBitrateKbps) change({ videoBitrateKbps: value })
+    const value = wholeNumberIn(videoBitrate, 500, 20000)
+    const saved = String(camera.videoBitrateKbps)
+    setBitrateError(
+      value === null ? t('sourceSettings.camera.videoBitrateInvalid') : null,
+    )
+    if (value === null) setVideoBitrate(saved)
+    else if (value !== camera.videoBitrateKbps)
+      change({ videoBitrateKbps: value }, () => setVideoBitrate(saved))
+  }
+  // A bitrate left at one size's usual value follows the size.
+  const changeResolution = (resolution: CameraSettings['resolution']) => {
+    const usual = camera.videoBitrateKbps === USUAL_BITRATE[camera.resolution]
+    change({
+      resolution,
+      ...(usual && { videoBitrateKbps: USUAL_BITRATE[resolution] }),
+    })
   }
 
   return (
@@ -89,7 +107,7 @@ export function CameraSourceSection({
               disabled={locked}
               value={camera.resolution}
               options={RESOLUTIONS}
-              onChange={(resolution) => change({ resolution })}
+              onChange={changeResolution}
             />
           )}
         </SettingField>
@@ -110,21 +128,27 @@ export function CameraSourceSection({
         </SettingField>
       </SettingFieldRow>
       <SettingFieldRow>
-        <SettingField
-          label={t('sourceSettings.camera.videoBitrate')}
-          description={t('sourceSettings.camera.videoBitrateHint')}
-        >
+        <SettingField label={t('sourceSettings.camera.videoBitrate')}>
           {(id) => (
-            <Input
-              id={id}
-              type="number"
-              inputMode="numeric"
-              value={videoBitrate}
-              disabled={locked}
-              onChange={(e) => setVideoBitrate(e.target.value)}
-              onBlur={saveVideoBitrate}
-              data-testid="camera-video-bitrate"
-            />
+            <>
+              <Input
+                id={id}
+                type="number"
+                inputMode="numeric"
+                min={500}
+                max={20000}
+                value={videoBitrate}
+                readOnly={locked}
+                onChange={(e) => setVideoBitrate(e.target.value)}
+                onBlur={saveVideoBitrate}
+                className="read-only:cursor-not-allowed read-only:text-fg-hint"
+                data-testid="camera-video-bitrate"
+              />
+              <FieldError message={bitrateError} />
+              <p className="mt-1 text-xs text-fg-hint">
+                {t('sourceSettings.camera.videoBitrateHint')}
+              </p>
+            </>
           )}
         </SettingField>
         <SettingField label={t('sourceSettings.camera.audioBitrate')}>

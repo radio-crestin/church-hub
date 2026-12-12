@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { ConfirmModal } from '~/ui/modal'
 import { RadioCard } from '~/ui/radio-card'
+import { ObsStillOnChurchHubRow } from './ObsStillOnChurchHubRow'
 import { SaveError } from './SaveError'
 import { useObsRelaySetup, useStreamSourceConfig } from '../../hooks'
 import type { StreamSource, StreamSourceConfig } from '../../types'
@@ -22,7 +23,8 @@ interface SourcePickerSectionProps {
 
 /**
  * The three sources, as radio cards. Going back to "OBS → YouTube" after
- * Church Hub changed OBS's settings offers to put them back.
+ * Church Hub changed OBS's settings offers to put them back, and says so
+ * for as long as OBS still streams to Church Hub.
  */
 export function SourcePickerSection({
   config,
@@ -47,11 +49,7 @@ export function SourcePickerSection({
   return (
     <SettingsSection
       title={t('sourceSettings.source.title')}
-      description={
-        locked
-          ? t('sourceSettings.source.stopFirst')
-          : t('sourceSettings.source.description')
-      }
+      description={t('sourceSettings.source.description')}
       icon={Radio}
       testId="stream-source-picker"
     >
@@ -74,6 +72,9 @@ export function SourcePickerSection({
         ))}
       </div>
       <SaveError error={updateError} />
+      {config.source === 'obs-direct' && (
+        <ObsStillOnChurchHubRow locked={locked} />
+      )}
       {obsError && config.source === 'obs-direct' && (
         <p role="alert" className="mt-2 text-xs font-medium text-fg">
           {t('sourceSettings.relay.obs.failed', { error: obsError.message })}
