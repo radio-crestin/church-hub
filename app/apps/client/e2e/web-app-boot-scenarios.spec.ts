@@ -10,6 +10,7 @@ import {
 } from '@playwright/test'
 
 import { FakeS3 } from './helpers/fake-s3'
+import { pcRoomOpen } from './helpers/pc-room-open'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
 import { SlowNetwork } from './helpers/slow-network'
@@ -20,7 +21,8 @@ import { waitForApp, waitForLibrary } from './helpers/web-app'
  * How soon each kind of page of the web app shows on a phone's slow 4G,
  * served gzipped as nginx serves it: a guest's first visit, a song's link
  * (anonymous, and on a device of its church), and a church member's app,
- * with the PC reachable and on the browser's own server. Each one cold
+ * with the PC reachable, on the browser's own server (remote access off),
+ * and with the PC gone without closing its room. Each one cold
  * (no service worker, an empty HTTP cache), on a first visit where that is
  * a visitor's (the service worker installing), and warm (a second visit).
  * From the app's marks (markStep): the HTML's loading screen (FCP),
@@ -68,11 +70,15 @@ interface Visit {
   pageFilesBeforeContent: number
   /** The worker, sqlite-wasm, the seed fixtures, the church's library. */
   heavyBeforeContent: string[]
+  /** The app's own marks (markStep), ms from the navigation. */
+  steps: Record<string, number>
 }
 
 const HEAVY =
   /browserServer\.worker|sqlite3|default-(songs|bibles)\.json|\/churches\/[^/]+\/(snap|log)\//
 const QUIET_MS = 2000
+/** The relay stops seeing a silent PC within 120 s (SIGNAL_HOST_SEEN_SECONDS). */
+const PC_GONE_WAIT_MS = 150_000
 const SETTLE_TIMEOUT_MS = 120_000
 const CONTENT_TIMEOUT_MS = 600_000
 
@@ -82,6 +88,7 @@ const publicApp = new PublicAppServer()
 const network = new SlowNetwork()
 const visits: Visit[] = []
 let stopRelay = () => {}
+let pcGone = false
 let songId = 0
 let userId = 0
 let songLink = ''
@@ -132,6 +139,19 @@ const lastLinkActivity = () =>
     0,
   )
 
+/** Waits until `check` holds or `ms` passed; whether it held. */
+async function holdsWithin(
+  check: () => Promise<boolean>,
+  ms: number,
+): Promise<boolean> {
+  const giveUpAt = Date.now() + ms
+  while (Date.now() < giveUpAt) {
+    if (await check()) return true
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
+  return false
+}
+
 /** Waits until nothing went over the link for a while (or gives up). */
 async function linkQuiet(): Promise<void> {
   const giveUpAt = Date.now() + SETTLE_TIMEOUT_MS
@@ -149,11 +169,19 @@ async function marksOf(page: Page) {
         return entry ? performance.timeOrigin + entry.startTime : null
       }
       const content = at('church-hub:content')
+      const steps = performance
+        .getEntriesByType('mark')
+        .filter((entry) => entry.name.startsWith('church-hub:'))
+        .map((entry) => [
+          entry.name.slice('church-hub:'.length),
+          performance.timeOrigin + entry.startTime,
+        ])
       return (
         content !== null && {
           fcp: at('first-contentful-paint'),
           shell: at('church-hub:shell-painted'),
           content,
+          steps: Object.fromEntries(steps) as Record<string, number>,
         }
       )
     },
@@ -211,6 +239,9 @@ async function measure(
     heavyBeforeContent: before
       .filter((request) => HEAVY.test(request.url))
       .map((request) => nameOf(request.url)),
+    steps: Object.fromEntries(
+      Object.entries(marks.steps).map(([step, at]) => [step, at - navigatedAt]),
+    ),
   })
 }
 
@@ -300,7 +331,9 @@ test.describe
           .join(','),
         SYNC_COMPACT_AFTER: '100000',
       })
-      stopRelay = await relayToService(service.url)
+      stopRelay = await relayToService(service.url, {
+        hostGone: () => pcGone,
+      })
       await network.start()
 
       const connected = await request.post('/api/sync/cloud', {
@@ -342,6 +375,7 @@ test.describe
 
     test.afterAll(async ({ request }) => {
       test.setTimeout(120_000)
+      pcGone = false
       const protocol = HTTP2 ? 'HTTP/2' : 'HTTP/1.1'
       process.stdout.write(
         `\nWeb app boot (slow 4G, ${protocol})\n${table()}\n`,
@@ -424,5 +458,40 @@ test.describe
           return page
         },
       )
+    })
+
+    test('a church member, the PC gone without closing its room', async ({
+      browser,
+      request,
+    }) => {
+      await setRemoteAccess(request, true)
+      await expect
+        .poll(() => pcRoomOpen(request), { timeout: 60_000 })
+        .toBe(true)
+      // Off the internet (or switched off): its room stays registered.
+      pcGone = true
+      const seenGone = await holdsWithin(
+        async () => !(await pcRoomOpen(request)),
+        PC_GONE_WAIT_MS,
+      )
+      process.stdout.write(
+        `The relay ${seenGone ? 'stopped seeing' : 'still sees'} the gone PC\n`,
+      )
+      let home = ''
+      try {
+        await scenario(
+          browser,
+          'member, PC gone',
+          () => home,
+          async (context) => {
+            const page = await joinedPage(context, true)
+            home = page.url().split('#')[0] as string
+            return page
+          },
+        )
+      } finally {
+        pcGone = false
+        await setRemoteAccess(request, false)
+      }
     })
   })

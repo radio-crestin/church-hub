@@ -20,6 +20,7 @@ import {
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
+  onThePc,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -46,11 +47,6 @@ test.use({
 const s3 = new FakeS3()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
-
-/** Only the PC serves music: the phone's own server answers 503. */
-async function onThePc(page: Page): Promise<boolean> {
-  return (await pageApi(page, 'GET', '/api/music/folders')).status !== 503
-}
 
 async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
   const res = await request.put('/api/remote-access', { data: { enabled } })

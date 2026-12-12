@@ -84,6 +84,7 @@ import {
 import { startVerseLoop } from './service/presentation/verse-loop'
 import {
   applyRemoteAccess,
+  closeRemoteAccess,
   registerRemoteAccessListener,
 } from './service/remote-access'
 import {
@@ -723,8 +724,9 @@ async function startRealServer(): Promise<void> {
  * statements are alive, which left the server running (T-149).
  */
 async function shutdown() {
-  // The PC lets the live state go, so a browser can present at once.
-  await stopLiveSync()
+  // The PC lets the live state go, so a browser can present at once, and
+  // closes its room, so phones run the church themselves at once.
+  await Promise.all([stopLiveSync(), closeRemoteAccess()])
   try {
     clearHistory()
     shutdownMusicPlayer()

@@ -44,6 +44,11 @@ export async function pageApi(
   return answer.catch(() => ({ status: 0, json: null }))
 }
 
+/** Only the PC serves music: the phone's own server answers 503. */
+export async function onThePc(page: Page): Promise<boolean> {
+  return (await pageApi(page, 'GET', '/api/music/folders')).status !== 503
+}
+
 /** A song's id on the page's own server (each database has its own ids). */
 export async function findSong(
   page: Page,

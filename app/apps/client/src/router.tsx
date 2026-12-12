@@ -7,12 +7,14 @@ import './features/presentation/utils/bundledFonts'
 import { demoHistory } from './features/demo'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
-// Initialize PostHog early for error tracking
+import { appStartAllowed } from './features/startup/appStartGate'
 import { initPostHog } from './posthog'
 import { apiFetch } from './utils/apiFetch'
 import { appBasepath } from './utils/appBasepath'
 
-initPostHog()
+// PostHog as early as the app starts, for error tracking; it asks the server
+// for consent, so not before the web app reached its server (appStartGate).
+void appStartAllowed().then(initPostHog)
 
 // Initialize global error handlers for unhandled errors and rejections
 import { captureError, initGlobalErrorHandlers } from './utils/error-handler'
@@ -212,8 +214,8 @@ function firstPageCode(): (Promise<void> | undefined)[] {
  * beside them; the loading screen until then. A page's code that failed
  * here fails again in the router's own load, which shows its error.
  */
-async function showApp() {
-  await Promise.all([i18nReady, Promise.allSettled(firstPageCode())])
+async function showApp(pageCode = Promise.allSettled(firstPageCode())) {
+  await Promise.all([i18nReady, pageCode])
   hideLoadingScreen()
   mountReact()
 }
@@ -395,11 +397,15 @@ if (typeof window !== 'undefined') {
     })
   } else {
     // Not in Tauri (web/dev) — the server is already up: mount at once, once
-    // a direct screen link (T-214) has signed the device in.
-    signInWithScreenLink()
+    // a direct screen link (T-214) has signed the device in. The web app may
+    // hold the start until it reached its server: the first page's code
+    // downloads meanwhile.
+    const pageCode = Promise.allSettled(firstPageCode())
+    appStartAllowed()
+      .then(signInWithScreenLink)
       .then((signedIn) => {
         if (!signedIn) return
-        return showApp()
+        return showApp(pageCode)
       })
       .catch((error) => {
         captureError(error, { source: 'startup', component: 'screen-links' })

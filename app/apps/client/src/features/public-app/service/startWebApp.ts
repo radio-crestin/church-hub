@@ -15,6 +15,7 @@ import {
 } from '~/features/screen-links/service/screenHost'
 import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
 import { startScreenDisplay } from '~/features/screen-links/service/startScreenDisplay'
+import { holdAppStart, releaseAppStart } from '~/features/startup/appStartGate'
 import {
   setLoadingError,
   updateLoadingHint,
@@ -43,13 +44,31 @@ export type WebAppNotice = Exclude<
   { kind: 'joined' } | { kind: 'notJoined' }
 >
 
+/**
+ * The app's code (the router and its first page), downloading while the
+ * start still finds its server; it mounts once runApp lets it.
+ */
+function loadApp(): Promise<unknown> {
+  holdAppStart()
+  markStep('app-requested')
+  const app = import('~/router')
+  // Awaited in runApp, which reports a failure; until then it isn't unhandled.
+  app.catch(() => {})
+  return app
+}
+
 /** The full app, on the server the tunnel reaches (the router mounts it). */
-async function runApp(tunnel: Tunnel, userToken?: string): Promise<void> {
+async function runApp(
+  app: Promise<unknown>,
+  tunnel: Tunnel,
+  userToken?: string,
+): Promise<void> {
   if (userToken) setStoredUserToken(userToken)
   installTunnel(tunnel, WEB_APP_API_ORIGIN)
   // A server gone (the PC turned off): the next start finds the way again.
   tunnel.onClose(() => window.location.reload())
-  await import('~/router')
+  releaseAppStart()
+  await app
   markStep('app-loaded')
 }
 
@@ -81,6 +100,7 @@ const NO_ROLE: ServerRole = { onLead: () => {}, onStepDown: () => {} }
  */
 async function runBrowserServer(
   start: StartMessage,
+  app: Promise<unknown>,
   role: ServerRole = NO_ROLE,
   onRevoked: () => void = () => {},
   onStarted: () => void = () => {},
@@ -102,7 +122,7 @@ async function runBrowserServer(
     })
     markStep('server-ready')
     onStarted()
-    await runApp(server.tunnel, server.userToken)
+    await runApp(app, server.tunnel, server.userToken)
   } catch (error) {
     if (error instanceof OtherTabError) {
       failed(startupText('otherTab'), startupText('otherTabHint'))
@@ -119,6 +139,8 @@ async function runBrowserServer(
 async function startChurch(binding: ChurchBinding): Promise<void> {
   placeApp(binding)
   setPageChurch(binding.churchId)
+  // Beside the PC's connection, not after it: both take seconds on 4G.
+  const app = loadApp()
   updateLoadingMessage(startupText('reachingChurchPc'))
   const tunnel = await connectToPc(binding)
   markStep('pc-tried')
@@ -126,7 +148,7 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
     // On the PC, no database here: it can be the browser's church at once.
     activateChurch(binding.churchId)
     setAppRuntime('churchPc')
-    return runApp(tunnel)
+    return runApp(app, tunnel)
   }
 
   const { deviceId, userId, founded } = binding
@@ -150,6 +172,7 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
         account: binding.account,
       },
     },
+    app,
     {
       onLead: (server) => {
         // Founded and sent up: the next start is a member's like any other.
@@ -207,5 +230,5 @@ export async function startWebApp(): Promise<WebAppNotice | null> {
 /** No church: a guest on the library a new PC starts with. */
 export function startGuest(): Promise<void> {
   placeApp(null)
-  return runBrowserServer({ type: 'start', mode: 'guest' })
+  return runBrowserServer({ type: 'start', mode: 'guest' }, loadApp())
 }

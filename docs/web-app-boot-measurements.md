@@ -7,7 +7,7 @@ The app marks its start in the Performance timeline (`church-hub:<step>`, `markS
 - **FCP** (the browser's first contentful paint): the loading screen of `index.html`, before any script.
 - **`shell-painted`**: React's first paint, a page of the web app's own (a song's link, a church's page, the sign-in) or the app's shell (`router.tsx`).
 - **`content`**: the page's content on screen: a song's link or a church's page at their first paint (drawn from data fetched before they render), the app at its first route rendered.
-- The app's own steps (`app-start`, `server-ready`, `app-loaded`, …): `startWebApp.ts`.
+- The app's own steps (`startWebApp.ts`): `app-start`; `app-requested`, the app's code (router and first page) starting to download, beside the PC's connection since P3; `pc-tried`, the PC reached or given up; `server-ready` (the browser's own server); `app-loaded`. The table's `web-app-boot.json` keeps every step of each visit (`steps`).
 
 ## Measure the pages
 `app/apps/client/e2e/web-app-boot-scenarios.spec.ts`, opt-in (it takes about ten minutes). From `app/apps/client`, with the client built for your port:
@@ -18,7 +18,7 @@ CI=1 E2E_WORKERS=1 TEST_PORT=<port> E2E_BOOT_TIMELINE=1 \
   bunx playwright test e2e/web-app-boot-scenarios.spec.ts --reporter=line --retries=0 --output=<dir>
 ```
 
-- Scenarios: a guest's first visit (`/present`), a song's link anonymous and on a device of its church, a church member with the PC reachable and on the browser's own server.
+- Scenarios: a guest's first visit (`/present`), a song's link anonymous and on a device of its church, a church member with the PC reachable, on the browser's own server (remote access off: the PC's room closed), and with the PC gone without closing its room (its calls to the relay fail; the room stays registered), measured once the relay stops seeing it or after 150 s.
 - Runs: **cold** (service worker blocked, HTTP cache emptied; a member keeps the church in the browser), **first** (a visitor's first visit, the service worker installing), **warm** (a second visit).
 - The link is DevTools' Slow 4G for the page and its workers (`e2e/helpers/slow-network.ts`), with the public app served gzipped as nginx serves it. The PC's answers over WebRTC skip the link: they are neither slowed nor counted.
 - Over HTTP/1.1 by default (six connections, each request waiting 563 ms on its own). `E2E_BOOT_HTTP2=1` serves the public app over https with HTTP/2, as the hub does (`e2e/helpers/public-app.ts`, a throwaway self-signed certificate); the link then tunnels each connection, each request still a round trip but all at once. Over HTTP/2 the link sees connections, not files: `req` counts connections and the heavy files column stays empty; `files` counts the page's own requests in both. Its warm runs are unreliable: a service worker over a self-signed certificate may never become ready (the guest's warm run hung on P2).
