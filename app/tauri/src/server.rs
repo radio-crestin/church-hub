@@ -538,6 +538,31 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
     Ok(())
 }
 
+/// Kills what the sidecar started (a running stream's FFmpeg) along with it:
+/// the sidecar's hard kill would leave it streaming, holding its port and,
+/// on Windows, its .exe locked against an update. Windows ends the whole
+/// tree, the sidecar included; macOS and Linux end its child processes.
+fn kill_sidecar_children(sidecar_pid: u32) {
+    let pid = sidecar_pid.to_string();
+    #[cfg(windows)]
+    let result = {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        Command::new("taskkill")
+            .args(["/F", "/T", "/PID", &pid])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+    };
+    #[cfg(unix)]
+    let result = Command::new("pkill").args(["-KILL", "-P", &pid]).output();
+    if let Err(err) = result {
+        crate::logging::log_line(
+            "WARN",
+            &format!("[sidecar] could not stop its child processes: {err}"),
+        );
+    }
+}
+
 pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
     println!("[sidecar] Shutting down server...");
     if let Some(app_state) = app_handle.try_state::<AppState>() {
@@ -553,6 +578,7 @@ pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
         }
         if let Some(mut server) = server_lock.take() {
             server.write("SIDECAR SHUTDOWN\n".as_bytes()).ok();
+            kill_sidecar_children(server.pid());
             match server.kill() {
                 Ok(_) => {
                     println!("[sidecar] Server terminated successfully.");

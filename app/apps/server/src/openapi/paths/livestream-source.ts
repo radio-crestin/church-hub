@@ -1,0 +1,294 @@
+/**
+ * Livestream › Stream source: where the stream's video comes from. OBS
+ * straight to YouTube (`obs-direct`, the default), OBS through Church Hub's
+ * RTMP ingest (`obs-relay`) or a camera captured by Church Hub (`camera`).
+ * The last two run Church Hub's FFmpeg, which sends to YouTube and writes
+ * the stream's HLS.
+ */
+const security = [{ bearerAuth: [] }, { cookieAuth: [] }]
+const tags = ['Livestream']
+
+const errors = {
+  '401': { $ref: '#/components/responses/Unauthorized' },
+  '403': { $ref: '#/components/responses/Forbidden' },
+}
+
+const json = (schema: object, description: string) => ({
+  description,
+  content: {
+    'application/json': {
+      schema: { type: 'object', properties: { data: schema } },
+    },
+  },
+})
+
+const source = {
+  type: 'string',
+  enum: ['obs-direct', 'obs-relay', 'camera'],
+}
+
+const camera = {
+  type: 'object',
+  properties: {
+    videoDevice: {
+      type: 'string',
+      nullable: true,
+      description: 'A camera id from /devices; null: the first camera',
+    },
+    audioDevice: {
+      type: 'string',
+      nullable: true,
+      description:
+        'A microphone id from /devices; null: the first one; `none`: silence',
+    },
+    resolution: { type: 'string', enum: ['720p', '1080p'] },
+    fps: { type: 'integer', enum: [25, 30] },
+    videoBitrateKbps: { type: 'integer', minimum: 500, maximum: 20000 },
+    audioBitrateKbps: { type: 'integer', minimum: 64, maximum: 320 },
+  },
+}
+
+const config = {
+  type: 'object',
+  properties: {
+    source,
+    ingestPort: {
+      type: 'integer',
+      minimum: 1024,
+      maximum: 65535,
+      description: 'The RTMP port OBS streams to (obs-relay); 1935 by default',
+    },
+    camera,
+    ingest: {
+      type: 'object',
+      description: 'What OBS is given to stream to Church Hub',
+      properties: {
+        local: { type: 'string', example: 'rtmp://127.0.0.1:1935/live' },
+        lan: {
+          type: 'string',
+          nullable: true,
+          example: 'rtmp://192.168.1.20:1935/live',
+        },
+        key: {
+          type: 'string',
+          nullable: true,
+          description:
+            'The stream key; only for `settings.edit` (to copy into OBS), else null',
+        },
+      },
+    },
+  },
+}
+
+const device = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', description: 'What FFmpeg opens' },
+    name: { type: 'string' },
+  },
+}
+
+const obsSetup = {
+  type: 'object',
+  properties: {
+    connected: { type: 'boolean', description: 'Church Hub talks to OBS' },
+    usesChurchHub: {
+      type: 'boolean',
+      description: 'OBS streams to Church Hub’s ingest now',
+    },
+    canRestore: {
+      type: 'boolean',
+      description: 'OBS’s earlier stream destination is kept to give back',
+    },
+  },
+}
+
+const encoder = {
+  type: 'string',
+  enum: [
+    'h264_videotoolbox',
+    'h264_nvenc',
+    'h264_qsv',
+    'h264_amf',
+    'h264_mf',
+    'h264_vaapi',
+    'libx264',
+  ],
+}
+
+const status = {
+  type: 'object',
+  properties: {
+    running: { type: 'boolean' },
+    source: { ...source, nullable: true },
+    encoder: {
+      type: 'string',
+      nullable: true,
+      description: 'The video encoder; `copy` for the relay (no re-encoding)',
+    },
+    receiving: {
+      type: 'boolean',
+      description: 'OBS is connected (relay); the camera gives frames',
+    },
+    youtube: {
+      type: 'boolean',
+      description: 'YouTube gets the stream; else HLS only',
+    },
+    fps: { type: 'number', nullable: true },
+    restarts: { type: 'integer' },
+    error: { type: 'string', nullable: true },
+    configuredSource: source,
+  },
+}
+
+const live = {
+  '409': { description: 'A stream runs: stop it first' },
+}
+const obsFailed = {
+  '502': { description: 'OBS is not connected, or refused the change' },
+}
+
+export const livestreamSourcePaths = {
+  '/api/livestream/source/config': {
+    get: {
+      tags,
+      security,
+      summary: 'The Stream source settings',
+      description: 'Needs `settings.view`.',
+      responses: { '200': json(config, 'The settings'), ...errors },
+    },
+    put: {
+      tags,
+      security,
+      summary: 'Change the Stream source settings',
+      description:
+        'Any of the fields, `camera` by field. Needs `settings.edit`; refused while a stream runs.',
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                source,
+                ingestPort: config.properties.ingestPort,
+                camera,
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': json(config, 'The settings saved'),
+        '400': { description: 'A wrong value (the message names it)' },
+        ...live,
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/source/ingest-key': {
+    post: {
+      tags,
+      security,
+      summary: 'Make a new ingest stream key',
+      description:
+        'OBS must be given the new key. Needs `settings.edit`; refused while a stream runs.',
+      responses: {
+        '200': json(config, 'The settings, with the new key'),
+        ...live,
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/source/devices': {
+    get: {
+      tags,
+      security,
+      summary: 'The cameras and microphones FFmpeg can capture',
+      description:
+        'As the OS lists them (AVFoundation, DirectShow, V4L2 and PulseAudio). Needs `settings.view`.',
+      responses: {
+        '200': json(
+          {
+            type: 'object',
+            properties: {
+              video: { type: 'array', items: device },
+              audio: { type: 'array', items: device },
+            },
+          },
+          'The devices',
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/source/encoder': {
+    get: {
+      tags,
+      security,
+      summary: 'The video encoder the camera source uses',
+      description:
+        'The first hardware encoder that encodes a test clip on this computer, else libx264 (tried once per server run). Needs `settings.view`.',
+      responses: {
+        '200': json(
+          {
+            type: 'object',
+            properties: { encoder, hardware: { type: 'boolean' } },
+          },
+          'The encoder',
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/source/status': {
+    get: {
+      tags,
+      security,
+      summary: 'The relay or camera stream now',
+      description: 'Needs `settings.view`.',
+      responses: { '200': json(status, 'Its status'), ...errors },
+    },
+  },
+  '/api/livestream/source/obs': {
+    get: {
+      tags,
+      security,
+      summary: 'Where OBS streams to',
+      description: 'Needs `settings.view`.',
+      responses: {
+        '200': json(obsSetup, 'OBS’s setup'),
+        ...obsFailed,
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/source/obs/use-church-hub': {
+    post: {
+      tags,
+      security,
+      summary: 'Set OBS to stream to Church Hub',
+      description:
+        'After the user agreed: OBS’s current stream destination is kept, then OBS gets a custom server (this computer’s ingest) and the ingest key. Needs `settings.edit`.',
+      responses: {
+        '200': json(obsSetup, 'OBS’s setup now'),
+        ...live,
+        ...obsFailed,
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/source/obs/restore': {
+    post: {
+      tags,
+      security,
+      summary: 'Give OBS back its own stream destination',
+      description: 'The one it had before Church Hub’s. Needs `settings.edit`.',
+      responses: {
+        '200': json(obsSetup, 'OBS’s setup now'),
+        ...live,
+        ...obsFailed,
+        ...errors,
+      },
+    },
+  },
+}

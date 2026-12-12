@@ -22,7 +22,7 @@
     "tauri:build:release": "bun scripts/build-with-tag.ts",
     "build:apps": "bun run --filter client build && bun run --filter server compile && bun run --filter server bundle:song-libraries",
     "tsc:check": "tsc --noEmit --skipLibCheck",
-    "postinstall": "node scripts/install-git-hooks.js && node scripts/ensure-audify-prebuild.js",
+    "postinstall": "node scripts/install-git-hooks.js && node scripts/ensure-audify-prebuild.js && node scripts/run-bun.js apps/server/scripts/fetch-ffmpeg.ts",
     "fixtures": "bun run apps/server/src/db/fixtures/dump-fixtures.ts",
     "ios:init": "tauri ios init",
     "ios:dev": "tauri ios dev",

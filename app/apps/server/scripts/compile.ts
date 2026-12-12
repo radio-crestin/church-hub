@@ -130,6 +130,11 @@ async function main() {
   console.log('\x1b[34mCopying MIDI native modules...\x1b[0m')
   copyMidiPrebuilds(os, arch)
 
+  // The bundled FFmpeg (Tauri externalBin bin/church-hub-ffmpeg), this
+  // target's only: a build without it must not pass.
+  console.log('\x1b[34mFetching FFmpeg...\x1b[0m')
+  await $`bun ${path.join(__dirname, 'fetch-ffmpeg.ts')} --strict`
+
   // No credentials are embedded in the binary: Google OAuth (YouTube AND the
   // Drive backup) goes through Church Hub's backend, which holds the client
   // id/secret server-side.

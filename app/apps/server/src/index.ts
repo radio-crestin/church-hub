@@ -48,6 +48,7 @@ import {
   initializeOBSAutoConnect,
   initializeOBSCallbacks,
 } from './service/livestream/obs'
+import { killOrphanedFfmpeg } from './service/livestream/stream-engine'
 import {
   initializeMIDI,
   setAllLEDs,
@@ -435,6 +436,9 @@ async function runFinalizeBoot(): Promise<void> {
   t = performance.now()
   initializeOBSCallbacks()
   logTiming('init_obs_callbacks', t)
+
+  // A stream FFmpeg the last run left (a force quit) stops streaming now.
+  killOrphanedFfmpeg()
 }
 
 /**

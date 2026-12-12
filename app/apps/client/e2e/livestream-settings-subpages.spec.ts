@@ -1,12 +1,18 @@
 import { expect, test } from '@playwright/test'
 
 /**
- * Settings › Live Stream is an overview of its settings pages (YouTube, OBS,
- * audio mixer, scenes, HLS & S3), each with its own URL, its state on the overview, a
+ * Settings › Live Stream is an overview of its settings pages (stream
+ * source, YouTube, OBS, audio mixer, scenes, HLS & S3), each with its own URL, its state on the overview, a
  * place in the settings sidebar under Live Stream, and a link back.
  */
 
 const SUBPAGES = [
+  {
+    id: 'source',
+    path: '/settings/livestream/source',
+    page: 'stream-source-page',
+    status: /^(OBS → YouTube|OBS → Church Hub|Camera|Cameră)$/,
+  },
   {
     id: 'youtube',
     path: '/settings/livestream/youtube',

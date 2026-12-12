@@ -24,7 +24,7 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 import { withLock } from './review-shell-lock'
 import { run, userCacheDir } from './worktree-common'
@@ -78,7 +78,10 @@ export function cargoTargetDir(app: string) {
   return shared ? (JSON.parse(shared) as string) : join(app, 'tauri', 'target')
 }
 
-/** Its resources and sidecar come from each task, so the template carries none. */
+/**
+ * Its resources and external binaries (the sidecar, FFmpeg) come from each
+ * task, so the template carries none.
+ */
 function stripPerTaskFiles(app: string, template: string) {
   if (process.platform !== 'darwin') return
   const conf = JSON.parse(
@@ -89,9 +92,10 @@ function stripPerTaskFiles(app: string, template: string) {
     conf.bundle.resources as Record<string, string>,
   ))
     rmSync(join(resources, target), { recursive: true, force: true })
-  rmSync(join(template, 'Contents', 'MacOS', 'church-hub-sidecar'), {
-    force: true,
-  })
+  for (const entry of conf.bundle.externalBin as string[])
+    rmSync(join(template, 'Contents', 'MacOS', basename(entry)), {
+      force: true,
+    })
 }
 
 /**

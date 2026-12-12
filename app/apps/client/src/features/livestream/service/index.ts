@@ -16,6 +16,17 @@ export {
   updateOBSScene,
 } from './obs'
 export {
+  getCaptureDevices,
+  getObsRelaySetup,
+  getStreamEngineStatus,
+  getStreamSourceConfig,
+  getVideoEncoder,
+  pointObsToChurchHub,
+  renewIngestKey,
+  restoreObsStreamService,
+  updateStreamSourceConfig,
+} from './streamSource'
+export {
   createBroadcast,
   endBroadcast,
   getActiveBroadcast,
