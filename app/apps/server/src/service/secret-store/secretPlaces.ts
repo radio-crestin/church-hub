@@ -29,6 +29,10 @@ export const secretPlaces = {
     ...at('song_source_storage', 'secret_access_key'),
     destination: ['endpoint'],
   },
+  hlsSecretAccessKey: {
+    ...at('livestream_hls_storage', 'secret_access_key'),
+    destination: ['endpoint'],
+  },
   /** A user's token, tied to its row by the token's hash. */
   userToken: (tokenHash: string) => at('users', 'token', tokenHash),
   systemToken: (name: string) => at('app_sessions', 'session_token', name),

@@ -33,6 +33,7 @@ import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
+import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
 import { handleMIDIRoutes } from '../routes/midi'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
@@ -7773,6 +7774,15 @@ export function createFetchHandler(): (
         }),
       )
     }
+
+    // HLS & S3: each livestream's bucket and its upload
+    const hlsResponse = await handleLivestreamHlsRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+    )
+    if (hlsResponse) return hlsResponse
 
     // Livestream routes (YouTube, OBS integration)
     const livestreamResponse = await handleLivestreamRoutes(

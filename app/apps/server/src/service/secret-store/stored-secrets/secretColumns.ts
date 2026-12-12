@@ -15,6 +15,7 @@ export type SecretFeature =
   | 'ai-search'
   | 'live-translation'
   | 'users'
+  | 'livestream-hls'
 
 /**
  * A column holding a secret. Every value in it is sealed (secretPlaces has
@@ -105,6 +106,12 @@ export const SECRET_COLUMNS: readonly SecretColumn[] = [
     column: 'secret_access_key',
     feature: () => 'song-sources',
     forget: blank('song_source_storage', 'secret_access_key'),
+  },
+  {
+    table: 'livestream_hls_storage',
+    column: 'secret_access_key',
+    feature: () => 'livestream-hls',
+    forget: blank('livestream_hls_storage', 'secret_access_key'),
   },
   {
     table: 'users',

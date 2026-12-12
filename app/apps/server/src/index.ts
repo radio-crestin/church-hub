@@ -43,6 +43,7 @@ import { publishCloudMedia } from './service/cloud-media/publishCloudMedia'
 import { startLiveEvents } from './service/live-events'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
 import { startLiveSync, stopLiveSync } from './service/live-sync'
+import { startHlsUploader } from './service/livestream/hls'
 import {
   initializeOBSAutoConnect,
   initializeOBSCallbacks,
@@ -351,6 +352,9 @@ async function main() {
   // Webhooks and each livestream's metadata/events.jsonl hear what the
   // screens show, and when the stream and OBS's scene change.
   startLiveEvents()
+  // Each livestream's HLS, subtitles and events go to the S3 bucket while
+  // HLS & S3 is on.
+  startHlsUploader()
 
   // Pages learn at once when the sync service or the relay goes down or
   // comes back (the quiet "not synced" indicator).
