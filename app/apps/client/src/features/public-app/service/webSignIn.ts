@@ -1,25 +1,14 @@
-import {
-  forgetAccountChurches,
-  rememberAccountChurches,
-} from './accountChurches'
 import { appHomeOf } from './appHome'
 import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
+import { churchAddressOf, safeRest } from './churchAddress'
 import { activateChurch, saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
-import { LOGIN_PATH } from './loginPath'
 import { memberRequest } from './memberRequest'
-import { prefetchChurchApp } from './prefetchChurchApp'
+import { SIGN_IN_RETURN_PATH } from './signInPaths'
+import { rememberSuperAdmin } from './superAdminHint'
 import { markStep } from '../utils/markStep'
 
 const PENDING_KEY = 'church-hub-web-sign-in'
-
-/** Asked for to start or join one more church (ADD_CHURCH_PATH). */
-export const addingChurch = () =>
-  new URLSearchParams(window.location.search).has('add')
-
-/** The church page the sign-in was asked for from (loginPathFor), if any. */
-export const churchAskedFor = () =>
-  new URLSearchParams(window.location.search).get('church')
 
 /** A church the signed-in account may open, and as whom. */
 export interface MemberChurch {
@@ -48,7 +37,7 @@ export interface MemberChurchesPage {
 }
 
 export type SignInReturn =
-  | {
+  | ({
       kind: 'signedIn'
       /**
        * What the member routes are called with: a Church Hub super admin's
@@ -56,20 +45,37 @@ export type SignInReturn =
        * else the account's own ticket.
        */
       ticket: string
-      slug: string | null
-    }
-  | { kind: 'failed'; error: string }
+    } & SignInStart)
+  | ({ kind: 'failed'; error: string } & SignInStart)
+
+/** What a sign-in was started for, carried through Google. */
+export interface SignInStart {
+  /** The church page it was started from: that church opens when the account is one of its users. */
+  slug: string | null
+  /** Started to join or start a church: the app opens on that. */
+  add: boolean
+  /** The page under the church's address it was started for (`/songs/12`): it opens there. */
+  rest: string | null
+}
 
 /**
  * Sends the browser to the Google sign-in (the backend's, the one the
- * church PC's owner uses); it comes back to /login. `slug`: the church it
- * was started from, opened at once when the account is one of its users.
+ * church PC's owner uses); it comes back to SIGN_IN_RETURN_PATH
+ * (finishSignIn), which carries on with what it was started for.
  */
-export function startWebSignIn(slug: string | null): void {
+export function startWebSignIn({
+  slug = null,
+  add = false,
+  rest = null,
+}: Partial<SignInStart> = {}): void {
   const nonce = crypto.randomUUID()
-  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nonce, slug }))
+  const start: SignInStart = { slug, add, rest }
+  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nonce, ...start }))
   const url = new URL(`${CURRENT_BACKEND_URL}/sync/owner/sign-in`)
-  url.searchParams.set('returnUrl', `${window.location.origin}${LOGIN_PATH}`)
+  url.searchParams.set(
+    'returnUrl',
+    `${window.location.origin}${SIGN_IN_RETURN_PATH}`,
+  )
   url.searchParams.set('nonce', nonce)
   window.location.assign(url.toString())
 }
@@ -88,23 +94,36 @@ function signInParams(): URLSearchParams {
 
 /**
  * The sign-in's answer, checked against the nonce this browser started it
- * with; null when the page wasn't opened by a sign-in.
+ * with; null when the page wasn't opened by a sign-in. The caller takes
+ * the answer (its ticket) off the address at once.
  */
 export function readSignInReturn(): SignInReturn | null {
   const params = signInParams()
   if (!params.has('nonce')) return null
-  window.history.replaceState(null, '', LOGIN_PATH)
-  const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? 'null') as {
-    nonce: string
-    slug: string | null
-  } | null
+  const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? 'null') as
+    | ({ nonce: string } & SignInStart)
+    | null
   sessionStorage.removeItem(PENDING_KEY)
   if (!pending || pending.nonce !== params.get('nonce')) {
-    return { kind: 'failed', error: 'unknown_sign_in' }
+    return {
+      kind: 'failed',
+      error: 'unknown_sign_in',
+      slug: null,
+      add: false,
+      rest: null,
+    }
+  }
+  const start: SignInStart = {
+    slug: pending.slug,
+    add: pending.add === true,
+    // Checked again: it becomes an address once the church opens.
+    rest: pending.rest ? safeRest(pending.rest) : null,
   }
   const ticket = params.get('adminTicket') ?? params.get('ticket')
-  if (!ticket) return { kind: 'failed', error: params.get('error') ?? 'failed' }
-  return { kind: 'signedIn', ticket, slug: pending.slug }
+  if (!ticket) {
+    return { kind: 'failed', error: params.get('error') ?? 'failed', ...start }
+  }
+  return { kind: 'signedIn', ticket, ...start }
 }
 
 /**
@@ -123,27 +142,24 @@ export async function fetchMemberChurches(
   const listed = await memberRequest<MemberChurchesPage>(
     `/churches${search ? `?${search}` : ''}`,
   ).catch((error: Error) => {
-    if (error.message === 'no_session') forgetAccountChurches()
+    if (error.message === 'no_session') rememberSuperAdmin(false)
     throw error
   })
   markStep('churches-listed')
-  // The whole list (unsearched, first page): the sidebar's switcher reads it.
-  if (!search) rememberAccountChurches(listed.churches.map((c) => c.churchId))
-  // One of them is likely opened next: its start gets ready meanwhile.
-  if (listed.churches.length > 0) prefetchChurchApp()
+  rememberSuperAdmin(listed.superAdmin)
   return listed
 }
 
 /**
  * Opens a church in this browser as the account's user (a super admin who
  * is none: as the church's super admin, audited): a device of its own,
- * bound from the backend's answer, then the app.
+ * bound from the backend's answer, then the app, on `rest` (a page under
+ * the church's address, safeRest-checked) or its home.
  */
-export async function openMemberChurch({
-  churchId,
-  name,
-  slug,
-}: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>): Promise<void> {
+export async function openMemberChurch(
+  { churchId, name, slug }: Pick<MemberChurch, 'churchId' | 'name' | 'slug'>,
+  rest?: string,
+): Promise<void> {
   markStep('device-requested')
   const device = await memberRequest<OpenedDevice>(
     `/churches/${encodeURIComponent(churchId)}/devices`,
@@ -158,5 +174,7 @@ export async function openMemberChurch({
   saveChurchBinding(binding)
   activateChurch(binding.churchId)
   markStep('joined')
-  window.location.replace(appHomeOf(binding))
+  window.location.replace(
+    rest ? churchAddressOf(binding, rest) : appHomeOf(binding),
+  )
 }

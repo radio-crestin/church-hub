@@ -6,6 +6,11 @@ import { connectedTo, meshProbe } from './helpers/mesh-probe'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
+import {
+  leaveChurch,
+  openFromChurchMenu,
+  signInAndOpen,
+} from './helpers/web-sign-in'
 import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
 
 /**
@@ -88,24 +93,14 @@ const keptHere = (page: Page) =>
     ).map((binding) => binding.churchId),
   }))
 
-/** Signs in on /login and opens the church named `name`. */
+/** Signs in from the church menu and opens the church named `name`. */
 async function openFromLogin(page: Page, name: string) {
   google.account = ACCOUNT
-  await page.goto(`${publicApp.url}/login`)
-  await page.getByTestId('web-sign-in').click()
-  await page.getByTestId('web-sign-in-church').filter({ hasText: name }).click()
-  await waitForApp(page)
+  await signInAndOpen(page, publicApp.url, name)
 }
 
-async function switchTo(page: Page, name: string) {
-  const menu = page.getByRole('button', { name: /open menu|menu/i })
-  if (await menu.first().isVisible()) await menu.first().click()
-  await page.getByTestId('church-switcher').click()
-  await page
-    .getByTestId('church-switcher-item')
-    .filter({ hasText: name })
-    .click()
-}
+/** Goes to the church named `name` from the church menu. */
+const switchTo = (page: Page, name: string) => openFromChurchMenu(page, name)
 
 test.describe
   .serial('Each church at its own address, and switching between them', () => {
@@ -141,17 +136,9 @@ test.describe
       })
       const page = await context.newPage()
       google.account = ACCOUNT
-      await page.goto(`${publicApp.url}/login`)
-      await page.getByTestId('web-sign-in').click()
-      await page
-        .getByTestId('web-sign-in-church')
-        .filter({ hasText: GRACE.name })
-        .click()
-      await waitForApp(page)
+      await signInAndOpen(page, publicApp.url, GRACE.name)
       expect(pathOf(page).startsWith(`/${grace}/`)).toBe(true)
-      await expect(page.getByTestId('church-switcher-name')).toHaveText(
-        GRACE.name,
-      )
+      await expect(page.getByTestId('church-menu-name')).toHaveText(GRACE.name)
 
       // An address of before moves under the church's.
       await page.goto(`${publicApp.url}/songs`)
@@ -162,26 +149,20 @@ test.describe
       await switchTo(page, HOPE.name)
       await expect(page).toHaveURL(new RegExp(`/${hope}/`))
       await waitForApp(page)
-      await expect(page.getByTestId('church-switcher-name')).toHaveText(
-        HOPE.name,
-      )
+      await expect(page.getByTestId('church-menu-name')).toHaveText(HOPE.name)
 
       // Back to Grace: its kept device, no new one.
       const devicesBefore = await deviceCount(grace)
       await switchTo(page, GRACE.name)
       await expect(page).toHaveURL(new RegExp(`/${grace}/`))
       await waitForApp(page)
-      await expect(page.getByTestId('church-switcher-name')).toHaveText(
-        GRACE.name,
-      )
+      await expect(page.getByTestId('church-menu-name')).toHaveText(GRACE.name)
       expect(await deviceCount(grace)).toBe(devicesBefore)
 
       // A kept church's app address opens that church.
       await page.goto(`${publicApp.url}/${hope}/songs`)
       await waitForApp(page)
-      await expect(page.getByTestId('church-switcher-name')).toHaveText(
-        HOPE.name,
-      )
+      await expect(page.getByTestId('church-menu-name')).toHaveText(HOPE.name)
 
       // Its page offers the app at its address.
       await page.goto(`${publicApp.url}/${grace}`)
@@ -191,9 +172,7 @@ test.describe
       )
       await page.getByTestId('church-open-app').click()
       await waitForApp(page)
-      await expect(page.getByTestId('church-switcher-name')).toHaveText(
-        GRACE.name,
-      )
+      await expect(page.getByTestId('church-menu-name')).toHaveText(GRACE.name)
       await context.close()
     })
 
@@ -214,13 +193,7 @@ test.describe
       try {
         const page = await context.newPage()
         google.account = ACCOUNT
-        await page.goto(`${publicApp.url}/login`)
-        await page.getByTestId('web-sign-in').click()
-        await page
-          .getByTestId('web-sign-in-church')
-          .filter({ hasText: GRACE.name })
-          .click()
-        await waitForApp(page)
+        await signInAndOpen(page, publicApp.url, GRACE.name)
         // Grace open: the browser is in Grace's mesh, not Hope's.
         await connectedTo(probes.grace, 1)
         expect(probes.hope.connected()).toHaveLength(0)
@@ -280,25 +253,14 @@ test.describe
       const second = await context.newPage()
       await second.goto(`${publicApp.url}/${hope}/songs`)
       await waitForApp(second)
-      await expect(second.getByTestId('church-switcher-name')).toHaveText(
-        HOPE.name,
-      )
-      await expect(first.getByTestId('church-switcher-name')).toHaveText(
-        GRACE.name,
-      )
+      await expect(second.getByTestId('church-menu-name')).toHaveText(HOPE.name)
+      await expect(first.getByTestId('church-menu-name')).toHaveText(GRACE.name)
       expect((await keptHere(first)).active).toBe(churchIds.get(hope))
       await second.close()
 
       // The first tab leaves its own church, Grace: Hope stays, and opens.
-      const leave = /^(Leave this church|Ieși din biserică)$/
-      await first.getByRole('button', { name: /^(Account|Cont)$/ }).click()
-      await first.getByRole('button', { name: leave }).first().click()
-      await first
-        .locator('dialog[open]')
-        .getByRole('button', { name: leave })
-        .click()
+      await leaveChurch(first, GRACE.name)
       await expect(first).toHaveURL(new RegExp(`/${hope}/`))
-      await waitForApp(first)
       expect(await keptHere(first)).toEqual({
         active: churchIds.get(hope),
         kept: [churchIds.get(hope)],
@@ -347,14 +309,16 @@ test.describe
       await context.close()
     })
 
-    test('a visitor at a church’s app address gets its page; app routes never pass for a church', async ({
+    test('a visitor at a church’s app address is asked to sign in for it; app routes never pass for a church', async ({
       browser,
     }) => {
       const context = await browser.newContext({ ...devices['Pixel 7'] })
       const page = await context.newPage()
       await page.goto(`${publicApp.url}/${grace}/songs/12`)
-      await expect(page.getByText(GRACE.name).first()).toBeVisible()
-      expect(pathOf(page)).toBe(`/${grace}`)
+      const signIn = page.getByTestId('church-menu-sign-in-block')
+      await expect(signIn).toBeVisible({ timeout: 150_000 })
+      await expect(signIn).toContainText(GRACE.name)
+      expect(pathOf(page)).not.toContain(grace)
 
       // The backend refuses an app route as a church's address.
       const response = await fetch(

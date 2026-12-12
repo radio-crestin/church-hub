@@ -53,12 +53,11 @@
   },
   "leaveChurch": {
     "button": "Leave this church",
-    "title": "Leave this church?",
+    "title": "Leave {{church}}?",
     "message": "This device will forget the church and open another saved church or continue as a guest. To reconnect, use a new link or a Google account with access.",
-    "cancel": "Cancel"
-  },
-  "webAccount": {
-    "signIn": "Sign in with Google",
-    "signOut": "Sign out ({{email}})"
+    "cancel": "Cancel",
+    "sectionTitle": "This device",
+    "sectionBody": "Leaving forgets the church and its data on this device. To come back, sign in again or use a join link.",
+    "thisChurch": "this church"
   }
 }

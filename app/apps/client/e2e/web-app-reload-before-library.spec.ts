@@ -198,16 +198,11 @@ test.describe
       google.account = ADMIN
       const context = await browser.newContext({ locale: 'en-US' })
       const page = await context.newPage()
-      await page.goto(`${publicApp.url}/login`)
-      await page.getByTestId('web-sign-in').click()
-      const pick = page
-        .getByTestId('web-sign-in-church')
-        .filter({ hasText: CHURCH })
-      await pick.waitFor()
       const before = new Set(segmentKeys())
 
       s3.holdBack = LIBRARY_FILES
-      await pick.click()
+      // Signed in, the admin's only church opens by itself.
+      await page.goto(`${publicApp.url}/present?signin`)
       await expect(page.getByTestId('control-room-panel')).toBeVisible({
         timeout: 60_000,
       })
@@ -235,12 +230,7 @@ test.describe
       // So does another device opening the church now.
       const other = await browser.newContext({ locale: 'en-US' })
       const second = await other.newPage()
-      await second.goto(`${publicApp.url}/login`)
-      await second.getByTestId('web-sign-in').click()
-      await second
-        .getByTestId('web-sign-in-church')
-        .filter({ hasText: CHURCH })
-        .click()
+      await second.goto(`${publicApp.url}/present?signin`)
       await waitForLibrary(second)
       await expectChurchRows(second)
       await other.close()
@@ -251,12 +241,7 @@ test.describe
       google.account = ADMIN
       const context = await browser.newContext({ locale: 'en-US' })
       const page = await context.newPage()
-      await page.goto(`${publicApp.url}/login`)
-      await page.getByTestId('web-sign-in').click()
-      await page
-        .getByTestId('web-sign-in-church')
-        .filter({ hasText: CHURCH })
-        .click()
+      await page.goto(`${publicApp.url}/present?signin`)
       // Reloaded while the second translation goes in (the first is
       // whole), watched from the page itself: a seed takes seconds.
       const cutAt = await reloadDuringSecondBible(page)

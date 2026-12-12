@@ -57,7 +57,7 @@ export const usersPaths = {
                 email: {
                   type: ['string', 'null'],
                   description:
-                    'The Google account the user signs in with on the web app (`<web app>/login` or the church’s page); null or empty: none',
+                    'The Google account the user signs in with on the web app (the web app’s church menu, or the church’s page); null or empty: none',
                 },
                 password: {
                   type: 'string',
@@ -107,7 +107,7 @@ export const usersPaths = {
                 email: {
                   type: ['string', 'null'],
                   description:
-                    'The Google account the user signs in with on the web app (`<web app>/login` or the church’s page); null or empty: none',
+                    'The Google account the user signs in with on the web app (the web app’s church menu, or the church’s page); null or empty: none',
                 },
               },
             },

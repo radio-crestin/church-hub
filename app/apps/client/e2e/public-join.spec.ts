@@ -202,6 +202,19 @@ test.describe
         { timeout: 30_000 },
       )
 
+      // At the church's app address too: the notice, never a silent way
+      // back in (nor an offer to sign in for it).
+      const slug = new URL(joinUrl).pathname.split('/')[1]
+      await phonePage.goto(`${publicApp.url}/${slug}/songs`)
+      await expect(phonePage.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'removed',
+        { timeout: 60_000 },
+      )
+      await expect(
+        phonePage.getByTestId('church-menu-sign-in-block'),
+      ).toHaveCount(0)
+
       // The same link no longer lets anyone in.
       await phonePage.goto(joinUrl)
       await expect(phonePage.getByTestId('session-notice')).toHaveAttribute(

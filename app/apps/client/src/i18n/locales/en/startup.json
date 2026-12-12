@@ -1,5 +1,6 @@
 {
   "starting": "Starting Church Hub",
+  "signingIn": "Signing you in",
   "connecting": "Connecting to server",
   "steps": {
     "database": "Preparing the database",

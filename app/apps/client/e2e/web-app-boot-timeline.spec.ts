@@ -231,18 +231,15 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
       }).observe({ type: 'mark', buffered: true })
     })
     const page = await context.newPage()
-    await page.goto(`${publicApp.url}/login`)
-    await page.getByTestId('web-sign-in').click()
-    const pick = page
-      .getByTestId('web-sign-in-church')
-      .filter({ hasText: CHURCH })
-    await pick.waitFor()
-
     network.slow = !process.env.E2E_BOOT_TIMELINE_FAST
     const coldStart = downloadMark()
     const picked = Date.now()
-    await pick.click()
-    record('cold: pick → /present', await until(presentContent(page), picked))
+    // Signed in (Google stood in for), the account's only church opens.
+    await page.goto(`${publicApp.url}/present?signin`)
+    record(
+      'cold: sign-in → /present',
+      await until(presentContent(page), picked),
+    )
     for (const [mark, label] of [
       ['app-start', 'cold:   page loaded (app-start)'],
       ['server-ready', 'cold:   its server ready'],
@@ -259,8 +256,8 @@ test.describe('The web app’s pages on slow 4G (a measurement)', () => {
       until(songsContent(page), picked),
       untilSynced(page, picked),
     ])
-    record('cold: pick → first song listed', listed)
-    record('cold: pick → whole church in', synced.ms)
+    record('cold: sign-in → first song listed', listed)
+    record('cold: sign-in → whole church in', synced.ms)
     record('cold:   slowest page query meanwhile', synced.slowestQueryMs)
     recordDownload('cold: downloaded until all in', coldStart)
 

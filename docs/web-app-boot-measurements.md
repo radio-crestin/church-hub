@@ -5,7 +5,7 @@ Open it before and after a change to the web app's start, its bundle or its serv
 ## The marks
 The app marks its start in the Performance timeline (`church-hub:<step>`, `markStep` in `app/apps/client/src/features/public-app/utils/`); a trace shows them too.
 - **FCP** (the browser's first contentful paint): the loading screen of `index.html`, before any script.
-- **`shell-painted`**: React's first paint, a page of the web app's own (a song's link, a church's page, the sign-in) or the app's shell (`router.tsx`).
+- **`shell-painted`**: React's first paint, a page of the web app's own (a song's link, a church's page) or the app's shell (`router.tsx`).
 - **`content`**: the page's content on screen: a song's link or a church's page at their first paint (drawn from data fetched before they render), the app at its first route rendered.
 - The app's own steps (`startWebApp.ts`): `app-start`; `app-requested`, the app's code (router and first page) starting to download, beside the PC's connection since P3; `pc-tried`, the PC reached or given up; `server-ready` (the browser's own server); `app-loaded`. The table's `web-app-boot.json` keeps every step of each visit (`steps`).
 

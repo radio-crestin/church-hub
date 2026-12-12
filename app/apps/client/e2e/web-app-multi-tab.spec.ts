@@ -12,6 +12,12 @@ import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
+import {
+  openChurchMenu,
+  openFromChurchMenu,
+  signInAndOpen,
+  signInOnWeb,
+} from './helpers/web-sign-in'
 
 /**
  * The web app in several tabs of one browser at once (the church PC off):
@@ -58,14 +64,11 @@ async function found(church: typeof GRACE): Promise<string> {
   return slug
 }
 
-/** Signs in on /login in a new tab of `context` and opens the church `name`. */
+/** Signs in from the church menu in a new tab of `context` and opens the church `name`. */
 async function openFromLogin(context: BrowserContext, name: string) {
   google.account = ACCOUNT
   const page = await context.newPage()
-  await page.goto(`${publicApp.url}/login`)
-  await page.getByTestId('web-sign-in').click()
-  await page.getByTestId('web-sign-in-church').filter({ hasText: name }).click()
-  await waitForApp(page)
+  await signInAndOpen(page, publicApp.url, name)
   return page
 }
 
@@ -78,15 +81,10 @@ async function openTab(context: BrowserContext, slug: string, route = 'songs') {
   return page
 }
 
-/** Goes to another of the account's churches with the sidebar's switcher. */
+/** Goes to another of the account's churches with the sidebar's church menu. */
 async function switchTo(page: Page, slug: string, name: string) {
-  await page.getByTestId('church-switcher').click()
-  await page
-    .getByTestId('church-switcher-item')
-    .filter({ hasText: name })
-    .click()
+  await openFromChurchMenu(page, name)
   await expect(page).toHaveURL(new RegExp(`/${slug}/`))
-  await waitForApp(page)
 }
 
 /** Whether this tab runs a server of this browser (holds a database's lock). */
@@ -402,12 +400,8 @@ test.describe
       await switchTo(first, hope, HOPE.name)
       await switchTo(first, grace, GRACE.name)
       const second = await openTab(context, hope)
-      await expect(first.getByTestId('church-switcher-name')).toHaveText(
-        GRACE.name,
-      )
-      await expect(second.getByTestId('church-switcher-name')).toHaveText(
-        HOPE.name,
-      )
+      await expect(first.getByTestId('church-menu-name')).toHaveText(GRACE.name)
+      await expect(second.getByTestId('church-menu-name')).toHaveText(HOPE.name)
       expect(await runsServer(first)).toBe(true)
       expect(await runsServer(second)).toBe(true)
 
@@ -419,9 +413,7 @@ test.describe
       // A third tab, on Grace, uses the first's.
       const third = await openTab(context, grace)
       expect(await runsServer(third)).toBe(false)
-      await expect(third.getByTestId('church-switcher-name')).toHaveText(
-        GRACE.name,
-      )
+      await expect(third.getByTestId('church-menu-name')).toHaveText(GRACE.name)
       expect(await songTitle(third, songId)).not.toBe(title)
       await context.close()
     })
@@ -491,10 +483,10 @@ test.describe
       const context = await newContext(browser)
       google.account = ACCOUNT
       const first = await context.newPage()
-      await first.goto(`${publicApp.url}/login`)
-      await first.getByTestId('web-sign-in').click()
-      await first
-        .getByTestId('web-sign-in-church')
+      await signInOnWeb(first, publicApp.url)
+      const menu = await openChurchMenu(first)
+      await menu
+        .getByTestId('church-menu-church')
         .filter({ hasText: HOPE.name })
         .click()
       const second = await context.newPage()
@@ -649,7 +641,7 @@ test.describe
         expect(await runsServer(page)).toBe(true)
       }
       expect(await songTitle(gracePage, songId)).toBe(title)
-      await expect(hopePage.getByTestId('church-switcher-name')).toHaveText(
+      await expect(hopePage.getByTestId('church-menu-name')).toHaveText(
         HOPE.name,
       )
       const sharedPoolLeft = await gracePage.evaluate(async () => {

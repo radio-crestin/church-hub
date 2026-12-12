@@ -91,11 +91,10 @@
         </div>
       </div>
 
-      <!-- The web app's start (data-surface="column"): the sign-in page's
-           column, its logo row and one status card, in the very place the
-           sign-in page draws them (LoginPage, StartupCard), so the card
-           holds still from the church picked to the app shown. The desktop
-           app's: the skeleton above, the card at its bottom. -->
+      <!-- The web app's start (data-surface="column"): a narrow column, its
+           logo row and one status card, which holds still from the sign-in
+           (or the church picked) to the app shown. The desktop app's: the
+           skeleton above, the card at its bottom. -->
       <div id="loading-column">
         <div id="loading-brand">
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ls-mark-card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#feb361"/><stop offset=".5" stop-color="#ec5a5a"/><stop offset="1" stop-color="#c81f69"/></linearGradient></defs><rect width="24" height="24" rx="5.4" fill="url(#ls-mark-card)"/><path d="M6.84 11C6.84 8.6 9.11 6.07 12 4.83c2.89 1.24 5.16 3.77 5.16 6.17h-4.66V7.5h-1V11zM6.84 12h4.66v6.91H6.84zm5.66 0h4.66v6.91h-4.66z" fill="white"/></svg>
@@ -190,7 +189,7 @@
         /* The desktop app: the column only groups the card, laid over the skeleton. */
         #loading-column { display: contents; }
         #loading-brand { display: none; }
-        /* The web app: the sign-in page's column (LoginPage), no skeleton. */
+        /* The web app: a narrow column with the card, no skeleton. */
         #loading-screen[data-surface] { display: block; overflow: hidden; }
         #loading-screen[data-surface] #loading-shell { display: none; }
         #loading-screen[data-surface] #loading-column {
@@ -213,8 +212,6 @@
         #loading-screen[data-surface] #loading-progress-label { display: none !important; }
         #loading-screen[data-surface] .ls-track { background: var(--ls-field); }
         #loading-screen[data-surface] #loading-spinner { border-color: var(--ls-hover); border-top-color: var(--ls-primary); }
-        /* The sign-in page itself: only its logo row, until the page draws it. */
-        #loading-screen[data-surface="brand"] #loading-content { display: none; }
       </style>
     </div>
     <script>
@@ -234,10 +231,10 @@
         // more (startup.json's "starting", which they then show).
         var ro = /^ro\b/.test(localStorage.getItem('church-hub-language') || '');
         document.getElementById('loading-message').textContent = ro ? 'Church Hub pornește' : 'Starting Church Hub';
-        // The web app (bun run build:public) takes the sign-in page's column;
-        // its sign-in page, only the logo row; the landing's demo stays the app.
+        // The web app (bun run build:public) takes the column; the landing's
+        // demo stays the app.
         if (screen.hasAttribute('data-web-app') && !/^\/demo(\/|$)/.test(path)) {
-          screen.dataset.surface = /(^|\/)login\/?$/.test(path) ? 'brand' : 'column';
+          screen.dataset.surface = 'column';
         }
         screen.dataset.layout = /^\/(songs|bible|schedules|demo)(\/|$)/.test(path)
           ? 'workspace'

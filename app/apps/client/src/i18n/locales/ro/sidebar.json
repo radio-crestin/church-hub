@@ -12,7 +12,8 @@
     "songKey": "Game cântări",
     "liveTranslation": "Traducere live",
     "kiosk": "Kiosk",
-    "settings": "Setări"
+    "settings": "Setări",
+    "admin": "Administrare"
   },
   "actions": {
     "collapse": "Restrânge",
@@ -81,17 +82,33 @@
       "description": "Telefoanele și ecranele din rețeaua Wi-Fi a bisericii se conectează în continuare direct. Cele pe date mobile se reconectează când serviciul revine."
     }
   },
-  "churchSwitcher": {
-    "label": "Schimbă biserica",
+  "churchMenu": {
+    "label": "Biserica și contul",
     "unnamed": "Biserica ta",
-    "guest": "Încă nicio biserică",
+    "guest": {
+      "title": "Alege-ți biserica",
+      "noChurch": "Încă nicio biserică"
+    },
+    "signIn": "Conectează-te cu Google",
+    "signInTitle": "Conectează-te ca să-ți vezi bisericile",
+    "signInHint": "Folosește contul Google pe care biserica l-a adăugat la utilizatorul tău.",
+    "signInFailed": "Conectarea nu a reușit. Încearcă din nou.",
+    "signedInAs": "Conectat ca",
+    "signOut": "Deconectează-te",
+    "churches": "Bisericile tale",
     "search": "Caută printre bisericile tale",
     "searchAll": "Caută în toate bisericile",
     "kept": "În acest browser",
-    "current": "Deschisă acum",
-    "empty": "Nicio biserică nu se potrivește.",
+    "noMatch": "Nicio biserică nu se potrivește.",
+    "noChurch": "Încă nu ești la nicio biserică.",
     "failed": "Bisericile tale nu s-au putut încărca. Încearcă din nou.",
-    "add": "Adaugă o biserică",
-    "opening": "Se deschide…"
-  }
+    "join": "Alătură-te sau adaugă o nouă biserică",
+    "joinWithLink": "Alătură-te cu un link",
+    "opening": "Se deschide…",
+    "signInFor": "Conectează-te ca să deschizi {{church}}",
+    "signInForHint": "Doar oamenii de la {{church}} pot vedea asta. Folosește contul Google pe care biserica l-a adăugat la utilizatorul tău.",
+    "switchTo": "Treci la",
+    "allChurches": "Toate bisericile"
+  },
+  "homePage": "Pagina principală Church Hub"
 }

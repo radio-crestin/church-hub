@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { signInUrlOf } from '~/features/public-app/service/signInPaths'
 import { SettingsSection } from '~/features/settings'
 import { OutlineLink } from './OutlineLink'
 import type { AccountChurch } from '../service/accountChurch'
@@ -50,7 +51,11 @@ export function OtherChurchesSection({
                 )}
               </div>
               <OutlineLink
-                href={`${webRoot}/${church.slug ?? 'login'}`}
+                href={
+                  church.slug
+                    ? `${webRoot}/${church.slug}`
+                    : signInUrlOf(webRoot)
+                }
                 testId="cloud-other-church-open"
               >
                 {t(`${key}.open`)}

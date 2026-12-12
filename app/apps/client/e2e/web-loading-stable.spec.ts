@@ -13,12 +13,12 @@ import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
 
 /**
- * The web app's loading, from the church picked on the sign-in page to
- * its pages: one status card that never moves. The sign-in page's card
- * (LoginPage, StartupCard) and the loading page's (index.html) sit in the
- * same place at the same size, the steps change only its words, nothing
- * shifts (CLS), and the loading page leaves only once the app drew its
- * page, never over a spinner of the app's own. Every frame is recorded.
+ * The web app's loading, from the sign-in (`?signin`, Google, back on
+ * `/login`) to the church's pages: one status card that never moves. Each
+ * page load's card (index.html) sits in the same place at the same size,
+ * the steps change only its words, nothing shifts (CLS), and the loading
+ * page leaves only once the app drew its page, never over a spinner of the
+ * app's own. Every frame is recorded.
  */
 
 const STORE_LATENCY_MS = 150
@@ -39,8 +39,8 @@ const publicApp = new PublicAppServer()
 
 /** What one frame showed. */
 interface Frame {
-  /** Which card: the sign-in page's, the loading page's, or none. */
-  card: 'login' | 'boot' | null
+  /** The loading page's card, or none. */
+  card: 'boot' | null
   box: [number, number, number, number] | null
   message: string
   /** The app's own wait (data-app-pending) visible with no loading page over it. */
@@ -110,13 +110,10 @@ function recordFrames() {
   const tick = () => {
     const overlay = document.getElementById('loading-screen')
     const bootCard = document.getElementById('loading-content')
-    const loginCard = document.querySelector(
-      '#app [data-testid="startup-card"]',
-    )
-    const card = overlay && visible(bootCard) ? bootCard : loginCard
+    const card = overlay && visible(bootCard) ? bootCard : null
     const pending = document.querySelector('#app [data-app-pending]')
     const frame = {
-      card: !card ? null : card === bootCard ? 'boot' : 'login',
+      card: card ? 'boot' : null,
       box: card ? boxOf(card) : null,
       message:
         card?.querySelector('[role="status"]')?.textContent?.trim() ?? '',
@@ -174,26 +171,19 @@ test.describe('The web app loading after sign-in', () => {
   })
 
   for (const [name, device] of DEVICES) {
-    test(`on a ${name}, one card holds still from the church picked to the app`, async ({
+    test(`on a ${name}, one card holds still from the sign-in to the app`, async ({
       browser,
     }) => {
       google.account = MEMBER
       const context = await browser.newContext({ ...device, locale: 'en-US' })
       const frames: Frame[] = []
-      let picked = false
       await context.exposeBinding('__loadingFrame', (_source, frame: Frame) => {
-        if (picked) frames.push(frame)
+        frames.push(frame)
       })
       await context.addInitScript(recordFrames)
       const page = await context.newPage()
-      await page.goto(`${publicApp.url}/login`)
-      await page.getByTestId('web-sign-in').click()
-      const church = page
-        .getByTestId('web-sign-in-church')
-        .filter({ hasText: CHURCH })
-      await church.waitFor()
-      picked = true
-      await church.click()
+      // Signed in, the member's only church opens by itself.
+      await page.goto(`${publicApp.url}/present?signin`)
       await waitForApp(page)
 
       const cards = frames.filter((frame) => frame.card)
@@ -211,12 +201,11 @@ test.describe('The web app loading after sign-in', () => {
         description: `card ${[...boxes].join(' | ')}; CLS ${bootCls}`,
       })
 
-      // The sign-in page's card, then the loading page's: one box.
-      expect(cards.some((frame) => frame.card === 'login')).toBe(true)
-      expect(cards.some((frame) => frame.card === 'boot')).toBe(true)
+      // Every page load's card, in one box.
+      expect(cards.length).toBeGreaterThan(0)
       expect([...boxes]).toHaveLength(1)
       // Its words go through the steps, in place.
-      expect(messages[0]).toBe(`Opening ${CHURCH}…`)
+      expect(messages).toContain('Signing you in')
       expect(messages).toContain('Looking for the church computer')
       // Nothing moves while it loads.
       expect(bootCls).toBeLessThan(0.001)

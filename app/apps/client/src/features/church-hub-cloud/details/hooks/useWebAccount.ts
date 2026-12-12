@@ -11,7 +11,7 @@ export interface WebAccount {
 }
 
 /**
- * The web app's kept sign-in (/login): the Google account and the churches
+ * The web app's kept sign-in (its church menu's): the Google account and the churches
  * it opens; null when this browser isn't signed in.
  */
 export function useWebAccount(enabled: boolean) {

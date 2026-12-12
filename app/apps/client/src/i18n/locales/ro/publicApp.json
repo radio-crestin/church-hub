@@ -103,108 +103,11 @@
     },
     "signIn": "Conectează-te"
   },
-  "login": {
-    "title": "Conectează-te la biserica ta",
-    "description": "Conectează-te cu contul Google pe care biserica l-a trecut în Church Hub la numele tău. Ai acces la cântări și prezentări cu aceleași permisiuni, chiar și când calculatorul bisericii e oprit.",
-    "google": "Conectează-te cu Google",
-    "checking": "Se verifică dacă ești conectat…",
-    "opening": "Se deschide {{church}}…",
-    "failed": "Nu te-ai putut conecta. Încearcă din nou.",
-    "asUser": "ca {{name}}",
-    "noChurch": {
-      "title": "Nicio biserică nu e încă asociată cu {{email}}",
-      "body": "Alătură-te bisericii tale sau înscrie-o în Church Hub. Apoi poți folosi aplicația în acest browser.",
-      "tabs": {
-        "join": "Alătură-te",
-        "found": "Înscrie biserica"
-      }
-    },
-    "admin": {
-      "title": "Administrare Church Hub",
-      "description": "Ești conectat ca {{email}} și poți deschide orice biserică în rolul de superadministrator al ei. Fiecare sesiune durează 12 ore, apare în lista de dispozitive a bisericii și se înregistrează în jurnalul de audit.",
-      "panel": "Deschide panoul",
-      "tabs": {
-        "churches": "Biserici",
-        "libraries": "Biblioteci distribuite"
-      },
-      "search": "Caută după nume, localitate sau email",
-      "yours": "Biserica ta",
-      "noSuperAdmin": "Fără superadministrator activ",
-      "users_one": "{{count}} utilizator",
-      "users_few": "{{count}} utilizatori",
-      "users_other": "{{count}} de utilizatori",
-      "devices_one": "{{count}} dispozitiv",
-      "devices_few": "{{count}} dispozitive",
-      "devices_other": "{{count}} de dispozitive",
-      "showMore": "Afișează mai multe",
-      "searchMore": "Caută mai departe",
-      "noMatch": "Nicio biserică nu se potrivește căutării.",
-      "noMatchYet": "Niciun rezultat până acum.",
-      "noChurches": "Încă nu există nicio biserică.",
-      "failed": "Lista nu s-a putut încărca. Încearcă din nou.",
-      "libraries": {
-        "listed": "Publică",
-        "unlisted": "Doar cu link",
-        "songs_one": "{{count}} cântare",
-        "songs_few": "{{count}} cântări",
-        "songs_other": "{{count}} de cântări",
-        "updated": "Actualizată pe {{date}}",
-        "none": "Nicio biserică nu a distribuit încă o bibliotecă de cântări."
-      }
-    },
-    "join": {
-      "findLabel": "Caută-ți biserica",
-      "findPlaceholder": "Nume sau localitate",
-      "noResults": "Nicio biserică cu pagină publică nu se potrivește căutării. Verifică ce ai scris sau cere bisericii un link de acces.",
-      "searchFailed": "Nu s-a putut căuta în lista bisericilor. Încearcă din nou.",
-      "yourChurch": "biserica ta",
-      "howTitle": "Cum obții acces la {{church}}",
-      "stepAsk": "Roagă un administrator de la {{church}} să te adauge ca utilizator cu adresa {{email}}.",
-      "stepAdd": "Pe calculatorul bisericii, administratorul deschide Church Hub și merge la Setări › Utilizatori › Adaugă utilizator. Îți trece adresa în câmpul „Adresă de email Google (opțional)”.",
-      "stepCheck": "După ce te adaugă, apasă „Verifică din nou” ca să deschizi biserica în acest browser.",
-      "messageLabel": "Mesaj pentru administrator",
-      "message": "Bună! Mă poți adăuga la {{church}} în Church Hub? În Setări › Utilizatori › Adaugă utilizator, scrie {{email}} în câmpul „Adresă de email Google (opțional)”. Apoi mă pot conecta la {{link}}",
-      "copy": "Copiază mesajul",
-      "copied": "Copiat",
-      "checkAgain": "Verifică din nou",
-      "notYet": "Adresa {{email}} încă nu are acces la nicio biserică. După ce te adaugă un administrator, apasă „Verifică din nou”.",
-      "checkFailed": "Nu s-a putut verifica dacă ai acces. Încearcă din nou.",
-      "linkLabel": "Link de acces",
-      "linkPlaceholder": "Lipește linkul",
-      "linkOpen": "Alătură-te",
-      "linkHint": "Deschide linkul de acces sau scanează codul QR cu camera telefonului ca să intri imediat.",
-      "linkInvalid": "Acesta nu e un link de acces la o biserică în Church Hub. Verifică dacă l-ai copiat în întregime."
-    },
-    "found": {
-      "name": "Numele bisericii",
-      "namePlaceholder": "Biserica Emanuel",
-      "city": "Localitatea",
-      "country": "Țara",
-      "userName": "Numele tău",
-      "userHint": "Vei fi administratorul bisericii și vei avea toate permisiunile. Te vei conecta cu acest cont Google.",
-      "later": "Totul se păstrează în Church Hub Cloud. Ca să folosești mai târziu aplicația pe calculatorul bisericii, instaleaz-o acolo, conectează-te cu acest cont Google în Setări › Church Hub Cloud și alege „Folosește pe acest calculator”.",
-      "submit": "Înscrie biserica",
-      "failed": "Nu s-a putut înscrie biserica. Încearcă din nou.",
-      "rateLimited": "S-au înscris prea multe biserici de aici într-un timp scurt. Așteaptă un minut și încearcă din nou.",
-      "tooMany": "Ai atins limita de biserici pe care le poți înscrie cu acest cont."
-    },
-    "signedInAs": "Conectat ca {{email}}",
-    "signOut": "Deconectează-te",
-    "bound": {
-      "title": "Biserica ta în acest browser",
-      "description": "{{church}} e deja adăugată în acest browser. Deschide pagina Proiecție sau treci la altă biserică din care faci parte.",
-      "descriptionUnnamed": "Biserica ta e deja adăugată în acest browser. Deschide pagina Proiecție sau treci la altă biserică din care faci parte.",
-      "open": "Deschide {{church}}",
-      "openUnnamed": "Deschide biserica",
-      "switch": "Schimbă biserica"
-    },
-    "churches": {
-      "title": "Bisericile tale",
-      "description": "Alege o biserică pentru a intra în Church Hub cu utilizatorul afișat sub numele ei."
-    },
-    "addChurch": {
-      "title": "Adaugă o biserică",
-      "body": "Alătură-te altei biserici la care mergi sau înscrie o biserică nouă în Church Hub. O poți deschide în acest browser, alături de celelalte."
-    }
+  "homePage": "Pagina principală Church Hub",
+  "noAccess": {
+    "title": "Nu ai acces la {{church}}",
+    "body": "Acest cont Google nu este printre utilizatorii de la {{church}}. Roagă un administrator al bisericii să-l adauge sau conectează-te cu alt cont.",
+    "otherAccount": "Folosește alt cont",
+    "churchPage": "Vezi pagina bisericii"
   }
 }

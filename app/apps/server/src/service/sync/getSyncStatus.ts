@@ -41,7 +41,7 @@ export interface SyncStatus {
   pendingCount: number
   /** Changes applied from other devices the user has not reviewed yet. */
   unseenUpdatesCount: number
-  /** The web app churches' pages are on (`<webAppUrl>/<slug>`), and its sign-in (`/login`). */
+  /** The web app churches' pages are on (`<webAppUrl>/<slug>`), and its sign-in (`/present?signin`). */
   webAppUrl: string
 }
 

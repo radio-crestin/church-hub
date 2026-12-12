@@ -14,8 +14,8 @@ import { CurrentUserButton } from '../../features/auth'
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
-import { ChurchSwitcher } from '../../features/public-app/components/church-switcher/ChurchSwitcher'
-import { GuestSignInButton } from '../../features/public-app/components/GuestSignInButton'
+import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
+import { ChurchMenu } from '../../features/public-app/components/church-menu/ChurchMenu'
 import {
   usePageUnreadCounts,
   useSidebarConfig,
@@ -188,8 +188,6 @@ export function Sidebar({
           }
         />
 
-        {isWebApp && <ChurchSwitcher isCollapsed={isCollapsed} />}
-
         <nav className="flex-1 flex flex-col p-2 overflow-y-auto scrollbar-thin">
           {groupSidebarItems(menuItems).map((group, index) => (
             <section
@@ -271,6 +269,15 @@ export function Sidebar({
             {/* Only while the database still fills in (a browser's first sync) */}
             <LibraryLoadingIndicator isCollapsed={isCollapsed} />
 
+            {/* Church Hub's admin page: the web app's super admins only */}
+            {isWebApp && (
+              <AdminSidebarItem
+                isCollapsed={isCollapsed}
+                isActive={location.pathname.startsWith('/admin')}
+                onClick={(e) => handleSidebarItemClick('/admin', e)}
+              />
+            )}
+
             {/* Settings */}
             {canViewSettings && (
               <SidebarItem
@@ -289,10 +296,13 @@ export function Sidebar({
               />
             )}
 
-            {/* Current user — opens the account page (profile, permissions,
-                switch user, log out), replacing the current page content. */}
-            <CurrentUserButton isCollapsed={isCollapsed} />
-            {isWebApp && <GuestSignInButton isCollapsed={isCollapsed} />}
+            {/* The web app: its church and Google account (sign in, switch,
+                join, leave). The desktop: the current user (switch, log out). */}
+            {isWebApp ? (
+              <ChurchMenu isCollapsed={isCollapsed} />
+            ) : (
+              <CurrentUserButton isCollapsed={isCollapsed} />
+            )}
           </div>
         </nav>
 

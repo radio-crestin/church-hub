@@ -101,105 +101,11 @@
     },
     "signIn": "Sign in"
   },
-  "login": {
-    "title": "Sign in to your church",
-    "description": "Sign in with the Google account your church added under your name in Church Hub. You can access songs and presentations with your usual permissions, even when the church computer is off.",
-    "google": "Sign in with Google",
-    "checking": "Checking your sign-in…",
-    "opening": "Opening {{church}}…",
-    "failed": "Couldn't sign in. Try again.",
-    "asUser": "as {{name}}",
-    "noChurch": {
-      "title": "No church linked to {{email}} yet",
-      "body": "Join your church or set it up in Church Hub. Then you can use the app in this browser.",
-      "tabs": {
-        "join": "Join a church",
-        "found": "Set up church"
-      }
-    },
-    "admin": {
-      "title": "Church Hub administration",
-      "description": "Signed in as {{email}}, you can open any church as its super administrator. Each 12-hour session appears in the church's device list and is recorded in the audit log.",
-      "panel": "Open admin panel",
-      "tabs": {
-        "churches": "Churches",
-        "libraries": "Shared libraries"
-      },
-      "search": "Search by name, city or email",
-      "yours": "Your church",
-      "noSuperAdmin": "No active super administrator",
-      "users_one": "{{count}} user",
-      "users_other": "{{count}} users",
-      "devices_one": "{{count}} device",
-      "devices_other": "{{count}} devices",
-      "showMore": "Show more",
-      "searchMore": "Keep searching",
-      "noMatch": "No church matches your search.",
-      "noMatchYet": "No matches so far.",
-      "noChurches": "There are no churches yet.",
-      "failed": "Couldn't load this list. Try again.",
-      "libraries": {
-        "listed": "Public",
-        "unlisted": "Link only",
-        "songs_one": "{{count}} song",
-        "songs_other": "{{count}} songs",
-        "updated": "Updated {{date}}",
-        "none": "No church has shared a song library yet."
-      }
-    },
-    "join": {
-      "findLabel": "Find your church",
-      "findPlaceholder": "Name or city",
-      "noResults": "No church with a public page matches your search. Check the spelling or ask your church for a join link.",
-      "searchFailed": "Couldn't search for churches. Try again.",
-      "yourChurch": "your church",
-      "howTitle": "How to get access to {{church}}",
-      "stepAsk": "Ask an administrator at {{church}} to add you as a user with {{email}}.",
-      "stepAdd": "On the church computer, the administrator opens Church Hub and goes to Settings › Users › Add user. They enter your address in “Google email address (optional)”.",
-      "stepCheck": "Once they add you, tap “Check again” to open the church in this browser.",
-      "messageLabel": "Message for the administrator",
-      "message": "Hello! Could you add me to {{church}} in Church Hub? In Settings › Users › Add user, enter {{email}} in “Google email address (optional)”. Then I can sign in at {{link}}",
-      "copy": "Copy message",
-      "copied": "Copied",
-      "checkAgain": "Check again",
-      "notYet": "{{email}} doesn't have access to a church yet. Once an administrator adds you, tap “Check again”.",
-      "checkFailed": "Couldn't check your access. Try again.",
-      "linkLabel": "Join link",
-      "linkPlaceholder": "Paste the link",
-      "linkOpen": "Join",
-      "linkHint": "Open the join link or scan its QR code with your phone's camera to join right away.",
-      "linkInvalid": "This isn't a Church Hub join link. Check that you copied the whole link."
-    },
-    "found": {
-      "name": "Church name",
-      "namePlaceholder": "Biserica Emanuel",
-      "city": "City",
-      "country": "Country",
-      "userName": "Your name",
-      "userHint": "You'll be the church's administrator and have all permissions. You'll sign in with this Google account.",
-      "later": "Everything is stored in Church Hub Cloud. To use the app on the church computer later, install it there, sign in with this Google account in Settings › Church Hub Cloud, and choose “Use on this computer”.",
-      "submit": "Set up church",
-      "failed": "Couldn't set up the church. Try again.",
-      "rateLimited": "Too many churches were set up from here in a short time. Wait a minute and try again.",
-      "tooMany": "You've reached the limit for setting up churches with this account."
-    },
-    "signedInAs": "Signed in as {{email}}",
-    "signOut": "Sign out",
-    "bound": {
-      "title": "Your church in this browser",
-      "description": "{{church}} is already set up in this browser. Open the control room or switch to another church you belong to.",
-      "descriptionUnnamed": "Your church is already set up in this browser. Open the control room or switch to another church you belong to.",
-      "open": "Open {{church}}",
-      "openUnnamed": "Open your church",
-      "switch": "Switch church"
-    },
-    "churches": {
-      "title": "Your churches",
-      "description": "Choose a church to open Church Hub as the user shown under its name."
-    },
-    "addChurch": {
-      "title": "Add a church",
-      "body": "Join another church you attend or set up a new one in Church Hub. You can open it in this browser alongside your other churches."
-    }
+  "homePage": "Church Hub home page",
+  "noAccess": {
+    "title": "You don’t have access to {{church}}",
+    "body": "This Google account isn’t one of {{church}}’s users. Ask an administrator of the church to add it, or sign in with another account.",
+    "otherAccount": "Use another account",
+    "churchPage": "See the church’s page"
   }
 }

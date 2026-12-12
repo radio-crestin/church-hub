@@ -197,7 +197,7 @@ test.describe
           'router',
           'src/features/public-app/service/startWebApp.ts',
           'src/features/public-app/components/ChurchPage.tsx',
-          'src/features/public-app/components/LoginPage.tsx',
+          'src/features/public-app/service/signInFromChurchPage.ts',
           'posthog-js/dist/module.full.no-external.js',
         ].map((chunk) => publicApp.chunkPath(chunk)),
       )

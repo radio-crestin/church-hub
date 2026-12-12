@@ -13,14 +13,17 @@ import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
+import { signInOnWeb } from './helpers/web-sign-in'
 
 /**
- * Opening a church from the web app's sign-in ("Opening <church>…") on
- * a bucket as slow as production's (~150 ms per request): after the pick,
- * the browser makes one call to the backend (its device) and starts the
- * app, never asking again what that call already answered. Each phase's
- * time is printed from the Performance marks the app sets (markStep).
- * Against the self-hosted backend, Google and the bucket stood in for.
+ * Opening a church from the web app's sign-in on a bucket as slow as
+ * production's (~150 ms per request): back from Google, a member's only
+ * church opens on three calls to the backend (the kept sign-in, the
+ * church list, its device); a church picked in the church menu, on one
+ * (its device). The app then starts, never asking again what those calls
+ * already answered. Each phase's time is printed from the Performance
+ * marks the app sets (markStep). Against the self-hosted backend, Google
+ * and the bucket stood in for.
  */
 
 const STORE_LATENCY_MS = 150
@@ -51,6 +54,7 @@ const PHASES: [string, string, string][] = [
   ['server: save', 'server-save', 'server-ready'],
   ['app', 'server-ready', 'app-loaded'],
   ['pick → app', 'device-requested', 'app-loaded'],
+  ['sign-in → app', 'churches-requested', 'app-loaded'],
 ]
 
 const user = (name: string, data: Record<string, unknown> = {}) => {
@@ -121,12 +125,15 @@ async function signedIn(browser: Browser, account: typeof ADMIN) {
   const page = await context.newPage()
   const calls: { at: number; call: string }[] = []
   page.on('request', (request) => {
+    const url = new URL(request.url())
+    // Google's answer, back on the web app's /login.
+    if (request.url().startsWith(publicApp.url) && url.pathname === '/login') {
+      calls.push({ at: Date.now(), call: 'RETURN' })
+    }
     if (!request.url().startsWith(service.url)) return
-    const path = new URL(request.url()).pathname.replace(/[\w-]{16,}/g, ':id')
+    const path = url.pathname.replace(/[\w-]{16,}/g, ':id')
     calls.push({ at: Date.now(), call: `${request.method()} ${path}` })
   })
-  await page.goto(`${publicApp.url}/login`)
-  await page.getByTestId('web-sign-in').click()
   return { context, page, marks, calls }
 }
 
@@ -143,7 +150,18 @@ function report(title: string, marks: Map<string, number>) {
   test.info().annotations.push({ type: title, description: rows.join('; ') })
 }
 
-/** Picks the church: the calls that makes to the backend until the app runs (not its own sync, nor its live channel). */
+/** The calls to the backend that matter here: not the app's own sync, nor its live channel. */
+const startCalls = (calls: { call: string }[]) =>
+  calls
+    .map(({ call }) => call)
+    .filter(
+      (call) =>
+        !call.includes('/changes') &&
+        !call.includes('/media') &&
+        !call.includes(' /live/'),
+    )
+
+/** Picks the church: the calls that makes to the backend until the app runs. */
 async function open(
   page: Page,
   calls: { at: number; call: string }[],
@@ -153,15 +171,7 @@ async function open(
   const picked = Date.now()
   await church.click()
   await waitForApp(page)
-  return calls
-    .filter(({ at }) => at >= picked)
-    .map(({ call }) => call)
-    .filter(
-      (call) =>
-        !call.includes('/changes') &&
-        !call.includes('/media') &&
-        !call.includes(' /live/'),
-    )
+  return startCalls(calls.filter(({ at }) => at >= picked))
 }
 
 test.describe('Opening a church from the web sign-in', () => {
@@ -216,17 +226,20 @@ test.describe('Opening a church from the web sign-in', () => {
     await s3.stop()
   })
 
-  test('a member picks their church and the app starts on the one call', async ({
+  test('back from Google, a member’s only church opens on three calls', async ({
     browser,
   }) => {
     const { context, page, marks, calls } = await signedIn(browser, MEMBER)
-    const made = await open(
-      page,
-      calls,
-      page.getByTestId('web-sign-in-church').filter({ hasText: CHURCH }),
-    )
+    await page.goto(`${publicApp.url}/present?signin`)
+    await waitForApp(page)
     report('member', marks)
-    expect(made).toEqual(['POST /sync/member/churches/:id/devices'])
+    const returned = calls.findIndex(({ call }) => call === 'RETURN')
+    expect(returned).toBeGreaterThan(-1)
+    expect(startCalls(calls.slice(returned + 1))).toEqual([
+      'POST /sync/member/session',
+      'GET /sync/member/churches',
+      'POST /sync/member/churches/:id/devices',
+    ])
     await context.close()
   })
 
@@ -234,10 +247,15 @@ test.describe('Opening a church from the web sign-in', () => {
     browser,
   }) => {
     const { context, page, marks, calls } = await signedIn(browser, ADMIN)
+    // Back from Google: the church menu, open on every church.
+    await signInOnWeb(page, publicApp.url)
     const made = await open(
       page,
       calls,
-      page.getByTestId('admin-church').filter({ hasText: CHURCH }),
+      page
+        .getByTestId('church-menu-panel')
+        .getByTestId('church-menu-church')
+        .filter({ hasText: CHURCH }),
     )
     report('super admin', marks)
     expect(made).toEqual(['POST /sync/member/churches/:id/devices'])

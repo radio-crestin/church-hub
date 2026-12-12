@@ -12,6 +12,7 @@ import { forgetPulledSuperAdmins } from './helpers/forget-pulled-super-admins'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { pageApi, waitForApp } from './helpers/web-app'
+import { openChurchMenu, showWebAppIn } from './helpers/web-sign-in'
 
 /**
  * Someone signed in on the web app who is in no church: they start one,
@@ -44,9 +45,17 @@ async function signedInOnWeb(browser: Browser, account: typeof FOUNDER) {
     origin: publicApp.url,
   })
   const page = await context.newPage()
-  await page.goto(`${publicApp.url}/login`)
-  await page.getByTestId('web-sign-in').click()
-  await expect(page.getByTestId('web-sign-in-no-church')).toContainText(
+  // Signed in to join or start a church: back in the app, on that.
+  await page.goto(`${publicApp.url}/present?signin=add`)
+  await expect(page.getByTestId('join-or-start')).toBeVisible({
+    timeout: 150_000,
+  })
+  await waitForApp(page)
+  // In English (a guest's app is in Romanian), then from the church menu.
+  await showWebAppIn(page, 'en')
+  const menu = await openChurchMenu(page)
+  await menu.getByTestId('church-menu-join').click()
+  await expect(page.getByTestId('join-instructions')).toContainText(
     account.email,
   )
   return { context, page }
@@ -107,6 +116,10 @@ test.describe
       await page.getByTestId('church-profile-city').fill(CHURCH.city)
       await page.getByTestId('found-church-user').fill('E2E Founder')
       await page.getByTestId('found-church-submit').click()
+      await expect(page.getByTestId('church-menu-name')).toHaveText(
+        CHURCH.name,
+        { timeout: 150_000 },
+      )
       await waitForApp(page)
       // An app page (the control room, or the first one its user may see), never `/`: the landing page on the hub.
       expect(new URL(page.url()).pathname).not.toBe('/')
@@ -228,6 +241,10 @@ test.describe
       await syncPc(request)
 
       await page.getByTestId('join-check-again').click()
+      await expect(page.getByTestId('church-menu-name')).toHaveText(
+        CHURCH.name,
+        { timeout: 150_000 },
+      )
       await waitForApp(page)
       // An app page (the control room, or the first one its user may see), never `/`: the landing page on the hub.
       expect(new URL(page.url()).pathname).not.toBe('/')
@@ -236,7 +253,7 @@ test.describe
       await context.close()
     })
 
-    test('a join link pasted on the sign-in page joins at once; anything else is refused', async ({
+    test('a join link pasted in the join dialog joins at once; anything else is refused', async ({
       browser,
     }) => {
       const { context, page } = await signedInOnWeb(browser, {

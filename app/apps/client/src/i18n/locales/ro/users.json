@@ -53,12 +53,11 @@
   },
   "leaveChurch": {
     "button": "Ieși din biserică",
-    "title": "Ieși din această biserică?",
+    "title": "Ieși din {{church}}?",
     "message": "Biserica va fi scoasă de pe acest dispozitiv, iar aplicația va deschide altă biserică salvată sau va porni în modul invitat. Ca să revii, folosește un link nou sau un cont Google cu acces.",
-    "cancel": "Anulează"
-  },
-  "webAccount": {
-    "signIn": "Conectează-te cu Google",
-    "signOut": "Deconectează-te ({{email}})"
+    "cancel": "Anulează",
+    "sectionTitle": "Acest dispozitiv",
+    "sectionBody": "Ieșirea șterge biserica și datele ei de pe acest dispozitiv. Ca să revii, conectează-te din nou sau folosește un link de alăturare.",
+    "thisChurch": "această biserică"
   }
 }

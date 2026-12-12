@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { LeaveChurchSection } from '~/features/public-app/components/LeaveChurchSection'
 import { pageChurch } from '~/features/public-app/service/pageChurch'
 import { useSyncStatus } from '~/features/sync'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -10,8 +11,9 @@ import { useWebAccount } from '../hooks/useWebAccount'
 
 /**
  * Settings › Church Hub Cloud on the web app: the church this browser
- * opens on Church Hub Cloud, the account signed in at /login, and their
- * details. Setting the cloud up is the church computer's.
+ * opens on Church Hub Cloud, the account signed in from the church menu,
+ * their details, and leaving the church on this device. Setting the cloud
+ * up is the church computer's.
  */
 export function WebCloudPage() {
   const { t } = useTranslation('settings')
@@ -41,6 +43,7 @@ export function WebCloudPage() {
         ownDeviceId={pageChurch()?.deviceId ?? null}
         accountAction={<WebAccountAction signedIn={Boolean(account.data)} />}
       />
+      <LeaveChurchSection />
     </div>
   )
 }

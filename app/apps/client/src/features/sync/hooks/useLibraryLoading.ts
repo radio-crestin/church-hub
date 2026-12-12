@@ -14,14 +14,19 @@ const NOTHING_LOADING: LibraryLoading = { church: false, bible: false }
 
 /**
  * What the app's database still fills in behind its pages: read once, then
- * kept by the event (it changes a few times in a database's life).
+ * kept by the event (it changes a few times in a database's life). Null
+ * until the first answer (a failed read counts as nothing loading).
  */
-export function useLibraryLoading(): LibraryLoading {
-  const { data } = useQuery({
+export function useLibraryLoadingKnown(): LibraryLoading | null {
+  const { data, isError } = useQuery({
     queryKey: libraryLoadingQueryKey,
     queryFn: getLibraryLoading,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   })
-  return data ?? NOTHING_LOADING
+  return data ?? (isError ? NOTHING_LOADING : null)
 }
+
+/** What the database still fills in; nothing until it is known. */
+export const useLibraryLoading = (): LibraryLoading =>
+  useLibraryLoadingKnown() ?? NOTHING_LOADING
