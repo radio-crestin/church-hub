@@ -26,7 +26,9 @@ export async function runUpload(
   while (!upload.done) {
     try {
       await stepUpload(upload)
+      // The status tells how the upload is now: a past failure is over.
       upload.failures = 0
+      upload.lastError = null
       onPass(upload)
     } catch (error) {
       upload.failures++

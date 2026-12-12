@@ -30,6 +30,7 @@ import { isWebApp } from '~/config'
 import { hasChurchPc } from '~/features/app-runtime/service/appRuntime'
 import { BIBLE_SETTINGS_SUBPAGES } from '~/features/bible/components/settings-pages/bibleSettingsSubpages'
 import { DEVELOPER_SETTINGS_SUBPAGES } from '~/features/developer-tools/components/developerSettingsSubpages'
+import { useHlsSettingsStatus } from '~/features/livestream/hls'
 import {
   useMixerSettingsStatus,
   useOBSSettingsStatus,
@@ -328,6 +329,18 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
             to: '/settings/livestream/scenes',
             useStatus: useScenesSettingsStatus,
             settings: ['livestream:scenes.title'],
+          },
+          {
+            id: 'hls',
+            labelKey: 'livestream:settingsPages.rail.hls',
+            descriptionKey: 'livestream:settingsPages.overview.hls',
+            icon: CloudUpload,
+            to: '/settings/livestream/hls',
+            useStatus: useHlsSettingsStatus,
+            settings: [
+              'livestream:hls.storage.title',
+              'livestream:hls.lastStream.title',
+            ],
           },
         ],
       },

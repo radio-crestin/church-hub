@@ -1246,7 +1246,8 @@
           "songSources": "Surse de cântări: introdu din nou cheia secretă S3",
           "aiSearch": "Căutare AI: introdu din nou cheia API",
           "liveTranslation": "Traducere live: introdu din nou cheile API",
-          "users": "Utilizatori: conectează din nou telefoanele cu un cod nou"
+          "users": "Utilizatori: conectează din nou telefoanele cu un cod nou",
+          "livestreamHls": "Transmisiuni HLS și S3: introdu din nou cheia secretă S3"
         },
         "dismiss": "Gata"
       }

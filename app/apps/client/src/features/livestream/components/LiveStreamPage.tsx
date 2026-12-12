@@ -6,6 +6,7 @@ import { LivestreamGuideButton } from './guide/LivestreamGuideButton'
 import { SceneGrid } from './SceneGrid'
 import { StreamControls } from './StreamControls'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
+import { HlsLivePanel } from '../hls'
 import { useLivestreamWebSocket } from '../hooks'
 
 export function LiveStreamPage() {
@@ -29,6 +30,7 @@ export function LiveStreamPage() {
 
       <div className="space-y-4 lg:space-y-6 flex-1 lg:overflow-auto">
         <BroadcastInfo />
+        <HlsLivePanel />
 
         <div className="rounded-xl border border-line bg-panel p-4">
           <SceneGrid />
