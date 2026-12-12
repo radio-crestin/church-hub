@@ -24,27 +24,27 @@ const SONGS: Subpage[] = [
     id: 'your-songs',
     path: '/settings/songs/your-songs',
     page: 'songs-settings-your-songs',
-    setting: 'Song Categories',
+    setting: 'Song categories',
   },
   {
     id: 'get-songs',
     path: '/settings/songs/get-songs',
     page: 'songs-settings-get-songs',
-    setting: 'Sources from links',
+    setting: 'Sources added by link',
     status: /^(No sources|1 source|\d+ sources)$/,
   },
   {
     id: 'share-songs',
     path: '/settings/songs/share-songs',
     page: 'songs-settings-share-songs',
-    setting: 'Song file',
+    setting: 'Song export',
     status: /^(Not shared|1 share|\d+ shares)$/,
   },
   {
     id: 'song-search',
     path: '/settings/songs/song-search',
     page: 'songs-settings-song-search',
-    setting: 'Search Synonyms',
+    setting: 'Search synonyms',
     status: /^AI search (on|off)$/,
   },
 ]
@@ -54,7 +54,7 @@ const BIBLE: Subpage[] = [
     id: 'translations',
     path: '/settings/bible/translations',
     page: 'bible-settings-translations',
-    setting: 'Download Bible',
+    setting: 'Download a translation',
     status: /^(No translations|1 translation|\d+ translations)$/,
   },
   {
@@ -67,7 +67,7 @@ const BIBLE: Subpage[] = [
     id: 'search',
     path: '/settings/bible/search',
     page: 'bible-settings-search',
-    setting: 'Bible AI Search',
+    setting: 'AI Bible search',
     status: /^AI search (on|off)$/,
   },
 ]
@@ -77,19 +77,19 @@ const DEVELOPER: Subpage[] = [
     id: 'debugging',
     path: '/settings/developer/debugging',
     page: 'developer-settings-debugging',
-    setting: 'Debug Mode',
+    setting: 'Debug mode',
   },
   {
     id: 'api',
     path: '/settings/developer/api',
     page: 'developer-settings-api',
-    setting: 'System API Token',
+    setting: 'System API token',
   },
   {
     id: 'database',
     path: '/settings/developer/database',
     page: 'developer-settings-database',
-    setting: 'Factory Reset',
+    setting: 'Factory reset',
   },
 ]
 
@@ -192,7 +192,7 @@ test('the settings search finds a setting inside a subpage and opens it there', 
   await search.fill('reading speed')
   const results = page.getByTestId('settings-search-results')
   const result = results.getByRole('button', { name: /Reading speed/ })
-  await expect(result).toContainText('Bible › Presenting')
+  await expect(result).toContainText('Bible › Verse display')
   await result.click()
   await expect(page).toHaveURL(/\/settings\/bible\/presenting$/)
   const highlighted = page

@@ -120,7 +120,9 @@ test.describe('Romanian texts', () => {
   test('the menus show the reviewed names', async ({ page }) => {
     await setAppLanguage(page, 'ro')
     await page.goto('/settings/backup')
-    await expect(page.getByRole('link', { name: /Game cântări/ })).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: /Gamele cântărilor/ }),
+    ).toBeVisible()
     await expect(page.getByRole('link', { name: /Actualizări/ })).toBeVisible()
     await expect(
       page.getByRole('link', { name: /Bara laterală/ }),

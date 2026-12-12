@@ -36,15 +36,16 @@ test('with no API key, Start says to configure it and opens the key field', asyn
   await page.goto('/live-translation/')
 
   const start = page.getByTestId('live-translation-start')
-  const reason = 'Add the OpenAI API key to start the translation.'
+  const reason =
+    'The OpenAI API key is missing. Add it in Settings to start the translation.'
   await expect(start).toBeDisabled()
   await expect(page.getByTestId('live-translation-problem')).toContainText(
     reason,
   )
   await expect(start).toHaveAccessibleDescription(reason)
 
-  await page.getByRole('button', { name: 'Configure the key' }).click()
-  await expect(page.getByLabel('OpenAI API Key')).toBeFocused()
+  await page.getByRole('button', { name: 'Edit key' }).click()
+  await expect(page.getByLabel('OpenAI API key')).toBeFocused()
 })
 
 test('with a key saved, Start is ready and nothing is explained', async ({
@@ -78,11 +79,11 @@ test('a key the provider refuses is explained in Romanian, not in its raw text',
   await page.getByTestId('live-translation-start').click()
   const problem = page.getByTestId('live-translation-problem')
   await expect(problem).toContainText(
-    'Cheia API OpenAI nu este validă. Verific-o în setări.',
+    'Cheia API OpenAI nu este validă. Verific-o în Setări.',
   )
   await expect(problem).not.toContainText('Incorrect API key')
 
-  await problem.getByRole('button', { name: 'Configurează cheia' }).click()
+  await problem.getByRole('button', { name: 'Editează cheia' }).click()
   await expect(page.getByLabel('Cheie API OpenAI')).toBeFocused()
 })
 

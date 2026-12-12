@@ -11,7 +11,7 @@
       "body": "Check that you copied the whole link, or scan the code again."
     },
     "refused": {
-      "title": "This link has been canceled",
+      "title": "This link no longer works",
       "body": "Ask the church for a new link."
     },
     "offline": {

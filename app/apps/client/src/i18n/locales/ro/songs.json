@@ -32,7 +32,7 @@
     "cloneSlide": "Duplică slide-ul",
     "deleteSlide": "Șterge slide-ul",
     "saving": "Se salvează…",
-    "saveFailed": "Modificări nesalvate",
+    "saveFailed": "Nu s-au putut salva modificările",
     "present": "Afișează de la început",
     "hide": "Ascunde",
     "elapsed": "Timp pe ecran",
@@ -94,7 +94,7 @@
     "clearFiltersForMore": "Șterge filtrele pentru mai multe rezultate",
     "sortBy": "Sortare",
     "sortLastPlayed": "Afișate recent",
-    "sortMostPlayed": "Afișate cel mai des",
+    "sortMostPlayed": "Cele mai cântate",
     "sortTitle": "Titlu (A–Z)"
   },
   "alphabetScroll": {

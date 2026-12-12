@@ -200,7 +200,7 @@ test.describe
         .click()
       const confirm = page.getByTestId('user-deactivate-confirm')
       await expect(confirm).toContainText(
-        `"${name}" will no longer be able to sign in.`,
+        `“${name}” will no longer be able to sign in.`,
       )
       await expect(confirm.getByTestId('user-devices-signed-out')).toBeVisible()
       await confirm

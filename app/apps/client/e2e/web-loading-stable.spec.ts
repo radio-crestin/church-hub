@@ -217,7 +217,7 @@ test.describe('The web app loading after sign-in', () => {
       expect([...boxes]).toHaveLength(1)
       // Its words go through the steps, in place.
       expect(messages[0]).toBe(`Opening ${CHURCH}…`)
-      expect(messages).toContain('Looking for the church computer')
+      expect(messages).toContain('Looking for the church computer…')
       // Nothing moves while it loads.
       expect(bootCls).toBeLessThan(0.001)
       // From the card straight to the app: never the app's own spinner bare.

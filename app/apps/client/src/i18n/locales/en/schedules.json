@@ -4,7 +4,7 @@
     "missing": "No key"
   },
   "actions": {
-    "create": "Create",
+    "create": "New presentation",
     "save": "Save",
     "delete": "Delete",
     "addItem": "Add",
@@ -81,7 +81,7 @@
     "openSong": "Open song",
     "openPassage": "Open passage",
     "renameSchedule": "Rename presentation",
-    "newSchedule": "Create presentation",
+    "newSchedule": "New presentation",
     "createNamed": "Create presentation",
     "emptyScheduleHint": "Add songs or verses with the buttons above, or drag a song here.",
     "dragToReorder": "Drag to reorder",

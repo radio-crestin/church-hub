@@ -9,28 +9,28 @@
     "wrongPassword": "Parolă incorectă. Încearcă din nou.",
     "signIn": "Conectează-te",
     "back": "Înapoi",
-    "noAccounts": "Nu s-a găsit niciun cont. Repornește Church Hub sau contactează administratorul.",
-    "failed": "Nu te-ai putut conecta. Verifică conexiunea și încearcă din nou.",
+    "noAccounts": "Nu apare niciun cont. Repornește Church Hub sau cere ajutorul administratorului.",
+    "failed": "Conectarea nu a reușit. Verifică conexiunea și încearcă din nou.",
     "enterCode": "Introdu codul afișat pe calculatorul bisericii.",
     "codeLabel": "Cod de conectare",
-    "codeHint": "Contul nu are parolă. Acolo vei vedea un cod de 6 cifre.",
+    "codeHint": "Contul nu are parolă. Pe calculatorul bisericii apare un cod de 6 cifre.",
     "wrongCode": "Cod greșit sau expirat. Încearcă din nou sau cere un cod nou.",
     "newCode": "Cere alt cod",
-    "tooManyAttempts": "Prea multe încercări greșite. Așteaptă câteva minute și încearcă din nou."
+    "tooManyAttempts": "Prea multe încercări nereușite. Așteaptă câteva minute și încearcă din nou."
   },
   "password": {
     "label": "Parolă",
     "optional": "opțional",
-    "setPlaceholder": "Setează o parolă (opțional)",
+    "setPlaceholder": "Setează o parolă",
     "changePlaceholder": "Lasă câmpul gol ca să păstrezi parola",
-    "hint": "Dacă setezi o parolă, utilizatorul trebuie să o introducă pentru a se conecta.",
+    "hint": "Dacă setezi o parolă, utilizatorul trebuie să o introducă la conectare.",
     "show": "Afișează parola",
     "hide": "Ascunde parola",
-    "hasPassword": "Protejat cu parolă",
+    "hasPassword": "Cu parolă",
     "remove": "Șterge parola",
     "removed": "Parolă ștearsă",
     "updated": "Parolă actualizată",
-    "needsChurchPc": "Parolele se setează pe calculatorul bisericii."
+    "needsChurchPc": "Setează parolele pe calculatorul bisericii."
   },
   "switchUser": "Schimbă utilizatorul",
   "logout": "Deconectează-te",
@@ -41,20 +41,20 @@
     "user": "Utilizator",
     "permissions": "Permisiuni",
     "fullAccess": "Acces complet",
-    "noPermissions": "Nu ai permisiuni",
+    "noPermissions": "Nicio permisiune acordată",
     "close": "Închide"
   },
   "pairing": {
     "title": "Conectare de pe alt dispozitiv",
-    "description": "Cineva de la adresa {{ip}} vrea să se conecteze cu contul {{name}}. Dă-i acest cod.",
+    "description": "Cineva de la adresa {{ip}} vrea să se conecteze la contul {{name}}. Dă-i codul.",
     "expires": "Expiră în {{seconds}} s",
     "warning": "Dă codul doar dacă știi cine l-a cerut.",
     "dismiss": "Închide"
   },
   "leaveChurch": {
-    "button": "Ieși din biserică",
-    "title": "Ieși din această biserică?",
-    "message": "Biserica va fi scoasă de pe acest dispozitiv, iar aplicația va deschide altă biserică salvată sau va porni în modul invitat. Ca să revii, folosește un link nou sau un cont Google cu acces.",
+    "button": "Scoate de pe acest dispozitiv",
+    "title": "Scoți biserica de pe acest dispozitiv?",
+    "message": "Aplicația scoate biserica de pe acest dispozitiv, apoi deschide altă biserică salvată sau trece în modul invitat. Ca să te reconectezi, folosește un link nou sau un cont Google cu acces.",
     "cancel": "Anulează"
   },
   "webAccount": {

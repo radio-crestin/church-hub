@@ -151,7 +151,7 @@ test.describe('Landing page navigation', () => {
       .click()
     const resources = page.locator('#nav-resources')
     await expect(
-      resources.getByRole('link', { name: /^Versiuni/ }),
+      resources.getByRole('link', { name: /^Vezi versiunile/ }),
     ).toHaveAttribute('href', `${REPO}/releases`)
     await expect(
       resources.getByRole('link', { name: /^GitHub/ }),
@@ -174,7 +174,7 @@ test.describe('Landing page navigation', () => {
       const signedOut = await open(browser, viewport)
       const banner = signedOut.getByRole('banner')
       if (viewport.width < 1024) {
-        await banner.getByRole('button', { name: 'Meniu' }).click()
+        await banner.getByRole('button', { name: 'Deschide meniul' }).click()
       }
       await expect(
         banner.getByRole('link', { name: 'Conectează-te' }),
@@ -187,7 +187,7 @@ test.describe('Landing page navigation', () => {
       const withChurch = await open(browser, viewport, { hasChurch: true })
       const bar = withChurch.getByRole('banner')
       if (viewport.width < 1024) {
-        await bar.getByRole('button', { name: 'Meniu' }).click()
+        await bar.getByRole('button', { name: 'Deschide meniul' }).click()
       }
       await expect(
         bar.getByRole('link', { name: 'Deschide aplicația' }),
@@ -218,7 +218,7 @@ test.describe('Landing page navigation', () => {
     const page = await open(browser, { width: 390, height: 844 })
     const banner = page.getByRole('banner')
     await expect(banner.getByRole('button', { name: 'Produs' })).toBeHidden()
-    const menuButton = banner.getByRole('button', { name: 'Meniu' })
+    const menuButton = banner.getByRole('button', { name: 'Deschide meniul' })
     await menuButton.click()
 
     const menu = page.locator('#site-menu')
@@ -246,7 +246,7 @@ test.describe('Landing page navigation', () => {
 
     // A link inside closes it.
     await menuButton.click()
-    await menu.getByRole('link', { name: /^Cum începi/ }).click()
+    await menu.getByRole('link', { name: /^Începe aici/ }).click()
     await expect(page).toHaveURL(/#get-started$/)
     await expect(menu).toBeHidden()
     await page.context().close()
@@ -258,7 +258,7 @@ test.describe('Landing page navigation', () => {
     const page = await open(browser, { width: 360, height: 780 })
     await page
       .getByRole('banner')
-      .getByRole('button', { name: 'Meniu' })
+      .getByRole('button', { name: 'Deschide meniul' })
       .click()
     await expect(page.locator('#site-menu')).toBeVisible()
     const overflowing = await page.evaluate(() =>

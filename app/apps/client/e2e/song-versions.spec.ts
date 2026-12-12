@@ -317,7 +317,7 @@ test.describe('Song Versions', () => {
     await expect(current).toBeVisible({ timeout: 10000 })
     await expect(current).toContainText(`ZZZ E2E Pinned Top ${tag}`)
     // The "you are here" badge (EN or RO build).
-    await expect(current).toContainText(/current|curent/i)
+    await expect(current).toContainText(/current|deschisă/i)
     // …and it renders above every other member row.
     const rows = page.locator(
       '[data-testid="version-current-row"], [data-testid="version-member-row"]',
@@ -378,7 +378,7 @@ test.describe('Song Versions', () => {
     const current = page.getByTestId('version-current-row')
     await expect(current).toBeVisible({ timeout: 10000 })
     await expect(current).toContainText(`Sortare scor mare ${tag}`)
-    await expect(current).toContainText(/current|curent/i)
+    await expect(current).toContainText(/current|deschisă/i)
 
     // Both crafted candidates are suggested, best match first.
     const suggestionRows = page.getByTestId('version-suggestion-row')

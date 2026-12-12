@@ -111,7 +111,7 @@ test.describe('Control Room live link', () => {
     }[]
     await expect(choice.locator('option')).toHaveCount(screens.length)
     await expect(choice.locator(`option[value="${stage.id}"]`)).toHaveText(
-      `${stage.name} · Stage Monitor`,
+      `${stage.name} · Stage screen`,
     )
 
     await choice.selectOption(String(stage.id))
@@ -126,7 +126,7 @@ test.describe('Control Room live link', () => {
     expect(link?.url).toBe(url)
     expect(link?.expiresAt).toBeNull()
     await expect(modal.getByTestId('share-screen-link')).toContainText(
-      'No expiry',
+      'Doesn’t expire',
     )
 
     const [tab] = await Promise.all([

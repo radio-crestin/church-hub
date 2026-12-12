@@ -1,51 +1,51 @@
 {
   "steps": {
     "welcome": "Bun venit",
-    "features": "Funcționalități",
+    "features": "Pagini",
     "cloud": "Sincronizare",
     "done": "Gata"
   },
   "stepOf": "Pasul {{step}} din {{total}}",
   "welcome": {
     "title": "Bun venit în Church Hub",
-    "description": "Câteva alegeri ca să pregătim Church Hub pentru biserica ta. Le poți schimba oricând din Setări.",
+    "description": "Pregătește Church Hub pentru biserica ta. Din Setări poți schimba oricând ce ai ales.",
     "language": "Limbă",
     "theme": "Temă"
   },
   "features": {
     "title": "Ce vei folosi?",
-    "description": "Alege paginile de care ai nevoie. Celelalte se ascund din meniul lateral; le poți readuce oricând din Setări › Bara laterală.",
+    "description": "Alege ce pagini să apară în bara laterală. Le poți afișa pe celelalte oricând din Setări › Bara laterală.",
     "selected": "{{count}} din {{total}} alese",
     "items": {
-      "present": "Afișează cântări, versete și anunțuri pe ecrane",
-      "songs": "Caută, editează și prezintă cântările",
-      "bible": "Găsește și prezintă versete din Biblie",
-      "schedules": "Pregătește ordinea programului",
-      "gallery": "Afișează poze și clipuri",
-      "livestream": "Transmite live pe YouTube cu OBS",
-      "music": "Pune muzică înainte și după program",
-      "song_key": "Gama în care s-a cântat fiecare cântare",
-      "live_translation": "Traducerea predicii în timp real pentru ascultători"
+      "present": "Afișează cântări, versete și anunțuri pe ecran.",
+      "songs": "Caută, editează și afișează cântări pe ecran.",
+      "bible": "Caută și afișează versete biblice pe ecran.",
+      "schedules": "Stabilește ordinea slujbei.",
+      "gallery": "Afișează imagini și videoclipuri.",
+      "livestream": "Controlează transmisiunea live pe YouTube cu OBS.",
+      "music": "Redă muzică înainte și după slujbă.",
+      "song_key": "Vezi gama folosită la fiecare cântare.",
+      "live_translation": "Tradu predica live pentru ascultători."
     }
   },
   "cloud": {
     "title": "Church Hub Cloud",
-    "description": "Scrie numele bisericii și conectează-te, ca să ai aceleași cântări și programe pe toate calculatoarele și telefoanele, să le deschizi online chiar când acest calculator e oprit, ca biserica să aibă propria pagină pe internet și ca totul să fie salvat gratuit.",
+    "description": "Scrie numele bisericii și conectează-te ca să ai o pagină web pentru biserica ta și copii de rezervă gratuite pentru toate datele. Cântările și prezentările se sincronizează pe toate calculatoarele și telefoanele tale și le poți deschide online chiar și când acest calculator e oprit.",
     "signIn": "Conectează-te cu Google",
-    "localOnly": "Folosește doar pe acest calculator",
+    "localOnly": "Continuă fără cloud",
     "later": "Te poți conecta și mai târziu din Setări › Church Hub Cloud.",
-    "failed": "Conectarea nu este disponibilă acum. Încearcă din nou sau folosește Church Hub doar pe acest calculator.",
-    "backupsOn": "Copiile de rezervă în cloud sunt pornite",
+    "failed": "Conectarea nu a reușit. Încearcă din nou sau folosește Church Hub doar pe acest calculator.",
+    "backupsOn": "Copiile de rezervă în cloud sunt active",
     "page": "Pagina bisericii: {{url}}"
   },
   "done": {
     "title": "Totul e pregătit",
-    "description": "Church Hub e gata. Meniul lateral va avea:",
+    "description": "Church Hub e gata. Paginile alese vor apărea în bara laterală.",
     "later": "Poți schimba oricând toate acestea din Setări."
   },
   "back": "Înapoi",
   "next": "Continuă",
-  "finish": "Începe să folosești Church Hub",
-  "skip": "Sari peste",
-  "saveError": "Alegerile nu s-au putut salva. Încearcă din nou."
+  "finish": "Deschide Church Hub",
+  "skip": "Sari peste configurare",
+  "saveError": "Nu s-au putut salva alegerile. Încearcă din nou."
 }

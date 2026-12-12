@@ -77,7 +77,7 @@ test.describe('start-up loading page', () => {
     health.next = { phase: 'migrating', step: 'songs', firstRun: true }
     await page.goto('/')
 
-    await expect(loadingMessage(page)).toHaveText('Adding the songs')
+    await expect(loadingMessage(page)).toHaveText('Adding songs…')
     await expect(stepState(page, 'database')).toHaveAttribute(
       'data-state',
       'done',
@@ -91,7 +91,7 @@ test.describe('start-up loading page', () => {
       'pending',
     )
     await expect(page.locator('#loading-hint')).toHaveText(
-      'First start: setting everything up. This happens only once.',
+      'This setup only happens the first time you open the app.',
     )
 
     health.next = {
@@ -100,7 +100,7 @@ test.describe('start-up loading page', () => {
       firstRun: true,
       progress: { done: 12000, total: 26463 },
     }
-    await expect(loadingMessage(page)).toHaveText('Preparing song search')
+    await expect(loadingMessage(page)).toHaveText('Preparing song search…')
     // A first start's bar covers all its steps: 3 of 5 done, plus 45% of
     // the song search.
     await expect(page.locator('#loading-progress-label')).toHaveText(
@@ -118,7 +118,7 @@ test.describe('start-up loading page', () => {
     // A quick step after the seeds never moves the list backwards.
     health.next = { phase: 'indexing', step: 'database', firstRun: true }
     await page.waitForTimeout(600)
-    await expect(loadingMessage(page)).toHaveText('Preparing song search')
+    await expect(loadingMessage(page)).toHaveText('Preparing song search…')
 
     health.next = null
     await expect(page.locator('#loading-screen')).toHaveCount(0)
@@ -130,7 +130,7 @@ test.describe('start-up loading page', () => {
     health.next = { phase: 'migrating', step: 'database', firstRun: false }
     await page.goto('/')
 
-    await expect(loadingMessage(page)).toHaveText('Preparing the database')
+    await expect(loadingMessage(page)).toHaveText('Preparing data…')
     await expect(page.locator('#loading-steps')).toBeHidden()
     await expect(page.locator('#loading-progress')).toBeHidden()
     health.next = null
@@ -147,13 +147,13 @@ test.describe('start-up loading page', () => {
     await page.goto('/')
 
     await expect(loadingMessage(page)).toHaveText(
-      'Church Hub could not finish starting',
+      'Church Hub couldn’t finish starting',
     )
     await expect(page.locator('#loading-detail')).toHaveText(
       'migration 0042 failed',
     )
     const retry = page.locator('#loading-retry')
-    await expect(retry).toHaveText('Retry')
+    await expect(retry).toHaveText('Try again')
 
     health.next = null
     await retry.click()
@@ -199,7 +199,7 @@ test.describe('start-up loading page', () => {
     await page.goto('/')
 
     await expect(loadingMessage(page)).toHaveText(
-      'Pregătim căutarea cântărilor',
+      'Pregătim căutarea cântărilor…',
     )
     await expect(page.locator('#loading-progress-label')).toHaveText(
       'Pasul 4 din 5 · Cântări: 12.000 din 26.463',

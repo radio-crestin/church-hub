@@ -110,7 +110,7 @@ test.describe
       await expect(page.locator('iframe')).toHaveCount(0)
       expect(demoRequests).toEqual([])
 
-      await page.getByRole('link', { name: 'Try it yourself' }).click()
+      await page.getByRole('link', { name: 'Try the app' }).click()
       await expect(scene).toHaveAttribute('data-live', /loading|booting/)
       await expect(scene).toHaveAttribute('data-state', 'paused')
       await expect(page.locator('[data-demo-caption="loading"]')).toBeVisible()
@@ -137,7 +137,7 @@ test.describe
       })
 
       // Back to the tour: the frames go, the tour's step is back.
-      await page.getByRole('link', { name: 'Back to the tour' }).click()
+      await page.getByRole('link', { name: 'Return to tour' }).click()
       await expect(page.locator('iframe')).toHaveCount(0)
       await expect(scene).not.toHaveAttribute('data-live')
       await expect(
@@ -155,7 +155,7 @@ test.describe
         width: 360,
         height: 780,
       })
-      const tryIt = page.getByRole('link', { name: 'Try it yourself' })
+      const tryIt = page.getByRole('link', { name: 'Try the app' })
       await expect(tryIt).toHaveAttribute('href', '/demo?lang=en')
       await tryIt.scrollIntoViewIfNeeded()
       await expect(tryIt).toBeInViewport()

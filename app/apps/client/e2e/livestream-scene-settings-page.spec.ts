@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test'
 test("a scene's settings are a page of their own", async ({ page }) => {
   await page.goto('/settings/livestream/scenes')
   const settingsLink = page
-    .getByRole('link', { name: /^(Scene Settings|Setările scenei)$/ })
+    .getByRole('link', { name: /^(Scene settings|Setările scenei)$/ })
     .first()
   await settingsLink.click()
   await expect(page).toHaveURL(/\/settings\/livestream\/scenes\/\d+$/)
@@ -31,7 +31,7 @@ test("a scene's settings are a page of their own", async ({ page }) => {
 test("a scene's page leads back to the scenes", async ({ page }) => {
   await page.goto('/settings/livestream/scenes')
   await page
-    .getByRole('link', { name: /^(Scene Settings|Setările scenei)$/ })
+    .getByRole('link', { name: /^(Scene settings|Setările scenei)$/ })
     .first()
     .click()
   const back = page.getByTestId('settings-back')

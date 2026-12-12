@@ -43,13 +43,13 @@ const TEXTS = {
     account: 'Account',
     signIn: 'Sign in with Google',
     add: 'Add a church',
-    leave: 'Leave this church',
+    leave: 'Remove from this device',
   },
   ro: {
     account: 'Cont',
     signIn: 'Conectează-te cu Google',
     add: 'Adaugă o biserică',
-    leave: 'Ieși din biserică',
+    leave: 'Scoate de pe acest dispozitiv',
   },
 }
 type Lang = keyof typeof TEXTS

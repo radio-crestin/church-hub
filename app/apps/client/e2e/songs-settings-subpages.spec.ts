@@ -21,17 +21,17 @@ test.describe('Songs settings pages', () => {
       'Your songs',
     )
     await expect(
-      yours.getByRole('heading', { name: 'Song Categories' }),
+      yours.getByRole('heading', { name: 'Song categories' }),
     ).toBeVisible()
     await expect(
-      yours.getByRole('heading', { name: 'Import & Export Songs' }),
+      yours.getByRole('heading', { name: 'Song import and export' }),
     ).toBeVisible()
 
     await page.goto('/settings/songs/get-songs')
     const receive = page.getByTestId('songs-settings-get-songs')
     await expect(receive.getByTestId('library-catalog')).toBeVisible()
     await expect(
-      receive.getByRole('heading', { name: 'Sources from links' }),
+      receive.getByRole('heading', { name: 'Sources added by link' }),
     ).toBeVisible()
     await expect(receive.getByTestId('song-updates-settings')).toBeVisible()
 
@@ -40,23 +40,23 @@ test.describe('Songs settings pages', () => {
     await expect(share.getByTestId('share-my-songs')).toBeVisible()
     await expect(share.getByTestId('submit-to-library-section')).toBeVisible()
     await expect(
-      share.getByRole('heading', { name: 'Song file', exact: true }),
+      share.getByRole('heading', { name: 'Song export', exact: true }),
     ).toBeVisible()
 
     // The S3 bucket is folded until asked for.
     const ownStorage = share.getByRole('button', {
-      name: /Share through your own S3 storage/,
+      name: /Sharing with your own S3 storage/,
     })
     await expect(ownStorage).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.getByLabel('S3 endpoint')).toHaveCount(0)
+    await expect(page.getByLabel('S3 address')).toHaveCount(0)
     await ownStorage.click()
     await expect(ownStorage).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByLabel('S3 endpoint')).toBeVisible()
+    await expect(page.getByLabel('S3 address')).toBeVisible()
 
     await page.goto('/settings/songs/song-search')
     const search = page.getByTestId('songs-settings-song-search')
     await expect(
-      search.getByRole('heading', { name: 'Search Synonyms' }),
+      search.getByRole('heading', { name: 'Search synonyms' }),
     ).toBeVisible()
   })
 
@@ -127,7 +127,7 @@ test.describe('Songs settings pages', () => {
       await page.goto('/settings/songs/share-songs')
       await page
         .getByTestId('submit-to-library-section')
-        .getByRole('button', { name: 'Choose songs to send' })
+        .getByRole('button', { name: 'Choose songs' })
         .click()
       const dialog = page.getByTestId('submit-to-library-dialog')
       await expect(dialog).toBeVisible()
@@ -137,9 +137,9 @@ test.describe('Songs settings pages', () => {
         .getByLabel(title)
         .check()
       await dialog
-        .getByRole('button', { name: 'Submit 1 song', exact: true })
+        .getByRole('button', { name: 'Send 1 song', exact: true })
         .click()
-      await expect(page.getByText('1 song sent. Thank you!')).toBeVisible()
+      await expect(page.getByText('1 song sent', { exact: true })).toBeVisible()
       expect(sent).toEqual([{ songIds: [songId], categoryIds: [], note: '' }])
     } finally {
       await request.delete(`/api/songs/${songId}`)

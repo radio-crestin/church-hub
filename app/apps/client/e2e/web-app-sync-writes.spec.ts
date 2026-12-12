@@ -157,9 +157,9 @@ test.describe
       const submit = page.getByTestId('submit-to-library-dialog')
       await submit.getByTestId('submit-to-library-note').fill('From a phone')
       await submit
-        .getByRole('button', { name: 'Submit 1 song', exact: true })
+        .getByRole('button', { name: 'Send 1 song', exact: true })
         .click()
-      await expect(page.getByText('1 song sent. Thank you!')).toBeVisible()
+      await expect(page.getByText('1 song sent', { exact: true })).toBeVisible()
     })
 
     test('a song saved on the phone reaches the church: its sync sends it', async () => {
@@ -192,7 +192,9 @@ test.describe
         await selectAction(page, 'song-actions-menu', 'song-share-link')
         await expect(
           page.getByTestId('song-link-dialog').getByRole('alert'),
-        ).toHaveText("The service isn't responding. Try again later.")
+        ).toHaveText(
+          'Church Hub’s online service isn’t responding. Try again later.',
+        )
         await page
           .getByTestId('song-link-dialog')
           .getByRole('button', { name: 'Close' })
@@ -223,13 +225,13 @@ test.describe
       await page.goto(`${hub.url}/gallery`)
       await waitForApp(page)
       await expect(page.getByTestId('church-pc-page-state')).toContainText(
-        'The gallery’s pictures and videos are kept on the church computer.',
+        'Gallery images and videos are stored on the church computer.',
       )
       await page.goto(`${hub.url}/settings/bible/translations`)
       await waitForApp(page)
       await expect(
         page.getByTestId('bible-download-needs-church-pc'),
-      ).toHaveText('Bibles are downloaded on the church computer.')
+      ).toHaveText('Bible translations are downloaded on the church computer.')
     })
 
     test('turning usage data off on the phone holds after a reload', async () => {

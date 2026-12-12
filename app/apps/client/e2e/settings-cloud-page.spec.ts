@@ -274,7 +274,7 @@ test.describe
       )
       const cloud = await openWebCloudPage(page)
       await expect(cloud.getByTestId('cloud-details-role')).toHaveText(
-        /^(Church Hub admin access, until|Acces de administrator Church Hub, până la) .+/,
+        /^(Church Hub admin access until|Acces de administrator Church Hub până la) .+/,
       )
       const self = cloud
         .getByTestId('cloud-device')
@@ -325,7 +325,7 @@ test.describe
       await member.getByTestId('cloud-device-revoke').click()
       await page
         .getByTestId('cloud-device-revoke-confirm')
-        .getByRole('button', { name: /^(Revoke|Revocă)$/ })
+        .getByRole('button', { name: /^(Remove access|Retrage accesul)$/ })
         .click()
       await expect(member).toHaveCount(0, SLOW)
 

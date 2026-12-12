@@ -23,22 +23,22 @@
     "plays_few": "{{count}} redări",
     "plays_other": "{{count}} de redări",
     "queue": "Adaugă",
-    "more": "Mai multe",
+    "more": "Mai multe acțiuni",
     "viewActions": "Acțiuni pentru listă",
     "newPlaylistWith": "Creează playlist",
     "removeFromPlaylist": "Scoate din playlist",
-    "hint": "Apasă pe o piesă ca să o redai. Din meniul ⋮ o poți adăuga într-un playlist.",
+    "hint": "Apasă pe o piesă ca s-o redai. Din meniul ⋮ o poți adăuga într-un playlist.",
     "empty": {
-      "all": "Încă nu ai muzică",
+      "all": "Biblioteca e goală",
       "recent": "Nicio piesă redată",
       "playlist": "Playlistul e gol",
-      "folder": "Folderul nu are piese",
+      "folder": "Nicio piesă în folder",
       "search": "Nicio piesă găsită"
     },
     "emptyHint": {
       "all": "Adaugă un folder cu fișiere audio.",
       "recent": "Piesele redate apar aici.",
-      "playlist": "Din meniul ⋮ al unei piese, o poți adăuga în acest playlist.",
+      "playlist": "Caută o piesă în bibliotecă și adaug-o din meniul ei ⋮.",
       "folder": "Scanează din nou folderul ca să cauți fișiere audio."
     }
   },
@@ -50,7 +50,7 @@
     "syncing": "Se scanează din nou…",
     "syncComplete": "Scanare încheiată",
     "delete": "Scoate folderul",
-    "deleteConfirm": "Scoți acest folder din bibliotecă? Piesele lui vor fi scoase și din playlisturi.",
+    "deleteConfirm": "Scoți folderul din bibliotecă? Piesele din el vor fi scoase și din playlisturi.",
     "empty": "Adaugă un folder cu fișiere audio.",
     "emptyDescription": "Adaugă un folder ca să-i vezi fișierele audio.",
     "tracks": "Piese: {{count}}",
@@ -85,7 +85,7 @@
     "unmute": "Reactivează sunetul",
     "noTrack": "Nu se redă nicio piesă",
     "queueEmpty": "Lista de redare e goală",
-    "emptyQueue": "Adaugă piese în lista de redare.",
+    "emptyQueue": "Adaugă piese din bibliotecă.",
     "removeFromQueue": "Scoate din lista de redare",
     "addSongsToQueue": "Adaugă piese în lista de redare, apoi apasă Redă.",
     "order": "Ordinea de redare",
@@ -110,9 +110,9 @@
     "removeFrom": "Scoate din playlist",
     "items": "Piese: {{count}}",
     "duration": "Durată totală: {{duration}}",
-    "new": "Playlist nou",
+    "new": "Creează playlist",
     "newMessage": "Grupează piesele pe care le redai împreună.",
-    "newWithTrack": "Playlistul începe cu „{{title}}”."
+    "newWithTrack": "„{{title}}” va fi prima piesă."
   },
   "syncResult": {
     "added": "Fișiere adăugate: {{count}}",
@@ -122,7 +122,7 @@
   },
   "playlistPicker": {
     "search": "Caută playlisturi…",
-    "noMatch": "Niciun rezultat",
+    "noMatch": "Niciun playlist găsit",
     "close": "Închide"
   }
 }

@@ -1,9 +1,9 @@
 {
   "actions": {
-    "presentNow": "Present Now"
+    "presentNow": "Show now"
   },
   "messages": {
-    "presenting": "Presenting song",
-    "error": "Failed to present song"
+    "presenting": "Showing the song…",
+    "error": "Couldn’t show the song on screen."
   }
 }

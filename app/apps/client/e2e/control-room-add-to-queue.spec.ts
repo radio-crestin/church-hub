@@ -196,9 +196,9 @@ test.describe('The control room queue', () => {
     await addMenu(page).getByTestId('add-schedule-item-verseteTineri').click()
     const verses = page.getByTestId('insert-slide-modal')
     await verses
-      .getByRole('button', { name: /Adaugă intrare|Add Entry/ })
+      .getByRole('button', { name: /Adaugă o lectură|Add reading/ })
       .click()
-    await verses.getByPlaceholder(/Numele persoanei|Person name/).fill('Ana')
+    await verses.getByPlaceholder(/^(Nume|Name)$/).fill('Ana')
     await verses.getByPlaceholder(/Gen 1:1/).fill('Ioan 3:16')
     await expect(verses.getByText('Ioan 3:16', { exact: true })).toBeVisible()
     await verses.getByTestId('insert-slide-save').click()

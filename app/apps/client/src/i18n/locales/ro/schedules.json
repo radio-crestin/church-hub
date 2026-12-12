@@ -4,7 +4,7 @@
     "missing": "Fără gamă"
   },
   "actions": {
-    "create": "Creează",
+    "create": "Prezentare nouă",
     "save": "Salvează",
     "delete": "Șterge",
     "addItem": "Adaugă",
@@ -85,7 +85,7 @@
     "openSong": "Deschide cântarea",
     "openPassage": "Deschide pasajul",
     "renameSchedule": "Redenumește prezentarea",
-    "newSchedule": "Creează prezentarea",
+    "newSchedule": "Prezentare nouă",
     "createNamed": "Creează prezentarea",
     "emptyScheduleHint": "Adaugă cântări sau versete cu butoanele de sus, ori trage aici o cântare.",
     "dragToReorder": "Trage ca să schimbi ordinea",
@@ -202,7 +202,7 @@
     "scheduleName": "Numele prezentării",
     "create": "Creează",
     "cancel": "Anulează",
-    "createNew": "Creează prezentarea",
+    "createNew": "Creează o prezentare",
     "searchSchedules": "Caută prezentări",
     "addedToSchedules_one": "Cântarea a fost adăugată în {{count}} prezentare",
     "addedToSchedules_few": "Cântarea a fost adăugată în {{count}} prezentări",

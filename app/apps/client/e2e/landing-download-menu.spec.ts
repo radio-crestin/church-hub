@@ -164,7 +164,7 @@ test.describe('Landing page download menu', () => {
       await expect(menu.locator('[data-current]')).toHaveCount(1)
 
       await expect(
-        menu.getByRole('menuitem', { name: 'Toate versiunile, pe GitHub' }),
+        menu.getByRole('menuitem', { name: 'Toate versiunile pe GitHub' }),
       ).toHaveAttribute('href', RELEASES)
       await expect(menu.getByRole('menuitem')).toHaveCount(5)
 
@@ -186,7 +186,7 @@ test.describe('Landing page download menu', () => {
     const item = (platform: string) =>
       menu.locator(`[data-cta-menu-item="${platform}"]`)
     const allReleases = menu.getByRole('menuitem', {
-      name: 'Toate versiunile, pe GitHub',
+      name: 'Toate versiunile pe GitHub',
     })
 
     await caret.focus()

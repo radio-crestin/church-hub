@@ -155,9 +155,11 @@ test.describe('Settings and Music on a phone', () => {
       await expect(page.getByTestId('workspace-panel-deck')).toHaveCount(0)
       await expect(page.getByTestId('music-view-recent')).toBeVisible()
       await expect(
-        page.getByTestId('workspace-panel-player').getByText('Coadă', {
-          exact: true,
-        }),
+        page
+          .getByTestId('workspace-panel-player')
+          .getByText('Listă de redare', {
+            exact: true,
+          }),
       ).toBeVisible()
     })
   })

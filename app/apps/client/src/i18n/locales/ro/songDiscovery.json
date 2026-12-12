@@ -116,7 +116,7 @@
         "secretAccessKey": "",
         "publicBaseUrl": "https://pub-….r2.dev"
       },
-      "save": "Salvează",
+      "save": "Salvează setările S3",
       "saved": "Setările S3 au fost salvate",
       "saveFailed": "Nu s-au putut salva setările S3. {{error}}"
     },
@@ -159,7 +159,7 @@
       "edit": "Editează",
       "failed": "A apărut o problemă la distribuirea cântărilor. {{error}}",
       "newShare": "Creează un link",
-      "empty": "Creează un link ca să începi să distribui cântări.",
+      "empty": "Nu ai distribuit încă nimic.",
       "cancel": "Anulează",
       "copyPage": "Copiază linkul paginii"
     },
@@ -246,7 +246,7 @@
     "title": "Biblioteci distribuite",
     "loading": "Se încarcă catalogul…",
     "failed": "Nu s-a putut încărca catalogul. Închide-l și deschide-l din nou.",
-    "empty": "Bibliotecile apar aici când bisericile le adaugă în catalogul public.",
+    "empty": "Încă nu e nicio bibliotecă în catalogul public.",
     "meta_one": "{{publisher}} · {{count}} cântare",
     "meta_few": "{{publisher}} · {{count}} cântări",
     "meta_other": "{{publisher}} · {{count}} de cântări",

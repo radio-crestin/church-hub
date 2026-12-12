@@ -1,6 +1,6 @@
 {
-  "title": "Release Notes",
-  "description": "What's new in each version of Church Hub — features, bug fixes, and other changes.",
+  "title": "What's new",
+  "description": "See the new features, fixes, and other changes in each version of Church Hub.",
   "current": "Current",
   "available": "New",
   "empty": "No notable changes.",
@@ -8,7 +8,7 @@
   "showLess": "Show less",
   "categories": {
     "features": "Features",
-    "bugFixes": "Bug Fixes",
+    "bugFixes": "Fixes",
     "changes": "Changes"
   }
 }

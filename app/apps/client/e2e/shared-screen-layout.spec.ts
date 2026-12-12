@@ -198,7 +198,7 @@ test.describe
         await expect(viewer.getByTestId('shared-screen-layout')).toHaveCount(0)
 
         await viewer.mouse.move(640, 400)
-        const enter = viewer.getByRole('button', { name: 'Full screen' })
+        const enter = viewer.getByRole('button', { name: 'Enter full screen' })
         await expect(enter).toBeVisible()
         const controls = await viewer
           .getByTestId('shared-screen-controls')

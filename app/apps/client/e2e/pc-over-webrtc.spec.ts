@@ -274,7 +274,7 @@ test.describe
       expect(
         (await pageApi(tvPage, 'GET', '/api/screen-links/session')).status,
       ).toBe(200)
-      await page.getByRole('button', { name: 'Revoke link' }).click()
+      await page.getByRole('button', { name: 'Disable link' }).click()
       await tv.close()
     })
 

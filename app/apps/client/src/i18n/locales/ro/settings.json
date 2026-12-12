@@ -1135,7 +1135,7 @@
           "suspended": "Copiile de rezervă în cloud sunt puse pe pauză pentru acest cont. Cere ajutor echipei Church Hub.",
           "not_available": "Church Hub Cloud nu este disponibil încă în această versiune. Va fi disponibil după o actualizare."
         },
-        "retention": "Fiecare copie de rezervă se păstrează timp de {{days}} zile. Dacă spațiul gratuit se umple, așteaptă să expire o copie veche sau șterge una înainte să faci alta.",
+        "retention": "Fiecare copie de rezervă se păstrează timp de {{days}} de zile. Dacă spațiul gratuit se umple, așteaptă să expire o copie veche sau șterge una înainte să faci alta.",
         "unavailable": {
           "title": "Încă indisponibil",
           "description": "Această versiune a aplicației Church Hub nu poate folosi încă Church Hub Cloud. Funcția va fi disponibilă după o actualizare."
@@ -1174,7 +1174,7 @@
       "benefits": {
         "title": "Ce primești cu Church Hub Cloud",
         "devices": "Aceleași cântări și prezentări pe toate calculatoarele și telefoanele.",
-        "backups": "Copii de rezervă automate și gratuite, cu {{size}} GB de spațiu. Fiecare copie se păstrează timp de {{days}} zile.",
+        "backups": "Copii de rezervă automate și gratuite, cu {{size}} GB de spațiu. Fiecare copie se păstrează timp de {{days}} de zile.",
         "alwaysOn": "Găsești cântările pe telefon sau pe pagina bisericii chiar și când calculatorul bisericii e oprit.",
         "newComputer": "Pe un calculator nou, recuperezi totul cu contul tău Google."
       },
@@ -1785,7 +1785,7 @@
       "linkHint": "Scanează codul cu telefonul sau trimite linkul persoanei care îl va folosi. Linkul apare o singură dată și dă acces, așa că distribuie-l doar acelei persoane.",
       "another": "Adaugă alt dispozitiv",
       "devices": "Dispozitive",
-      "none": "Creează un link ca să conectezi un dispozitiv și să îl vezi aici.",
+      "none": "Încă nu s-a conectat niciun dispozitiv printr-un link.",
       "addedOn": "adăugat pe {{date}}",
       "revoke": "Retrage accesul",
       "revoked": "Acces retras",

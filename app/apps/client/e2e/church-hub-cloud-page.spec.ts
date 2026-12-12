@@ -161,7 +161,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     const picker = cloudPage.getByTestId('data-location')
     await expect(picker).toHaveAttribute('data-setup', 'guest')
     await expect(cloudPage.getByTestId('data-location-cloud')).toContainText(
-      /(Guest church|Biserică de invitat)/,
+      /(Church without an owner|Biserică fără proprietar)/,
     )
     await expect(cloudPage.getByTestId('cloud-claim')).toBeVisible()
 
@@ -184,7 +184,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     const choice = cloudPage.getByTestId('data-location-cloud')
     await expect(picker).toHaveAttribute('data-setup', 'syncOnly')
     await expect(choice).toContainText(
-      /(without cloud backups|fără copii de rezervă în cloud)/,
+      /(cloud backups off|copii de rezervă în cloud oprite)/,
     )
     await expect(cloudPage.getByTestId('cloud-backup-sign-in')).toBeVisible()
 
@@ -192,7 +192,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     cloud.backupOn = true
     await page.reload()
     await expect(picker).toHaveAttribute('data-setup', 'backupOnly')
-    await expect(choice).toContainText(/(not synced|fără sincronizare)/)
+    await expect(choice).toContainText(/(sync off|sincronizare oprită)/)
     await expect(cloudPage.getByTestId('cloud-sync-turn-on')).toBeVisible()
   })
 

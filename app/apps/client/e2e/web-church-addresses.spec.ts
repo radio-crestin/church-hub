@@ -290,7 +290,7 @@ test.describe
       await second.close()
 
       // The first tab leaves its own church, Grace: Hope stays, and opens.
-      const leave = /^(Leave this church|Ieși din biserică)$/
+      const leave = /^(Remove from this device|Scoate de pe acest dispozitiv)$/
       await first.getByRole('button', { name: /^(Account|Cont)$/ }).click()
       await first.getByRole('button', { name: leave }).first().click()
       await first

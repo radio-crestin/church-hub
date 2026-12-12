@@ -1,7 +1,7 @@
 {
   "serverChanged": {
     "title": "Data from another Church Hub app",
-    "description": "Another Church Hub app opened, and this window now shows its songs. To get back to your data, close the other app and restart this one.",
+    "description": "This window now shows songs from another Church Hub app that just opened. Close the other app and restart this one to see your data again.",
     "dismiss": "Close"
   },
   "serverTabAsleep": {
@@ -22,21 +22,21 @@
     "announcement": "Announcement",
     "announcementDescription": "Add an announcement slide.",
     "verseteTineri": "Bible verses",
-    "verseteTineriDescription": "Add Bible verses and the names of those reading them.",
+    "verseteTineriDescription": "Add Bible verses with the readers’ names.",
     "scene": "OBS scene",
-    "sceneDescription": "Switch to an OBS scene.",
+    "sceneDescription": "Choose an OBS scene to switch to.",
     "music": "Music",
     "musicDescription": "Choose a folder or tracks. Play them in order or shuffle them.",
     "video": "Video",
     "videoDescription": "Play a video from the gallery in full screen.",
-    "verses": "Verses",
-    "versesDescription": "Add random verses from a topic or Bible book, or all verses on a topic.",
+    "verses": "Verses by topic or book",
+    "versesDescription": "Add all verses on a topic or random verses from a topic or Bible book.",
     "slides": "Slides",
     "slidesDescription": "Create slides with text, images, videos, and animations.",
     "importPptx": "Import PowerPoint",
-    "importPptxDescription": "Import slides from a .pptx file with their images, videos, and animations.",
+    "importPptxDescription": "Import .pptx slides with their images, videos, and animations.",
     "program": "Presentation",
-    "programDescription": "Add another presentation to run when you reach it."
+    "programDescription": "Add another presentation to show when you reach it."
   },
   "fontSize": {
     "increase": "Increase text size",
@@ -55,21 +55,21 @@
     "ok": "OK",
     "retry": "Try again",
     "remove": "Remove",
-    "settings": "Settings",
+    "settings": "Open settings",
     "done": "Done",
     "close": "Close"
   },
   "errors": {
     "pageNotFound": "This page doesn't exist.",
-    "noPermission": "You don't have permission to access this page.",
+    "noPermission": "You don't have access to this page.",
     "noPermissionTitle": "Access denied",
     "contactAdmin": "If you think this is a mistake, contact your administrator.",
     "connectionLostTitle": "Connection lost",
     "connectionLost": "Church Hub couldn't connect. Check your network and try again.",
-    "serviceUnreachable": "The service isn't responding. Try again later."
+    "serviceUnreachable": "Church Hub’s online service isn’t responding. Try again later."
   },
   "theme": {
-    "system": "System",
+    "system": "Device theme",
     "lightMode": "Light mode",
     "darkMode": "Dark mode",
     "toggleTheme": "Change theme"
@@ -84,22 +84,22 @@
     "updatedBadge": "Updated",
     "conflictBadge": "Replaced",
     "updatedTooltip": "Updated on another device",
-    "conflictTooltip": "A newer version from another device replaced your edit."
+    "conflictTooltip": "A newer version from another device replaced your edit here."
   },
   "workspace": {
-    "movePanel": "Move {{panel}}. Drag it to another panel's edge.",
+    "movePanel": "Drag “{{panel}}” to another panel’s edge.",
     "resetLayout": "Reset layout",
     "layout": "Layout",
     "editLayout": "Arrange panels",
-    "editLayoutDescription": "Drag the panels to rearrange this page.",
-    "editingHint": "Drag a panel by its handle to another panel's edge.",
-    "doneEditing": "Done",
+    "editLayoutDescription": "Drag panels where you want them.",
+    "editingHint": "Drag the handle to another panel’s edge.",
+    "doneEditing": "Finish",
     "newPosition": "New position",
     "hideColumn": "Hide side column",
     "showColumn": "Show side column"
   },
   "actionsMenu": {
-    "trigger": "More"
+    "trigger": "Show more actions"
   },
   "backButton": {
     "to": "Back to {{name}}"
@@ -112,8 +112,8 @@
     "connecting": "Connecting…",
     "stillOff": "The church computer still isn't responding. Check that it's on and Church Hub is open.",
     "reasons": {
-      "livestream": "The livestream page controls OBS and YouTube on the church computer.",
-      "music": "Music from folders on the church computer plays through its speakers.",
+      "livestream": "From the livestream page, you control OBS and YouTube on the church computer.",
+      "music": "The church computer plays music from its folders through its speakers.",
       "live_translation": "Live translation uses the audio coming into the church computer.",
       "gallery": "Gallery images and videos are stored on the church computer."
     },
@@ -121,7 +121,7 @@
       "livestream": "OBS and YouTube run on the church computer. You control them from here.",
       "music": "Music plays only through the church computer's speakers.",
       "live_translation": "Live translation runs on the church computer. You start and stop it from here.",
-      "gallery": "Files you upload from here go into the gallery on the church computer."
+      "gallery": "Files you upload here are saved in the gallery on the church computer."
     }
   }
 }

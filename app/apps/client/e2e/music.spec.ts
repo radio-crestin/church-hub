@@ -124,7 +124,7 @@ test.describe('Music page', () => {
     await page.getByTestId('music-new-playlist-with-track').click()
     const dialog = page.getByTestId('music-name-modal')
     await dialog.getByRole('textbox').fill(name)
-    await dialog.getByRole('button', { name: 'Create Playlist' }).click()
+    await dialog.getByRole('button', { name: 'Create playlist' }).click()
 
     // The new playlist opens with the track it was made from.
     await expect(page.getByTestId('music-view-title')).toHaveText(name)
@@ -166,7 +166,7 @@ test.describe('Music page', () => {
     await openMusic(page)
     await page.getByTestId('music-view-recent').click()
 
-    const search = page.getByPlaceholder('Search all music…')
+    const search = page.getByPlaceholder('Search library…')
     await search.fill('burg')
     await search.press('Enter')
 

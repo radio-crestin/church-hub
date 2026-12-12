@@ -111,7 +111,7 @@
         "secretAccessKey": "",
         "publicBaseUrl": "https://pub-….r2.dev"
       },
-      "save": "Save",
+      "save": "Save S3 settings",
       "saved": "S3 settings saved",
       "saveFailed": "Couldn't save the S3 settings. {{error}}"
     },
@@ -153,7 +153,7 @@
       "edit": "Edit",
       "failed": "There was a problem sharing the songs. {{error}}",
       "newShare": "Create a link",
-      "empty": "Create a link to start sharing songs.",
+      "empty": "Nothing shared yet.",
       "cancel": "Cancel",
       "copyPage": "Copy page link"
     },
@@ -233,7 +233,7 @@
     "title": "Shared libraries",
     "loading": "Loading the catalog…",
     "failed": "Couldn't load the catalog. Close it and open it again to retry.",
-    "empty": "Libraries appear here when churches add them to the public catalog.",
+    "empty": "No libraries in the public catalog yet.",
     "meta_one": "{{publisher}} · {{count}} song",
     "meta_other": "{{publisher}} · {{count}} songs",
     "add": "Add",

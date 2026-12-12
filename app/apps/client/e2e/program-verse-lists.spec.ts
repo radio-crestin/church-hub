@@ -102,9 +102,9 @@ test.describe('program readings accept comma verse lists', () => {
       await expect(modal).toBeVisible()
 
       const addEntry = modal.getByRole('button', {
-        name: /Adaugă intrare|Add Entry/,
+        name: /Adaugă o lectură|Add reading/,
       })
-      const names = modal.getByPlaceholder(/Numele persoanei|Person name/)
+      const names = modal.getByPlaceholder(/^(Nume|Name)$/)
       const references = modal.getByPlaceholder(/Gen 1:1/)
 
       await addEntry.click()

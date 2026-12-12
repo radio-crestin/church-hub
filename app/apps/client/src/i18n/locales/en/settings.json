@@ -1762,7 +1762,7 @@
       "linkHint": "Scan the code with the phone or send the link to the person who will use it. It appears once and gives access, so share it only with that person.",
       "another": "Add another device",
       "devices": "Devices",
-      "none": "Create a link to connect a device and see it here.",
+      "none": "No devices have joined with a link yet.",
       "addedOn": "added {{date}}",
       "revoke": "Remove access",
       "revoked": "Access removed",

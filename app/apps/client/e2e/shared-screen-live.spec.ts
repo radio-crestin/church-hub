@@ -180,7 +180,7 @@ test.describe
         description: `relay: ${latency} ms from the API call to the viewer showing it`,
       })
 
-      await modal.getByRole('button', { name: 'Revoke' }).click()
+      await modal.getByRole('button', { name: 'Disable' }).click()
       await expect(viewer.getByTestId('shared-screen-notice')).toHaveAttribute(
         'data-notice',
         'revokedHint',

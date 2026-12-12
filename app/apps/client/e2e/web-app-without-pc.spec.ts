@@ -267,11 +267,13 @@ test.describe
       // On a phone the account is under More.
       await page.getByRole('button', { name: 'More' }).click()
       await page.getByRole('button', { name: 'Account' }).click()
-      await expect(page.getByText('Log out')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Leave this church' }).click()
+      await expect(page.getByText('Sign out')).toHaveCount(0)
+      await page
+        .getByRole('button', { name: 'Remove from this device' })
+        .click()
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: 'Leave this church' })
+        .getByRole('button', { name: 'Remove from this device' })
         .click()
 
       await waitForApp(page)

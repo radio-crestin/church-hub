@@ -99,7 +99,7 @@ test.describe('The control room on a phone', () => {
     await onPhone(page)
     await page.goto('/livestream')
     await expect(
-      page.getByRole('button', { name: 'Pornește live-ul' }),
+      page.getByRole('button', { name: 'Pornește transmisiunea' }),
     ).toBeVisible()
   })
 

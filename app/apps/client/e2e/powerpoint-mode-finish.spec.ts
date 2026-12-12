@@ -244,7 +244,7 @@ test.describe('PowerPoint layout', () => {
 
       const failed = page.getByTestId('stage-save-failed')
       await expect(failed).toBeVisible({ timeout: 10000 })
-      await expect(failed).toContainText('Modificările nu s-au salvat')
+      await expect(failed).toContainText('Nu s-au putut salva modificările')
 
       failSaves = false
       await page.getByTestId('stage-save-retry').click()
