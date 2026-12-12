@@ -33,8 +33,6 @@ export {
   startShareSync,
 } from './shares'
 export { getS3Storage } from './storage/getS3Storage'
-export { toS3StorageView } from './storage/toS3StorageView'
-export type { S3StorageInput } from './storage/types'
 export { upsertS3Storage } from './storage/upsertS3Storage'
 export type {
   SongSource,

@@ -123,5 +123,24 @@
       "live_translation": "Traducerea live rulează pe calculatorul bisericii: de aici o pornești și o oprești.",
       "gallery": "Galeria e pe calculatorul bisericii: ce încarci de aici se păstrează acolo."
     }
+  },
+  "s3Storage": {
+    "endpoint": "Endpoint S3",
+    "region": "Regiune",
+    "bucket": "Bucket",
+    "pathPrefix": "Folder în bucket",
+    "accessKeyId": "Cheie de acces",
+    "secretAccessKey": "Cheie secretă",
+    "publicBaseUrl": "URL-ul public al bucketului",
+    "secretKept": "Salvată; lasă câmpul gol ca să o păstrezi",
+    "placeholder": {
+      "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
+      "region": "auto",
+      "bucket": "church-hub",
+      "pathPrefix": "church-hub",
+      "accessKeyId": "",
+      "secretAccessKey": "",
+      "publicBaseUrl": "https://pub-….r2.dev"
+    }
   }
 }

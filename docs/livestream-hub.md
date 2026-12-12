@@ -26,7 +26,15 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
   index.m3u8                 master: the video plus the subtitles rendition
   video/index.m3u8           video/segment_00000.ts …
   subtitles/index.m3u8       subtitles/segment_00000.vtt … (the text on screen)
+  subtitles/full.vtt         the whole stream's text on screen, timed from Start
   metadata/events.jsonl      one LiveEvent per line, in order
 ```
 
 The HLS URL is `<public base URL>/<prefix>/<folder>/index.m3u8`.
+
+What the HLS uploader writes, while Settings › Live Stream › HLS & S3 is on (`GET /api/livestream/hls/status` and the `hls_status` WebSocket message tell how it keeps up):
+
+- **Every source** (`obs-direct` too): `metadata/events.jsonl` (every live event of the stream, written whole at most every 2 s; a copy stays in `<data>/streams/<folder>/metadata/`) and, once it stops, `subtitles/full.vtt` (a copy stays in `<data>/streams/<folder>/subtitles/`), which YouTube takes as the video's subtitles.
+- **Video:** `obs-relay` and `camera` streams get their HLS URL on the session before `stream.started` goes out. Any stream whose local `hls/index.m3u8` appears gets the video path: each segment goes up (`Cache-Control: public, max-age=31536000, immutable`), then its WebVTT segment, then the playlists (`no-cache`), which never list a segment not yet in the bucket; the master playlist follows the first segment. A source that announced no video gets its HLS URL when its playlist appears. Uploaded segments leave this PC; the `hls/` folder goes once the stream is done.
+- **Subtitles:** each WebVTT segment covers its video segment's window (EXT-X-PROGRAM-DATE-TIME + EXTINF) with `X-TIMESTAMP-MAP=MPEGTS:<first video PTS>,LOCAL:00:00:00.000`; a cue is `content.text` while `content.visible`.
+- **Order and failures:** one queue per stream, strictly in order. When S3 fails, the segments wait here and the next try waits longer (up to 10 s); they catch up in order once it answers. After Stop it waits up to 15 s for the engine's EXT-X-ENDLIST.

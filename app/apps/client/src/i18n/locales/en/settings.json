@@ -1237,7 +1237,8 @@
           "songSources": "Song sources: enter the S3 secret key again",
           "aiSearch": "AI search: enter the API key again",
           "liveTranslation": "Live translation: enter the API keys again",
-          "users": "Users: phones sign in again with a new code"
+          "users": "Users: phones sign in again with a new code",
+          "livestreamHls": "HLS & S3: enter the S3 secret key again, then turn the upload back on"
         },
         "dismiss": "Done"
       }

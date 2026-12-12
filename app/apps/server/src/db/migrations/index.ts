@@ -7,6 +7,7 @@ import { addCategoryHiddenFlag } from './add-category-hidden-flag'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addLastPresentedAt } from './add-last-presented-at'
+import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
@@ -579,6 +580,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Song typos are found through the songs_fts vocabulary now (T-128).
   runStep('drop_songs_trigram_index', 'Dropping the songs trigram index', () =>
     dropSongsTrigramIndex(rawDb),
+  )
+
+  // Each livestream's HLS, subtitles and events, uploaded to an S3 bucket.
+  runStep('add_livestream_hls', 'Running add livestream HLS migration', () =>
+    addLivestreamHls(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }
