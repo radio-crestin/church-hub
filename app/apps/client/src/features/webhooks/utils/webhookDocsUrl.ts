@@ -6,5 +6,5 @@ import { getApiUrl, isWebApp } from '~/config'
  */
 export function webhookDocsUrl(): string | null {
   const api = isWebApp ? null : getApiUrl()
-  return api ? `${api}/api/docs#webhook/live-event` : null
+  return api ? `${api}/api/docs#tag/webhooks/webhook/POST/live-event` : null
 }
