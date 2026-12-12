@@ -21,7 +21,8 @@
       "updates": "Actualizări",
       "logs": "Jurnale",
       "shortcuts": "Scurtături",
-      "privacy": "Confidențialitate"
+      "privacy": "Confidențialitate",
+      "webhooks": "Webhook-uri"
     },
     "subpages": {
       "label": "Setări {{page}}",
@@ -1246,7 +1247,8 @@
           "songSources": "Surse de cântări: introdu din nou cheia secretă S3",
           "aiSearch": "Căutare AI: introdu din nou cheia API",
           "liveTranslation": "Traducere live: introdu din nou cheile API",
-          "users": "Utilizatori: conectează din nou telefoanele cu un cod nou"
+          "users": "Utilizatori: conectează din nou telefoanele cu un cod nou",
+          "webhooks": "Webhook-uri: introdu din nou cheile de semnare, apoi pornește-le"
         },
         "dismiss": "Gata"
       }
@@ -1851,6 +1853,9 @@
         "programs_few": "{{count}} programe",
         "programs_other": "{{count}} de programe"
       }
+    },
+    "webhooks": {
+      "signature": "Verifică semnătura"
     }
   },
   "developerPages": {

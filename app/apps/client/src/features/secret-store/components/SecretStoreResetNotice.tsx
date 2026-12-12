@@ -18,6 +18,7 @@ const FEATURES = {
   'song-sources': { label: 'songSources', to: '/settings/songs/share-songs' },
   'ai-search': { label: 'aiSearch', to: '/settings/songs/song-search' },
   users: { label: 'users', to: '/settings/users' },
+  webhooks: { label: 'webhooks', to: '/settings/webhooks' },
 } as const satisfies Record<SecretFeature, { label: string; to: string }>
 
 /**

@@ -21,7 +21,8 @@
       "updates": "Updates",
       "logs": "Logs",
       "shortcuts": "Shortcuts",
-      "privacy": "Privacy"
+      "privacy": "Privacy",
+      "webhooks": "Webhooks"
     },
     "subpages": {
       "label": "{{page}} settings",
@@ -1237,7 +1238,8 @@
           "songSources": "Song sources: enter the S3 secret key again",
           "aiSearch": "AI search: enter the API key again",
           "liveTranslation": "Live translation: enter the API keys again",
-          "users": "Users: phones sign in again with a new code"
+          "users": "Users: phones sign in again with a new code",
+          "webhooks": "Webhooks: enter the signing secrets again, then turn them on"
         },
         "dismiss": "Done"
       }
@@ -1826,6 +1828,9 @@
         "programs_one": "{{count}} program",
         "programs_other": "{{count}} programs"
       }
+    },
+    "webhooks": {
+      "signature": "Check the signature"
     }
   },
   "developerPages": {

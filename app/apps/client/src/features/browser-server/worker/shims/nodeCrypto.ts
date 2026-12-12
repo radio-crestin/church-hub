@@ -70,13 +70,15 @@ export function randomUUID(): string {
 
 /**
  * Ciphers seal secrets at rest and Cloud backups, both the PC's own (the
- * browser keeps secrets as they are: sealSecret.ts).
+ * browser keeps secrets as they are: sealSecret.ts); HMACs sign webhooks,
+ * which the PC sends.
  */
 const needsChurchPc = (name: string) => () => {
   throw new Error(`${name} needs the church PC`)
 }
 export const createCipheriv = needsChurchPc('createCipheriv')
 export const createDecipheriv = needsChurchPc('createDecipheriv')
+export const createHmac = needsChurchPc('createHmac')
 
 export default {
   randomBytes,
@@ -85,4 +87,5 @@ export default {
   randomUUID,
   createCipheriv,
   createDecipheriv,
+  createHmac,
 }
