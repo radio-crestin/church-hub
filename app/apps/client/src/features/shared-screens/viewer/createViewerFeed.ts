@@ -11,6 +11,8 @@ const logger = createLogger('shared-screens:feed')
 
 /** A drop shows as "reconnecting" only past this: short ones pass unseen. */
 const RECONNECT_GRACE_MS = 3000
+/** A room on the relay (churchhub-backend signal SECRET_PATTERN). */
+const ROOM = /^[A-Za-z0-9_-]{16,128}$/
 
 export interface FeedState {
   /** connecting: nothing shown yet; reconnecting: the last frame stays meanwhile. */
@@ -30,9 +32,11 @@ export interface ViewerFeed {
 /**
  * A shared screen's live frames, for its viewer page: directly from the
  * church PC when it takes this viewer, else through the relay (only one at
- * a time). Snapshots are whole and ordered (the PC's run, then its count),
- * so an older one arriving late is dropped and a viewer back from a drop
- * draws the newest at once, from the blobs it holds.
+ * a time). The PC's room comes with the first snapshot (or in a link made
+ * before short ones), so the relay starts and the PC is tried from then on.
+ * Snapshots are whole and ordered (the PC's run, then its count), so an
+ * older one arriving late is dropped and a viewer back from a drop draws
+ * the newest at once, from the blobs it holds.
  */
 export function createViewerFeed(
   target: WatchTarget,
@@ -57,6 +61,8 @@ export function createViewerFeed(
   let relay: Transport | null = null
   let direct: DirectTransport | null = null
   let grace: ReturnType<typeof setTimeout> | undefined
+  /** The page left: nothing starts any more. */
+  let stopped = false
 
   const ended = () => state.status === 'ended'
 
@@ -97,6 +103,7 @@ export function createViewerFeed(
 
   const receive = (snapshot: SharedScreenSnapshot) => {
     if (ended()) return
+    watchPc(snapshot.room)
     for (const [hash, text] of Object.entries(snapshot.inline ?? {})) {
       blobs.put(hash, text)
     }
@@ -136,27 +143,34 @@ export function createViewerFeed(
     relayUp = false
   }
 
-  startRelay()
-  direct = watchDirect(
-    target,
-    {
-      onSnapshot: receive,
-      onBlob: blobs.put,
-      onEnd: end,
-      // Straight from the PC: the relay's copy is not needed meanwhile.
-      onUp: () => {
-        directUp = true
-        stopRelay()
-        showLink()
-      },
-      onDown: () => {
-        directUp = false
-        if (!ended()) startRelay()
-        showLink()
-      },
+  const directEvents = {
+    onSnapshot: receive,
+    onBlob: blobs.put,
+    onEnd: end,
+    // Straight from the PC: the relay's copy is not needed meanwhile.
+    onUp: () => {
+      directUp = true
+      stopRelay()
+      showLink()
     },
-    blobs.held,
-  )
+    onDown: () => {
+      directUp = false
+      if (!ended()) startRelay()
+      showLink()
+    },
+  }
+  /** Tries the PC directly, once its room is known. */
+  function watchPc(room: string | null | undefined) {
+    if (direct || stopped || ended() || !room || !ROOM.test(room)) return
+    direct = watchDirect(
+      { relay: target.relay, room, channel: target.channel },
+      directEvents,
+      blobs.held,
+    )
+  }
+
+  startRelay()
+  watchPc(target.room)
 
   const wake = () => {
     relay?.wake()
@@ -171,6 +185,7 @@ export function createViewerFeed(
   return {
     openVideo: () => (directUp ? (direct?.openVideo() ?? null) : null),
     stop: () => {
+      stopped = true
       clearTimeout(grace)
       relay?.stop()
       direct?.stop()

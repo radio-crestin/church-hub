@@ -22,7 +22,7 @@ export interface ShareScreenInput {
 
 /** A share as listed: its link and who watches, never its key. */
 async function describe(share: SharedScreen): Promise<SharedScreenInfo> {
-  const channel = sharedScreenChannel(share.publishKey)
+  const channel = sharedScreenChannel(share)
   const relay = await relayViewers(share.publishKey, channel)
   const { publishKey: _, ...rest } = share
   return {
@@ -42,6 +42,7 @@ export async function shareScreen(
     id: randomUUID(),
     screenId: input.screenId,
     publishKey: randomBytes(32).toString('base64url'),
+    channelVersion: 2,
     createdAt,
     expiresAt:
       input.expiresInHours === null

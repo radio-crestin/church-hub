@@ -160,7 +160,8 @@ sync.get('/sync/churches/by-slug/:slug/device', async (c) => {
 /**
  * PUT /sync/churches/:churchId/pc-room: where the church PC answers over
  * WebRTC (its remote access room and relay; null room: off), for its
- * devices to read instead of their join link's. The church PC only.
+ * devices to read instead of their join link's. The church PC only. Answers
+ * with the church's address too, for the links the PC makes (`/<slug>/watch`).
  */
 sync.put('/sync/churches/:churchId/pc-room', async (c) => {
   const store = createSyncStore(c.env)
@@ -168,7 +169,9 @@ sync.put('/sync/churches/:churchId/pc-room', async (c) => {
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server has a room')
   }
-  return c.json({ pc: await setPcRoom(store, church, await readJsonBody(c)) })
+  const body = await readJsonBody(c)
+  const { church: current, slug } = await ensureChurchAddress(store, church)
+  return c.json({ pc: await setPcRoom(store, current, body), slug })
 })
 
 /** GET /sync/churches/:churchId/devices: every device, revoked ones too. */

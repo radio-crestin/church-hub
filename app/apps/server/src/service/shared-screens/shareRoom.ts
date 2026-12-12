@@ -10,8 +10,9 @@ const POLL_MS = 2000
 let closeRoom: (() => Promise<void>) | null = null
 
 /**
- * This PC's room for shared screens' direct viewers: in every link (`p`),
- * so a viewer near the church reaches the PC itself over WebRTC.
+ * This PC's room for shared screens' direct viewers: in every snapshot (and
+ * in links made before short ones, `p`), so a viewer near the church
+ * reaches the PC itself over WebRTC.
  */
 export const shareRoomId = () => hostedRoomId(hostKeyFor(HOST_KEY_NAME))
 

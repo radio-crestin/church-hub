@@ -225,13 +225,17 @@ authorized redirect URI on the Google OAuth client.
 
 ## Shared screens (`/shared-screens/*`)
 
-A church PC shares one of its screens by a link (`<public app>/watch#c=<channel>&r=<relay>&p=<room>`);
-everyone holding it watches that screen live in a browser, drawn from state, never video.
+A church PC shares one of its screens by a link (`<public app>/<slug>/watch#c=<channel>`, plus
+`&r=<relay>` when the relay isn't the hub's); everyone holding it watches that screen live in a
+browser, drawn from state, never video. A viewer near the church reads the PC's room from the
+first snapshot (`room`) and watches the PC directly over WebRTC. Links made before these
+(`/watch#c=v1…&r=…&p=<room>`) keep working.
 The PC sends one stream; this relay keeps the newest snapshot and fans it out, so the PC's
 load doesn't grow with the viewers (`src/routes/sharedScreens.ts`).
 
 - The PC holds the channel's publish key (`Authorization: Bearer`); the channel id is
-  `v1` + base64url(SHA-256(key)). It `PUT`s blobs (a song's slides, the screen's settings, each
+  `v2` + the first 22 characters of base64url(SHA-256(key)) (128 bits), or `v1` + all 43 for
+  links made before. It `PUT`s blobs (a song's slides, the screen's settings, each
   once, under the hash of its text) and snapshots (ids and positions, ~600 bytes a slide
   change), and `DELETE`s the channel to revoke it: viewers hear at once, and it never opens again.
 - A viewer holds the channel id alone: `GET …/events` is a server-sent-event stream (the

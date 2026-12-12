@@ -8,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { escapeRegExp } from './helpers/escape-reg-exp'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
@@ -272,6 +273,42 @@ test.describe
       ).toBe(200)
       await page.getByRole('button', { name: 'Revoke link' }).click()
       await tv.close()
+    })
+
+    test('a shared screen’s link is under the church’s address; a viewer reads the PC’s room from the screen and watches the PC directly', async ({
+      browser,
+      request,
+    }) => {
+      const screens = (await (await request.get('/api/screens')).json())
+        .data as { id: number }[]
+      const shared = await request.post('/api/shared-screens', {
+        data: {
+          screenId: screens[0].id,
+          expiresInHours: 1,
+          followHidden: true,
+        },
+      })
+      expect(shared.status()).toBe(201)
+      const link = (await shared.json()).data as { id: string; url: string }
+      try {
+        // The join link's address, the channel (128 bits) and the relay (not
+        // the hub's here); no room: the snapshots carry it.
+        const slug = new URL(joinUrl).pathname.split('/')[1]
+        expect(link.url).toMatch(
+          new RegExp(
+            `^${escapeRegExp(publicApp.url)}/${slug}/watch#c=v2[\\w-]{22}&r=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}$`,
+          ),
+        )
+        const viewer = await (await browser.newContext()).newPage()
+        await viewer.goto(link.url)
+        await expect(
+          viewer.getByTestId('shared-screen-viewer'),
+        ).toHaveAttribute('data-via', 'direct', { timeout: 45_000 })
+        await expect(viewer.getByTestId('shared-screen-stage')).toBeVisible()
+        await viewer.context().close()
+      } finally {
+        await request.delete(`/api/shared-screens/${link.id}`)
+      }
     })
 
     test('with the PC out of reach the phone runs the church’s server itself', async ({

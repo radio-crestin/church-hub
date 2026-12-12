@@ -7,9 +7,17 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { escapeRegExp } from './helpers/escape-reg-exp'
+import { withDatabase } from './helpers/plain-secrets'
 import { PublicAppServer } from './helpers/public-app'
+import { openSealed } from './helpers/sealed-secrets'
+import { relayOnly, sharedScreenRoom } from './helpers/shared-screen-viewers'
 import { startSignalingRelay } from './helpers/signaling-relay'
-import { SERVER_BASE_URL, SIGNALING_RELAY_URL } from '../playwright.config'
+import {
+  SERVER_BASE_URL,
+  SIGNALING_RELAY_URL,
+  TEST_DB_PATH,
+} from '../playwright.config'
 
 /**
  * Shared screens (T-3028): a link anyone watches one of the church's
@@ -18,7 +26,9 @@ import { SERVER_BASE_URL, SIGNALING_RELAY_URL } from '../playwright.config'
  * them out; a viewer draws the screen itself, as the projector does. A
  * slide change reaches it quickly, also on a slow, lossy connection; the
  * program's coming songs are already there; a revoke ends it within
- * seconds; and a viewer can control nothing.
+ * seconds; and a viewer can control nothing. The link is short
+ * (`/watch#c=v2…`): a viewer near the church reads the PC's room from the
+ * first snapshot; links made before (`#c=v1…&r=…&p=…`) still open.
  */
 
 // Chromium hides its host addresses behind mDNS names the PC's WebRTC peer
@@ -83,15 +93,47 @@ async function share(
   return (await res.json()).data
 }
 
-/** The link without the PC's room: the viewer watches through the relay only. */
-const relayOnly = (url: string) => url.replace(/&p=[^&]*/, '')
-
-async function openViewer(browser: Browser, url: string) {
+/**
+ * A viewer page of `url`, through the relay only (relayOnly) unless
+ * `direct`: then it watches the PC directly once it can.
+ */
+async function openViewer(
+  browser: Browser,
+  url: string,
+  { direct = false } = {},
+) {
   const context = await browser.newContext()
+  if (!direct) await relayOnly(context)
   const page = await context.newPage()
   await page.goto(url)
   return page
 }
+
+/**
+ * Makes a share one an older version made: no channel version, so the PC
+ * publishes it on its v1 channel, as it does a share made before short links.
+ */
+function madeBeforeShortLinks(id: string) {
+  withDatabase(TEST_DB_PATH, (db) => {
+    db.exec('PRAGMA busy_timeout = 5000')
+    const { value } = db
+      .prepare("SELECT value FROM server_secrets WHERE key = 'shared_screens'")
+      .get() as { value: string }
+    const shares = JSON.parse(
+      openSealed(TEST_DB_PATH, value, 'server_secrets.value:shared_screens'),
+    ) as { id: string; channelVersion?: number }[]
+    const older = shares.map(({ channelVersion, ...share }) =>
+      share.id === id ? share : { ...share, channelVersion },
+    )
+    // Unsealed, which the server reads too; its next write seals it again.
+    db.prepare(
+      "UPDATE server_secrets SET value = ? WHERE key = 'shared_screens'",
+    ).run(JSON.stringify(older))
+  })
+}
+
+const channelOf = (url: string) =>
+  new URLSearchParams(new URL(url).hash.slice(1)).get('c') as string
 
 /** How long the viewer takes to show `text` once `change` is sent. */
 async function timeToShow(
@@ -162,11 +204,14 @@ test.describe
       const linkId = links.find((link) => link.url === url)?.id
       await page.goto('/settings/shared-links')
       const row = page.locator(`[data-link-id="${linkId}"]`)
+      // Short: the channel (128 bits) and the relay, which isn't the hub's.
       expect(url).toMatch(
-        new RegExp(`^${publicApp.url}/watch#c=v1[\\w-]{43}&r=.+&p=h1`),
+        new RegExp(
+          `^${escapeRegExp(publicApp.url)}/watch#c=v2[\\w-]{22}&r=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}$`,
+        ),
       )
 
-      const viewer = await openViewer(browser, relayOnly(url))
+      const viewer = await openViewer(browser, url)
       await expect(
         viewer.getByText(`First line ${tag}`, { exact: true }).last(),
       ).toBeVisible({ timeout: 30_000 })
@@ -210,7 +255,7 @@ test.describe
       browser,
     }) => {
       const link = await share(request, await firstScreenId(request))
-      const viewer = await openViewer(browser, relayOnly(link.url))
+      const viewer = await openViewer(browser, link.url)
       await expect(viewer.getByTestId('shared-screen-stage')).toBeVisible({
         timeout: 30_000,
       })
@@ -253,6 +298,7 @@ test.describe
       // requests made after it): Fast 3G's 562 ms and 180 kB/s, and 5% of
       // packets lost.
       const context = await browser.newContext()
+      await relayOnly(context)
       const viewer = await context.newPage()
       const cdp = await context.newCDPSession(viewer)
       await cdp.send('Network.enable')
@@ -264,7 +310,7 @@ test.describe
         packetLoss: 5,
       })
       const opened = Date.now()
-      await viewer.goto(relayOnly(link.url))
+      await viewer.goto(link.url)
       await expect(
         viewer.getByText(`Slow first ${tag}`, { exact: true }).last(),
       ).toBeVisible({ timeout: 90_000 })
@@ -341,7 +387,7 @@ test.describe
       ).toBe(true)
 
       const link = await share(request, await firstScreenId(request))
-      const viewer = await openViewer(browser, relayOnly(link.url))
+      const viewer = await openViewer(browser, link.url)
       await expect(
         viewer.getByText(`Program first ${tag}`, { exact: true }).last(),
       ).toBeVisible({ timeout: 30_000 })
@@ -372,7 +418,11 @@ test.describe
       ])
       await present(request, songId)
       const link = await share(request, await firstScreenId(request))
-      const viewer = await openViewer(browser, link.url)
+      // The link names no room: the viewer reads it from the first snapshot.
+      expect([
+        ...new URLSearchParams(new URL(link.url).hash.slice(1)).keys(),
+      ]).toEqual(['c', 'r'])
+      const viewer = await openViewer(browser, link.url, { direct: true })
       await expect(viewer.getByTestId('shared-screen-viewer')).toHaveAttribute(
         'data-via',
         'direct',
@@ -394,5 +444,94 @@ test.describe
         timeout: 10_000,
       })
       await viewer.context().close()
+    })
+
+    test('a link made before short ones (a v1 channel, the PC’s room in it) still opens: directly, and through the relay', async ({
+      request,
+      browser,
+    }) => {
+      const tag = Date.now()
+      const songId = await saveSong(request, [
+        `Old link first ${tag}`,
+        `Old link second ${tag}`,
+      ])
+      await present(request, songId)
+      const link = await share(request, await firstScreenId(request))
+      madeBeforeShortLinks(link.id)
+      const listed = (await (await request.get('/api/shared-screens')).json())
+        .data as Share[]
+      const channel = channelOf(
+        listed.find((one) => one.id === link.id)?.url ?? '',
+      )
+      expect(channel).toMatch(/^v1[\w-]{43}$/)
+      // The PC sends it on its v1 channel from the next change on.
+      await present(request, songId)
+      const room = await sharedScreenRoom(SIGNALING_RELAY_URL, channel)
+      const old = new URLSearchParams({
+        c: channel,
+        r: SIGNALING_RELAY_URL,
+        p: room,
+      })
+
+      // Straight to the PC by the room in it, as before.
+      const direct = await openViewer(
+        browser,
+        `${publicApp.url}/watch#${old}`,
+        {
+          direct: true,
+        },
+      )
+      await expect(direct.getByTestId('shared-screen-viewer')).toHaveAttribute(
+        'data-via',
+        'direct',
+        { timeout: 45_000 },
+      )
+      // Under a named church's address, as such a church's links were.
+      const relayed = await openViewer(
+        browser,
+        `${publicApp.url}/betel-oradea/watch#${old}`,
+      )
+      for (const viewer of [direct, relayed]) {
+        await expect(
+          viewer.getByText(`Old link first ${tag}`, { exact: true }).last(),
+        ).toBeVisible({ timeout: 30_000 })
+      }
+      await expect(relayed.getByTestId('shared-screen-viewer')).toHaveAttribute(
+        'data-via',
+        'relay',
+      )
+      await next(request)
+      for (const viewer of [direct, relayed]) {
+        await expect(
+          viewer.getByText(`Old link second ${tag}`, { exact: true }).last(),
+        ).toBeVisible({ timeout: LIVE_MS })
+      }
+
+      // Revoked, it ends both ways.
+      await request.delete(`/api/shared-screens/${link.id}`)
+      for (const viewer of [direct, relayed]) {
+        await expect(viewer.getByTestId('shared-screen-notice')).toBeVisible({
+          timeout: 10_000,
+        })
+        await viewer.context().close()
+      }
+    })
+
+    test('a link that names no relay watches through the hub’s', async ({
+      browser,
+    }) => {
+      const channel = `v2${'A'.repeat(22)}`
+      const context = await browser.newContext()
+      await context.route('https://hub.radiocrestin.ro/**', (route) =>
+        route.abort(),
+      )
+      const viewer = await context.newPage()
+      const asked = viewer.waitForRequest(
+        `https://hub.radiocrestin.ro/api/shared-screens/${channel}/events`,
+      )
+      await viewer.goto(`${publicApp.url}/emanuel-arad/watch#c=${channel}`)
+      await asked
+      await expect(viewer.getByTestId('shared-screen-status')).toBeVisible()
+      await context.close()
     })
   })

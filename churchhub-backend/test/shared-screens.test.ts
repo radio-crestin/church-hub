@@ -17,7 +17,7 @@ let channel: string
 let env: Record<string, unknown>
 
 beforeAll(async () => {
-  channel = await sharedScreenChannel(KEY)
+  channel = await sharedScreenChannel(KEY, 'v2')
 })
 
 beforeEach(() => {
@@ -41,8 +41,8 @@ const publish = (snapshot: object, key = KEY) =>
   call(`/shared-screens/${channel}/snapshot`, { method: 'PUT', body: JSON.stringify(snapshot) }, key)
 
 /** A viewer's stream: each event as it comes, in order. */
-async function watch() {
-  const response = await call(`/shared-screens/${channel}/events`)
+async function watch(id = channel) {
+  const response = await call(`/shared-screens/${id}/events`)
   expect(response.status).toBe(200)
   const reader = response.body!.getReader()
   const decoder = new TextDecoder()
@@ -151,5 +151,24 @@ describe('shared screens relay', () => {
 
   test('an id that is no channel is not found', async () => {
     expect((await call('/shared-screens/nope/events')).status).toBe(404)
+    // A short (v2) id is 22 characters, a v1 id 43: not the other's length.
+    const v1 = await sharedScreenChannel(KEY, 'v1')
+    for (const id of [`v2${v1.slice(2)}`, `v1${channel.slice(2)}`, `v3${channel.slice(2)}`]) {
+      expect((await call(`/shared-screens/${id}/events`)).status).toBe(404)
+    }
+  })
+
+  test('a link made before the short ones (a v1 id) still opens, to its key only', async () => {
+    const v1 = await sharedScreenChannel(KEY, 'v1')
+    expect(v1).toMatch(/^v1[\w-]{43}$/)
+    expect(channel).toBe(`v2${v1.slice(2, 24)}`)
+    const put = (id: string, key: string) =>
+      call(`/shared-screens/${id}/snapshot`, { method: 'PUT', body: JSON.stringify({ seq: 1 }) }, key)
+    expect((await put(v1, OTHER_KEY)).status).toBe(401)
+    expect((await put(await sharedScreenChannel(OTHER_KEY, 'v2'), KEY)).status).toBe(401)
+    expect((await put(v1, KEY)).status).toBe(200)
+    const viewer = await watch(v1)
+    expect(await viewer.next()).toEqual({ event: 'snapshot', data: JSON.stringify({ seq: 1 }) })
+    await viewer.cancel()
   })
 })

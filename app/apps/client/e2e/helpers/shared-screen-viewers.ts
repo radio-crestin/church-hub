@@ -1,3 +1,4 @@
+import type { BrowserContext } from '@playwright/test'
 import { RTCPeerConnection } from 'werift'
 
 import {
@@ -160,4 +161,42 @@ export async function directViewer(
     closeMain: () => dc.close(),
     close: () => void pc.close(),
   }
+}
+
+/**
+ * Keeps a context's viewer pages to the relay: they can't reach the PC's
+ * room (the relay's /signal routes), as a phone whose WebRTC fails, so they
+ * watch through the relay only.
+ */
+export async function relayOnly(context: BrowserContext): Promise<void> {
+  await context.route('**/signal/**', (route) => route.abort())
+}
+
+/**
+ * The PC's room, as a viewer page reads it: from the first snapshot the
+ * relay sends for `channel` (a short link carries none).
+ */
+export async function sharedScreenRoom(
+  relay: string,
+  channel: string,
+): Promise<string> {
+  const abort = new AbortController()
+  const response = await fetch(`${relay}/shared-screens/${channel}/events`, {
+    signal: abort.signal,
+  })
+  const reader = response.body?.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  try {
+    while (reader) {
+      const read = await reader.read()
+      if (read.done) break
+      text += decoder.decode(read.value, { stream: true })
+      const snapshot = /event: snapshot\ndata: (.*)\n/.exec(text)
+      if (snapshot) return JSON.parse(snapshot[1]).room
+    }
+  } finally {
+    abort.abort()
+  }
+  throw new Error(`No snapshot for ${channel}: ${response.status}`)
 }

@@ -22,6 +22,8 @@ export interface SharedScreenFrame {
 interface SnapshotInput {
   /** The shared screen's channel: its gallery files are read through it. */
   channel: string
+  /** This PC's room, for direct viewers (shareRoom). */
+  room: string
   screenId: number
   expiresAt: number | null
   state: PresentationState
@@ -109,6 +111,7 @@ export async function buildSnapshot(
     obsScene: input.obsScene,
     preload: [],
     media,
+    room: input.room,
   }
   const required = new Set(blobs.keys())
   snapshot.preload = programPreload(input.state, blobs).filter(
