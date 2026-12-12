@@ -31,6 +31,8 @@ Every caller goes through it:
 
 Links other devices open start with `getPublicAppUrl()` (`CHURCH_HUB_PUBLIC_APP_URL`, default the hub's root): join links (`buildJoinUrl`: `/<slug>/join#t=…`, `s=` only for a service other than the hub's), song links (`songLinkUrl`), screen links (`/<slug>/screen/<id>#g=…`, the same `s=` rule), church pages (`churchPageUrl`). The listener link is the relay's (`listenerLink`, `${relay}/listen/<room>`). Read URLs of a church's library come from the backend (`S3_PUBLIC_URL`, the hub's `/cdn` on the hub's deployment).
 
+A link in a new form that only new web apps and backends read is made only once the backend it names says it reads it: development and review builds hand out links to the production hub too, which runs `main` as last deployed. A shared screen's link is short (`/<slug>/watch#c=v2…`, `r=` only for a relay other than the hub's) only when its relay counts viewers of the short channel (`relayTakesShortChannel`); else it stays long (`#c=v1…&r=…&p=…`), which every web app opens, and keeps its form. For such a change, deploy the web app before the backend: the backend's answer is the switch.
+
 The desktop client never names the backend: it asks the server (the YouTube sign-in URL, the listener link). The public web app keeps the legacy backend as the default for long join links (`/join#c=…`) without `s=`: released versions leave `s` out for it, so it must not change. A short link (`/<slug>/join#t=…`, `/<slug>/screen/<id>#g=…`) without `s=` means the hub's backend (`CURRENT_BACKEND_URL`).
 
 ## When the backend is down

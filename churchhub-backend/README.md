@@ -228,8 +228,9 @@ authorized redirect URI on the Google OAuth client.
 A church PC shares one of its screens by a link (`<public app>/<slug>/watch#c=<channel>`, plus
 `&r=<relay>` when the relay isn't the hub's); everyone holding it watches that screen live in a
 browser, drawn from state, never video. A viewer near the church reads the PC's room from the
-first snapshot (`room`) and watches the PC directly over WebRTC. Links made before these
-(`/watch#c=v1…&r=…&p=<room>`) keep working.
+first snapshot (`room`) and watches the PC directly over WebRTC. The PC makes such a short link
+only when this relay takes short channels (`GET …/viewers` of one answers); else, as before
+them, a long one (`/watch#c=v1…&r=…&p=<room>`), which every web app opens. Both keep working.
 The PC sends one stream; this relay keeps the newest snapshot and fans it out, so the PC's
 load doesn't grow with the viewers (`src/routes/sharedScreens.ts`).
 
