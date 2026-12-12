@@ -156,6 +156,27 @@ test.describe('Control Room live link', () => {
     expect(link?.url).toBe(url)
     expect(link?.expiresAt).toBeNull()
 
+    // Copy turns into a check that says "Copied", quietly, then comes back;
+    // with less motion asked for, the icons swap without a transition.
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const copy = modal.getByTestId('share-screen-url-copy')
+    await expect(copy).toHaveText('Copy')
+    await copy.click()
+    await expect(copy).toHaveText('Copied')
+    await expect(copy).toHaveAttribute('data-copied', 'true')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
+    await expect(copy.locator('svg').first()).toHaveCSS(
+      'transition-property',
+      'none',
+    )
+    await expect(copy).toHaveText('Copy')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(copy.locator('svg').first()).not.toHaveCSS(
+      'transition-property',
+      'none',
+    )
+
     const [tab] = await Promise.all([
       context.waitForEvent('page'),
       modal.getByTestId('share-screen-open').first().click(),

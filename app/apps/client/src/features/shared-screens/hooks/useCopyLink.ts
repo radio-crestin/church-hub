@@ -5,17 +5,18 @@ import { createLogger } from '~/utils/logger'
 
 const logger = createLogger('shared-screens')
 
-/** Copies a live link, and says so. */
+/** Copies a link; true once it is on the clipboard, else says why not. */
 export function useCopyLink() {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
-  return async (url: string) => {
+  return async (url: string): Promise<boolean> => {
     try {
       await navigator.clipboard.writeText(url)
-      showToast(t('sections.screens.share.copied'), 'success')
+      return true
     } catch (error) {
-      logger.warn('Live link not copied', error)
+      logger.warn('Link not copied', error)
       showToast(t('sections.screens.toast.copyError'), 'error')
+      return false
     }
   }
 }

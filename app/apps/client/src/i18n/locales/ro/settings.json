@@ -1596,7 +1596,7 @@
         "qrError": "Codul QR nu a putut fi afișat. Încercați din nou.",
         "copy": "Copiază",
         "open": "Deschide",
-        "copied": "Link copiat",
+        "copied": "Copiat",
         "expires": "Expiră {{time}}",
         "noExpiry": "Fără expirare",
         "insteadHint": "Pentru toată adunarea, distribuiți ecranul în direct.",
