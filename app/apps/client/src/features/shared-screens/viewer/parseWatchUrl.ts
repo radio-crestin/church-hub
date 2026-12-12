@@ -7,20 +7,20 @@ export interface WatchTarget {
   /** The relay (churchhub-backend). */
   relay: string
   /**
-   * The church PC's room, for watching it directly, in a link made before
-   * short ones (`p`); null otherwise: the first snapshot names it.
+   * The church PC's room, for watching it directly, in a long link (`p`);
+   * null otherwise: the first snapshot names it.
    */
   room: string | null
 }
 
-/** A short link's channel (v2, 128 bits), or a link's made before them (v1). */
+/** A short link's channel (v2, 128 bits), or a long one's (v1). */
 const CHANNEL = /^(?:v1[A-Za-z0-9_-]{43}|v2[A-Za-z0-9_-]{22})$/
 /** `/watch`, or under a church's address: `/<slug>/watch`. */
 const WATCH_PATH = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)+\/)?watch\/?$/
 
 /**
  * The shared screen this page was opened for (`/<slug>/watch#c=…`, with
- * `&r=<relay>` off the hub's relay; `/watch#c=…&r=…&p=…` made before), or
+ * `&r=<relay>` off the hub's relay; long: `#c=v1…&r=…&p=…`), or
  * null for any other page; `'invalid'` for a watch link cut short.
  */
 export function parseWatchUrl(url: URL): WatchTarget | 'invalid' | null {
