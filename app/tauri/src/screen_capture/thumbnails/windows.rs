@@ -19,38 +19,17 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
 use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
-use windows_capture::{monitor::Monitor, window::Window};
 
 /// PrintWindow's PW_RENDERFULLCONTENT: also draws DirectX and browser content.
 const RENDER_FULL_CONTENT: PRINT_WINDOW_FLAGS = PRINT_WINDOW_FLAGS(2);
 
-/// A screen or window handle, as a number so it may cross threads.
-#[derive(Clone, Copy)]
-enum Handle {
-    Monitor(isize),
-    Window(isize),
-}
-
 pub fn capture_all(targets: &[Target], tx: &mpsc::Sender<Found>) {
-    let monitors = Monitor::enumerate().unwrap_or_default();
-    let windows = Window::enumerate().unwrap_or_default();
     for target in targets {
-        // xcap's ids are the HMONITOR / HWND truncated to 32 bits.
-        let handle = match target.source {
-            SourceId::Monitor(id) => monitors
-                .iter()
-                .find(|m| m.as_raw_hmonitor() as usize as u32 == id)
-                .map(|m| Handle::Monitor(m.as_raw_hmonitor() as isize)),
-            SourceId::Window(id) => windows
-                .iter()
-                .find(|w| w.as_raw_hwnd() as usize as u32 == id)
-                .map(|w| Handle::Window(w.as_raw_hwnd() as isize)),
-        };
         let (source, tx) = (target.source, tx.clone());
         let spawned = std::thread::Builder::new()
             .name("screen-capture-thumbnail".into())
             .spawn(move || {
-                let url = handle.and_then(thumbnail);
+                let url = thumbnail(source);
                 if url.is_none() {
                     log(Level::Debug, &format!("no thumbnail of {source}"));
                 }
@@ -62,12 +41,18 @@ pub fn capture_all(targets: &[Target], tx: &mpsc::Sender<Found>) {
     }
 }
 
-fn thumbnail(handle: Handle) -> Option<String> {
-    let (pixels, width, height) = match handle {
-        Handle::Monitor(raw) => monitor_pixels(HMONITOR(raw as *mut _))?,
-        Handle::Window(raw) => window_pixels(HWND(raw as *mut _))?,
+fn thumbnail(source: SourceId) -> Option<String> {
+    let (pixels, width, height) = match source {
+        SourceId::Monitor(id) => monitor_pixels(HMONITOR(handle(id)))?,
+        SourceId::Window(id) => window_pixels(HWND(handle(id)))?,
     };
     jpeg_data_url(&pixels, PixelFormat::Bgra, width, height)
+}
+
+/// The handle behind one of xcap's ids, which are an HMONITOR or HWND cut to
+/// 32 bits: such handles are 32-bit values, sign-extended on 64-bit Windows.
+fn handle(id: u32) -> *mut std::ffi::c_void {
+    id as i32 as isize as *mut std::ffi::c_void
 }
 
 fn monitor_pixels(monitor: HMONITOR) -> Option<(Vec<u8>, u32, u32)> {
