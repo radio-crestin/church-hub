@@ -4,8 +4,6 @@ import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('webhooks')
 
-const TIMEOUT_MS = 5000
-
 export interface WebhookAttempt {
   /** The receiver's HTTP status; null when it didn't answer. */
   statusCode: number | null
@@ -14,18 +12,19 @@ export interface WebhookAttempt {
   durationMs: number
 }
 
-/** One POST to one checked address, within 5 s. Never throws. */
+/** One POST to one checked address, within `timeoutMs`. Never throws. */
 export async function postToAddress(
   url: URL,
   address: string,
   request: { headers: Record<string, string>; body: string },
+  timeoutMs: number,
 ): Promise<WebhookAttempt> {
   const started = performance.now()
   const durationMs = () => Math.round(performance.now() - started)
   try {
     const response = await fetchAtAddress(url, address, {
       method: 'POST',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       ...request,
     })
     await response.body?.cancel()
