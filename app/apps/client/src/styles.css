@@ -354,3 +354,42 @@ button {
 .song-drop-row-in {
   animation: song-drop-row-in 260ms ease-out;
 }
+
+/*
+ * Screen-share picker: a preview still being captured (SourceThumbnail.tsx).
+ * A faint band sweeps across it, moving only transform; under reduced motion
+ * the placeholder stays still.
+ */
+@keyframes preview-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.preview-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.preview-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ch-fg) 7%, transparent),
+    transparent
+  );
+  animation: preview-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-shimmer::after {
+    animation: none;
+    display: none;
+  }
+}
