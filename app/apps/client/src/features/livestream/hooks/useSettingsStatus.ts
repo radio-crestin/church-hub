@@ -4,6 +4,7 @@ import type { SettingsStatus } from '~/features/settings/registry'
 import { useMixerConnectionStatus } from './useMixerConnectionStatus'
 import { useOBSConnection } from './useOBSConnection'
 import { useOBSScenes } from './useOBSScenes'
+import { useObsRelaySetup } from './useObsRelaySetup'
 import { useStreamSourceConfig } from './useStreamSourceConfig'
 import { useYouTubeAuth } from './useYouTubeAuth'
 
@@ -57,12 +58,15 @@ export function useScenesSettingsStatus(): SettingsStatus {
   }
 }
 
+/** The source picked; OBS → Church Hub is green once OBS streams there. */
 export function useStreamSourceSettingsStatus(): SettingsStatus {
   const { t } = useTranslation('livestream')
   const { config } = useStreamSourceConfig()
+  const relay = config?.source === 'obs-relay'
+  const { setup } = useObsRelaySetup(relay)
   if (!config) return { tone: 'off', label: '' }
   return {
-    tone: 'ok',
+    tone: relay && !setup?.usesChurchHub ? 'off' : 'ok',
     label: t(`sourceSettings.source.${config.source}.title`),
   }
 }

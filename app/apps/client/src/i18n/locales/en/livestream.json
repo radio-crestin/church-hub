@@ -385,8 +385,8 @@
     "subtitle": "Where the livestream's picture and sound come from. Through Church Hub, the stream also goes to the web (HLS).",
     "source": {
       "title": "Source",
-      "description": "Pick one. It changes when no stream runs.",
-      "stopFirst": "Stop the stream to change its source.",
+      "description": "Pick one.",
+      "stopFirst": "A stream is running: stop it to change its source or settings.",
       "obs-direct": {
         "title": "OBS → YouTube",
         "caption": "OBS sends the stream to YouTube itself. Church Hub starts it and switches the scenes."
@@ -397,7 +397,7 @@
       },
       "camera": {
         "title": "Camera",
-        "caption": "Church Hub streams a camera and a microphone of this computer to YouTube and the web. No OBS."
+        "caption": "Church Hub streams a camera and microphone connected to this computer to YouTube and the web. No OBS."
       }
     },
     "relay": {
@@ -411,17 +411,17 @@
       "newKey": "New key",
       "keyframes": "In OBS, set Output › Keyframe Interval to 2 s: the web stream needs it.",
       "obs": {
-        "title": "OBS",
-        "notConnected": "Church Hub is not connected to OBS: type these into OBS yourself, or connect OBS first.",
+        "notConnected": "Church Hub is not connected to OBS: type these into OBS yourself, or <obs>connect OBS</obs> first.",
         "usesChurchHub": "OBS streams to Church Hub.",
         "elsewhere": "OBS streams somewhere else.",
         "setUp": "Set up OBS",
         "restore": "Restore OBS",
-        "failed": "OBS did not take the change: {{error}}"
+        "failed": "OBS did not take the change: {{error}}",
+        "stillOnChurchHub": "OBS still streams to Church Hub."
       },
       "setUpConfirm": {
         "title": "Change OBS's stream settings?",
-        "message": "OBS will stream to Church Hub (Settings › Stream: a custom server and key). Church Hub keeps OBS's current settings and puts them back when you pick “OBS → YouTube” again.",
+        "message": "OBS will stream to Church Hub (Settings › Stream: Church Hub's server and key). Church Hub keeps OBS's current settings and offers to put them back when you pick “OBS → YouTube” again.",
         "confirm": "Change OBS's settings"
       },
       "restoreConfirm": {
@@ -430,10 +430,11 @@
         "confirm": "Put them back"
       },
       "newKeyConfirm": {
-        "title": "Make a new stream key?",
-        "message": "OBS must get the new key, or it can no longer stream to Church Hub.",
-        "confirm": "Make a new key"
-      }
+        "title": "Create a new stream key?",
+        "message": "Church Hub gives the new key to OBS if it is connected; otherwise type it into OBS yourself, or OBS can no longer stream to Church Hub.",
+        "confirm": "Create a new key"
+      },
+      "portInvalid": "Pick a port from 1024 to 65535."
     },
     "camera": {
       "title": "Camera and microphone",
@@ -454,14 +455,15 @@
       "audioBitrate": "Audio bitrate (kbit/s)",
       "encoder": "Encoder",
       "encoderHardware": "{{name}}, in hardware: the processor stays free",
-      "encoderSoftware": "{{name}}, on the processor: no hardware encoder works here",
-      "encoderChecking": "Checking the encoder…"
+      "encoderSoftware": "{{name}}, on the processor: no hardware encoder works on this computer",
+      "encoderChecking": "Checking the encoder…",
+      "videoBitrateInvalid": "Pick a video bitrate from 500 to 20000 kbit/s."
     },
     "cancel": "Cancel",
-    "saveFailed": "Not saved: {{error}}"
+    "saveFailed": "Not saved: {{error}}",
+    "loadFailed": "The stream source settings could not be loaded: {{error}}"
   },
   "sourceStatus": {
-    "label": "Source",
     "waitingForObs": "Waiting for OBS",
     "receivingFromObs": "Receiving from OBS",
     "toYouTubeAndWeb": "YouTube and the web (HLS)",

@@ -34,6 +34,7 @@ export function useStreamSourceConfig() {
   return {
     config: query.data,
     isLoading: query.isLoading,
+    loadError: query.error,
     update: update.mutate,
     updateAsync: update.mutateAsync,
     updateError: update.error,

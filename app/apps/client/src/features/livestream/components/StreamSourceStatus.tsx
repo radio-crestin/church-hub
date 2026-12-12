@@ -36,7 +36,9 @@ function detailsOf(
 
 /**
  * On the Live Stream page, when Church Hub's FFmpeg carries the stream
- * (OBS → Church Hub, Camera): what comes in and where it goes.
+ * (OBS → Church Hub, Camera): what comes in and where it goes. The dot is
+ * green only while it reaches YouTube too. The details wrap as one line of
+ * text, each "·" kept with the words before it.
  */
 export function StreamSourceStatus() {
   const { t } = useTranslation('livestream')
@@ -46,23 +48,27 @@ export function StreamSourceStatus() {
 
   return (
     <div
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm"
+      className="flex items-start gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm"
       data-testid="stream-source-status"
       data-source={status.source}
       data-receiving={status.receiving}
       data-youtube={status.youtube}
     >
       {status.running && (
-        <SettingsStatusDot tone={status.receiving ? 'ok' : 'busy'} />
-      )}
-      <span className="font-medium text-fg">
-        {t(`sourceSettings.source.${status.source}.title`)}
-      </span>
-      {details.map((detail) => (
-        <span key={detail} className="text-fg-label">
-          · {detail}
+        <span className="flex h-5 items-center">
+          <SettingsStatusDot
+            tone={status.receiving && status.youtube ? 'ok' : 'busy'}
+          />
         </span>
-      ))}
+      )}
+      <p className="min-w-0">
+        <span className="font-medium text-fg">
+          {t(`sourceSettings.source.${status.source}.title`)}
+        </span>
+        <span className="text-fg-label">
+          {details.map((detail) => `\u00a0· ${detail}`).join('')}
+        </span>
+      </p>
     </div>
   )
 }

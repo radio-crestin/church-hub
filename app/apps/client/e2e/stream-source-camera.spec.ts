@@ -104,7 +104,13 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
     .data
   expect(config).toMatchObject({
     source: 'camera',
-    camera: { videoDevice: 'test', audioDevice: 'test', resolution: '720p' },
+    camera: {
+      videoDevice: 'test',
+      audioDevice: 'test',
+      resolution: '720p',
+      // The bitrate left at 1080p's usual value follows to 720p's.
+      videoBitrateKbps: 2500,
+    },
   })
 
   // Start it on the Live Stream page, as the operator does.

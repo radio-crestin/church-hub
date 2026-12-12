@@ -233,7 +233,7 @@
     "navLabel": "Setările transmisiunii live",
     "openPage": "Deschide Live Stream",
     "source": {
-      "button": "Setări sursa transmisiunii"
+      "button": "Setări sursă"
     },
     "youtube": {
       "button": "Setări YouTube"
@@ -386,8 +386,8 @@
     "subtitle": "De unde vin imaginea și sunetul transmisiunii. Prin Church Hub, transmisiunea ajunge și pe web (HLS).",
     "source": {
       "title": "Sursa",
-      "description": "Alege una. Se poate schimba când nu rulează nicio transmisiune.",
-      "stopFirst": "Oprește transmisiunea ca să-i schimbi sursa.",
+      "description": "Alege una.",
+      "stopFirst": "Transmisiunea rulează: oprește-o ca să-i schimbi sursa sau setările.",
       "obs-direct": {
         "title": "OBS → YouTube",
         "caption": "OBS trimite transmisiunea direct pe YouTube. Church Hub o pornește și schimbă scenele."
@@ -398,7 +398,7 @@
       },
       "camera": {
         "title": "Cameră",
-        "caption": "Church Hub transmite o cameră și un microfon ale acestui calculator pe YouTube și pe web. Fără OBS."
+        "caption": "Church Hub transmite pe YouTube și pe web o cameră și un microfon conectate la acest calculator. Fără OBS."
       }
     },
     "relay": {
@@ -412,17 +412,17 @@
       "newKey": "Cheie nouă",
       "keyframes": "În OBS, pune Output › Keyframe Interval la 2 s: transmisiunea pe web are nevoie de asta.",
       "obs": {
-        "title": "OBS",
-        "notConnected": "Church Hub nu e conectat la OBS: scrie-le tu în OBS sau conectează mai întâi OBS.",
+        "notConnected": "Church Hub nu e conectat la OBS: scrie-le tu în OBS sau <obs>conectează OBS</obs> mai întâi.",
         "usesChurchHub": "OBS transmite la Church Hub.",
         "elsewhere": "OBS transmite în altă parte.",
         "setUp": "Configurează OBS",
         "restore": "Pune la loc setările OBS",
-        "failed": "OBS nu a primit schimbarea: {{error}}"
+        "failed": "OBS nu a primit schimbarea: {{error}}",
+        "stillOnChurchHub": "OBS transmite încă la Church Hub."
       },
       "setUpConfirm": {
         "title": "Schimbi setările de transmisie din OBS?",
-        "message": "OBS va transmite la Church Hub (Settings › Stream: server și cheie proprii). Church Hub păstrează setările de acum ale OBS și le pune la loc când alegi din nou „OBS → YouTube”.",
+        "message": "OBS va transmite la Church Hub (Settings › Stream: serverul și cheia Church Hub). Church Hub păstrează setările de acum ale OBS și se oferă să le pună la loc când alegi din nou „OBS → YouTube”.",
         "confirm": "Schimbă setările OBS"
       },
       "restoreConfirm": {
@@ -431,10 +431,11 @@
         "confirm": "Pune-le la loc"
       },
       "newKeyConfirm": {
-        "title": "Faci o cheie nouă?",
-        "message": "OBS trebuie să primească noua cheie, altfel nu mai poate transmite la Church Hub.",
-        "confirm": "Fă o cheie nouă"
-      }
+        "title": "Creezi o cheie nouă?",
+        "message": "Church Hub îi dă noua cheie lui OBS dacă e conectat la el; altfel scrie-o tu în OBS, ca OBS să poată transmite în continuare la Church Hub.",
+        "confirm": "Creează o cheie nouă"
+      },
+      "portInvalid": "Alege un port între 1024 și 65535."
     },
     "camera": {
       "title": "Camera și microfonul",
@@ -455,14 +456,15 @@
       "audioBitrate": "Bitrate audio (kbit/s)",
       "encoder": "Encoder",
       "encoderHardware": "{{name}}, prin hardware: procesorul rămâne liber",
-      "encoderSoftware": "{{name}}, pe procesor: niciun encoder hardware nu merge aici",
-      "encoderChecking": "Se verifică encoderul…"
+      "encoderSoftware": "{{name}}, pe procesor: niciun encoder hardware nu merge pe acest calculator",
+      "encoderChecking": "Se verifică encoderul…",
+      "videoBitrateInvalid": "Alege un bitrate video între 500 și 20000 kbit/s."
     },
     "cancel": "Anulează",
-    "saveFailed": "Nu s-a salvat: {{error}}"
+    "saveFailed": "Nu s-a salvat: {{error}}",
+    "loadFailed": "Setările sursei nu s-au putut încărca: {{error}}"
   },
   "sourceStatus": {
-    "label": "Sursa",
     "waitingForObs": "Se așteaptă OBS",
     "receivingFromObs": "Primește de la OBS",
     "toYouTubeAndWeb": "YouTube și web (HLS)",

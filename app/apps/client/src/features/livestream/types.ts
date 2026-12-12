@@ -233,7 +233,10 @@ export type VideoEncoderName =
 
 export interface ObsRelaySetup {
   connected: boolean
+  /** OBS streams to Church Hub's ingest now, with its port and key. */
   usesChurchHub: boolean
+  /** OBS streams to a Church Hub ingest address, even an outdated one. */
+  pointsToChurchHub: boolean
   canRestore: boolean
 }
 

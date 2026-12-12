@@ -29,7 +29,12 @@ export function CopyValue({ label, value, testId }: CopyValueProps) {
       <code className="min-w-0 flex-1 break-all rounded-lg bg-field px-3 py-1.5 font-mono text-xs text-fg">
         {value}
       </code>
-      <Button variant="secondary" size="sm" onClick={copy}>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="max-md:h-11"
+        onClick={copy}
+      >
         {copied ? t('guide.copied') : t('guide.copy')}
       </Button>
     </div>
