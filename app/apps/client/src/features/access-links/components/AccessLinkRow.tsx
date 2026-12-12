@@ -1,7 +1,7 @@
 import { Copy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useCopyLink } from '~/features/shared-screens'
+import { ConfirmDelete, useCopyLink } from '~/features/shared-screens'
 import { Button } from '~/ui/button/Button'
 import type { AccessLinkInfo } from '../types'
 
@@ -9,6 +9,21 @@ interface AccessLinkRowProps {
   link: AccessLinkInfo
   deleting: boolean
   onDelete: () => void
+}
+
+/** When a cloud link's device last reached the cloud; never, for one not opened yet. */
+function useLastUse() {
+  const { t, i18n } = useTranslation('settings')
+  return (link: AccessLinkInfo) => {
+    if (link.kind !== 'cloud') return null
+    if (link.lastSeenAt === null) return t('sections.sharing.access.notUsedYet')
+    return t('sections.sharing.access.lastUsed', {
+      date: new Date(link.lastSeenAt).toLocaleDateString(i18n.language, {
+        day: 'numeric',
+        month: 'short',
+      }),
+    })
+  }
 }
 
 /** One access link: who it signs in as, for whom, where it works; copy and delete. */
@@ -19,6 +34,7 @@ export function AccessLinkRow({
 }: AccessLinkRowProps) {
   const { t, i18n } = useTranslation('settings')
   const copy = useCopyLink()
+  const lastUse = useLastUse()
   const date = (epochMs: number) =>
     new Date(epochMs).toLocaleDateString(i18n.language, {
       day: 'numeric',
@@ -27,8 +43,7 @@ export function AccessLinkRow({
   const meta = [
     t(`sections.sharing.access.kind.${link.kind}`),
     t('sections.sharing.access.createdOn', { date: date(link.createdAt) }),
-    link.lastSeenAt &&
-      t('sections.sharing.access.lastUsed', { date: date(link.lastSeenAt) }),
+    lastUse(link),
   ].filter(Boolean)
 
   return (
@@ -38,11 +53,11 @@ export function AccessLinkRow({
       className="flex min-h-12 items-center gap-2 py-1.5"
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-fg-body">
+        <p className="text-sm text-fg-body sm:truncate">
           {link.userName}
           {link.name && <span className="text-fg-hint"> · {link.name}</span>}
         </p>
-        <p className="truncate text-xs text-fg-hint tabular-nums">
+        <p className="text-xs text-fg-hint tabular-nums sm:truncate">
           {meta.join(' · ')}
         </p>
       </div>
@@ -57,16 +72,11 @@ export function AccessLinkRow({
       >
         <Copy size={14} strokeWidth={1.75} />
       </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onDelete}
-        disabled={deleting}
-        data-testid="access-link-delete"
-        className="max-sm:h-11"
-      >
-        {t('sections.screens.share.delete')}
-      </Button>
+      <ConfirmDelete
+        deleting={deleting}
+        onDelete={onDelete}
+        testId="access-link-delete"
+      />
     </li>
   )
 }

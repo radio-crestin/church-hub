@@ -1586,7 +1586,7 @@
           "168": "7 zile",
           "never": "Până îl ștergeți"
         },
-        "followHidden": "Ecran gol când proiecția e ascunsă",
+        "followHidden": "Cei care urmăresc văd negru când ascundeți proiecția",
         "create": "Creează linkul",
         "createError": "Linkul nu a putut fi creat. Încercați din nou.",
         "linkLabel": "Linkul în direct",
@@ -1597,13 +1597,16 @@
         "copy": "Copiază",
         "open": "Deschide",
         "copied": "Link copiat",
-        "watching": "Urmăresc: {{count}}",
         "expires": "Expiră {{time}}",
         "noExpiry": "Fără expirare",
         "insteadHint": "Pentru toată adunarea, distribuiți ecranul în direct.",
         "delete": "Șterge",
         "deleted": "Link șters: cei care urmăreau nu mai văd ecranul",
-        "deleteError": "Linkul nu a putut fi șters"
+        "deleteError": "Linkul nu a putut fi șters",
+        "watching_zero": "Nu urmărește nimeni",
+        "watching_one": "Urmărește o persoană",
+        "watching_few": "Urmăresc {{count}} persoane",
+        "watching_other": "Urmăresc {{count}} de persoane"
       }
     },
     "sharing": {
@@ -1611,7 +1614,7 @@
       "title": "Distribuie",
       "popOut": "Deschide într-o fereastră",
       "back": "Înapoi",
-      "allLinks": "Toate linkurile ({{count}})",
+      "allLinks": "Toate linkurile",
       "another": "Încă un link",
       "done": "Gata",
       "kinds": {
@@ -1630,38 +1633,38 @@
           "description": "Ce doriți să distribuiți?"
         },
         "screen": {
-          "title": "Alege ecranul",
+          "title": "Alegeți ecranul",
           "description": "Oricine are linkul îl urmărește în direct, fără să poată schimba ceva."
         },
         "access": {
-          "title": "Alege utilizatorul",
+          "title": "Alegeți utilizatorul",
           "description": "Cine deschide linkul intră în aplicație ca acest utilizator, cu permisiunile lui."
         },
         "screen-link": {
           "title": "Linkul pentru „{{name}}”",
-          "description": "Trimiteți linkul sau lăsați-i pe oameni să scaneze codul QR."
+          "description": "Trimiteți linkul sau arătați-le codul QR."
         },
         "access-link": {
-          "title": "Linkul pentru {{name}}",
-          "description": "Trimiteți-l doar acestei persoane."
+          "title": "Acces ca {{name}}",
+          "description": "Trimiteți-l doar persoanei care îl va folosi."
         }
       },
       "access": {
         "user": "Utilizator",
-        "name": "Pentru cine este? (opțional)",
+        "name": "Numele linkului (opțional)",
         "namePlaceholder": "De exemplu: telefonul lui Andrei",
         "advanced": "Setări avansate",
         "networkOnly": "Doar în rețeaua bisericii",
-        "networkOnlyHint": "Linkul merge doar pe Wi-Fi-ul bisericii, fără Church Hub Cloud.",
-        "notConnected": "Un link care merge de oriunde trece prin Church Hub Cloud. Conectați mai întâi acest calculator sau porniți „Doar în rețeaua bisericii” din Setări avansate.",
+        "networkOnlyHint": "Linkul merge doar în rețeaua bisericii, fără Church Hub Cloud.",
+        "notConnected": "Un link care merge de oriunde trece prin Church Hub Cloud, iar acest calculator nu este conectat la el.",
         "create": "Creează linkul",
-        "createError": "Linkul nu a putut fi creat: {{error}}",
+        "createError": "Linkul nu a putut fi creat. Încercați din nou.",
         "linkLabel": "Linkul de acces",
         "qrAlt": "Codul QR al linkului de acces",
         "linkHint": "Cine îl deschide intră în aplicație ca {{name}}, până ștergeți linkul.",
         "reach": {
           "cloud": "Merge de oriunde.",
-          "network": "Merge doar pe Wi-Fi-ul bisericii."
+          "network": "Merge doar în rețeaua bisericii."
         },
         "kind": {
           "cloud": "De oriunde",
@@ -1670,18 +1673,25 @@
         "createdOn": "creat pe {{date}}",
         "lastUsed": "folosit ultima dată pe {{date}}",
         "deleted": "Link șters: nu mai dă acces nimănui",
-        "deleteError": "Linkul nu a putut fi șters"
+        "deleteError": "Linkul nu a putut fi șters",
+        "notAllowed": "Nu puteți da acces ca un utilizator care are permisiuni pe care dumneavoastră nu le aveți.",
+        "userGone": "Acest utilizator nu mai există sau a fost dezactivat.",
+        "notUsedYet": "nefolosit încă",
+        "permissions_one": "{{count}} permisiune",
+        "permissions_few": "{{count}} permisiuni",
+        "permissions_other": "{{count}} de permisiuni"
       },
       "page": {
         "title": "Linkuri distribuite",
         "newLink": "Link nou",
-        "screens": "Ecrane",
+        "screens": "Ecrane în direct",
         "screensDescription": "Linkurile în direct ale ecranelor. Copiați unul din nou sau ștergeți-l: cei care îl urmăresc pierd ecranul imediat.",
         "access": "Acces la aplicație",
-        "accessDescription": "Linkuri prin care cineva intră în aplicație ca unul dintre utilizatori. Copiați unul din nou sau ștergeți-l: nu mai merge, imediat.",
+        "accessDescription": "Linkuri prin care cineva intră în aplicație ca unul dintre utilizatori. Copiați unul din nou sau ștergeți-l: nu mai funcționează din acel moment.",
         "noScreenLinks": "Niciun ecran nu este distribuit.",
         "noAccessLinks": "Niciun link de acces încă."
-      }
+      },
+      "allLinksCount": "Toate linkurile ({{count}})"
     },
     "developer": {
       "title": "Instrumente pentru dezvoltatori",

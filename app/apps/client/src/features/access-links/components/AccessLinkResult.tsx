@@ -11,6 +11,10 @@ export function AccessLinkResult({ link }: { link: AccessLinkInfo }) {
   const { t } = useTranslation('settings')
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm text-fg-body" data-testid="access-link-hint">
+        {t('sections.sharing.access.linkHint', { name: link.userName })}{' '}
+        {t(`sections.sharing.access.reach.${link.kind}`)}
+      </p>
       <LinkWithQr
         url={link.url}
         label={t('sections.sharing.access.linkLabel')}
@@ -18,10 +22,6 @@ export function AccessLinkResult({ link }: { link: AccessLinkInfo }) {
         testId="access-link-url"
         canOpen={false}
       />
-      <p className="text-sm text-fg-label" data-testid="access-link-hint">
-        {t('sections.sharing.access.linkHint', { name: link.userName })}{' '}
-        {t(`sections.sharing.access.reach.${link.kind}`)}
-      </p>
     </div>
   )
 }

@@ -91,8 +91,10 @@ export const accessLinkPaths = {
           properties: { data: accessLink },
         }),
         '400': errorResponse('Not a user id, or a name not a string'),
-        '403': errorResponse('Missing users.edit'),
-        '404': errorResponse('No such active user'),
+        '403': errorResponse(
+          'Missing users.edit, or not_allowed: the user holds a permission the caller lacks (or is a super admin), so the link would sign someone in above its maker',
+        ),
+        '404': errorResponse('unknown_user: no such active user'),
         '409': errorResponse(
           'not_connected: the church is not on Church Hub Cloud (a cloud link)',
         ),

@@ -56,6 +56,7 @@ export function ShareDialog({ start = {}, onClose }: ShareDialogProps) {
               aria-label={t('sections.sharing.popOut')}
               title={t('sections.sharing.popOut')}
               data-testid="share-pop-out"
+              className="max-sm:hidden"
             >
               <AppWindow size={16} strokeWidth={1.5} />
             </Button>

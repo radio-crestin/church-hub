@@ -7831,6 +7831,7 @@ export function createFetchHandler(): (
       req,
       url,
       checkPermission,
+      _context,
     )
     if (accessLinkResponse) return handleCors(req, accessLinkResponse)
 

@@ -176,3 +176,48 @@ test.describe('Access links on the church network', () => {
     }
   })
 })
+
+test.describe('Access links never lift anyone above their maker', () => {
+  test('a manager of users gives access only as someone holding no permission they lack', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    const stamp = Date.now()
+    const manager = await addUser(request, `E2E Manager ${stamp}`, [
+      'users.view',
+      'users.edit',
+      'songs.view',
+    ])
+    const singer = await addUser(request, `E2E Singer ${stamp}`, ['songs.view'])
+    const operator = await addUser(request, `E2E Operator ${stamp}`, [
+      'songs.view',
+      'displays.edit',
+    ])
+    const asManager = (userId: number) =>
+      rawRequest(base, '/api/access-links', {
+        method: 'POST',
+        headers: {
+          'X-User-Auth': manager.token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userId, networkOnly: true }),
+      })
+    try {
+      const below = await asManager(singer.id)
+      expect(below.status).toBe(201)
+      const made = JSON.parse(below.body).data as AccessLink
+
+      for (const userId of [operator.id, 1]) {
+        const above = await asManager(userId)
+        expect(above.status).toBe(403)
+        expect(JSON.parse(above.body).code).toBe('not_allowed')
+      }
+      await request.delete(`/api/access-links/${made.id}`)
+    } finally {
+      for (const user of [manager, singer, operator]) {
+        await request.delete(`/api/users/${user.id}`)
+      }
+    }
+  })
+})

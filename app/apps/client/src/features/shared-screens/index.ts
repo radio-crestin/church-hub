@@ -1,3 +1,4 @@
+export { ConfirmDelete } from './components/ConfirmDelete'
 export { LinkWithQr } from './components/LinkWithQr'
 export { ScreenLinkList } from './components/ScreenLinkList'
 export { ScreenLinkResult } from './components/ScreenLinkResult'

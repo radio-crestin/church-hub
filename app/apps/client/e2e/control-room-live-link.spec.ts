@@ -54,7 +54,7 @@ async function shareScreenStep(page: Page, screenId: number) {
     `[data-testid="share-screen-option"][data-screen-id="${screenId}"]`,
   )
   await option.click()
-  await expect(option).toHaveAttribute('aria-checked', 'true')
+  await expect(option.getByRole('radio')).toBeChecked()
   return modal
 }
 
@@ -144,7 +144,7 @@ test.describe('Control Room live link', () => {
     await expect(option.locator('.aspect-video')).toBeVisible()
 
     await option.click()
-    await expect(option).toHaveAttribute('aria-checked', 'true')
+    await expect(option.getByRole('radio')).toBeChecked()
     await expect(modal.getByTestId('share-screen-expiry')).toHaveValue('never')
     await modal.getByTestId('share-screen-create').click()
     await expect(modal.getByRole('heading', { level: 2 })).toContainText(
@@ -166,7 +166,7 @@ test.describe('Control Room live link', () => {
 
     // Back goes to the screens, with this one still picked.
     await modal.getByTestId('share-back').click()
-    await expect(option).toHaveAttribute('aria-checked', 'true')
+    await expect(option.getByRole('radio')).toBeChecked()
   })
 
   test('pops out into a window of its own, where it was', async ({
@@ -188,10 +188,12 @@ test.describe('Control Room live link', () => {
     expect(opened.searchParams.get('screen')).toBe(String(stage.id))
     const panel = popup.getByTestId('share-window')
     await expect(
-      panel.locator(
-        `[data-testid="share-screen-option"][data-screen-id="${stage.id}"]`,
-      ),
-    ).toHaveAttribute('aria-checked', 'true')
+      panel
+        .locator(
+          `[data-testid="share-screen-option"][data-screen-id="${stage.id}"]`,
+        )
+        .getByRole('radio'),
+    ).toBeChecked()
     // The window has the dialog alone: no sidebar.
     await expect(popup.getByRole('navigation')).toHaveCount(0)
 
@@ -204,7 +206,7 @@ test.describe('Control Room live link', () => {
     await popup.close()
   })
 
-  test('puts the QR code of the newest link on the screen, hidden or not, until turned off', async ({
+  test('puts the QR code of the newest link on the screen, hidden or not, until turned off, from the screen step too', async ({
     page,
     context,
     request,
@@ -237,8 +239,15 @@ test.describe('Control Room live link', () => {
     await expect(qr).toBeVisible()
     await request.post('/api/presentation/show')
 
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    // Done, and later: picking the screen again offers to take it off.
+    await modal.getByTestId('share-done').click()
+    await expect(modal).toBeHidden()
+    await expect(qr).toBeVisible()
+    const again = await shareScreenStep(page, stage.id)
+    const stepToggle = again.getByTestId('share-screen-qr-toggle')
+    await expect(stepToggle).toHaveAttribute('aria-checked', 'true')
+    await stepToggle.click()
+    await expect(stepToggle).toHaveAttribute('aria-checked', 'false')
     await expect(screen.getByTestId('screen-share-qr')).toHaveCount(0)
     await expect(screen.getByText(line).last()).toBeVisible()
     await screen.close()

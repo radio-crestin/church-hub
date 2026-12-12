@@ -35,7 +35,7 @@ export function LinkField({
       />
       <div className="flex gap-2">
         <Button
-          variant={canOpen ? 'secondary' : 'primary'}
+          variant="secondary"
           onClick={() => copy(url)}
           className="flex-1"
           data-testid={`${testId}-copy`}

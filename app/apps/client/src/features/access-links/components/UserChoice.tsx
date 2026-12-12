@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { UserWithPermissions } from '~/features/users/types'
@@ -6,66 +7,65 @@ interface UserChoiceProps {
   users: UserWithPermissions[]
   userId: number | null
   onChange: (userId: number) => void
-  labelledBy: string
 }
 
 const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?'
 
-/** The active users, each with their role, to pick who the link signs in as. */
-export function UserChoice({
-  users,
-  userId,
-  onChange,
-  labelledBy,
-}: UserChoiceProps) {
-  const { t } = useTranslation('settings')
+/**
+ * The active users, each with their role (or how many permissions of their
+ * own they hold), to pick who the link signs in as. Radio buttons: arrows
+ * move the pick.
+ */
+export function UserChoice({ users, userId, onChange }: UserChoiceProps) {
+  const { t } = useTranslation()
+  const name = useId()
+  const describe = (user: UserWithPermissions) => {
+    if (user.isSuperAdmin) return t('users:superAdmin')
+    if (user.roleName) {
+      return t(`settings:sections.users.roles.${user.roleName}`, user.roleName)
+    }
+    return t('settings:sections.sharing.access.permissions', {
+      count: user.permissions.length,
+    })
+  }
+
   return (
-    <div
-      role="radiogroup"
-      aria-labelledby={labelledBy}
+    <fieldset
       data-testid="access-user-choice"
       className="flex max-h-64 flex-col gap-0.5 overflow-y-auto"
     >
-      {users.map((user) => {
-        const checked = user.id === userId
-        const role = user.isSuperAdmin
-          ? t('users:superAdmin')
-          : user.roleName &&
-            t(`sections.users.roles.${user.roleName}`, user.roleName)
-        return (
-          <button
-            key={user.id}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            onClick={() => onChange(user.id)}
-            data-testid="access-user-option"
-            data-user-id={user.id}
-            className={`flex min-h-11 items-center gap-3 rounded-lg px-2 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${
-              checked
-                ? 'bg-selected shadow-[inset_0_0_0_1px_var(--color-line-strong)]'
-                : 'hover:bg-hover'
-            }`}
+      <legend className="sr-only">
+        {t('settings:sections.sharing.access.user')}
+      </legend>
+      {users.map((user) => (
+        <label
+          key={user.id}
+          data-testid="access-user-option"
+          data-user-id={user.id}
+          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 transition-colors hover:bg-hover has-[:checked]:bg-selected has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-line-strong)] has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-focus"
+        >
+          <input
+            type="radio"
+            name={name}
+            value={user.id}
+            checked={user.id === userId}
+            onChange={() => onChange(user.id)}
+            className="sr-only"
+          />
+          <span
+            aria-hidden
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-field text-sm font-medium text-fg-label"
           >
-            <span
-              aria-hidden
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-field text-sm font-medium text-fg-label"
-            >
-              {initial(user.name)}
+            {initial(user.name)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm text-fg">{user.name}</span>
+            <span className="block truncate text-xs text-fg-hint">
+              {describe(user)}
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm text-fg">
-                {user.name}
-              </span>
-              {role && (
-                <span className="block truncate text-xs text-fg-hint">
-                  {role}
-                </span>
-              )}
-            </span>
-          </button>
-        )
-      })}
-    </div>
+          </span>
+        </label>
+      ))}
+    </fieldset>
   )
 }

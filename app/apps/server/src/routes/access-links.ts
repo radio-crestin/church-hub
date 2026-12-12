@@ -1,8 +1,11 @@
+import { holdsPermission } from '../middleware/permissions'
+import type { RequestContext } from '../middleware/types'
 import {
   createAccessLink,
   deleteAccessLink,
   listAccessLinks,
 } from '../service/access-links'
+import { getUserById } from '../service/users'
 import type { Permission } from '../service/users/types'
 import { createLogger } from '../utils/logger'
 
@@ -23,11 +26,28 @@ function parseCreateInput(body: unknown) {
   }
 }
 
+/**
+ * Whether the caller may sign others in as the user: only as someone who
+ * holds no permission the caller lacks, so a link never lifts anyone above
+ * who made it. An unknown user is left to the create to refuse.
+ */
+function mayActAs(caller: RequestContext | null, userId: number): boolean {
+  const user = getUserById(userId)
+  if (!user || caller?.authType === 'app') return true
+  if (user.isSuperAdmin) return false
+  return user.permissions.every((permission) =>
+    holdsPermission(caller, permission),
+  )
+}
+
 /** A failed create as its answer: no user, no cloud, or the cloud refused. */
 function createFailure(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
   if (message === 'unknown_user') {
-    return Response.json({ error: 'No such active user' }, { status: 404 })
+    return Response.json(
+      { error: 'No such active user', code: 'unknown_user' },
+      { status: 404 },
+    )
   }
   if (message === 'not_connected') {
     return Response.json(
@@ -46,12 +66,14 @@ function createFailure(error: unknown) {
  * GET    /api/access-links      → the links that work
  * POST   /api/access-links      { userId, name?, networkOnly? } → the link
  * DELETE /api/access-links/:id  → deletes it
- * All need users.edit.
+ * All need users.edit; a link signs in only as a user who holds no
+ * permission its maker lacks.
  */
 export async function handleAccessLinkRoutes(
   req: Request,
   url: URL,
   checkPermission: (permission: Permission) => Response | null,
+  caller: RequestContext | null,
 ): Promise<Response | null> {
   const { pathname } = url
   if (!pathname.startsWith('/api/access-links')) return null
@@ -68,6 +90,15 @@ export async function handleAccessLinkRoutes(
       return Response.json(
         { error: 'userId must be a user id, name a string' },
         { status: 400 },
+      )
+    }
+    if (!mayActAs(caller, input.userId)) {
+      return Response.json(
+        {
+          error: 'The user holds permissions you lack',
+          code: 'not_allowed',
+        },
+        { status: 403 },
       )
     }
     try {

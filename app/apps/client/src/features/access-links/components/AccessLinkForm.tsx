@@ -18,13 +18,12 @@ interface AccessLinkFormProps {
 }
 
 /**
- * Who the link signs in as, who it is for, and, under the advanced
- * settings, whether it works on the church network only instead of from
- * anywhere through Church Hub Cloud.
+ * Who the link signs in as, a name to tell it apart, and, under the
+ * advanced settings, whether it works on the church network only instead
+ * of from anywhere through Church Hub Cloud.
  */
 export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
   const { t } = useTranslation('settings')
-  const usersLabelId = useId()
   const nameId = useId()
   const { data: users = [], isLoading } = useUsers()
   const { remoteAccess } = useRemoteAccess()
@@ -35,22 +34,16 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
   const [advanced, setAdvanced] = useState(false)
   const [networkOnly, setNetworkOnly] = useState(false)
   const needsCloud = !networkOnly && cloud.connected === false
+  const useNetworkOnly = () => {
+    setAdvanced(true)
+    setNetworkOnly(true)
+  }
 
   if (isLoading || cloud.connected === undefined) return null
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <span id={usersLabelId} className="text-xs text-fg-label">
-          {t('sections.sharing.access.user')}
-        </span>
-        <UserChoice
-          users={accounts}
-          userId={userId}
-          onChange={setUserId}
-          labelledBy={usersLabelId}
-        />
-      </div>
+      <UserChoice users={accounts} userId={userId} onChange={setUserId} />
       <div className="flex flex-col gap-1.5">
         <label htmlFor={nameId} className="text-xs text-fg-label">
           {t('sections.sharing.access.name')}
@@ -93,7 +86,7 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
         )}
       </div>
       {needsCloud ? (
-        <CloudNotConnected />
+        <CloudNotConnected onNetworkOnly={useNetworkOnly} />
       ) : (
         <Button
           onClick={() =>
