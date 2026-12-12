@@ -3,7 +3,7 @@
  * Run with: bun run fixtures
  *
  * Dumps:
- * - Screens (with their own template's design)
+ * - Screens (their designs are the factory design of their type, never dumped)
  * - Songs (with slides)
  * - Song categories
  * - Bible translations (metadata only)
@@ -33,11 +33,6 @@ interface ScreenRow {
   open_mode: string
   is_fullscreen: number
   sort_order: number
-  width: number
-  height: number
-  layouts: string
-  global_settings: string
-  next_slide: string
 }
 
 interface ScreenFixture {
@@ -47,14 +42,6 @@ interface ScreenFixture {
   openMode: string
   isFullscreen: boolean
   sortOrder: number
-  /** The screen's own template (seed-screens makes it a template again). */
-  design: {
-    width: number
-    height: number
-    layouts: Record<string, Record<string, unknown>>
-    globalSettings: Record<string, unknown>
-    nextSlide: Record<string, unknown>
-  }
 }
 
 interface SongCategoryRow {
@@ -166,13 +153,13 @@ interface AppSettingFixture {
 // Dump Functions
 // ============================================================================
 
+/**
+ * The screens only: a fresh install draws each with the factory design of its
+ * type, so a dump never freezes one machine's designs into every new install.
+ */
 function dumpScreens(db: Database): void {
   const screens = db
-    .query(
-      `SELECT s.*, t.width, t.height, t.layouts, t.global_settings, t.next_slide
-       FROM screens s JOIN slide_templates t ON t.id = s.template_id
-       ORDER BY s.sort_order`,
-    )
+    .query('SELECT * FROM screens ORDER BY sort_order')
     .all() as ScreenRow[]
 
   if (screens.length === 0) {
@@ -188,13 +175,6 @@ function dumpScreens(db: Database): void {
     openMode: screen.open_mode,
     isFullscreen: screen.is_fullscreen === 1,
     sortOrder: screen.sort_order,
-    design: {
-      width: screen.width,
-      height: screen.height,
-      layouts: JSON.parse(screen.layouts),
-      globalSettings: JSON.parse(screen.global_settings),
-      nextSlide: JSON.parse(screen.next_slide),
-    },
   }))
 
   const outputPath = join(FIXTURES_DIR, 'default-screens.json')
