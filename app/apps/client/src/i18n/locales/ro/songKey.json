@@ -1,33 +1,33 @@
 {
-  "title": "Game cântări",
+  "title": "Gamele cântărilor",
   "dateGroups": {
     "today": "Astăzi",
     "yesterday": "Ieri"
   },
-  "songCount": "{{count}} cântări prezentate",
-  "songCount_one": "{{count}} cântare prezentată",
-  "songCount_few": "{{count}} cântări prezentate",
-  "songCount_other": "{{count}} de cântări prezentate",
-  "presentedCount": "Prezentată de {{count}} ori",
-  "presentedCount_one": "Prezentată o dată",
-  "presentedCount_few": "Prezentată de {{count}} ori",
-  "presentedCount_other": "Prezentată de {{count}} de ori",
+  "songCount": "{{count}} cântări afișate",
+  "songCount_one": "{{count}} cântare afișată",
+  "songCount_few": "{{count}} cântări afișate",
+  "songCount_other": "{{count}} de cântări afișate",
+  "presentedCount": "Afișată de {{count}} ori",
+  "presentedCount_one": "Afișată o dată",
+  "presentedCount_few": "Afișată de {{count}} ori",
+  "presentedCount_other": "Afișată de {{count}} de ori",
   "noKeyLine": "Fără gamă",
   "actions": {
-    "refresh": "Reîmprospătează lista"
+    "refresh": "Actualizează lista"
   },
   "emptyState": {
-    "title": "Încă nu s-a prezentat nicio cântare",
-    "description": "Cântările apar aici după ce le prezinți"
+    "title": "Nicio cântare afișată",
+    "description": "Afișează o cântare pe ecran ca să o vezi aici."
   },
   "dialog": {
     "title": "Gama cântării",
     "songTitle": "Cântare",
     "keyLine": "Gamă",
-    "keyLinePlaceholder": "ex.: Do major, La minor",
+    "keyLinePlaceholder": "Ex.: do major, la minor",
     "cancel": "Anulează",
     "save": "Salvează",
-    "saving": "Se salvează...",
+    "saving": "Se salvează…",
     "openSong": "Deschide cântarea"
   }
 }

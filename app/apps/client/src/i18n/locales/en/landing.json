@@ -1,8 +1,8 @@
 {
   "meta": {
-    "title": "Church Hub: free presentation software for churches",
-    "description": "Songs, the Bible and the service program on the projector, live on YouTube with OBS, and phones as remote controls. Free and open source, for macOS, Windows and Linux.",
-    "ogImageAlt": "Church Hub: a verse on the projector and the app that shows it"
+    "title": "Church Hub, a free projection app for churches",
+    "description": "Show songs, Bible verses, and the service presentation with a projector, go live on YouTube with OBS, and use phones as remotes. Free and open source for macOS, Windows, and Linux.",
+    "ogImageAlt": "Church Hub logo and the words “Songs and the Bible on your church’s screen”"
   },
   "nav": {
     "label": "Main",
@@ -13,12 +13,12 @@
     "github": "GitHub",
     "stars": "{{count}} stars on GitHub",
     "signIn": "Sign in",
-    "openApp": "Open dashboard",
+    "openApp": "Open app",
     "language": "Language",
     "home": "Church Hub, home",
     "product": "Product",
     "resources": "Resources",
-    "menu": "Menu",
+    "menu": "Open menu",
     "closeMenu": "Close menu",
     "productItems": {
       "songs": {
@@ -27,23 +27,23 @@
       },
       "bible": {
         "title": "Bible",
-        "body": "A verse by reference or by word."
+        "body": "Find a verse by reference or keyword."
       },
       "programs": {
         "title": "Presentations",
-        "body": "The service program, ready for Sunday."
+        "body": "Get Sunday’s presentation ready."
       },
       "live": {
-        "title": "Live stream",
-        "body": "YouTube with your OBS scenes, in one click."
+        "title": "Livestream",
+        "body": "Go live on YouTube with OBS scenes in one click."
       },
       "phones": {
         "title": "Phone remote",
-        "body": "Move the verses from anywhere in the room."
+        "body": "Change song slides from anywhere in the room."
       },
       "church": {
         "title": "Church page",
-        "body": "The church’s songs and programs, in a browser."
+        "body": "Open your church’s songs and presentations in a browser."
       }
     },
     "resourceItems": {
@@ -53,21 +53,21 @@
       },
       "faq": {
         "title": "Questions",
-        "body": "What churches ask before installing."
+        "body": "See what churches ask before installing."
       },
       "releases": {
-        "title": "Releases",
-        "body": "What’s new in each version, on GitHub."
+        "title": "See releases",
+        "body": "See what’s new in each version on GitHub."
       },
       "github": {
         "title": "GitHub",
-        "body": "The app’s code, open to everyone."
+        "body": "Anyone can read the app’s code."
       }
     }
   },
   "hero": {
-    "title": "Songs and the Bible, on your church’s screen.",
-    "subtitle": "Free presentation software for churches: over 26,000 songs, the Bible, the service program and the live stream, in one app for macOS, Windows and Linux.",
+    "title": "Songs and the Bible on your church’s screen",
+    "subtitle": "A free projection app for churches with over 26,000 songs, the Bible, service presentations, and livestreaming. It runs on macOS, Windows, and Linux.",
     "facts": [
       "Free, with no subscription",
       "Works without internet",
@@ -83,13 +83,13 @@
     "notes": {
       "macIntel": "A Mac with an Intel processor?",
       "macIntelLink": "Download for Intel",
-      "windowsArm": "There is no ARM build yet: Windows 11 on ARM runs this 64-bit version through emulation.",
-      "linuxArm": "There is no build for Linux on ARM yet.",
-      "phone": "Church Hub is installed on the church’s computer. Open this page there to download it."
+      "windowsArm": "There’s no ARM version yet. Windows 11 on ARM can run this 64-bit version through emulation.",
+      "linuxArm": "There’s no version for Linux on ARM yet.",
+      "phone": "Open this page on the church computer to download and install Church Hub."
     },
     "moreSystems": "Other systems",
     "menuLabel": "Download for another system",
-    "allReleases": "All releases, on GitHub"
+    "allReleases": "All releases on GitHub"
   },
   "systems": {
     "macos-arm64": {
@@ -124,30 +124,30 @@
     }
   },
   "stage": {
-    "label": "The church’s screen, as in the app",
-    "laptop": "The projection computer",
-    "screen": "The screen in the church",
+    "label": "The church screen as shown in the app",
+    "laptop": "Church computer",
+    "screen": "Church screen",
     "tour": {
-      "label": "A tour of the app",
+      "label": "App tour",
       "play": "Play",
       "pause": "Pause",
       "resume": "Resume tour",
-      "replay": "Again",
+      "replay": "Replay",
       "restart": "Restart",
       "previous": "Previous step",
       "next": "Next step",
       "step": "{{current}}/{{total}}",
       "goTo": "Step {{current}}: {{caption}}",
-      "keys": "Space: pause · ← →: steps",
-      "phoneAlt": "Church Hub on a phone: the chorus on screen and the Previous and Next buttons"
+      "keys": "Space: play/pause · ← →: steps",
+      "phoneAlt": "Church Hub on a phone, showing the chorus and the “Previous” and “Next” buttons"
     },
     "demo": {
-      "start": "Try it yourself",
-      "back": "Back to the tour",
-      "frame": "Church Hub, the real app, to try",
-      "screen": "The church's screen, showing what the app projects",
-      "loading": "Starting the app in your browser (about 15 MB)…",
-      "ready": "It's the real app: pick a song, press Next and watch the church's screen."
+      "start": "Try the app",
+      "back": "Return to tour",
+      "frame": "Church Hub demo",
+      "screen": "Church screen showing what the app projects",
+      "loading": "Loading the app in your browser (about 15 MB)…",
+      "ready": "Try the app. Choose a song and press “Next” to see what changes on the church screen."
     },
     "steps": [
       {
@@ -211,7 +211,7 @@
   },
   "story": {
     "title": "One Sunday, from start to finish",
-    "body": "Everything the operator needs is on one screen, from Saturday’s program to the last song.",
+    "body": "Everything you need is on one screen, from preparing the presentation on Saturday to showing the last song.",
     "chapters": [
       {
         "time": "Saturday evening",
@@ -246,45 +246,45 @@
     ]
   },
   "more": {
-    "title": "Everything else a service needs",
+    "title": "More tools for your service",
     "items": {
       "screens": {
-        "title": "Every screen",
-        "body": "The projector, a screen for the stage, the live stream and a kiosk, all from one computer."
+        "title": "All your screens",
+        "body": "Use one computer for the projector, stage screen, livestream, and kiosk screen."
       },
       "cloud": {
         "title": "Church Hub Cloud",
-        "body": "The same songs and programs on every computer and phone of the church, with backups. Optional, with a Google account."
+        "body": "Keep songs and presentations in sync across your church’s computers and phones, with backups. This optional feature requires a Google account."
       },
       "translation": {
         "title": "Live translation",
-        "body": "The sermon, translated as it is preached, for listeners to hear and read on their own phone, in their own language."
+        "body": "The sermon is translated as it’s preached. You can listen and read along in your language on your phone."
       },
       "import": {
-        "title": "Your songs, too",
-        "body": "Bring songs from OpenSong and PowerPoint by dropping the files on the window. Duplicates are found on their own."
+        "title": "Song import",
+        "body": "Drop OpenSong or PowerPoint files into the app window. The app automatically finds songs you already have."
       },
       "clicker": {
-        "title": "Presenter clicker",
-        "body": "A clicker moves the slides, and its black-screen button hides the screen."
+        "title": "Slide remote",
+        "body": "Use a remote to change slides. Press its black-screen button to hide what’s on screen."
       },
       "keys": {
-        "title": "Keys for the musicians",
-        "body": "Each song’s key stays beside it: in the list, in the program and in the history of what was sung."
+        "title": "Song keys",
+        "body": "Musicians can see each song’s key in the list, in the presentation, and in the history of songs sung."
       },
       "music": {
         "title": "Background music",
-        "body": "Music from your folders for the service, with a queue, shuffle and a volume of its own."
+        "body": "Play music from your folders during the service, with a queue, shuffle, and separate volume control."
       },
       "export": {
         "title": "Print and share",
-        "body": "Songs to PDF or Word, programs as files or as plain text."
+        "body": "Export songs as PDF or Word files and presentations as files or plain text."
       }
     }
   },
   "trust": {
     "title": "Free, open and yours",
-    "body": "Church Hub is made for churches: nothing to pay, nothing to sign up for, and the church’s data stays the church’s.",
+    "body": "Church Hub is made for churches. You can use it for free without an account, and your church owns its data.",
     "points": [
       {
         "title": "Free",
@@ -304,7 +304,7 @@
       }
     ],
     "repo": {
-      "description": "The app’s code, every release and the list of reported problems.",
+      "description": "Find the app’s code, every release, and the list of reported problems.",
       "cta": "View the code",
       "latest": "Latest version {{version}}"
     }
@@ -332,15 +332,15 @@
   },
   "download": {
     "title": "Ready for Sunday?",
-    "body": "Download Church Hub for the church’s computer. It’s free, and you need no account.",
-    "listLabel": "Every system",
+    "body": "Download Church Hub for the church computer. It’s free, and you don’t need an account.",
+    "listLabel": "All systems",
     "yourSystem": "Your system",
     "button": "Download {{format}}",
     "release": "Released on {{date}}.",
-    "allReleases": "All releases, on GitHub",
+    "allReleases": "All releases on GitHub",
     "testVersion": "test version",
     "unavailable": "See on GitHub",
-    "macNote": "If macOS says the app “is damaged”, run this in Terminal:",
+    "macNote": "If macOS says the app is damaged, run the command below in Terminal.",
     "linuxNote": "On Linux, make the file executable (chmod +x) and open it."
   },
   "faq": {
@@ -377,11 +377,11 @@
     ]
   },
   "footer": {
-    "tagline": "Free presentation software for churches, open source on GitHub.",
+    "tagline": "A free, open-source projection app for churches. Find the code on GitHub.",
     "product": "Product",
     "resources": "Resources",
     "github": "Code on GitHub",
-    "releases": "All releases",
+    "releases": "See all releases",
     "issues": "Report a problem",
     "privacy": "Privacy",
     "language": "Language"

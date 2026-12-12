@@ -9,8 +9,8 @@
     "title": "Tracks",
     "count_one": "{{count}} track",
     "count_other": "{{count}} tracks",
-    "search": "Search all music…",
-    "recentSearches": "Recent searches:",
+    "search": "Search library…",
+    "recentSearches": "Recent searches",
     "resultsFor": "Results for “{{query}}”",
     "columns": {
       "title": "Title",
@@ -23,45 +23,45 @@
     "queue": "Queue",
     "more": "More",
     "viewActions": "Actions for this list",
-    "newPlaylistWith": "New playlist with this track",
-    "removeFromPlaylist": "Remove from this playlist",
-    "hint": "Click a track to play it · the ⋮ menu adds it to a playlist",
+    "newPlaylistWith": "Create playlist",
+    "removeFromPlaylist": "Remove from playlist",
+    "hint": "Click a track to play it. Use the ⋮ menu to add it to a playlist.",
     "empty": {
       "all": "No music yet",
       "recent": "Nothing played yet",
       "playlist": "This playlist is empty",
       "folder": "No tracks in this folder",
-      "search": "Nothing found"
+      "search": "No tracks found"
     },
     "emptyHint": {
-      "all": "Add a folder with audio files",
-      "recent": "Tracks you play show up here",
-      "playlist": "Add tracks from the ⋮ menu of any track",
-      "folder": "Sync the folder to read its files again"
+      "all": "Add a folder with audio files.",
+      "recent": "Tracks you play show up here.",
+      "playlist": "Use a track’s ⋮ menu to add it to this playlist.",
+      "folder": "Rescan the folder to check for audio files."
     }
   },
   "folders": {
     "title": "Folders",
-    "add": "Add Folder",
-    "addDescription": "Select a folder to scan for audio files",
-    "sync": "Sync",
-    "syncing": "Syncing...",
-    "syncComplete": "Sync complete",
-    "delete": "Remove Folder",
-    "deleteConfirm": "Are you sure you want to remove this folder?",
-    "empty": "No folders added",
-    "emptyDescription": "Add a folder to start browsing your music files",
-    "tracks": "{{count}} tracks",
-    "lastSync": "Last sync: {{date}}",
+    "add": "Add folder",
+    "addDescription": "Choose a folder with audio files",
+    "sync": "Rescan folder",
+    "syncing": "Rescanning…",
+    "syncComplete": "Scan complete",
+    "delete": "Remove folder",
+    "deleteConfirm": "Remove this folder from the library? Its tracks will also be removed from playlists.",
+    "empty": "Add a folder with audio files.",
+    "emptyDescription": "Add a folder to browse its audio files.",
+    "tracks": "Tracks: {{count}}",
+    "lastSync": "Last scan: {{date}}",
     "rename": "Rename",
-    "name": "Folder Name"
+    "name": "Folder name"
   },
   "files": {
     "title": "Files",
     "empty": "No files found",
-    "search": "Search files...",
-    "addToQueue": "Add to Queue",
-    "addFolderToQueue": "Add All to Queue",
+    "search": "Search files…",
+    "addToQueue": "Add to queue",
+    "addFolderToQueue": "Queue all tracks",
     "play": "Play"
   },
   "player": {
@@ -71,8 +71,8 @@
     "queueCount_one": "{{count}} track in queue",
     "queueCount_other": "{{count}} tracks in queue",
     "clearQueue": "Clear queue",
-    "previous": "Previous",
-    "next": "Next",
+    "previous": "Previous track",
+    "next": "Next track",
     "play": "Play",
     "pause": "Pause",
     "resume": "Resume",
@@ -82,9 +82,9 @@
     "unmute": "Unmute",
     "noTrack": "No track playing",
     "queueEmpty": "Queue is empty",
-    "emptyQueue": "Queue is empty",
+    "emptyQueue": "Add tracks to the queue.",
     "removeFromQueue": "Remove from queue",
-    "addSongsToQueue": "Add songs to the queue to start playing",
+    "addSongsToQueue": "Add tracks to the queue, then press Play.",
     "order": "Play order",
     "orders": {
       "in_order": "In order",
@@ -95,31 +95,31 @@
   },
   "playlist": {
     "title": "Playlists",
-    "create": "Create Playlist",
-    "edit": "Edit Playlist",
-    "delete": "Delete Playlist",
-    "deleteConfirm": "Are you sure you want to delete this playlist?",
-    "name": "Playlist Name",
+    "create": "Create playlist",
+    "edit": "Edit playlist",
+    "delete": "Delete playlist",
+    "deleteConfirm": "Delete this playlist? You can’t undo this.",
+    "name": "Playlist name",
     "description": "Description",
-    "empty": "No playlists",
-    "emptyDescription": "Create a playlist to organize your music",
+    "empty": "Create a playlist to group tracks.",
+    "emptyDescription": "Create a playlist to organize your music.",
     "addTo": "Add to playlist",
-    "removeFrom": "Remove from Playlist",
-    "items": "{{count}} items",
-    "duration": "{{duration}} total",
+    "removeFrom": "Remove from playlist",
+    "items": "Tracks: {{count}}",
+    "duration": "Total duration: {{duration}}",
     "new": "New playlist",
-    "newMessage": "Group tracks you play together, like song categories.",
-    "newWithTrack": "It starts with “{{title}}”."
+    "newMessage": "Group tracks you play together.",
+    "newWithTrack": "This playlist starts with “{{title}}”."
   },
   "syncResult": {
-    "added": "{{count}} files added",
-    "removed": "{{count}} files removed",
-    "updated": "{{count}} files updated",
-    "errors": "{{count}} errors"
+    "added": "Files added: {{count}}",
+    "removed": "Files removed from the library: {{count}}",
+    "updated": "Files updated: {{count}}",
+    "errors": "Scan errors: {{count}}"
   },
   "playlistPicker": {
     "search": "Search playlists…",
-    "noMatch": "No playlist matches",
+    "noMatch": "No matches",
     "close": "Close"
   }
 }
