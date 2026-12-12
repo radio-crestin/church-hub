@@ -1,5 +1,5 @@
 # Task worktrees: church-hub specifics
-How an agent working a Superfactory task sets up, tests and builds its worktree here. Open when you work a task in a worktree, or finish and clean one up. Project-wide rules are in the root `CLAUDE.md`.
+How an agent working a task sets up, tests and builds its worktree here. Open when you work a task in a worktree, or finish and clean one up. Project-wide rules are in the root `CLAUDE.md`.
 
 ## Working a task
 - **Your environment**: `bun app/scripts/worktree-setup.ts <task-id>` sets up the worktree on its own port block: twelve ports from 20000 + 12 × n (n = task number; T-168 → 22016), printed by the script. After client changes, rebuild the client for that port (`VITE_API_PORT=<port> VITE_SERVER_PORT=<port> bun run build` in `app/apps/client`).
