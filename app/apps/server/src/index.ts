@@ -99,6 +99,7 @@ import {
 import { warmupSearchIndex as warmupSongsSearchIndex } from './service/songs'
 import { startSyncScheduler } from './service/sync'
 import { setCloudSyncFollowUp } from './service/sync/cloud/runCloudSyncCycle'
+import { startWebhooks } from './service/webhooks'
 import { startBootServer } from './utils/bootServer'
 import {
   type BootPhase,
@@ -355,6 +356,7 @@ async function main() {
   // Each livestream's HLS, subtitles and events go to the S3 bucket while
   // HLS & S3 is on.
   startHlsUploader()
+  startWebhooks()
 
   // Pages learn at once when the sync service or the relay goes down or
   // comes back (the quiet "not synced" indicator).

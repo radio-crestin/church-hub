@@ -24,6 +24,7 @@ const features = {
       'live-translation',
       'users',
       'livestream-hls',
+      'webhooks',
     ],
   },
 }

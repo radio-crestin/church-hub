@@ -22,6 +22,7 @@ const FEATURES = {
     label: 'livestreamHls',
     to: '/settings/livestream/hls',
   },
+  webhooks: { label: 'webhooks', to: '/settings/webhooks' },
 } as const satisfies Record<SecretFeature, { label: string; to: string }>
 
 /**

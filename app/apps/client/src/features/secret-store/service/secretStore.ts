@@ -14,6 +14,7 @@ export type SecretFeature =
   | 'live-translation'
   | 'users'
   | 'livestream-hls'
+  | 'webhooks'
 
 export interface SecretStoreStatus {
   /** Where the key sealing saved secrets is kept; null while locked. */

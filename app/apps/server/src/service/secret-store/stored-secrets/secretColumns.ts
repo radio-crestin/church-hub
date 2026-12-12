@@ -16,6 +16,7 @@ export type SecretFeature =
   | 'live-translation'
   | 'users'
   | 'livestream-hls'
+  | 'webhooks'
 
 /**
  * A column holding a secret. Every value in it is sealed (secretPlaces has
@@ -63,6 +64,17 @@ function forgetServerSecret(db: Database, rowid: number, key = '') {
 function forgetHlsKey(db: Database, rowid: number) {
   db.run(
     "UPDATE livestream_hls_storage SET secret_access_key = '', is_enabled = 0 WHERE rowid = ?",
+    [rowid],
+  )
+}
+
+/**
+ * A webhook keeps its name and events, off, until its URL and secret are
+ * entered again: unsigned, its receiver would reject or trust it.
+ */
+function forgetWebhook(db: Database, rowid: number) {
+  db.run(
+    "UPDATE webhooks SET url = '', secret = '', is_enabled = 0 WHERE rowid = ?",
     [rowid],
   )
 }
@@ -115,6 +127,13 @@ export const SECRET_COLUMNS: readonly SecretColumn[] = [
     feature: () => 'song-sources',
     forget: blank('song_source_storage', 'secret_access_key'),
   },
+  ...['url', 'secret'].map((column) => ({
+    table: 'webhooks',
+    column,
+    rowKey: 'id',
+    feature: () => 'webhooks' as const,
+    forget: forgetWebhook,
+  })),
   {
     table: 'livestream_hls_storage',
     column: 'secret_access_key',

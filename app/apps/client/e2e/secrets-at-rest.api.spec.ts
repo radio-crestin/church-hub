@@ -10,6 +10,7 @@ import {
 
 import { ExtraServer } from './helpers/extra-server'
 import {
+  CANARY_WEBHOOK_ID,
   SECRETS,
   sha256,
   toPlainTextShape,
@@ -149,6 +150,19 @@ test('the first start seals every secret and leaves no plain copy', async () => 
     ),
   ).toBe(SECRETS.adminToken)
 
+  expect(
+    openStored(
+      `SELECT url AS value FROM webhooks WHERE id = '${CANARY_WEBHOOK_ID}'`,
+      `webhooks.url:${CANARY_WEBHOOK_ID}`,
+    ),
+  ).toBe(SECRETS.webhookUrl)
+  expect(
+    openStored(
+      `SELECT secret AS value FROM webhooks WHERE id = '${CANARY_WEBHOOK_ID}'`,
+      `webhooks.secret:${CANARY_WEBHOOK_ID}`,
+    ),
+  ).toBe(SECRETS.webhookSecret)
+
   // A value moved to another row no longer opens.
   const remote = storedValue(
     computerA.databasePath,
@@ -193,6 +207,20 @@ test('after the restart every feature still uses its secret', async () => {
   const hls = await json(apiA.get('/api/livestream/hls/config'))
   expect(hls.data).toMatchObject({ hasSecret: true, isEnabled: true })
   expect(JSON.stringify(hls)).not.toContain(SECRETS.hlsSecret)
+
+  const webhooks = await apiA.get('/api/webhooks')
+  const webhooksText = await webhooks.text()
+  expect(webhooksText).not.toContain(SECRETS.webhookUrl)
+  expect(webhooksText).not.toContain(SECRETS.webhookSecret)
+  expect(
+    JSON.parse(webhooksText).data.find(
+      (w: { id: string }) => w.id === CANARY_WEBHOOK_ID,
+    ),
+  ).toMatchObject({
+    maskedUrl: 'https://hooks.example.com/…',
+    hasUrl: true,
+    hasSecret: true,
+  })
 
   const status = await json(apiA.get('/api/secret-store'))
   expect(status.data).toEqual({
@@ -351,8 +379,20 @@ test('a backup restored on another computer asks to set its features up again', 
     'remote-access',
     'song-sources',
     'users',
+    'webhooks',
     'youtube',
   ])
+  const webhook = (await json(apiB.get('/api/webhooks'))).data.find(
+    (w: { id: string }) => w.id === CANARY_WEBHOOK_ID,
+  )
+  expect(webhook).toMatchObject({
+    name: 'E2E canary webhook',
+    events: ['song.shown'],
+    maskedUrl: null,
+    hasUrl: false,
+    hasSecret: false,
+    isEnabled: false,
+  })
 
   const listener = await json(apiB.get('/api/live-translation/stream-secret'))
   expect(listener.secret).toMatch(/^h1[A-Za-z0-9_-]{43}$/)

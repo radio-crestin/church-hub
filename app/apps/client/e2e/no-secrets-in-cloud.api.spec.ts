@@ -188,6 +188,7 @@ test('restoring a cloud backup keeps this computer signed in and lists what to s
       'obs',
       'remote-access',
       'song-sources',
+      'webhooks',
       'youtube',
     ]),
   )

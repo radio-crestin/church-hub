@@ -33,6 +33,13 @@ export const secretPlaces = {
     ...at('livestream_hls_storage', 'secret_access_key'),
     destination: ['endpoint'],
   },
+  /** A webhook's URL: Slack, Discord or Zapier ones carry their token. */
+  webhookUrl: (webhookId: string) => at('webhooks', 'url', webhookId),
+  /** A webhook's signing secret, kept only for the URL it was saved for. */
+  webhookSecret: (webhookId: string) => ({
+    ...at('webhooks', 'secret', webhookId),
+    destination: ['url'],
+  }),
   /** A user's token, tied to its row by the token's hash. */
   userToken: (tokenHash: string) => at('users', 'token', tokenHash),
   systemToken: (name: string) => at('app_sessions', 'session_token', name),

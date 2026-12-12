@@ -29,6 +29,7 @@ import { addSongSources } from './add-song-sources'
 import { addSongVersionsPermissions } from './add-song-versions-permissions'
 import { addSync } from './add-sync'
 import { addUserAuthFields } from './add-user-auth-fields'
+import { addWebhooks } from './add-webhooks'
 import { addYouTubeBroadcastSettings } from './add-youtube-broadcast-settings'
 import { alignFactorySongSlides } from './align-factory-song-slides'
 import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
@@ -585,6 +586,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Each livestream's HLS, subtitles and events, uploaded to an S3 bucket.
   runStep('add_livestream_hls', 'Running add livestream HLS migration', () =>
     addLivestreamHls(rawDb),
+  )
+
+  // Webhooks: live events POSTed to the URLs the user sets up.
+  runStep('add_webhooks', 'Running add webhooks migration', () =>
+    addWebhooks(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

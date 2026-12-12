@@ -1,3 +1,4 @@
+export { buildLiveEvent } from './buildLiveEvent'
 export { emitLiveEvent, onLiveEvent } from './liveEventBus'
 export { startLiveEvents } from './startLiveEvents'
 export { toLiveContent } from './toLiveContent'
