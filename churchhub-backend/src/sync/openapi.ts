@@ -14,6 +14,7 @@ import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
 import { deviceAccountSchema } from './deviceAccount'
 import { sharedScreenMediaOpenApiPaths } from '../sharedScreens/sharedScreenMediaOpenApi'
+import { mediaOpenApiPaths } from './media/mediaOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
 import { ENTITY_TYPES } from './types'
@@ -552,7 +553,7 @@ export const syncOpenApi = {
       post: {
         summary: 'Publish the church’s media',
         description:
-          'The church server only: every media file its synced data references (song backgrounds, slides, videos), each time in full and in priority order. Files are content-addressed under the church’s secret prefix (media/<sha256>); those already there are listed in media/index.json ({ media: { <id>: { hash, size, type } } }), which readers fetch with the rest of the church; each missing one gets a presigned PUT (valid 15 minutes, its headers signed), after which the server publishes again; files no longer referenced are deleted. Limits: SYNC_MEDIA_MAX_FILE_BYTES per file (default 512 MiB) and SYNC_MEDIA_MAX_BYTES per church (default 2 GiB); what doesn’t fit is skipped with its reason. A path rotation leaves the media behind with the old prefix, and the server publishes it again.',
+          'The church server only (apps from before uploads were kept in the bucket; newer ones use media/items): every media file its synced data references, in priority order. Files are content-addressed under the church’s secret prefix (media/<sha256>); those already there are listed in media/index.json, which readers fetch with the rest of the church; each missing one gets a presigned PUT (valid 15 minutes, its headers signed), after which the server publishes again. It only adds: files uploaded from other devices and ids deleted from the gallery stay as they are. Limits: SYNC_MEDIA_MAX_FILE_BYTES per file (default 512 MiB) and SYNC_MEDIA_MAX_BYTES per church (default 2 GiB), counted with what the church keeps already; what doesn’t fit is skipped with its reason.',
         security: [{ deviceToken: [] }],
         parameters: [churchId],
         requestBody: {
@@ -753,6 +754,7 @@ export const syncOpenApi = {
       },
     },
     ...sharedScreenMediaOpenApiPaths,
+    ...mediaOpenApiPaths,
     ...ownerOpenApiPaths,
     ...libraryOpenApiPaths,
     ...songLinksOpenApiPaths,

@@ -37,6 +37,6 @@ export async function revokeDevice(
       return { next: church, result: device.id, undo: move.undo }
     }
   )
-  await finishPathMove(store, state, etag, oldPrefix)
+  await finishPathMove(store, state, etag)
   return state
 }

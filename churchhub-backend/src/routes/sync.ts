@@ -5,8 +5,12 @@ import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
 import { compactAfter } from '../sync/compactAfter'
+import { deleteMediaItem } from '../sync/media/deleteMediaItem'
+import { mediaLimits } from '../sync/media/mediaLimits'
 import { parseMediaItems } from '../sync/media/parseMediaItems'
+import { parseMediaUpload } from '../sync/media/parseMediaUpload'
 import { publishMedia } from '../sync/media/publishMedia'
+import { putMediaItem } from '../sync/media/putMediaItem'
 import { handleSyncError } from '../sync/handleSyncError'
 import { listDevices } from '../sync/listDevices'
 import { addAdminDevice } from '../sync/members/addAdminDevice'
@@ -34,12 +38,12 @@ import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
 import { clientIp } from '../utils/clientIp'
 
-const DEFAULT_MEDIA_MAX_BYTES = 2 * 1024 ** 3
-const DEFAULT_MEDIA_MAX_FILE_BYTES = 512 * 1024 ** 2
 /** Pinned, so the docs page runs only the Scalar build it was checked with. */
 const SCALAR_VERSION = '1.76.4'
 /** Managing devices and access needs the app's user management permission. */
 const MANAGE_PERMISSION = 'users.edit'
+/** Uploading and deleting media is the app's gallery permission. */
+const MEDIA_PERMISSION = 'displays.edit'
 
 const sync = new Hono<{ Bindings: Bindings }>()
 
@@ -221,8 +225,8 @@ sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
 
 /**
  * POST /sync/churches/:churchId/media: the media the church's synced data
- * references, from its PC (the only device holding the files). Lists what
- * is in the bucket for readers and hands out uploads for the rest.
+ * references, from a PC from before uploads were kept in the bucket. Lists
+ * what is in the bucket for readers and hands out uploads for the rest.
  */
 sync.post('/sync/churches/:churchId/media', async (c) => {
   const store = createSyncStore(c.env)
@@ -231,13 +235,28 @@ sync.post('/sync/churches/:churchId/media', async (c) => {
     throw new SyncError(403, 'forbidden', 'Only the church server publishes media')
   }
   const items = parseMediaItems(await readJsonBody(c))
-  return c.json(
-    await publishMedia(store, church.state, items, {
-      maxBytes: Number(c.env.SYNC_MEDIA_MAX_BYTES) || DEFAULT_MEDIA_MAX_BYTES,
-      maxFileBytes:
-        Number(c.env.SYNC_MEDIA_MAX_FILE_BYTES) || DEFAULT_MEDIA_MAX_FILE_BYTES,
-    })
-  )
+  return c.json(await publishMedia(store, church.state, items, mediaLimits(c.env)))
+})
+
+/**
+ * POST /sync/churches/:churchId/media/items: one file into the church's
+ * media, from any device allowed to edit the gallery (putMediaItem).
+ */
+sync.post('/sync/churches/:churchId/media/items', async (c) => {
+  const store = createSyncStore(c.env)
+  const { who, church } = await syncCaller(c, store)
+  requirePermission(church.state, who, MEDIA_PERMISSION)
+  const file = parseMediaUpload(await readJsonBody(c))
+  return c.json(await putMediaItem(store, church.state, who, file, mediaLimits(c.env)))
+})
+
+/** DELETE /sync/churches/:churchId/media/items/:id: out of the gallery. */
+sync.delete('/sync/churches/:churchId/media/items/:id', async (c) => {
+  const store = createSyncStore(c.env)
+  const { who, church } = await syncCaller(c, store)
+  requirePermission(church.state, who, MEDIA_PERMISSION)
+  await deleteMediaItem(store, church.state, c.req.param('id'))
+  return c.json({ deleted: true })
 })
 
 /** POST /sync/churches/:churchId/changes: one checked, versioned write. */

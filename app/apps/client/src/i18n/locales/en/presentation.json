@@ -192,6 +192,7 @@
         "any": "Upload image or video"
       },
       "uploading": "Uploading…",
+      "uploadingPercent": "Uploading… {{percent}}%",
       "select": "Use as background",
       "delete": "Delete",
       "deleteConfirmTitle": "Delete this file?",
@@ -218,6 +219,9 @@
       "errors": {
         "unsupportedType": "This file type isn't supported. Use a JPG, PNG, WebP or GIF image, or an MP4 or WebM video.",
         "fileTooLarge": "This file is too large. Images can be up to 50 MB and videos up to 1 GB.",
+        "fileTooLargeForStorage": "This file is too large for the church's storage. It can be up to {{max}}.",
+        "storageFull": "The church's storage is full ({{used}} of {{total}} used). Delete files you no longer need from the gallery, then try again.",
+        "needsChurchPc": "Uploads from here need the church computer for now. Upload this file on the church computer.",
         "uploadFailed": "Couldn’t upload the file. Try again.",
         "deleteFailed": "Couldn’t delete the file. Try again.",
         "loadFailed": "Couldn’t load the uploaded files. Try again."

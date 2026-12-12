@@ -15,7 +15,6 @@ import { SyncService } from './helpers/sync-service'
 import {
   findSong,
   pageApi,
-  WEB_APP_API,
   waitForApp,
   waitForLibrary,
 } from './helpers/web-app'
@@ -41,11 +40,6 @@ const PC_ONLY: [method: string, path: string][] = [
   ['POST', '/api/songs/correct-lyrics'],
   ['GET', '/api/bible/available'],
   ['GET', '/api/bible/download?url=x'],
-  ['GET', '/api/media/backgrounds'],
-  ['POST', '/api/media/backgrounds'],
-  ['DELETE', '/api/media/backgrounds/x.jpg'],
-  ['POST', '/api/presentation/temporary-image'],
-  ['POST', '/api/presentation/temporary-video'],
   ['PUT', '/api/schedules/1/items/1/midi'],
   ['PUT', '/api/users/1/password'],
 ]
@@ -201,7 +195,7 @@ test.describe
         await phone.unroute(`${hub.url}/api/sync/**`)
       }
     })
-    test('what only the PC has answers needs_church_pc; the gallery and Bible downloads say so', async () => {
+    test('what only the PC has answers needs_church_pc; Bible downloads say so', async () => {
       for (const [method, path] of PC_ONLY) {
         const answer = await pageApi(
           page,
@@ -212,19 +206,10 @@ test.describe
         expect(answer.status, `${method} ${path}`).toBe(503)
         expect(answer.json).toMatchObject({ code: 'needs_church_pc' })
       }
-      // A gallery file itself is still read from the church's bucket.
-      const file = await page.evaluate(
-        async (api) =>
-          (await fetch(`${api}/api/media/backgrounds/missing.jpg`)).status,
-        WEB_APP_API,
-      )
-      expect(file).not.toBe(503)
-
-      await page.goto(`${hub.url}/gallery`)
-      await waitForApp(page)
-      await expect(page.getByTestId('church-pc-page-state')).toContainText(
-        'The gallery’s pictures and videos are kept on the church computer.',
-      )
+      // The gallery works without the PC: its files are in the church's
+      // storage (web-app-gallery-storage.spec.ts).
+      const gallery = await pageApi(page, 'GET', '/api/media/backgrounds')
+      expect(gallery.status).toBe(200)
       await page.goto(`${hub.url}/settings/bible/translations`)
       await waitForApp(page)
       await expect(

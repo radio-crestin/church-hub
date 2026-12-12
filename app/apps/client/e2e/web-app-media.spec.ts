@@ -30,10 +30,10 @@ import {
 /**
  * Media stored on the church PC on a phone running the web app (T-215): a
  * song's background image comes through the WebRTC tunnel while the PC is
- * in reach, and from the church's bucket (where the PC publishes what its
- * synced data shows, by content) once it isn't, kept by the browser for
- * offline use. A video the PC keeps to itself (videos are off by default)
- * shows as unavailable.
+ * in reach, and from the church's bucket (where the PC keeps every gallery
+ * file, by content) once it isn't, kept by the browser for offline use. A
+ * video too large for the church's storage stays on the PC and shows as
+ * unavailable.
  */
 
 // Chromium hides its host addresses behind mDNS names the PC's WebRTC peer
@@ -161,6 +161,8 @@ test.describe
       await service.start(s3.endpoint, {
         ALLOWED_ORIGINS: publicApp.url,
         SYNC_COMPACT_AFTER: '100000',
+        // The image fits the church's storage; the video doesn't.
+        SYNC_MEDIA_MAX_FILE_BYTES: '8192',
       })
       stopRelay = await relayToService(service.url)
       await publicApp.start()
@@ -210,8 +212,8 @@ test.describe
       expect(minted.status()).toBe(201)
       joinUrl = (await minted.json()).data.joinUrl
 
-      // The PC publishes its library, then the media it shows: the image,
-      // not the video (videos are off by default).
+      // The PC publishes its library, then its gallery: the image, not the
+      // video (too large for the church's storage).
       await expect
         .poll(
           async () => {
@@ -294,12 +296,16 @@ test.describe
 
       const src = await loadedBackgroundImage(background)
       const { hash } = mediaIndex()?.[imageId] ?? { hash: '' }
-      expect(src.startsWith(`${s3.endpoint}/${SYNC_BUCKET}/churches/`)).toBe(
-        true,
+      // Read from the bucket by the phone's own server and handed to the
+      // page as a blob: the church's path never reaches the page.
+      expect(src).toMatch(/^blob:/)
+      const read = s3.requests.find(
+        (line) => line.startsWith('GET ') && line.endsWith(`/media/${hash}`),
       )
-      expect(src).toMatch(BUCKET_MEDIA)
-      expect(src.endsWith(`/media/${hash}`)).toBe(true)
-      expect(s3.requests).toContain(`GET ${new URL(src).pathname}`)
+      expect(read).toMatch(new RegExp(`^GET /${SYNC_BUCKET}/churches/`))
+      expect(read?.slice('GET '.length)).toMatch(BUCKET_MEDIA)
+      const churchPath = read?.match(/churches\/[^/]+/)?.[0] ?? ''
+      expect(await page.content()).not.toContain(churchPath)
 
       // A start over would follow the refusal at once.
       await page.waitForTimeout(1000)
@@ -307,7 +313,7 @@ test.describe
       expect(pageLoads).toEqual([expect.stringMatching(/^\/songs\/\d+$/)])
     })
 
-    test('a video the PC keeps to itself shows as unavailable', async () => {
+    test('a video too large for the church’s storage shows as unavailable', async () => {
       const background = await showSong(page, videoSongTitle)
       const placeholder = background.getByTestId('media-unavailable')
       await expect(placeholder).toBeVisible({ timeout: 30_000 })
@@ -322,7 +328,7 @@ test.describe
         const src = await loadedBackgroundImage(
           await showSong(page, imageSongTitle),
         )
-        expect(src).toMatch(BUCKET_MEDIA)
+        expect(src).toMatch(/^blob:/)
       } finally {
         await phone.setOffline(false)
       }

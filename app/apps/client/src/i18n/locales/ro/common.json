@@ -114,14 +114,12 @@
     "reasons": {
       "livestream": "Din pagina Transmisiune live controlezi OBS și YouTube pe calculatorul bisericii.",
       "music": "Muzica din folderele calculatorului bisericii se aude în boxele lui.",
-      "live_translation": "Traducerea live folosește sunetul primit de calculatorul bisericii.",
-      "gallery": "Imaginile și videoclipurile din galerie sunt pe calculatorul bisericii."
+      "live_translation": "Traducerea live folosește sunetul primit de calculatorul bisericii."
     },
     "remoteControl": {
       "livestream": "OBS și YouTube funcționează pe calculatorul bisericii. Le controlezi de aici.",
       "music": "Muzica se aude doar în boxele calculatorului bisericii.",
-      "live_translation": "Traducerea live se face pe calculatorul bisericii. De aici o pornești și o oprești.",
-      "gallery": "Fișierele pe care le încarci aici se păstrează în galeria de pe calculatorul bisericii."
+      "live_translation": "Traducerea live se face pe calculatorul bisericii. De aici o pornești și o oprești."
     }
   },
   "s3Storage": {

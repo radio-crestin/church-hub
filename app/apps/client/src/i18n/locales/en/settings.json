@@ -1849,8 +1849,6 @@
         "title": "Remove this device’s access?",
         "message": "{{name}} will lose access to read or change church data. Other devices will keep working."
       },
-      "mediaVideos": "Background videos on phones",
-      "mediaVideosDescription": "Connected phones get images even when this computer is off. Turn this on to send background videos too, which use more storage and data.",
       "churchComputer": "Church computer",
       "lastSeen": "last seen {{when}}",
       "adminUntil": "Church Hub administrator until {{date}}",

@@ -16,10 +16,9 @@ const NONE: MediaSource = { src: null, unavailable: false }
 /**
  * A stored media URL the page can load (resolveMediaUrl). Over a tunnel
  * the browser can't load the server's address itself: the file comes
- * through it as a blob URL, from the church PC over WebRTC; the server in
- * this browser points it at the church's bucket instead (a redirect, which
- * the page loads and the service worker keeps). A file neither has is
- * `unavailable`.
+ * through it as a blob URL, from the church PC over WebRTC or from the
+ * server in this browser (which reads the church's bucket; the service
+ * worker keeps it). A file neither has is `unavailable`.
  */
 export function useMediaUrl(url: string | null | undefined): MediaSource {
   const resolved = url ? resolveMediaUrl(url) : null
@@ -37,10 +36,6 @@ export function useMediaUrl(url: string | null | undefined): MediaSource {
     window
       .fetch(resolved)
       .then(async (res) => {
-        const location = res.headers.get('Location')
-        if (res.status === 307 && location) {
-          return settle({ src: location, unavailable: false })
-        }
         if (!res.ok) return settle({ src: null, unavailable: true })
         const blob = await res.blob()
         if (cancelled) return

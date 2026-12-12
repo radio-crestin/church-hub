@@ -30,6 +30,25 @@ function hashedName(name: string, source: Buffer): string {
 }
 
 /**
+ * The code of a shipped file's URL (`path`, a file in the checkout): from
+ * the dev server's file system, or added to the build under
+ * `assets/<folder>/` named by its content (cached for good by nginx, left
+ * alone by the service worker: publicAppBuild.ts).
+ */
+export function shippedFileUrl(
+  mode: 'serve' | 'ship',
+  path: string,
+  folder: string,
+  emit: (fileName: string, source: Buffer) => string,
+): string {
+  if (mode === 'serve') return JSON.stringify(`/@fs${path}`)
+  const source = readFileSync(path)
+  const name = path.slice(path.lastIndexOf('/') + 1)
+  const fileName = `assets/${folder}/${hashedName(name, source)}`
+  return `import.meta.ROLLUP_FILE_URL_${emit(fileName, source)}`
+}
+
+/**
  * The module's code. `emit` adds a file to the build and returns its
  * reference; `mode` says how files are reached: from the dev server's file
  * system, shipped with the public build, or not at all.
@@ -42,14 +61,9 @@ export function themeBackgroundsModule(
   const names = readdirSync(DIR).filter((name) =>
     THEME_BACKGROUND_FILE_REGEX.test(name),
   )
-  const urls = names.map((name) => {
-    const path = `${DIR}${name}`
-    if (mode === 'serve') {
-      return `${JSON.stringify(name)}: ${JSON.stringify(`/@fs${path}`)}`
-    }
-    const source = readFileSync(path)
-    const fileName = `assets/theme-backgrounds/${hashedName(name, source)}`
-    return `${JSON.stringify(name)}: import.meta.ROLLUP_FILE_URL_${emit(fileName, source)}`
-  })
+  const urls = names.map(
+    (name) =>
+      `${JSON.stringify(name)}: ${shippedFileUrl(mode, `${DIR}${name}`, 'theme-backgrounds', emit)}`,
+  )
   return `export default {${urls.join(',')}}`
 }

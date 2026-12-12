@@ -1,6 +1,7 @@
 import { churchPrefix } from './churchPrefix'
 import type { Bucket } from './createBucket'
 import { loadLibrary } from './loadLibrary'
+import { copyChurchMedia } from './media/copyChurchMedia'
 import { randomId } from './randomId'
 import type { ChurchState } from './state/ChurchState'
 import { writeSnapshot } from './writeSnapshot'
@@ -15,7 +16,8 @@ export interface PathMove {
 /**
  * Moves `church` (changed in place, inside an updateChurch) to a fresh path
  * secret: the whole library is written as one snapshot under the new
- * prefix, and the state points at it with no segments and no history.
+ * prefix, its media copied there, and the state points at it with no
+ * segments and no history.
  */
 export async function movePathSecret(
   bucket: Bucket,
@@ -29,11 +31,16 @@ export async function movePathSecret(
     ...snapshot,
     seq: church.seq,
   })
+  const media = await copyChurchMedia(bucket, oldPrefix, prefix)
   church.pathSecret = pathSecret
+  church.stalePrefixes = [...(church.stalePrefixes ?? []), oldPrefix]
   church.snapshot = { seq: church.seq, key }
   church.segments = []
   // The old prefix goes: a reader behind reads the new snapshot.
   church.history = []
   church.updatedAt = Math.floor(Date.now() / 1000)
-  return { oldPrefix, undo: () => bucket.delete(`${prefix}/${key}`) }
+  const undo = async () => {
+    for (const copy of [`${prefix}/${key}`, ...media]) await bucket.delete(copy)
+  }
+  return { oldPrefix, undo }
 }

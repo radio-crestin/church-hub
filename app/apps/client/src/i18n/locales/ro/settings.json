@@ -1872,8 +1872,6 @@
         "title": "Retragi accesul acestui dispozitiv?",
         "message": "{{name}} nu va mai putea citi sau modifica datele bisericii. Celelalte dispozitive vor funcționa în continuare."
       },
-      "mediaVideos": "Videoclipuri de fundal pe telefoane",
-      "mediaVideosDescription": "Telefoanele conectate primesc imaginile și când calculatorul e oprit. Activează opțiunea ca să trimiți și videoclipurile de fundal, care ocupă mai mult spațiu și consumă mai multe date.",
       "churchComputer": "Calculatorul bisericii",
       "lastSeen": "ultima activitate {{when}}",
       "adminUntil": "administrator Church Hub până la {{date}}",

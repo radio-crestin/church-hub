@@ -3,7 +3,7 @@ import type { SyncStore } from '../../src/sync/state/ChurchState'
 
 /** A bucket in memory, with S3's conditional writes. */
 export function memoryBucket(): Bucket & { keys(): string[] } {
-  const objects = new Map<string, { bytes: ArrayBuffer; etag: string }>()
+  const objects = new Map<string, { bytes: ArrayBuffer; etag: string; type: string }>()
   let version = 0
   return {
     async put(key, body, options) {
@@ -13,14 +13,31 @@ export function memoryBucket(): Bucket & { keys(): string[] } {
         return null
       }
       const etag = `"${++version}"`
-      objects.set(key, { bytes: body.slice().buffer as ArrayBuffer, etag })
+      objects.set(key, {
+        bytes: body.slice().buffer as ArrayBuffer,
+        etag,
+        type: options.contentType,
+      })
       return etag
     },
     async get(key) {
-      return objects.get(key) ?? null
+      const object = objects.get(key)
+      return object ? { bytes: object.bytes, etag: object.etag } : null
     },
     async etag(key) {
       return objects.get(key)?.etag ?? null
+    },
+    async head(key) {
+      const object = objects.get(key)
+      return object ? { size: object.bytes.byteLength, type: object.type } : null
+    },
+    async readStart(key, length) {
+      const object = objects.get(key)
+      return object ? new Uint8Array(object.bytes.slice(0, length)) : null
+    },
+    async copy(fromKey, toKey) {
+      const object = objects.get(fromKey)
+      if (object) objects.set(toKey, { ...object, etag: `"${++version}"` })
     },
     async list(prefix) {
       return [...objects.keys()].filter((key) => key.startsWith(prefix))
