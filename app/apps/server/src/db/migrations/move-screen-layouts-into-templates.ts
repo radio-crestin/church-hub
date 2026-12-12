@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite'
+import { clockOfLayoutWithoutSwitch } from '../../service/presentation/clockOfLayoutWithoutSwitch'
 import { getDefaultContentConfig } from '../../service/presentation/default-design/getDefaultContentConfig'
 import { getDefaultGlobalSettings } from '../../service/presentation/default-design/getDefaultGlobalSettings'
 import { getDefaultNextSlideConfig } from '../../service/presentation/default-design/getDefaultNextSlideConfig'
@@ -52,6 +53,22 @@ function tableExists(db: Database, name: string): boolean {
 const FOLLOWS_SONG: ContentType[] = ['song_first_slide', 'song_last_slide']
 
 /**
+ * A slide kind the screen never saved, as the factory drew it then: the clock
+ * with content on the stage monitor only. The factory design shows it with
+ * content on more screens now; a screen set up before keeps drawing as it did.
+ */
+function unsavedLayout(
+  type: ContentType,
+  screenType: ScreenType,
+  song: Layout | undefined,
+): Layout {
+  const layout = getMissingContentConfig(type, screenType, song)
+  const followsSong = !!song && FOLLOWS_SONG.includes(type)
+  if (followsSong || type === 'empty' || type === 'screen_share') return layout
+  return { ...layout, clockEnabled: screenType === 'stage' }
+}
+
+/**
  * A screen's layouts as it drew them. `own` leaves out the first/last song
  * slide layouts the screen never saved, so they keep following its song
  * layout; `drawn` has every slide kind as it looked (for its OBS scenes).
@@ -67,14 +84,20 @@ function screenLayouts(db: Database, screen: OldScreen) {
   )
   const saved = (type: ContentType) => {
     const layout = stored.get(type)
-    return layout ? { ...getDefaultContentConfig(type), ...layout } : undefined
+    return layout
+      ? {
+          ...getDefaultContentConfig(type),
+          ...clockOfLayoutWithoutSwitch(type),
+          ...layout,
+        }
+      : undefined
   }
   const song = saved('song')
   const own = {} as Record<ContentType, Layout>
   const drawn = {} as Record<ContentType, Layout>
   for (const type of contentTypes) {
     const layout = saved(type)
-    drawn[type] = layout ?? getMissingContentConfig(type, screen.type, song)
+    drawn[type] = layout ?? unsavedLayout(type, screen.type, song)
     if (layout || !FOLLOWS_SONG.includes(type)) own[type] = drawn[type]
   }
   return { own, drawn }
