@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
+  Cable,
   Clapperboard,
   Cloud,
   CloudUpload,
@@ -34,6 +35,7 @@ import {
   useMixerSettingsStatus,
   useOBSSettingsStatus,
   useScenesSettingsStatus,
+  useStreamSourceSettingsStatus,
   useYouTubeSettingsStatus,
 } from '~/features/livestream/hooks/useSettingsStatus'
 import { SONGS_SETTINGS_SUBPAGES } from '~/features/songs/components/settings-pages/songsSettingsSubpages'
@@ -278,6 +280,19 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         pcOnly: true,
         visible: canEdit,
         subpages: [
+          {
+            id: 'source',
+            labelKey: 'livestream:settingsPages.rail.source',
+            descriptionKey: 'livestream:settingsPages.overview.source',
+            icon: Cable,
+            to: '/settings/livestream/source',
+            useStatus: useStreamSourceSettingsStatus,
+            settings: [
+              'livestream:sourceSettings.source.title',
+              'livestream:sourceSettings.relay.title',
+              'livestream:sourceSettings.camera.title',
+            ],
+          },
           {
             id: 'youtube',
             labelKey: 'livestream:settingsPages.rail.youtube',

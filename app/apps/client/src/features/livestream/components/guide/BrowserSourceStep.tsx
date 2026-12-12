@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next'
 
 import { useScreens } from '~/features/presentation/hooks/useScreens'
 import { getFrontendUrl } from '~/features/presentation/utils/openDisplayWindow'
-import { CopyValue } from './CopyValue'
 import { GuideSettingsLink } from './GuideSettingsLink'
 import { GuideStep } from './GuideStep'
+import { CopyValue } from '../settings-page/CopyValue'
 
 interface BrowserSourceStepProps {
   number: number

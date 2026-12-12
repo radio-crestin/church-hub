@@ -1743,6 +1743,10 @@
       "bibleTopics": {
         "title": "Bible verses by topic",
         "attribution": "The topics and their verses come from the <source>OpenBible.info topical Bible</source>, licensed under <licence>CC BY 4.0</licence>. The Romanian titles are our translation; the verse texts come from your installed Bibles."
+      },
+      "ffmpeg": {
+        "title": "FFmpeg",
+        "attribution": "Streaming through Church Hub runs <source>FFmpeg</source>, free software under the <licence>GNU GPL v3</licence>, installed next to Church Hub as a program of its own."
       }
     },
     "cloudDevices": {

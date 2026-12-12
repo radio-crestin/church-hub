@@ -123,7 +123,8 @@ function giveUp(reason: string) {
   logger.error(`The stream's FFmpeg keeps failing, stopped: ${reason}`)
   const ended = job
   job = null
-  status = { ...IDLE, error: reason }
+  // The page still says which stream stopped, and why.
+  status = { ...IDLE, source: ended?.source ?? null, error: reason }
   if (ended) appendEndList(ended.hlsDir)
   for (const listener of gaveUpListeners) listener(reason)
 }

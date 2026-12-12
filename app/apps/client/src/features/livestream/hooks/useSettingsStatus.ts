@@ -4,6 +4,7 @@ import type { SettingsStatus } from '~/features/settings/registry'
 import { useMixerConnectionStatus } from './useMixerConnectionStatus'
 import { useOBSConnection } from './useOBSConnection'
 import { useOBSScenes } from './useOBSScenes'
+import { useStreamSourceConfig } from './useStreamSourceConfig'
 import { useYouTubeAuth } from './useYouTubeAuth'
 
 /**
@@ -53,5 +54,15 @@ export function useScenesSettingsStatus(): SettingsStatus {
   return {
     tone: scenes.length ? 'ok' : 'off',
     label: t('settingsPages.scenes.count', { count: scenes.length }),
+  }
+}
+
+export function useStreamSourceSettingsStatus(): SettingsStatus {
+  const { t } = useTranslation('livestream')
+  const { config } = useStreamSourceConfig()
+  if (!config) return { tone: 'off', label: '' }
+  return {
+    tone: 'ok',
+    label: t(`sourceSettings.source.${config.source}.title`),
   }
 }
