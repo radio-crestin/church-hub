@@ -10,7 +10,7 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
 | Live events | `app/apps/server/src/service/live-events/` | `onLiveEvent(listener)` gets every `LiveEvent` (`types.ts`): the event's name, the stream (YouTube URL, title, HLS URL, offset), what the presentation holds (`LiveContent`: song id and slide, verses, announcement, media) and the screens' state (presenting, blanked, OBS scene). The names are in `LIVE_EVENT_NAMES`. Listeners must return at once and queue slow work. |
 | Stream engine | `service/livestream/stream-engine/` (bundled ffmpeg) | Sources `obs-direct` (today's flow), `obs-relay` (OBS → RTMP ingest → ffmpeg) and `camera` (ffmpeg capture, hardware encoder first). It pushes to YouTube's ingestion URL and writes the local HLS (below). |
 | HLS uploader | `service/livestream/hls/` | Watches the session's local HLS folder. Uploads each segment and playlist to S3 as it appears, adds the WebVTT subtitles rendition and the master playlist, writes `metadata/events.jsonl`, and sets `hlsUrl` on the session. |
-| Webhooks | `service/webhooks/` | Each webhook has a URL, a secret and the events it receives. Each event is a signed `POST` of the `LiveEvent`. |
+| Webhooks | `service/webhooks/` | Each webhook has a URL and a secret (both sealed on the PC) and the events it receives. Each event is a signed `POST` of the `LiveEvent`: the format, delivery and signature are in [webhooks.md](webhooks.md). |
 
 ### Local HLS folder (stream engine → HLS uploader)
 
