@@ -232,6 +232,9 @@
   "settingsPages": {
     "navLabel": "Setările transmisiunii live",
     "openPage": "Deschide Live Stream",
+    "source": {
+      "button": "Setări sursa transmisiunii"
+    },
     "youtube": {
       "button": "Setări YouTube"
     },

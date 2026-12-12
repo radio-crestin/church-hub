@@ -45,6 +45,7 @@ import {
   broadcastOBSCurrentScene,
   broadcastOBSStreamingStatus,
   broadcastStreamStartProgress,
+  setLivestreamStatusProvider,
 } from '../../websocket'
 import { emitLiveEvent } from '../live-events'
 import { onCameraStreamChanged } from '../schedule-automation/automationEvents'
@@ -59,6 +60,22 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
 
 // Mutex to prevent concurrent stream start requests
 let streamStartInProgress = false
+
+/**
+ * The stream Church Hub started, as the pages were last told; null: none.
+ * A page opened during a relay or camera stream gets it: nothing else (no
+ * OBS, maybe no YouTube) would tell it the stream is live. An OBS → YouTube
+ * stream keeps its own signals (OBS's streaming state, YouTube's broadcast).
+ */
+let liveStatus: Parameters<typeof broadcastLivestreamStatus>[0] | null = null
+setLivestreamStatusProvider(() => (isStreamEngineRunning() ? liveStatus : null))
+
+function setLiveStatus(
+  status: Parameters<typeof broadcastLivestreamStatus>[0],
+) {
+  liveStatus = status.isLive ? status : null
+  broadcastLivestreamStatus(status)
+}
 
 type StartResult = {
   success: boolean
@@ -168,7 +185,7 @@ async function announceStarted(broadcast: BroadcastInfo | null, title: string) {
 
   const streamingStatus = obsConnection.getStreamingStatus()
   broadcastOBSStreamingStatus(streamingStatus)
-  broadcastLivestreamStatus({
+  setLiveStatus({
     isLive: true,
     broadcastId: broadcast?.broadcastId ?? null,
     broadcastUrl: broadcast?.url ?? null,
@@ -422,7 +439,7 @@ async function announceStopped(
 
   const streamingStatus = obsConnection.getStreamingStatus()
   broadcastOBSStreamingStatus(streamingStatus)
-  broadcastLivestreamStatus({
+  setLiveStatus({
     isLive: false,
     broadcastId: null,
     broadcastUrl: null,

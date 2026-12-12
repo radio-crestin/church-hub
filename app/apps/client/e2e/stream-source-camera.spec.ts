@@ -117,6 +117,13 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
     timeout: 60_000,
   })
   await expect(status).toHaveAttribute('data-youtube', 'true')
+  // A page opened mid-stream shows it live too, with no OBS to say so.
+  const later = await context.newPage()
+  await later.goto('/livestream')
+  await expect(
+    later.getByRole('button', { name: /^(Stop Stream|Oprește live-ul)/ }),
+  ).toBeVisible()
+  await later.close()
 
   // The HLS: segments, listed once complete, each with its wall-clock time.
   await expect

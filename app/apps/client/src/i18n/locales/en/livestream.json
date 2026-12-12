@@ -232,6 +232,9 @@
   "settingsPages": {
     "navLabel": "Livestream settings",
     "openPage": "Open Live Stream",
+    "source": {
+      "button": "Stream source settings"
+    },
     "youtube": {
       "button": "YouTube settings"
     },
