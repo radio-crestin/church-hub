@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { toLiveContent } from './toLiveContent'
 import { toLiveStreamInfo } from './toLiveStreamInfo'
-import type { LiveEvent, LiveEventName } from './types'
+import { LIVE_EVENT_VERSION, type LiveEvent, type LiveEventName } from './types'
 import { createLogger } from '../../utils/logger'
 import { obsConnection } from '../livestream/obs/connection'
 import { getStreamSession } from '../livestream/stream-session'
@@ -35,6 +35,7 @@ export function emitLiveEvent(
   const state = options.state ?? getPresentationState()
   const now = Date.now()
   const event: LiveEvent = {
+    version: LIVE_EVENT_VERSION,
     id: `evt_${randomUUID()}`,
     event: name,
     occurredAt: new Date(now).toISOString(),
