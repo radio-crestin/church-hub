@@ -17,6 +17,7 @@ import {
   databasePaths,
   devicesPaths,
   healthPaths,
+  liveEventWebhooks,
   livestreamYouTubePaths,
   liveTranslationPaths,
   logsPaths,
@@ -45,12 +46,14 @@ import {
   syncOwnerPaths,
   syncPaths,
   usersPaths,
+  webhooksPaths,
 } from './paths'
 import {
   backgroundMediaSchemas,
   bibleSchemas,
   commonSchemas,
   deviceSchemas,
+  liveEventSchemas,
   musicSchemas,
   presentationSchemas,
   scheduleSchemas,
@@ -60,6 +63,7 @@ import {
   songSchemas,
   songSourceSchemas,
   userSchemas,
+  webhookSchemas,
 } from './schemas'
 
 export const openApiSpec = {
@@ -177,6 +181,11 @@ export const openApiSpec = {
       description:
         'Saved passwords, API keys and tokens are sealed with a key kept outside the database',
     },
+    {
+      name: 'Webhooks',
+      description:
+        'URLs that receive live events (the stream, what the screens show, OBS) as signed JSON POSTs; the payload is under Webhooks › live-event',
+    },
   ],
   paths: {
     ...healthPaths,
@@ -220,7 +229,9 @@ export const openApiSpec = {
     ...analyticsPaths,
     ...notificationsPaths,
     ...secretStorePaths,
+    ...webhooksPaths,
   },
+  webhooks: liveEventWebhooks,
   components: {
     securitySchemes,
     schemas: {
@@ -237,6 +248,8 @@ export const openApiSpec = {
       ...presentationSchemas,
       ...musicSchemas,
       ...userSchemas,
+      ...liveEventSchemas,
+      ...webhookSchemas,
     },
     responses,
   },

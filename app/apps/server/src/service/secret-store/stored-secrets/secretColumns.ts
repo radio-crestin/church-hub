@@ -15,6 +15,7 @@ export type SecretFeature =
   | 'ai-search'
   | 'live-translation'
   | 'users'
+  | 'webhooks'
 
 /**
  * A column holding a secret. Every value in it is sealed (secretPlaces has
@@ -56,6 +57,13 @@ function forgetServerSecret(db: Database, rowid: number, key = '') {
     `INSERT INTO app_settings (key, value) VALUES ('live_translation_link_changed', 'true')
      ON CONFLICT(key) DO UPDATE SET value = 'true', updated_at = unixepoch()`,
   )
+}
+
+/** Unsigned, its receiver would reject or trust it: off until set up again. */
+function forgetWebhookSecret(db: Database, rowid: number) {
+  db.run("UPDATE webhooks SET secret = '', is_enabled = 0 WHERE rowid = ?", [
+    rowid,
+  ])
 }
 
 /** As disconnectCloudSync: the church's owner recovers it on this computer. */
@@ -105,6 +113,13 @@ export const SECRET_COLUMNS: readonly SecretColumn[] = [
     column: 'secret_access_key',
     feature: () => 'song-sources',
     forget: blank('song_source_storage', 'secret_access_key'),
+  },
+  {
+    table: 'webhooks',
+    column: 'secret',
+    rowKey: 'id',
+    feature: () => 'webhooks',
+    forget: forgetWebhookSecret,
   },
   {
     table: 'users',

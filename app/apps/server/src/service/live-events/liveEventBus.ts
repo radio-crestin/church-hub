@@ -1,13 +1,6 @@
-import { randomUUID } from 'node:crypto'
-
-import { toLiveContent } from './toLiveContent'
-import { toLiveStreamInfo } from './toLiveStreamInfo'
+import { buildLiveEvent, type LiveEventOptions } from './buildLiveEvent'
 import type { LiveEvent, LiveEventName } from './types'
 import { createLogger } from '../../utils/logger'
-import { obsConnection } from '../livestream/obs/connection'
-import { getStreamSession } from '../livestream/stream-session'
-import { getPresentationState } from '../presentation/presentation-state'
-import type { PresentationState } from '../presentation/types'
 
 const logger = createLogger('live-events')
 
@@ -30,23 +23,9 @@ export function onLiveEvent(listener: LiveEventListener): () => void {
  */
 export function emitLiveEvent(
   name: LiveEventName,
-  options: { state?: PresentationState; data?: Record<string, unknown> } = {},
+  options: LiveEventOptions = {},
 ): LiveEvent {
-  const state = options.state ?? getPresentationState()
-  const now = Date.now()
-  const event: LiveEvent = {
-    id: `evt_${randomUUID()}`,
-    event: name,
-    occurredAt: new Date(now).toISOString(),
-    stream: toLiveStreamInfo(getStreamSession(), now),
-    content: toLiveContent(state),
-    screen: {
-      isPresenting: state.isPresenting,
-      isHidden: state.isHidden,
-      obsScene: obsConnection.getCurrentScene(),
-    },
-    ...(options.data && { data: options.data }),
-  }
+  const event: LiveEvent = buildLiveEvent(name, options)
   logger.debug(`${name} (${event.id})`)
   for (const listener of listeners) {
     // A failing listener must not keep the event from the others.
