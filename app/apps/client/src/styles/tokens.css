@@ -20,6 +20,9 @@
   --ch-fg-hint: #5e5e5e;
   --ch-primary: #0070dd;
   --ch-focus: #0070dd;
+  --ch-mark-from: #feb361;
+  --ch-mark-via: #ec5a5a;
+  --ch-mark-to: #c81f69;
   --ch-live: #ce2c31;
   --ch-live-tint: rgba(206, 44, 49, 0.05);
   --ch-live-fill: #ce2c31;

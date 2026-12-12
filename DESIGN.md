@@ -17,7 +17,7 @@ This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, bui
 
   Everything else is grey.
 - **No decoration:**
-  - no gradients, glows or fades
+  - no gradients, glows or fades (the app mark's ember tile is the one gradient)
   - no coloured icon tiles
   - no pulsing dots
   - no entrance animations
@@ -54,6 +54,7 @@ Both themes use the same names. The light values are darker so that every text r
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |
 | `scrollbar` | `#333333`, hover `#4a4a4a` | `#c4c4c4`, hover `#a8a8a8` | Thin scrollbar thumb |
 | `slide` | `#000000` | `#000000` | Projector preview, the same in both themes |
+| `mark-from`, `mark-via`, `mark-to` | `#feb361`, `#ec5a5a`, `#c81f69` | the same | The app mark's ember gradient, from top-left to bottom-right. Only the mark uses it |
 | `shadow-popover` | `0 12px 32px rgba(0,0,0,0.55)` | `0 12px 32px rgba(0,0,0,0.12)` | Popovers, menus, modals, tooltips |
 
 Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a component. Add or reuse a token instead.
@@ -85,7 +86,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 
 ## Components
 
-- **Logo:** the app mark (a blue `#0070dd` rounded square, radius 6/24, with a white open book) followed by "Church Hub" in Inter 600 14px. It is not a dropdown.
+- **Logo:** the app mark, Ember Arch (a white pointed-arch church window whose four panes are parted by a cross, on a square of radius 5.4/24 filled with the ember gradient), followed by "Church Hub" in Inter 600 14px. It is not a dropdown.
 - **Sidebar:**
   - 248px wide, on `bg-panel`.
   - Pages are grouped under white 13px titles: Live / În desfășurare (Control Room), Library / Resurse (Songs, Bible, Presentations, Music, Gallery) and Tools / Instrumente (everything else, custom pages too), with a hairline between groups. Settings > Sidebar moves any page to another group.
@@ -114,7 +115,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **Column toggle:** the hide/show button on a column divider sits at the top, level with the panel headers.
 - **Start-up screen:** a static skeleton of the page being opened, in the theme's colours (three columns for Songs, Bible and Presentations; a stage for Control Room; a nav and panel for Settings). The status sits in a small card at the bottom. No full-screen spinner.
 - **Web app start:** from the church picked on the sign-in page to its pages, one status card in the sign-in page's column (384px, the logo row above it), drawn in the same place by the sign-in page and by the loading page: a one-line status with a small spinner, and a 4px `primary` bar that fills by step. Only its words change, so nothing moves; it stays until the app has drawn its page. No skeleton here: the sign-in page has none.
-- **App icons:** the favicon, Apple touch icon and PWA icons are the app mark. The theme colour is `#0070dd`.
+- **App icons:** the app icon on every platform, the favicon, the Apple touch icon and the PWA icons are the app mark, rendered from `app/tauri/app-icon.svg`: full-bleed for Windows, Linux and the web, on Apple's 824px grid with a soft shadow for macOS (`app-icon-macos.png`), square and opaque for iOS (`app-icon-ios.png`), and an adaptive foreground and background for Android (`app-icon.json`). The theme colour stays `#0070dd`.
 - **Scrollbars:** thin (10px track, 3px transparent border, radius 8) in the `scrollbar` token.
 - **Focus:** a visible 1px inset `focus` ring on inputs. Keyboard focus on controls uses the same colour.
 
