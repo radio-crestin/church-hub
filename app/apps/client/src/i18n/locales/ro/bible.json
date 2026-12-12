@@ -1,23 +1,23 @@
 {
   "title": "Biblia",
   "search": {
-    "placeholder": "Caută versete (ex.: „Gen 1:1” sau „La început”)",
-    "hint": "Scrie o referință, ca „Gen 1:1”, sau caută un text",
-    "noResults": "Nu s-a găsit nimic",
-    "searching": "Se caută...",
-    "directReference": "Referință directă",
+    "placeholder": "Caută versete: „Gen 1:1” sau „La început”",
+    "hint": "Scrie o referință ca „Gen 1:1” sau câteva cuvinte dintr-un verset.",
+    "noResults": "Niciun verset găsit",
+    "searching": "Se caută…",
+    "directReference": "Referință",
     "resultsCount": "{{count}} verset găsit",
     "resultsCount_few": "{{count}} versete găsite",
     "resultsCount_other": "{{count}} de versete găsite",
-    "aiSearchTooltip": "Căutare cu AI: găsește versete după înțeles",
-    "aiProcessing": "AI...",
+    "aiSearchTooltip": "Folosește AI ca să găsești versete după înțeles.",
+    "aiProcessing": "AI…",
     "fullTextSearchTooltip": "Caută în textul versetelor"
   },
   "navigation": {
     "back": "Înapoi",
     "oldTestament": "Vechiul Testament",
     "newTestament": "Noul Testament",
-    "noBooks": "Nu există nicio carte",
+    "noBooks": "Nicio carte disponibilă",
     "previousChapter": "Capitolul anterior",
     "nextChapter": "Capitolul următor",
     "scrollToVerse": "Mergi la versetul curent",
@@ -25,104 +25,104 @@
     "loadNext": "Încarcă mai multe versete"
   },
   "queue": {
-    "title": "Lista versete",
+    "title": "Listă de redare",
     "empty": "Niciun verset în listă",
-    "removed": "Versetul a fost scos din listă",
+    "removed": "Verset scos din lista de redare",
     "remove": "Scoate"
   },
   "controls": {
     "title": "Previzualizare",
-    "prev": "Anteriorul",
-    "next": "Următorul",
+    "prev": "Anterior",
+    "next": "Următor",
     "prevVerse": "Versetul anterior",
     "nextVerse": "Versetul următor",
-    "show": "Afișează pe ecran",
+    "show": "Afișează",
     "hide": "Ascunde",
     "clearHighlights": "Șterge evidențierile",
-    "showHint": "Trimite pe proiector și pe celelalte ecrane ceea ce vezi în previzualizare",
+    "showHint": "Afișează previzualizarea pe proiector și pe celelalte ecrane.",
     "settings": "Setări de previzualizare",
     "bibleSettings": "Mai multe setări pentru Biblie"
   },
   "shortcuts": {
     "title": "Scurtături de tastatură",
-    "navigate": "Navighează prin versete",
+    "navigate": "Treci de la un verset la altul",
     "back": "Înapoi",
-    "hide": "Ascunde ecranul",
-    "present": "Prezintă versetul"
+    "hide": "Ascunde",
+    "present": "Afișează versetul"
   },
   "actions": {
-    "presentNow": "Prezintă acum",
-    "addToQueue": "Adaugă în listă",
+    "presentNow": "Afișează acum",
+    "addToQueue": "Adaugă în lista de redare",
     "import": "Importă",
-    "importFirst": "Importă o traducere a Bibliei",
+    "importFirst": "Importă traducerea",
     "settings": "Setări",
     "openSettings": "Deschide setările"
   },
   "empty": {
     "title": "Nicio traducere a Bibliei",
     "description": "Importă o traducere a Bibliei în format USFX XML ca să începi.",
-    "loadingTitle": "Biblia se descarcă",
-    "loadingDescription": "Se deschide aici imediat ce e gata. Între timp, cântările și programele merg.",
+    "loadingTitle": "Se descarcă Biblia…",
+    "loadingDescription": "Biblia se deschide aici când e gata. Între timp, poți folosi cântările și prezentările.",
     "noTranslationsSelected": "Nicio traducere selectată",
-    "noTranslationsSelectedDescription": "Mergi la Setări > Traduceri Biblie și alege traducerile pe care le folosești."
+    "noTranslationsSelectedDescription": "Alege traducerile pe care vrei să le folosești din Setări > Biblia > Traduceri."
   },
   "import": {
     "title": "Importă o traducere a Bibliei",
-    "error": "Importul traducerii a eșuat",
-    "errorTitle": "Eroare la import",
-    "success": "Traducerea a fost importată"
+    "error": "Nu s-a putut importa traducerea. Verifică formatul fișierului și încearcă din nou.",
+    "errorTitle": "Importul traducerii",
+    "success": "Traducere importată"
   },
   "settings": {
-    "title": "Setări Biblie",
+    "title": "Setările Bibliei",
     "import": {
-      "title": "Importă traducere",
+      "title": "Importă o traducere",
       "description": "Importă o traducere a Bibliei dintr-un fișier OSIS XML.",
       "button": "Alege fișierul",
       "formatTitle": "Formate acceptate",
       "formatDescription": "Traducerea Bibliei trebuie să fie în format OSIS (Open Scripture Information Standard) XML.",
-      "formatSimple": "Încarcă fișiere Biblie în format USFX, OSIS sau Zefania XML. Formatul este detectat automat.",
-      "formatExamples": "Pentru exemple de format, vezi:",
-      "structureTitle": "Exemplu de structură a fișierului:",
+      "formatSimple": "Folosește un fișier USFX, OSIS sau Zefania XML. Aplicația recunoaște formatul.",
+      "formatExamples": "Vezi exemple la",
+      "structureTitle": "Exemplu de structură a fișierului",
       "hints": {
-        "rootElement": "Elementul rădăcină trebuie să fie <osis>",
-        "bookElement": "Fiecare carte folosește <div type=\"book\" osisID=\"Gen\">",
-        "chapterElement": "Capitolele folosesc <chapter osisID=\"Gen.1\">",
-        "verseElement": "Versetele folosesc <verse osisID=\"Gen.1.1\">text</verse>"
+        "rootElement": "Folosește <osis> ca element rădăcină.",
+        "bookElement": "Folosește <div type=\"book\" osisID=\"Gen\"> pentru fiecare carte.",
+        "chapterElement": "Folosește <chapter osisID=\"Gen.1\"> pentru capitole.",
+        "verseElement": "Folosește <verse osisID=\"Gen.1.1\">text</verse> pentru versete."
       }
     },
     "download": {
-      "title": "Descarcă o Biblie",
-      "description": "Descarcă Biblii din colecția Holy Bible XML Format",
+      "title": "Descarcă o traducere",
+      "description": "Descarcă traduceri ale Bibliei din colecția Holy Bible XML Format.",
       "translationsAvailable": "traduceri disponibile",
-      "fetchError": "Nu s-au putut încărca Bibliile disponibile. Încearcă din nou mai târziu.",
-      "loading": "Se încarcă Bibliile disponibile...",
-      "selectBible": "Alege o Biblie de descărcat...",
+      "fetchError": "Nu s-a putut încărca lista de traduceri. Încearcă din nou mai târziu.",
+      "loading": "Se încarcă traducerile…",
+      "selectBible": "Alege o traducere",
       "button": "Descarcă",
-      "success": "Biblia a fost descărcată și importată",
-      "error": "Biblia nu a putut fi descărcată",
+      "success": "Traducere descărcată și importată",
+      "error": "Nu s-a putut descărca traducerea. Încearcă din nou.",
       "willImport": "Va fi importată ca:",
       "language": "Limba",
       "source": "Sursa:",
-      "needsChurchPc": "Bibliile se descarcă pe calculatorul bisericii."
+      "needsChurchPc": "Traducerile Bibliei se descarcă pe calculatorul bisericii."
     },
     "readingSpeed": {
       "title": "Viteza de citire",
-      "description": "Cât rămâne fiecare verset pe ecran când marcajele sau o temă rulează singure: după numărul de cuvinte, la această viteză, dar cel puțin 3 secunde.",
+      "description": "Când se afișează automat versete din marcaje sau dintr-o temă, viteza de citire stabilește cât rămâne fiecare pe ecran, dar nu mai puțin de 3 secunde.",
       "label": "Cuvinte pe minut"
     },
     "autoPresent": {
-      "label": "Afișează versetul imediat ce îl selectez",
-      "description": "Când selectezi un verset din rezultate, din Istoric, din Marcaje sau dintr-un program, acesta apare imediat pe ecran, fără să mai apeși încă o dată."
+      "label": "Afișează imediat versetele alese",
+      "description": "Alege un verset din rezultatele căutării, din Istoric, din Marcaje sau dintr-o prezentare ca să-l afișezi imediat pe ecran."
     }
   },
   "translation": {
     "select": "Alege traducerea",
-    "loading": "Se încarcă traducerile..."
+    "loading": "Se încarcă traducerile…"
   },
   "history": {
     "title": "Istoric",
-    "empty": "Niciun verset afișat încă",
-    "clear": "Șterge",
+    "empty": "Versetele vor apărea aici după ce le afișezi pe ecran.",
+    "clear": "Șterge istoricul",
     "today": "Azi",
     "yesterday": "Ieri",
     "export": "Exportă ca prezentare",
@@ -131,13 +131,13 @@
     "exportVerseCount_one": "{{count}} verset",
     "exportVerseCount_few": "{{count}} versete",
     "exportVerseCount_other": "{{count}} de versete",
-    "exportTitleSession": "Istoric Biblie - ultima sesiune",
-    "exportTitle": "Istoric Biblie",
-    "exportHelp": "Folosește [V] pentru versete din Biblie",
+    "exportTitleSession": "Istoricul Bibliei (ultima sesiune)",
+    "exportTitle": "Istoricul Bibliei",
+    "exportHelp": "Pune [V] după fiecare referință biblică.",
     "expand": "Extinde",
     "collapse": "Restrânge",
-    "searchPlaceholder": "Caută în istoric...",
-    "noResults": "Nu s-a găsit niciun verset"
+    "searchPlaceholder": "Caută în istoric",
+    "noResults": "Niciun verset găsit"
   },
   "bookmarks": {
     "title": "Marcaje",
@@ -145,11 +145,11 @@
     "remove": "Șterge marcajul",
     "clear": "Șterge tot",
     "empty": "Niciun verset marcat",
-    "emptyDescription": "Marchează un verset ca să-ți faci lista de citire",
-    "searchPlaceholder": "Caută în marcaje...",
-    "noResults": "Nu s-a găsit niciun marcaj",
+    "emptyDescription": "Marchează versetele la care vrei să revii.",
+    "searchPlaceholder": "Caută în marcaje",
+    "noResults": "Niciun marcaj găsit",
     "addNote": "Adaugă titlu",
-    "notePlaceholder": "Textul titlului...",
+    "notePlaceholder": "Titlu",
     "editNote": "Editează titlul",
     "deleteNote": "Șterge titlul",
     "exportAsMarkdown": "Exportă în Markdown",
@@ -158,58 +158,58 @@
     "collapse": "Restrânge",
     "import": {
       "title": "Importă marcaje",
-      "description": "Lipește un export Markdown de Marcaje sau o listă de referințe, câte una pe rând, de exemplu \"Ioan 3:16\" sau \"Ioan 3:16-18\". Adaugă \" - RCCV\" pentru a alege traducerea. Sub titlul \"## Ioan 3:16\", versetul își păstrează textul **îngroșat**, <u>subliniat</u> și <mark>evidențiat</mark>. Începe o notă cu \">\".",
+      "description": "Lipește marcajele exportate în Markdown sau o listă de referințe, câte una pe rând („Ioan 3:16” sau „Ioan 3:16-18”), și adaugă „ - RCCV” dacă vrei să alegi traducerea. Pune „## Ioan 3:16” deasupra versetului ca să păstrezi textul **îngroșat**, <u>subliniat</u> și <mark>evidențiat</mark>, iar pentru note folosește „>” la începutul rândului.",
       "placeholder": "## Ioan 3:16 - RCCV\n\nFiindcă atât de mult a iubit <mark>Dumnezeu</mark> <u>lumea</u>\n\n> Slujba de duminică\nPsalmi 23:1-3",
       "chooseFile": "Alege un fișier Markdown sau text",
       "cancel": "Anulează",
       "confirm": "Importă",
-      "partial": "Importate: {{imported}}, sărite: {{skipped}}",
+      "partial": "{{imported}} importate, {{skipped}} omise",
       "line": "Rândul {{line}}:",
       "errors": {
-        "unknown_reference": "cartea nu a fost recunoscută",
-        "verse_required": "adaugă numărul versetului",
-        "verse_not_found": "nu există în această traducere",
-        "no_translation": "nu există nicio traducere",
-        "text_mismatch": "textul nu corespunde acestui verset; versetul a fost importat fără formatare"
+        "unknown_reference": "Nu s-a găsit cartea. Verifică referința.",
+        "verse_required": "Adaugă numărul versetului.",
+        "verse_not_found": "Versetul lipsește din această traducere. Verifică referința.",
+        "no_translation": "Nu e disponibilă nicio traducere. Adaugă o traducere a Bibliei.",
+        "text_mismatch": "Textul nu corespunde versetului. Versetul a fost importat fără formatare."
       }
     },
-    "exportEmpty": "Nu e nimic de exportat încă",
+    "exportEmpty": "Niciun marcaj de exportat",
     "slideshow": {
-      "play": "Prezintă în ordine",
-      "playHint": "Prezintă în ordine: versetele vin unul după altul; → sau Space pentru următorul",
+      "play": "Afișează în ordine",
+      "playHint": "Afișează versetele în ordine. Apasă → sau Space pentru versetul următor.",
       "stop": "Oprește",
-      "loop": "Rulează în buclă",
-      "loopHint": "Rulează în buclă: fiecare verset rămâne cât e citit, apoi vine următorul",
+      "loop": "Redă în buclă",
+      "loopHint": "Fiecare verset rămâne pe ecran cât să-l citești, apoi apare următorul. La final, lista pornește de la capăt.",
       "stopLoop": "Oprește bucla",
       "position": "{{current}}/{{count}}"
     }
   },
   "actionsMenu": {
     "trigger": "Mai multe",
-    "addToScheduleDescription": "Adaugă versetul deschis în prezentarea selectată",
-    "addToSchedule": "Adaugă versetul în prezentare"
+    "addToScheduleDescription": "Adaugă versetul deschis în prezentarea aleasă.",
+    "addToSchedule": "Adaugă în prezentare"
   },
   "topics": {
     "title": "Teme",
-    "searchPlaceholder": "Caută o temă...",
+    "searchPlaceholder": "Caută o temă",
     "empty": "Nicio temă",
     "noResults": "Nicio temă găsită",
-    "verseCount_one": "{{count}} verset",
-    "verseCount_few": "{{count}} versete",
-    "verseCount_other": "{{count}} de versete",
-    "previous": "Prezintă pasajul anterior",
-    "next": "Prezintă pasajul următor",
-    "present": "Prezintă",
+    "verseCount_one": "{{count}} pasaj",
+    "verseCount_few": "{{count}} pasaje",
+    "verseCount_other": "{{count}} de pasaje",
+    "previous": "Afișează pasajul anterior",
+    "next": "Afișează pasajul următor",
+    "present": "Afișează pe ecran",
     "openInBible": "Deschide în Biblie",
     "expand": "Extinde temele",
     "collapse": "Restrânge temele",
     "passageTemplate": {
-      "none": "La fel ca tema subiectului"
+      "none": "Șablonul temei"
     },
     "slideshow": {
-      "play": "Prezintă automat",
-      "loop": "În buclă",
-      "stopPlay": "Oprește prezentarea",
+      "play": "Afișează automat",
+      "loop": "Redă în buclă",
+      "stopPlay": "Oprește",
       "stopLoop": "Oprește bucla"
     }
   },
@@ -219,34 +219,34 @@
     "wordsPerMinute_other": "{{count}} de cuvinte pe minut",
     "slower": "Mai încet",
     "faster": "Mai repede",
-    "speedHint": "Fiecare verset rămâne afișat cât timp este citit la această viteză, minimum 3 secunde.",
+    "speedHint": "Fiecare verset rămâne pe ecran cât să-l citești la viteza aleasă, dar cel puțin 3 secunde.",
     "nextIn": "Următorul verset în {{seconds}} s"
   },
   "contextMenu": {
     "present": "Afișează pe ecran",
     "open": "Deschide versetul",
     "copy": "Copiază versetul",
-    "copied": "Versetul a fost copiat",
-    "copyFailed": "Versetul nu a putut fi copiat"
+    "copied": "Verset copiat",
+    "copyFailed": "Nu s-a putut copia versetul. Încearcă din nou."
   },
   "settingsPages": {
     "overview": {
-      "description": "Traducerile, prezentarea versetelor și căutarea.",
-      "translations": "Traducerile instalate, descărcări și import din fișier",
-      "presenting": "Afișarea versetului la alegere și viteza de citire",
-      "search": "Căutarea versetelor cu AI"
+      "description": "Traduceri ale Bibliei, afișarea versetelor și căutare.",
+      "translations": "Gestionează traducerile instalate, descarcă altele sau importă din fișier.",
+      "presenting": "Afișează imediat versetele alese și stabilește viteza de citire.",
+      "search": "Caută versete cu AI."
     },
     "translations": {
       "title": "Traduceri",
-      "description": "Traducerile pe care le poți afișa și cum adaugi altele."
+      "description": "Alege ce traduceri afișezi sau adaugă altele."
     },
     "presenting": {
-      "title": "Prezentare",
-      "description": "Cum ajung versetele pe ecran."
+      "title": "Afișare",
+      "description": "Poți afișa versetele imediat ce le alegi și poți regla viteza de citire pentru afișarea automată."
     },
     "search": {
       "title": "Căutare",
-      "description": "Ajută căutarea să găsească versetul potrivit."
+      "description": "Folosește AI ca să găsești versete după înțeles."
     },
     "status": {
       "translations_zero": "Nicio traducere",

@@ -1,51 +1,51 @@
 {
   "screens": {
     "title": "Screens",
-    "description": "Configure screens for different display purposes. Each screen type has its own layout and configuration options.",
-    "addScreen": "Add Screen",
-    "addFirstScreen": "Add First Screen",
-    "noScreens": "No screens configured",
-    "noScreensDescription": "Add your first screen to configure how content is displayed.",
-    "screenName": "Screen Name",
-    "screenNamePlaceholder": "e.g., Main Projector",
-    "screenType": "Screen Type",
+    "description": "Choose where and how to show content. Each screen type has its own layout and settings.",
+    "addScreen": "Add screen",
+    "addFirstScreen": "Add first screen",
+    "noScreens": "No screens",
+    "noScreensDescription": "Add a screen to choose how content appears on it.",
+    "screenName": "Screen name",
+    "screenNamePlaceholder": "e.g., Main projector",
+    "screenType": "Screen type",
     "screenTypes": {
-      "primary": "Primary / Audience",
-      "stage": "Stage Monitor",
-      "livestream": "Live Stream",
+      "primary": "Audience",
+      "stage": "Stage screen",
+      "livestream": "Livestream",
       "kiosk": "Kiosk"
     },
     "shareQr": {
       "caption": "Scan to follow live",
-      "alt": "QR code of the live link"
+      "alt": "QR code for the live link"
     },
-    "createAndConfigure": "Create & Configure",
-    "deleteConfirmTitle": "Delete Screen?",
-    "deleteConfirmMessage": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
+    "createAndConfigure": "Create and edit",
+    "deleteConfirmTitle": "Delete screen?",
+    "deleteConfirmMessage": "“{{name}}” will be deleted permanently.",
     "editor": {
       "zoom": "Zoom",
-      "resetZoom": "Reset Zoom",
+      "resetZoom": "Reset zoom",
       "save": "Save",
       "unsavedChanges": "Unsaved changes",
-      "previewText": "Preview Text",
-      "previewTextDescription": "Customize the preview text to test how your styling looks with different content.",
-      "customPreviewText": "Custom Text",
-      "previewTextPlaceholder": "Enter custom preview text (multiline supported)...",
-      "resetPreviewText": "Reset to Default",
-      "noScene": "Default (No Scene)",
-      "loading": "Loading...",
-      "nextSlidePreview": "Next slide content preview...",
-      "screenSharePreview": "Screen Share Preview",
+      "previewText": "Preview text",
+      "previewTextDescription": "Try different text to see how it looks in this style.",
+      "customPreviewText": "Custom text",
+      "previewTextPlaceholder": "Enter one or more lines of text…",
+      "resetPreviewText": "Reset preview text",
+      "noScene": "Default (no scene)",
+      "loading": "Loading…",
+      "nextSlidePreview": "Next slide preview",
+      "screenSharePreview": "Shared screen preview",
       "slideType": "Slide type",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "selectHint": "Click a text on the preview to change its font, size and place.",
+      "selectHint": "Click text in the preview to change its font, size, and position.",
       "forSlideType": "Only on “{{type}}” slides",
-      "forSlideTypeDescription": "These change only this slide type. Pick another one at the top.",
-      "wholeScreen": "On the whole screen",
-      "wholeScreenDescription": "These are the same on every slide type of this screen.",
-      "elementsTitle": "Texts on this slide",
-      "elementsHint": "Pick one to change its font, size and place.",
+      "forSlideTypeDescription": "These settings apply to this slide type. Choose another type at the top.",
+      "wholeScreen": "All slide types",
+      "wholeScreenDescription": "These settings apply to every slide type on this screen.",
+      "elementsTitle": "Text on this slide",
+      "elementsHint": "Choose a text element to change its font, size, and position.",
       "appliesToScreen": "Same on every slide type",
       "appliesToSlideType": "Only on this slide type"
     },
@@ -53,20 +53,20 @@
       "song": "Song",
       "song_first_slide": "Song (first slide)",
       "song_last_slide": "Song (last slide)",
-      "bible": "Bible Verse",
-      "bible_passage": "Bible Passage",
+      "bible": "Bible verse",
+      "bible_passage": "Bible passage",
       "announcement": "Announcement",
-      "versete_tineri": "Bible Verses",
-      "empty": "Empty / Clock",
-      "screen_share": "Screen Share"
+      "versete_tineri": "Bible verses",
+      "empty": "Empty / clock",
+      "screen_share": "Screen sharing"
     },
     "panels": {
-      "position": "Position & Size",
-      "textStyle": "Text Style",
+      "position": "Position and size",
+      "textStyle": "Text style",
       "animation": "Animation",
       "background": "Background",
-      "general": "General Settings",
-      "nextSlide": "Next Slide Section",
+      "general": "General settings",
+      "nextSlide": "Next slide section",
       "visibility": "Visibility"
     },
     "visibility": {
@@ -76,111 +76,111 @@
       "songKey": "Song key",
       "amen": "Amen",
       "songTitle": "Song title",
-      "mainText": "Main Text",
-      "contentText": "Content Text",
-      "referenceText": "Reference Text",
-      "personLabel": "Person Label",
+      "mainText": "Main text",
+      "contentText": "Verse text",
+      "referenceText": "Bible reference",
+      "personLabel": "Reader name",
       "clock": "Clock",
-      "nextSlide": "Next Slide"
+      "nextSlide": "Next slide"
     },
     "position": {
-      "x": "X Position",
-      "y": "Y Position",
+      "x": "X position",
+      "y": "Y position",
       "width": "Width",
       "height": "Height",
       "unit": "Unit",
       "pixels": "Pixels",
       "percent": "Percent",
-      "constraints": "Constraints",
+      "constraints": "Edge spacing",
       "element": "Element",
       "top": "Top",
       "bottom": "Bottom",
       "left": "Left",
       "right": "Right",
-      "stretchHorizontal": "Width stretches between left and right constraints",
-      "stretchVertical": "Height stretches between top and bottom constraints",
+      "stretchHorizontal": "The left and right margins set the width.",
+      "stretchVertical": "The top and bottom margins set the height.",
       "copy": "Copy position",
       "paste": "Paste position",
-      "nothingCopied": "Copy an element's position first",
-      "copied": "Position copied. Paste it on another element, slide type or screen.",
+      "nothingCopied": "Copy an element’s position first.",
+      "copied": "Position copied. Paste it on another element, slide type, or screen.",
       "lock": "Lock",
       "locked": "Locked",
-      "lockHint": "Lock it so it can't be moved by mistake",
-      "unlockHint": "Unlock to move or resize it",
-      "lockedDescription": "The position is locked. Unlock it to move or resize the element."
+      "lockHint": "Lock to prevent accidental moves.",
+      "unlockHint": "Unlock to move or resize it.",
+      "lockedDescription": "The position is locked. Unlock the element to move or resize it."
     },
     "textStyle": {
-      "fontFamily": "Font Family",
-      "maxFontSize": "Max Font Size",
-      "autoScale": "Auto Scale",
-      "autoScaleDescription": "Automatically scales text to fit the container. When disabled, uses a fixed font size.",
-      "fontSize": "Font Size",
-      "minFontSize": "Min Font Size",
+      "fontFamily": "Font",
+      "maxFontSize": "Max font size",
+      "autoScale": "Fit text to box",
+      "autoScaleDescription": "Shrinks text to fit the box. Turn this off to use a fixed size.",
+      "fontSize": "Font size",
+      "minFontSize": "Min font size",
       "color": "Color",
       "bold": "Bold",
       "italic": "Italic",
       "underline": "Underline",
-      "horizontalAlignment": "Horizontal Alignment",
-      "verticalAlignment": "Vertical Alignment",
+      "horizontalAlignment": "Horizontal alignment",
+      "verticalAlignment": "Vertical alignment",
       "left": "Left",
       "center": "Center",
       "right": "Right",
       "top": "Top",
       "middle": "Middle",
       "bottom": "Bottom",
-      "lineHeight": "Line Height",
-      "shadow": "Text Shadow",
-      "compressLines": "Compress Lines",
-      "lineSeparator": "Line Separator",
+      "lineHeight": "Line spacing",
+      "shadow": "Text shadow",
+      "compressLines": "Join line pairs",
+      "lineSeparator": "Line separator",
       "separators": {
-        "space": "Double Space",
-        "dash": "Em Dash (—)",
-        "pipe": "Pipe (|)"
+        "space": "Double space",
+        "dash": "Em dash (—)",
+        "pipe": "Vertical bar (|)"
       },
-      "fitLineToWidth": "Fit Each Line to Width",
-      "fitLineToWidthDescription": "Prevents line wrapping - each line scales to fit container width",
-      "justify": "Justify",
-      "systemDefault": "System Default"
+      "fitLineToWidth": "Fit lines to width",
+      "fitLineToWidthDescription": "Adjusts the font size so each line fits without wrapping.",
+      "justify": "Justified",
+      "systemDefault": "System default"
     },
     "animation": {
-      "animationIn": "Animation In",
-      "animationOut": "Animation Out",
-      "slideTransitionOut": "Slide Transition Out",
-      "slideTransitionOutDescription": "Animation for old content leaving when changing slides",
-      "slideTransitionIn": "Slide Transition In",
-      "slideTransitionInDescription": "Animation for new content entering when changing slides",
+      "animationIn": "Entrance animation",
+      "animationOut": "Exit animation",
+      "slideTransitionOut": "Slide transition out",
+      "slideTransitionOutDescription": "How the old content leaves when you change slides.",
+      "slideTransitionIn": "Slide transition in",
+      "slideTransitionInDescription": "How the new content appears when you change slides.",
       "type": "Type",
       "duration": "Duration",
       "delay": "Delay",
-      "easing": "Easing",
+      "easing": "Speed curve",
       "types": {
         "none": "None",
         "fade": "Fade",
-        "slideUp": "Slide Up",
-        "slideDown": "Slide Down",
-        "slideLeft": "Slide Left",
-        "slideRight": "Slide Right",
-        "scale": "Scale",
+        "slideUp": "Slide up",
+        "slideDown": "Slide down",
+        "slideLeft": "Slide left",
+        "slideRight": "Slide right",
+        "scale": "Resize",
         "blur": "Blur",
         "zoom": "Zoom",
         "typewriter": "Typewriter"
       },
       "easings": {
-        "linear": "Linear",
-        "easeIn": "Ease In",
-        "easeOut": "Ease Out",
-        "easeInOut": "Ease In Out",
+        "linear": "Constant speed",
+        "easeIn": "Speed up",
+        "easeOut": "Slow down",
+        "easeInOut": "Speed up, then slow down",
         "bounce": "Bounce"
       },
       "durationMs": "Duration (ms)",
-      "typingMs": "Longest typing time (ms)"
+      "typingMs": "Max typing time (ms)"
     },
     "background": {
       "type": "Type",
       "types": {
         "inherit": "Default (screen settings)",
         "transparent": "Transparent",
-        "color": "Solid Color",
+        "color": "Solid color",
         "image": "Image",
         "video": "Video"
       },
@@ -195,22 +195,22 @@
       "select": "Use as background",
       "delete": "Delete",
       "deleteConfirmTitle": "Delete this file?",
-      "deleteConfirm": "The file is removed from the app. Screens that still use it show their base color instead.",
+      "deleteConfirm": "The file will be deleted from the app. Screens that use it will show their base color.",
       "empty": {
-        "image": "No images uploaded yet.",
-        "video": "No videos uploaded yet."
+        "image": "Images appear here after upload.",
+        "video": "Videos appear here after upload."
       },
       "hint": {
-        "any": "Images: JPG, PNG, WebP or GIF, up to 50 MB. Videos: MP4 (H.264) or WebM, up to 1 GB — these play on Windows, macOS and Linux."
+        "any": "Upload JPG, PNG, WebP, or GIF images up to 50 MB. For videos, upload MP4 (H.264) or WebM up to 1 GB so they play on Windows, macOS, and Linux."
       },
-      "songTypesHint": "Songs use three layouts. Set the same background for {{song}}, {{firstSlide}} and {{lastSlide}}.",
-      "switchedType": "The background type is now “{{type}}”, to match the uploaded file.",
-      "noViewPermission": "You don't have permission to see the uploaded images and videos.",
+      "songTypesHint": "Songs use three slide types. Use the same background for {{song}}, {{firstSlide}}, and {{lastSlide}}.",
+      "switchedType": "Background type changed to “{{type}}” to match the file.",
+      "noViewPermission": "You don’t have permission to view uploaded images and videos. Ask an administrator for access.",
       "heavyGif": {
         "title_one": "Large animated GIF",
         "title_other": "Large animated GIFs",
-        "message_one": "This GIF may play choppy or freeze on the screens: long animated GIFs are heavy to play. For a smooth background, convert it to an MP4 (H.264) or WebM video — for example with a GIF-to-MP4 converter — and upload the video instead.",
-        "message_other": "These GIFs may play choppy or freeze on the screens: long animated GIFs are heavy to play. For a smooth background, convert them to MP4 (H.264) or WebM videos — for example with a GIF-to-MP4 converter — and upload the videos instead.",
+        "message_one": "Long animated GIFs can stutter or freeze on screens. For smoother playback, convert this GIF to MP4 (H.264) or WebM, for example with a GIF-to-MP4 converter, and upload the video.",
+        "message_other": "Long animated GIFs can stutter or freeze on screens. For smoother playback, convert these GIFs to MP4 (H.264) or WebM, for example with a GIF-to-MP4 converter, and upload the videos.",
         "details_one": "{{size}} · {{count}} frame",
         "details_other": "{{size}} · {{count}} frames",
         "confirm": "Upload anyway"
@@ -218,61 +218,61 @@
       "errors": {
         "unsupportedType": "This file type isn't supported. Use a JPG, PNG, WebP or GIF image, or an MP4 or WebM video.",
         "fileTooLarge": "This file is too large. Images can be up to 50 MB and videos up to 1 GB.",
-        "uploadFailed": "The upload failed. Please try again.",
-        "deleteFailed": "The file could not be deleted. Please try again.",
-        "loadFailed": "The list of uploaded files could not be loaded."
+        "uploadFailed": "Couldn’t upload the file. Try again.",
+        "deleteFailed": "Couldn’t delete the file. Try again.",
+        "loadFailed": "Couldn’t load the uploaded files. Try again."
       },
       "unavailable": {
         "image": "Image not available",
         "video": "Video not available",
-        "hint": "It is on the church computer"
+        "hint": "On the church computer"
       }
     },
     "general": {
-      "screenSize": "Screen Size",
+      "screenSize": "Screen size",
       "width": "Width",
       "height": "Height",
-      "clockEnabled": "Show Clock",
-      "defaultBackground": "Default Background",
+      "clockEnabled": "Show clock",
+      "defaultBackground": "Default background",
       "widthPx": "Width (px)",
       "heightPx": "Height (px)",
-      "screenSizeDescription": "The resolution of the projector or TV. Text and positions are laid out for it."
+      "screenSizeDescription": "Enter the projector or TV resolution. The editor uses it to lay out text."
     },
     "screenShare": {
-      "title": "Screen Share",
-      "videoSettings": "Video Display Settings",
-      "videoPosition": "Position & Size",
-      "objectFit": "Video Scaling",
-      "objectFitDescription": "How the video fits within its container",
+      "title": "Screen sharing",
+      "videoSettings": "Video display",
+      "videoPosition": "Position and size",
+      "objectFit": "Video fit",
+      "objectFitDescription": "Choose how the video fits in the box.",
       "objectFitOptions": {
-        "contain": "Contain",
-        "cover": "Cover",
-        "fill": "Fill"
+        "contain": "Fit",
+        "cover": "Crop",
+        "fill": "Stretch"
       }
     },
     "nextSlide": {
-      "title": "Next Slide Preview",
+      "title": "Next slide preview",
       "enable": "Show next slide preview",
-      "description": "Displays a preview of the upcoming content at the bottom of the screen, useful for stage monitors.",
-      "enabled": "Show Next Slide Section",
-      "labelText": "Label Text",
-      "labelStyle": "Label Style",
-      "contentStyle": "Content Style",
+      "description": "Shows a preview of the next slide at the bottom of the screen. This is useful on stage screens.",
+      "enabled": "Show next slide section",
+      "labelText": "Label text",
+      "labelStyle": "Label style",
+      "contentStyle": "Content style",
       "labelPlaceholder": "Next:"
     },
     "songOptions": {
-      "title": "Song Options",
-      "displayKeyLine": "Display key line",
-      "displayKeyLineDescription": "Show the musical key on the first slide of the song",
-      "displayChords": "Display chords",
-      "displayChordsDescription": "Show chord annotations above lyrics on screen",
+      "title": "Song settings",
+      "displayKeyLine": "Show song key",
+      "displayKeyLineDescription": "Shows the song key on the first slide.",
+      "displayChords": "Show chords",
+      "displayChordsDescription": "Shows chords above the lyrics on screen.",
       "chordFontSize": "Chord size"
     },
     "bibleOptions": {
-      "title": "Bible Options",
-      "includeReferenceInContent": "Include reference in content",
-      "includeReferenceInContentDescription": "Prepends the Bible reference to the verse content and hides the separate reference element",
-      "referenceWrapperStyle": "Reference wrapper",
+      "title": "Bible settings",
+      "includeReferenceInContent": "Put reference before text",
+      "includeReferenceInContentDescription": "Shows the Bible reference at the start of the verse and hides the separate reference.",
+      "referenceWrapperStyle": "Reference punctuation",
       "wrapperStyles": {
         "none": "None",
         "parentheses": "(ref)",
@@ -282,88 +282,88 @@
     "clock": {
       "enableForSlideType": "Show clock on this slide type",
       "enableDescription": "Shows the time on this slide type. Its look and place are the same on every slide type.",
-      "sharedSettings": "Clock Settings (shared across all slide types)",
+      "sharedSettings": "Clock settings for all slide types",
       "format": "Format",
       "showSeconds": "Show seconds",
-      "positionHint": "Drag the clock element on the canvas to adjust position"
+      "positionHint": "Drag the clock in the preview to move it."
     },
-    "nativeWindow": "Native Window",
+    "nativeWindow": "App window",
     "messages": {
-      "screenCreated": "Screen created successfully",
-      "screenCreateFailed": "Failed to create screen",
-      "screenSaved": "Screen saved successfully",
-      "screenSaveFailed": "Failed to save screen",
-      "screenDeleted": "Screen deleted successfully",
-      "screenDeleteFailed": "Failed to delete screen"
+      "screenCreated": "Screen created",
+      "screenCreateFailed": "Couldn’t create the screen. Try again.",
+      "screenSaved": "Screen saved",
+      "screenSaveFailed": "Couldn’t save the screen. Try again.",
+      "screenDeleted": "Screen deleted",
+      "screenDeleteFailed": "Couldn’t delete the screen. Try again."
     },
     "renderer": {
-      "loading": "Loading screen configuration...",
-      "error": "Failed to load screen",
+      "loading": "Loading screen settings…",
+      "error": "Couldn’t load the screen. Reopen it to try again.",
       "notFound": "Screen not found"
     },
     "monitor": {
       "label": "Monitor",
       "auto": "Automatic",
-      "autoDescription": "Opens on a display the control room is not on",
+      "autoDescription": "Opens on a different monitor from the control room.",
       "unnamed": "Monitor {{index}}",
       "disconnected": "{{name}} (not connected)",
       "identify": "Identify",
-      "identifyTooltip": "Flash a number on every display so you can tell them apart",
+      "identifyTooltip": "Shows a number on each monitor so you can tell them apart.",
       "description": "The projector or TV this screen opens on."
     },
     "sections": {
       "position": "Position",
-      "titleStyle": "Title Style",
-      "contentStyle": "Content Style",
-      "clockSettings": "Clock Settings",
+      "titleStyle": "Title style",
+      "contentStyle": "Content style",
+      "clockSettings": "Clock settings",
       "clock": "Clock",
-      "screenSettings": "Screen Settings"
+      "screenSettings": "Screen settings"
     },
     "songTitle": {
       "showNumber": "Show the songbook and number (PDC 19)"
     }
   },
   "displays": {
-    "title": "Displays",
-    "description": "Configure output displays for your presentations. Each display can have its own theme and settings.",
-    "add": "Add Display",
-    "addFirst": "Add Your First Display",
+    "title": "Screens",
+    "description": "Set up screens for your presentations. Each screen can have its own theme and settings.",
+    "add": "Add screen",
+    "addFirst": "Add first screen",
     "edit": "Edit",
-    "empty": "No Displays",
-    "emptyDescription": "Create displays to output your presentations to different screens or windows.",
-    "name": "Display Name",
-    "namePlaceholder": "e.g., Main Screen, Stage Monitor",
-    "activeLabel": "Display is active",
+    "empty": "No screens",
+    "emptyDescription": "Add a screen to show presentations on another monitor or in a window.",
+    "name": "Screen name",
+    "namePlaceholder": "e.g., Main screen, Stage screen",
+    "activeLabel": "Screen is active",
     "active": "Active",
     "inactive": "Inactive",
     "activate": "Activate",
     "deactivate": "Deactivate",
-    "editTheme": "Edit Theme",
-    "openWindow": "Open Display Window",
-    "deleteConfirmTitle": "Delete Display?",
-    "deleteConfirmMessage": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
-    "openMode": "Open Mode",
+    "editTheme": "Edit theme",
+    "openWindow": "Open screen window",
+    "deleteConfirmTitle": "Delete screen?",
+    "deleteConfirmMessage": "“{{name}}” will be deleted permanently.",
+    "openMode": "Open in",
     "openModes": {
       "browser": "Browser",
-      "native": "Native Window"
+      "native": "App window"
     },
-    "fullscreenLabel": "Open in fullscreen by default"
+    "fullscreenLabel": "Open full screen by default"
   },
   "theme": {
-    "title": "Display Theme",
-    "backgroundType": "Background Type",
+    "title": "Screen theme",
+    "backgroundType": "Background type",
     "backgrounds": {
       "transparent": "Transparent",
-      "color": "Solid Color",
+      "color": "Solid color",
       "image": "Image"
     },
-    "backgroundColor": "Background Color",
-    "backgroundImage": "Image URL",
-    "textColor": "Text Color",
-    "fontFamily": "Font Family",
-    "padding": "Padding",
+    "backgroundColor": "Background color",
+    "backgroundImage": "Image link",
+    "textColor": "Text color",
+    "fontFamily": "Font",
+    "padding": "Inner spacing",
     "preview": "Preview",
-    "sampleText": "Sample Text"
+    "sampleText": "Sample text"
   },
   "actions": {
     "save": "Save",
@@ -372,74 +372,74 @@
     "close": "Close"
   },
   "messages": {
-    "displaySaved": "Display saved successfully",
-    "displaySaveFailed": "Failed to save display",
-    "displayDeleted": "Display deleted",
-    "displayDeleteFailed": "Failed to delete display",
-    "displayActivated": "Display activated",
-    "displayDeactivated": "Display deactivated",
-    "displayToggleFailed": "Failed to toggle display status",
-    "themeSaved": "Theme saved successfully",
-    "themeSaveFailed": "Failed to save theme"
+    "displaySaved": "Screen saved",
+    "displaySaveFailed": "Couldn’t save the screen. Try again.",
+    "displayDeleted": "Screen deleted",
+    "displayDeleteFailed": "Couldn’t delete the screen. Try again.",
+    "displayActivated": "Screen activated",
+    "displayDeactivated": "Screen deactivated",
+    "displayToggleFailed": "Couldn’t change the screen status. Try again.",
+    "themeSaved": "Theme saved",
+    "themeSaveFailed": "Couldn’t save the theme. Try again."
   },
   "controls": {
     "start": "Start",
     "stop": "Stop",
     "prev": "Previous",
     "next": "Next",
-    "clear": "Clear Slide",
+    "clear": "Clear slide",
     "show": "Show",
     "hide": "Hide",
     "screenHidden": "Screen is hidden",
-    "screenDisplayed": "Screen is displayed",
-    "clearHighlights": "Clear Highlights"
+    "screenDisplayed": "Screen is visible",
+    "clearHighlights": "Clear highlights"
   },
   "controlRoom": {
-    "title": "Control Room",
+    "title": "Control room",
     "settings": {
-      "title": "Control Room Settings",
+      "title": "Control room settings",
       "button": "Settings",
       "shortcuts": {
-        "title": "Slide Shortcuts",
-        "description": "Configure shortcuts to navigate slides",
-        "nextSlide": "Next Slide",
-        "prevSlide": "Previous Slide",
-        "addShortcut": "Add Shortcut",
-        "conflict": "Already used by \"{{action}}\"",
+        "title": "Slide shortcuts",
+        "description": "Set shortcuts to move between slides.",
+        "nextSlide": "Next slide",
+        "prevSlide": "Previous slide",
+        "addShortcut": "Add shortcut",
+        "conflict": "Already used by “{{action}}”",
         "duplicate": "Shortcut already exists",
-        "conflictOther": "Already used by \"{{action}}\""
+        "conflictOther": "Already used by “{{action}}”"
       }
     },
-    "selectProgram": "Select a presentation",
+    "selectProgram": "Choose a presentation",
     "presenting": "Presenting",
     "notPresenting": "Not presenting",
     "connected": "Connected",
-    "connecting": "Connecting...",
+    "connecting": "Connecting…",
     "disconnected": "Disconnected",
-    "openDisplay": "Open Display",
+    "openDisplay": "Open screen",
     "slides": "Slides",
-    "noSlides": "No slides in this presentation",
+    "noSlides": "Slides appear here when you add them to the presentation.",
     "preview": "Preview",
-    "openSong": "Open Song",
+    "openSong": "Open song",
     "openBible": "Open Bible",
     "screenShare": {
-      "start": "Project my screen",
-      "stop": "Stop projecting",
+      "start": "Share screen",
+      "stop": "Stop sharing",
       "error": {
-        "notSupported": "Screen sharing is not supported in this browser",
-        "failed": "Failed to start screen sharing",
-        "permission": "Church Hub may not record the screen. Allow it in System Settings → Privacy & Security → Screen Recording, then reopen Church Hub."
+        "notSupported": "This browser can’t share your screen. Try another browser.",
+        "failed": "Screen sharing didn’t work. Try again.",
+        "permission": "Church Hub needs permission to record the screen. Allow access in System Settings → Privacy & Security → Screen Recording, then reopen Church Hub."
       },
       "picker": {
-        "title": "Share a screen or window",
+        "title": "Choose a screen or window",
         "screens": "Screens",
         "windows": "Windows",
         "refresh": "Refresh",
         "loading": "Looking for screens and windows…",
         "empty": "No screens or windows found.",
-        "error": "Could not list the screens and windows.",
+        "error": "Couldn’t list screens or windows. Refresh to try again.",
         "noPreview": "No preview",
-        "permissionHint": "No previews? On macOS, allow Church Hub in System Settings → Privacy & Security → Screen Recording, then reopen it."
+        "permissionHint": "On macOS, if previews are blank, allow Church Hub in System Settings → Privacy & Security → Screen Recording, then reopen it."
       }
     }
   },
@@ -447,29 +447,29 @@
     "highlight": "Highlight",
     "bold": "Bold",
     "underline": "Underline",
-    "removeStyle": "Remove Style",
-    "highlightColor": "Highlight Color"
+    "removeStyle": "Remove style",
+    "highlightColor": "Highlight color"
   },
   "contentTypes": {
     "announcement": "Announcement",
-    "verseteTineri": "Bible Verses"
+    "verseteTineri": "Bible verses"
   },
   "previewScreenPicker": {
-    "label": "Screen shown in the preview",
+    "label": "Screen in preview",
     "changed": "Previews now show {{name}}",
-    "error": "Could not change the preview screen"
+    "error": "Couldn’t change the preview screen. Try again."
   },
   "templates": {
     "bundled": {
       "classic": "Classic",
       "stage": "Stage",
-      "lower_third": "Lower third",
+      "lower_third": "Bottom banner",
       "kiosk": "Kiosk",
-      "verses_evening": "Verses · Evening",
-      "verses_light": "Verses · Light",
-      "verses_calm": "Verses · Calm",
-      "typewriter_paper": "Typewriter · Paper",
-      "typewriter_night": "Typewriter · Night",
+      "verses_evening": "Verses · evening",
+      "verses_light": "Verses · light",
+      "verses_calm": "Verses · calm",
+      "typewriter_paper": "Typewriter · paper",
+      "typewriter_night": "Typewriter · night",
       "photo_mountain_sunrise": "Mountain sunrise",
       "photo_misty_forest": "Misty forest",
       "photo_golden_wheat": "Golden wheat",
@@ -498,8 +498,8 @@
     },
     "page": {
       "title": "Themes",
-      "description": "How slides look: colours, fonts, background, positions, transitions. Choose one for each screen and presentation.",
-      "new": "New theme",
+      "description": "Themes set slide colors, fonts, backgrounds, positions, and transitions. Choose one for each screen and presentation.",
+      "new": "Create theme",
       "newName": "New theme",
       "empty": "No themes yet."
     },
@@ -516,48 +516,48 @@
     },
     "delete": {
       "title": "Delete this theme?",
-      "message": "\"{{name}}\" will be deleted.",
-      "inUse": "Used by {{names}}: choose another theme there first.",
+      "message": "“{{name}}” will be deleted.",
+      "inUse": "Choose a different theme for {{names}}. Then you can delete this theme.",
       "bundled": "Built-in themes can't be deleted."
     },
     "toast": {
       "saved": "Theme saved",
-      "savedAsCopy": "Built-in themes don't change: saved as \"{{name}}\"",
-      "duplicated": "Theme \"{{name}}\" created",
+      "savedAsCopy": "Built-in themes are fixed. Changes saved as “{{name}}”",
+      "duplicated": "Theme “{{name}}” created",
       "renamed": "Theme renamed",
       "deleted": "Theme deleted",
       "changed": "Theme changed",
-      "error": "The theme couldn't be saved"
+      "error": "Couldn’t update the theme. Try again."
     },
     "screen": {
-      "description": "Click a theme: this screen shows every slide with it.",
+      "description": "Choose a theme for all slides on this screen.",
       "follows": {
-        "label": "Presentations can change its look",
-        "description": "A presentation with its own theme shows here in that theme."
+        "label": "Use presentation themes",
+        "description": "If a presentation has its own theme, this screen uses it."
       },
       "scenes": {
-        "title": "Per OBS scene",
-        "description": "While a scene is live, the screen draws with another theme.",
-        "own": "The screen's theme"
+        "title": "Themes by OBS scene",
+        "description": "Use a different theme while an OBS scene is live.",
+        "own": "Screen theme"
       }
     },
     "presentation": {
-      "none": "Each screen's own",
+      "none": "Screen themes",
       "itemNone": "The presentation's theme",
-      "menu": "Theme",
-      "menuDescription": "How this presentation's slides look",
+      "menu": "Choose theme",
+      "menuDescription": "Choose how this presentation’s slides look.",
       "own": "This presentation's theme",
       "edit": "Edit theme",
-      "editDescription": "Colours, fonts, background and every slide, for this presentation only"
+      "editDescription": "Change the colors, fonts, background, and slides for this presentation only."
     },
     "design": {
       "title": "Design (all slides)",
-      "description": "Colours, fonts, background and transition, changed on every slide of the theme at once.",
-      "colors": "Colours",
+      "description": "Change colors, fonts, the background, and transitions for all slides in this theme.",
+      "colors": "Colors",
       "textColor": "Text",
-      "accentColor": "Accent: reference, title, key",
+      "accentColor": "Accent (reference, title, key)",
       "shadow": "Text shadow",
-      "shadowDescription": "Keeps the words readable on photos and videos.",
+      "shadowDescription": "Keeps text readable on images and videos.",
       "fonts": "Fonts",
       "textFont": "Text font",
       "accentFont": "Accent font",
@@ -565,7 +565,7 @@
       "transition": "Transition between slides",
       "duration": "Duration",
       "typewriter": "Typewriter",
-      "typewriterDescription": "Verses and announcements type in letter by letter. Songs still fade in, so everyone can sing at once."
+      "typewriterDescription": "Verses and announcements appear letter by letter. Songs keep their usual transition so everyone can start singing together."
     },
     "editor": {
       "design": "Design",

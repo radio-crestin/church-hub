@@ -3,27 +3,27 @@
   "layout": {
     "controlPanel": "Control panel",
     "stage": "Stage",
-    "versesTab": "Verses",
+    "versesTab": "Lyrics",
     "versionsTab": "Versions"
   },
   "actions": {
-    "create": "New Song",
+    "create": "Add song",
     "discover": "Discover",
     "save": "Save",
     "delete": "Delete",
-    "addToSchedule": "Add to Presentation",
-    "saveToFile": "Save to File",
+    "addToSchedule": "Add to presentation",
+    "saveToFile": "Export song",
     "exportPdf": "Export as PDF",
     "exportDocx": "Export as Word",
-    "setKeyLine": "Set Key Line",
+    "setKeyLine": "Set key",
     "addSlide": "Add slide"
   },
   "editor": {
-    "titlePlaceholder": "Enter song title...",
-    "categoryPlaceholder": "Select category...",
+    "titlePlaceholder": "Song title",
+    "categoryPlaceholder": "Choose category",
     "background": {
       "title": "Background",
-      "helper": "Shown behind this song's lyrics on audience and kiosk screens. Stage monitors and the live stream keep their own background."
+      "helper": "The background appears behind the lyrics on audience and Kiosk screens. Stage screens and the livestream use their own backgrounds."
     }
   },
   "stageEditor": {
@@ -32,35 +32,35 @@
     "cloneSlide": "Duplicate slide",
     "deleteSlide": "Delete slide",
     "saving": "Saving…",
-    "saveFailed": "Changes not saved",
-    "present": "Present from start",
+    "saveFailed": "Couldn't save changes",
+    "present": "Show from start",
     "hide": "Hide",
-    "elapsed": "Presentation time",
+    "elapsed": "Time on screen",
     "editModeOn": "Editing",
     "editModeOff": "Navigate",
     "projectSlide": "Show this slide on screen",
-    "toggleLayout": "Toggle PowerPoint layout",
+    "toggleLayout": "Switch editor layout",
     "style": {
       "increaseFontSize": "Increase text size",
       "decreaseFontSize": "Decrease text size",
       "fontSize": "Font size",
-      "fontSizePresets": "Pick a font size",
+      "fontSizePresets": "Choose a size",
       "bold": "Bold",
       "italic": "Italic",
       "underline": "Underline",
       "changeCase": "Change case",
       "case": {
-        "lower": "lowercase",
-        "upper": "UPPERCASE",
-        "sentence": "Sentence case",
-        "lineStart": "Capitalise Each Line"
+        "lower": "Lowercase",
+        "upper": "Uppercase",
+        "sentence": "Capitalize first letter",
+        "lineStart": "Capitalize each line"
       },
-      "correct": "Auto-correct the selected lyrics",
-      "correctNothingToDo": "Nothing needed correcting",
-      "correctFailed": "The correction failed",
-      "alignLeft": "Align to the start",
-      "alignCenter": "Align to the middle",
-      "alignRight": "Align to the end",
+      "correct": "Auto-correct selected lyrics",
+      "correctNothingToDo": "Nothing to correct",
+      "correctFailed": "Couldn't correct the lyrics. Try again.",
+      "alignLeft": "Align left",
+      "alignCenter": "Center text",
+      "alignRight": "Align right",
       "restoreDefault": "Restore the screen's default style"
     },
     "notes": {
@@ -70,189 +70,189 @@
     }
   },
   "editorLayout": {
-    "title": "Editing layout",
+    "title": "Editor layout",
     "description": "Choose how you edit songs on this device.",
-    "normal": "Normal layout",
-    "normalDesc": "Edit slides in the song panel, as today.",
+    "normal": "Panel layout",
+    "normalDesc": "Edit slides in the song panel.",
     "powerpoint": "PowerPoint layout",
-    "powerpointDesc": "Edit slides directly on the song page, PowerPoint-style."
+    "powerpointDesc": "Edit slides on the song page, as in PowerPoint."
   },
   "search": {
-    "placeholder": "Search songs...",
-    "noResults": "No songs found for \"{{query}}\"",
-    "resultsCount": "{{count}} songs found",
+    "placeholder": "Search songs…",
+    "noResults": "No songs match “{{query}}”.",
+    "resultsCount": "Songs found: {{count}}",
     "showingCount": "Showing {{showing}} of {{total}} songs",
     "moreResults": "{{count}} more songs not shown. Use search to find specific songs.",
-    "allCategories": "All Categories",
-    "aiSearchTooltip": "AI Search - find songs by topic",
-    "aiProcessing": "AI analyzing...",
-    "presentedOnly": "Presented songs",
+    "allCategories": "All categories",
+    "aiSearchTooltip": "Find songs by topic with AI",
+    "aiProcessing": "Searching with AI…",
+    "presentedOnly": "Shown on screen",
     "inSchedulesOnly": "In presentations",
-    "hasKeyLine": "Has key line",
+    "hasKeyLine": "Has a key",
     "bookmarkedOnly": "Bookmarked",
     "filters": "Filters",
     "clearFiltersForMore": "Clear all filters for more results",
     "sortBy": "Sort by",
-    "sortLastPlayed": "Last played",
-    "sortMostPlayed": "Most played",
-    "sortTitle": "Title (A-Z)"
+    "sortLastPlayed": "Last shown",
+    "sortMostPlayed": "Shown most often",
+    "sortTitle": "Title (A–Z)"
   },
   "alphabetScroll": {
     "label": "Jump to letter",
     "jumpTo": "Jump to songs starting with {{letter}}"
   },
-  "dragToPanel": "Drag onto Marcaje or Presentations",
+  "dragToPanel": "Drag to bookmarks or presentations",
   "picker": {
-    "selectSong": "Select Song",
+    "selectSong": "Choose a song",
     "searchResults": "Showing {{shown}} of {{total}} results",
     "loadedCount_one": "{{count}} song loaded",
     "loadedCount_other": "{{count}} songs loaded",
     "loadMore": "Load {{count}} more"
   },
   "import": {
-    "title": "Import from Text",
-    "description": "Paste your song text below. Each paragraph will become a separate slide.",
-    "placeholder": "Paste song lyrics here...",
+    "title": "Import from text",
+    "description": "Paste the lyrics below. Each paragraph becomes a slide.",
+    "placeholder": "Paste lyrics…",
     "preview": "Preview: {{count}} slides",
     "confirm": "Import",
     "cancel": "Cancel"
   },
   "category": {
-    "none": "No Category",
+    "none": "No category",
     "create": "Create",
     "name": "Category"
   },
   "tags": {
     "name": "Tags",
-    "helper": "Audience tags (e.g. youth, men, sisters, children). A song can have several.",
+    "helper": "Use tags for groups like youth, men, sisters, or children. A song can have several tags.",
     "add": "Add tag",
     "addFirst": "Add tag",
     "removeTag": "Remove {{name}}",
-    "searchPlaceholder": "Search or create...",
-    "empty": "No tags yet — type to create one.",
-    "createNamed": "Create \"{{name}}\"",
+    "searchPlaceholder": "Find or create…",
+    "empty": "Type a name to create your first tag.",
+    "createNamed": "Create “{{name}}”",
     "filterPlaceholder": "All tags",
     "filterAll": "All tags"
   },
   "loadError": {
     "title": "Couldn't load this song",
-    "description": "This is usually temporary. Try again, or go back to the song list.",
+    "description": "This is usually temporary. Try again or go back to the song list.",
     "retry": "Try again",
     "backToSongs": "Back to songs"
   },
   "messages": {
-    "saving": "Saving song...",
-    "saved": "Song saved successfully",
-    "deleted": "Song deleted successfully",
-    "error": "An error occurred",
+    "saving": "Saving song…",
+    "saved": "Song saved",
+    "deleted": "Song deleted",
+    "error": "Something went wrong. Try again.",
     "notFound": "This song no longer exists. It may have been deleted.",
     "slideSaved": "Slide saved",
     "slideDeleted": "Slide deleted",
-    "slideCloned": "Slide cloned",
-    "reorderFailed": "Failed to reorder slides",
+    "slideCloned": "Slide duplicated",
+    "reorderFailed": "Couldn't reorder the slides. Try again.",
     "categoryCreated": "Category created",
     "savedToFile": "Song saved to file",
-    "presentationCountReset": "Presentation count reset",
-    "titleRequired": "Give the song a title first"
+    "presentationCountReset": "Show count reset",
+    "titleRequired": "Enter a title."
   },
   "modal": {
-    "deleteTitle": "Delete Song",
-    "deleteMessage": "Are you sure you want to delete this song? This action cannot be undone.",
-    "deleteSlideTitle": "Delete Slide",
-    "deleteSlideMessage": "Are you sure you want to delete this slide?",
-    "unsavedChangesTitle": "Unsaved Changes",
-    "unsavedChangesMessage": "You have unsaved changes. Are you sure you want to leave this page?",
+    "deleteTitle": "Delete song",
+    "deleteMessage": "Delete this song? You can't undo this.",
+    "deleteSlideTitle": "Delete slide",
+    "deleteSlideMessage": "Delete this slide?",
+    "unsavedChangesTitle": "Unsaved changes",
+    "unsavedChangesMessage": "Leave without saving? Your changes will be lost.",
     "unsavedBeforeActionMessage": "You have unsaved changes. What would you like to do?",
-    "discardChanges": "Lose changes",
+    "discardChanges": "Discard changes",
     "saveAndContinue": "Save and continue",
     "continueWithoutSaving": "Continue without saving",
     "cancel": "Cancel"
   },
   "bookmarks": {
     "add": "Bookmark",
-    "remove": "Remove Bookmark",
-    "editSong": "Edit the song",
-    "present": "Show this on screen",
+    "remove": "Remove bookmark",
+    "editSong": "Edit song",
+    "present": "Show on screen",
     "title": "Bookmarks",
-    "searchPlaceholder": "Search bookmarks...",
+    "searchPlaceholder": "Search bookmarks…",
     "noResults": "No matching bookmarks",
-    "clear": "Clear all bookmarks",
+    "clear": "Clear bookmarks",
     "empty": "No bookmarked songs",
-    "emptyDescription": "Bookmark songs from the song page to see them here",
+    "emptyDescription": "Bookmark a song from its page to see it here.",
     "addNote": "Add note",
-    "notePlaceholder": "Enter note...",
+    "notePlaceholder": "Write a note…",
     "editNote": "Edit note",
     "deleteNote": "Delete note",
     "exportAsMarkdown": "Export as Markdown",
     "exportCopied": "Bookmarks copied to clipboard",
     "exportEmpty": "Nothing to export",
-    "focusPresentedSong": "Go to displayed song",
+    "focusPresentedSong": "Go to song on screen",
     "expand": "Expand",
     "collapse": "Collapse",
     "markSung": "Mark as sung",
     "markNotSung": "Mark as not sung",
-    "dragToProgram": "Drag onto a presentation to add it",
+    "dragToProgram": "Drag to a presentation to add it",
     "filterAll": "All",
-    "filterPending": "Pending",
+    "filterPending": "Still to sing",
     "filterSung": "Sung",
     "textEdit": {
       "open": "Edit as text",
-      "title": "Edit Marcaje as text",
-      "description": "One song per line, in the Marcaje Markdown: \"## Title {#song-12}\" picks that exact song, a plain title finds the song by its name. Start a note with \">\". Saving makes the list exactly this text, in this order. An exported Marcaje file can be loaded too: its lyrics are skipped.",
+      "title": "Bookmarks as text",
+      "description": "Write one song per line in Markdown. Use “## Title {#song-12}” to pick an exact song or type its title to search by name. Start a note with “>”. Saving replaces the list with these entries in this order. You can also open a file from bookmarks. The app skips its lyrics.",
       "placeholder": "## Cât de mare ești {#song-12}\n> Final\nHar minunat",
-      "chooseFile": "Load a Markdown or text file",
+      "chooseFile": "Open Markdown or text file",
       "cancel": "Cancel",
       "save": "Save",
-      "notSaved": "Nothing was saved. These songs were not found:",
+      "notSaved": "Couldn't save the list. Check the titles or IDs below.",
       "line": "Line {{line}}:",
       "errors": {
-        "song_not_found": "no song with this title or id"
+        "song_not_found": "no song with this title or ID"
       }
     }
   },
   "libraryLoading": {
-    "title": "The church’s songs are on their way",
-    "hint": "They show here as soon as they arrive. The rest of the app works meanwhile.",
-    "more": "more on their way"
+    "title": "Syncing the church's songs…",
+    "hint": "Songs appear here as they sync. You can keep using the app.",
+    "more": "Still syncing…"
   },
   "noSongs": "No songs yet",
-  "noSongsDescription": "Create your first song to get started",
+  "noSongsDescription": "Add your first song to get started.",
   "pptxImport": {
     "title": "Import PowerPoint",
-    "description": "Found {{count}} slides. Import as a new song?",
-    "songTitle": "Song Title",
-    "createSong": "Create Song",
-    "dropHint": "Drop PPTX file to import as song",
-    "dropHintPresentation": "Drop to import the PowerPoint",
+    "description": "Slides found: {{count}}. Import them as a new song?",
+    "songTitle": "Song title",
+    "createSong": "Create song",
+    "dropHint": "Drop the PPTX file to import a song",
+    "dropHintPresentation": "Drop to import the PowerPoint file",
     "slideNumber": "Slide {{number}}",
-    "duplicateIdentical": "A song named \"{{title}}\" already exists with identical content. Import was skipped.",
-    "duplicateDifferent": "A song named \"{{title}}\" already exists but with different content. Import as a new song with an auto-numbered title?",
-    "importAsNew": "Import as New"
+    "duplicateIdentical": "A song named “{{title}}” already has the same content. The file wasn’t imported.",
+    "duplicateDifferent": "A song named “{{title}}” already exists with different content. Import this as a new song and add a number to its title?",
+    "importAsNew": "Import as new"
   },
   "batchImport": {
-    "title": "Import Songs",
-    "description": "Ready to import {{count}} song(s)",
+    "title": "Import songs",
+    "description": "Songs ready to import: {{count}}",
     "categoryLabel": "Category (optional)",
-    "songsList": "Songs to import:",
-    "confirmButton": "Import {{count}} Song(s)",
-    "importing": "Importing...",
+    "songsList": "Songs to import",
+    "confirmButton": "Import songs ({{count}})",
+    "importing": "Importing…",
     "noSongsFound": "No song files found",
-    "noSongsFoundDescription": "The selected files could not be parsed as songs. Please make sure you're importing valid song files (OpenSong XML or PowerPoint files).",
-    "successMessage": "Successfully imported {{count}} song(s)",
-    "processing": "Processing files...",
-    "processingProgress": "Processing: {{current}} of {{total}} files",
-    "downloading": "Downloading...",
-    "extracting": "Extracting archive...",
-    "converting": "Converting PPT files...",
-    "convertingProgress": "Converting: {{current}} of {{total}} PPT files",
-    "parsing": "Parsing songs...",
-    "saving": "Saving to database...",
-    "useFirstVerseAsTitle": "Use first verse as title",
-    "overwriteDuplicates": "Overwrite existing songs with same title",
+    "noSongsFoundDescription": "Couldn't read the selected files as songs. Choose valid OpenSong XML or PowerPoint files.",
+    "successMessage": "Songs imported: {{count}}",
+    "processing": "Preparing files…",
+    "processingProgress": "Files: {{current}} of {{total}}",
+    "downloading": "Downloading…",
+    "extracting": "Unpacking archive…",
+    "converting": "Converting PPT files…",
+    "convertingProgress": "PPT files converted: {{current}} of {{total}}",
+    "parsing": "Reading songs…",
+    "saving": "Saving songs…",
+    "useFirstVerseAsTitle": "Use first line as title",
+    "overwriteDuplicates": "Replace songs with the same title",
     "skipManuallyEdited": "Skip songs that were manually edited"
   },
   "settings": {
-    "title": "Songs Settings"
+    "title": "Song settings"
   },
   "preview": {
     "edit": "Edit",
@@ -260,96 +260,96 @@
     "noSlides": "No slides",
     "slideNumber": "Slide {{number}}",
     "slideCounter": "Slide {{current}} of {{total}}",
-    "chorusRepeat": "Auto-inserted chorus",
+    "chorusRepeat": "Chorus added automatically",
     "previewMode": "Preview",
-    "previewModeHint": "Preview: stage the verse here, for the singers, before showing it",
-    "project": "Project",
-    "projectHint": "Project the staged slide",
+    "previewModeHint": "In Preview, choose a slide to prepare it for the singers before showing it.",
+    "project": "Show",
+    "projectHint": "Show the previewed slide on screen",
     "hideBackground": "Hide background in preview",
     "liveMode": "Live",
-    "liveModeHint": "Live: a click on a verse shows it on screen",
-    "modeLabel": "How a click on a verse behaves"
+    "liveModeHint": "In Live mode, choosing a slide shows it on screen.",
+    "modeLabel": "What happens when you choose a slide"
   },
   "metadata": {
     "detailsSection": "Details",
     "author": "Author",
     "copyright": "Copyright",
-    "ccli": "CCLI Number",
-    "hymnNumber": "Hymn Number",
+    "ccli": "CCLI number",
+    "hymnNumber": "Hymn number",
     "tempo": "Tempo",
-    "timeSignature": "Time Signature",
+    "timeSignature": "Time signature",
     "theme": "Theme",
-    "altTheme": "Alternative Theme",
-    "keyLine": "Key Line",
-    "keyLinePlaceholder": "Do Major",
-    "presentationOrder": "Presentation Order",
-    "sourceFilename": "Source File",
-    "presentationCount": "Times Presented",
-    "lastManualEdit": "Last Manual Edit",
+    "altTheme": "Alternative theme",
+    "keyLine": "Key",
+    "keyLinePlaceholder": "C major",
+    "presentationOrder": "Slide order",
+    "sourceFilename": "Source file",
+    "presentationCount": "Times shown",
+    "lastManualEdit": "Last manual edit",
     "neverEdited": "Never edited"
   },
   "export": {
-    "formatTitle": "Export Format",
-    "formatDescription": "Choose the format you want to export this song to.",
+    "formatTitle": "Export format",
+    "formatDescription": "Choose a format for this song.",
     "confirmButton": "Export",
     "formats": {
       "opensong": {
         "name": "OpenSong",
-        "description": "XML format compatible with OpenSong and other worship software. Best for data portability."
+        "description": "XML file for OpenSong and other church apps. Choose it to move songs between apps."
       },
       "pptx": {
         "name": "PowerPoint",
-        "description": "PPTX presentation with black background and centered white text. Ready for projection."
+        "description": "PPTX file with centered white text on a black background. Ready to show on screen."
       }
     }
   },
   "duplicateDialog": {
-    "title": "Duplicate Song Found",
+    "title": "Song already exists",
     "foundMessage": "A song with this title already exists in the library:",
     "clickToPreview": "Click the title above to preview the existing song in a new window.",
-    "replaceExisting": "Replace Existing Song",
-    "replaceExistingDescription": "Delete the existing song and save this one instead. All presentation and queue references will be automatically updated to use this song.",
-    "description": "A song named \"{{title}}\" is already in the library. What would you like to do?",
-    "openExisting": "Open the existing song",
-    "openExistingDescription": "Keep the library as it is and open the song already there.",
-    "overwrite": "Replace the existing song",
-    "overwriteDescription": "The existing song takes the lyrics from this file.",
-    "createNew": "Add it as a new song",
-    "createNewDescription": "Both songs stay in the library; the new one gets a different title."
+    "replaceExisting": "Replace existing song",
+    "replaceExistingDescription": "This deletes the existing song and saves this one in its place. Presentations and the queue will use the new song automatically.",
+    "description": "The song library already has a song named “{{title}}”. What would you like to do?",
+    "openExisting": "Open saved song",
+    "openExistingDescription": "Open the song from the library and skip the import.",
+    "overwrite": "Replace song",
+    "overwriteDescription": "The song in the library will use the lyrics from this file.",
+    "createNew": "Add new song",
+    "createNewDescription": "Both songs stay in the library. The new one gets a different title."
   },
   "categoryDialog": {
-    "title": "Set Category",
+    "title": "Set category",
     "songTitle": "Song",
     "category": "Category",
     "cancel": "Cancel",
     "save": "Save",
-    "saving": "Saving..."
+    "saving": "Saving…"
   },
   "chords": {
-    "setLabel": "Set slide type",
-    "searchChord": "Search chord...",
-    "removeChord": "Click to remove chord",
+    "setLabel": "Choose slide label",
+    "searchChord": "Find chord…",
+    "removeChord": "Remove chord",
     "clearAll": "Clear all chords",
-    "useCustom": "Use \"{{chord}}\"",
+    "useCustom": "Use “{{chord}}”",
     "guitar": "Guitar",
     "piano": "Piano",
     "noChordData": "No diagram available"
   },
   "resetCountDialog": {
-    "title": "Reset Presentation Count",
-    "message": "Are you sure you want to reset the presentation count to 0?",
+    "title": "Reset show count",
+    "message": "Reset the number of times this song was shown to 0?",
     "confirm": "Reset"
   },
   "sameTheme": {
     "title": "Same theme",
-    "menuDescription": "Other songs on the same theme as this one",
+    "menuDescription": "Find other songs on the same theme.",
     "close": "Close",
     "empty": "No other songs found on this theme.",
     "sharedWords": "Shared words: {{words}}",
     "themes": {
       "christmas": "Christmas",
       "easter": "Easter",
-      "cross": "The Cross",
+      "cross": "The cross",
       "lordsSupper": "The Lord's Supper",
       "baptism": "Baptism",
       "pentecost": "Pentecost",
@@ -358,7 +358,7 @@
       "farewell": "Farewell and comfort",
       "secondComing": "The Lord's return",
       "heaven": "Heaven",
-      "shepherd": "The Shepherd",
+      "shepherd": "The shepherd",
       "prayer": "Prayer",
       "mother": "Mother",
       "repentance": "Repentance",
@@ -370,62 +370,62 @@
     "title": "Song versions",
     "count_one": "{{count}} version",
     "count_other": "{{count}} versions",
-    "badge": "{{count}} versions",
+    "badge": "Versions: {{count}}",
     "primary": "Primary",
     "setAsPrimary": "Set as primary",
     "open": "Open",
-    "unlink": "Not the same song",
-    "unlinkConfirm": "Remove this song from the version group?",
+    "unlink": "Remove from versions",
+    "unlinkConfirm": "Remove this song from the version group? The song stays in the library.",
     "addButton": "Add a version",
-    "linkModalTitle": "Mark as the same song",
-    "linkModalDescription": "Pick another song that's a version of \"{{title}}\". They'll be linked as versions of the same piece — nothing is deleted, you can undo at any time.",
-    "linkSearchPlaceholder": "Type the name of the song you want to mark as a version…",
-    "linkSubmit": "Link",
+    "linkModalTitle": "Add a version",
+    "linkModalDescription": "Choose another version of “{{title}}”. Both songs stay in the library, and you can remove the link anytime.",
+    "linkSearchPlaceholder": "Search by song title…",
+    "linkSubmit": "Link version",
     "linkCancel": "Cancel",
-    "linkSuccess": "Linked \"{{title}}\" as a version",
-    "linkError": "Couldn't link the songs: {{error}}",
+    "linkSuccess": "Added “{{title}}” as a version",
+    "linkError": "Couldn't link the songs. {{error}}",
     "expand": "Expand",
     "collapse": "Collapse",
     "unlinkSuccess": "Removed from versions",
-    "unlinkError": "Couldn't unlink: {{error}}",
-    "setPrimarySuccess": "Primary version updated",
-    "setPrimaryError": "Couldn't set primary: {{error}}",
+    "unlinkError": "Couldn't remove the version. {{error}}",
+    "setPrimarySuccess": "Primary version set",
+    "setPrimaryError": "Couldn't set the primary version. {{error}}",
     "emptyPicker": "No other songs found",
     "selfPickerHint": "You can't link a song to itself.",
-    "suggestionsTitle": "Suggested matches",
-    "suggestionAccept": "Same song — link them",
-    "suggestionDismiss": "Not the same — hide this suggestion",
+    "suggestionsTitle": "Possible versions",
+    "suggestionAccept": "Link as version",
+    "suggestionDismiss": "Hide suggestion",
     "percentSimilar": "{{percent}}% similar",
     "currentBadge": "Current",
     "noSuggestions": "No other versions of this song were found."
   },
   "actionsMenu": {
     "trigger": "More",
-    "saveToFileDescription": "Export this song as a file on your computer",
-    "exportPdfDescription": "Print-ready A4 page with the title and lyrics",
-    "exportDocxDescription": "Editable A4 Word document with the title and lyrics",
-    "hideBackgroundDescription": "Plain black behind the lyrics here; the screens keep the background",
-    "toggleLayoutDescription": "Switch between the classic and PowerPoint editor",
+    "saveToFileDescription": "Save the song as a file on your computer.",
+    "exportPdfDescription": "Get a print-ready A4 page with the title and lyrics.",
+    "exportDocxDescription": "Get an editable A4 Word document with the title and lyrics.",
+    "hideBackgroundDescription": "Use a black background in preview. Screens keep their background.",
+    "toggleLayoutDescription": "Switch between the panel and PowerPoint layouts.",
     "editDescription": "Open the editor to change lyrics and slides"
   },
   "selection": {
     "categories": "Whole categories",
-    "songs": "Songs one by one",
+    "songs": "Individual songs",
     "search": "Search songs to add",
-    "noResults": "No song found.",
+    "noResults": "No songs found.",
     "remove": "Remove {{title}}"
   },
   "songEditor": {
     "details": "Song details",
     "noLabel": "No label",
     "mode": {
-      "label": "Edit the song as",
+      "label": "Song editing mode",
       "slides": "Slides",
       "text": "Text"
     },
     "chords": {
       "title": "Chords",
-      "empty": "Write the lyrics first, then put chords on their words."
+      "empty": "Add lyrics, then choose a word to place a chord above it."
     }
   },
   "textEditor": {
@@ -434,8 +434,8 @@
     "slideCount_other": "{{count}} slides",
     "help": {
       "newSlide": "Blank line: new slide",
-      "chord": "chord before a word",
-      "label": "slide label",
+      "chord": "Chord before a word",
+      "label": "Slide label",
       "bold": "bold"
     }
   },
@@ -446,23 +446,23 @@
   "settingsGroups": {
     "yours": {
       "title": "Your songs",
-      "description": "How songs are edited and sorted: categories, tags, import and export."
+      "description": "Edit and organize songs with categories and tags, or import and export song files."
     },
     "receive": {
       "title": "Get songs",
-      "description": "Add the songs other churches share. New songs and corrections then arrive on their own."
+      "description": "Add songs shared by other churches. New songs and corrections sync automatically."
     },
     "share": {
       "title": "Share songs",
-      "description": "Give your songs to other churches, or send them to the Church Hub Library for everyone."
+      "description": "Share your songs with other churches or submit them to the Church Hub Library for everyone."
     },
     "search": {
       "title": "Search",
-      "description": "Help the search find the right song."
+      "description": "Use synonyms and AI to help find the right song."
     }
   },
   "slideMenu": {
-    "present": "Present",
+    "present": "Show on screen",
     "edit": "Edit",
     "label": "Slide {{number}}"
   },
@@ -471,15 +471,15 @@
     "done": "Done",
     "retry": "Try again",
     "discard": "Close without saving",
-    "saveFailed": "The slide wasn't saved. Your text is still here.",
+    "saveFailed": "Couldn't save the slide. Your text is still here.",
     "notFound": "This slide no longer exists."
   },
   "settingsPages": {
     "overview": {
-      "description": "Your songs, where new ones come from, sharing them, and how search finds them.",
+      "description": "Manage your songs, find new ones, share songs, and set up search.",
       "yours": "Editor, categories, tags, import and export",
       "receive": "Other churches' libraries, links and song updates",
-      "share": "Shares, the Church Hub Library and song files",
+      "share": "Sharing, the Church Hub Library, and song files",
       "search": "Synonyms and AI search"
     },
     "status": {

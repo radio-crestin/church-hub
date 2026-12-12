@@ -1,51 +1,51 @@
 {
   "screens": {
     "title": "Ecrane",
-    "description": "Configurați ecrane pentru diferite scopuri de afișare. Fiecare tip de ecran are propriile opțiuni de configurare.",
-    "addScreen": "Adaugă Ecran",
+    "description": "Alege unde și cum se afișează conținutul. Fiecare tip de ecran are propriul aspect și propriile setări.",
+    "addScreen": "Adaugă ecran",
     "addFirstScreen": "Adaugă primul ecran",
-    "noScreens": "Niciun ecran configurat",
-    "noScreensDescription": "Adaugă primul tău ecran pentru a configura cum este afișat conținutul.",
+    "noScreens": "Niciun ecran",
+    "noScreensDescription": "Adaugă un ecran ca să alegi cum se afișează conținutul pe el.",
     "screenName": "Nume ecran",
-    "screenNamePlaceholder": "ex.: Proiector principal",
-    "screenType": "Tip ecran",
+    "screenNamePlaceholder": "Ex.: Proiector principal",
+    "screenType": "Tip de ecran",
     "screenTypes": {
-      "primary": "Principal / Sală",
-      "stage": "Monitor de scenă",
+      "primary": "Sală",
+      "stage": "Ecran de scenă",
       "livestream": "Transmisiune live",
       "kiosk": "Kiosk"
     },
     "shareQr": {
-      "caption": "Scanați pentru a urmări în direct",
-      "alt": "Codul QR al linkului în direct"
+      "caption": "Scanează ca să urmărești live",
+      "alt": "Cod QR pentru linkul live"
     },
-    "createAndConfigure": "Creează și configurează",
+    "createAndConfigure": "Creează și editează",
     "deleteConfirmTitle": "Ștergi ecranul?",
-    "deleteConfirmMessage": "Ești sigur că vrei să ștergi „{{name}}”? Acțiunea nu poate fi anulată.",
+    "deleteConfirmMessage": "Ecranul „{{name}}” va fi șters definitiv.",
     "editor": {
       "zoom": "Zoom",
       "resetZoom": "Resetează zoomul",
       "save": "Salvează",
       "unsavedChanges": "Modificări nesalvate",
       "previewText": "Text de probă",
-      "previewTextDescription": "Scrie un text de probă ca să vezi cum arată stilul cu alt conținut.",
+      "previewTextDescription": "Scrie un text de probă ca să vezi cum arată în acest stil.",
       "customPreviewText": "Text personalizat",
-      "previewTextPlaceholder": "Scrie textul de probă (poate avea mai multe rânduri)…",
-      "resetPreviewText": "Revino la textul implicit",
+      "previewTextPlaceholder": "Scrie unul sau mai multe rânduri…",
+      "resetPreviewText": "Resetează textul",
       "noScene": "Implicit (fără scenă)",
-      "loading": "Se încarcă...",
-      "nextSlidePreview": "Previzualizarea slide-ului următor...",
+      "loading": "Se încarcă…",
+      "nextSlidePreview": "Previzualizare slide următor",
       "screenSharePreview": "Previzualizarea ecranului partajat",
       "slideType": "Tip de slide",
       "zoomIn": "Mărește",
       "zoomOut": "Micșorează",
       "selectHint": "Apasă pe un text din previzualizare ca să-i schimbi fontul, mărimea și poziția.",
       "forSlideType": "Doar pe slide-urile „{{type}}”",
-      "forSlideTypeDescription": "Se schimbă doar la acest tip de slide. Alege alt tip din bara de sus.",
-      "wholeScreen": "Pe tot ecranul",
-      "wholeScreenDescription": "Sunt la fel pe toate tipurile de slide ale acestui ecran.",
+      "forSlideTypeDescription": "Aceste setări se aplică acestui tip de slide. Poți alege alt tip din bara de sus.",
+      "wholeScreen": "Toate tipurile de slide",
+      "wholeScreenDescription": "Aceste setări se aplică tuturor tipurilor de slide de pe acest ecran.",
       "elementsTitle": "Textele de pe acest slide",
-      "elementsHint": "Alege unul ca să-i schimbi fontul, mărimea și poziția.",
+      "elementsHint": "Alege un text ca să-i schimbi fontul, mărimea și poziția.",
       "appliesToScreen": "La fel pe toate tipurile de slide",
       "appliesToSlideType": "Doar pe acest tip de slide"
     },
@@ -57,23 +57,23 @@
       "bible_passage": "Pasaj biblic",
       "announcement": "Anunț",
       "versete_tineri": "Versete biblice",
-      "empty": "Gol / Ceas",
-      "screen_share": "Partajare ecran"
+      "empty": "Gol / ceas",
+      "screen_share": "Partajarea ecranului"
     },
     "panels": {
-      "position": "Poziție și Dimensiune",
+      "position": "Poziție și dimensiune",
       "textStyle": "Stilul textului",
       "animation": "Animație",
       "background": "Fundal",
-      "general": "Setări Generale",
-      "nextSlide": "Secțiune Slide Următor",
+      "general": "Setări generale",
+      "nextSlide": "Secțiunea slide-ului următor",
       "visibility": "Vizibilitate"
     },
     "visibility": {
       "hideElement": "Ascunde elementul"
     },
     "elements": {
-      "songKey": "Gama",
+      "songKey": "Gamă",
       "amen": "Amin",
       "songTitle": "Titlul cântării",
       "mainText": "Text principal",
@@ -91,31 +91,31 @@
       "unit": "Unitate",
       "pixels": "Pixeli",
       "percent": "Procent",
-      "constraints": "Constrângeri",
+      "constraints": "Distanțe față de margini",
       "element": "Element",
       "top": "Sus",
       "bottom": "Jos",
       "left": "Stânga",
       "right": "Dreapta",
-      "stretchHorizontal": "Lățimea se întinde între constrângerile stânga și dreapta",
-      "stretchVertical": "Înălțimea se întinde între constrângerile sus și jos",
+      "stretchHorizontal": "Distanțele din stânga și din dreapta stabilesc lățimea.",
+      "stretchVertical": "Distanțele de sus și de jos stabilesc înălțimea.",
       "copy": "Copiază poziția",
       "paste": "Lipește poziția",
-      "nothingCopied": "Copiază întâi poziția unui element",
-      "copied": "Poziția a fost copiată. Lipește-o pe alt element, tip de slide sau ecran.",
+      "nothingCopied": "Copiază întâi poziția unui element.",
+      "copied": "Poziție copiată. Lipește-o pe alt element, tip de slide sau ecran.",
       "lock": "Blochează",
       "locked": "Blocat",
-      "lockHint": "Blochează-l, ca să nu fie mutat din greșeală",
-      "unlockHint": "Deblochează-l ca să-l poți muta sau redimensiona",
+      "lockHint": "Blochează elementul ca să nu-l muți din greșeală.",
+      "unlockHint": "Deblochează elementul ca să-l muți sau să-i schimbi mărimea.",
       "lockedDescription": "Poziția e blocată. Deblochează elementul ca să-l muți sau să-i schimbi mărimea."
     },
     "textStyle": {
       "fontFamily": "Font",
-      "maxFontSize": "Mărime maximă font",
-      "autoScale": "Scalare automată",
-      "autoScaleDescription": "Micșorează automat textul ca să încapă în casetă. Când e oprit, folosește o mărime fixă.",
-      "fontSize": "Mărime font",
-      "minFontSize": "Mărime minimă font",
+      "maxFontSize": "Mărime maximă",
+      "autoScale": "Potrivește textul",
+      "autoScaleDescription": "Micșorează textul ca să încapă în casetă. Dezactivează opțiunea ca să folosești o mărime fixă.",
+      "fontSize": "Mărimea fontului",
+      "minFontSize": "Mărime minimă",
       "color": "Culoare",
       "bold": "Îngroșat",
       "italic": "Cursiv",
@@ -129,16 +129,16 @@
       "middle": "Mijloc",
       "bottom": "Jos",
       "lineHeight": "Spațiu între rânduri",
-      "shadow": "Umbră text",
-      "compressLines": "Comprimă rândurile",
+      "shadow": "Umbră sub text",
+      "compressLines": "Unește câte două rânduri",
       "lineSeparator": "Separator între rânduri",
       "separators": {
         "space": "Spațiu dublu",
         "dash": "Linie de pauză (—)",
         "pipe": "Bară verticală (|)"
       },
-      "fitLineToWidth": "Fiecare rând pe toată lățimea",
-      "fitLineToWidthDescription": "Rândurile nu se mai rup: fiecare rând se scalează ca să încapă în lățime",
+      "fitLineToWidth": "Încadrează rândurile",
+      "fitLineToWidthDescription": "Ajustează mărimea fontului ca fiecare rând să încapă pe lățimea casetei.",
       "justify": "Justificat",
       "systemDefault": "Implicit (sistem)"
     },
@@ -146,31 +146,31 @@
       "animationIn": "Animație la intrare",
       "animationOut": "Animație la ieșire",
       "slideTransitionOut": "Tranziție între slide-uri (ieșire)",
-      "slideTransitionOutDescription": "Animație pentru conținutul vechi care dispare la schimbarea slide-ului",
+      "slideTransitionOutDescription": "Cum dispare conținutul vechi când schimbi slide-ul.",
       "slideTransitionIn": "Tranziție între slide-uri (intrare)",
-      "slideTransitionInDescription": "Animație pentru conținutul nou care apare la schimbarea slide-ului",
+      "slideTransitionInDescription": "Cum apare conținutul nou când schimbi slide-ul.",
       "type": "Tip",
       "duration": "Durată",
       "delay": "Întârziere",
-      "easing": "Easing",
+      "easing": "Curbă de viteză",
       "types": {
         "none": "Fără",
         "fade": "Estompare",
-        "slideUp": "Alunecare în sus",
-        "slideDown": "Alunecare în jos",
-        "slideLeft": "Alunecare spre stânga",
-        "slideRight": "Alunecare spre dreapta",
-        "scale": "Scalare",
-        "blur": "Încețoșare",
+        "slideUp": "În sus",
+        "slideDown": "În jos",
+        "slideLeft": "Spre stânga",
+        "slideRight": "Spre dreapta",
+        "scale": "Redimensionare",
+        "blur": "Neclaritate",
         "zoom": "Zoom",
         "typewriter": "Mașină de scris"
       },
       "easings": {
-        "linear": "Liniar",
-        "easeIn": "Ease In",
-        "easeOut": "Ease Out",
-        "easeInOut": "Ease In Out",
-        "bounce": "Bounce"
+        "linear": "Viteză constantă",
+        "easeIn": "Accelerează",
+        "easeOut": "Încetinește",
+        "easeInOut": "Accelerează, apoi încetinește",
+        "bounce": "Salt"
       },
       "durationMs": "Durată (ms)",
       "typingMs": "Timp maxim de scriere (ms)"
@@ -182,37 +182,37 @@
         "transparent": "Transparent",
         "color": "Culoare uniformă",
         "image": "Imagine",
-        "video": "Video"
+        "video": "Videoclip"
       },
       "color": "Culoare",
       "opacity": "Opacitate",
       "upload": {
         "image": "Încarcă o imagine",
         "video": "Încarcă un videoclip",
-        "any": "Încarcă o imagine sau un videoclip"
+        "any": "Încarcă imagine sau videoclip"
       },
       "uploading": "Se încarcă…",
       "select": "Folosește ca fundal",
       "delete": "Șterge",
       "deleteConfirmTitle": "Ștergi acest fișier?",
-      "deleteConfirm": "Fișierul este eliminat din aplicație. Ecranele care îl folosesc încă vor afișa culoarea de bază.",
+      "deleteConfirm": "Fișierul va fi șters din aplicație. Ecranele care îl folosesc vor afișa culoarea de bază.",
       "empty": {
-        "image": "Nu ai încărcat încă nicio imagine.",
-        "video": "Nu ai încărcat încă niciun videoclip."
+        "image": "Imaginile apar aici după încărcare.",
+        "video": "Videoclipurile apar aici după încărcare."
       },
       "hint": {
-        "any": "Imagini: JPG, PNG, WebP sau GIF, de până la 50 MB. Videoclipuri: MP4 (H.264) sau WebM, de până la 1 GB — acestea rulează pe Windows, macOS și Linux."
+        "any": "Încarcă imagini JPG, PNG, WebP sau GIF de până la 50 MB. Pentru videoclipuri, folosește MP4 (H.264) sau WebM de până la 1 GB ca să le poți reda pe Windows, macOS și Linux."
       },
-      "songTypesHint": "Cântările folosesc trei tipuri de slide. Pune același fundal pentru {{song}}, {{firstSlide}} și {{lastSlide}}.",
-      "switchedType": "Tipul fundalului este acum „{{type}}”, potrivit fișierului încărcat.",
-      "noViewPermission": "Nu ai permisiunea de a vedea imaginile și videoclipurile încărcate.",
+      "songTypesHint": "Cântările folosesc trei tipuri de slide. Alege același fundal pentru {{song}}, {{firstSlide}} și {{lastSlide}}.",
+      "switchedType": "Tipul fundalului a fost schimbat în „{{type}}” pentru fișierul încărcat.",
+      "noViewPermission": "Nu ai permisiunea să vezi imaginile și videoclipurile încărcate. Cere acces unui administrator.",
       "heavyGif": {
         "title_one": "GIF animat mare",
         "title_few": "GIF-uri animate mari",
         "title_other": "GIF-uri animate mari",
-        "message_one": "Acest GIF poate rula sacadat sau se poate bloca pe ecrane: GIF-urile animate lungi sunt greu de redat. Pentru un fundal fluid, convertește-l într-un videoclip MP4 (H.264) sau WebM — de exemplu cu un convertor GIF în MP4 — și încarcă videoclipul în locul lui.",
-        "message_few": "Aceste GIF-uri pot rula sacadat sau se pot bloca pe ecrane: GIF-urile animate lungi sunt greu de redat. Pentru un fundal fluid, convertește-le în videoclipuri MP4 (H.264) sau WebM — de exemplu cu un convertor GIF în MP4 — și încarcă videoclipurile în locul lor.",
-        "message_other": "Aceste GIF-uri pot rula sacadat sau se pot bloca pe ecrane: GIF-urile animate lungi sunt greu de redat. Pentru un fundal fluid, convertește-le în videoclipuri MP4 (H.264) sau WebM — de exemplu cu un convertor GIF în MP4 — și încarcă videoclipurile în locul lor.",
+        "message_one": "GIF-urile animate lungi pot rula sacadat sau se pot bloca pe ecrane. Pentru o redare mai cursivă, convertește acest GIF în MP4 (H.264) sau WebM, de exemplu cu un convertor GIF în MP4, și încarcă videoclipul.",
+        "message_few": "GIF-urile animate lungi pot rula sacadat sau se pot bloca pe ecrane. Pentru o redare mai cursivă, convertește aceste GIF-uri în MP4 (H.264) sau WebM, de exemplu cu un convertor GIF în MP4, și încarcă videoclipurile.",
+        "message_other": "GIF-urile animate lungi pot rula sacadat sau se pot bloca pe ecrane. Pentru o redare mai cursivă, convertește aceste GIF-uri în MP4 (H.264) sau WebM, de exemplu cu un convertor GIF în MP4, și încarcă videoclipurile.",
         "details_one": "{{size}} · {{count}} cadru",
         "details_few": "{{size}} · {{count}} cadre",
         "details_other": "{{size}} · {{count}} de cadre",
@@ -221,60 +221,60 @@
       "errors": {
         "unsupportedType": "Acest tip de fișier nu este acceptat. Folosește o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
         "fileTooLarge": "Fișierul este prea mare. Imaginile pot avea până la 50 MB, iar videoclipurile până la 1 GB.",
-        "uploadFailed": "Încărcarea a eșuat. Încearcă din nou.",
-        "deleteFailed": "Fișierul nu a putut fi șters. Încearcă din nou.",
-        "loadFailed": "Lista fișierelor încărcate nu a putut fi citită."
+        "uploadFailed": "Nu s-a putut încărca fișierul. Încearcă din nou.",
+        "deleteFailed": "Nu s-a putut șterge fișierul. Încearcă din nou.",
+        "loadFailed": "Nu s-a putut încărca lista de fișiere. Încearcă din nou."
       },
       "unavailable": {
         "image": "Imagine indisponibilă",
         "video": "Videoclip indisponibil",
-        "hint": "Se află pe calculatorul bisericii"
+        "hint": "Pe calculatorul bisericii"
       }
     },
     "general": {
-      "screenSize": "Dimensiune ecran",
+      "screenSize": "Dimensiunea ecranului",
       "width": "Lățime",
       "height": "Înălțime",
-      "clockEnabled": "Afișează Ceas",
-      "defaultBackground": "Fundal Implicit",
+      "clockEnabled": "Afișează ceasul",
+      "defaultBackground": "Fundal implicit",
       "widthPx": "Lățime (px)",
       "heightPx": "Înălțime (px)",
-      "screenSizeDescription": "Rezoluția proiectorului sau a televizorului. Textele și pozițiile se așază după ea."
+      "screenSizeDescription": "Introdu rezoluția proiectorului sau a televizorului. Editorul o folosește ca să așeze textele."
     },
     "screenShare": {
-      "title": "Partajare Ecran",
-      "videoSettings": "Afișarea videoului",
+      "title": "Partajarea ecranului",
+      "videoSettings": "Afișarea videoclipului",
       "videoPosition": "Poziție și dimensiune",
-      "objectFit": "Scalare video",
-      "objectFitDescription": "Cum se încadrează videoul în casetă",
+      "objectFit": "Încadrare video",
+      "objectFitDescription": "Alege cum se încadrează videoclipul în casetă.",
       "objectFitOptions": {
         "contain": "Încadrat",
-        "cover": "Acoperă",
-        "fill": "Umple"
+        "cover": "Decupat",
+        "fill": "Întins"
       }
     },
     "nextSlide": {
       "title": "Previzualizarea slide-ului următor",
       "enable": "Afișează previzualizarea slide-ului următor",
-      "description": "Afișează o previzualizare a conținutului următor în partea de jos a ecranului, util pentru monitoarele de scenă.",
-      "enabled": "Afișează Secțiunea Slide Următor",
-      "labelText": "Text etichetă",
-      "labelStyle": "Stil Etichetă",
-      "contentStyle": "Stil Conținut",
+      "description": "Previzualizarea slide-ului următor apare în partea de jos a ecranului. E utilă pe ecranele de scenă.",
+      "enabled": "Afișează secțiunea slide-ului următor",
+      "labelText": "Textul etichetei",
+      "labelStyle": "Stilul etichetei",
+      "contentStyle": "Stilul conținutului",
       "labelPlaceholder": "Urmează:"
     },
     "songOptions": {
-      "title": "Opțiuni cântare",
+      "title": "Setări cântare",
       "displayKeyLine": "Afișează gama",
-      "displayKeyLineDescription": "Afișează gama cântării pe primul slide",
+      "displayKeyLineDescription": "Afișează gama cântării pe primul slide.",
       "displayChords": "Afișează acordurile",
-      "displayChordsDescription": "Afișează acordurile deasupra versurilor pe ecran",
-      "chordFontSize": "Mărime acorduri"
+      "displayChordsDescription": "Afișează acordurile deasupra versurilor pe ecran.",
+      "chordFontSize": "Mărimea acordurilor"
     },
     "bibleOptions": {
-      "title": "Opțiuni Biblie",
-      "includeReferenceInContent": "Include referința în conținut",
-      "includeReferenceInContentDescription": "Adaugă referința biblică la începutul versetului și ascunde elementul separat de referință",
+      "title": "Setări Biblie",
+      "includeReferenceInContent": "Pune referința înaintea textului",
+      "includeReferenceInContentDescription": "Afișează referința biblică la începutul versetului și ascunde referința separată.",
       "referenceWrapperStyle": "Paranteze la referință",
       "wrapperStyles": {
         "none": "Fără",
@@ -285,33 +285,33 @@
     "clock": {
       "enableForSlideType": "Afișează ceasul pe acest tip de slide",
       "enableDescription": "Arată ora pe acest tip de slide. Aspectul și locul ceasului sunt aceleași pe toate tipurile de slide.",
-      "sharedSettings": "Setări Ceas (comune pentru toate tipurile de slide)",
+      "sharedSettings": "Setări de ceas pentru toate tipurile de slide",
       "format": "Format",
       "showSeconds": "Afișează secundele",
-      "positionHint": "Trage ceasul în previzualizare ca să-i schimbi poziția"
+      "positionHint": "Trage ceasul în previzualizare ca să-i schimbi poziția."
     },
-    "nativeWindow": "Fereastră nativă",
+    "nativeWindow": "Fereastra aplicației",
     "messages": {
-      "screenCreated": "Ecran creat cu succes",
-      "screenCreateFailed": "Eroare la crearea ecranului",
-      "screenSaved": "Ecran salvat cu succes",
-      "screenSaveFailed": "Eroare la salvarea ecranului",
-      "screenDeleted": "Ecran șters cu succes",
-      "screenDeleteFailed": "Eroare la ștergerea ecranului"
+      "screenCreated": "Ecran creat",
+      "screenCreateFailed": "Nu s-a putut crea ecranul. Încearcă din nou.",
+      "screenSaved": "Ecran salvat",
+      "screenSaveFailed": "Nu s-a putut salva ecranul. Încearcă din nou.",
+      "screenDeleted": "Ecran șters",
+      "screenDeleteFailed": "Nu s-a putut șterge ecranul. Încearcă din nou."
     },
     "renderer": {
-      "loading": "Se încarcă configurația ecranului...",
-      "error": "Eroare la încărcarea ecranului",
+      "loading": "Se încarcă setările ecranului…",
+      "error": "Nu s-a putut încărca ecranul. Redeschide-l ca să încerci din nou.",
       "notFound": "Ecranul nu a fost găsit"
     },
     "monitor": {
       "label": "Monitor",
       "auto": "Automat",
-      "autoDescription": "Se deschide pe un monitor pe care nu e Camera de control",
+      "autoDescription": "Se deschide pe alt monitor decât cel cu pagina Proiecție.",
       "unnamed": "Monitorul {{index}}",
       "disconnected": "{{name}} (neconectat)",
       "identify": "Identifică",
-      "identifyTooltip": "Afișează un număr pe fiecare monitor, ca să le deosebești",
+      "identifyTooltip": "Afișează un număr pe fiecare monitor, ca să le deosebești.",
       "description": "Proiectorul sau televizorul pe care se deschide acest ecran."
     },
     "sections": {
@@ -328,45 +328,45 @@
   },
   "displays": {
     "title": "Ecrane",
-    "description": "Configurați ecranele de ieșire pentru prezentările dumneavoastră. Fiecare ecran poate avea propria temă și setări.",
-    "add": "Adaugă Ecran",
-    "addFirst": "Adaugă Primul Ecran",
+    "description": "Configurează ecranele pentru prezentări. Fiecare ecran poate avea propria temă și propriile setări.",
+    "add": "Adaugă ecran",
+    "addFirst": "Adaugă primul ecran",
     "edit": "Editează",
-    "empty": "Niciun Ecran",
-    "emptyDescription": "Creați ecrane pentru a proiecta prezentările pe diferite monitoare sau ferestre.",
-    "name": "Nume Ecran",
-    "namePlaceholder": "ex: Ecran Principal, Monitor Scenă",
+    "empty": "Niciun ecran",
+    "emptyDescription": "Adaugă un ecran ca să afișezi prezentările pe alt monitor sau într-o fereastră.",
+    "name": "Numele ecranului",
+    "namePlaceholder": "Ex.: Ecran principal, Ecran de scenă",
     "activeLabel": "Ecranul este activ",
     "active": "Activ",
     "inactive": "Inactiv",
     "activate": "Activează",
     "deactivate": "Dezactivează",
-    "editTheme": "Editează Tema",
-    "openWindow": "Deschide Fereastra Ecran",
-    "deleteConfirmTitle": "Ștergeți Ecranul?",
-    "deleteConfirmMessage": "Sunteți sigur că doriți să ștergeți \"{{name}}\"? Această acțiune nu poate fi anulată.",
-    "openMode": "Mod Deschidere",
+    "editTheme": "Editează tema",
+    "openWindow": "Deschide fereastra ecranului",
+    "deleteConfirmTitle": "Ștergi ecranul?",
+    "deleteConfirmMessage": "Ecranul „{{name}}” va fi șters definitiv.",
+    "openMode": "Deschide în",
     "openModes": {
       "browser": "Browser",
-      "native": "Fereastră Nativă"
+      "native": "Fereastra aplicației"
     },
-    "fullscreenLabel": "Deschide în ecran complet implicit"
+    "fullscreenLabel": "Deschide implicit pe tot ecranul"
   },
   "theme": {
-    "title": "Tema Ecranului",
-    "backgroundType": "Tip Fundal",
+    "title": "Tema ecranului",
+    "backgroundType": "Tip de fundal",
     "backgrounds": {
       "transparent": "Transparent",
-      "color": "Culoare Solidă",
+      "color": "Culoare uniformă",
       "image": "Imagine"
     },
-    "backgroundColor": "Culoare Fundal",
-    "backgroundImage": "URL Imagine",
-    "textColor": "Culoare Text",
-    "fontFamily": "Familie Font",
-    "padding": "Spațiere",
+    "backgroundColor": "Culoarea fundalului",
+    "backgroundImage": "Linkul imaginii",
+    "textColor": "Culoarea textului",
+    "fontFamily": "Font",
+    "padding": "Spațiu interior",
     "preview": "Previzualizare",
-    "sampleText": "Text Exemplu"
+    "sampleText": "Text de probă"
   },
   "actions": {
     "save": "Salvează",
@@ -375,104 +375,104 @@
     "close": "Închide"
   },
   "messages": {
-    "displaySaved": "Ecran salvat cu succes",
-    "displaySaveFailed": "Eroare la salvarea ecranului",
+    "displaySaved": "Ecran salvat",
+    "displaySaveFailed": "Nu s-a putut salva ecranul. Încearcă din nou.",
     "displayDeleted": "Ecran șters",
-    "displayDeleteFailed": "Eroare la ștergerea ecranului",
+    "displayDeleteFailed": "Nu s-a putut șterge ecranul. Încearcă din nou.",
     "displayActivated": "Ecran activat",
     "displayDeactivated": "Ecran dezactivat",
-    "displayToggleFailed": "Eroare la schimbarea stării ecranului",
-    "themeSaved": "Tema salvată cu succes",
-    "themeSaveFailed": "Eroare la salvarea temei"
+    "displayToggleFailed": "Nu s-a putut schimba starea ecranului. Încearcă din nou.",
+    "themeSaved": "Temă salvată",
+    "themeSaveFailed": "Nu s-a putut salva tema. Încearcă din nou."
   },
   "controls": {
     "start": "Pornește",
     "stop": "Oprește",
     "prev": "Anterior",
     "next": "Următor",
-    "clear": "Golește Slide",
+    "clear": "Golește slide-ul",
     "show": "Afișează",
     "hide": "Ascunde",
     "screenHidden": "Ecranul este ascuns",
-    "screenDisplayed": "Ecranul este afișat",
-    "clearHighlights": "Șterge Evidențierile"
+    "screenDisplayed": "Ecranul este vizibil",
+    "clearHighlights": "Șterge evidențierile"
   },
   "controlRoom": {
-    "title": "Camera de control",
+    "title": "Proiecție",
     "settings": {
-      "title": "Setări Cameră de Control",
+      "title": "Setări pentru Proiecție",
       "button": "Setări",
       "shortcuts": {
-        "title": "Scurtături Slide",
-        "description": "Configurează scurtături pentru navigarea slide-urilor",
-        "nextSlide": "Slide Următor",
-        "prevSlide": "Slide Anterior",
-        "addShortcut": "Adaugă Scurtătură",
-        "conflict": "Folosită deja de \"{{action}}\"",
+        "title": "Scurtături pentru slide-uri",
+        "description": "Alege scurtături ca să treci de la un slide la altul.",
+        "nextSlide": "Slide următor",
+        "prevSlide": "Slide anterior",
+        "addShortcut": "Adaugă scurtătură",
+        "conflict": "Folosită deja pentru „{{action}}”",
         "duplicate": "Scurtătura există deja",
-        "conflictOther": "Folosită deja de \"{{action}}\""
+        "conflictOther": "Folosită deja pentru „{{action}}”"
       }
     },
     "selectProgram": "Alege o prezentare",
-    "presenting": "În prezentare",
-    "notPresenting": "Nu prezintă",
+    "presenting": "Prezentare în curs",
+    "notPresenting": "Nicio prezentare în curs",
     "connected": "Conectat",
-    "connecting": "Se conectează...",
+    "connecting": "Se conectează…",
     "disconnected": "Deconectat",
-    "openDisplay": "Deschide Ecran",
+    "openDisplay": "Deschide ecranul",
     "slides": "Slide-uri",
-    "noSlides": "Niciun slide în această prezentare",
+    "noSlides": "Slide-urile apar aici când le adaugi în prezentare.",
     "preview": "Previzualizare",
-    "openSong": "Deschide Cântec",
+    "openSong": "Deschide cântarea",
     "openBible": "Deschide Biblia",
     "screenShare": {
-      "start": "Proiectează ecranul meu",
-      "stop": "Oprește proiectarea",
+      "start": "Partajează ecranul",
+      "stop": "Oprește partajarea",
       "error": {
-        "notSupported": "Partajarea ecranului nu merge în acest browser",
-        "failed": "Partajarea ecranului nu a putut porni",
-        "permission": "Church Hub nu are voie să înregistreze ecranul. Permite-i în Setări sistem → Confidențialitate și securitate → Înregistrare ecran, apoi redeschide Church Hub."
+        "notSupported": "Browserul acesta nu poate partaja ecranul. Încearcă alt browser.",
+        "failed": "Partajarea ecranului nu a funcționat. Încearcă din nou.",
+        "permission": "Church Hub are nevoie de permisiune să înregistreze ecranul. Acordă acces în Setări sistem → Confidențialitate și securitate → Înregistrare ecran, apoi redeschide Church Hub."
       },
       "picker": {
-        "title": "Partajează un ecran sau o fereastră",
+        "title": "Alege un ecran sau o fereastră",
         "screens": "Ecrane",
         "windows": "Ferestre",
-        "refresh": "Reîmprospătează",
+        "refresh": "Reîncarcă",
         "loading": "Se caută ecranele și ferestrele…",
-        "empty": "Nu s-a găsit niciun ecran sau fereastră.",
-        "error": "Ecranele și ferestrele nu au putut fi afișate.",
+        "empty": "Nu s-a găsit niciun ecran și nicio fereastră.",
+        "error": "Nu s-au putut afișa ecranele și ferestrele. Reîncarcă lista ca să încerci din nou.",
         "noPreview": "Fără previzualizare",
-        "permissionHint": "Nu apar previzualizări? Pe macOS, permite Church Hub în Setări sistem → Confidențialitate și securitate → Înregistrare ecran, apoi redeschide aplicația."
+        "permissionHint": "Dacă previzualizările nu apar pe macOS, acordă acces aplicației Church Hub în Setări sistem → Confidențialitate și securitate → Înregistrare ecran, apoi redeschide aplicația."
       }
     }
   },
   "textStyle": {
-    "highlight": "Evidențiere",
-    "bold": "Îngroșat",
-    "underline": "Subliniere",
-    "removeStyle": "Elimină stilul",
-    "highlightColor": "Culoare Evidențiere"
+    "highlight": "Evidențiază",
+    "bold": "Îngroașă",
+    "underline": "Subliniază",
+    "removeStyle": "Șterge stilul",
+    "highlightColor": "Culoarea evidențierii"
   },
   "contentTypes": {
     "announcement": "Anunț",
-    "verseteTineri": "Versete Biblice"
+    "verseteTineri": "Versete biblice"
   },
   "previewScreenPicker": {
-    "label": "Ecranul afișat în previzualizare",
-    "changed": "Previzualizările arată acum {{name}}",
-    "error": "Nu s-a putut schimba ecranul din previzualizare"
+    "label": "Ecran în previzualizare",
+    "changed": "În previzualizări apare acum {{name}}",
+    "error": "Nu s-a putut schimba ecranul din previzualizare. Încearcă din nou."
   },
   "templates": {
     "bundled": {
       "classic": "Clasic",
       "stage": "Scenă",
-      "lower_third": "Bandă jos",
+      "lower_third": "Bandă de jos",
       "kiosk": "Kiosk",
-      "verses_evening": "Versete · Seară",
-      "verses_light": "Versete · Lumină",
-      "verses_calm": "Versete · Liniște",
-      "typewriter_paper": "Mașină de scris · Hârtie",
-      "typewriter_night": "Mașină de scris · Noapte",
+      "verses_evening": "Versete · seară",
+      "verses_light": "Versete · lumină",
+      "verses_calm": "Versete · liniște",
+      "typewriter_paper": "Mașină de scris · hârtie",
+      "typewriter_night": "Mașină de scris · noapte",
       "photo_mountain_sunrise": "Răsărit pe munte",
       "photo_misty_forest": "Pădure în ceață",
       "photo_golden_wheat": "Lan de grâu",
@@ -490,7 +490,7 @@
       "verse": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu."
     },
     "usedBy": "Folosită de {{names}}",
-    "unused": "Nefolosită încă",
+    "unused": "Încă nefolosită",
     "copyName": "{{name}} (copie)",
     "picker": {
       "title": "Alege o temă",
@@ -501,8 +501,8 @@
     },
     "page": {
       "title": "Teme",
-      "description": "Cum arată slide-urile: culori, fonturi, fundal, poziții, tranziții. Alegi câte una pentru fiecare ecran și prezentare.",
-      "new": "Temă nouă",
+      "description": "Temele stabilesc culorile, fonturile, fundalurile, pozițiile și tranzițiile slide-urilor. Alege câte o temă pentru fiecare ecran și prezentare.",
+      "new": "Creează o temă",
       "newName": "Temă nouă",
       "empty": "Încă nu există teme."
     },
@@ -520,47 +520,47 @@
     "delete": {
       "title": "Ștergi această temă?",
       "message": "„{{name}}” va fi ștearsă.",
-      "inUse": "Folosită de {{names}}: alege acolo altă temă mai întâi.",
+      "inUse": "Alege altă temă pentru {{names}}. Apoi poți șterge tema aceasta.",
       "bundled": "Temele incluse nu se pot șterge."
     },
     "toast": {
-      "saved": "Tema a fost salvată",
-      "savedAsCopy": "Temele incluse nu se schimbă: salvată ca „{{name}}”",
+      "saved": "Temă salvată",
+      "savedAsCopy": "Temele incluse nu pot fi modificate. Modificări salvate ca „{{name}}”",
       "duplicated": "Tema „{{name}}” a fost creată",
-      "renamed": "Tema a fost redenumită",
-      "deleted": "Tema a fost ștearsă",
-      "changed": "Tema a fost schimbată",
-      "error": "Tema nu s-a putut salva"
+      "renamed": "Temă redenumită",
+      "deleted": "Temă ștearsă",
+      "changed": "Temă schimbată",
+      "error": "Nu s-a putut actualiza tema. Încearcă din nou."
     },
     "screen": {
-      "description": "Alege o temă: ecranul arată toate slide-urile cu ea.",
+      "description": "Alege o temă pentru toate slide-urile de pe acest ecran.",
       "follows": {
-        "label": "Prezentările îi pot schimba aspectul",
-        "description": "O prezentare cu temă proprie apare aici în tema ei."
+        "label": "Folosește temele prezentărilor",
+        "description": "Dacă o prezentare are propria temă, ecranul o folosește."
       },
       "scenes": {
-        "title": "Pe scene OBS",
-        "description": "Cât timp o scenă e live, ecranul folosește altă temă.",
+        "title": "Teme pentru scene OBS",
+        "description": "Folosește altă temă cât timp o scenă OBS e live.",
         "own": "Tema ecranului"
       }
     },
     "presentation": {
-      "none": "Al fiecărui ecran",
+      "none": "Temele ecranelor",
       "itemNone": "Tema prezentării",
-      "menu": "Temă",
-      "menuDescription": "Cum arată slide-urile acestei prezentări",
+      "menu": "Alege tema",
+      "menuDescription": "Alege cum arată slide-urile acestei prezentări.",
       "own": "Tema acestei prezentări",
       "edit": "Editează tema",
-      "editDescription": "Culori, fonturi, fundal și fiecare slide, doar pentru această prezentare"
+      "editDescription": "Schimbă culorile, fonturile, fundalul și slide-urile doar pentru această prezentare."
     },
     "design": {
       "title": "Design (toate slide-urile)",
-      "description": "Culori, fonturi, fundal și tranziție, schimbate deodată pe toate slide-urile temei.",
+      "description": "Schimbă culorile, fonturile, fundalul și tranzițiile pentru toate slide-urile temei.",
       "colors": "Culori",
       "textColor": "Text",
-      "accentColor": "Accent: referință, titlu, gamă",
+      "accentColor": "Accent (referință, titlu, gamă)",
       "shadow": "Umbră sub text",
-      "shadowDescription": "Textul rămâne lizibil pe poze și video.",
+      "shadowDescription": "Textul rămâne lizibil pe imagini și videoclipuri.",
       "fonts": "Fonturi",
       "textFont": "Fontul textului",
       "accentFont": "Fontul accentului",
@@ -568,11 +568,11 @@
       "transition": "Tranziție între slide-uri",
       "duration": "Durată",
       "typewriter": "Mașină de scris",
-      "typewriterDescription": "Versetele și anunțurile se afișează literă cu literă. Cântările apar treptat, ca să puteți cânta cu toții de la început."
+      "typewriterDescription": "Versetele și anunțurile apar literă cu literă. Cântările își păstrează tranziția obișnuită, ca toți să poată începe să cânte împreună."
     },
     "editor": {
       "design": "Design",
-      "slide": "Slide-ul acesta",
+      "slide": "Acest slide",
       "slides": "Slide-uri"
     }
   }

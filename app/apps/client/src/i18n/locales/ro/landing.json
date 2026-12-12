@@ -1,13 +1,13 @@
 {
   "meta": {
-    "title": "Church Hub: aplicație gratuită de proiecție pentru biserici",
-    "description": "Cântări, Biblia și programul serviciului pe proiector, live pe YouTube cu OBS și telefoanele drept telecomandă. Gratuit și open source, pentru macOS, Windows și Linux.",
-    "ogImageAlt": "Church Hub: o strofă pe proiector și aplicația care o afișează"
+    "title": "Church Hub, aplicație gratuită de proiecție pentru biserici",
+    "description": "Afișează cântări, versete biblice și prezentarea slujbei cu proiectorul, transmite live pe YouTube cu OBS și folosește telefoanele ca telecomenzi. Aplicația e gratuită, cu sursă deschisă, pentru macOS, Windows și Linux.",
+    "ogImageAlt": "Sigla Church Hub și textul „Cântările și Biblia, pe ecranul bisericii”"
   },
   "nav": {
-    "label": "Principal",
+    "label": "Navigare principală",
     "features": "Funcții",
-    "howItWorks": "Cum începi",
+    "howItWorks": "Începe aici",
     "faq": "Întrebări",
     "download": "Descarcă",
     "github": "GitHub",
@@ -18,56 +18,56 @@
     "home": "Church Hub, pagina principală",
     "product": "Produs",
     "resources": "Resurse",
-    "menu": "Meniu",
+    "menu": "Deschide meniul",
     "closeMenu": "Închide meniul",
     "productItems": {
       "songs": {
         "title": "Cântări",
-        "body": "Peste 26.000 de cântări, cu gama fiecăreia."
+        "body": "Peste 26.000 de cântări, fiecare cu gama ei."
       },
       "bible": {
         "title": "Biblia",
-        "body": "Versetul după trimitere sau după cuvânt."
+        "body": "Caută un verset după referință sau cuvânt."
       },
       "programs": {
         "title": "Prezentări",
-        "body": "Programul serviciului, gata de duminică."
+        "body": "Pregătește prezentarea pentru duminică."
       },
       "live": {
-        "title": "Live Stream",
-        "body": "YouTube cu scenele din OBS, dintr-un clic."
+        "title": "Transmisiune live",
+        "body": "Transmite live pe YouTube cu scenele din OBS, dintr-un clic."
       },
       "phones": {
         "title": "Telecomandă pe telefon",
-        "body": "Schimbi strofele de oriunde din sală."
+        "body": "Schimbă slide-urile cântării de oriunde din sală."
       },
       "church": {
         "title": "Pagina bisericii",
-        "body": "Cântările și programele bisericii, în browser."
+        "body": "Deschide cântările și prezentările bisericii în browser."
       }
     },
     "resourceItems": {
       "start": {
-        "title": "Cum începi",
-        "body": "Patru pași până la primul serviciu."
+        "title": "Începe aici",
+        "body": "Patru pași pentru prima slujbă."
       },
       "faq": {
         "title": "Întrebări",
-        "body": "Ce întreabă bisericile înainte să instaleze."
+        "body": "Vezi ce întreabă bisericile înainte de instalare."
       },
       "releases": {
-        "title": "Versiuni",
-        "body": "Ce e nou în fiecare versiune, pe GitHub."
+        "title": "Vezi versiunile",
+        "body": "Află pe GitHub ce e nou în fiecare versiune."
       },
       "github": {
         "title": "GitHub",
-        "body": "Codul aplicației, deschis tuturor."
+        "body": "Oricine poate citi codul aplicației."
       }
     }
   },
   "hero": {
-    "title": "Cântările și Biblia, pe ecranul bisericii.",
-    "subtitle": "Aplicație gratuită de proiecție pentru biserici: peste 26.000 de cântări, Biblia, programul serviciului și transmisiunea live, într-o singură aplicație pentru macOS, Windows și Linux.",
+    "title": "Cântările și Biblia pe ecranul bisericii",
+    "subtitle": "O aplicație gratuită de proiecție pentru biserici, cu peste 26.000 de cântări, Biblia, prezentări pentru slujbe și transmisiuni live. Merge pe macOS, Windows și Linux.",
     "facts": [
       "Gratuit, fără abonament",
       "Merge fără internet",
@@ -83,13 +83,13 @@
     "notes": {
       "macIntel": "Ai un Mac cu procesor Intel?",
       "macIntelLink": "Descarcă pentru Intel",
-      "windowsArm": "Încă nu există o versiune pentru ARM: Windows 11 pe ARM rulează această versiune de 64 de biți prin emulare.",
-      "linuxArm": "Încă nu există o versiune pentru Linux pe ARM.",
-      "phone": "Church Hub se instalează pe calculatorul bisericii. Deschide pagina aceasta pe el ca să-l descarci."
+      "windowsArm": "Nu există încă o versiune pentru ARM. Windows 11 pe ARM poate rula această versiune de 64 de biți prin emulare.",
+      "linuxArm": "Nu există încă o versiune pentru Linux pe ARM.",
+      "phone": "Deschide pagina pe calculatorul bisericii ca să descarci și să instalezi Church Hub."
     },
     "moreSystems": "Alte sisteme",
     "menuLabel": "Descarcă pentru alt sistem",
-    "allReleases": "Toate versiunile, pe GitHub"
+    "allReleases": "Toate versiunile pe GitHub"
   },
   "systems": {
     "macos-arm64": {
@@ -124,30 +124,30 @@
     }
   },
   "stage": {
-    "label": "Ecranul bisericii, ca în aplicație",
-    "laptop": "Calculatorul de la proiecție",
+    "label": "Ecranul din sală așa cum apare în aplicație",
+    "laptop": "Calculatorul bisericii",
     "screen": "Ecranul din sală",
     "tour": {
       "label": "Turul aplicației",
       "play": "Redă",
       "pause": "Pauză",
       "resume": "Continuă turul",
-      "replay": "Din nou",
-      "restart": "De la început",
+      "replay": "Reia",
+      "restart": "Repornește turul",
       "previous": "Pasul anterior",
       "next": "Pasul următor",
       "step": "{{current}}/{{total}}",
       "goTo": "Pasul {{current}}: {{caption}}",
-      "keys": "Spațiu: pauză · ← →: pașii",
-      "phoneAlt": "Church Hub pe telefon: refrenul pe ecran și butoanele Anteriorul și Următorul"
+      "keys": "Spațiu: redare/pauză · ← →: pași",
+      "phoneAlt": "Church Hub pe telefon, cu refrenul afișat și butoanele „Anteriorul” și „Următorul”"
     },
     "demo": {
       "start": "Încearcă aplicația",
-      "back": "Înapoi la tur",
-      "frame": "Church Hub, aplicația adevărată, de încercat",
-      "screen": "Ecranul bisericii, cu ce proiectează aplicația",
-      "loading": "Aplicația pornește în browser (circa 15 MB)…",
-      "ready": "E aplicația adevărată: alege o cântare, apasă Următorul și urmărește ecranul bisericii."
+      "back": "Revino la tur",
+      "frame": "Demonstrație Church Hub",
+      "screen": "Ecranul din sală cu imaginea proiectată de aplicație",
+      "loading": "Se încarcă aplicația în browser (cam 15 MB)…",
+      "ready": "Încearcă aplicația. Alege o cântare și apasă „Următorul” ca să vezi ce se schimbă pe ecranul din sală."
     },
     "steps": [
       {
@@ -211,7 +211,7 @@
   },
   "story": {
     "title": "O duminică, de la început până la sfârșit",
-    "body": "Tot ce îi trebuie celui de la proiecție e pe un singur ecran, de la programul de sâmbătă până la ultima cântare.",
+    "body": "Ai tot ce îți trebuie pe un singur ecran, de când pregătești prezentarea sâmbătă până când afișezi ultima cântare.",
     "chapters": [
       {
         "time": "Sâmbătă seara",
@@ -246,45 +246,45 @@
     ]
   },
   "more": {
-    "title": "Și tot ce mai trebuie la un serviciu",
+    "title": "Alte funcții pentru slujbă",
     "items": {
       "screens": {
         "title": "Toate ecranele",
-        "body": "Proiectorul, un ecran pentru scenă, transmisiunea live și un ecran de tip kiosk, de pe un singur calculator."
+        "body": "Folosește un singur calculator pentru proiector, ecranul de scenă, transmisiunea live și ecranul kiosk."
       },
       "cloud": {
         "title": "Church Hub Cloud",
-        "body": "Aceleași cântări și programe pe toate calculatoarele și telefoanele bisericii, cu copii de siguranță. Opțional, cu un cont Google."
+        "body": "Sincronizează cântările și prezentările pe calculatoarele și telefoanele bisericii, cu copii de rezervă. Funcția e opțională și ai nevoie de un cont Google."
       },
       "translation": {
         "title": "Traducere live",
-        "body": "Predica, tradusă pe loc pentru cei care nu vorbesc limba: ascultă și citesc pe telefonul lor, în limba lor."
+        "body": "Predica se traduce pe loc. O poți asculta și citi pe telefon, în limba ta."
       },
       "import": {
-        "title": "Și cântările tale",
-        "body": "Aduci cântări din OpenSong și PowerPoint trăgând fișierele peste fereastră. Dublurile sunt găsite singure."
+        "title": "Import de cântări",
+        "body": "Trage fișierele OpenSong sau PowerPoint în fereastră. Aplicația găsește automat cântările care există deja."
       },
       "clicker": {
-        "title": "Telecomandă de prezentare",
-        "body": "Un clicker schimbă slide-urile, iar butonul lui de ecran negru ascunde ecranul."
+        "title": "Telecomandă pentru slide-uri",
+        "body": "Schimbă slide-urile cu telecomanda. Apasă butonul de ecran negru ca să ascunzi ce se afișează."
       },
       "keys": {
-        "title": "Gama, pentru muzicieni",
-        "body": "Gama fiecărei cântări stă lângă ea: în listă, în program și în istoricul cântărilor."
+        "title": "Gamele cântărilor",
+        "body": "Muzicienii văd gama fiecărei cântări în listă, în prezentare și în istoricul cântărilor."
       },
       "music": {
         "title": "Muzică de fundal",
-        "body": "Muzică din folderele tale pentru serviciu, cu listă de redare, ordine aleatorie și volum separat."
+        "body": "Redă muzică din folderele tale în timpul slujbei, cu listă de redare, ordine aleatorie și volum separat."
       },
       "export": {
-        "title": "Tipărești și trimiți",
-        "body": "Cântări în PDF sau Word, programe ca fișiere sau ca text simplu."
+        "title": "Tipărește și distribuie",
+        "body": "Exportă cântările ca PDF sau Word și prezentările ca fișiere sau text simplu."
       }
     }
   },
   "trust": {
     "title": "Gratuit, deschis și al bisericii",
-    "body": "Church Hub e făcut pentru biserici: nu plătești nimic, nu-ți faci cont, iar datele bisericii rămân ale bisericii.",
+    "body": "Church Hub e făcut pentru biserici. Îl folosești gratuit, fără cont, iar datele rămân ale bisericii.",
     "points": [
       {
         "title": "Gratuit",
@@ -304,13 +304,13 @@
       }
     ],
     "repo": {
-      "description": "Codul aplicației, toate versiunile și lista problemelor semnalate.",
+      "description": "Găsești codul aplicației, toate versiunile și lista problemelor semnalate.",
       "cta": "Vezi codul",
-      "latest": "Ultima versiune: {{version}}"
+      "latest": "Cea mai nouă versiune {{version}}"
     }
   },
   "howItWorks": {
-    "title": "Începi în patru pași",
+    "title": "Începe în patru pași",
     "steps": [
       {
         "title": "Instalezi",
@@ -336,12 +336,12 @@
     "listLabel": "Toate sistemele",
     "yourSystem": "Sistemul tău",
     "button": "Descarcă {{format}}",
-    "release": "Publicată pe {{date}}.",
-    "allReleases": "Toate versiunile, pe GitHub",
+    "release": "Publicată la {{date}}.",
+    "allReleases": "Toate versiunile pe GitHub",
     "testVersion": "versiune de test",
     "unavailable": "Vezi pe GitHub",
-    "macNote": "Dacă macOS spune că aplicația „este deteriorată”, rulează în Terminal:",
-    "linuxNote": "Pe Linux, fă fișierul executabil (chmod +x) și deschide-l."
+    "macNote": "Dacă macOS spune că aplicația este deteriorată, rulează comanda de mai jos în Terminal.",
+    "linuxNote": "Pe Linux, folosește chmod +x ca să poți rula fișierul, apoi deschide-l."
   },
   "faq": {
     "title": "Întrebări",
@@ -377,11 +377,11 @@
     ]
   },
   "footer": {
-    "tagline": "Aplicație gratuită de proiecție pentru biserici, open source pe GitHub.",
+    "tagline": "O aplicație gratuită de proiecție pentru biserici, cu sursă deschisă. Codul e pe GitHub.",
     "product": "Produs",
     "resources": "Resurse",
     "github": "Codul pe GitHub",
-    "releases": "Toate versiunile",
+    "releases": "Vezi toate versiunile",
     "issues": "Semnalează o problemă",
     "privacy": "Confidențialitate",
     "language": "Limba"

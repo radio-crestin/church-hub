@@ -1,64 +1,64 @@
 {
   "login": {
     "title": "Welcome",
-    "tagline": "Your presentation hub for every service.",
-    "selectUser": "Select your account to continue",
-    "enterPassword": "Enter your password to continue",
+    "tagline": "Organize your presentations for every service.",
+    "selectUser": "Choose your account.",
+    "enterPassword": "Enter your password.",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter password",
-    "wrongPassword": "Incorrect password. Please try again.",
+    "wrongPassword": "Incorrect password. Try again.",
     "signIn": "Sign in",
     "back": "Back",
     "noAccounts": "No accounts found. Restart Church Hub or contact your administrator.",
-    "failed": "Sign-in failed. Check the connection and try again.",
-    "enterCode": "Enter the code shown on the Church Hub computer",
-    "codeLabel": "Pairing code",
-    "codeHint": "This account has no password. A 6-digit code is now shown on the Church Hub computer.",
-    "wrongCode": "Wrong or expired code. Try again or send a new code.",
-    "newCode": "Send a new code",
+    "failed": "Couldn’t sign in. Check your connection and try again.",
+    "enterCode": "Enter the code shown on the church computer.",
+    "codeLabel": "Sign-in code",
+    "codeHint": "This account has no password. You’ll see a 6-digit code there.",
+    "wrongCode": "Wrong or expired code. Try again or request a new code.",
+    "newCode": "Request new code",
     "tooManyAttempts": "Too many wrong attempts. Wait a few minutes and try again."
   },
   "password": {
     "label": "Password",
-    "optional": "Optional",
+    "optional": "optional",
     "setPlaceholder": "Set a password (optional)",
-    "changePlaceholder": "Leave blank to keep current password",
-    "hint": "If set, this user must enter the password to sign in.",
+    "changePlaceholder": "Leave blank to keep the password",
+    "hint": "If you set a password, this user must enter it to sign in.",
     "show": "Show password",
     "hide": "Hide password",
     "hasPassword": "Password protected",
-    "remove": "Remove password",
-    "removed": "Password removed",
+    "remove": "Delete password",
+    "removed": "Password deleted",
     "updated": "Password updated",
     "needsChurchPc": "Passwords are set on the church computer."
   },
   "switchUser": "Switch user",
-  "logout": "Log out",
-  "superAdmin": "Super Admin",
+  "logout": "Sign out",
+  "superAdmin": "Super administrator",
   "googleAccount": "Google account: {{email}}",
   "profile": {
     "title": "Account",
     "user": "User",
     "permissions": "Permissions",
-    "fullAccess": "Full access to all features",
+    "fullAccess": "Full access",
     "noPermissions": "No permissions assigned",
     "close": "Close"
   },
   "pairing": {
     "title": "Sign-in from another device",
-    "description": "Someone at {{ip}} wants to sign in as {{name}}. Give them this code:",
+    "description": "Someone at {{ip}} wants to sign in as {{name}}. Give them this code.",
     "expires": "Expires in {{seconds}} s",
-    "warning": "Don't give it out if you don't know who asked.",
+    "warning": "Only share the code if you know who asked for it.",
     "dismiss": "Close"
   },
   "leaveChurch": {
     "button": "Leave this church",
     "title": "Leave this church?",
-    "message": "This device forgets the church and opens as a guest. It needs a new link to join again.",
+    "message": "This device will forget the church and open another saved church or continue as a guest. To reconnect, use a new link or a Google account with access.",
     "cancel": "Cancel"
   },
   "webAccount": {
     "signIn": "Sign in with Google",
-    "signOut": "Sign out of {{email}}"
+    "signOut": "Sign out ({{email}})"
   }
 }

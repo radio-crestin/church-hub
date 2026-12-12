@@ -1,7 +1,7 @@
 {
   "title": "Gallery",
-  "description": "Every image and video you have uploaded, in one place.",
-  "usageNote": "Double-click a file to present it. Files also work as screen backgrounds (Settings › Screens) and song backgrounds (song editor).",
+  "description": "Find all your uploaded images and videos here.",
+  "usageNote": "Double-click a file to show it on screen. You can also use it as a background in Settings › Screens or in the song editor.",
   "filters": {
     "label": "Filter by type",
     "all": "All",
@@ -18,36 +18,36 @@
     "success_one": "{{count}} file uploaded",
     "success_other": "{{count}} files uploaded",
     "errors": {
-      "unsupportedType": "{{name}}: this file type isn't supported. Use a JPG, PNG, WebP or GIF image, or an MP4 or WebM video.",
-      "fileTooLarge": "{{name}} is too large. Images can be up to 50 MB and videos up to 1 GB.",
-      "uploadFailed": "{{name}} could not be uploaded. Please try again."
+      "unsupportedType": "“{{name}}” is in an unsupported format. Choose a JPG, PNG, WebP or GIF image, or an MP4 or WebM video.",
+      "fileTooLarge": "“{{name}}” is too large. Choose an image up to 50 MB or a video up to 1 GB.",
+      "uploadFailed": "Couldn’t upload “{{name}}”. Try again."
     }
   },
   "item": {
     "preview": "Preview",
     "delete": "Delete",
-    "present": "Present on the screens"
+    "present": "Show on screen"
   },
   "preview": {
     "close": "Close",
-    "present": "Present"
+    "present": "Show"
   },
   "present": {
-    "failed": "The file could not be shown on the screens. Please try again."
+    "failed": "Couldn’t show the file on the screens. Try again."
   },
   "delete": {
     "confirmTitle": "Delete this file?",
-    "confirmMessage": "The file is removed from the app. Screens and songs that use it as a background will no longer show it.",
+    "confirmMessage": "The file will be deleted from the app. It will no longer appear as a background on screens or in songs.",
     "confirm": "Delete",
-    "failed": "The file could not be deleted. Please try again."
+    "failed": "Couldn’t delete the file. Try again."
   },
   "empty": {
     "all": "No files uploaded yet",
     "image": "No images uploaded yet",
     "video": "No videos uploaded yet",
-    "hint": "MP4 (H.264) or WebM videos work on every platform; images can be JPG, PNG, WebP or GIF."
+    "hint": "You can upload JPG, PNG, WebP or GIF images. For videos that play on every platform, use MP4 (H.264) or WebM."
   },
   "errors": {
-    "loadFailed": "The uploaded files could not be loaded."
+    "loadFailed": "Couldn’t load the file list."
   }
 }

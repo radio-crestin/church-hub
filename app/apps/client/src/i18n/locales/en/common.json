@@ -1,42 +1,42 @@
 {
   "serverChanged": {
-    "title": "This window now shows another Church Hub's data",
-    "description": "Another Church Hub app started and took over this window's server, so the songs you see come from that app. To get this app's data back, close the other app and restart this one.",
+    "title": "Data from another Church Hub app",
+    "description": "Another Church Hub app opened, and this window now shows its songs. To get back to your data, close the other app and restart this one.",
     "dismiss": "Close"
   },
   "serverTabAsleep": {
-    "title": "Open in another tab",
-    "body": "Church Hub runs in another tab of this browser, which isn't answering right now. Open that tab for a moment, then come back here."
+    "title": "Church Hub in another tab",
+    "body": "The other tab isn't responding. Switch to it for a moment, then come back here."
   },
   "addMenu": {
     "button": "Add",
-    "title": "Add Item",
+    "title": "Add item",
     "song": "Song",
-    "songDescription": "Add a song from the library",
-    "searchSong": "Search Song",
-    "searchSongDescription": "Find and add a song from the library",
-    "bibleVerse": "Bible Verse",
-    "bibleVerseDescription": "Add a single Bible verse",
-    "biblePassage": "Bible Passage",
-    "biblePassageDescription": "Add a Bible passage with multiple verses",
+    "songDescription": "Add a song from the library.",
+    "searchSong": "Find a song",
+    "searchSongDescription": "Find and add a song from the library.",
+    "bibleVerse": "Bible verse",
+    "bibleVerseDescription": "Add a single Bible verse.",
+    "biblePassage": "Bible passage",
+    "biblePassageDescription": "Add a Bible passage with multiple verses.",
     "announcement": "Announcement",
-    "announcementDescription": "Add an announcement slide",
-    "verseteTineri": "Bible Verses",
-    "verseteTineriDescription": "Add Bible verses with names",
-    "scene": "OBS Scene",
-    "sceneDescription": "Switch to an OBS scene",
+    "announcementDescription": "Add an announcement slide.",
+    "verseteTineri": "Bible verses",
+    "verseteTineriDescription": "Add Bible verses and the names of those reading them.",
+    "scene": "OBS scene",
+    "sceneDescription": "Switch to an OBS scene.",
     "music": "Music",
-    "musicDescription": "Play a music folder or tracks you pick, in order or shuffled",
+    "musicDescription": "Choose a folder or tracks. Play them in order or shuffle them.",
     "video": "Video",
-    "videoDescription": "Play a video from the Gallery full screen",
+    "videoDescription": "Play a video from the gallery in full screen.",
     "verses": "Verses",
-    "versesDescription": "Verses from a topic or a book, all or some at random",
+    "versesDescription": "Add random verses from a topic or Bible book, or all verses on a topic.",
     "slides": "Slides",
-    "slidesDescription": "Your own slides, with text, pictures, videos and animations",
+    "slidesDescription": "Create slides with text, images, videos, and animations.",
     "importPptx": "Import PowerPoint",
-    "importPptxDescription": "Slides from a .pptx file, with their pictures, videos and animations",
-    "program": "Program",
-    "programDescription": "Another presentation, played in its place"
+    "importPptxDescription": "Import slides from a .pptx file with their images, videos, and animations.",
+    "program": "Presentation",
+    "programDescription": "Add another presentation to run when you reach it."
   },
   "fontSize": {
     "increase": "Increase text size",
@@ -47,32 +47,32 @@
   },
   "buttons": {
     "goBack": "Go back",
-    "startOver": "Start Over",
+    "startOver": "Open control room",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "delete": "Delete",
     "save": "Save",
     "ok": "OK",
-    "retry": "Retry",
+    "retry": "Try again",
     "remove": "Remove",
     "settings": "Settings",
     "done": "Done",
     "close": "Close"
   },
   "errors": {
-    "pageNotFound": "The page you are looking for does not exist.",
+    "pageNotFound": "This page doesn't exist.",
     "noPermission": "You don't have permission to access this page.",
-    "noPermissionTitle": "Access Denied",
-    "contactAdmin": "Please contact your administrator if you believe this is an error.",
-    "connectionLostTitle": "Connection Lost",
-    "connectionLost": "Unable to connect to the server. Please check your network connection and try again.",
+    "noPermissionTitle": "Access denied",
+    "contactAdmin": "If you think this is a mistake, contact your administrator.",
+    "connectionLostTitle": "Connection lost",
+    "connectionLost": "Church Hub couldn't connect. Check your network and try again.",
     "serviceUnreachable": "The service isn't responding. Try again later."
   },
   "theme": {
     "system": "System",
     "lightMode": "Light mode",
     "darkMode": "Dark mode",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Change theme"
   },
   "connection": {
     "connectionLost": "Connection lost",
@@ -82,17 +82,17 @@
   "options": "Options",
   "sync": {
     "updatedBadge": "Updated",
-    "conflictBadge": "Conflict",
+    "conflictBadge": "Replaced",
     "updatedTooltip": "Updated on another device",
-    "conflictTooltip": "Version conflict — your local edit was replaced by a newer version from another device"
+    "conflictTooltip": "A newer version from another device replaced your edit."
   },
   "workspace": {
-    "movePanel": "Move {{panel}} — drag onto another panel's edge",
+    "movePanel": "Move {{panel}}. Drag it to another panel's edge.",
     "resetLayout": "Reset layout",
     "layout": "Layout",
-    "editLayout": "Edit layout",
-    "editLayoutDescription": "Drag the panels of this page into the order you want",
-    "editingHint": "Drag a panel by its handle onto another panel's edge",
+    "editLayout": "Arrange panels",
+    "editLayoutDescription": "Drag the panels to rearrange this page.",
+    "editingHint": "Drag a panel by its handle to another panel's edge.",
     "doneEditing": "Done",
     "newPosition": "New position",
     "hideColumn": "Hide side column",
@@ -106,22 +106,22 @@
   },
   "churchPc": {
     "title": "This page runs on the church computer",
-    "offHint": "Turn on the church computer, with Church Hub open, then reconnect.",
-    "guestHint": "Join your church with the link you were given to use it from here.",
+    "offHint": "Turn on the church computer and open Church Hub, then reconnect.",
+    "guestHint": "Open the link you received to connect to your church and use this page.",
     "reconnect": "Reconnect",
     "connecting": "Connecting…",
-    "stillOff": "Still no answer from the church computer. Check that it's on and that Church Hub is open.",
+    "stillOff": "The church computer still isn't responding. Check that it's on and Church Hub is open.",
     "reasons": {
-      "livestream": "Live Stream controls OBS and YouTube on the church computer.",
-      "music": "Music plays from the church computer's folders, through its speakers.",
-      "live_translation": "Live translation listens to the sound coming into the church computer.",
-      "gallery": "The gallery’s pictures and videos are kept on the church computer."
+      "livestream": "The livestream page controls OBS and YouTube on the church computer.",
+      "music": "Music from folders on the church computer plays through its speakers.",
+      "live_translation": "Live translation uses the audio coming into the church computer.",
+      "gallery": "Gallery images and videos are stored on the church computer."
     },
     "remoteControl": {
-      "livestream": "OBS and YouTube run on the church computer: you control them from here.",
-      "music": "Music plays through the church computer's speakers, not this device's.",
-      "live_translation": "Live translation runs on the church computer: you start and stop it from here.",
-      "gallery": "The gallery is on the church computer: what you upload from here is kept there."
+      "livestream": "OBS and YouTube run on the church computer. You control them from here.",
+      "music": "Music plays only through the church computer's speakers.",
+      "live_translation": "Live translation runs on the church computer. You start and stop it from here.",
+      "gallery": "Files you upload from here go into the gallery on the church computer."
     }
   }
 }

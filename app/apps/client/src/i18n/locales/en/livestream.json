@@ -1,197 +1,197 @@
 {
-  "title": "Live Stream",
+  "title": "Livestream",
   "settings": {
-    "title": "Livestream Settings",
+    "title": "Livestream settings",
     "button": "Settings",
     "shortcuts": {
-      "title": "Stream Shortcuts",
-      "description": "Configure shortcuts to control the livestream",
-      "start": "Start Stream",
-      "stop": "Stop Stream",
-      "addShortcut": "Add Shortcut",
-      "conflict": "Already used by \"{{action}}\"",
+      "title": "Livestream shortcuts",
+      "description": "Set shortcuts to start and stop the livestream.",
+      "start": "Start livestream",
+      "stop": "Stop livestream",
+      "addShortcut": "Add shortcut",
+      "conflict": "Already used by “{{action}}”",
       "duplicate": "Shortcut already exists"
     }
   },
   "youtube": {
-    "login": "Login with YouTube",
+    "login": "Connect YouTube",
     "logout": "Disconnect YouTube",
-    "authenticating": "Authenticating...",
+    "authenticating": "Connecting…",
     "privacyStatus": "Privacy",
     "privacyPublic": "Public",
     "privacyUnlisted": "Unlisted",
     "privacyPrivate": "Private",
-    "selectStreamKey": "Select stream key",
+    "selectStreamKey": "Choose stream key",
     "setup": {
-      "selectPlaylist": "Select a playlist..."
+      "selectPlaylist": "Choose a playlist…"
     }
   },
   "obs": {
-    "connected": "OBS Connected",
-    "disconnected": "OBS Disconnected",
-    "connecting": "Connecting...",
+    "connected": "OBS connected",
+    "disconnected": "OBS disconnected",
+    "connecting": "Connecting…",
     "connect": "Connect to OBS",
     "disconnect": "Disconnect",
     "port": "Port",
     "password": "Password",
     "autoConnect": "Auto-connect on startup",
     "setup": {
-      "step1Description": "OBS WebSocket is required for Church Hub to control OBS Studio. For OBS 28+, it's built-in. For older versions, download and install it:",
+      "step1Description": "Church Hub uses OBS WebSocket to control OBS Studio. OBS 28 and later include it, so download and install it only if you use an older version.",
       "downloadLink": "Download OBS WebSocket from GitHub",
-      "step2Instruction1": "Open OBS Studio",
-      "step2Instruction2": "Go to Tools → WebSocket Server Settings",
-      "step2Instruction3": "Check \"Enable WebSocket server\" and set the password above",
-      "step3Description": "Copy this password and paste it in OBS → Tools → WebSocket Server Settings:",
+      "step2Instruction1": "Open OBS Studio.",
+      "step2Instruction2": "Go to Tools → WebSocket Server Settings.",
+      "step2Instruction3": "Check “Enable WebSocket server” and enter the password above.",
+      "step3Description": "Copy this password and paste it in OBS → Tools → WebSocket Server Settings.",
       "copy": "Copy",
-      "copied": "Copied!",
-      "addressTitle": "OBS Address",
-      "addressDescription": "Enter the address where OBS is running. Use 'localhost' if OBS is on this computer, or enter an IP address for a remote OBS instance.",
+      "copied": "Copied",
+      "addressTitle": "OBS address",
+      "addressDescription": "Use “localhost” if OBS is on this computer. Otherwise, enter the IP address of the computer running OBS.",
       "addressPlaceholder": "localhost",
-      "noteDescription": "Make sure to use the same password in OBS. Church Hub will automatically use this password when connecting."
+      "noteDescription": "Use the same password in OBS. Church Hub uses it automatically when it connects."
     }
   },
   "stream": {
-    "startStream": "Start Stream",
-    "stopStream": "Stop Stream",
-    "isLive": "LIVE",
-    "notStreaming": "Not Streaming",
-    "starting": "Starting...",
-    "stopping": "Stopping...",
-    "connectRequired": "Connect YouTube or OBS to start streaming",
+    "startStream": "Start livestream",
+    "stopStream": "Stop livestream",
+    "isLive": "Live",
+    "notStreaming": "Not live",
+    "starting": "Starting…",
+    "stopping": "Stopping…",
+    "connectRequired": "Connect YouTube or OBS to start the livestream.",
     "progress": {
-      "creating_broadcast": "Creating broadcast",
-      "waiting_for_ready": "Waiting for YouTube",
-      "delay_before_stream": "Preparing stream",
-      "starting_obs": "Starting OBS",
-      "completed": "Stream started",
-      "error": "Error starting stream"
+      "creating_broadcast": "Preparing the YouTube livestream…",
+      "waiting_for_ready": "Waiting for YouTube…",
+      "delay_before_stream": "Waiting to start…",
+      "starting_obs": "Starting the livestream in OBS…",
+      "completed": "Livestream started",
+      "error": "Couldn’t start the livestream."
     },
     "cancelConfirm": {
-      "title": "Cancel Stream Start?",
-      "message": "The stream is currently starting. Are you sure you want to cancel and stop the stream?",
-      "confirm": "Stop Stream",
+      "title": "Cancel livestream startup?",
+      "message": "The livestream is starting. Stopping now cancels the start.",
+      "confirm": "Stop livestream",
       "cancel": "Continue"
     }
   },
   "broadcast": {
-    "currentBroadcast": "Current Broadcast",
-    "noBroadcast": "No active broadcast",
-    "loading": "Loading broadcast info...",
-    "copyMessage": "Copy Message",
-    "messageCopied": "Message copied to clipboard",
-    "copyToClipboard": "Copy to clipboard",
-    "copied": "Copied!",
+    "currentBroadcast": "Current livestream",
+    "noBroadcast": "No active livestream",
+    "loading": "Loading livestream details…",
+    "copyMessage": "Copy message",
+    "messageCopied": "Message copied",
+    "copyToClipboard": "Copy message",
+    "copied": "Copied",
     "openInYouTube": "Open in YouTube",
-    "watchLive": "Watch Live",
-    "openStudio": "YouTube Studio"
+    "watchLive": "Watch live",
+    "openStudio": "Open YouTube Studio"
   },
   "scenes": {
     "title": "Scenes",
-    "subtitle": "The OBS scenes, in the order the Live Stream page shows them.",
-    "noScenes": "No scenes yet. The setup guide shows how to create the first one.",
-    "settings": "Scene Settings",
-    "sceneSettings": "Scene Settings",
-    "displayName": "Display Name",
+    "subtitle": "OBS scenes in the order they appear on the Livestream page.",
+    "noScenes": "No OBS scenes yet. The setup guide shows how to make the first one.",
+    "settings": "Scene settings",
+    "sceneSettings": "Scene settings",
+    "displayName": "Display name",
     "visible": "Visible",
     "hidden": "Hidden",
-    "current": "Current",
-    "shortcuts": "Keyboard Shortcuts",
-    "addShortcut": "Add Shortcut",
+    "current": "Active",
+    "shortcuts": "Shortcuts",
+    "addShortcut": "Add shortcut",
     "removeShortcut": "Remove",
-    "recordShortcut": "Press keys...",
+    "recordShortcut": "Press keys…",
     "clickToRecord": "Click to record",
-    "recording": "Recording...",
-    "noShortcuts": "No shortcuts assigned",
-    "shortcutConflict": "Already used by \"{{scene}}\"",
-    "streamSceneSettings": "Stream Scene Settings",
-    "useAsStartScene": "Use as stream start scene",
-    "useAsStartSceneDescription": "This scene will be activated before the stream starts",
-    "useAsStopScene": "Use as stream stop scene",
-    "useAsStopSceneDescription": "This scene will be activated after the stream stops",
-    "autoSceneSettings": "Auto-Switch Settings",
-    "autoSceneDescription": "Switch to this scene when showing:",
+    "recording": "Recording…",
+    "noShortcuts": "Add a shortcut to switch to this scene.",
+    "shortcutConflict": "Already used by “{{scene}}”",
+    "streamSceneSettings": "Livestream start and end",
+    "useAsStartScene": "Use at start",
+    "useAsStartSceneDescription": "OBS switches to this scene before the livestream starts.",
+    "useAsStopScene": "Use at end",
+    "useAsStopSceneDescription": "OBS switches to this scene after the livestream stops.",
+    "autoSceneSettings": "Automatic scene changes",
+    "autoSceneDescription": "OBS switches to this scene when you show any of the selected content on screen.",
     "contentTypes": {
-      "songTemporary": "Songs (manual display)",
+      "songTemporary": "Songs (shown manually)",
       "songSchedule": "Songs (from presentation)",
-      "bible": "Bible Verse",
-      "biblePassage": "Bible Passage",
+      "bible": "Bible verse",
+      "biblePassage": "Bible passage",
       "announcement": "Announcements",
-      "verseteTineri": "Bible Verses",
-      "empty": "Empty / Clock"
+      "verseteTineri": "Bible verses",
+      "empty": "Blank or clock"
     },
-    "mixerActions": "Mixer Channel Actions",
-    "mixerActionsDescription": "Configure mixer channels when this scene activates:",
+    "mixerActions": "Mixer channels",
+    "mixerActionsDescription": "Choose which channels to mute or unmute when OBS switches to this scene.",
     "unmute": "Unmute",
     "mute": "Mute",
-    "selectChannels": "Select channels...",
-    "selectContentTypes": "Select content types...",
-    "addMore": "Add more...",
+    "selectChannels": "Choose channels…",
+    "selectContentTypes": "Choose content types…",
+    "addMore": "Add more…",
     "addAllChannels": "Add all",
     "addCustomScene": "Add custom scene",
     "newScenePlaceholder": "Scene name",
     "add": "Add",
-    "adding": "Adding...",
+    "adding": "Adding…",
     "sync": "Sync",
-    "syncFromOBS": "Sync scenes from OBS",
+    "syncFromOBS": "Sync OBS scenes",
     "delete": "Delete",
-    "deleting": "Deleting..."
+    "deleting": "Deleting…"
   },
   "mixer": {
-    "connected": "Mixer Connected",
+    "connected": "Mixer connected",
     "setup": {
-      "description": "Control digital audio mixers via OSC protocol. Automatically mute/unmute channels based on scene changes during livestreams.",
-      "supportedMixers": "Supported mixers: Behringer X32, XR18, XR16, XR12, X-AIR series, and other OSC-compatible mixers.",
-      "host": "Host IP",
+      "description": "Church Hub uses OSC to control digital audio mixers. It can mute or unmute channels when the scene changes during a livestream.",
+      "supportedMixers": "Works with Behringer X32, XR18, XR16, XR12, the X-AIR series, and other mixers that support OSC.",
+      "host": "IP address",
       "port": "Port",
-      "enableControl": "Enable Mixer Control",
+      "enableControl": "Enable mixer control",
       "channelConfiguration": "Channels",
-      "channelCount": "Number of Channels",
-      "testConnection": "Test Connection",
-      "testing": "Testing...",
-      "testSuccess": "Connection successful!",
-      "testFailed": "Connection failed",
+      "channelCount": "Number of channels",
+      "testConnection": "Test connection",
+      "testing": "Testing…",
+      "testSuccess": "Connection works",
+      "testFailed": "Couldn’t reach the mixer. Check its address and port.",
       "save": "Save"
     }
   },
   "errors": {
-    "obsConnectionFailed": "Failed to connect to OBS",
-    "obsNotRunning": "Cannot connect to OBS. Make sure OBS is running and WebSocket server is enabled (Tools → WebSocket Server Settings).",
-    "obsAuthFailed": "OBS authentication failed. Check your WebSocket password in OBS settings.",
-    "obsTimeout": "Connection to OBS timed out. Check that the host and port are correct.",
-    "youtubeAuthFailed": "YouTube authentication failed",
-    "youtubeSessionExpired": "Your YouTube session has expired. Please reconnect.",
-    "youtubeReauthRequired": "YouTube requires you to sign in again",
-    "broadcastFailed": "Failed to create broadcast",
-    "sceneSwitchFailed": "Failed to switch scene",
-    "startStreamFailed": "Failed to start stream",
-    "stopStreamFailed": "Failed to stop stream",
-    "obsNotConnected": "OBS is not connected. Please connect to OBS first.",
-    "retry": "Retry",
+    "obsConnectionFailed": "Couldn’t connect to OBS. Check that OBS is open and try again.",
+    "obsNotRunning": "Couldn’t connect to OBS. Open OBS and check that its WebSocket server is on under Tools → WebSocket Server Settings.",
+    "obsAuthFailed": "OBS didn’t accept the password. Check the WebSocket password in OBS settings.",
+    "obsTimeout": "OBS didn’t respond in time. Check the address and port.",
+    "youtubeAuthFailed": "Couldn’t connect to YouTube. Try connecting again.",
+    "youtubeSessionExpired": "Your YouTube session expired. Connect again.",
+    "youtubeReauthRequired": "YouTube needs you to sign in again.",
+    "broadcastFailed": "Couldn’t create the livestream. Check your YouTube connection and try again.",
+    "sceneSwitchFailed": "Couldn’t switch scenes. Check the OBS connection and try again.",
+    "startStreamFailed": "Couldn’t start the livestream.",
+    "stopStreamFailed": "Couldn’t stop the livestream. Try again.",
+    "obsNotConnected": "OBS isn’t connected. Connect to OBS first.",
+    "retry": "Try again",
     "dismiss": "Dismiss"
   },
   "guide": {
-    "open": "Setup guide",
+    "open": "View guide",
     "title": "Set up your livestream",
-    "intro": "Do these steps once. After that, Church Hub switches the stream's scenes for you while you present.",
+    "intro": "Follow these steps once. Then Church Hub switches scenes automatically as you show content on screen.",
     "close": "Close",
     "done": "Done",
     "optional": "Optional",
     "copy": "Copy",
-    "copied": "Copied!",
+    "copied": "Copied",
     "obs": {
       "title": "Connect OBS Studio",
-      "install": "Install OBS Studio on the computer that streams. It is free, and it sends the camera and Church Hub's text to YouTube.",
-      "connect": "Then let Church Hub control OBS: in OBS, open Tools → WebSocket Server Settings, turn the server on and use the password from the OBS setup.",
-      "openSetup": "Open OBS setup",
+      "install": "Install the free OBS Studio app on the computer you stream from. It sends your camera feed and the text from Church Hub to YouTube.",
+      "connect": "In OBS, open Tools → WebSocket Server Settings and turn on the server. Use the password from the OBS settings in Church Hub to connect the two apps.",
+      "openSetup": "Open OBS settings",
       "download": "Download OBS Studio"
     },
     "browserSource": {
       "title": "Show Church Hub in OBS",
-      "description": "The Live Stream screen shows the lyrics and Bible verses for the stream, on a transparent background. In OBS, add a Browser source with this address and size:",
+      "description": "The livestream screen shows lyrics and Bible verses on a transparent background. In OBS, add a Browser source with the address and size below.",
       "address": "Address",
       "size": "Size",
-      "noScreen": "There is no Live Stream screen. Add one in Settings → Screens.",
-      "looks": "You choose how the text looks on the Live Stream screen, in Settings → Screens.",
+      "noScreen": "Add a livestream screen in Settings → Screens to see its address and size here.",
+      "looks": "Change how the text looks in Settings → Screens.",
       "openScreens": "Open screen settings"
     },
     "firstScene": {
@@ -200,39 +200,39 @@
       "fallbackName": "Song",
       "camera": "Under Sources, click + → Video Capture Device and choose your camera.",
       "browser": "Click + → Browser and add the Church Hub source from step 2, above the camera.",
-      "others": "Make the other scenes below the same way, with the same names. Church Hub finds them as soon as OBS is connected.",
-      "switchedBy": "Switches on by itself for: {{types}}",
+      "others": "Create the other scenes the same way, using the names below. Church Hub finds them when OBS connects.",
+      "switchedBy": "Switches automatically for {{types}}",
       "inOBS": "In OBS",
       "missingInOBS": "Not in OBS yet"
     },
     "switching": {
       "title": "Switch scenes during the service",
-      "click": "Click a scene on this page to put it on the stream.",
-      "automatic": "When you present a song, a Bible verse or an announcement, the stream moves to its scene by itself, and goes back when you hide it. You can rename scenes, hide them or change what switches them.",
+      "click": "Click a scene on this page to show it in the livestream.",
+      "automatic": "When you show a song, Bible verse, or announcement on screen, Church Hub switches to its scene and switches back when you hide it. You can rename or hide scenes and choose what switches to each one.",
       "openSettings": "Open scene settings"
     },
     "midi": {
-      "title": "Switch scenes from a MIDI controller",
-      "device": "Plug in a MIDI pad or keyboard and choose it in Settings → MIDI Controller.",
-      "sceneShortcut": "Then, in Settings → Live Stream, open a scene, click the shortcut field and press a pad. Starting and stopping the stream can go on pads too, in Settings → Shortcuts.",
+      "title": "Switch scenes with a MIDI controller",
+      "device": "Plug in a MIDI pad or keyboard and choose it in Settings → MIDI controller.",
+      "sceneShortcut": "In Settings → Livestream → Scenes, open a scene, click its shortcut field, and press a button on your MIDI controller. To set buttons for starting and stopping the livestream, go to Settings → Shortcuts.",
       "openSettings": "Open MIDI settings"
     },
     "mixer": {
       "title": "Connect the audio mixer",
-      "description": "With a digital mixer (Behringer X32, XR18 and similar), Church Hub mutes and unmutes channels when the scene changes. Enter the mixer's IP address and turn the control on.",
-      "openSetup": "Open mixer setup"
+      "description": "With a digital mixer such as the Behringer X32 or XR18, Church Hub can mute or unmute channels when the scene changes. Enter the mixer’s IP address and turn on mixer control.",
+      "openSetup": "Open mixer settings"
     },
     "youtube": {
       "title": "Go live on YouTube",
-      "signIn": "Open YouTube settings at the top of the page and connect the church's channel.",
-      "start": "Start Stream then creates the broadcast on YouTube and starts OBS; Stop Stream ends it.",
-      "startStopScenes": "The stream opens on the “{{start}}” scene and closes on “{{stop}}”.",
-      "openSettings": "Open the YouTube settings"
+      "signIn": "Open YouTube settings at the top of the page and connect the church’s channel.",
+      "start": "“Start livestream” prepares the livestream on YouTube and starts streaming from OBS. “Stop livestream” ends it.",
+      "startStopScenes": "OBS switches to “{{start}}” before the livestream and to “{{stop}}” after it ends.",
+      "openSettings": "Open YouTube settings"
     }
   },
   "settingsPages": {
     "navLabel": "Livestream settings",
-    "openPage": "Open Live Stream",
+    "openPage": "Open livestream page",
     "youtube": {
       "button": "YouTube settings"
     },
@@ -251,9 +251,9 @@
       "connected": "Connected",
       "connecting": "Connecting…",
       "notConnected": "Not connected",
-      "notAnswering": "Not answering",
+      "notAnswering": "No response",
       "off": "Off",
-      "connectedAs": "Connected as {{name}}"
+      "connectedAs": "Connected to {{name}}"
     },
     "railGroup": "Settings",
     "rail": {
@@ -263,52 +263,52 @@
       "scenes": "Scenes"
     },
     "overview": {
-      "description": "Everything the stream needs: the YouTube channel, OBS, the audio mixer and the scenes.",
-      "youtube": "Channel, template and details of every new broadcast",
-      "obs": "The connection to OBS Studio and its password",
-      "mixer": "The mixer and the channels switched with the scenes",
-      "scenes": "The order of the OBS scenes and what each one does"
+      "description": "Set up your YouTube channel, OBS, audio mixer, and scenes for the livestream.",
+      "youtube": "Choose the channel, template, and details for each new livestream.",
+      "obs": "Connect to OBS Studio and set the password.",
+      "mixer": "Connect the mixer and set up its channels for scene changes.",
+      "scenes": "Change the order of the OBS scenes and what each scene does."
     }
   },
   "youtubeSettings": {
     "title": "YouTube settings",
-    "subtitle": "Every new broadcast is created with these settings.",
+    "subtitle": "These settings apply to every new livestream.",
     "loading": "Loading…",
     "save": "Save",
     "saved": "YouTube settings saved",
     "unsaved": "Unsaved changes",
     "account": {
       "title": "YouTube channel",
-      "description": "The channel Church Hub creates the broadcasts on.",
+      "description": "Church Hub creates livestreams on this channel.",
       "connectedAs": "Connected to {{channel}}",
-      "notConnected": "Not connected. Connect the church's channel to set up the broadcasts."
+      "notConnected": "No channel connected. Connect your church’s channel to set up livestreams."
     },
     "template": {
-      "title": "Start from a previous stream",
-      "description": "Pick a past stream: its title, description, privacy, category, tags, thumbnail and stream settings fill this page. Change what you need, then save.",
-      "pick": "Previous stream",
-      "placeholder": "Pick a previous stream…",
-      "none": "No past streams on this channel yet",
-      "filledFromLatest": "Filled in from your latest stream. Check the settings and press Save to keep them."
+      "title": "Livestream template",
+      "description": "Choose a past livestream to reuse its title, description, privacy, category, tags, thumbnail, and livestream settings. Change what you need, then save.",
+      "pick": "Previous livestream",
+      "placeholder": "Choose a past livestream…",
+      "none": "No past livestreams on this channel",
+      "filledFromLatest": "These settings come from your latest livestream. Review them and click “Save” to keep them."
     },
     "details": {
       "title": "Title and description",
       "description": "What viewers see on YouTube.",
       "streamTitle": "Title",
-      "streamTitleHint": "A date in the title (16.11.2025, 16 noiembrie 2025) changes to the day of the stream.",
+      "streamTitleHint": "The date in the title (16.11.2025, 16 noiembrie 2025) updates to the date of the livestream.",
       "streamDescription": "Description",
       "streamDescriptionHint": "Shown under the video.",
       "chapters": "Songs and verses in the description",
-      "chaptersHint": "During the stream, each song and verse shown becomes a chapter of the video, and its full text is added under the description.",
+      "chaptersHint": "Each song or Bible verse shown during the livestream becomes a video chapter. Its full text goes below the description.",
       "category": "Category",
-      "categoryHint": "Helps YouTube show the stream to the right people.",
-      "categoryPlaceholder": "The channel's default",
+      "categoryHint": "Helps YouTube show the livestream to the right people.",
+      "categoryPlaceholder": "Channel default",
       "tags": "Tags",
-      "tagsHint": "Words people might search for, separated by commas."
+      "tagsHint": "Enter words people might search for, separated by commas."
     },
     "audience": {
       "title": "Who can watch",
-      "description": "Privacy and audience of each new stream.",
+      "description": "Choose who can watch each new livestream and whether it’s made for kids.",
       "privacy": "Privacy",
       "privacyHint": {
         "public": "Anyone can find and watch it.",
@@ -316,60 +316,60 @@
         "private": "Only you and the people you invite can watch it."
       },
       "madeForKids": "Made for kids",
-      "madeForKidsHint": "On only when the stream is made for children. YouTube then turns off comments and the live chat."
+      "madeForKidsHint": "Turn this on only for livestreams made for kids. YouTube turns off comments and live chat."
     },
     "stream": {
-      "title": "Stream",
-      "description": "How the stream reaches YouTube and how it starts and ends.",
+      "title": "Livestream",
+      "description": "Choose how the livestream reaches YouTube and when it starts and ends.",
       "streamKey": "Stream key",
-      "streamKeyHint": "The key set in OBS. The broadcast is tied to it.",
-      "latency": "Latency",
+      "streamKeyHint": "Choose the same stream key as in OBS to link it to the livestream.",
+      "latency": "Delay",
       "latencyNormal": "Normal",
       "latencyLow": "Low",
-      "latencyUltraLow": "Ultra low",
+      "latencyUltraLow": "Very low",
       "latencyHint": {
-        "normal": "Best picture quality; viewers are about 15–30 seconds behind.",
-        "low": "Viewers are a few seconds behind; good for talking with the chat.",
-        "ultraLow": "Almost live, at a lower quality; no 1440p or 4K."
+        "normal": "Best picture quality. Viewers watch with a delay of about 15–30 seconds.",
+        "low": "Viewers watch with a delay of a few seconds. This works well for talking with people in the chat.",
+        "ultraLow": "Viewers watch almost in real time, with lower picture quality and without 1440p or 4K."
       },
-      "dvr": "Rewind while live (DVR)",
-      "dvrHint": "Off: viewers always watch live and can't rewind during the stream.",
+      "dvr": "Rewind (DVR)",
+      "dvrHint": "When this is off, viewers can only watch live and can’t rewind.",
       "autoStart": "Go live when OBS starts streaming",
-      "autoStartHint": "Off: the stream goes public only when you press Go live in YouTube Studio.",
+      "autoStartHint": "When this is off, click “Go live” in YouTube Studio to start the livestream.",
       "autoStop": "End when OBS stops streaming",
-      "autoStopHint": "Off: the broadcast stays open after OBS stops, until Church Hub or YouTube Studio ends it."
+      "autoStopHint": "When this is off, the livestream stays open after OBS stops until Church Hub or YouTube Studio ends it."
     },
     "extras": {
       "title": "Thumbnail and playlist",
-      "description": "Where the stream shows up on the channel.",
+      "description": "Where the livestream appears on the channel.",
       "thumbnail": "Thumbnail",
-      "thumbnailHint": "The previous stream's image, set on each new stream. YouTube takes custom thumbnails only from verified channels.",
-      "thumbnailNone": "No thumbnail: YouTube picks a frame from the stream.",
+      "thumbnailHint": "Each new livestream uses the previous livestream’s thumbnail. YouTube accepts custom thumbnails only from verified channels.",
+      "thumbnailNone": "Without a thumbnail, YouTube picks a frame from the livestream.",
       "thumbnailRemove": "Remove",
       "playlist": "Playlist",
-      "playlistHint": "Each new stream is added to this playlist."
+      "playlistHint": "Each new livestream is added to this playlist."
     },
     "chat": {
       "title": "Live chat and comments",
-      "description": "Who can write during and after the stream.",
-      "notByApi": "YouTube doesn't let apps set this. Set it once in YouTube Studio:",
-      "stepChat": "Live chat for subscribers only: in YouTube Studio open the stream in the Live Control Room, then Edit → Live chat → Who can send messages → Subscribers. On the next stream, \"Reuse settings\" keeps it.",
-      "stepComments": "Comments: Settings → Community → Content controls → Comments on new uploads → Hold potentially inappropriate comments for review.",
+      "description": "Who can write during and after the livestream.",
+      "notByApi": "YouTube doesn’t let apps change these settings. Set them once in YouTube Studio.",
+      "stepChat": "To limit live chat to subscribers, open the livestream in YouTube Studio’s Live Control Room and go to Edit → Live chat → Who can send messages → Subscribers. Choose “Reuse settings” to keep this for the next livestream.",
+      "stepComments": "To review potentially inappropriate comments, go to Settings → Community → Content controls → Comments on new uploads → Hold potentially inappropriate comments for review.",
       "openStudio": "Open YouTube Studio"
     }
   },
   "obsSettings": {
     "title": "OBS settings",
-    "subtitle": "How Church Hub reaches OBS Studio to start the stream and switch scenes.",
+    "subtitle": "Connect to OBS Studio to start the livestream and switch scenes from Church Hub.",
     "connection": {
       "title": "Connection",
       "description": "Church Hub controls OBS through its WebSocket server.",
-      "autoConnectHint": "Connects to OBS each time Church Hub starts."
+      "autoConnectHint": "Church Hub connects to OBS each time it starts."
     },
     "access": {
       "title": "Address and password",
       "description": "Use the same port and password in OBS → Tools → WebSocket Server Settings.",
-      "portHint": "4455 unless you changed it in OBS.",
+      "portHint": "Use 4455 unless you changed it in OBS.",
       "save": "Save"
     },
     "steps": {
@@ -378,19 +378,19 @@
   },
   "mixerSettings": {
     "title": "Audio mixer settings",
-    "subtitle": "The digital mixer Church Hub mutes and unmutes with the scenes.",
+    "subtitle": "Church Hub can mute and unmute channels on this digital mixer when scenes change.",
     "connection": {
       "title": "Mixer",
-      "enableHint": "Off: Church Hub never touches the mixer.",
-      "notAnswering": "On, but the mixer isn't answering",
+      "enableHint": "When this is off, Church Hub doesn’t control the mixer.",
+      "notAnswering": "Control is on, but the mixer isn’t responding",
       "portHint": "10023 for the X32, 10024 for the XR series."
     },
     "channels": {
-      "description": "Name the channels so each scene's mute list is easy to read."
+      "description": "Name the channels so you can tell which ones each scene mutes."
     }
   },
   "sceneSettingsPage": {
-    "subtitle": "What this scene shows, its shortcuts, and what the mixer does when it comes on.",
+    "subtitle": "Choose what switches to this scene and set its shortcuts. You can also choose what the mixer does when the scene comes on.",
     "notFound": "This scene no longer exists."
   }
 }
