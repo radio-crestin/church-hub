@@ -1,5 +1,6 @@
 import { isAppWebviewOrigin, isLoopbackHostname } from './origins'
 import type { AuthResult } from './types'
+import { accessLinkUserId } from '../service/access-links'
 import { validateSystemToken } from '../service/app-sessions'
 import {
   findScreenLink,
@@ -219,12 +220,14 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
         },
       }
     }
-    // A joined phone's device session (T-174), else the user's own token.
-    const deviceUserId = await deviceSessionUserId(userToken)
+    // A joined phone's device session (T-174), an access link opened on the
+    // church network, else the user's own token.
+    const linkedUserId =
+      (await deviceSessionUserId(userToken)) ?? accessLinkUserId(userToken)
     const user =
-      deviceUserId === null
+      linkedUserId === null
         ? await getUserByToken(userToken)
-        : getUserById(deviceUserId)
+        : getUserById(linkedUserId)
     if (user && user.isActive) {
       logger.debug(`Authenticated user: ${user.name} (id: ${user.id})`)
       updateUserLastUsed(user.id)

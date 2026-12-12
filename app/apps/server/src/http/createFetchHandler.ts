@@ -18,6 +18,7 @@ import {
 import { isTrustedOrigin, refuseUntrustedRequest } from '../middleware/origins'
 import { checkRoutePermission } from '../middleware/route-permissions'
 import { getOpenApiSpec, getScalarDocs } from '../openapi'
+import { handleAccessLinkRoutes } from '../routes/access-links'
 import {
   handleAnalyticsConsentRead,
   handleAnalyticsRoutes,
@@ -7824,6 +7825,14 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (sharedScreenResponse) return handleCors(req, sharedScreenResponse)
+
+    // Access links: a link that signs whoever opens it in as one of the users
+    const accessLinkResponse = await handleAccessLinkRoutes(
+      req,
+      url,
+      checkPermission,
+    )
+    if (accessLinkResponse) return handleCors(req, accessLinkResponse)
 
     // Remote access (phones reaching this computer over WebRTC)
     if (url.pathname.startsWith('/api/remote-access')) {
