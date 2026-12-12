@@ -99,23 +99,6 @@
     "storage": {
       "title": "Stocarea ta S3",
       "description": "Pentru a distribui categorii prin link, conectează un bucket compatibil S3 (AWS S3, Cloudflare R2, MinIO). Cheia secretă rămâne pe acest computer.",
-      "endpoint": "Endpoint S3",
-      "region": "Regiune",
-      "bucket": "Bucket",
-      "pathPrefix": "Folder în bucket",
-      "accessKeyId": "Cheie de acces",
-      "secretAccessKey": "Cheie secretă",
-      "publicBaseUrl": "URL-ul public al bucketului",
-      "secretKept": "Salvată; lasă câmpul gol ca să o păstrezi",
-      "placeholder": {
-        "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
-        "region": "auto",
-        "bucket": "church-songs",
-        "pathPrefix": "church-hub",
-        "accessKeyId": "",
-        "secretAccessKey": "",
-        "publicBaseUrl": "https://pub-….r2.dev"
-      },
       "save": "Salvează setările S3",
       "saved": "Setările S3 au fost salvate",
       "saveFailed": "Nu s-au putut salva setările S3: {{error}}"

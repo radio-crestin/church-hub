@@ -123,5 +123,24 @@
       "live_translation": "Live translation runs on the church computer: you start and stop it from here.",
       "gallery": "The gallery is on the church computer: what you upload from here is kept there."
     }
+  },
+  "s3Storage": {
+    "endpoint": "S3 endpoint",
+    "region": "Region",
+    "bucket": "Bucket",
+    "pathPrefix": "Folder in the bucket",
+    "accessKeyId": "Access key",
+    "secretAccessKey": "Secret key",
+    "publicBaseUrl": "Public URL of the bucket",
+    "secretKept": "Saved; leave empty to keep it",
+    "placeholder": {
+      "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
+      "region": "auto",
+      "bucket": "church-hub",
+      "pathPrefix": "church-hub",
+      "accessKeyId": "",
+      "secretAccessKey": "",
+      "publicBaseUrl": "https://pub-….r2.dev"
+    }
   }
 }
