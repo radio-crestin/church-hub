@@ -69,8 +69,9 @@ function forgetHlsKey(db: Database, rowid: number) {
 }
 
 /**
- * A webhook keeps its name and events, off, until its URL and secret are
- * entered again: unsigned, its receiver would reject or trust it.
+ * A webhook keeps its name and events, and is turned off: once its URL and
+ * secret are entered again, the user turns it back on, as the restore
+ * notice says (unsigned meanwhile, its receiver would reject or trust it).
  */
 function forgetWebhook(db: Database, rowid: number) {
   db.run(

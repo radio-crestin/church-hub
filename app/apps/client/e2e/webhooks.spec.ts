@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import {
@@ -6,6 +7,7 @@ import {
   startWebhookReceiver,
   type WebhookReceiver,
 } from './helpers/webhook-receiver'
+import { TEST_DB_PATH } from '../playwright.config'
 
 /**
  * Settings › Webhooks: a webhook set up there receives the events it picks
@@ -108,6 +110,13 @@ test.describe('Webhooks settings', () => {
       (await moved.json()).data.temporaryContent.data.currentSlideIndex,
     ).toBe(1)
 
+    // A name saved with spaces around it: the server trims it, and the form
+    // follows, so nothing is left unsaved and Send test stays available.
+    await page.getByTestId('webhook-name').fill(`  ${NAME}  `)
+    await page.getByRole('button', { name: /^(save|salvează)$/i }).click()
+    await expect(page.getByTestId('webhook-name')).toHaveValue(NAME)
+    await expect(page.getByTestId('webhook-test-blocked')).toHaveCount(0)
+
     const deliveries = page.getByTestId('webhook-deliveries')
     await deliveries
       .getByRole('button', { name: /^(send test|trimite un test)$/i })
@@ -142,5 +151,42 @@ test.describe('Webhooks settings', () => {
       'aria-checked',
       'true',
     )
+  })
+
+  test('a webhook whose URL must be entered again says so and sends no test', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post('/api/webhooks', {
+      data: {
+        name: `${NAME} restored`,
+        url: receiver.url,
+        events: ['song.shown'],
+        isEnabled: false,
+      },
+    })
+    const { id } = (await created.json()).data
+    // As a restore on another computer leaves it (secretColumns: forget).
+    const db = new DatabaseSync(TEST_DB_PATH)
+    db.prepare("UPDATE webhooks SET url = '' WHERE id = ?").run(id)
+    db.close()
+
+    await page.goto('/settings/webhooks')
+    const row = page
+      .getByTestId('webhook-row')
+      .filter({ hasText: `${NAME} restored` })
+    await expect(row).toContainText(
+      /off: set up again|oprit: configurează-l din nou/i,
+    )
+    await expect(row.getByTestId('webhook-enabled')).toBeDisabled()
+
+    await row.getByRole('link').click()
+    const deliveries = page.getByTestId('webhook-deliveries')
+    await expect(
+      deliveries.getByRole('button', {
+        name: /^(send test|trimite un test)$/i,
+      }),
+    ).toBeDisabled()
+    await expect(page.getByTestId('webhook-test-blocked')).toBeVisible()
   })
 })

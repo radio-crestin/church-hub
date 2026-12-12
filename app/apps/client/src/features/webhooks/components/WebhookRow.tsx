@@ -23,10 +23,12 @@ export function WebhookRow({ webhook }: { webhook: Webhook }) {
           {webhook.name}
         </span>
         <span className="block truncate text-xs text-fg-hint">
-          {webhook.maskedUrl ?? t('row.noUrl')}
+          {webhook.maskedUrl ?? (
+            <span className="font-medium text-fg">{t('row.setUpAgain')}</span>
+          )}
         </span>
         <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-fg-label">
-          {!webhook.isEnabled && (
+          {webhook.hasUrl && !webhook.isEnabled && (
             <>
               <span className="font-medium text-fg">{t('row.off')}</span>
               <span aria-hidden>·</span>
