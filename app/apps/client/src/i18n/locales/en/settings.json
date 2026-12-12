@@ -1590,7 +1590,7 @@
     },
     "sharing": {
       "action": "Share",
-      "title": "Sharing",
+      "title": "Share",
       "popOut": "Open in a window",
       "back": "Back",
       "allLinks": "View all links",
@@ -1608,7 +1608,7 @@
       },
       "steps": {
         "kind": {
-          "title": "Sharing",
+          "title": "Share",
           "description": "What do you want to share?"
         },
         "screen": {

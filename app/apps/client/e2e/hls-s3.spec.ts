@@ -64,13 +64,13 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
   await page.goto('/settings/livestream/hls')
   const storage = page.getByTestId('hls-settings-storage')
   await storage.getByTestId('hls-enabled').click()
-  await storage.getByLabel(/S3 endpoint|Endpoint S3/).fill(s3.endpoint)
+  await storage.getByLabel(/S3 address|Adresă S3/).fill(s3.endpoint)
   await storage.getByLabel(/^(Bucket)$/).fill(BUCKET)
   await storage.getByLabel(/Folder in the bucket|Folder în bucket/).fill(PREFIX)
   await storage.getByLabel(/^(Access key|Cheie de acces)$/).fill('AKIAE2E')
   await storage.getByLabel(/^(Secret key|Cheie secretă)$/).fill('e2e-secret')
   await storage
-    .getByLabel(/Public URL of the bucket|URL-ul public al bucketului/)
+    .getByLabel(/Public bucket address|Adresa publică a bucketului/)
     .fill(`${s3.endpoint}/${BUCKET}`)
   await expect(page.getByTestId('hls-url-preview')).toHaveText(
     `${s3.endpoint}/${BUCKET}/${PREFIX}/2026-12-13_10-00_ab12cd34/index.m3u8`,
@@ -79,7 +79,7 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
     .getByRole('button', { name: /Test connection|Testează conexiunea/ })
     .click()
   await expect(page.getByTestId('hls-test-result')).toHaveText(
-    /The bucket works|Bucketul funcționează/,
+    /Connection works|Conexiunea funcționează/,
   )
   await storage.getByRole('button', { name: /^(Save|Salvează)$/ }).click()
   await expect

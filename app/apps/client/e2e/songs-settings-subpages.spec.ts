@@ -48,10 +48,10 @@ test.describe('Songs settings pages', () => {
       name: /Share through your own S3 storage/,
     })
     await expect(ownStorage).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.getByLabel('S3 endpoint')).toHaveCount(0)
+    await expect(page.getByLabel('S3 address')).toHaveCount(0)
     await ownStorage.click()
     await expect(ownStorage).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByLabel('S3 endpoint')).toBeVisible()
+    await expect(page.getByLabel('S3 address')).toBeVisible()
 
     await page.goto('/settings/songs/song-search')
     const search = page.getByTestId('songs-settings-song-search')

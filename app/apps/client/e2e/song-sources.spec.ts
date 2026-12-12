@@ -145,13 +145,13 @@ test.describe('Song sources', () => {
         name: /Share through your own S3 storage|Distribuie prin stocarea ta S3/,
       })
       .click()
-    await page.getByLabel(/S3 endpoint|Endpoint S3/).fill(s3.endpoint)
+    await page.getByLabel(/S3 address|Adresă S3/).fill(s3.endpoint)
     await page.getByLabel(/^(Bucket)$/).fill('church')
     await page.getByLabel(/Folder in the bucket|Folder în bucket/).fill('e2e')
     await page.getByLabel(/^(Access key|Cheie de acces)$/).fill('AKIAE2E')
     await page.getByLabel(/^(Secret key|Cheie secretă)$/).fill('e2e-secret')
     await page
-      .getByLabel(/Public URL of the bucket|URL-ul public al bucketului/)
+      .getByLabel(/Public bucket address|Adresa publică a bucketului/)
       .fill(`${s3.endpoint}/church`)
     await page
       .getByRole('button', { name: /Save storage|Salvează setările S3/ })
