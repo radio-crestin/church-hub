@@ -35,7 +35,6 @@
     "googleapis": "^169.0.0",
     "jszip": "^3.10.1",
     "music-metadata": "^11.12.3",
-    "obs-websocket-js": "^5.0.8",
     "posthog-node": "^4.5.0",
     "ppt-to-text": "^1.0.1",
     "spessasynth_core": "^4.4.12",
