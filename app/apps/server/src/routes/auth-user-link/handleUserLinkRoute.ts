@@ -4,7 +4,8 @@ import {
   SESSION_COOKIE_MAX_AGE_SECONDS,
 } from '../../middleware/auth'
 import { isOpenedByUser } from '../../middleware/origins'
-import { getUserByToken } from '../../service/users'
+import { accessLinkUserId } from '../../service/access-links'
+import { getUserById, getUserByToken } from '../../service/users'
 import { getServerPort } from '../../utils/serverPort'
 
 type HandleCors = (req: Request, res: Response) => Response
@@ -12,7 +13,8 @@ type HandleCors = (req: Request, res: Response) => Response
 const USER_LINK = /^\/api\/auth\/user\/([^/]+)$/
 
 /**
- * A user's sign-in link (the QR code in Settings > Users and Phones):
+ * A user's sign-in link (the QR code in Settings > Users and Phones, and
+ * the network access links of the share dialog, `acc_` tokens):
  * - GET opened by the user (scanned, typed, pasted, as the browser says)
  *   signs this device in and goes to the app on the host it was opened from;
  * - any other GET asks first, with a button that posts the link back: one
@@ -31,7 +33,11 @@ export async function handleUserLinkRoute(
   }
 
   const token = decodeURIComponent(match[1])
-  const user = await getUserByToken(token)
+  const linkedUserId = accessLinkUserId(token)
+  const user =
+    linkedUserId === null
+      ? await getUserByToken(token)
+      : getUserById(linkedUserId)
   if (!user || !user.isActive) {
     return handleCors(
       req,

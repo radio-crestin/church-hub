@@ -1,63 +1,61 @@
+import { useNavigate } from '@tanstack/react-router'
 import { AppWindow, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useScreens } from '~/features/presentation/hooks/useScreens'
 import { Button } from '~/ui/button/Button'
-import { ShareScreenPanel } from './ShareScreenPanel'
+import { ShareFlow } from './ShareFlow'
+import type { ShareStart } from '../types'
 import { openShareWindow } from '../utils/openShareWindow'
 
-interface ShareScreenModalProps {
-  /** The screen it opens on; the operator may pick another in it. */
-  screenId: number
+interface ShareDialogProps {
+  start?: ShareStart
   onClose: () => void
 }
 
-/** The share panel in a dialog, which it can leave for a window of its own. */
-export function ShareScreenModal({
-  screenId: initialScreenId,
-  onClose,
-}: ShareScreenModalProps) {
+/** "Share" in a dialog, which it can leave for a window of its own. */
+export function ShareDialog({ start = {}, onClose }: ShareDialogProps) {
   const { t } = useTranslation('settings')
+  const navigate = useNavigate()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  const [screenId, setScreenId] = useState(initialScreenId)
-  const { data: screens = [] } = useScreens()
-  const screenName = screens.find((screen) => screen.id === screenId)?.name
 
   useEffect(() => {
     dialogRef.current?.showModal()
   }, [])
 
-  const popOut = () => {
-    void openShareWindow(
-      screenId,
-      t('sections.screens.share.title', { name: screenName ?? '' }),
-    )
+  const popOut = (now: ShareStart) => {
+    void openShareWindow(now, t('sections.sharing.title'))
     onClose()
+  }
+
+  const showAllLinks = () => {
+    onClose()
+    void navigate({ to: '/settings/shared-links' })
   }
 
   return (
     <dialog
       ref={dialogRef}
-      data-testid="share-screen-modal"
+      data-testid="share-dialog"
       aria-labelledby={titleId}
       className="fixed inset-0 m-auto p-0 rounded-xl border border-line shadow-popover backdrop:bg-black/50 bg-panel w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto"
       onClose={onClose}
     >
-      <ShareScreenPanel
-        screenId={screenId}
-        onScreenChange={setScreenId}
+      <ShareFlow
+        start={start}
         titleId={titleId}
-        actions={
+        onShowAllLinks={showAllLinks}
+        onDone={onClose}
+        renderActions={(now) => (
           <>
             <Button
               variant="ghost"
               size="icon"
-              onClick={popOut}
-              aria-label={t('sections.screens.share.popOut')}
-              title={t('sections.screens.share.popOut')}
-              data-testid="share-screen-pop-out"
+              onClick={() => popOut(now)}
+              aria-label={t('sections.sharing.popOut')}
+              title={t('sections.sharing.popOut')}
+              data-testid="share-pop-out"
             >
               <AppWindow size={16} strokeWidth={1.5} />
             </Button>
@@ -71,7 +69,7 @@ export function ShareScreenModal({
               <X size={16} strokeWidth={1.5} />
             </Button>
           </>
-        }
+        )}
       />
     </dialog>
   )

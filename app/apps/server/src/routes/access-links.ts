@@ -1,0 +1,92 @@
+import {
+  createAccessLink,
+  deleteAccessLink,
+  listAccessLinks,
+} from '../service/access-links'
+import type { Permission } from '../service/users/types'
+import { createLogger } from '../utils/logger'
+
+const logger = createLogger('access-links')
+
+/** Who manages the users gives access as one of them. */
+const ACCESS_PERMISSION: Permission = 'users.edit'
+const MAX_NAME = 200
+
+function parseCreateInput(body: unknown) {
+  const { userId, name, networkOnly } = (body ?? {}) as Record<string, unknown>
+  if (typeof userId !== 'number' || !Number.isInteger(userId)) return null
+  if (name !== undefined && typeof name !== 'string') return null
+  return {
+    userId,
+    name: (name ?? '').trim().slice(0, MAX_NAME),
+    kind: networkOnly === true ? ('network' as const) : ('cloud' as const),
+  }
+}
+
+/** A failed create as its answer: no user, no cloud, or the cloud refused. */
+function createFailure(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  if (message === 'unknown_user') {
+    return Response.json({ error: 'No such active user' }, { status: 404 })
+  }
+  if (message === 'not_connected') {
+    return Response.json(
+      { error: 'not_connected', code: 'not_connected' },
+      { status: 409 },
+    )
+  }
+  logger.error(`Access link not made: ${message}`)
+  return Response.json({ error: message }, { status: 502 })
+}
+
+/**
+ * Access links: a link that signs whoever opens it in as one of the users,
+ * with their permissions, until deleted. Through Church Hub Cloud by
+ * default (it works from anywhere), or on the church network only.
+ * GET    /api/access-links      → the links that work
+ * POST   /api/access-links      { userId, name?, networkOnly? } → the link
+ * DELETE /api/access-links/:id  → deletes it
+ * All need users.edit.
+ */
+export async function handleAccessLinkRoutes(
+  req: Request,
+  url: URL,
+  checkPermission: (permission: Permission) => Response | null,
+): Promise<Response | null> {
+  const { pathname } = url
+  if (!pathname.startsWith('/api/access-links')) return null
+  const denied = checkPermission(ACCESS_PERMISSION)
+  if (denied) return denied
+
+  if (pathname === '/api/access-links' && req.method === 'GET') {
+    return Response.json({ data: await listAccessLinks() })
+  }
+
+  if (pathname === '/api/access-links' && req.method === 'POST') {
+    const input = parseCreateInput(await req.json().catch(() => null))
+    if (!input) {
+      return Response.json(
+        { error: 'userId must be a user id, name a string' },
+        { status: 400 },
+      )
+    }
+    try {
+      return Response.json(
+        { data: await createAccessLink(input) },
+        { status: 201 },
+      )
+    } catch (error) {
+      return createFailure(error)
+    }
+  }
+
+  const one = pathname.match(/^\/api\/access-links\/([\w-]+)$/)
+  if (one?.[1] && req.method === 'DELETE') {
+    if (!(await deleteAccessLink(one[1]))) {
+      return Response.json({ error: 'No such link' }, { status: 404 })
+    }
+    return Response.json({ data: { deleted: true } })
+  }
+
+  return null
+}

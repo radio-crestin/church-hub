@@ -8,15 +8,18 @@ import type { SharedScreenInfo } from '../types'
 
 interface SharedScreenLinkRowProps {
   link: SharedScreenInfo
-  revoking: boolean
-  onRevoke: () => void
+  /** "Main · Primary / Audience". */
+  screenLabel: string
+  deleting: boolean
+  onDelete: () => void
 }
 
-/** One live link: when it expires, how many watch it, copy, open and revoke. */
+/** One live link: its screen, when it expires, how many watch it; copy, open and delete. */
 export function SharedScreenLinkRow({
   link,
-  revoking,
-  onRevoke,
+  screenLabel,
+  deleting,
+  onDelete,
 }: SharedScreenLinkRowProps) {
   const { t, i18n } = useTranslation('settings')
   const copy = useCopyLink()
@@ -34,15 +37,18 @@ export function SharedScreenLinkRow({
   return (
     <li
       data-testid="share-screen-link"
-      className="flex min-h-11 items-center gap-2 py-1"
+      data-link-id={link.id}
+      data-screen-id={link.screenId}
+      className="flex min-h-12 items-center gap-2 py-1.5"
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-fg-body">{expires}</p>
-        <p
-          className="text-xs text-fg-hint tabular-nums"
-          data-testid="share-screen-viewers"
-        >
-          {t('sections.screens.share.watching', { count: link.viewers })}
+        <p className="truncate text-sm text-fg-body">{screenLabel}</p>
+        <p className="truncate text-xs text-fg-hint tabular-nums">
+          {expires}
+          {' · '}
+          <span data-testid="share-screen-viewers">
+            {t('sections.screens.share.watching', { count: link.viewers })}
+          </span>
         </p>
       </div>
       <Button
@@ -51,6 +57,7 @@ export function SharedScreenLinkRow({
         onClick={() => copy(link.url)}
         aria-label={t('sections.screens.share.copy')}
         title={t('sections.screens.share.copy')}
+        data-testid="share-screen-link-copy"
         className="max-sm:size-11"
       >
         <Copy size={14} strokeWidth={1.75} />
@@ -59,11 +66,12 @@ export function SharedScreenLinkRow({
       <Button
         variant="outline"
         size="sm"
-        onClick={onRevoke}
-        disabled={revoking}
+        onClick={onDelete}
+        disabled={deleting}
+        data-testid="share-screen-link-delete"
         className="max-sm:h-11"
       >
-        {t('sections.screens.share.revoke')}
+        {t('sections.screens.share.delete')}
       </Button>
     </li>
   )

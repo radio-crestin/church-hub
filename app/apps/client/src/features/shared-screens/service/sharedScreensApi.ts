@@ -19,9 +19,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return body.data
 }
 
-/** A screen's links that stand, with how many watch each now. */
-export const listSharedScreens = (screenId: number) =>
-  request<SharedScreenInfo[]>(`/api/shared-screens?screenId=${screenId}`)
+/** The links that stand, every screen's, with how many watch each now. */
+export const listSharedScreens = () =>
+  request<SharedScreenInfo[]>('/api/shared-screens')
 
 export const shareScreen = (input: ShareScreenInput) =>
   request<SharedScreenInfo>('/api/shared-screens', {

@@ -12,6 +12,7 @@
  * bucket (cloudMediaResponse), before this list is asked.
  */
 const PC_ONLY_PREFIXES = [
+  '/api/access-links',
   '/api/backup',
   '/api/bible/ai-search',
   '/api/bible/available',

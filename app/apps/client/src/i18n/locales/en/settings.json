@@ -1557,10 +1557,6 @@
       },
       "share": {
         "action": "Share live",
-        "controlRoomAction": "Share",
-        "title": "Share “{{name}}” live",
-        "description": "Anyone with the link watches this screen live on a phone or laptop, and can't change anything.",
-        "popOut": "Open in a window",
         "screen": "Screen",
         "screenOption": "{{name}} · {{type}}",
         "expiry": "Link works for",
@@ -1568,28 +1564,103 @@
           "3": "3 hours",
           "24": "1 day",
           "168": "7 days",
-          "never": "Until revoked"
+          "never": "Until deleted"
         },
         "followHidden": "Go blank when the projection is hidden",
         "create": "Create link",
         "createError": "The link couldn't be created. Try again.",
         "linkLabel": "Live link",
         "qrAlt": "QR code of the live link",
-        "newest": "Newest link",
         "showQr": "Show the QR code on “{{name}}”",
         "showQrHint": "It takes the place of the slides on that screen until you turn it off.",
         "qrError": "The QR code couldn't be shown. Try again.",
         "copy": "Copy",
         "open": "Open",
         "copied": "Link copied",
-        "active": "Active links",
         "watching": "Watching: {{count}}",
         "expires": "Expires {{time}}",
         "noExpiry": "No expiry",
-        "revoke": "Revoke",
-        "revoked": "Link revoked: its viewers no longer see the screen",
-        "revokeError": "The link couldn't be revoked",
-        "insteadHint": "For a whole congregation, share the screen live instead."
+        "insteadHint": "For a whole congregation, share the screen live instead.",
+        "delete": "Delete",
+        "deleted": "Link deleted: its viewers no longer see the screen",
+        "deleteError": "The link couldn't be deleted"
+      }
+    },
+    "sharing": {
+      "action": "Share",
+      "title": "Share",
+      "popOut": "Open in a window",
+      "back": "Back",
+      "allLinks": "All links ({{count}})",
+      "another": "Another link",
+      "done": "Done",
+      "kinds": {
+        "screen": {
+          "title": "A projection screen",
+          "description": "Anyone with the link watches it live on a phone or laptop, and can't change anything."
+        },
+        "access": {
+          "title": "Access to the app",
+          "description": "Whoever opens the link is signed in as the user you choose, with their permissions."
+        }
+      },
+      "steps": {
+        "kind": {
+          "title": "Share",
+          "description": "What do you want to share?"
+        },
+        "screen": {
+          "title": "Choose the screen",
+          "description": "Anyone with the link watches it live, and can't change anything."
+        },
+        "access": {
+          "title": "Choose the user",
+          "description": "Whoever opens the link is signed in as this user, with their permissions."
+        },
+        "screen-link": {
+          "title": "Link to “{{name}}”",
+          "description": "Send the link, or let people scan its QR code."
+        },
+        "access-link": {
+          "title": "Link for {{name}}",
+          "description": "Send it only to this person."
+        }
+      },
+      "access": {
+        "user": "User",
+        "name": "Who is it for? (optional)",
+        "namePlaceholder": "For example: Andrei's phone",
+        "advanced": "Advanced settings",
+        "networkOnly": "Only on the church network",
+        "networkOnlyHint": "The link works only on the church Wi-Fi, without Church Hub Cloud.",
+        "notConnected": "A link that works from anywhere goes through Church Hub Cloud. Connect this computer first, or turn on “Only on the church network” under Advanced settings.",
+        "create": "Create link",
+        "createError": "The link couldn't be created: {{error}}",
+        "linkLabel": "Access link",
+        "qrAlt": "QR code of the access link",
+        "linkHint": "Whoever opens it is signed in as {{name}} until you delete the link.",
+        "reach": {
+          "cloud": "It works from anywhere.",
+          "network": "It works only on the church Wi-Fi."
+        },
+        "kind": {
+          "cloud": "From anywhere",
+          "network": "Church network"
+        },
+        "createdOn": "created {{date}}",
+        "lastUsed": "last used {{date}}",
+        "deleted": "Link deleted: it no longer signs anyone in",
+        "deleteError": "The link couldn't be deleted"
+      },
+      "page": {
+        "title": "Shared links",
+        "newLink": "New link",
+        "screens": "Screens",
+        "screensDescription": "Live links to the screens. Copy one again, or delete it: its viewers lose the screen at once.",
+        "access": "Access to the app",
+        "accessDescription": "Links that sign someone in as one of the users. Copy one again, or delete it: it stops working at once.",
+        "noScreenLinks": "No screen is shared.",
+        "noAccessLinks": "No access link yet."
       }
     },
     "developer": {

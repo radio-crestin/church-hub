@@ -1,3 +1,4 @@
+export { accessLinkPaths } from './access-links'
 export { analyticsPaths } from './analytics'
 export { authPaths } from './auth'
 export { backgroundMediaPaths } from './background-media'
