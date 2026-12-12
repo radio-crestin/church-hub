@@ -12,7 +12,7 @@ export interface WebhookAttempt {
 
 function describeError(error: unknown): string {
   if (error instanceof Error && error.name === 'TimeoutError') {
-    return `No answer within ${TIMEOUT_MS / 1000} s`
+    return `Timed out after ${TIMEOUT_MS / 1000} s`
   }
   return error instanceof Error ? error.message : String(error)
 }
