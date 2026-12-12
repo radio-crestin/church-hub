@@ -1,5 +1,5 @@
 import { ChevronDown, Download, ExternalLink } from 'lucide-react'
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
 
 import { usePage } from './PageContext'
 import { installerVersion } from '../release/describeInstaller'
@@ -10,6 +10,8 @@ import { RELEASES_URL } from '../site'
 interface DownloadCtaProps {
   /** `inverse`: white on the blue download slab. */
   tone?: 'default' | 'inverse'
+  /** A second action beside the download (the hero's web app); under it on phones. */
+  children?: ReactNode
 }
 
 /** One installer of the menu: its system, version and size; the visitor's marked. */
@@ -81,37 +83,40 @@ function DownloadMenu({ id }: { id: string }) {
  * Windows on ARM, a phone). Its caret opens the menu of every installer
  * (src/client/downloadMenu.ts).
  */
-export function DownloadCta({ tone = 'default' }: DownloadCtaProps) {
+export function DownloadCta({ tone = 'default', children }: DownloadCtaProps) {
   const { cta } = usePage().strings
   const menuId = useId()
   const inverse = tone === 'inverse'
   const button = `${inverse ? 'button-inverse' : 'button-primary'} button-xl focus-ring`
   return (
     <div className={`cta @container ${inverse ? 'cta-inverse' : ''}`} data-cta>
-      <div className="download-split" data-cta-split>
-        <a href="#download" className={button} data-cta-link>
-          <Download size={20} strokeWidth={2} aria-hidden="true" />
-          {/* In a narrow column (a phone, the closing section beside the list) the
+      <div className="cta-actions">
+        <div className="download-split" data-cta-split>
+          <a href="#download" className={button} data-cta-link>
+            <Download size={20} strokeWidth={2} aria-hidden="true" />
+            {/* In a narrow column (a phone, the closing section beside the list) the
               chip moves to the line below: the name stays on one line. */}
-          <span className="@max-md:hidden" data-cta-label>
-            {cta.download}
-          </span>
-          <span className="@md:hidden" data-cta-label-short>
-            {cta.download}
-          </span>
-        </a>
-        <button
-          type="button"
-          className={`${button} download-split-caret`}
-          aria-haspopup="menu"
-          aria-expanded="false"
-          aria-controls={menuId}
-          aria-label={cta.moreSystems}
-          data-cta-menu-button
-        >
-          <ChevronDown size={20} strokeWidth={2} aria-hidden="true" />
-        </button>
-        <DownloadMenu id={menuId} />
+            <span className="@max-md:hidden" data-cta-label>
+              {cta.download}
+            </span>
+            <span className="@md:hidden" data-cta-label-short>
+              {cta.download}
+            </span>
+          </a>
+          <button
+            type="button"
+            className={`${button} download-split-caret`}
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls={menuId}
+            aria-label={cta.moreSystems}
+            data-cta-menu-button
+          >
+            <ChevronDown size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <DownloadMenu id={menuId} />
+        </div>
+        {children}
       </div>
       <p className="cta-meta">
         <span className="@md:hidden" data-cta-detail />

@@ -11,13 +11,13 @@ export const PRIVACY_URL = `${GITHUB_URL}/blob/main/docs/privacy-policy.md`
 export const ISSUES_URL = `${GITHUB_URL}/issues`
 
 /**
- * The web app's sign-in and church finder, on the same host. Church pages
- * live at /<slug>; their slugs always have a hyphen, so /login never clashes.
+ * The web app's entry, on the same host (never `/`, the landing page): it
+ * opens on the browser's church, or as a guest when it has none (placeApp).
  */
-export const SIGN_IN_URL = '/login'
-
-/** The web app's home for a browser that already has a church (never `/`, the landing page). */
 export const DASHBOARD_URL = '/present'
+
+/** The web app's entry with its church menu open on "Sign in with Google". */
+export const SIGN_IN_URL = `${DASHBOARD_URL}?signin`
 /** The web app's demo, which the hero frames (docs/landing-demo.md). */
 export const DEMO_URL = '/demo'
 

@@ -193,7 +193,7 @@ test.describe('Landing page', () => {
     const banner = page.getByRole('banner')
     await expect(
       banner.getByRole('link', { name: 'Conectează-te' }),
-    ).toHaveAttribute('href', '/login')
+    ).toHaveAttribute('href', '/present?signin')
 
     await banner.getByRole('link', { name: 'EN', exact: true }).click()
     await expect(page).toHaveURL(`${landing.url}/en/`)
@@ -203,7 +203,7 @@ test.describe('Landing page', () => {
     )
     await expect(
       page.getByRole('banner').getByRole('link', { name: 'Sign in' }),
-    ).toHaveAttribute('href', '/login')
+    ).toHaveAttribute('href', '/present?signin')
     await context.close()
   })
 
@@ -496,12 +496,20 @@ test.describe('Landing page', () => {
         hints: null,
         viewport: { width, height: 800 },
       })
-      await expect(
-        hero(page).getByText(
-          'Church Hub se instalează pe calculatorul bisericii.',
-        ),
-      ).toBeVisible()
+      const note = hero(page).getByText(
+        'Church Hub se instalează pe calculatorul bisericii.',
+      )
+      await expect(note).toBeVisible()
       await expect(heroLink(page)).toHaveAttribute('href', '#download')
+      // The note stays with the download; the web app, a phone's way in, follows it.
+      const webApp = hero(page).getByRole('link', {
+        name: 'Deschide aplicația web',
+      })
+      const noteBox = await note.boundingBox()
+      const webAppBox = await webApp.boundingBox()
+      expect(webAppBox?.y).toBeGreaterThan(
+        (noteBox?.y ?? Number.POSITIVE_INFINITY) + (noteBox?.height ?? 0),
+      )
       await expect(page.locator('#download [data-current]')).toHaveCount(0)
       await context.close()
     }
@@ -523,19 +531,18 @@ test.describe('Landing page', () => {
         },
         path,
       )
-      // The top bar keeps Download on a phone; sign-in is in the footer.
+      // The top bar keeps sign-in on a phone; Download is the hero's.
       const isRo = path === '/'
       await expect(
         page.getByRole('banner').getByRole('link', {
-          name: isRo ? 'Descarcă' : 'Download',
-          exact: true,
+          name: isRo ? 'Conectează-te' : 'Sign in',
         }),
       ).toBeVisible()
       await expect(
         page
           .getByRole('contentinfo')
           .getByRole('link', { name: isRo ? 'Conectează-te' : 'Sign in' }),
-      ).toHaveAttribute('href', '/login')
+      ).toHaveAttribute('href', '/present?signin')
       // The phone's button names the system; the chip goes to the line below.
       await expect(hero(page).locator('[data-cta-label-short]')).toHaveText(
         path === '/' ? 'Descarcă pentru Windows' : 'Download for Windows',
