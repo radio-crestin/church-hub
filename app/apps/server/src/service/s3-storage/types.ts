@@ -4,7 +4,7 @@ export interface S3Storage {
   endpoint: string
   region: string | null
   bucket: string
-  /** Folder inside the bucket every published source goes under. */
+  /** Folder inside the bucket everything this storage writes goes under. */
   pathPrefix: string
   accessKeyId: string
   secretAccessKey: string
@@ -17,7 +17,13 @@ export type S3StorageView = Omit<S3Storage, 'secretAccessKey'> & {
   hasSecret: boolean
 }
 
-/** What the settings form saves. An empty secret keeps the stored one. */
+/** What a settings form saves. An empty secret keeps the stored one. */
 export type S3StorageInput = Omit<S3Storage, 'secretAccessKey'> & {
   secretAccessKey?: string
+}
+
+/** How an object is served: its Content-Type, and Cache-Control if any. */
+export interface S3ObjectHeaders {
+  type: string
+  cacheControl?: string
 }

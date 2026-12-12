@@ -1,8 +1,7 @@
 import { publicationJobs } from './publicationJobs'
 import type { Publication, PublicationView } from './types'
+import { openBucket, type S3Storage } from '../../s3-storage'
 import { MANIFEST_FILE } from '../bundle/types'
-import { openBucket } from '../storage/openBucket'
-import type { S3Storage } from '../storage/types'
 
 /** A publication with its share link, for the client. */
 export function toPublicationView(
