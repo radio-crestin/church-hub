@@ -1,9 +1,9 @@
 {
   "page": {
-    "description": "Anunță alte sisteme ce se întâmplă live: fiecare webhook primește evenimentele alese, printr-un POST, semnat dacă are o cheie.",
+    "description": "Webhook-urile anunță alte sisteme ce se întâmplă live. Fiecare trimite evenimentele alese prin cereri POST și le semnează dacă adaugi o cheie de semnare.",
     "add": "Adaugă webhook",
-    "empty": "Niciun webhook încă. Adaugă unul ca site-ul bisericii, sau alt sistem, să afle ce e live.",
-    "loadFailed": "Webhook-urile nu s-au putut încărca.",
+    "empty": "Adaugă un webhook ca site-ul bisericii sau alt sistem să afle ce e live.",
+    "loadFailed": "Nu s-au putut încărca webhook-urile.",
     "retry": "Încearcă din nou"
   },
   "row": {
@@ -12,95 +12,95 @@
     "events_other": "{{count}} de evenimente",
     "notSent": "Nimic trimis încă",
     "toggle": "Trimite evenimente către {{name}}",
-    "toggleFailed": "Nu s-a putut schimba {{name}}: {{error}}",
+    "toggleFailed": "Nu s-a putut porni sau opri webhook-ul {{name}}. {{error}}",
     "off": "Oprit",
-    "noUrl": "Fără URL: introdu-l din nou"
+    "noUrl": "Introdu din nou URL-ul"
   },
   "groups": {
-    "livestream": "Transmisiune",
+    "livestream": "Transmisiune live",
     "presentation": "Ecrane",
     "obs": "OBS"
   },
   "events": {
-    "stream.started": "Transmisiunea a pornit",
-    "stream.stopped": "Transmisiunea s-a oprit",
-    "stream.failed": "Transmisiunea a eșuat",
+    "stream.started": "Transmisiune live pornită",
+    "stream.stopped": "Transmisiune live oprită",
+    "stream.failed": "Transmisiune live eșuată",
     "song.shown": "Cântare afișată",
-    "song.slide_changed": "Alt slide al cântării",
+    "song.slide_changed": "Slide schimbat",
     "song.hidden": "Cântare ascunsă",
     "bible.shown": "Verset afișat",
-    "bible.verse_changed": "Alt verset",
+    "bible.verse_changed": "Verset schimbat",
     "bible.hidden": "Verset ascuns",
     "announcement.shown": "Anunț afișat",
     "announcement.hidden": "Anunț ascuns",
     "media.shown": "Media afișată",
     "media.hidden": "Media ascunsă",
-    "screen.blanked": "Ecranele ascunse",
-    "screen.unblanked": "Ecranele afișate din nou",
+    "screen.blanked": "Conținut ascuns",
+    "screen.unblanked": "Conținut afișat din nou",
     "presentation.cleared": "Prezentarea s-a oprit",
-    "obs.scene_changed": "Scena OBS s-a schimbat",
+    "obs.scene_changed": "Scenă OBS schimbată",
     "webhook.test": "Test"
   },
   "form": {
     "newTitle": "Webhook nou",
-    "description": "Unde trimite și ce evenimente primește.",
+    "description": "Alege unde și ce evenimente să trimiți.",
     "notFound": "Acest webhook nu mai există.",
     "destination": {
-      "title": "Unde trimite"
+      "title": "Destinație"
     },
     "name": {
       "label": "Nume",
-      "hint": "După el îl recunoști în listă.",
+      "hint": "Alege un nume pe care îl vei recunoaște în listă.",
       "placeholder": "Site-ul bisericii"
     },
     "url": {
       "label": "URL",
-      "hint": "Church Hub trimite aici fiecare eveniment; merg și adresele din rețeaua bisericii. Lipește-l cu tot cu token: rămâne pe acest calculator, sigilat ca o parolă.",
+      "hint": "Lipește URL-ul cu tot cu token. Church Hub trimite aici fiecare eveniment printr-o cerere POST, inclusiv la adrese din rețeaua bisericii, și păstrează URL-ul criptat pe acest calculator.",
       "placeholder": "https://exemplu.ro/church-hub",
-      "hintSaved": "Salvat și sigilat pe acest calculator: lasă gol ca să-l păstrezi sau lipește altul."
+      "hintSaved": "URL-ul e păstrat criptat pe acest calculator. Lasă câmpul gol ca să-l păstrezi sau lipește altul."
     },
     "secret": {
       "label": "Cheie de semnare",
-      "hint": "Semnează fiecare cerere, ca destinatarul să știe că vine de la acest Church Hub. Lasă câmpul gol ca să trimiți cereri nesemnate.",
+      "hint": "Folosește o cheie de semnare ca destinatarul să poată verifica dacă cererile vin de la această instalare Church Hub. Lasă câmpul gol ca să trimiți cereri fără semnătură.",
       "optional": "Opțional",
-      "saved": "Salvată: lasă gol ca să o păstrezi",
-      "again": "Introdu-o din nou pentru noul URL",
+      "saved": "Lasă gol ca s-o păstrezi",
+      "again": "Introdu-o din nou dacă schimbi URL-ul",
       "generate": "Generează",
       "copy": "Copiază",
       "copied": "Copiat",
-      "copyNow": "Copiaz-o acum: după salvare nu mai este afișată.",
+      "copyNow": "Copiaz-o acum. După ce salvezi, cheia nu mai apare.",
       "hintSaved": "Cheia salvată semnează fiecare cerere. Scrie alta ca s-o înlocuiești."
     },
     "events": {
       "title": "Evenimente",
-      "description": "Ce primește acest webhook.",
+      "description": "Alege ce evenimente trimiți.",
       "all": "Toate evenimentele",
       "allInGroup": "Toate",
-      "allInGroupLabel": "Toate evenimentele: {{group}}"
+      "allInGroupLabel": "Selectează toate evenimentele din grupul „{{group}}”"
     },
     "cancel": "Renunță",
     "save": "Salvează",
     "saving": "Se salvează…",
     "added": "Webhook adăugat",
     "saved": "Webhook salvat",
-    "saveFailed": "Nu s-a putut salva: {{error}}",
+    "saveFailed": "Nu s-a putut salva webhook-ul. {{error}}",
     "delete": "Șterge",
     "deleteTitle": "Ștergi acest webhook?",
-    "deleteMessage": "{{name}} nu mai primește evenimente, iar livrările recente se șterg.",
+    "deleteMessage": "{{name}} nu va mai primi evenimente, iar istoricul trimiterilor recente se va șterge.",
     "deleted": "Webhook șters",
     "enabled": "Trimite evenimente",
     "missing": {
-      "name": "Adaugă un nume ca să salvezi.",
-      "url": "Adaugă URL-ul ca să salvezi.",
-      "events": "Alege cel puțin un eveniment ca să salvezi.",
-      "secret": "Introdu din nou cheia pentru noul URL."
+      "name": "Scrie un nume.",
+      "url": "Introdu URL-ul.",
+      "events": "Alege cel puțin un eveniment.",
+      "secret": "Introdu din nou cheia dacă schimbi URL-ul."
     },
-    "deleteFailed": "Nu s-a putut șterge: {{error}}"
+    "deleteFailed": "Nu s-a putut șterge webhook-ul. {{error}}"
   },
   "deliveries": {
-    "title": "Livrări recente",
-    "description": "Ultimele 20 de evenimente trimise, cele mai noi primele.",
-    "empty": "Nimic trimis încă. Trimite un test ca să verifici URL-ul.",
+    "title": "Trimiteri recente",
+    "description": "Ultimele 20 de evenimente trimise, începând cu cel mai recent.",
+    "empty": "Trimite un test ca să verifici URL-ul și să vezi aici rezultatul.",
     "status": "HTTP {{code}}",
     "noAnswer": "Fără răspuns",
     "attempts_one": "{{count}} încercare",
@@ -108,9 +108,9 @@
     "attempts_other": "{{count}} de încercări",
     "test": "Trimite un test",
     "testing": "Se trimite…",
-    "testOk": "Test livrat: HTTP {{code}} în {{ms}} ms",
-    "testFailed": "Testul nu a fost livrat: {{reason}}",
-    "failed": "Eșuat: HTTP {{code}}",
+    "testOk": "Testul a ajuns (HTTP {{code}} în {{ms}} ms)",
+    "testFailed": "Testul nu a ajuns. {{reason}}",
+    "failed": "Eroare (HTTP {{code}})",
     "saveFirst": "Salvează ca să testezi modificările.",
     "failure": {
       "timeout": "Fără răspuns în 5 s",
@@ -118,14 +118,14 @@
       "dns_not_found": "Adresa nu a fost găsită",
       "tls_error": "Problemă cu certificatul HTTPS",
       "unreachable": "Adresa nu poate fi accesată",
-      "blocked_address": "Blocat: adresă link-local"
+      "blocked_address": "Adresă link-local blocată"
     }
   },
   "signature": {
-    "body": "Cu o cheie de semnare, fiecare cerere are antetul X-ChurchHub-Signature: sha256= urmat de HMAC-SHA256 al conținutului, calculat cu cheia. Calculează-l pe conținut exact cum a sosit, înainte să-l citești ca JSON, și compară în timp constant. X-ChurchHub-Event spune evenimentul; X-ChurchHub-Delivery este id-ul lui, același la fiecare reîncercare.",
-    "retries": "Răspunde cu 2xx în cel mult 5 secunde. Fără răspuns, 429 sau 5xx, cererea se reîncearcă după 1, 5 și 25 de secunde.",
+    "body": "Dacă setezi o cheie de semnare, fiecare cerere include antetul X-ChurchHub-Signature cu prefixul sha256= urmat de HMAC-SHA256 al corpului cererii. Folosește aceeași cheie ca să calculezi HMAC-ul pe corpul cererii exact cum l-ai primit, înainte să-l citești ca JSON, apoi compară semnăturile în timp constant. X-ChurchHub-Event indică numele evenimentului. X-ChurchHub-Delivery conține ID-ul evenimentului, care rămâne același la fiecare reîncercare.",
+    "retries": "Răspunde cu 2xx în cel mult 5 secunde. Dacă nu primește răspuns sau primește 429 ori 5xx, Church Hub încearcă din nou după 1, 5 și 25 de secunde.",
     "docs": "Formatul datelor trimise",
-    "description": "Pentru cine face sistemul care le primește.",
-    "howTo": "Cum o verifici"
+    "description": "Pentru cei care dezvoltă un sistem care primește webhook-uri.",
+    "howTo": "Verifică o cerere"
   }
 }

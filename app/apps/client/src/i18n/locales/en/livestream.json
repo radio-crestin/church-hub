@@ -60,7 +60,7 @@
       "creating_broadcast": "Preparing the YouTube livestream…",
       "waiting_for_ready": "Waiting for YouTube…",
       "delay_before_stream": "Waiting to start…",
-      "starting_engine": "Starting the stream",
+      "starting_engine": "Starting the livestream…",
       "starting_obs": "Starting the livestream in OBS…",
       "completed": "Livestream started",
       "error": "Couldn’t start the livestream."
@@ -233,7 +233,7 @@
     "navLabel": "Livestream settings",
     "openPage": "Open livestream page",
     "source": {
-      "button": "Stream source settings"
+      "button": "Source settings"
     },
     "youtube": {
       "button": "YouTube settings"
@@ -263,7 +263,7 @@
     },
     "railGroup": "Settings",
     "rail": {
-      "source": "Stream source",
+      "source": "Livestream source",
       "youtube": "YouTube",
       "obs": "OBS",
       "mixer": "Audio mixer",
@@ -271,13 +271,13 @@
       "hls": "HLS & S3"
     },
     "overview": {
-      "description": "Set up the stream source, your YouTube channel, OBS, audio mixer, and scenes for the livestream.",
-      "source": "OBS, OBS through Church Hub, or a camera",
+      "description": "Set up the livestream source, your YouTube channel, OBS, the audio mixer, and scenes.",
+      "source": "Choose OBS direct to YouTube, OBS through Church Hub, or a camera.",
       "youtube": "Choose the channel, template, and details for each new livestream.",
       "obs": "Connect to OBS Studio and set the password.",
       "mixer": "Connect the mixer and set up its channels for scene changes.",
       "scenes": "Change the order of the OBS scenes and what each scene does.",
-      "hls": "Each stream in your S3 bucket, with subtitles and a log"
+      "hls": "Upload each livestream to your S3 bucket with subtitles and a log."
     }
   },
   "youtubeSettings": {
@@ -387,95 +387,95 @@
     }
   },
   "sourceSettings": {
-    "title": "Stream source",
-    "subtitle": "Where the livestream's picture and sound come from. Through Church Hub, the stream also goes to the web (HLS).",
+    "title": "Livestream source",
+    "subtitle": "Choose where the picture and sound come from. When Church Hub handles the livestream, it also goes to the web (HLS).",
     "source": {
       "title": "Source",
-      "description": "Pick one.",
-      "stopFirst": "A stream is running: stop it to change its source or settings.",
+      "description": "Choose a source.",
+      "stopFirst": "Stop the livestream to change its source or settings.",
       "obs-direct": {
         "title": "OBS → YouTube",
-        "caption": "OBS sends the stream to YouTube itself. Church Hub starts it and switches the scenes."
+        "caption": "OBS sends the livestream directly to YouTube. Church Hub starts it and switches scenes."
       },
       "obs-relay": {
         "title": "OBS → Church Hub",
-        "caption": "OBS sends the stream to Church Hub, which passes it on to YouTube and the web, as it is."
+        "caption": "OBS sends the livestream to Church Hub, which sends it unchanged to YouTube and the web."
       },
       "camera": {
         "title": "Camera",
-        "caption": "Church Hub streams a camera and microphone connected to this computer to YouTube and the web. No OBS."
+        "caption": "Church Hub uses a camera and microphone connected to this computer to stream to YouTube and the web, without OBS."
       }
     },
     "relay": {
-      "title": "Where OBS streams to",
-      "description": "In OBS: Settings › Stream, Service “Custom”. Church Hub can fill it in for you.",
+      "title": "OBS destination",
+      "description": "In OBS, choose “Custom” under Settings › Stream › Service. Church Hub can fill in the settings for you.",
       "port": "Port",
       "portHint": "1935, unless another program uses it.",
-      "serverLocal": "Server, for OBS on this computer",
-      "serverLan": "Server, for OBS on another computer",
+      "serverLocal": "Server for OBS on this computer",
+      "serverLan": "Server for OBS on another computer",
       "key": "Stream key",
-      "newKey": "New key",
-      "keyframes": "In OBS, set Output › Keyframe Interval to 2 s: the web stream needs it.",
+      "newKey": "Create key",
+      "keyframes": "In OBS, set Output › Keyframe Interval to 2 s for web streaming.",
       "obs": {
-        "notConnected": "Church Hub is not connected to OBS: type these into OBS yourself, or <obs>connect OBS</obs> first.",
+        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first.",
         "usesChurchHub": "OBS streams to Church Hub.",
         "elsewhere": "OBS streams somewhere else.",
         "setUp": "Set up OBS",
-        "restore": "Restore OBS",
-        "failed": "OBS did not take the change: {{error}}",
-        "stillOnChurchHub": "OBS still streams to Church Hub."
+        "restore": "Restore OBS settings",
+        "failed": "Couldn’t change the OBS settings ({{error}}).",
+        "stillOnChurchHub": "OBS is still streaming to Church Hub."
       },
       "setUpConfirm": {
-        "title": "Change OBS's stream settings?",
-        "message": "OBS will stream to Church Hub (Settings › Stream: Church Hub's server and key). Church Hub keeps OBS's current settings and offers to put them back when you pick “OBS → YouTube” again.",
-        "confirm": "Change OBS's settings"
+        "title": "Change OBS stream settings?",
+        "message": "OBS will use Church Hub’s server and key in Settings › Stream. Church Hub saves the current OBS settings and offers to restore them when you choose “OBS → YouTube” again.",
+        "confirm": "Change OBS settings"
       },
       "restoreConfirm": {
-        "title": "Put OBS's own stream settings back?",
-        "message": "OBS will stream where it did before Church Hub changed it.",
-        "confirm": "Put them back"
+        "title": "Restore the previous OBS stream settings?",
+        "message": "OBS will stream to its previous destination.",
+        "confirm": "Restore settings"
       },
       "newKeyConfirm": {
         "title": "Create a new stream key?",
-        "message": "Church Hub gives the new key to OBS if it is connected; otherwise type it into OBS yourself, or OBS can no longer stream to Church Hub.",
-        "confirm": "Create a new key"
+        "message": "Church Hub updates the key in OBS if it’s connected. Otherwise, enter the new key in OBS so it can keep streaming to Church Hub.",
+        "confirm": "Create new key"
       },
-      "portInvalid": "Pick a port from 1024 to 65535."
+      "portInvalid": "Choose a port from 1024 to 65535."
     },
     "camera": {
       "title": "Camera and microphone",
-      "description": "What this computer captures, and how well it sends it.",
+      "description": "Choose the camera, microphone, and streaming quality.",
       "video": "Camera",
-      "firstCamera": "The first camera found",
+      "firstCamera": "First available camera",
       "noCamera": "No camera found",
       "audio": "Microphone",
-      "firstMicrophone": "The first microphone found",
+      "firstMicrophone": "First available microphone",
       "noSound": "No sound",
-      "refresh": "Look for devices again",
-      "devicesFailed": "The devices could not be listed: {{error}}",
+      "refresh": "Scan again",
+      "devicesFailed": "Couldn’t load the device list ({{error}}). Scan again.",
       "resolution": "Resolution",
       "fps": "Frame rate",
       "fpsValue": "{{fps}} fps",
       "videoBitrate": "Video bitrate (kbit/s)",
-      "videoBitrateHint": "4500 suits 1080p; 2500 suits 720p.",
+      "videoBitrateHint": "Use 4500 for 1080p or 2500 for 720p.",
       "audioBitrate": "Audio bitrate (kbit/s)",
       "encoder": "Encoder",
-      "encoderHardware": "{{name}}, in hardware: the processor stays free",
-      "encoderSoftware": "{{name}}, on the processor: no hardware encoder works on this computer",
+      "encoderHardware": "{{name}} uses hardware encoding to reduce processor load.",
+      "encoderSoftware": "{{name}} uses the processor because hardware encoding is unavailable on this computer.",
       "encoderChecking": "Checking the encoder…",
-      "videoBitrateInvalid": "Pick a video bitrate from 500 to 20000 kbit/s."
+      "videoBitrateInvalid": "Choose a video bitrate from 500 to 20000 kbit/s."
     },
     "cancel": "Cancel",
-    "saveFailed": "Not saved: {{error}}",
-    "loadFailed": "The stream source settings could not be loaded: {{error}}"
+    "saveFailed": "Couldn’t save the settings ({{error}}).",
+    "loadFailed": "Couldn’t load the source settings ({{error}})."
   },
   "sourceStatus": {
     "waitingForObs": "Waiting for OBS",
     "receivingFromObs": "Receiving from OBS",
     "toYouTubeAndWeb": "YouTube and the web (HLS)",
     "webOnly": "Only the web (HLS): YouTube is not set up",
-    "restarts_one": "Started again once",
-    "restarts_other": "Started again {{count}} times",
+    "restarts_one": "Restarted once",
+    "restarts_other": "Restarted {{count}} times",
     "stopped": "Stopped: {{error}}"
   },
   "mixerSettings": {
@@ -497,32 +497,32 @@
   },
   "hls": {
     "title": "HLS & S3",
-    "subtitle": "Each livestream also goes to your S3 bucket as HLS, with subtitles of the text on screen and a log of everything shown.",
+    "subtitle": "Each livestream also goes to your S3 bucket in HLS format. The upload includes subtitles from the on-screen text and a log of everything shown.",
     "hlsLabel": "HLS",
     "storage": {
       "title": "Bucket",
-      "description": "An S3-compatible bucket (AWS S3, Cloudflare R2, MinIO). Each stream gets its own folder. The secret key stays on this computer.",
+      "description": "Use an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO). Each livestream has its own folder, and the secret key stays on this computer.",
       "enable": "Upload each livestream",
-      "enabledHint": "Each new stream goes to the bucket as it runs.",
-      "offHint": "Off: streams go to YouTube only.",
-      "preview": "Each stream's address",
-      "previewHint": "Each stream's folder is named after its date, time and a short id.",
+      "enabledHint": "Each new livestream uploads to the bucket as it happens.",
+      "offHint": "When off, livestreams go only to YouTube.",
+      "preview": "Livestream address",
+      "previewHint": "Each folder name includes the livestream date, time, and a short ID.",
       "test": "Test connection",
       "testing": "Testing…",
-      "testOk": "The bucket works",
-      "testFailed": "The bucket refused the test: {{error}}",
+      "testOk": "Connection works",
+      "testFailed": "Couldn’t test the connection ({{error}}). Check the bucket settings.",
       "save": "Save",
       "saved": "HLS & S3 settings saved",
-      "saveFailed": "Couldn't save the settings: {{error}}"
+      "saveFailed": "Couldn’t save the settings ({{error}})."
     },
     "lastStream": {
-      "title": "Last stream",
-      "description": "The HLS address of the stream running now, or of the last one with video.",
-      "none": "No stream has been uploaded yet."
+      "title": "Last livestream",
+      "description": "The HLS address for the current livestream or the most recent one with video.",
+      "none": "The link will appear here after you start a livestream with HLS video."
     },
     "live": {
       "finishing": "Finishing the upload…",
-      "eventsOnly": "Events and subtitles only: the video goes straight to YouTube.",
+      "eventsOnly": "Only events and subtitles are uploaded. The video goes straight to YouTube.",
       "uploaded_one": "{{count}} segment uploaded",
       "uploaded_other": "{{count}} segments uploaded",
       "behind": "{{seconds}} s behind",

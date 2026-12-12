@@ -57,7 +57,7 @@
     "message": "This device will forget the church and open another saved church or continue as a guest. To reconnect, use a new link or a Google account with access.",
     "cancel": "Cancel",
     "sectionTitle": "This device",
-    "sectionBody": "Leaving forgets the church and its data on this device. To come back, sign in again or use a join link.",
+    "sectionBody": "If you leave, this church and its data will be removed from this device. To come back, sign in again or use a join link.",
     "thisChurch": "this church"
   }
 }

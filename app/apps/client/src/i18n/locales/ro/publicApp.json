@@ -106,7 +106,7 @@
   "homePage": "Pagina principală Church Hub",
   "noAccess": {
     "title": "Nu ai acces la {{church}}",
-    "body": "Acest cont Google nu este printre utilizatorii de la {{church}}. Roagă un administrator al bisericii să-l adauge sau conectează-te cu alt cont.",
+    "body": "Acest cont Google nu e pe lista de utilizatori de la {{church}}. Roagă un administrator al bisericii să-l adauge sau conectează-te cu alt cont.",
     "otherAccount": "Folosește alt cont",
     "churchPage": "Vezi pagina bisericii"
   }

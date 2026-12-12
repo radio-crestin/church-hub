@@ -57,7 +57,7 @@
     "message": "Biserica va fi scoasă de pe acest dispozitiv, iar aplicația va deschide altă biserică salvată sau va porni în modul invitat. Ca să revii, folosește un link nou sau un cont Google cu acces.",
     "cancel": "Anulează",
     "sectionTitle": "Acest dispozitiv",
-    "sectionBody": "Ieșirea șterge biserica și datele ei de pe acest dispozitiv. Ca să revii, conectează-te din nou sau folosește un link de alăturare.",
+    "sectionBody": "Dacă ieși, biserica și datele ei vor fi scoase de pe acest dispozitiv. Ca să revii, conectează-te din nou sau folosește un link de alăturare.",
     "thisChurch": "această biserică"
   }
 }

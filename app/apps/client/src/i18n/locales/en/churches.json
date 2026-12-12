@@ -1,41 +1,41 @@
 {
   "appName": "Church Hub",
   "dialog": {
-    "title": "Join or start a church",
-    "body": "Join the church you go to, or start one. Church Hub then runs right here in your browser.",
+    "title": "Join or add a church",
+    "body": "Join the church you attend or add it to Church Hub. You can then use Church Hub right here in your browser.",
     "close": "Close",
     "tabs": {
       "join": "Join a church",
-      "found": "Start a church"
+      "found": "Add a church"
     }
   },
   "signIn": {
     "button": "Sign in with Google",
     "join": "Sign in with Google to find your church and ask to join it.",
-    "found": "Sign in with Google to start a church. You will be its administrator."
+    "found": "Sign in with Google to add a church. You’ll be its administrator."
   },
   "join": {
     "findLabel": "Find your church",
-    "findPlaceholder": "Its name or city",
-    "noResults": "No church with a page matches. Check the spelling, or ask your church for its join link.",
+    "findPlaceholder": "Name or city",
+    "noResults": "No church page matches your search. Check the spelling or ask your church for a join link.",
     "searchFailed": "The search didn't work. Try again.",
     "yourChurch": "your church",
     "howTitle": "How to join {{church}}",
-    "stepAsk": "Ask an administrator of {{church}} to add {{email}} as a user.",
-    "stepAdd": "They do it in Church Hub on the church's computer: Settings › Users › Add User, with your address in “Google email (optional)”.",
-    "stepCheck": "Then tap Check again: the church opens here.",
+    "stepAsk": "Ask an administrator at {{church}} to add you as a user with {{email}}.",
+    "stepAdd": "On the church computer, the administrator opens Church Hub and goes to Settings › Users › Add user. They enter your address in “Google email address (optional)”.",
+    "stepCheck": "Then tap “Check again” to open the church here.",
     "messageLabel": "A message you can send them",
-    "message": "Hello! Please add me to {{church}} in Church Hub: Settings › Users › Add User, with {{email}} in “Google email (optional)”. Then I can sign in at {{link}}",
+    "message": "Hello! Could you add me to {{church}} in Church Hub under Settings › Users › Add user? Enter {{email}} in “Google email address (optional)” so I can sign in at {{link}}",
     "copy": "Copy message",
     "copied": "Copied",
     "checkAgain": "Check again",
-    "notYet": "{{email}} isn't in a church yet. Once they've added it, check again.",
-    "checkFailed": "Checking didn't work. Try again.",
+    "notYet": "No church has added {{email}} yet. Once an administrator adds you, check again.",
+    "checkFailed": "Couldn’t check your access. Try again.",
     "linkLabel": "Got a join link?",
     "linkPlaceholder": "Paste the join link",
     "linkOpen": "Join",
-    "linkHint": "A join link (or its QR code, scanned with your phone's camera) joins the church right away.",
-    "linkInvalid": "That isn't a Church Hub join link."
+    "linkHint": "Open the join link or scan its QR code with your phone camera to join right away.",
+    "linkInvalid": "That isn’t a Church Hub join link. Check the link and try again."
   },
   "found": {
     "name": "Church name",
@@ -43,24 +43,24 @@
     "city": "City",
     "country": "Country",
     "userName": "Your name",
-    "userHint": "You'll be the church's administrator, with every permission, signed in with this Google account.",
-    "later": "Everything is kept in Church Hub Cloud. Later, install the app on the church's computer, sign in with this Google account in Settings › Church Hub Cloud and choose “Use on this PC” to bring the church there.",
-    "submit": "Start the church",
-    "failed": "Starting the church didn't work. Try again.",
-    "rateLimited": "Too many churches were started from here just now. Wait a minute and try again.",
-    "tooMany": "This account has already started as many churches as it can."
+    "userHint": "You’ll use this Google account to sign in as the church’s administrator with all permissions.",
+    "later": "Everything is stored in Church Hub Cloud. To use it on the church computer later, install the app there, sign in with this Google account under Settings › Church Hub Cloud, and choose “Use on this computer”.",
+    "submit": "Add church",
+    "failed": "Couldn’t add the church. Try again.",
+    "rateLimited": "Too many churches were added from here in a short time. Wait a minute and try again.",
+    "tooMany": "This account has reached its limit for adding churches."
   },
   "admin": {
-    "title": "Church Hub admin",
-    "description": "You can open any church as its super admin: each opening is written to the audit log, shows in the church’s devices and lasts 12 hours.",
-    "panel": "Admin panel",
+    "title": "Church Hub administration",
+    "description": "You can open any church as its super administrator for 12 hours. Each session appears in the audit log and in the church’s device list.",
+    "panel": "Open admin panel",
     "tabs": {
       "churches": "Churches",
       "libraries": "Shared libraries"
     },
     "search": "Search by name, city or email",
     "yours": "Your church",
-    "noSuperAdmin": "No active super admin",
+    "noSuperAdmin": "No active super administrator",
     "users_one": "{{count}} user",
     "users_other": "{{count}} users",
     "devices_one": "{{count}} device",
@@ -80,8 +80,8 @@
       "none": "No church has shared a library yet."
     },
     "signedInAs": "Signed in as {{email}}",
-    "only": "This page is for Church Hub admins",
-    "onlyHint": "Sign in with a Church Hub admin’s Google account to see every church and shared library."
+    "only": "This page is for Church Hub administrators",
+    "onlyHint": "Sign in with a Church Hub administrator’s Google account to see every church and shared library."
   },
   "asUser": "as {{name}}"
 }
