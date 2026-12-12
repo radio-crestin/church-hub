@@ -2,6 +2,7 @@ import { Copy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
+import { ConfirmDelete } from './ConfirmDelete'
 import { OpenLinkButton } from './OpenLinkButton'
 import { useCopyLink } from '../hooks/useCopyLink'
 import type { SharedScreenInfo } from '../types'
@@ -29,6 +30,8 @@ export function SharedScreenLinkRow({
       : t('sections.screens.share.expires', {
           time: new Date(link.expiresAt).toLocaleString(i18n.language, {
             weekday: 'short',
+            day: 'numeric',
+            month: 'short',
             hour: '2-digit',
             minute: '2-digit',
           }),
@@ -42,8 +45,8 @@ export function SharedScreenLinkRow({
       className="flex min-h-12 items-center gap-2 py-1.5"
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-fg-body">{screenLabel}</p>
-        <p className="truncate text-xs text-fg-hint tabular-nums">
+        <p className="text-sm text-fg-body sm:truncate">{screenLabel}</p>
+        <p className="text-xs text-fg-hint tabular-nums sm:truncate">
           {expires}
           {' · '}
           <span data-testid="share-screen-viewers">
@@ -63,16 +66,11 @@ export function SharedScreenLinkRow({
         <Copy size={14} strokeWidth={1.75} />
       </Button>
       <OpenLinkButton url={link.url} compact className="max-sm:size-11" />
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onDelete}
-        disabled={deleting}
-        data-testid="share-screen-link-delete"
-        className="max-sm:h-11"
-      >
-        {t('sections.screens.share.delete')}
-      </Button>
+      <ConfirmDelete
+        deleting={deleting}
+        onDelete={onDelete}
+        testId="share-screen-link-delete"
+      />
     </li>
   )
 }

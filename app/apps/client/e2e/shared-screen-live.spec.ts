@@ -194,8 +194,12 @@ test.describe
       // The dialog opens on the screen step, with this screen picked.
       const modal = page.getByTestId('share-dialog')
       await expect(
-        modal.locator(`[data-screen-id="${screenId}"][role="radio"]`),
-      ).toHaveAttribute('aria-checked', 'true')
+        modal
+          .locator(
+            `[data-testid="share-screen-option"][data-screen-id="${screenId}"]`,
+          )
+          .getByRole('radio'),
+      ).toBeChecked()
       await modal.getByTestId('share-screen-create').click()
       const url = await modal.getByTestId('share-screen-url').inputValue()
       await modal.getByTestId('share-done').click()
@@ -220,7 +224,7 @@ test.describe
         'relay',
       )
       await expect(row.getByTestId('share-screen-viewers')).toHaveText(
-        'Watching: 1',
+        '1 watching',
         { timeout: 15_000 },
       )
 
@@ -235,7 +239,8 @@ test.describe
         description: `relay: ${latency} ms from the API call to the viewer showing it`,
       })
 
-      await row.getByRole('button', { name: 'Delete' }).click()
+      await row.getByTestId('share-screen-link-delete').click()
+      await row.getByTestId('share-screen-link-delete-confirm').click()
       await expect(viewer.getByTestId('shared-screen-notice')).toHaveAttribute(
         'data-notice',
         'revokedHint',

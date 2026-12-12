@@ -37,7 +37,9 @@ export function ShareFlowFooter({
           data-testid="share-all-links"
           className="-ml-2"
         >
-          {t('sections.sharing.allLinks', { count })}
+          {count > 0
+            ? t('sections.sharing.allLinksCount', { count })
+            : t('sections.sharing.allLinks')}
           <ArrowRight size={14} strokeWidth={1.75} />
         </Button>
       )}

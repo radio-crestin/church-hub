@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
@@ -21,6 +21,8 @@ interface ScreenLinkFormProps {
   onScreenChange: (screenId: number) => void
   creating: boolean
   onCreate: (settings: ScreenLinkSettings) => void
+  /** Under the screens: what else concerns the screen picked. */
+  children?: ReactNode
 }
 
 /** The screen to share, picked by its picture, for how long, and whether it blanks when hidden. */
@@ -29,9 +31,9 @@ export function ScreenLinkForm({
   onScreenChange,
   creating,
   onCreate,
+  children,
 }: ScreenLinkFormProps) {
   const { t } = useTranslation('settings')
-  const screensLabelId = useId()
   const expiryId = useId()
   const [expiry, setExpiry] = useState<ExpiryChoice>('never')
   const [followHidden, setFollowHidden] = useState(true)
@@ -44,16 +46,8 @@ export function ScreenLinkForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <span id={screensLabelId} className="text-xs text-fg-label">
-          {t('sections.screens.share.screen')}
-        </span>
-        <ScreenChoice
-          screenId={screenId}
-          onChange={onScreenChange}
-          labelledBy={screensLabelId}
-        />
-      </div>
+      <ScreenChoice screenId={screenId} onChange={onScreenChange} />
+      {children}
       <div className="flex flex-col gap-3 border-t border-line pt-4">
         <div className="flex items-center justify-between gap-3">
           <label htmlFor={expiryId} className="text-sm text-fg-body">

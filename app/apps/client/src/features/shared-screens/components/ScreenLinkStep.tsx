@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
+import { useScreens } from '~/features/presentation/hooks/useScreens'
 import { useToast } from '~/ui/toast'
 import { createLogger } from '~/utils/logger'
 import { ScreenLinkForm, type ScreenLinkSettings } from './ScreenLinkForm'
+import { ScreenQrSwitch } from './ScreenQrSwitch'
 import { useSharedScreens } from '../hooks/useSharedScreens'
 import type { SharedScreenInfo } from '../types'
 
@@ -22,7 +24,11 @@ export function ScreenLinkStep({
 }: ScreenLinkStepProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
-  const { share } = useSharedScreens({ enabled: false })
+  const { links, share } = useSharedScreens()
+  const { data: screens = [] } = useScreens()
+  const picked = screens.find((screen) => screen.id === screenId)
+  // Its QR code can be on the screen from before: here it can come off.
+  const hasLink = links.data?.some((link) => link.screenId === screenId)
 
   const create = async (settings: ScreenLinkSettings) => {
     if (screenId === null) return
@@ -40,6 +46,10 @@ export function ScreenLinkStep({
       onScreenChange={onScreenChange}
       creating={share.isPending}
       onCreate={(settings) => void create(settings)}
-    />
+    >
+      {picked && hasLink && (
+        <ScreenQrSwitch screenId={picked.id} screenName={picked.name} />
+      )}
+    </ScreenLinkForm>
   )
 }

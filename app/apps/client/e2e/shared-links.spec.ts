@@ -40,9 +40,12 @@ test.describe('Shared links', () => {
       // Off the cloud, a link from anywhere can't be made: it says so.
       await expect(modal.getByTestId('access-link-cloud-off')).toBeVisible()
       await expect(modal.getByTestId('access-link-create')).toHaveCount(0)
-      await modal.getByTestId('access-link-advanced').click()
-      await modal.getByTestId('access-link-network-only').click()
+      // It offers the church network instead, under the advanced settings.
+      await modal.getByTestId('access-link-use-network').click()
       await expect(modal.getByTestId('access-link-cloud-off')).toHaveCount(0)
+      await expect(
+        modal.getByTestId('access-link-network-only'),
+      ).toHaveAttribute('aria-checked', 'true')
 
       // No user is picked for the operator: they choose who it signs in as.
       const create = modal.getByTestId('access-link-create')
@@ -51,18 +54,18 @@ test.describe('Shared links', () => {
         `[data-testid="access-user-option"][data-user-id="${userId}"]`,
       )
       await option.click()
-      await expect(option).toHaveAttribute('aria-checked', 'true')
+      await expect(option.getByRole('radio')).toBeChecked()
       await modal.getByTestId('access-link-name').fill('Ana’s laptop')
       await create.click()
 
       await expect(modal.getByRole('heading', { level: 2 })).toHaveText(
-        `Link for ${name}`,
+        `Access as ${name}`,
       )
       const url = await modal.getByTestId('access-link-url').inputValue()
       expect(url).toMatch(/\/api\/auth\/user\/acc_/)
       await expect(modal.getByTestId('access-link-url-qr')).toBeVisible()
       await expect(modal.getByTestId('access-link-hint')).toHaveText(
-        `Whoever opens it is signed in as ${name} until you delete the link. It works only on the church Wi-Fi.`,
+        `Whoever opens it is signed in as ${name} until you delete the link. It works only on the church network.`,
       )
       // Not opened here: it would sign this browser in as the user.
       await expect(modal.getByTestId('share-screen-open')).toHaveCount(0)
@@ -98,6 +101,7 @@ test.describe('Shared links', () => {
       )
 
       await row.getByTestId('access-link-delete').click()
+      await row.getByTestId('access-link-delete-confirm').click()
       await expect(row).toHaveCount(0)
       await expect.poll(() => signedInAs(laptopPage)).not.toBe(name)
       await laptop.close()
@@ -131,7 +135,7 @@ test.describe('Shared links', () => {
       await expect(row).toContainText(`${stage.name} · Stage Monitor`)
       await expect(row).toContainText('No expiry')
       await expect(row.getByTestId('share-screen-viewers')).toHaveText(
-        'Watching: 0',
+        'Nobody watching',
       )
 
       // "New link" opens on the screen step: what to share is known.
@@ -152,6 +156,7 @@ test.describe('Shared links', () => {
       ).toHaveCount(2)
 
       await row.getByTestId('share-screen-link-delete').click()
+      await row.getByTestId('share-screen-link-delete-confirm').click()
       await expect(row).toHaveCount(0)
       const left = (
         await (
@@ -188,7 +193,7 @@ test.describe('Shared links', () => {
     )
     await modal.getByTestId('share-kind-access').click()
     await expect(modal.getByRole('heading', { level: 2 })).toHaveText(
-      'Alege utilizatorul',
+      'Alegeți utilizatorul',
     )
     await modal.getByTestId('share-back').click()
     await expect(modal.getByTestId('share-step-kind')).toBeVisible()

@@ -1566,7 +1566,7 @@
           "168": "7 days",
           "never": "Until deleted"
         },
-        "followHidden": "Go blank when screen content is hidden",
+        "followHidden": "Viewers see black when the projection is hidden",
         "create": "Create link",
         "createError": "Couldn’t create the link. Try again.",
         "linkLabel": "Live link",
@@ -1577,13 +1577,15 @@
         "copy": "Copy",
         "open": "Open",
         "copied": "Link copied",
-        "watching": "Watching: {{count}}",
         "expires": "Expires {{time}}",
         "noExpiry": "Doesn’t expire",
         "insteadHint": "Share the screen live for the whole congregation.",
         "delete": "Delete",
         "deleted": "Link deleted: its viewers no longer see the screen",
-        "deleteError": "The link couldn't be deleted"
+        "deleteError": "The link couldn't be deleted",
+        "watching_zero": "Nobody watching",
+        "watching_one": "1 watching",
+        "watching_other": "{{count}} watching"
       }
     },
     "sharing": {
@@ -1591,7 +1593,7 @@
       "title": "Share",
       "popOut": "Open in a window",
       "back": "Back",
-      "allLinks": "All links ({{count}})",
+      "allLinks": "All links",
       "another": "Another link",
       "done": "Done",
       "kinds": {
@@ -1619,29 +1621,29 @@
         },
         "screen-link": {
           "title": "Link to “{{name}}”",
-          "description": "Send the link, or let people scan its QR code."
+          "description": "Send the link, or show its QR code."
         },
         "access-link": {
-          "title": "Link for {{name}}",
-          "description": "Send it only to this person."
+          "title": "Access as {{name}}",
+          "description": "Send it only to the person who will use it."
         }
       },
       "access": {
         "user": "User",
-        "name": "Who is it for? (optional)",
+        "name": "Link name (optional)",
         "namePlaceholder": "For example: Andrei's phone",
         "advanced": "Advanced settings",
         "networkOnly": "Only on the church network",
-        "networkOnlyHint": "The link works only on the church Wi-Fi, without Church Hub Cloud.",
-        "notConnected": "A link that works from anywhere goes through Church Hub Cloud. Connect this computer first, or turn on “Only on the church network” under Advanced settings.",
+        "networkOnlyHint": "The link works only on the church network, without Church Hub Cloud.",
+        "notConnected": "A link that works from anywhere goes through Church Hub Cloud, and this computer isn’t connected to it.",
         "create": "Create link",
-        "createError": "The link couldn't be created: {{error}}",
+        "createError": "The link couldn’t be created. Try again.",
         "linkLabel": "Access link",
         "qrAlt": "QR code of the access link",
         "linkHint": "Whoever opens it is signed in as {{name}} until you delete the link.",
         "reach": {
           "cloud": "It works from anywhere.",
-          "network": "It works only on the church Wi-Fi."
+          "network": "It works only on the church network."
         },
         "kind": {
           "cloud": "From anywhere",
@@ -1650,18 +1652,24 @@
         "createdOn": "created {{date}}",
         "lastUsed": "last used {{date}}",
         "deleted": "Link deleted: it no longer signs anyone in",
-        "deleteError": "The link couldn't be deleted"
+        "deleteError": "The link couldn't be deleted",
+        "notAllowed": "You can’t give access as a user who has permissions you don’t have.",
+        "userGone": "This user no longer exists or has been deactivated.",
+        "notUsedYet": "not used yet",
+        "permissions_one": "{{count}} permission",
+        "permissions_other": "{{count}} permissions"
       },
       "page": {
         "title": "Shared links",
         "newLink": "New link",
-        "screens": "Screens",
+        "screens": "Live screens",
         "screensDescription": "Live links to the screens. Copy one again, or delete it: its viewers lose the screen at once.",
         "access": "Access to the app",
         "accessDescription": "Links that sign someone in as one of the users. Copy one again, or delete it: it stops working at once.",
         "noScreenLinks": "No screen is shared.",
         "noAccessLinks": "No access link yet."
-      }
+      },
+      "allLinksCount": "All links ({{count}})"
     },
     "developer": {
       "title": "Developer tools",
