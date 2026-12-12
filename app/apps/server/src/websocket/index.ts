@@ -802,6 +802,7 @@ export type StreamStartStep =
   | 'creating_broadcast'
   | 'waiting_for_ready'
   | 'delay_before_stream'
+  | 'starting_engine'
   | 'starting_obs'
   | 'completed'
   | 'error'

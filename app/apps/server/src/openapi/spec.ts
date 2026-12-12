@@ -17,6 +17,7 @@ import {
   databasePaths,
   devicesPaths,
   healthPaths,
+  livestreamSourcePaths,
   livestreamYouTubePaths,
   liveTranslationPaths,
   logsPaths,
@@ -161,7 +162,8 @@ export const openApiSpec = {
     { name: 'Logs', description: 'Application logs access' },
     {
       name: 'Livestream',
-      description: 'YouTube broadcasts and the settings they are created with',
+      description:
+        'YouTube broadcasts and the settings they are created with; where the stream comes from (OBS, OBS through Church Hub, a camera)',
     },
     {
       name: 'Bible Topics',
@@ -182,6 +184,7 @@ export const openApiSpec = {
     ...healthPaths,
     ...logsPaths,
     ...livestreamYouTubePaths,
+    ...livestreamSourcePaths,
     ...settingsPaths,
     ...databasePaths,
     ...backupPaths,

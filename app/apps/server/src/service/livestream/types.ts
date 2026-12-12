@@ -21,6 +21,16 @@ export interface MixerChannelActions {
   unmute: string[]
 }
 
+/**
+ * OBS's stream destination (obs-websocket Get/SetStreamServiceSettings):
+ * `rtmp_common` (a service such as YouTube) or `rtmp_custom` (`server`,
+ * `key`). Its settings may hold a stream key: a secret.
+ */
+export interface OBSStreamService {
+  streamServiceType: string
+  streamServiceSettings: Record<string, unknown>
+}
+
 export interface OBSScene {
   id?: number
   obsSceneName: string

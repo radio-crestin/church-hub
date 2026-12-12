@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto'
 
-import type { OBSConnectionStatus, OBSStreamingStatus } from '../types'
+import type {
+  OBSConnectionStatus,
+  OBSStreamingStatus,
+  OBSStreamService,
+} from '../types'
 
 const DEBUG = process.env.DEBUG === 'true'
 const OBS_LOG = process.env.OBS_LOG !== 'false' // Always log OBS messages unless explicitly disabled
@@ -682,6 +686,16 @@ export class OBSWebSocketClient {
 
   async startStreaming(): Promise<void> {
     await this.call('StartStream')
+  }
+
+  /** Where OBS streams to (its Settings › Stream). */
+  async getStreamServiceSettings(): Promise<OBSStreamService> {
+    return this.call<OBSStreamService>('GetStreamServiceSettings')
+  }
+
+  /** Changes where OBS streams to; refused while OBS streams. */
+  async setStreamServiceSettings(service: OBSStreamService): Promise<void> {
+    await this.call('SetStreamServiceSettings', { ...service })
   }
 
   async stopStreaming(): Promise<void> {

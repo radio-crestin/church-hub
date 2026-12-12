@@ -7,6 +7,7 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
 }
 
 import { LIVESTREAM_PERMISSIONS } from './livestream-permissions'
+import { handleStreamSourceRoutes } from './stream-source'
 import { holdsPermission } from '../middleware/permissions'
 import {
   type CheckPermission,
@@ -93,6 +94,14 @@ export async function handleLivestreamRoutes(
   context: RequestContext | null,
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/livestream/')) return null
+  const sourceResponse = await handleStreamSourceRoutes(
+    req,
+    url,
+    handleCors,
+    checkPermission,
+    context,
+  )
+  if (sourceResponse) return sourceResponse
   const refused = checkRoutePermission(
     req,
     url.pathname,
