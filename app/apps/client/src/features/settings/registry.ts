@@ -7,6 +7,7 @@ import {
   DownloadCloud,
   Info,
   Keyboard,
+  Link2,
   Monitor,
   Music,
   Palette,
@@ -249,6 +250,20 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
           'settings:sections.screens.previewScreen.label',
           'settings:sections.screens.fullscreen.label',
           'settings:sections.screens.alwaysOnTop.label',
+        ],
+      },
+      {
+        id: 'shared-links',
+        labelKey: 'sections.sharing.page.title',
+        icon: Link2,
+        to: '/settings/shared-links',
+        // The church PC's: it holds the links and the screens they show.
+        desktopOnly: true,
+        visible: (ctx) =>
+          ctx.hasPermission('displays.edit') || ctx.hasPermission('users.edit'),
+        settings: [
+          'settings:sections.sharing.page.screens',
+          'settings:sections.sharing.page.access',
         ],
       },
       {

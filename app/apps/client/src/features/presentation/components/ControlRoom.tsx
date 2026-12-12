@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { useAppShortcuts } from '~/features/keyboard-shortcuts'
-import { ShareLiveButton } from '~/features/shared-screens/components/ShareLiveButton'
+import { ShareButton } from '~/features/shared-links'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { PageHeader } from '~/ui/page'
@@ -117,7 +117,7 @@ export function ControlRoom({
         actions={
           isWebApp ? undefined : (
             <div className="flex items-center gap-2">
-              <ShareLiveButton />
+              <ShareButton />
               <ScreenShareButton />
             </div>
           )

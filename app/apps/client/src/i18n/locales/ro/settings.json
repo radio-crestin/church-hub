@@ -1577,10 +1577,6 @@
       },
       "share": {
         "action": "Distribuie ecranul",
-        "controlRoomAction": "Distribuie",
-        "title": "Distribuie „{{name}}” în direct",
-        "description": "Oricine are linkul urmărește ecranul în direct pe telefon sau laptop, fără să poată schimba ceva.",
-        "popOut": "Deschide într-o fereastră",
         "screen": "Ecran",
         "screenOption": "{{name}} · {{type}}",
         "expiry": "Linkul funcționează",
@@ -1588,28 +1584,103 @@
           "3": "3 ore",
           "24": "o zi",
           "168": "7 zile",
-          "never": "Până îl revocați"
+          "never": "Până îl ștergeți"
         },
         "followHidden": "Ecran gol când proiecția e ascunsă",
         "create": "Creează linkul",
         "createError": "Linkul nu a putut fi creat. Încercați din nou.",
         "linkLabel": "Linkul în direct",
         "qrAlt": "Codul QR al linkului în direct",
-        "newest": "Cel mai nou link",
         "showQr": "Arată codul QR pe „{{name}}”",
         "showQrHint": "Ține locul slide-urilor pe acel ecran până îl opriți.",
         "qrError": "Codul QR nu a putut fi afișat. Încercați din nou.",
         "copy": "Copiază",
         "open": "Deschide",
         "copied": "Link copiat",
-        "active": "Linkuri active",
         "watching": "Urmăresc: {{count}}",
         "expires": "Expiră {{time}}",
         "noExpiry": "Fără expirare",
-        "revoke": "Revocă",
-        "revoked": "Link revocat: cei care urmăreau nu mai văd ecranul",
-        "revokeError": "Linkul nu a putut fi revocat",
-        "insteadHint": "Pentru toată adunarea, distribuiți ecranul în direct."
+        "insteadHint": "Pentru toată adunarea, distribuiți ecranul în direct.",
+        "delete": "Șterge",
+        "deleted": "Link șters: cei care urmăreau nu mai văd ecranul",
+        "deleteError": "Linkul nu a putut fi șters"
+      }
+    },
+    "sharing": {
+      "action": "Distribuie",
+      "title": "Distribuie",
+      "popOut": "Deschide într-o fereastră",
+      "back": "Înapoi",
+      "allLinks": "Toate linkurile ({{count}})",
+      "another": "Încă un link",
+      "done": "Gata",
+      "kinds": {
+        "screen": {
+          "title": "Un ecran de proiecție",
+          "description": "Oricine are linkul îl urmărește în direct pe telefon sau laptop, fără să poată schimba ceva."
+        },
+        "access": {
+          "title": "Acces la aplicație",
+          "description": "Cine deschide linkul intră în aplicație ca utilizatorul ales, cu permisiunile lui."
+        }
+      },
+      "steps": {
+        "kind": {
+          "title": "Distribuie",
+          "description": "Ce doriți să distribuiți?"
+        },
+        "screen": {
+          "title": "Alege ecranul",
+          "description": "Oricine are linkul îl urmărește în direct, fără să poată schimba ceva."
+        },
+        "access": {
+          "title": "Alege utilizatorul",
+          "description": "Cine deschide linkul intră în aplicație ca acest utilizator, cu permisiunile lui."
+        },
+        "screen-link": {
+          "title": "Linkul pentru „{{name}}”",
+          "description": "Trimiteți linkul sau lăsați-i pe oameni să scaneze codul QR."
+        },
+        "access-link": {
+          "title": "Linkul pentru {{name}}",
+          "description": "Trimiteți-l doar acestei persoane."
+        }
+      },
+      "access": {
+        "user": "Utilizator",
+        "name": "Pentru cine este? (opțional)",
+        "namePlaceholder": "De exemplu: telefonul lui Andrei",
+        "advanced": "Setări avansate",
+        "networkOnly": "Doar în rețeaua bisericii",
+        "networkOnlyHint": "Linkul merge doar pe Wi-Fi-ul bisericii, fără Church Hub Cloud.",
+        "notConnected": "Un link care merge de oriunde trece prin Church Hub Cloud. Conectați mai întâi acest calculator sau porniți „Doar în rețeaua bisericii” din Setări avansate.",
+        "create": "Creează linkul",
+        "createError": "Linkul nu a putut fi creat: {{error}}",
+        "linkLabel": "Linkul de acces",
+        "qrAlt": "Codul QR al linkului de acces",
+        "linkHint": "Cine îl deschide intră în aplicație ca {{name}}, până ștergeți linkul.",
+        "reach": {
+          "cloud": "Merge de oriunde.",
+          "network": "Merge doar pe Wi-Fi-ul bisericii."
+        },
+        "kind": {
+          "cloud": "De oriunde",
+          "network": "Rețeaua bisericii"
+        },
+        "createdOn": "creat pe {{date}}",
+        "lastUsed": "folosit ultima dată pe {{date}}",
+        "deleted": "Link șters: nu mai dă acces nimănui",
+        "deleteError": "Linkul nu a putut fi șters"
+      },
+      "page": {
+        "title": "Linkuri distribuite",
+        "newLink": "Link nou",
+        "screens": "Ecrane",
+        "screensDescription": "Linkurile în direct ale ecranelor. Copiați unul din nou sau ștergeți-l: cei care îl urmăresc pierd ecranul imediat.",
+        "access": "Acces la aplicație",
+        "accessDescription": "Linkuri prin care cineva intră în aplicație ca unul dintre utilizatori. Copiați unul din nou sau ștergeți-l: nu mai merge, imediat.",
+        "noScreenLinks": "Niciun ecran nu este distribuit.",
+        "noAccessLinks": "Niciun link de acces încă."
       }
     },
     "developer": {

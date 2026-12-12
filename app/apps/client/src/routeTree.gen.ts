@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ShareScreenRouteImport } from './routes/share-screen'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as SongsIndexRouteImport } from './routes/songs/index'
@@ -24,12 +25,12 @@ import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as BibleIndexRouteImport } from './routes/bible/index'
 import { Route as rootIndexRouteImport } from './routes/(root)/index'
 import { Route as SongsDiscoverRouteImport } from './routes/songs/discover'
-import { Route as ShareScreenScreenIdRouteImport } from './routes/share-screen/$screenId'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings/updates'
 import { Route as SettingsThemesRouteImport } from './routes/settings/themes'
 import { Route as SettingsSidebarRouteImport } from './routes/settings/sidebar'
 import { Route as SettingsShortcutsRouteImport } from './routes/settings/shortcuts'
+import { Route as SettingsSharedLinksRouteImport } from './routes/settings/shared-links'
 import { Route as SettingsScreensRouteImport } from './routes/settings/screens'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsPrivacyRouteImport } from './routes/settings/privacy'
@@ -75,6 +76,11 @@ import { Route as SettingsLivestreamScenesIndexRouteImport } from './routes/sett
 import { Route as SettingsLivestreamScenesSceneIdRouteImport } from './routes/settings/livestream/scenes/$sceneId'
 import { Route as SchedulesScheduleIdSlidesItemIdRouteImport } from './routes/schedules/$scheduleId_.slides.$itemId'
 
+const ShareScreenRoute = ShareScreenRouteImport.update({
+  id: '/share-screen',
+  path: '/share-screen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
@@ -150,11 +156,6 @@ const SongsDiscoverRoute = SongsDiscoverRouteImport.update({
   path: '/songs/discover',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShareScreenScreenIdRoute = ShareScreenScreenIdRouteImport.update({
-  id: '/share-screen/$screenId',
-  path: '/share-screen/$screenId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettingsUsersRoute = SettingsUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -178,6 +179,11 @@ const SettingsSidebarRoute = SettingsSidebarRouteImport.update({
 const SettingsShortcutsRoute = SettingsShortcutsRouteImport.update({
   id: '/shortcuts',
   path: '/shortcuts',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsSharedLinksRoute = SettingsSharedLinksRouteImport.update({
+  id: '/shared-links',
+  path: '/shared-links',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsScreensRoute = SettingsScreensRouteImport.update({
@@ -411,6 +417,7 @@ const SchedulesScheduleIdSlidesItemIdRoute =
 export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/notifications': typeof NotificationsRoute
+  '/share-screen': typeof ShareScreenRoute
   '/settings/bible': typeof SettingsBibleRouteRouteWithChildren
   '/settings/developer': typeof SettingsDeveloperRouteRouteWithChildren
   '/settings/livestream': typeof SettingsLivestreamRouteRouteWithChildren
@@ -431,12 +438,12 @@ export interface FileRoutesByFullPath {
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
+  '/settings/shared-links': typeof SettingsSharedLinksRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
   '/settings/sidebar': typeof SettingsSidebarRoute
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
-  '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
   '/bible/': typeof BibleIndexRoute
@@ -477,6 +484,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
+  '/share-screen': typeof ShareScreenRoute
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
@@ -493,12 +501,12 @@ export interface FileRoutesByTo {
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
+  '/settings/shared-links': typeof SettingsSharedLinksRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
   '/settings/sidebar': typeof SettingsSidebarRoute
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
-  '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
   '/bible': typeof BibleIndexRoute
@@ -541,6 +549,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/settings': typeof SettingsRouteRouteWithChildren
   '/notifications': typeof NotificationsRoute
+  '/share-screen': typeof ShareScreenRoute
   '/settings/bible': typeof SettingsBibleRouteRouteWithChildren
   '/settings/developer': typeof SettingsDeveloperRouteRouteWithChildren
   '/settings/livestream': typeof SettingsLivestreamRouteRouteWithChildren
@@ -561,12 +570,12 @@ export interface FileRoutesById {
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
+  '/settings/shared-links': typeof SettingsSharedLinksRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
   '/settings/sidebar': typeof SettingsSidebarRoute
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
-  '/share-screen/$screenId': typeof ShareScreenScreenIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/(root)/': typeof rootIndexRoute
   '/bible/': typeof BibleIndexRoute
@@ -610,6 +619,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/settings'
     | '/notifications'
+    | '/share-screen'
     | '/settings/bible'
     | '/settings/developer'
     | '/settings/livestream'
@@ -630,12 +640,12 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
+    | '/settings/shared-links'
     | '/settings/shortcuts'
     | '/settings/sidebar'
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
-    | '/share-screen/$screenId'
     | '/songs/discover'
     | '/'
     | '/bible/'
@@ -676,6 +686,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/notifications'
+    | '/share-screen'
     | '/custom-page/$pageId'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
@@ -692,12 +703,12 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
+    | '/settings/shared-links'
     | '/settings/shortcuts'
     | '/settings/sidebar'
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
-    | '/share-screen/$screenId'
     | '/songs/discover'
     | '/'
     | '/bible'
@@ -739,6 +750,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/settings'
     | '/notifications'
+    | '/share-screen'
     | '/settings/bible'
     | '/settings/developer'
     | '/settings/livestream'
@@ -759,12 +771,12 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
+    | '/settings/shared-links'
     | '/settings/shortcuts'
     | '/settings/sidebar'
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
-    | '/share-screen/$screenId'
     | '/songs/discover'
     | '/(root)/'
     | '/bible/'
@@ -807,11 +819,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
+  ShareScreenRoute: typeof ShareScreenRoute
   CustomPagePageIdRoute: typeof CustomPagePageIdRoute
   MonitorBadgeNumberRoute: typeof MonitorBadgeNumberRoute
   SchedulesScheduleIdRoute: typeof SchedulesScheduleIdRoute
   ScreenScreenIdRoute: typeof ScreenScreenIdRoute
-  ShareScreenScreenIdRoute: typeof ShareScreenScreenIdRoute
   SongsDiscoverRoute: typeof SongsDiscoverRoute
   rootIndexRoute: typeof rootIndexRoute
   BibleIndexRoute: typeof BibleIndexRoute
@@ -833,6 +845,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/share-screen': {
+      id: '/share-screen'
+      path: '/share-screen'
+      fullPath: '/share-screen'
+      preLoaderRoute: typeof ShareScreenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/notifications': {
       id: '/notifications'
       path: '/notifications'
@@ -938,13 +957,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SongsDiscoverRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/share-screen/$screenId': {
-      id: '/share-screen/$screenId'
-      path: '/share-screen/$screenId'
-      fullPath: '/share-screen/$screenId'
-      preLoaderRoute: typeof ShareScreenScreenIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/settings/users': {
       id: '/settings/users'
       path: '/users'
@@ -978,6 +990,13 @@ declare module '@tanstack/react-router' {
       path: '/shortcuts'
       fullPath: '/settings/shortcuts'
       preLoaderRoute: typeof SettingsShortcutsRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/shared-links': {
+      id: '/settings/shared-links'
+      path: '/shared-links'
+      fullPath: '/settings/shared-links'
+      preLoaderRoute: typeof SettingsSharedLinksRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/screens': {
@@ -1388,6 +1407,7 @@ interface SettingsRouteRouteChildren {
   SettingsPrivacyRoute: typeof SettingsPrivacyRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsScreensRoute: typeof SettingsScreensRoute
+  SettingsSharedLinksRoute: typeof SettingsSharedLinksRoute
   SettingsShortcutsRoute: typeof SettingsShortcutsRoute
   SettingsSidebarRoute: typeof SettingsSidebarRoute
   SettingsThemesRoute: typeof SettingsThemesRoute
@@ -1413,6 +1433,7 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsPrivacyRoute: SettingsPrivacyRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsScreensRoute: SettingsScreensRoute,
+  SettingsSharedLinksRoute: SettingsSharedLinksRoute,
   SettingsShortcutsRoute: SettingsShortcutsRoute,
   SettingsSidebarRoute: SettingsSidebarRoute,
   SettingsThemesRoute: SettingsThemesRoute,
@@ -1428,11 +1449,11 @@ const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
   NotificationsRoute: NotificationsRoute,
+  ShareScreenRoute: ShareScreenRoute,
   CustomPagePageIdRoute: CustomPagePageIdRoute,
   MonitorBadgeNumberRoute: MonitorBadgeNumberRoute,
   SchedulesScheduleIdRoute: SchedulesScheduleIdRoute,
   ScreenScreenIdRoute: ScreenScreenIdRoute,
-  ShareScreenScreenIdRoute: ShareScreenScreenIdRoute,
   SongsDiscoverRoute: SongsDiscoverRoute,
   rootIndexRoute: rootIndexRoute,
   BibleIndexRoute: BibleIndexRoute,
