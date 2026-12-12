@@ -175,6 +175,24 @@ test.describe('Webhooks API', () => {
     }
   })
 
+  test('a name is dialled at the address it was checked at, under its own Host', async ({
+    request,
+  }) => {
+    // localhost resolves to ::1 and 127.0.0.1; the receiver listens on the
+    // second only, so the first is refused and the next address tried.
+    const { port } = new URL(receiver.url)
+    const { id } = await createWebhook(request, {
+      url: `http://localhost:${port}/hook`,
+    })
+    receiver.received.length = 0
+    const sent = await request.post(`/api/webhooks/${id}/test`)
+    expect((await sent.json()).data).toMatchObject({
+      ok: true,
+      statusCode: 200,
+    })
+    expect(receiver.received.at(-1)?.headers.host).toBe(`localhost:${port}`)
+  })
+
   test('a new URL needs the secret again; an empty one keeps the saved URL', async ({
     request,
   }) => {

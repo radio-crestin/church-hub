@@ -22,7 +22,10 @@ export function toDeliveryFailure(error: unknown): DeliveryFailure {
     return 'connection_refused'
   }
   if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return 'dns_not_found'
-  if (typeof code === 'string' && /CERT|TLS|SSL|SELF_SIGNED/i.test(code)) {
+  if (
+    typeof code === 'string' &&
+    /CERT|TLS|SSL|SELF_SIGNED|EPROTO/i.test(code)
+  ) {
     return 'tls_error'
   }
   return 'unreachable'

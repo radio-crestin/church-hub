@@ -18,7 +18,7 @@ Each event a webhook picked in Settings › Webhooks is one `POST` to its URL:
 
 The body is one `LiveEvent` (below) as JSON, UTF-8.
 
-The URL may carry a token (Slack, Discord and Zapier URLs do, in the path or the query) or a `user:password@`. Church Hub keeps it sealed on the PC like a password, shows only its scheme and host, and never puts it in a cloud or Google Drive backup. Link-local addresses (169.254.0.0/16, fe80::/10, where clouds serve their instance metadata) are refused, when the URL is saved and again before each delivery, wherever its name resolves to. Addresses on the church's network and on the PC itself are allowed.
+The URL may carry a token (Slack, Discord and Zapier URLs do, in the path or the query) or a `user:password@`. Church Hub keeps it sealed on the PC like a password, shows only its scheme and host, and never puts it in a cloud or Google Drive backup. Link-local addresses (169.254.0.0/16, fe80::/10, where clouds serve their instance metadata) are refused, when the URL is saved and again before each delivery, wherever its name resolves to; the delivery then connects to the address it checked (the name stays in `Host` and in the TLS certificate check). Addresses on the church's network and on the PC itself are allowed.
 
 ## Checking the signature
 

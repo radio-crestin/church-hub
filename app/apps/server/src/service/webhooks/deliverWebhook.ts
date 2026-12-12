@@ -1,5 +1,6 @@
 import { maskWebhookUrl } from './maskWebhookUrl'
-import { postWebhook, type WebhookAttempt } from './postWebhook'
+import type { WebhookAttempt } from './postToAddress'
+import { postWebhook } from './postWebhook'
 import type { Webhook, WebhookDelivery, WebhookPayload } from './types'
 import { upsertWebhookDelivery } from './upsertWebhookDelivery'
 import { createLogger } from '../../utils/logger'
