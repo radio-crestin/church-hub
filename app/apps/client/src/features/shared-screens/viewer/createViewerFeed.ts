@@ -32,8 +32,8 @@ export interface ViewerFeed {
 /**
  * A shared screen's live frames, for its viewer page: directly from the
  * church PC when it takes this viewer, else through the relay (only one at
- * a time). The PC's room comes with the first snapshot (or in a link made
- * before short ones), so the relay starts and the PC is tried from then on.
+ * a time). The PC's room comes with the first snapshot (or in a long
+ * link), so the relay starts and the PC is tried from then on.
  * Snapshots are whole and ordered (the PC's run, then its count), so an
  * older one arriving late is dropped and a viewer back from a drop draws
  * the newest at once, from the blobs it holds.

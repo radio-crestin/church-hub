@@ -451,7 +451,7 @@ test.describe
       await viewer.context().close()
     })
 
-    test('a link made before short ones (a v1 channel, the PC’s room in it) still opens: directly, and through the relay', async ({
+    test('a link made before short ones (a v1 channel, the PC’s room in it) keeps its form and still opens: directly, and through the relay', async ({
       request,
       browser,
     }) => {
@@ -465,27 +465,21 @@ test.describe
       madeBeforeShortLinks(link.id)
       const listed = (await (await request.get('/api/shared-screens')).json())
         .data as Share[]
-      const channel = channelOf(
-        listed.find((one) => one.id === link.id)?.url ?? '',
-      )
+      const url = listed.find((one) => one.id === link.id)?.url ?? ''
+      const channel = channelOf(url)
       expect(channel).toMatch(/^v1[\w-]{43}$/)
       // The PC sends it on its v1 channel from the next change on.
       await present(request, songId)
-      const room = await sharedScreenRoom(SIGNALING_RELAY_URL, channel)
-      const old = new URLSearchParams({
-        c: channel,
-        r: SIGNALING_RELAY_URL,
-        p: room,
-      })
+      // Its form, which web apps before short links open: the relay and the
+      // PC's room too.
+      const old = new URLSearchParams(new URL(url).hash.slice(1))
+      expect(old.get('r')).toBe(SIGNALING_RELAY_URL)
+      expect(old.get('p')).toBe(
+        await sharedScreenRoom(SIGNALING_RELAY_URL, channel),
+      )
 
       // Straight to the PC by the room in it, as before.
-      const direct = await openViewer(
-        browser,
-        `${publicApp.url}/watch#${old}`,
-        {
-          direct: true,
-        },
-      )
+      const direct = await openViewer(browser, url, { direct: true })
       await expect(direct.getByTestId('shared-screen-viewer')).toHaveAttribute(
         'data-via',
         'direct',

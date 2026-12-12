@@ -10,8 +10,10 @@ export interface SharedScreen {
    */
   publishKey: string
   /**
-   * 2: its channel id is the short one (sharedScreenChannel). Absent on a
-   * link made before them, which keeps its channel, and so its link.
+   * 2: its channel id is the short one (sharedScreenChannel), given when
+   * the relay took it (relayTakesShortChannel). Absent on a link made before
+   * short ones or on a relay before them: it keeps its v1 channel, and so
+   * its long link.
    */
   channelVersion?: 2
   /** Epoch ms. */
