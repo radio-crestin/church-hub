@@ -94,11 +94,16 @@ test.describe('Shared links', () => {
       await page
         .context()
         .grantPermissions(['clipboard-read', 'clipboard-write'])
-      await row.getByTestId('access-link-copy').click()
-      await expect(page.getByText('Link copied')).toBeVisible()
+      // The copy button says so in place, then offers to copy again.
+      const copy = row.getByTestId('access-link-copy')
+      await copy.click()
+      await expect(copy).toHaveAttribute('data-copied', 'true')
+      await expect(copy).toHaveAccessibleName('Copied')
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         url,
       )
+      await expect(copy).toHaveAttribute('data-copied', 'false')
+      await expect(copy).toHaveAccessibleName('Copy')
 
       await row.getByTestId('access-link-delete').click()
       await row.getByTestId('access-link-delete-confirm').click()

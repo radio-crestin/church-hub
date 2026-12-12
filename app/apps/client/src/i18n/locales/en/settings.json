@@ -1576,7 +1576,7 @@
         "qrError": "Couldn’t show the QR code. Try again.",
         "copy": "Copy",
         "open": "Open",
-        "copied": "Link copied",
+        "copied": "Copied",
         "expires": "Expires {{time}}",
         "noExpiry": "Doesn’t expire",
         "insteadHint": "Share the screen live for the whole congregation.",

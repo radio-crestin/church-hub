@@ -1599,7 +1599,7 @@
         "qrError": "Codul QR nu a putut fi afișat. Încearcă din nou.",
         "copy": "Copiază",
         "open": "Deschide",
-        "copied": "Link copiat",
+        "copied": "Copiat",
         "expires": "Expiră {{time}}",
         "noExpiry": "Nu expiră",
         "insteadHint": "Distribuie ecranul live pentru întreaga adunare.",
