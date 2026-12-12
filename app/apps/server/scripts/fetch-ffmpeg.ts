@@ -103,29 +103,45 @@ function signForCapture(executable: string): void {
   )
 }
 
+/**
+ * Prepared (copied, made executable, signed) in a staging folder, then
+ * moved in only when it differs: a dev or e2e server may be running the
+ * one in place, which Linux and Windows refuse to overwrite.
+ */
 async function fetchFfmpeg(triple: string): Promise<string> {
   const build = FFMPEG_BUILDS[triple]
   if (!build) throw new Error(`No FFmpeg build pinned for ${triple}`)
   const executable = await cachedExecutable(build)
-  mkdirSync(BIN_DIR, { recursive: true })
-  const out = join(BIN_DIR, ffmpegBinFile(triple))
-  copyFileSync(executable, out)
-  chmodSync(out, 0o755)
-  if (triple.endsWith('apple-darwin') && process.platform === 'darwin') {
-    signForCapture(out)
+  const name = ffmpegBinFile(triple)
+  const out = join(BIN_DIR, name)
+  const stagingDir = join(BIN_DIR, '.staging')
+  const staged = join(stagingDir, name)
+  mkdirSync(stagingDir, { recursive: true })
+  try {
+    copyFileSync(executable, staged)
+    chmodSync(staged, 0o755)
+    if (triple.endsWith('apple-darwin') && process.platform === 'darwin') {
+      signForCapture(staged)
+    }
+    const unchanged =
+      existsSync(out) && (await sha256Of(out)) === (await sha256Of(staged))
+    if (!unchanged) renameSync(staged, out)
+  } finally {
+    rmSync(stagingDir, { recursive: true, force: true })
   }
   return out
 }
 
 const args = process.argv.slice(2)
 const strict = args.includes('--strict') || !!process.env.CI
-const triple = args.find((arg) => !arg.startsWith('--')) ?? hostTargetTriple()
+const target = args.find((arg) => !arg.startsWith('--'))
 
 try {
+  const triple = target ?? hostTargetTriple()
   const out = await fetchFfmpeg(triple)
   process.stdout.write(`FFmpeg for ${triple}: ${out}\n`)
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error)
-  process.stderr.write(`FFmpeg for ${triple} not fetched: ${message}\n`)
+  process.stderr.write(`FFmpeg not fetched: ${message}\n`)
   if (strict) process.exit(1)
 }
