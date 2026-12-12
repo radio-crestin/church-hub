@@ -247,6 +247,9 @@
       "count_one": "{{count}} scene",
       "count_other": "{{count}} scenes"
     },
+    "hls": {
+      "button": "HLS & S3 settings"
+    },
     "status": {
       "connected": "Connected",
       "connecting": "Connecting…",

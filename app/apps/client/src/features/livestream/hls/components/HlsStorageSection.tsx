@@ -1,5 +1,5 @@
 import { CloudUpload } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { S3StorageFields, useS3StorageForm } from '~/features/s3-storage'
@@ -20,8 +20,13 @@ export function HlsStorageSection() {
   const { t } = useTranslation('livestream')
   const { showToast } = useToast()
   const { config, save, test } = useHlsConfig()
-  const { form, setForm, keepsSecret } = useS3StorageForm(config, 'livestreams')
+  const { form, setForm, keepsSecret, isChanged } = useS3StorageForm(
+    config,
+    'livestreams',
+  )
   const [isEnabled, setIsEnabled] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const isDirty = isChanged || isEnabled !== config?.isEnabled
   const [testResult, setTestResult] = useState<HlsTestResult | null>(null)
 
   useEffect(() => {
@@ -43,6 +48,8 @@ export function HlsStorageSection() {
 
   const handleTest = async () => {
     setTestResult(null)
+    // The test needs the same fields as a save: the browser names the missing.
+    if (!formRef.current?.reportValidity()) return
     try {
       setTestResult(await test.mutateAsync(form))
     } catch (error) {
@@ -57,7 +64,7 @@ export function HlsStorageSection() {
       icon={CloudUpload}
       testId="hls-settings-storage"
     >
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-3">
         <SwitchRow
           label={t('hls.storage.enable')}
           description={
@@ -97,7 +104,7 @@ export function HlsStorageSection() {
           >
             {test.isPending ? t('hls.storage.testing') : t('hls.storage.test')}
           </Button>
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" disabled={!isDirty || save.isPending}>
             {t('hls.storage.save')}
           </Button>
         </div>

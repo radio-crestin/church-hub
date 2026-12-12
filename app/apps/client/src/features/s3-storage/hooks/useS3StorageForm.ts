@@ -4,10 +4,20 @@ import type { S3Storage, S3StorageInput } from '../types'
 
 const trimEndpoint = (endpoint: string) => endpoint.trim().replace(/\/+$/, '')
 
+const SAVED_FIELDS = [
+  'endpoint',
+  'region',
+  'bucket',
+  'pathPrefix',
+  'accessKeyId',
+  'publicBaseUrl',
+] as const
+
 /**
  * A storage form's values, filled from the saved storage once it loads (the
  * secret left empty). `keepsSecret`: an empty secret keeps the saved one,
- * which happens only for the endpoint it was saved for.
+ * which happens only for the endpoint it was saved for. `isChanged`: the
+ * form differs from what is saved (or nothing is saved yet).
  */
 export function useS3StorageForm(
   storage: S3Storage | null | undefined,
@@ -31,5 +41,10 @@ export function useS3StorageForm(
     !!storage?.hasSecret &&
     trimEndpoint(form.endpoint) === trimEndpoint(storage.endpoint)
 
-  return { form, setForm, keepsSecret }
+  const isChanged =
+    !storage ||
+    !!form.secretAccessKey ||
+    SAVED_FIELDS.some((field) => (form[field] ?? '') !== (storage[field] ?? ''))
+
+  return { form, setForm, keepsSecret, isChanged }
 }

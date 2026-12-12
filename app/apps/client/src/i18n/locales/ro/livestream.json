@@ -248,6 +248,9 @@
       "count_few": "{{count}} scene",
       "count_other": "{{count}} de scene"
     },
+    "hls": {
+      "button": "Setări HLS și S3"
+    },
     "status": {
       "connected": "Conectat",
       "connecting": "Se conectează…",
