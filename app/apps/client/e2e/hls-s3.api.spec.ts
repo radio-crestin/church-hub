@@ -107,6 +107,7 @@ test('an OBS → YouTube stream gets its events and full subtitles, no video', a
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line))
+  for (const line of lines) expect(line.version).toBe(1)
   const names = lines.map((line) => line.event)
   expect(names[0]).toBe('stream.started')
   expect(names).toContain('song.shown')

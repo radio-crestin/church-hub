@@ -168,6 +168,7 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
   expect(names).toEqual(expect.arrayContaining(['song.shown', 'bible.shown']))
   expect(names.at(-1)).toBe('stream.stopped')
   for (const event of events) {
+    expect(event.version).toBe(1)
     expect(event.stream).toMatchObject({
       folder,
       hlsUrl,

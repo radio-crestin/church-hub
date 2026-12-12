@@ -15,7 +15,8 @@ const SAVED_FIELDS = [
 
 /**
  * A storage form's values, filled from the saved storage once it loads (the
- * secret left empty). `keepsSecret`: an empty secret keeps the saved one,
+ * secret left empty): show the form only then, or a load landing after the
+ * user typed replaces what they typed. `keepsSecret`: an empty secret keeps the saved one,
  * which happens only for the endpoint it was saved for. `isChanged`: the
  * form differs from what is saved (or nothing is saved yet).
  */

@@ -11,7 +11,7 @@ import { useS3Storage, useSaveS3Storage } from '../hooks/useS3Storage'
 export function S3StorageSection() {
   const { t } = useTranslation('songDiscovery')
   const { showToast } = useToast()
-  const { data: storage } = useS3Storage()
+  const { data: storage, isLoading } = useS3Storage()
   const saveStorage = useSaveS3Storage()
   const { form, setForm, keepsSecret } = useS3StorageForm(storage, 'church-hub')
 
@@ -36,25 +36,27 @@ export function S3StorageSection() {
         title={t('songSources.storage.title')}
         description={t('songSources.storage.description')}
       />
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <S3StorageFields
-          form={form}
-          onChange={setForm}
-          keepsSecret={keepsSecret}
-        />
-        <button
-          type="submit"
-          disabled={saveStorage.isPending}
-          className={primaryButton}
-        >
-          {saveStorage.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4" />
-          )}
-          {t('songSources.storage.save')}
-        </button>
-      </form>
+      {!isLoading && (
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <S3StorageFields
+            form={form}
+            onChange={setForm}
+            keepsSecret={keepsSecret}
+          />
+          <button
+            type="submit"
+            disabled={saveStorage.isPending}
+            className={primaryButton}
+          >
+            {saveStorage.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            {t('songSources.storage.save')}
+          </button>
+        </form>
+      )}
     </section>
   )
 }
