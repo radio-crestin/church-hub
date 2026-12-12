@@ -4,7 +4,7 @@
 use super::scale::{downscale, fit_even};
 use crate::screen_capture::frame::{Frame, PixelFormat};
 use image::codecs::jpeg::JpegEncoder;
-use image::{ExtendedColorType, RgbaImage};
+use image::ExtendedColorType;
 
 /// MJPEG viewers get at most this: it is the fallback, not the main path.
 pub const MAX_WIDTH: u32 = 1920;
@@ -25,12 +25,14 @@ pub fn frame_jpeg(frame: &Frame) -> Result<Vec<u8>, String> {
     encode_rgb(&to_rgb(&pixels, format), w, h)
 }
 
-pub fn encode_jpeg(image: &RgbaImage) -> Result<Vec<u8>, String> {
-    encode_rgb(
-        &to_rgb(image.as_raw(), PixelFormat::Rgba),
-        image.width(),
-        image.height(),
-    )
+/// Tightly packed 4-byte pixels as JPEG.
+pub fn encode_pixels(
+    pixels: &[u8],
+    format: PixelFormat,
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, String> {
+    encode_rgb(&to_rgb(pixels, format), width, height)
 }
 
 fn to_rgb(pixels: &[u8], format: PixelFormat) -> Vec<u8> {

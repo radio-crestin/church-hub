@@ -7,18 +7,28 @@ use super::list_sources::{list_sources, CaptureSource};
 use super::log::{log, Level};
 use super::source_id::SourceId;
 use super::stream::StreamPublisher;
+use super::thumbnails::{self, Target, Thumbnail};
 use super::{CaptureSession, ScreenCapture};
 use crate::domain::AppState;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, Window};
 
 /// Emitted when the shared window or screen goes away on its own.
 pub const CAPTURE_ENDED_EVENT: &str = "screen-capture-ended";
 
+/// Lists every screen and window at once; their thumbnails then arrive on
+/// `on_thumbnail`, one message per source, as each is captured.
 #[tauri::command]
-pub async fn screen_capture_sources() -> Result<Vec<CaptureSource>, String> {
-    tauri::async_runtime::spawn_blocking(list_sources)
+pub async fn screen_capture_sources(
+    on_thumbnail: Channel<Thumbnail>,
+) -> Result<Vec<CaptureSource>, String> {
+    let sources = tauri::async_runtime::spawn_blocking(list_sources)
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())??;
+    thumbnails::stream(sources.iter().map(Target::from).collect(), move |t| {
+        let _ = on_thumbnail.send(t);
+    });
+    Ok(sources)
 }
 
 /// The share's default frame rate: the source's own refresh, up to 60.

@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core'
+import { Channel, invoke } from '@tauri-apps/api/core'
 
 import type { VideoElementConfig } from '../../types'
 
@@ -12,14 +12,24 @@ export interface CaptureSource {
   appName: string | null
   width: number
   height: number
-  thumbnail: string | null
+}
+
+/** A source's preview: a JPEG data URL, or null when it couldn't be taken in time. */
+export interface CaptureThumbnail {
+  id: string
+  url: string | null
 }
 
 /** Emitted by Rust when the shared window or screen goes away. */
 export const CAPTURE_ENDED_EVENT = 'screen-capture-ended'
 
-export function listCaptureSources(): Promise<CaptureSource[]> {
-  return invoke<CaptureSource[]>('screen_capture_sources')
+/** Lists every screen and window at once; their previews then arrive one by one. */
+export function listCaptureSources(
+  onThumbnail: (thumbnail: CaptureThumbnail) => void,
+): Promise<CaptureSource[]> {
+  return invoke<CaptureSource[]>('screen_capture_sources', {
+    onThumbnail: new Channel<CaptureThumbnail>(onThumbnail),
+  })
 }
 
 /** What Rust fails a capture with when macOS's screen-recording permission is missing. */
