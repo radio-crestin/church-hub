@@ -1,4 +1,4 @@
-import { removeXmlTags } from '../../../../utils/removeXmlTags'
+import { toPlainText } from '../../../../utils/toPlainText'
 import type { PresentationState } from '../../../presentation/types'
 
 /** A song, verse or passage shown on the screens, as the description lists it. */
@@ -9,15 +9,6 @@ export interface PresentedItem {
   text: string
   /** A single verse: the chapter it is in, so the next verse extends it. */
   verse?: { chapterTitle: string; number: number }
-}
-
-/** Plain text: line breaks kept, tags dropped, no `<` or `>` (YouTube refuses them). */
-export function toPlainText(html: string): string {
-  return removeXmlTags(html.replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n'))
-    .replace(/[<>]/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
 }
 
 /**

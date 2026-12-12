@@ -1,0 +1,89 @@
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
+
+import { sessionFolderName } from './sessionFolderName'
+import type { StreamSession, StreamSessionChange, StreamSource } from './types'
+import { createLogger } from '../../../utils/logger'
+import { getDataDir } from '../../../utils/paths'
+
+const logger = createLogger('stream-session')
+
+type StreamSessionListener = (change: StreamSessionChange) => void
+
+const listeners = new Set<StreamSessionListener>()
+let current: StreamSession | null = null
+
+function notify(change: StreamSessionChange) {
+  for (const listener of listeners) {
+    // A failing listener must not stop the stream or the other listeners.
+    try {
+      listener(change)
+    } catch (error) {
+      logger.error(`Stream session listener failed: ${error}`)
+    }
+  }
+}
+
+/** The livestream running now, or null. */
+export function getStreamSession(): StreamSession | null {
+  return current
+}
+
+/**
+ * Calls `listener`, synchronously, when a stream starts, changes or ends:
+ * a listener that sets a field (the HLS URL) does it before the stream's
+ * first event goes out. Returns the function that stops it.
+ */
+export function onStreamSession(listener: StreamSessionListener): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** The local HLS folder of a relay or camera stream (see StreamSession). */
+export function hlsDirOf(session: StreamSession): string {
+  return join(session.localDir, 'hls')
+}
+
+/** Starts a new stream session (ending the one before, if any). */
+export function startStreamSession(input: {
+  source: StreamSource
+  title: string | null
+  youtubeUrl: string | null
+  broadcastId: string | null
+}): StreamSession {
+  if (current) endStreamSession()
+  const id = randomUUID().replace(/-/g, '').slice(0, 8)
+  const startedAt = Date.now()
+  const folder = sessionFolderName(id, startedAt)
+  current = {
+    ...input,
+    id,
+    folder,
+    startedAt,
+    hlsUrl: null,
+    localDir: join(getDataDir(), 'streams', folder),
+  }
+  logger.info(`Stream ${folder} started (${input.source})`)
+  notify({ type: 'started', session: current })
+  return current
+}
+
+/** Changes the running session's fields (e.g. its HLS URL). */
+export function updateStreamSession(
+  patch: Partial<
+    Pick<StreamSession, 'title' | 'youtubeUrl' | 'broadcastId' | 'hlsUrl'>
+  >,
+): void {
+  if (!current) return
+  current = { ...current, ...patch }
+  notify({ type: 'updated', session: current })
+}
+
+/** Ends the running session; its listeners finish its files. */
+export function endStreamSession(): void {
+  const ended = current
+  if (!ended) return
+  current = null
+  logger.info(`Stream ${ended.folder} ended`)
+  notify({ type: 'ended', session: ended })
+}

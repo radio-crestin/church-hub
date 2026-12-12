@@ -7,6 +7,11 @@
 import { startStreaming, stopStreaming, switchScene } from './obs'
 import { obsConnection } from './obs/websocket-client'
 import {
+  endStreamSession,
+  getStreamSession,
+  startStreamSession,
+} from './stream-session'
+import {
   clearActiveBroadcastCache,
   createBroadcast,
   endBroadcast,
@@ -22,6 +27,7 @@ import {
   broadcastOBSStreamingStatus,
   broadcastStreamStartProgress,
 } from '../../websocket'
+import { emitLiveEvent } from '../live-events'
 
 const DEBUG = process.env.DEBUG === 'true'
 
@@ -33,6 +39,12 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
 
 // Mutex to prevent concurrent stream start requests
 let streamStartInProgress = false
+
+/** A start that failed: webhooks hear why, and the half-started stream ends. */
+function failStream(error: string) {
+  emitLiveEvent('stream.failed', { data: { error } })
+  endStreamSession()
+}
 
 /**
  * Check if stream start is currently in progress
@@ -105,6 +117,13 @@ export async function startStream(): Promise<{
     // Prime the cache so getActiveBroadcast() returns this broadcast
     setActiveBroadcastCache(broadcast)
 
+    startStreamSession({
+      source: 'obs-direct',
+      title: broadcast.title,
+      youtubeUrl: broadcast.url,
+      broadcastId: broadcast.broadcastId,
+    })
+
     // Step 3: Wait 5 seconds for YouTube to process the broadcast
     for (let i = 5; i > 0; i--) {
       broadcastStreamStartProgress({
@@ -140,6 +159,7 @@ export async function startStream(): Promise<{
           error: obsErrorMessage,
           updatedAt: Date.now(),
         })
+        failStream(obsErrorMessage)
         return { success: false, error: obsErrorMessage }
       }
     } else {
@@ -151,6 +171,7 @@ export async function startStream(): Promise<{
         error: 'Please connect to OBS first',
         updatedAt: Date.now(),
       })
+      failStream('OBS is not connected')
       return { success: false, error: 'OBS is not connected' }
     }
 
@@ -192,6 +213,8 @@ export async function startStream(): Promise<{
       actualStartTime: new Date(),
     })
 
+    emitLiveEvent('stream.started')
+
     return {
       success: true,
       broadcast: {
@@ -211,6 +234,7 @@ export async function startStream(): Promise<{
       error: errorMessage,
       updatedAt: Date.now(),
     })
+    failStream(errorMessage)
 
     return { success: false, error: errorMessage }
   } finally {
@@ -238,6 +262,11 @@ export async function stopStream(): Promise<{
     }
 
     await stopChapterLog()
+
+    if (getStreamSession()) {
+      emitLiveEvent('stream.stopped')
+      endStreamSession()
+    }
 
     if (activeBroadcast) {
       await endBroadcast(activeBroadcast.broadcastId)
@@ -267,6 +296,11 @@ export async function stopStream(): Promise<{
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : 'Failed to stop stream'
+    // The stream is over even when YouTube or OBS answered with an error.
+    if (getStreamSession()) {
+      emitLiveEvent('stream.stopped', { data: { error: errorMessage } })
+      endStreamSession()
+    }
     return { success: false, error: errorMessage }
   }
 }

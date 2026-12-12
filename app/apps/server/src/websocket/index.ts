@@ -866,11 +866,31 @@ export function broadcastOBSStreamingStatus(
   }
 }
 
+type OBSSceneListener = (sceneName: string) => void
+const obsSceneListeners = new Set<OBSSceneListener>()
+
+/**
+ * Calls `listener` with every OBS scene sent to the clients (the same scene
+ * may come twice: when Church Hub switches it and when OBS confirms).
+ * Returns the function that stops it.
+ */
+export function onOBSSceneBroadcast(listener: OBSSceneListener): () => void {
+  obsSceneListeners.add(listener)
+  return () => obsSceneListeners.delete(listener)
+}
+
 /**
  * Broadcasts current OBS scene to all connected clients
  */
 export function broadcastOBSCurrentScene(sceneName: string) {
   notifyDisplayChange()
+  for (const listener of obsSceneListeners) {
+    try {
+      listener(sceneName)
+    } catch (error) {
+      wsLogger.error(`OBS scene listener failed: ${error}`)
+    }
+  }
   const message = JSON.stringify({
     type: 'obs_current_scene',
     payload: {
