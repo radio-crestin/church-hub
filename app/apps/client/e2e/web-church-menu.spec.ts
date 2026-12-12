@@ -51,15 +51,15 @@ const TEXTS = {
   en: {
     choose: 'Choose your church',
     signIn: 'Sign in with Google',
-    join: 'Join or start a church',
+    join: 'Join or add a church',
     leave: 'Leave this church',
     signOut: 'Sign out',
-    noChurch: 'You’re not in a church yet.',
+    noChurch: 'You don’t have access to any churches yet.',
   },
   ro: {
     choose: 'Alege-ți biserica',
     signIn: 'Conectează-te cu Google',
-    join: 'Alătură-te sau adaugă o nouă biserică',
+    join: 'Alătură-te sau adaugă o biserică',
     leave: 'Ieși din biserică',
     signOut: 'Deconectează-te',
     noChurch: 'Încă nu ești la nicio biserică.',

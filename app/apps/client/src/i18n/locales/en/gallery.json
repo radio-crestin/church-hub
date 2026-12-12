@@ -21,9 +21,9 @@
     "errors": {
       "unsupportedType": "“{{name}}” is in an unsupported format. Choose a JPG, PNG, WebP or GIF image, or an MP4 or WebM video.",
       "fileTooLarge": "“{{name}}” is too large. Choose an image up to 50 MB or a video up to 1 GB.",
-      "fileTooLargeForStorage": "{{name}} is too large for the church's storage. Files can be up to {{max}}.",
-      "storageFull": "{{name}} was not uploaded: the church's storage is full ({{used}} of {{total}} used). Delete files you no longer need, then try again.",
-      "needsChurchPc": "{{name}}: uploads from here need the church computer for now. Upload it on the church computer.",
+      "fileTooLargeForStorage": "“{{name}}” is too large for the church’s storage. Choose a file up to {{max}}.",
+      "storageFull": "Couldn’t upload “{{name}}” because the church’s storage is full ({{used}} of {{total}} used). Delete files you no longer need and try again.",
+      "needsChurchPc": "For now, you can only upload “{{name}}” from the church computer.",
       "uploadFailed": "Couldn’t upload “{{name}}”. Try again."
     }
   },
@@ -33,8 +33,8 @@
     "present": "Show on screen",
     "localOnly": "Only on this computer",
     "localOnlyReason": {
-      "file_too_large": "Too large for the church's storage, so phones and the web app can't show it.",
-      "quota_exceeded": "The church's storage is full, so phones and the web app can't show it."
+      "file_too_large": "The file is too large for the church’s storage, so you can’t show it on a phone or in the web app.",
+      "quota_exceeded": "The church’s storage is full, so you can’t show this file on a phone or in the web app."
     }
   },
   "preview": {

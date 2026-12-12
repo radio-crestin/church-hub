@@ -1239,8 +1239,8 @@
           "aiSearch": "AI search: enter the API key again",
           "liveTranslation": "Live translation: enter the API keys again",
           "users": "Users: phones sign in again with a new code",
-          "livestreamHls": "HLS & S3: enter the S3 secret key again, then turn the upload back on",
-          "webhooks": "Webhooks: enter their URLs and signing secrets again, then turn them on"
+          "livestreamHls": "HLS and S3: re-enter the S3 secret key, then turn uploads back on",
+          "webhooks": "Webhooks: re-enter the URLs and signing keys, then turn the webhooks back on"
         },
         "dismiss": "Done"
       }
@@ -1566,7 +1566,7 @@
           "168": "7 days",
           "never": "Until deleted"
         },
-        "followHidden": "Viewers see black when the projection is hidden",
+        "followHidden": "Show viewers a black screen when you hide the content",
         "create": "Create link",
         "createError": "Couldn’t create the link. Try again.",
         "linkLabel": "Live link",
@@ -1581,8 +1581,8 @@
         "noExpiry": "Doesn’t expire",
         "insteadHint": "Share the screen live for the whole congregation.",
         "delete": "Delete",
-        "deleted": "Link deleted: its viewers no longer see the screen",
-        "deleteError": "The link couldn't be deleted",
+        "deleted": "Link deleted. Viewers can no longer see the screen.",
+        "deleteError": "Couldn’t delete the link. Try again.",
         "watching_zero": "Nobody watching",
         "watching_one": "1 watching",
         "watching_other": "{{count}} watching"
@@ -1593,17 +1593,17 @@
       "title": "Share",
       "popOut": "Open in a window",
       "back": "Back",
-      "allLinks": "All links",
-      "another": "Another link",
+      "allLinks": "View all links",
+      "another": "Create another link",
       "done": "Done",
       "kinds": {
         "screen": {
-          "title": "A projection screen",
-          "description": "Anyone with the link watches it live on a phone or laptop, and can't change anything."
+          "title": "Share screen live",
+          "description": "Anyone with the link can watch the screen live on a phone or laptop. They can only watch."
         },
         "access": {
-          "title": "Access to the app",
-          "description": "Whoever opens the link is signed in as the user you choose, with their permissions."
+          "title": "Share app access",
+          "description": "Anyone who opens the link signs in as the user you choose and gets their permissions."
         }
       },
       "steps": {
@@ -1613,33 +1613,33 @@
         },
         "screen": {
           "title": "Choose the screen",
-          "description": "Anyone with the link watches it live, and can't change anything."
+          "description": "Anyone with the link can watch the screen live. They can only watch."
         },
         "access": {
           "title": "Choose the user",
-          "description": "Whoever opens the link is signed in as this user, with their permissions."
+          "description": "Anyone who opens the link signs in as this user and gets their permissions."
         },
         "screen-link": {
           "title": "Link to “{{name}}”",
-          "description": "Send the link, or show its QR code."
+          "description": "Send the link or show its QR code."
         },
         "access-link": {
           "title": "Access as {{name}}",
-          "description": "Send it only to the person who will use it."
+          "description": "Send the link only to the person who will use it."
         }
       },
       "access": {
         "user": "User",
         "name": "Link name (optional)",
-        "namePlaceholder": "For example: Andrei's phone",
+        "namePlaceholder": "Andrei’s phone",
         "advanced": "Advanced settings",
         "networkOnly": "Only on the church network",
         "networkOnlyHint": "The link works only on the church network, without Church Hub Cloud.",
-        "notConnected": "A link that works from anywhere goes through Church Hub Cloud, and this computer isn’t connected to it.",
+        "notConnected": "Connect this computer to Church Hub Cloud to create a link that works from anywhere.",
         "create": "Create link",
-        "createError": "The link couldn’t be created. Try again.",
+        "createError": "Couldn’t create the link. Try again.",
         "linkLabel": "Access link",
-        "qrAlt": "QR code of the access link",
+        "qrAlt": "QR code for the access link",
         "linkHint": "Whoever opens it is signed in as {{name}} until you delete the link.",
         "reach": {
           "cloud": "It works from anywhere.",
@@ -1649,27 +1649,27 @@
           "cloud": "From anywhere",
           "network": "Church network"
         },
-        "createdOn": "created {{date}}",
-        "lastUsed": "last used {{date}}",
-        "deleted": "Link deleted: it no longer signs anyone in",
-        "deleteError": "The link couldn't be deleted",
-        "notAllowed": "You can’t give access as a user who has permissions you don’t have.",
-        "userGone": "This user no longer exists or has been deactivated.",
-        "notUsedYet": "not used yet",
+        "createdOn": "Created {{date}}",
+        "lastUsed": "Last used {{date}}",
+        "deleted": "Link deleted. It no longer gives access to the app.",
+        "deleteError": "Couldn’t delete the link. Try again.",
+        "notAllowed": "You can only share access as a user whose permissions you already have. Choose another user.",
+        "userGone": "This user no longer exists or has been deactivated. Choose another user.",
+        "notUsedYet": "Not used yet",
         "permissions_one": "{{count}} permission",
         "permissions_other": "{{count}} permissions"
       },
       "page": {
         "title": "Shared links",
-        "newLink": "New link",
-        "screens": "Live screens",
-        "screensDescription": "Live links to the screens. Copy one again, or delete it: its viewers lose the screen at once.",
-        "access": "Access to the app",
-        "accessDescription": "Links that sign someone in as one of the users. Copy one again, or delete it: it stops working at once.",
-        "noScreenLinks": "No screen is shared.",
-        "noAccessLinks": "No access link yet."
+        "newLink": "Create link",
+        "screens": "Live screen links",
+        "screensDescription": "Copy a link to share it again. Deleting it immediately stops live viewing through that link.",
+        "access": "Access links",
+        "accessDescription": "Copy a link to share access as the selected user. Deleting the link makes it stop working right away.",
+        "noScreenLinks": "Create a link to share a screen live.",
+        "noAccessLinks": "Create a link to share access to the app."
       },
-      "allLinksCount": "All links ({{count}})"
+      "allLinksCount": "View all links ({{count}})"
     },
     "developer": {
       "title": "Developer tools",
@@ -1828,7 +1828,7 @@
       },
       "ffmpeg": {
         "title": "FFmpeg",
-        "attribution": "Streaming through Church Hub runs <source>FFmpeg</source>, free software under the <licence>GNU GPL v3</licence>, installed next to Church Hub as a program of its own."
+        "attribution": "Church Hub uses <source>FFmpeg</source> for streaming. FFmpeg is free software under the <licence>GNU GPL v3</licence> and is installed alongside Church Hub as a separate program."
       }
     },
     "cloudDevices": {
@@ -1912,7 +1912,7 @@
       }
     },
     "webhooks": {
-      "signature": "Check the signature"
+      "signature": "Signature verification"
     }
   },
   "developerPages": {

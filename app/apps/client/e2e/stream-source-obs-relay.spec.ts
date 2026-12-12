@@ -136,7 +136,7 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   await expect(dialog).toBeVisible()
   expect(obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
   await dialog
-    .getByRole('button', { name: /Change OBS's settings|Schimbă setările OBS/ })
+    .getByRole('button', { name: /Change OBS settings|Schimbă setările OBS/ })
     .click()
   await expect(setup).toHaveAttribute('data-state', 'usesChurchHub')
   expect(obs.streamService()).toEqual({
@@ -204,9 +204,11 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   await expect
     .poll(() => obs.streamService().streamServiceSettings.server)
     .toBe(`rtmp://127.0.0.1:${newPort}/live`)
-  await relay.getByRole('button', { name: /^(New key|Cheie nouă)$/ }).click()
+  await relay
+    .getByRole('button', { name: /^(Create key|Creează cheia)$/ })
+    .click()
   await page
-    .getByRole('button', { name: /^(Create a new key|Creează o cheie nouă)$/ })
+    .getByRole('button', { name: /^(Create new key|Creează cheia nouă)$/ })
     .click()
   const keyShown = page.getByTestId('ingest-key').locator('code')
   await expect(keyShown).not.toHaveText(key)
@@ -225,11 +227,13 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   const still = page.getByTestId('obs-still-on-church-hub')
   await expect(still).toBeVisible()
   await still
-    .getByRole('button', { name: /^(Restore OBS|Pune la loc setările OBS)$/ })
+    .getByRole('button', {
+      name: /^(Restore OBS settings|Restaurează setările OBS)$/,
+    })
     .click()
   await page
     .getByTestId('restore-obs-dialog')
-    .getByRole('button', { name: /Put them back|Pune-le la loc/ })
+    .getByRole('button', { name: /Restore settings|Restaurează setările/ })
     .click()
   await expect.poll(() => obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
   await expect(still).toHaveCount(0)

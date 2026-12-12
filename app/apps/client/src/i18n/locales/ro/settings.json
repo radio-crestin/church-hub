@@ -1233,7 +1233,7 @@
       },
       "locked": "Church Hub nu a putut debloca parolele și cheile salvate. Deblochează seiful de parole al sistemului, apoi repornește Church Hub.",
       "otherComputer": "Când restaurezi o copie de rezervă pe alt calculator, conectează-te și introdu din nou cheile pe acel calculator.",
-      "notInCloud": "Copiile de rezervă în cloud și în Google Drive nu includ cheile API, parolele OBS, URL-urile webhook-urilor sau datele de conectare la YouTube și Google Drive. Configurează-le din nou după restaurare. Pentru o copie completă, fă o copie de rezervă pe acest calculator.",
+      "notInCloud": "Copiile de rezervă din cloud și din Google Drive nu includ cheile API, parolele OBS, adresele webhook-urilor sau datele de conectare la YouTube și Google Drive. Configurează-le din nou după restaurare. Pentru o copie completă, fă o copie de rezervă pe acest calculator.",
       "reset": {
         "title": "Church Hub a șters datele de conectare și cheile salvate pentru că nu le-a putut debloca pe acest calculator. Configurează-le din nou.",
         "features": {
@@ -1248,8 +1248,8 @@
           "aiSearch": "Căutare AI: introdu din nou cheia API",
           "liveTranslation": "Traducere live: introdu din nou cheile API",
           "users": "Utilizatori: conectează din nou telefoanele cu un cod nou",
-          "livestreamHls": "HLS și S3: introdu din nou cheia secretă S3, apoi pornește din nou încărcarea",
-          "webhooks": "Webhook-uri: introdu din nou URL-urile și cheile de semnare, apoi pornește-le"
+          "livestreamHls": "HLS și S3: reintrodu cheia secretă S3, apoi repornește încărcarea",
+          "webhooks": "Webhook-uri: reintrodu adresele și cheile de semnare, apoi reactivează webhook-urile"
         },
         "dismiss": "Gata"
       }
@@ -1587,9 +1587,9 @@
           "3": "3 ore",
           "24": "1 zi",
           "168": "7 zile",
-          "never": "Până îl ștergeți"
+          "never": "Până îl ștergi"
         },
-        "followHidden": "Cei care urmăresc văd negru când ascundeți proiecția",
+        "followHidden": "Cei care urmăresc văd un ecran negru când ascunzi conținutul",
         "create": "Creează linkul",
         "createError": "Linkul nu a putut fi creat. Încearcă din nou.",
         "linkLabel": "Link pentru vizionare live",
@@ -1604,10 +1604,10 @@
         "noExpiry": "Nu expiră",
         "insteadHint": "Distribuie ecranul live pentru întreaga adunare.",
         "delete": "Șterge",
-        "deleted": "Link șters: cei care urmăreau nu mai văd ecranul",
-        "deleteError": "Linkul nu a putut fi șters",
+        "deleted": "Link șters. Cei care îl urmăreau nu mai văd ecranul.",
+        "deleteError": "Linkul nu a putut fi șters. Încearcă din nou.",
         "watching_zero": "Nu urmărește nimeni",
-        "watching_one": "Urmărește o persoană",
+        "watching_one": "Urmărește 1 persoană",
         "watching_few": "Urmăresc {{count}} persoane",
         "watching_other": "Urmăresc {{count}} de persoane"
       }
@@ -1617,54 +1617,54 @@
       "title": "Distribuie",
       "popOut": "Deschide într-o fereastră",
       "back": "Înapoi",
-      "allLinks": "Toate linkurile",
-      "another": "Încă un link",
+      "allLinks": "Vezi toate linkurile",
+      "another": "Creează alt link",
       "done": "Gata",
       "kinds": {
         "screen": {
-          "title": "Un ecran de proiecție",
-          "description": "Oricine are linkul îl urmărește în direct pe telefon sau laptop, fără să poată schimba ceva."
+          "title": "Distribuie ecranul live",
+          "description": "Oricine are linkul poate urmări ecranul live pe telefon sau laptop, fără să poată schimba nimic."
         },
         "access": {
-          "title": "Acces la aplicație",
-          "description": "Cine deschide linkul intră în aplicație ca utilizatorul ales, cu permisiunile lui."
+          "title": "Distribuie accesul",
+          "description": "Cine deschide linkul se conectează ca utilizatorul pe care îl alegi, cu permisiunile lui."
         }
       },
       "steps": {
         "kind": {
-          "title": "Distribuie",
-          "description": "Ce doriți să distribuiți?"
+          "title": "Distribuire",
+          "description": "Ce vrei să distribui?"
         },
         "screen": {
-          "title": "Alegeți ecranul",
-          "description": "Oricine are linkul îl urmărește în direct, fără să poată schimba ceva."
+          "title": "Alege ecranul",
+          "description": "Oricine are linkul poate urmări ecranul live, fără să poată schimba nimic."
         },
         "access": {
-          "title": "Alegeți utilizatorul",
-          "description": "Cine deschide linkul intră în aplicație ca acest utilizator, cu permisiunile lui."
+          "title": "Alege utilizatorul",
+          "description": "Cine deschide linkul se conectează ca acest utilizator, cu permisiunile lui."
         },
         "screen-link": {
           "title": "Linkul pentru „{{name}}”",
-          "description": "Trimiteți linkul sau arătați-le codul QR."
+          "description": "Trimite linkul sau arată codul QR."
         },
         "access-link": {
           "title": "Acces ca {{name}}",
-          "description": "Trimiteți-l doar persoanei care îl va folosi."
+          "description": "Trimite linkul doar persoanei care îl va folosi."
         }
       },
       "access": {
         "user": "Utilizator",
         "name": "Numele linkului (opțional)",
-        "namePlaceholder": "De exemplu: telefonul lui Andrei",
+        "namePlaceholder": "Telefonul lui Andrei",
         "advanced": "Setări avansate",
         "networkOnly": "Doar în rețeaua bisericii",
         "networkOnlyHint": "Linkul merge doar în rețeaua bisericii, fără Church Hub Cloud.",
-        "notConnected": "Un link care merge de oriunde trece prin Church Hub Cloud, iar acest calculator nu este conectat la el.",
+        "notConnected": "Conectează acest calculator la Church Hub Cloud ca să creezi un link care merge de oriunde.",
         "create": "Creează linkul",
-        "createError": "Linkul nu a putut fi creat. Încercați din nou.",
-        "linkLabel": "Linkul de acces",
-        "qrAlt": "Codul QR al linkului de acces",
-        "linkHint": "Cine îl deschide intră în aplicație ca {{name}}, până ștergeți linkul.",
+        "createError": "Linkul nu a putut fi creat. Încearcă din nou.",
+        "linkLabel": "Link de acces",
+        "qrAlt": "Cod QR pentru linkul de acces",
+        "linkHint": "Cine deschide linkul se conectează ca {{name}} până când ștergi linkul.",
         "reach": {
           "cloud": "Merge de oriunde.",
           "network": "Merge doar în rețeaua bisericii."
@@ -1673,28 +1673,28 @@
           "cloud": "De oriunde",
           "network": "Rețeaua bisericii"
         },
-        "createdOn": "creat pe {{date}}",
-        "lastUsed": "folosit ultima dată pe {{date}}",
-        "deleted": "Link șters: nu mai dă acces nimănui",
-        "deleteError": "Linkul nu a putut fi șters",
-        "notAllowed": "Nu puteți da acces ca un utilizator care are permisiuni pe care dumneavoastră nu le aveți.",
-        "userGone": "Acest utilizator nu mai există sau a fost dezactivat.",
-        "notUsedYet": "nefolosit încă",
+        "createdOn": "Creat pe {{date}}",
+        "lastUsed": "Ultima utilizare pe {{date}}",
+        "deleted": "Link șters. Nu mai dă acces la aplicație.",
+        "deleteError": "Linkul nu a putut fi șters. Încearcă din nou.",
+        "notAllowed": "Pentru a da acces ca alt utilizator, trebuie să ai toate permisiunile lui. Alege alt utilizator.",
+        "userGone": "Acest utilizator nu mai există sau a fost dezactivat. Alege alt utilizator.",
+        "notUsedYet": "Încă nefolosit",
         "permissions_one": "{{count}} permisiune",
         "permissions_few": "{{count}} permisiuni",
         "permissions_other": "{{count}} de permisiuni"
       },
       "page": {
         "title": "Linkuri distribuite",
-        "newLink": "Link nou",
-        "screens": "Ecrane în direct",
-        "screensDescription": "Linkurile în direct ale ecranelor. Copiați unul din nou sau ștergeți-l: cei care îl urmăresc pierd ecranul imediat.",
-        "access": "Acces la aplicație",
-        "accessDescription": "Linkuri prin care cineva intră în aplicație ca unul dintre utilizatori. Copiați unul din nou sau ștergeți-l: nu mai funcționează din acel moment.",
-        "noScreenLinks": "Niciun ecran nu este distribuit.",
-        "noAccessLinks": "Niciun link de acces încă."
+        "newLink": "Creează linkul",
+        "screens": "Linkuri pentru ecrane live",
+        "screensDescription": "Copiază un link ca să-l distribui din nou. Dacă îl ștergi, cei care îl folosesc nu mai văd ecranul din acel moment.",
+        "access": "Linkuri de acces",
+        "accessDescription": "Copiază un link ca să dai din nou acces ca utilizatorul ales. Dacă îl ștergi, linkul nu mai funcționează din acel moment.",
+        "noScreenLinks": "Creează un link ca să distribui un ecran live.",
+        "noAccessLinks": "Creează un link ca să dai acces la aplicație."
       },
-      "allLinksCount": "Toate linkurile ({{count}})"
+      "allLinksCount": "Vezi toate linkurile ({{count}})"
     },
     "developer": {
       "title": "Instrumente pentru dezvoltatori",
@@ -1853,7 +1853,7 @@
       },
       "ffmpeg": {
         "title": "FFmpeg",
-        "attribution": "Transmisiunea prin Church Hub folosește <source>FFmpeg</source>, program liber sub licența <licence>GNU GPL v3</licence>, instalat lângă Church Hub ca program separat."
+        "attribution": "Church Hub folosește <source>FFmpeg</source> pentru transmisiuni live. FFmpeg este un program liber sub licența <licence>GNU GPL v3</licence> și este instalat alături de Church Hub, ca program separat."
       }
     },
     "cloudDevices": {
@@ -1939,7 +1939,7 @@
       }
     },
     "webhooks": {
-      "signature": "Verifică semnătura"
+      "signature": "Verificarea semnăturii"
     }
   },
   "developerPages": {

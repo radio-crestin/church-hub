@@ -123,14 +123,14 @@
     }
   },
   "s3Storage": {
-    "endpoint": "S3 endpoint",
+    "endpoint": "S3 address",
     "region": "Region",
     "bucket": "Bucket",
     "pathPrefix": "Folder in the bucket",
     "accessKeyId": "Access key",
     "secretAccessKey": "Secret key",
-    "publicBaseUrl": "Public URL of the bucket",
-    "secretKept": "Saved; leave empty to keep it",
+    "publicBaseUrl": "Public bucket address",
+    "secretKept": "Leave blank to keep it",
     "placeholder": {
       "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
       "region": "auto",
@@ -143,19 +143,19 @@
   },
   "linkedItem": {
     "songs": {
-      "opening": "Opening the song…",
+      "opening": "Opening song…",
       "missing": "This song isn’t on this device",
       "back": "Back to songs",
       "copyLink": "Copy link"
     },
     "schedules": {
-      "opening": "Opening the presentation…",
+      "opening": "Opening presentation…",
       "missing": "This presentation isn’t on this device",
       "back": "Back to presentations",
       "copyLink": "Copy link"
     },
-    "missingHint": "It may have been deleted, or it hasn’t reached this device yet.",
-    "copyFailed": "The link could not be copied.",
+    "missingHint": "It may have been deleted or may not have synced to this device yet.",
+    "copyFailed": "Couldn’t copy the link. Try again.",
     "copied": "Link copied. People in your church can open it."
   }
 }

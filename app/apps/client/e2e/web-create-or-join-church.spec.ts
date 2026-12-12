@@ -217,7 +217,7 @@ test.describe
       const instructions = page.getByTestId('join-instructions')
       await expect(instructions).toContainText(CHURCH.name)
       await expect(instructions).toContainText(MEMBER.email)
-      await expect(instructions).toContainText('Settings › Users › Add User')
+      await expect(instructions).toContainText('Settings › Users › Add user')
       await page.getByTestId('join-copy').click()
       const message = await page.evaluate(() => navigator.clipboard.readText())
       expect(message).toContain(MEMBER.email)
@@ -263,7 +263,9 @@ test.describe
       await page.getByTestId('join-church-link').fill('https://example.com/x')
       await page.getByTestId('join-church-link-open').click()
       await expect(
-        page.getByText("That isn't a Church Hub join link."),
+        page.getByText(
+          'That isn’t a Church Hub join link. Check the link and try again.',
+        ),
       ).toBeVisible()
 
       // A link from any host opens this app's own join page, its fragment

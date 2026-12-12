@@ -22,9 +22,9 @@
     "errors": {
       "unsupportedType": "Formatul fișierului „{{name}}” nu e acceptat. Alege o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
       "fileTooLarge": "Fișierul „{{name}}” e prea mare. Alege o imagine de cel mult 50 MB sau un videoclip de cel mult 1 GB.",
-      "fileTooLargeForStorage": "Fișierul {{name}} este prea mare pentru spațiul bisericii. Fișierele pot avea cel mult {{max}}.",
-      "storageFull": "Fișierul {{name}} nu a fost încărcat: spațiul bisericii este plin ({{used}} din {{total}} folosiți). Șterge fișierele de care nu mai ai nevoie, apoi încearcă din nou.",
-      "needsChurchPc": "{{name}}: deocamdată, fișierele se încarcă doar de pe calculatorul bisericii. Încarcă-l de acolo.",
+      "fileTooLargeForStorage": "Fișierul „{{name}}” e prea mare pentru spațiul bisericii. Alege un fișier de cel mult {{max}}.",
+      "storageFull": "Nu s-a putut încărca fișierul „{{name}}” pentru că spațiul bisericii e plin ({{used}} ocupați din {{total}}). Șterge fișierele de care nu mai ai nevoie și încearcă din nou.",
+      "needsChurchPc": "Deocamdată, poți încărca fișierul „{{name}}” doar de pe calculatorul bisericii.",
       "uploadFailed": "Nu s-a putut încărca fișierul „{{name}}”. Încearcă din nou."
     }
   },
@@ -34,8 +34,8 @@
     "present": "Afișează pe ecran",
     "localOnly": "Doar pe acest calculator",
     "localOnlyReason": {
-      "file_too_large": "Prea mare pentru spațiul bisericii: telefoanele și aplicația web nu îl pot afișa.",
-      "quota_exceeded": "Spațiul bisericii este plin: telefoanele și aplicația web nu îl pot afișa."
+      "file_too_large": "Fișierul e prea mare pentru spațiul bisericii, așa că nu-l poți afișa pe telefon sau în aplicația web.",
+      "quota_exceeded": "Spațiul bisericii e plin, așa că nu poți afișa fișierul pe telefon sau în aplicația web."
     }
   },
   "preview": {
