@@ -21,6 +21,7 @@ export const SECRETS = {
   cloudToken: 'chs_e2e-cloud-token-plain-0123456789',
   cloudReadPath: 'e2e-read-path-secret-plain-0123456789abcdef',
   s3Secret: 'e2e-s3-secret-access-key-plain-0123',
+  hlsSecret: 'e2e-hls-secret-access-key-plain-0123',
   adminToken: 'usr_e2e-admin-token-plain-0123456789abcdef',
   systemToken: 'sys_e2e-system-token-plain-0123456789abcd',
   deleted: 'e2e-deleted-secret-plain-0123456789',
@@ -95,6 +96,10 @@ export function toPlainTextShape(databasePath: string) {
       `INSERT INTO song_source_storage (id, endpoint, bucket, access_key_id, secret_access_key, public_base_url)
        VALUES (1, 'http://127.0.0.1:9', 'e2e-bucket', 'AKIAE2E', ?, 'http://127.0.0.1:9/e2e-bucket')`,
     ).run(SECRETS.s3Secret)
+    db.prepare(
+      `INSERT INTO livestream_hls_storage (id, is_enabled, endpoint, bucket, access_key_id, secret_access_key, public_base_url)
+       VALUES (1, 1, 'http://127.0.0.1:9', 'e2e-hls', 'AKIAE2EHLS', ?, 'http://127.0.0.1:9/e2e-hls')`,
+    ).run(SECRETS.hlsSecret)
     db.prepare(
       'UPDATE users SET token = ?, token_hash = ? WHERE is_super_admin = 1',
     ).run(SECRETS.adminToken, sha256(SECRETS.adminToken))

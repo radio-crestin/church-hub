@@ -4,11 +4,18 @@ import type { SecretPlace } from '../secret-store/secretPlace'
 
 const trimSlashes = (value: string) => value.trim().replace(/^\/+|\/+$/g, '')
 
-/** Throws when a URL is not http(s); the message names the field. */
+/**
+ * Throws when a URL is not http(s), or carries a user name or password (the
+ * public URL goes into every shared link and livestream event); the message
+ * names the field.
+ */
 function requireHttpUrl(value: string, field: string): string {
   const url = new URL(value.trim())
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new Error(`${field} must be an http(s) URL`)
+  }
+  if (url.username || url.password) {
+    throw new Error(`${field} must not hold a user name or password`)
   }
   return url.toString().replace(/\/+$/, '')
 }

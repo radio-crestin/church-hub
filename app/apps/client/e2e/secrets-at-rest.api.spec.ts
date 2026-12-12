@@ -132,6 +132,12 @@ test('the first start seals every secret and leaves no plain copy', async () => 
   ).toBe(SECRETS.s3Secret)
   expect(
     openStored(
+      'SELECT secret_access_key AS value FROM livestream_hls_storage',
+      'livestream_hls_storage.secret_access_key',
+    ),
+  ).toBe(SECRETS.hlsSecret)
+  expect(
+    openStored(
       'SELECT session_token AS value FROM app_sessions',
       'app_sessions.session_token:System API Token',
     ),
@@ -184,6 +190,9 @@ test('after the restart every feature still uses its secret', async () => {
   const storage = await json(apiA.get('/api/song-sources/storage'))
   expect(storage.data).toMatchObject({ hasSecret: true })
   expect(JSON.stringify(storage)).not.toContain(SECRETS.s3Secret)
+  const hls = await json(apiA.get('/api/livestream/hls/config'))
+  expect(hls.data).toMatchObject({ hasSecret: true, isEnabled: true })
+  expect(JSON.stringify(hls)).not.toContain(SECRETS.hlsSecret)
 
   const status = await json(apiA.get('/api/secret-store'))
   expect(status.data).toEqual({
@@ -337,6 +346,7 @@ test('a backup restored on another computer asks to set its features up again', 
     'google-drive',
     'listener-link',
     'live-translation',
+    'livestream-hls',
     'obs',
     'remote-access',
     'song-sources',
@@ -357,6 +367,13 @@ test('a backup restored on another computer asks to set its features up again', 
   expect(youtube.data.isAuthenticated).toBe(false)
   const storage = await json(apiB.get('/api/song-sources/storage'))
   expect(storage.data).toMatchObject({ bucket: 'e2e-bucket', hasSecret: false })
+  // No key, so off: no stream tries to upload with none.
+  const hls = await json(apiB.get('/api/livestream/hls/config'))
+  expect(hls.data).toMatchObject({
+    bucket: 'e2e-hls',
+    hasSecret: false,
+    isEnabled: false,
+  })
   const translation = await json(apiB.get('/api/live-translation/settings'))
   expect(translation).toMatchObject({ geminiApiKey: '', openaiApiKey: '' })
 

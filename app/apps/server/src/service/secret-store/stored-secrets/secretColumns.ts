@@ -59,6 +59,14 @@ function forgetServerSecret(db: Database, rowid: number, key = '') {
   )
 }
 
+/** HLS & S3 without its key: off until the key is entered again. */
+function forgetHlsKey(db: Database, rowid: number) {
+  db.run(
+    "UPDATE livestream_hls_storage SET secret_access_key = '', is_enabled = 0 WHERE rowid = ?",
+    [rowid],
+  )
+}
+
 /** As disconnectCloudSync: the church's owner recovers it on this computer. */
 function forgetCloudChurch(db: Database) {
   db.run('DELETE FROM cloud_sync')
@@ -111,7 +119,9 @@ export const SECRET_COLUMNS: readonly SecretColumn[] = [
     table: 'livestream_hls_storage',
     column: 'secret_access_key',
     feature: () => 'livestream-hls',
-    forget: blank('livestream_hls_storage', 'secret_access_key'),
+    // Off too (forgotten here or stripped from a copy): a stream never
+    // tries to upload with no key.
+    forget: forgetHlsKey,
   },
   {
     table: 'users',

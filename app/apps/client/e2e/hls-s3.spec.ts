@@ -177,6 +177,17 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
   const verse = events.find((event) => event.event === 'bible.shown')
   expect(verse.content.text).toBe(VERSE)
 
+  // Nothing uploaded holds a key: the bucket's, YouTube's tokens.
+  for (const [path, body] of s3.objects) {
+    for (const secret of ['e2e-secret', 'e2e-access', 'e2e-refresh']) {
+      expect({ path, secret, found: body.includes(secret) }).toEqual({
+        path,
+        secret,
+        found: false,
+      })
+    }
+  }
+
   // The whole stream's subtitles, to attach to the YouTube video.
   const full = rig.object(folder, 'subtitles/full.vtt') ?? ''
   expect(full).toContain(lyric)

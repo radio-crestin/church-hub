@@ -60,6 +60,15 @@ test('the secret key never comes back, and goes to no new endpoint', async () =>
   })
   expect(tried.status()).toBe(400)
 
+  // The public URL goes into every event and playlist: no credentials in it.
+  const withCredentials = await rig.api.put('/api/livestream/hls/config', {
+    data: {
+      ...rig.hlsConfig(false),
+      publicBaseUrl: `http://user:e2e-hls-secret@127.0.0.1:9/${BUCKET}`,
+    },
+  })
+  expect(withCredentials.status()).toBe(400)
+
   const test = await rig.api.post('/api/livestream/hls/test', {
     data: { ...rig.hlsConfig(false), secretAccessKey: '' },
   })
