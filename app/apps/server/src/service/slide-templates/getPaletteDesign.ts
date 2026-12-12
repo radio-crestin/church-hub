@@ -32,7 +32,7 @@ export interface Palette {
 type Layout = Record<string, unknown>
 type Element = Record<string, unknown> & { style: Record<string, unknown> }
 
-/** The verse centred, the reference under it, a calm fade, no clock. */
+/** The verse centred, the reference under it, a calm fade; the clock stays top-right. */
 const VERSE_BOX = { top: 14, right: 12, bottom: 30, left: 12 }
 const REFERENCE_BOX = { top: 74, right: 12, bottom: 14, left: 12 }
 const FADE = { type: 'fade', duration: 900, delay: 0, easing: 'ease-in-out' }
@@ -136,6 +136,18 @@ function reference(element: unknown, palette: Palette): Element {
   }
 }
 
+/** The clock in the theme's text colour, readable on a light page too. */
+function clockOf(
+  clock: TemplateDesign['globalSettings']['clockConfig'],
+  palette: Palette,
+) {
+  if (!clock) return clock
+  return restyle(clock, {
+    color: palette.text,
+    shadow: !!palette.onMedia,
+  }) as unknown as typeof clock
+}
+
 /**
  * A design from a palette: the classic layouts in its colours, font and
  * background, with the verses (Bible verse, passage, verse lists) centred and
@@ -149,7 +161,7 @@ export function getPaletteDesign(palette: Palette): TemplateDesign {
   const layouts = Object.fromEntries(
     Object.entries(design.layouts).map(([kind, layout]) => [
       kind,
-      { ...layout, background, clockEnabled: false },
+      { ...layout, background },
     ]),
   ) as unknown as TemplateDesign['layouts']
 
@@ -213,6 +225,7 @@ export function getPaletteDesign(palette: Palette): TemplateDesign {
       ...design.globalSettings,
       defaultBackground:
         background as TemplateDesign['globalSettings']['defaultBackground'],
+      clockConfig: clockOf(design.globalSettings.clockConfig, palette),
     },
   }
 }
