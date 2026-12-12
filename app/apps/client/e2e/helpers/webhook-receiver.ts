@@ -2,8 +2,9 @@ import { createHmac } from 'node:crypto'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-/** One POST a webhook received: its headers and its raw body. */
+/** One POST a webhook received: its path, headers and raw body. */
 export interface ReceivedWebhook {
+  path: string
   headers: IncomingHttpHeaders
   body: string
 }
@@ -29,6 +30,7 @@ export async function startWebhookReceiver(): Promise<WebhookReceiver> {
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
     req.on('end', () => {
       received.push({
+        path: req.url ?? '',
         headers: req.headers,
         body: Buffer.concat(chunks).toString('utf8'),
       })

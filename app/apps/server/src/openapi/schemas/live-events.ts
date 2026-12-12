@@ -1,4 +1,7 @@
-import { LIVE_EVENT_NAMES } from '../../service/live-events/types'
+import {
+  LIVE_EVENT_NAMES,
+  LIVE_EVENT_VERSION,
+} from '../../service/live-events/types'
 import { WEBHOOK_TEST_EVENT } from '../../service/webhooks/types'
 
 const nullable = (schema: Record<string, unknown>) => ({
@@ -17,14 +20,29 @@ export const liveEventSchemas = {
   LiveEvent: {
     type: 'object',
     description:
-      'One thing that happened live, with the stream, the presentation and the screens as they were at that moment',
-    required: ['id', 'event', 'occurredAt', 'stream', 'content', 'screen'],
+      'One thing that happened live, with the stream, the presentation and the screens as they were at that moment. Church Hub’s webhook format, documented field by field in docs/webhooks.md; `metadata/events.jsonl` in each stream’s folder holds the same objects, one per line.',
+    required: [
+      'version',
+      'id',
+      'event',
+      'occurredAt',
+      'stream',
+      'content',
+      'screen',
+    ],
     properties: {
+      version: {
+        type: 'integer',
+        const: LIVE_EVENT_VERSION,
+        example: LIVE_EVENT_VERSION,
+        description:
+          'The format’s version. Fields are only added within a version; a removal or a change of meaning raises it.',
+      },
       id: {
         type: 'string',
         example: 'evt_8f14e45f-ceea-467f-a0e6-ae3c5f8e1d2b',
         description:
-          'The same event in every webhook and in events.jsonl (also the `X-ChurchHub-Delivery` header)',
+          'The same event in every webhook, on every retry, and in events.jsonl (also the `X-ChurchHub-Delivery` header): deduplicate by it',
       },
       event: {
         type: 'string',
@@ -39,7 +57,7 @@ export const liveEventSchemas = {
         type: 'object',
         additionalProperties: true,
         description:
-          'Extras of some events: `previous` (the content that left) on `*.hidden` and `presentation.cleared`, `scene` and `previousScene` on `obs.scene_changed`, the error on `stream.failed`',
+          'Extras of some events: `previous` (the LiveContent that left) on `*.hidden` and `presentation.cleared`; `scene` and `previousScene` on `obs.scene_changed`; `error` (a message) on `stream.failed`, and on `stream.stopped` when stopping met an error',
       },
     },
   },

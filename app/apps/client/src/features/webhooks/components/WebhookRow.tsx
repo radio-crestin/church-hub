@@ -23,7 +23,7 @@ export function WebhookRow({ webhook }: { webhook: Webhook }) {
           {webhook.name}
         </span>
         <span className="block truncate text-xs text-fg-hint">
-          {webhook.url}
+          {webhook.maskedUrl ?? t('row.noUrl')}
         </span>
         <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-fg-label">
           {!webhook.isEnabled && (

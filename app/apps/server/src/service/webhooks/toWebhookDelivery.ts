@@ -1,3 +1,4 @@
+import type { DeliveryFailure } from './deliveryFailure'
 import type { WebhookDelivery, WebhookEventName } from './types'
 
 export interface WebhookDeliveryRow {
@@ -21,7 +22,7 @@ export function toWebhookDelivery(row: WebhookDeliveryRow): WebhookDelivery {
     event: row.event as WebhookEventName,
     statusCode: row.status_code,
     ok: row.ok === 1,
-    error: row.error,
+    error: row.error as DeliveryFailure | null,
     attempts: row.attempts,
     durationMs: row.duration_ms,
     deliveredAt: new Date(row.delivered_at * 1000).toISOString(),

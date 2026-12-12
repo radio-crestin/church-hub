@@ -17,13 +17,13 @@ export interface WebhookRow {
 export const WEBHOOK_COLUMNS =
   'id, name, url, secret, events, is_enabled, created_at, updated_at'
 
-/** A stored row as a Webhook, its secret opened. */
+/** A stored row as a Webhook, its URL and secret opened. */
 export function toWebhook(row: WebhookRow): Webhook {
   return {
     id: row.id,
     name: row.name,
-    url: row.url,
-    // Unopenable (another computer's): asked for again, like a missing one.
+    // Unopenable (another computer's): set up again, like a missing one.
+    url: openSecret(row.url, secretPlaces.webhookUrl(row.id)) ?? '',
     secret: openSecret(row.secret, secretPlaces.webhookSecret(row.id)) ?? '',
     events: JSON.parse(row.events) as LiveEventName[],
     isEnabled: row.is_enabled === 1,

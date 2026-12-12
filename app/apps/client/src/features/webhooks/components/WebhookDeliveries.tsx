@@ -100,12 +100,7 @@ export function WebhookDeliveries({
               </span>
               <span className="col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-fg-label sm:col-start-3 sm:row-start-1 sm:text-sm">
                 <SettingsStatusDot tone={delivery.ok ? 'ok' : 'error'} />
-                <span>{describe(delivery)}</span>
-                {delivery.error && (
-                  <code className="min-w-0 break-words font-mono text-xs text-fg-hint">
-                    {delivery.error}
-                  </code>
-                )}
+                <span className="min-w-0">{describe(delivery)}</span>
               </span>
               <span className="col-start-3 row-start-1 text-xs tabular-nums text-fg-hint sm:col-start-4">
                 {t('deliveries.attempts', { count: delivery.attempts })}

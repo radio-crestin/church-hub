@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings'
 import { webhookDocsUrl } from '../utils/webhookDocsUrl'
 
-const VERIFY_EXAMPLE = `const expected = 'sha256=' +
-  createHmac('sha256', secret).update(rawBody).digest('hex')
-const valid = timingSafeEqual(
-  Buffer.from(expected),
-  Buffer.from(req.headers['x-churchhub-signature']),
-)`
+const VERIFY_EXAMPLE = `const expected = Buffer.from(
+  'sha256=' + createHmac('sha256', secret).update(rawBody).digest('hex'),
+)
+const received = Buffer.from(req.headers['x-churchhub-signature'] ?? '')
+const valid =
+  received.length === expected.length && timingSafeEqual(received, expected)`
 
 /** How a receiver checks that a request came from this Church Hub. */
 export function SignatureHelp() {

@@ -16,7 +16,6 @@ import { WebhookEventsChecklist } from './WebhookEventsChecklist'
 import { WebhookSecretField } from './WebhookSecretField'
 import { useWebhookMutations } from '../hooks/useWebhookMutations'
 import type { Webhook } from '../types'
-import { isSameUrl } from '../utils/isSameUrl'
 import { missingWebhookField } from '../utils/missingWebhookField'
 
 const FORM_ID = 'webhook-form'
@@ -28,17 +27,19 @@ export function WebhookForm({ webhook }: { webhook: Webhook | null }) {
   const { showToast } = useToast()
   const { save, remove } = useWebhookMutations()
   const [name, setName] = useState(webhook?.name ?? '')
-  const [url, setUrl] = useState(webhook?.url ?? '')
+  const [url, setUrl] = useState('')
   const [secret, setSecret] = useState('')
   const [events, setEvents] = useState<string[]>(webhook?.events ?? [])
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
-  const sameUrl = !!webhook && isSameUrl(url, webhook.url)
-  const keepsSaved = !!webhook?.hasSecret && sameUrl
-  const needsAgain = !!webhook?.hasSecret && !sameUrl
+  // The saved URL never comes back: an empty field keeps it.
+  const changesUrl = url.trim() !== ''
+  const keepsSaved = !!webhook?.hasSecret && !changesUrl
+  const needsAgain = !!webhook?.hasSecret && changesUrl
   const missing = missingWebhookField({
     name,
     url,
+    hasUrl: !!webhook?.hasUrl,
     secret,
     events,
     needsSecretAgain: needsAgain,
@@ -46,7 +47,7 @@ export function WebhookForm({ webhook }: { webhook: Webhook | null }) {
   const hasUnsavedChanges =
     !webhook ||
     name !== webhook.name ||
-    !sameUrl ||
+    changesUrl ||
     secret !== '' ||
     events.length !== webhook.events.length ||
     events.some((event) => !webhook.events.includes(event))
@@ -59,6 +60,7 @@ export function WebhookForm({ webhook }: { webhook: Webhook | null }) {
         id: webhook?.id,
         input: { name, url, secret, events },
       })
+      setUrl('')
       setSecret('')
       showToast(webhook ? t('form.saved') : t('form.added'), 'success')
       if (!webhook) {
@@ -152,7 +154,9 @@ export function WebhookForm({ webhook }: { webhook: Webhook | null }) {
             </SettingField>
             <SettingField
               label={t('form.url.label')}
-              description={t('form.url.hint')}
+              description={
+                webhook?.hasUrl ? t('form.url.hintSaved') : t('form.url.hint')
+              }
             >
               {(id) => (
                 <Input
@@ -160,8 +164,8 @@ export function WebhookForm({ webhook }: { webhook: Webhook | null }) {
                   type="url"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  placeholder={t('form.url.placeholder')}
-                  required
+                  placeholder={webhook?.maskedUrl ?? t('form.url.placeholder')}
+                  required={!webhook?.hasUrl}
                   autoComplete="off"
                   spellCheck={false}
                   data-testid="webhook-url"

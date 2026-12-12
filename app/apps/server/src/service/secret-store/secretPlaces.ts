@@ -29,6 +29,8 @@ export const secretPlaces = {
     ...at('song_source_storage', 'secret_access_key'),
     destination: ['endpoint'],
   },
+  /** A webhook's URL: Slack, Discord or Zapier ones carry their token. */
+  webhookUrl: (webhookId: string) => at('webhooks', 'url', webhookId),
   /** A webhook's signing secret, kept only for the URL it was saved for. */
   webhookSecret: (webhookId: string) => ({
     ...at('webhooks', 'secret', webhookId),

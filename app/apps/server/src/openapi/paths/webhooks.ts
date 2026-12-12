@@ -25,7 +25,7 @@ const notFound = { '404': { $ref: '#/components/responses/NotFound' } }
 const invalid = {
   '400': {
     description:
-      'A bad field (no name, not an http(s) URL, no or unknown events), or a new URL without the secret',
+      'A bad field (no name, no URL, not an http(s) URL, a link-local URL, no or unknown events), or a new URL without the secret',
     ...json(ref('Error')),
   },
 }
@@ -35,7 +35,8 @@ export const webhooksPaths = {
     get: {
       tags,
       summary: 'List the webhooks',
-      description: 'Needs settings.view. Secrets are never returned.',
+      description:
+        'Needs settings.edit: a webhook’s URL is a secret. URLs come masked (scheme and host), secrets never.',
       security,
       responses: {
         '200': {
@@ -130,7 +131,7 @@ export const webhooksPaths = {
     get: {
       tags,
       summary: 'A webhook’s recent deliveries',
-      description: 'Needs settings.view. The last 20, newest first.',
+      description: 'Needs settings.edit. The last 20, newest first.',
       security,
       parameters: [idParam],
       responses: {
@@ -155,37 +156,58 @@ export const liveEventWebhooks = {
       tags,
       summary: 'A live event, POSTed to each webhook that receives it',
       description: [
-        'Church Hub POSTs each event a webhook picked in Settings › Webhooks, in order, one at a time per webhook.',
+        'Church Hub’s webhook format (version 1), field by field in docs/webhooks.md. Each webhook gets the events it picked in Settings › Webhooks, in order, one at a time.',
         '',
-        'Headers:',
-        '- `User-Agent: ChurchHub-Webhooks/1`',
-        '- `X-ChurchHub-Event`: the event’s name, e.g. `song.shown`',
-        '- `X-ChurchHub-Delivery`: the event’s id (the same on every retry)',
-        '- `X-ChurchHub-Signature: sha256=<hex>`: the HMAC-SHA256 of the raw body with the webhook’s secret; none when it has no secret. Compute it over the bytes received, before parsing, and compare in constant time.',
-        '',
-        'Answer 2xx within 5 s. A network error, a timeout, 429 or 5xx is retried after 1 s, 5 s and 25 s (4 attempts in all); any other answer is final. Redirects are not followed.',
+        '- Answer 2xx within 5 s: that is a delivery. No answer, 429 or 5xx is retried after 1 s, 5 s and 25 s (4 attempts in all); any other answer, a 3xx included (redirects are not followed), is final.',
+        '- At least once: deduplicate by `X-ChurchHub-Delivery`, the event’s `id`, the same on every retry and in every webhook.',
+        '- With a signing secret, `X-ChurchHub-Signature` is `sha256=` and the hex HMAC-SHA256 of the raw body, keyed with the secret. Compute it over the bytes received, before parsing, and compare in constant time.',
+        '- `webhook.test` comes only from Send test: the same envelope, sent once.',
       ].join('\n'),
       parameters: [
+        {
+          name: 'User-Agent',
+          in: 'header',
+          required: true,
+          schema: { type: 'string', const: 'ChurchHub-Webhooks/1' },
+        },
         {
           name: 'X-ChurchHub-Event',
           in: 'header',
           required: true,
+          description: 'The event’s name, as in the body',
           schema: { type: 'string', example: 'song.shown' },
         },
         {
           name: 'X-ChurchHub-Delivery',
           in: 'header',
           required: true,
-          schema: { type: 'string' },
+          description: 'The event’s id: the same on every retry',
+          schema: {
+            type: 'string',
+            example: 'evt_8f14e45f-ceea-467f-a0e6-ae3c5f8e1d2b',
+          },
         },
         {
           name: 'X-ChurchHub-Signature',
           in: 'header',
           required: false,
-          schema: { type: 'string', example: 'sha256=5d41402abc4b2a76…' },
+          description: 'Only when the webhook has a signing secret',
+          schema: {
+            type: 'string',
+            pattern: '^sha256=[0-9a-f]{64}$',
+            example:
+              'sha256=6f1c0e0d5b7c2c43a2d4c2f1e0f9b8a7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1',
+          },
         },
       ],
-      requestBody: { required: true, ...json(ref('LiveEvent')) },
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: ref('LiveEvent'),
+          },
+        },
+      },
       responses: {
         '200': { description: 'Any 2xx acknowledges the event' },
       },

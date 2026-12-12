@@ -373,6 +373,36 @@ const CLOUD_BACKUP: RouteCase[] = [
   },
 ]
 
+/** A webhook's URL is a secret (it carries its token): reading needs edit. */
+const WEBHOOKS: RouteCase[] = [
+  { method: 'GET', path: '/api/webhooks', need: 'settings.edit', safe: true },
+  { method: 'POST', path: '/api/webhooks', need: 'settings.edit', body: {} },
+  {
+    method: 'GET',
+    path: '/api/webhooks/events',
+    need: 'settings.view',
+    safe: true,
+  },
+  {
+    method: 'PUT',
+    path: '/api/webhooks/e2e-none',
+    need: 'settings.edit',
+    body: {},
+  },
+  { method: 'DELETE', path: '/api/webhooks/e2e-none', need: 'settings.edit' },
+  {
+    method: 'POST',
+    path: '/api/webhooks/e2e-none/test',
+    need: 'settings.edit',
+  },
+  {
+    method: 'GET',
+    path: '/api/webhooks/e2e-none/deliveries',
+    need: 'settings.edit',
+    safe: true,
+  },
+]
+
 const GROUPS: Record<string, RouteCase[]> = {
   'Live Stream': LIVESTREAM,
   'Live Translation': LIVE_TRANSLATION,
@@ -380,6 +410,7 @@ const GROUPS: Record<string, RouteCase[]> = {
   MIDI,
   "This computer's data (backups, sync, database, logs, cloud)": LOCAL_DATA,
   'Church Hub Cloud backup': CLOUD_BACKUP,
+  Webhooks: WEBHOOKS,
 }
 
 /** A permission none of the routes above needs. */

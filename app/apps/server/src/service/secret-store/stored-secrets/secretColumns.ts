@@ -59,11 +59,15 @@ function forgetServerSecret(db: Database, rowid: number, key = '') {
   )
 }
 
-/** Unsigned, its receiver would reject or trust it: off until set up again. */
-function forgetWebhookSecret(db: Database, rowid: number) {
-  db.run("UPDATE webhooks SET secret = '', is_enabled = 0 WHERE rowid = ?", [
-    rowid,
-  ])
+/**
+ * A webhook keeps its name and events, off, until its URL and secret are
+ * entered again: unsigned, its receiver would reject or trust it.
+ */
+function forgetWebhook(db: Database, rowid: number) {
+  db.run(
+    "UPDATE webhooks SET url = '', secret = '', is_enabled = 0 WHERE rowid = ?",
+    [rowid],
+  )
 }
 
 /** As disconnectCloudSync: the church's owner recovers it on this computer. */
@@ -114,13 +118,13 @@ export const SECRET_COLUMNS: readonly SecretColumn[] = [
     feature: () => 'song-sources',
     forget: blank('song_source_storage', 'secret_access_key'),
   },
-  {
+  ...['url', 'secret'].map((column) => ({
     table: 'webhooks',
-    column: 'secret',
+    column,
     rowKey: 'id',
-    feature: () => 'webhooks',
-    forget: forgetWebhookSecret,
-  },
+    feature: () => 'webhooks' as const,
+    forget: forgetWebhook,
+  })),
   {
     table: 'users',
     column: 'token',

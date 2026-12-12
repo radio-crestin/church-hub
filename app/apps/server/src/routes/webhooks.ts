@@ -30,13 +30,16 @@ const isInputError = (error: unknown): error is Error =>
 /**
  * Webhooks: live events POSTed to the URLs set up in Settings › Webhooks.
  *
- * - GET    /api/webhooks                  every webhook, without its secret (settings.view)
+ * - GET    /api/webhooks                  every webhook, its URL masked, no secret (settings.edit)
  * - POST   /api/webhooks                  add one `{ name, url, secret?, events, isEnabled? }` (settings.edit)
  * - GET    /api/webhooks/events           the event names, grouped (settings.view)
  * - PUT    /api/webhooks/:id              change one; fields left out are kept (settings.edit)
  * - DELETE /api/webhooks/:id              delete one and its deliveries (settings.edit)
  * - POST   /api/webhooks/:id/test         send it `webhook.test`, return the delivery (settings.edit)
- * - GET    /api/webhooks/:id/deliveries   its last 20 deliveries, newest first (settings.view)
+ * - GET    /api/webhooks/:id/deliveries   its last 20 deliveries, newest first (settings.edit)
+ *
+ * Reading needs settings.edit too: a webhook's URL is a secret (it carries
+ * its token), and so is what its deliveries say about the church's network.
  */
 export async function handleWebhookRoutes(
   req: Request,
@@ -78,7 +81,7 @@ export async function handleWebhookRoutes(
 
   if (pathname === '/api/webhooks') {
     if (req.method === 'GET') {
-      const denied = deny('settings.view')
+      const denied = deny('settings.edit')
       if (denied) return denied
       return respond(200, { data: listWebhooks().map(toWebhookView) })
     }
@@ -107,7 +110,7 @@ export async function handleWebhookRoutes(
 
   const deliveriesId = DELIVERIES_PATH.exec(pathname)?.[1]
   if (deliveriesId && req.method === 'GET') {
-    const denied = deny('settings.view')
+    const denied = deny('settings.edit')
     if (denied) return denied
     if (!getWebhook(deliveriesId)) return notFound()
     return respond(200, { data: listWebhookDeliveries(deliveriesId) })

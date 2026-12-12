@@ -13,7 +13,8 @@
     "notSent": "Nimic trimis încă",
     "toggle": "Trimite evenimente către {{name}}",
     "toggleFailed": "Nu s-a putut schimba {{name}}: {{error}}",
-    "off": "Oprit"
+    "off": "Oprit",
+    "noUrl": "Fără URL: introdu-l din nou"
   },
   "groups": {
     "livestream": "Transmisiune",
@@ -54,8 +55,9 @@
     },
     "url": {
       "label": "URL",
-      "hint": "Aici trimite Church Hub fiecare eveniment. Merg și adresele din rețeaua bisericii.",
-      "placeholder": "https://exemplu.ro/church-hub"
+      "hint": "Church Hub trimite aici fiecare eveniment; merg și adresele din rețeaua bisericii. Lipește-l cu tot cu token: rămâne pe acest calculator, sigilat ca o parolă.",
+      "placeholder": "https://exemplu.ro/church-hub",
+      "hintSaved": "Salvat și sigilat pe acest calculator: lasă gol ca să-l păstrezi sau lipește altul."
     },
     "secret": {
       "label": "Cheie de semnare",
@@ -109,12 +111,20 @@
     "testOk": "Test livrat: HTTP {{code}} în {{ms}} ms",
     "testFailed": "Testul nu a fost livrat: {{reason}}",
     "failed": "Eșuat: HTTP {{code}}",
-    "saveFirst": "Salvează ca să testezi modificările."
+    "saveFirst": "Salvează ca să testezi modificările.",
+    "failure": {
+      "timeout": "Fără răspuns în 5 s",
+      "connection_refused": "Conexiune refuzată",
+      "dns_not_found": "Adresa nu a fost găsită",
+      "tls_error": "Problemă cu certificatul HTTPS",
+      "unreachable": "Adresa nu poate fi accesată",
+      "blocked_address": "Blocat: adresă link-local"
+    }
   },
   "signature": {
     "body": "Cu o cheie de semnare, fiecare cerere are antetul X-ChurchHub-Signature: sha256= urmat de HMAC-SHA256 al conținutului, calculat cu cheia. Calculează-l pe conținut exact cum a sosit, înainte să-l citești ca JSON, și compară în timp constant. X-ChurchHub-Event spune evenimentul; X-ChurchHub-Delivery este id-ul lui, același la fiecare reîncercare.",
     "retries": "Răspunde cu 2xx în cel mult 5 secunde. Fără răspuns, 429 sau 5xx, cererea se reîncearcă după 1, 5 și 25 de secunde.",
-    "docs": "Conținutul cererii, câmp cu câmp, în documentația API",
+    "docs": "Formatul datelor trimise",
     "description": "Pentru cine face sistemul care le primește.",
     "howTo": "Cum o verifici"
   }

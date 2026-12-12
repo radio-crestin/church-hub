@@ -1,6 +1,9 @@
+import { readdirSync, readFileSync, rmSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { openSealed, SEALED } from './helpers/sealed-secrets'
 import {
   expectedSignature,
   startWebhookReceiver,
@@ -9,16 +12,25 @@ import {
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
- * Webhooks: their secrets stay on the server, a saved secret is never sent
- * to a new URL, a failing receiver is retried, a deleted webhook takes its
- * deliveries with it, and the API refuses events it doesn't know.
+ * Webhooks: a webhook's URL is a secret like its signing secret (Slack and
+ * Zapier URLs carry their token): both are sealed at rest, never in any API
+ * output or a backup's plain bytes, and a saved secret never signs for a new
+ * URL. Link-local addresses (cloud metadata) are refused. A failing receiver
+ * is retried; failures come back as categories, never a network error's
+ * text. A deleted webhook takes its deliveries with it.
  */
 
 const NAME = 'E2E webhooks API'
 const SECRET = 'e2e-webhook-secret-never-returned-0123456789'
+const TOKEN = 'e2e-url-token-never-returned-0123456789'
+const PASSWORD = 'e2e-url-password-never-returned'
 
 let receiver: WebhookReceiver
 let songId: number
+
+/** The receiver's URL with a token in the query and a user:password. */
+const tokenUrl = () =>
+  receiver.url.replace('://', `://church:${PASSWORD}@`) + `?token=${TOKEN}`
 
 async function createWebhook(
   request: APIRequestContext,
@@ -49,6 +61,21 @@ async function deleteOurWebhooks(request: APIRequestContext) {
 const deliveries = async (request: APIRequestContext, id: string) =>
   (await (await request.get(`/api/webhooks/${id}/deliveries`)).json()).data
 
+const storedColumn = (id: string, column: 'url' | 'secret') => {
+  const db = new DatabaseSync(TEST_DB_PATH, { readOnly: true })
+  const row = db
+    .prepare(`SELECT ${column} AS value FROM webhooks WHERE id = ?`)
+    .get(id) as { value: string }
+  db.close()
+  return row.value
+}
+
+/** Which of `values` a file's bytes hold in plain text. */
+const plainIn = (path: string, values: string[]) => {
+  const bytes = readFileSync(path)
+  return values.filter((value) => bytes.includes(Buffer.from(value)))
+}
+
 test.describe('Webhooks API', () => {
   test.beforeAll(async ({ request }) => {
     receiver = await startWebhookReceiver()
@@ -73,43 +100,84 @@ test.describe('Webhooks API', () => {
     await receiver.close()
   })
 
-  test('the secret is never in any API output', async ({ request }) => {
+  test('a URL with a token works, and neither it nor the secret is ever shown', async ({
+    request,
+  }) => {
     const created = await request.post('/api/webhooks', {
       data: {
         name: NAME,
-        url: receiver.url,
+        url: tokenUrl(),
         secret: SECRET,
         events: ['song.shown'],
       },
     })
+    expect(created.status()).toBe(201)
     const createdText = await created.text()
     const { id } = JSON.parse(createdText).data
+    receiver.received.length = 0
+    const sent = await request.post(`/api/webhooks/${id}/test`)
     const outputs = [
       createdText,
+      await sent.text(),
       await (await request.get('/api/webhooks')).text(),
       await (
         await request.put(`/api/webhooks/${id}`, {
           data: { name: `${NAME} 2` },
         })
       ).text(),
-      await (await request.post(`/api/webhooks/${id}/test`)).text(),
       await (await request.get(`/api/webhooks/${id}/deliveries`)).text(),
     ]
-    for (const output of outputs) expect(output).not.toContain(SECRET)
-    expect(JSON.parse(createdText).data).toMatchObject({ hasSecret: true })
+    for (const output of outputs) {
+      for (const secret of [SECRET, TOKEN, PASSWORD]) {
+        expect(output).not.toContain(secret)
+      }
+    }
+    expect(JSON.parse(createdText).data).toMatchObject({
+      maskedUrl: `${new URL(receiver.url).origin}/…`,
+      hasUrl: true,
+      hasSecret: true,
+    })
+    expect(JSON.parse(createdText).data).not.toHaveProperty('url')
     expect(JSON.parse(createdText).data).not.toHaveProperty('secret')
 
-    // It is sealed at rest, too.
-    const db = new DatabaseSync(TEST_DB_PATH, { readOnly: true })
-    const stored = db
-      .prepare('SELECT secret FROM webhooks WHERE id = ?')
-      .get(id) as { secret: string }
-    db.close()
-    expect(stored.secret).not.toContain(SECRET)
-    expect(stored.secret).not.toBe('')
+    // It went to the URL as saved, token and all.
+    expect(JSON.parse(await sent.text()).data).toMatchObject({ ok: true })
+    expect(receiver.received.at(-1)?.path).toBe(`/hook?token=${TOKEN}`)
+
+    // Sealed at rest, each to its own row and column.
+    for (const [column, plain] of [
+      ['url', tokenUrl()],
+      ['secret', SECRET],
+    ] as const) {
+      const stored = storedColumn(id, column)
+      expect(stored, column).toMatch(SEALED)
+      expect(openSealed(TEST_DB_PATH, stored, `webhooks.${column}:${id}`)).toBe(
+        plain,
+      )
+    }
+    const dataDir = dirname(TEST_DB_PATH)
+    for (const file of readdirSync(dataDir).filter((f) => /^app\.db/.test(f))) {
+      expect(plainIn(join(dataDir, file), [TOKEN, PASSWORD, SECRET])).toEqual(
+        [],
+      )
+    }
+
+    // A backup on this computer keeps them sealed too.
+    const backup = join(dataDir, `e2e-webhooks-export-${Date.now()}.db`)
+    const exported = await request.post('/api/database/export', {
+      data: { destinationPath: backup },
+    })
+    expect(exported.ok()).toBe(true)
+    try {
+      expect(plainIn(backup, [TOKEN, PASSWORD, SECRET])).toEqual([])
+    } finally {
+      rmSync(backup, { force: true })
+    }
   })
 
-  test('a new URL without the secret is refused', async ({ request }) => {
+  test('a new URL needs the secret again; an empty one keeps the saved URL', async ({
+    request,
+  }) => {
     const { id } = await createWebhook(request)
     const moved = await request.put(`/api/webhooks/${id}`, {
       data: { url: 'http://127.0.0.1:9/elsewhere' },
@@ -117,16 +185,25 @@ test.describe('Webhooks API', () => {
     expect(moved.status()).toBe(400)
     expect((await moved.json()).error).toMatch(/re-enter the key/i)
 
-    const sameUrl = await request.put(`/api/webhooks/${id}`, {
-      data: { name: `${NAME} renamed`, secret: '' },
+    const kept = await request.put(`/api/webhooks/${id}`, {
+      data: { name: `${NAME} renamed`, url: '', secret: '' },
     })
-    expect(sameUrl.status()).toBe(200)
-    expect((await sameUrl.json()).data.hasSecret).toBe(true)
+    expect(kept.status()).toBe(200)
+    expect((await kept.json()).data).toMatchObject({
+      hasUrl: true,
+      hasSecret: true,
+    })
+    expect(
+      openSealed(TEST_DB_PATH, storedColumn(id, 'url'), `webhooks.url:${id}`),
+    ).toBe(receiver.url)
 
     const movedWithSecret = await request.put(`/api/webhooks/${id}`, {
       data: { url: 'http://127.0.0.1:9/elsewhere', secret: 'a-new-secret' },
     })
     expect(movedWithSecret.status()).toBe(200)
+    expect((await movedWithSecret.json()).data.maskedUrl).toBe(
+      'http://127.0.0.1:9/…',
+    )
   })
 
   test('a receiver failing twice gets 3 attempts and records ok', async ({
@@ -149,6 +226,7 @@ test.describe('Webhooks API', () => {
       event: 'song.shown',
       ok: true,
       statusCode: 200,
+      error: null,
       attempts: 3,
     })
     expect(receiver.received).toHaveLength(3)
@@ -158,6 +236,40 @@ test.describe('Webhooks API', () => {
     expect(last.headers['x-churchhub-signature']).toBe(
       expectedSignature(last.body, SECRET),
     )
+    expect(JSON.parse(last.body)).toMatchObject({
+      version: 1,
+      id: delivery.eventId,
+      event: 'song.shown',
+    })
+  })
+
+  test('a failed delivery says why as a category, never the network error', async ({
+    request,
+  }) => {
+    const tried = async (url: string) => {
+      const { id } = await createWebhook(request, { url, secret: '' })
+      const response = await request.post(`/api/webhooks/${id}/test`)
+      const text = await response.text()
+      expect(text).not.toMatch(/ECONN|ENOTFOUND|getaddrinfo|Unable to connect/i)
+      return JSON.parse(text).data
+    }
+    expect(await tried('http://127.0.0.1:9/closed')).toMatchObject({
+      ok: false,
+      statusCode: null,
+      error: 'connection_refused',
+      attempts: 1,
+    })
+    expect(await tried('http://e2e-no-such-host.invalid/hook')).toMatchObject({
+      ok: false,
+      statusCode: null,
+      error: 'dns_not_found',
+    })
+    receiver.planAnswers(404)
+    expect(await tried(receiver.url)).toMatchObject({
+      ok: false,
+      statusCode: 404,
+      error: null,
+    })
   })
 
   test('deleting a webhook deletes its deliveries', async ({ request }) => {
@@ -201,10 +313,20 @@ test.describe('Webhooks API', () => {
     )
     expect(await bad({ events: [] })).toMatch(/at least one event/i)
     expect(await bad({ url: 'ftp://example.com/hook' })).toMatch(/http/i)
+    expect(await bad({ url: '' })).toMatch(/url is required/i)
     expect(await bad({ name: '  ' })).toMatch(/name/i)
+    // Link-local (cloud metadata), in every spelling.
+    for (const url of [
+      'http://169.254.169.254/latest/meta-data',
+      'http://2852039166/latest/meta-data',
+      'http://[fe80::1]/hook',
+      'http://[::ffff:169.254.169.254]/hook',
+    ]) {
+      expect(await bad({ url }), url).toMatch(/link-local/i)
+    }
   })
 
-  test('the events come grouped, and the API docs have every route', async ({
+  test('the events come grouped, and the API docs have every route and the payload', async ({
     request,
   }) => {
     const { data: groups } = await (
@@ -225,7 +347,15 @@ test.describe('Webhooks API', () => {
     expect(spec.paths['/api/webhooks/{id}/test'].post).toBeTruthy()
     expect(spec.paths['/api/webhooks/{id}/deliveries'].get).toBeTruthy()
     expect(spec.paths['/api/webhooks/events'].get).toBeTruthy()
-    expect(spec.webhooks['live-event'].post.requestBody).toBeTruthy()
-    expect(spec.components.schemas.LiveEvent).toBeTruthy()
+    const payload = spec.webhooks['live-event'].post
+    expect(payload.requestBody).toBeTruthy()
+    expect(payload.parameters.map((p: { name: string }) => p.name)).toEqual(
+      expect.arrayContaining([
+        'X-ChurchHub-Event',
+        'X-ChurchHub-Delivery',
+        'X-ChurchHub-Signature',
+      ]),
+    )
+    expect(spec.components.schemas.LiveEvent.required).toContain('version')
   })
 })

@@ -18,9 +18,7 @@ export function DeliveryStatus({
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <SettingsStatusDot tone={delivery.ok ? 'ok' : 'error'} />
-      <span className="truncate" title={delivery.error ?? undefined}>
-        {describe(delivery)}
-      </span>
+      <span className="truncate">{describe(delivery)}</span>
       <time
         dateTime={delivery.deliveredAt}
         className="shrink-0 tabular-nums text-fg-hint"

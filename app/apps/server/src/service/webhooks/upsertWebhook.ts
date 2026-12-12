@@ -12,20 +12,32 @@ import {
 
 /**
  * Creates a webhook (`stored` null) or changes `stored`; fields left out
- * keep their stored values. An empty secret keeps the stored one, but only
- * for the same URL: a new URL needs it entered again
- * (SecretDestinationChangedError). Throws InvalidWebhookError on a bad field.
+ * keep their stored values, and so does an empty URL or secret. A new URL
+ * needs the secret entered again (SecretDestinationChangedError): the old
+ * secret never signs for another address. Throws InvalidWebhookError on a
+ * bad field.
  */
 export function upsertWebhook(
   input: Partial<WebhookInput>,
   stored: Webhook | null,
 ): Webhook {
-  const fields = validateWebhookInput({ ...stored, ...input })
+  const sent = (value: unknown) =>
+    typeof value === 'string' ? value.trim() : ''
+  const sentUrl = sent(input.url)
+  const sentSecret = sent(input.secret)
+  const fields = validateWebhookInput({
+    ...stored,
+    ...input,
+    url: sentUrl || stored?.url,
+  })
   const id = stored?.id ?? randomUUID()
-  const place = secretPlaces.webhookSecret(id)
-  const sentSecret = typeof input.secret === 'string' ? input.secret.trim() : ''
-  if (!sentSecret && stored?.secret) {
-    requireSameDestination({ ...stored }, { ...fields }, place.destination)
+  const secretPlace = secretPlaces.webhookSecret(id)
+  if (sentUrl && !sentSecret && stored?.secret) {
+    requireSameDestination(
+      { url: stored.url },
+      { url: fields.url },
+      secretPlace.destination,
+    )
   }
   const secret = sentSecret || stored?.secret || ''
 
@@ -41,8 +53,8 @@ export function upsertWebhook(
     .run(
       id,
       fields.name,
-      fields.url,
-      sealSecret(secret, place),
+      sealSecret(fields.url, secretPlaces.webhookUrl(id)),
+      sealSecret(secret, secretPlace),
       JSON.stringify(fields.events),
       fields.isEnabled ? 1 : 0,
     )

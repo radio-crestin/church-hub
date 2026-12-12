@@ -23,8 +23,15 @@ export const SECRETS = {
   s3Secret: 'e2e-s3-secret-access-key-plain-0123',
   adminToken: 'usr_e2e-admin-token-plain-0123456789abcdef',
   systemToken: 'sys_e2e-system-token-plain-0123456789abcd',
+  // A Slack-style webhook URL: its token is in the path.
+  webhookUrl:
+    'https://hooks.example.com/services/e2e-webhook-url-token-plain-0123456789',
+  webhookSecret: 'e2e-webhook-signing-secret-plain-0123456789',
   deleted: 'e2e-deleted-secret-plain-0123456789',
 }
+
+/** The seeded webhook (off: it never sends), its URL and secret canaries. */
+export const CANARY_WEBHOOK_ID = 'e2e-canary-webhook'
 
 export const sha256 = (value: string) =>
   createHash('sha256').update(value).digest('hex')
@@ -95,6 +102,10 @@ export function toPlainTextShape(databasePath: string) {
       `INSERT INTO song_source_storage (id, endpoint, bucket, access_key_id, secret_access_key, public_base_url)
        VALUES (1, 'http://127.0.0.1:9', 'e2e-bucket', 'AKIAE2E', ?, 'http://127.0.0.1:9/e2e-bucket')`,
     ).run(SECRETS.s3Secret)
+    db.prepare(
+      `INSERT OR REPLACE INTO webhooks (id, name, url, secret, events, is_enabled)
+       VALUES ('${CANARY_WEBHOOK_ID}', 'E2E canary webhook', ?, ?, '["song.shown"]', 0)`,
+    ).run(SECRETS.webhookUrl, SECRETS.webhookSecret)
     db.prepare(
       'UPDATE users SET token = ?, token_hash = ? WHERE is_super_admin = 1',
     ).run(SECRETS.adminToken, sha256(SECRETS.adminToken))

@@ -1,3 +1,4 @@
+import { maskWebhookUrl } from './maskWebhookUrl'
 import { postWebhook, type WebhookAttempt } from './postWebhook'
 import type { Webhook, WebhookDelivery, WebhookPayload } from './types'
 import { upsertWebhookDelivery } from './upsertWebhookDelivery'
@@ -11,9 +12,14 @@ const RETRY_DELAYS_MS = [1000, 5000, 25_000]
 const succeeded = ({ statusCode }: WebhookAttempt) =>
   statusCode !== null && statusCode >= 200 && statusCode < 300
 
-/** A network error, a timeout, 429 or 5xx may pass on a later try. */
-const worthRetrying = ({ statusCode }: WebhookAttempt) =>
-  statusCode === null || statusCode === 429 || statusCode >= 500
+/**
+ * No answer, 429 or 5xx may pass on a later try; a blocked address never
+ * will.
+ */
+const worthRetrying = ({ statusCode, failure }: WebhookAttempt) =>
+  statusCode === null
+    ? failure !== 'blocked_address'
+    : statusCode === 429 || statusCode >= 500
 
 /**
  * POSTs `payload` to the webhook, retrying after each of `retryDelays` while
@@ -25,13 +31,13 @@ export async function deliverWebhook(
   payload: WebhookPayload,
   retryDelays: readonly number[] = RETRY_DELAYS_MS,
 ): Promise<WebhookDelivery | null> {
-  const label = `${payload.event} (${payload.id}) to "${webhook.name}"`
+  const label = `${payload.event} (${payload.id}) to "${webhook.name}" at ${maskWebhookUrl(webhook.url)}`
   let attempts = 0
   const post = async () => {
     attempts += 1
     const result = await postWebhook(webhook, payload)
     logger.verbose(
-      `${label}, attempt ${attempts}: ${result.statusCode ?? result.error} in ${result.durationMs} ms`,
+      `${label}, attempt ${attempts}: ${result.statusCode ?? result.failure} in ${result.durationMs} ms`,
     )
     return result
   }
@@ -46,7 +52,7 @@ export async function deliverWebhook(
   const ok = succeeded(attempt)
   if (!ok) {
     logger.warning(
-      `${label} failed after ${attempts} attempt(s): ${attempt.statusCode ?? attempt.error}`,
+      `${label} failed after ${attempts} attempt(s): ${attempt.statusCode ?? attempt.failure}`,
     )
   }
   return upsertWebhookDelivery({
@@ -55,7 +61,7 @@ export async function deliverWebhook(
     event: payload.event,
     statusCode: attempt.statusCode,
     ok,
-    error: attempt.error,
+    error: attempt.failure,
     attempts,
     durationMs: attempt.durationMs,
   })

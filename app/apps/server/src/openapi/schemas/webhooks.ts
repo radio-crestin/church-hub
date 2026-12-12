@@ -1,4 +1,5 @@
 import { LIVE_EVENT_NAMES } from '../../service/live-events/types'
+import { DELIVERY_FAILURES } from '../../service/webhooks/deliveryFailure'
 
 const eventNames = {
   type: 'array',
@@ -10,11 +11,21 @@ export const webhookSchemas = {
   Webhook: {
     type: 'object',
     description:
-      'A URL that receives live events. Its secret is never returned.',
+      'A URL that receives live events. Its URL (which may carry a token) and its secret are never returned.',
     properties: {
       id: { type: 'string', format: 'uuid' },
       name: { type: 'string', example: 'Church website' },
-      url: { type: 'string', format: 'uri' },
+      maskedUrl: {
+        type: 'string',
+        nullable: true,
+        example: 'https://hooks.slack.com/…',
+        description: 'The URL’s scheme and host only; null when it has none',
+      },
+      hasUrl: {
+        type: 'boolean',
+        description:
+          'False after a restore on another computer: the URL is entered again',
+      },
       events: eventNames,
       isEnabled: { type: 'boolean' },
       hasSecret: {
@@ -34,14 +45,15 @@ export const webhookSchemas = {
   WebhookInput: {
     type: 'object',
     description:
-      'A webhook to save. On PUT, fields left out keep their saved values.',
+      'A webhook to save. On PUT, fields left out keep their saved values, and so does an empty `url` or `secret`.',
     required: ['name', 'url', 'events'],
     properties: {
       name: { type: 'string', minLength: 1 },
       url: {
         type: 'string',
         format: 'uri',
-        description: 'http or https; LAN and loopback addresses are allowed',
+        description:
+          'http or https; LAN and loopback addresses are allowed, link-local ones (169.254.0.0/16, fe80::/10) are not. It may carry a token (in user:password@, the path or the query): it is kept sealed and never returned.',
       },
       secret: {
         type: 'string',
@@ -69,7 +81,9 @@ export const webhookSchemas = {
       error: {
         type: 'string',
         nullable: true,
-        description: 'Why the last attempt failed: a network error, a timeout',
+        enum: [...DELIVERY_FAILURES, null],
+        description:
+          'Why the last attempt got no HTTP answer, as a category (never the network error’s text); null when the receiver answered',
       },
       attempts: { type: 'integer', minimum: 1, maximum: 4 },
       durationMs: {

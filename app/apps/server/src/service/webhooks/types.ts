@@ -1,3 +1,4 @@
+import type { DeliveryFailure } from './deliveryFailure'
 import type { LiveEvent, LiveEventName } from '../live-events'
 
 /** What a webhook sends that isn't a live event: Send test. */
@@ -10,10 +11,14 @@ export type WebhookPayload = Omit<LiveEvent, 'event'> & {
   event: WebhookEventName
 }
 
-/** A webhook as stored, its secret opened. */
+/** A webhook as stored, its URL and secret opened. */
 export interface Webhook {
   id: string
   name: string
+  /**
+   * Where it POSTs. A secret too (sealed at rest): Slack, Discord or Zapier
+   * URLs carry their token. '' once forgotten (a restore elsewhere).
+   */
   url: string
   /** Signs each body (HMAC-SHA256); '' sends it unsigned. */
   secret: string
@@ -23,7 +28,10 @@ export interface Webhook {
   updatedAt: number
 }
 
-/** What a save sends. An empty or missing secret keeps the stored one. */
+/**
+ * What a save sends. An empty or missing URL or secret keeps the stored
+ * one; a new URL needs the secret entered again.
+ */
 export interface WebhookInput {
   name: string
   url: string
@@ -41,8 +49,8 @@ export interface WebhookDelivery {
   /** The receiver's last HTTP status; null when none answered. */
   statusCode: number | null
   ok: boolean
-  /** Why the last attempt failed (a network error, a timeout). */
-  error: string | null
+  /** Why the last attempt got no answer, as a category. */
+  error: DeliveryFailure | null
   attempts: number
   /** How long the last attempt took. */
   durationMs: number
@@ -50,11 +58,16 @@ export interface WebhookDelivery {
   deliveredAt: string
 }
 
-/** A webhook as the API returns it: its secret never leaves the server. */
+/**
+ * A webhook as the API returns it: its URL and secret never leave the
+ * server; `maskedUrl` shows the scheme and host only.
+ */
 export type WebhookView = Omit<
   Webhook,
-  'secret' | 'createdAt' | 'updatedAt'
+  'url' | 'secret' | 'createdAt' | 'updatedAt'
 > & {
+  maskedUrl: string | null
+  hasUrl: boolean
   hasSecret: boolean
   createdAt: string
   updatedAt: string

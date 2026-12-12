@@ -72,9 +72,14 @@ test.describe('Webhooks settings', () => {
     await page.locator('input[data-event="song.shown"]').check()
     await page.getByRole('button', { name: /^(save|salvează)$/i }).click()
 
-    // Saved: its own page, the secret no longer shown.
+    // Saved: its own page, the URL and the secret no longer shown.
     await expect(page).toHaveURL(/\/settings\/webhooks\/[0-9a-f-]{36}$/)
     await expect(page.getByTestId('webhook-secret')).toHaveValue('')
+    await expect(page.getByTestId('webhook-url')).toHaveValue('')
+    await expect(page.getByTestId('webhook-url')).toHaveAttribute(
+      'placeholder',
+      `${new URL(receiver.url).origin}/…`,
+    )
 
     await request.post('/api/presentation/temporary-song', {
       data: { songId, slideIndex: 0 },
@@ -131,7 +136,7 @@ test.describe('Webhooks settings', () => {
     // Listed, with its events and last delivery.
     await page.goto('/settings/webhooks')
     const row = page.getByTestId('webhook-row').filter({ hasText: NAME })
-    await expect(row).toContainText(receiver.url)
+    await expect(row).toContainText(`${new URL(receiver.url).origin}/…`)
     await expect(row).toContainText(/1 (event|eveniment)/)
     await expect(row.getByTestId('webhook-enabled')).toHaveAttribute(
       'aria-checked',

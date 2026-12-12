@@ -3,12 +3,12 @@ import type { Webhook } from './types'
 import { getRawDatabase } from '../../db'
 import type { LiveEventName } from '../live-events'
 
-/** The enabled webhooks that receive `event`, oldest first. */
+/** The enabled webhooks with a URL that receive `event`, oldest first. */
 export function webhooksFor(event: LiveEventName): Webhook[] {
   return getRawDatabase()
     .query<WebhookRow, [string]>(
       `SELECT ${WEBHOOK_COLUMNS} FROM webhooks
-        WHERE is_enabled = 1
+        WHERE is_enabled = 1 AND url != ''
           AND EXISTS (SELECT 1 FROM json_each(webhooks.events) WHERE value = ?)
         ORDER BY created_at, rowid`,
     )

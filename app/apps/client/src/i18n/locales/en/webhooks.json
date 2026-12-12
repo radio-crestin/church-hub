@@ -12,7 +12,8 @@
     "notSent": "Nothing sent yet",
     "toggle": "Send events to {{name}}",
     "toggleFailed": "Couldn't change {{name}}: {{error}}",
-    "off": "Off"
+    "off": "Off",
+    "noUrl": "No URL: enter it again"
   },
   "groups": {
     "livestream": "Livestream",
@@ -53,8 +54,9 @@
     },
     "url": {
       "label": "URL",
-      "hint": "Church Hub POSTs each event here. Addresses on the church's network work too.",
-      "placeholder": "https://example.org/church-hub"
+      "hint": "Church Hub POSTs each event here; addresses on the church's network work too. Paste it with its token: it stays on this computer, sealed like a password.",
+      "placeholder": "https://example.org/church-hub",
+      "hintSaved": "Saved and sealed on this computer: leave it empty to keep it, or paste a new one."
     },
     "secret": {
       "label": "Signing secret",
@@ -107,12 +109,20 @@
     "testOk": "Test delivered: HTTP {{code}} in {{ms}} ms",
     "testFailed": "Test not delivered: {{reason}}",
     "failed": "Failed: HTTP {{code}}",
-    "saveFirst": "Save to test your changes."
+    "saveFirst": "Save to test your changes.",
+    "failure": {
+      "timeout": "No answer within 5 s",
+      "connection_refused": "Connection refused",
+      "dns_not_found": "Address not found",
+      "tls_error": "HTTPS certificate problem",
+      "unreachable": "Can't reach the address",
+      "blocked_address": "Blocked: a link-local address"
+    }
   },
   "signature": {
     "body": "With a signing secret, each request carries X-ChurchHub-Signature: sha256= and the HMAC-SHA256 of the body, keyed with the secret. Compute it over the body exactly as received, before parsing it, and compare in constant time. X-ChurchHub-Event names the event; X-ChurchHub-Delivery is its id, the same on every retry.",
     "retries": "Answer with 2xx within 5 seconds. No answer, 429 or 5xx is tried again after 1, 5 and 25 seconds.",
-    "docs": "The request body, field by field, in the API docs",
+    "docs": "Payload format",
     "description": "For whoever builds the system that receives them.",
     "howTo": "How to check it"
   }
