@@ -2,7 +2,7 @@ import { History } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
-import { CopyValue } from '../../components/guide/CopyValue'
+import { CopyValue } from '../../components/settings-page/CopyValue'
 import { useHlsConfig } from '../hooks/useHlsConfig'
 import { useHlsStatus } from '../hooks/useHlsStatus'
 

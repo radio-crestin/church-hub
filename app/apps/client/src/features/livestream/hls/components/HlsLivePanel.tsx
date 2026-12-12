@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { SettingsStatusDot } from '~/features/settings'
-import { CopyValue } from '../../components/guide/CopyValue'
+import { CopyValue } from '../../components/settings-page/CopyValue'
 import { useHlsStatus } from '../hooks/useHlsStatus'
 import type { HlsUploadStatus } from '../types'
 
