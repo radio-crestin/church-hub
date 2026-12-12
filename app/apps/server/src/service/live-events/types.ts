@@ -27,6 +27,9 @@ export const LIVE_EVENT_NAMES = [
 
 export type LiveEventName = (typeof LIVE_EVENT_NAMES)[number]
 
+/** The version of the LiveEvent format webhooks and events.jsonl carry. */
+export const LIVE_EVENT_VERSION = 1
+
 /** What a content type is, for its events: `song.shown`, `bible.hidden`… */
 export type LiveContentKind = 'song' | 'bible' | 'announcement' | 'media'
 
@@ -116,6 +119,11 @@ export interface LiveScreenInfo {
  * One event, as webhooks POST it and events.jsonl stores it (one per line).
  */
 export interface LiveEvent {
+  /**
+   * The format's version (docs/webhooks.md): fields are only added within a
+   * version; a removal or a change of meaning raises it.
+   */
+  version: typeof LIVE_EVENT_VERSION
   /** `evt_<uuid>`: the same event in every webhook and the JSONL. */
   id: string
   event: LiveEventName
