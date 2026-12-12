@@ -30,7 +30,7 @@ export interface StreamSession {
   broadcastId: string | null
   /** The public master playlist, once the HLS uploader serves this stream. */
   hlsUrl: string | null
-  /** `<data>/streams/<folder>`: this stream's files on this PC. */
+  /** `<data>/streams/<folder>` (or CHURCH_HUB_STREAMS_DIR): its files here. */
   localDir: string
 }
 

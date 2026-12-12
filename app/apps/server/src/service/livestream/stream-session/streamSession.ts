@@ -39,6 +39,11 @@ export function onStreamSession(listener: StreamSessionListener): () => void {
   return () => listeners.delete(listener)
 }
 
+/** Where every stream's local folder goes (CHURCH_HUB_STREAMS_DIR in tests). */
+function streamsRoot(): string {
+  return process.env.CHURCH_HUB_STREAMS_DIR || join(getDataDir(), 'streams')
+}
+
 /** The local HLS folder of a relay or camera stream (see StreamSession). */
 export function hlsDirOf(session: StreamSession): string {
   return join(session.localDir, 'hls')
@@ -61,7 +66,7 @@ export function startStreamSession(input: {
     folder,
     startedAt,
     hlsUrl: null,
-    localDir: join(getDataDir(), 'streams', folder),
+    localDir: join(streamsRoot(), folder),
   }
   logger.info(`Stream ${folder} started (${input.source})`)
   notify({ type: 'started', session: current })
