@@ -1,3 +1,4 @@
+import { getWebhook } from './getWebhook'
 import { maskWebhookUrl } from './maskWebhookUrl'
 import type { WebhookAttempt } from './postToAddress'
 import { postWebhook } from './postWebhook'
@@ -22,32 +23,50 @@ const worthRetrying = ({ statusCode, failure }: WebhookAttempt) =>
     ? failure !== 'blocked_address'
     : statusCode === 429 || statusCode >= 500
 
+interface DeliveryOptions {
+  /** Whether the webhook, as it is now, still takes this payload. */
+  wants: (webhook: Webhook) => boolean
+  retryDelays?: readonly number[]
+}
+
 /**
- * POSTs `payload` to the webhook, retrying after each of `retryDelays` while
- * it fails in a way that may pass, and records the final outcome as one
- * delivery (null once the webhook is deleted).
+ * POSTs `payload` to the webhook `webhookId`, retrying after each of
+ * `retryDelays` while it fails in a way that may pass, and records the
+ * final outcome as one delivery. Before each attempt the webhook is read
+ * again: a changed URL or secret is used at once, and one deleted, without
+ * a URL or no longer `wants`-ing the payload gets nothing more. Null when
+ * nothing was recorded.
  */
 export async function deliverWebhook(
-  webhook: Webhook,
+  webhookId: string,
   payload: WebhookPayload,
-  retryDelays: readonly number[] = RETRY_DELAYS_MS,
+  { wants, retryDelays = RETRY_DELAYS_MS }: DeliveryOptions,
 ): Promise<WebhookDelivery | null> {
-  const label = `${payload.event} (${payload.id}) to "${webhook.name}" at ${maskWebhookUrl(webhook.url)}`
+  const current = () => {
+    const webhook = getWebhook(webhookId)
+    return webhook?.url && wants(webhook) ? webhook : null
+  }
   let attempts = 0
-  const post = async () => {
+  let webhook = current()
+  if (!webhook) return null
+  let label = ''
+  const post = async (to: Webhook) => {
     attempts += 1
-    const result = await postWebhook(webhook, payload)
+    label = `${payload.event} (${payload.id}) to "${to.name}" at ${maskWebhookUrl(to.url)}`
+    const result = await postWebhook(to, payload)
     logger.verbose(
       `${label}, attempt ${attempts}: ${result.statusCode ?? result.failure} in ${result.durationMs} ms`,
     )
     return result
   }
 
-  let attempt = await post()
+  let attempt = await post(webhook)
   for (const delay of retryDelays) {
     if (succeeded(attempt) || !worthRetrying(attempt)) break
     await Bun.sleep(delay)
-    attempt = await post()
+    webhook = current()
+    if (!webhook) break
+    attempt = await post(webhook)
   }
 
   const ok = succeeded(attempt)
@@ -57,7 +76,7 @@ export async function deliverWebhook(
     )
   }
   return upsertWebhookDelivery({
-    webhookId: webhook.id,
+    webhookId,
     eventId: payload.id,
     event: payload.event,
     statusCode: attempt.statusCode,

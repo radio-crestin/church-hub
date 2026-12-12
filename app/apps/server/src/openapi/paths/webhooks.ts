@@ -122,6 +122,11 @@ export const webhooksPaths = {
           description: 'How the receiver answered',
           ...data(ref('WebhookDelivery')),
         },
+        '400': {
+          description:
+            'It has no URL (a restore on another computer cleared it): enter it again',
+          ...json(ref('Error')),
+        },
         ...denied,
         ...notFound,
       },
