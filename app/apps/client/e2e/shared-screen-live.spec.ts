@@ -132,7 +132,7 @@ test.describe
       await stopRelay()
     })
 
-    test('made in Settings › Screens, watched through the relay, revoked from there', async ({
+    test('made in Settings › Screens, watched through the relay, deleted from Shared links', async ({
       page,
       request,
       browser,
@@ -149,9 +149,19 @@ test.describe
       await page.goto(`/settings/screens?screen=${screenId}`)
       await page.getByRole('button', { name: 'More screen actions' }).click()
       await page.getByTestId('screen-share-live').click()
-      const modal = page.getByTestId('share-screen-modal')
+      // The dialog opens on the screen step, with this screen picked.
+      const modal = page.getByTestId('share-dialog')
+      await expect(
+        modal.locator(`[data-screen-id="${screenId}"][role="radio"]`),
+      ).toHaveAttribute('aria-checked', 'true')
       await modal.getByTestId('share-screen-create').click()
       const url = await modal.getByTestId('share-screen-url').inputValue()
+      await modal.getByTestId('share-done').click()
+      const links = (await (await request.get('/api/shared-screens')).json())
+        .data as { id: string; url: string }[]
+      const linkId = links.find((link) => link.url === url)?.id
+      await page.goto('/settings/shared-links')
+      const row = page.locator(`[data-link-id="${linkId}"]`)
       expect(url).toMatch(
         new RegExp(`^${publicApp.url}/watch#c=v1[\\w-]{43}&r=.+&p=h1`),
       )
@@ -164,7 +174,7 @@ test.describe
         'data-via',
         'relay',
       )
-      await expect(modal.getByTestId('share-screen-viewers')).toHaveText(
+      await expect(row.getByTestId('share-screen-viewers')).toHaveText(
         'Watching: 1',
         { timeout: 15_000 },
       )
@@ -180,7 +190,7 @@ test.describe
         description: `relay: ${latency} ms from the API call to the viewer showing it`,
       })
 
-      await modal.getByRole('button', { name: 'Revoke' }).click()
+      await row.getByRole('button', { name: 'Delete' }).click()
       await expect(viewer.getByTestId('shared-screen-notice')).toHaveAttribute(
         'data-notice',
         'revokedHint',
