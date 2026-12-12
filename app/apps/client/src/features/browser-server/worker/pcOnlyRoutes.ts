@@ -4,9 +4,9 @@
  * PowerPoint conversion, the gallery, the MIDI files of programs, login
  * passwords), its network (remote access, LAN addresses, downloads from
  * sites that don't let a browser read them: the Bibles on GitHub), live
- * translation and AI (the PC's keys), the song sources' bucket publishing
- * and the church's public page (published from the PC, which holds its
- * songs share). In a browser these routes answer 503 `needs_church_pc`;
+ * translation and AI (the PC's keys), the song sources' bucket publishing,
+ * the church's public page (published from the PC, which holds its songs
+ * share) and webhooks (the PC's server sends them). In a browser these routes answer 503 `needs_church_pc`;
  * the pages that need them say so (PcOnlyPageGate), and the app hides what
  * else leads to them. A gallery file itself is read from the church's
  * bucket (cloudMediaResponse), before this list is asked.
@@ -35,6 +35,7 @@ const PC_ONLY_PREFIXES = [
   '/api/song-sources',
   '/api/songs/ai-search',
   '/api/songs/correct-lyrics',
+  '/api/webhooks',
 ]
 
 /**

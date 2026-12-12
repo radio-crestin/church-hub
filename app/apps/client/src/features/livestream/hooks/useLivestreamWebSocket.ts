@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { hasChurchPc } from '~/features/app-runtime'
 import { createLogger } from '~/utils/logger'
 import { getApiUrl } from '../../../config'
+import { HLS_STATUS_KEY, type HlsUploadStatus } from '../hls'
 import type {
   LivestreamStatus,
   OBSConnectionStatus,
@@ -56,6 +57,11 @@ interface StreamStartProgressMessage {
   payload: StreamStartProgress
 }
 
+interface HlsStatusMessage {
+  type: 'hls_status'
+  payload: HlsUploadStatus
+}
+
 type LivestreamMessage =
   | OBSConnectionStatusMessage
   | OBSStreamingStatusMessage
@@ -63,6 +69,7 @@ type LivestreamMessage =
   | LivestreamStatusMessage
   | YouTubeAuthStatusMessage
   | StreamStartProgressMessage
+  | HlsStatusMessage
   | { type: 'pong' }
 
 export function useLivestreamWebSocket() {
@@ -175,6 +182,10 @@ export function useLivestreamWebSocket() {
             queryClient.invalidateQueries({
               queryKey: ['livestream', 'youtube', 'auth'],
             })
+          }
+
+          if (data.type === 'hls_status') {
+            queryClient.setQueryData(HLS_STATUS_KEY, data.payload)
           }
 
           if (data.type === 'stream_start_progress') {

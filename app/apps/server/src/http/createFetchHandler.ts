@@ -33,6 +33,7 @@ import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
+import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
 import { handleMIDIRoutes } from '../routes/midi'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
@@ -56,6 +57,7 @@ import { handleSongLibraryRoutes } from '../routes/song-library'
 import { handleSongLinkRoutes } from '../routes/song-links'
 import { handleSongSourceRoutes } from '../routes/song-sources'
 import { handleThemeBackgroundRoutes } from '../routes/theme-backgrounds'
+import { handleWebhookRoutes } from '../routes/webhooks'
 import {
   ALL_PERMISSIONS,
   type CreateUserInput,
@@ -7774,6 +7776,15 @@ export function createFetchHandler(): (
       )
     }
 
+    // HLS & S3: each livestream's bucket and its upload
+    const hlsResponse = await handleLivestreamHlsRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+    )
+    if (hlsResponse) return hlsResponse
+
     // Livestream routes (YouTube, OBS integration)
     const livestreamResponse = await handleLivestreamRoutes(
       req,
@@ -7944,6 +7955,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (themeBackgroundResponse) return themeBackgroundResponse
+
+    // Webhooks: live events POSTed to the URLs set up in Settings
+    const webhookResponse = await handleWebhookRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (webhookResponse) return webhookResponse
 
     // Usage data on/off (Settings > Privacy)
     const analyticsResponse = await handleAnalyticsRoutes(

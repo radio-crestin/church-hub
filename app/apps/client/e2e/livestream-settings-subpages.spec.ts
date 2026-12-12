@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 /**
  * Settings › Live Stream is an overview of its settings pages (YouTube, OBS,
- * audio mixer, scenes), each with its own URL, its state on the overview, a
+ * audio mixer, scenes, HLS & S3), each with its own URL, its state on the overview, a
  * place in the settings sidebar under Live Stream, and a link back.
  */
 
@@ -30,6 +30,12 @@ const SUBPAGES = [
     path: '/settings/livestream/scenes',
     page: 'scenes-settings-page',
     status: /^\d+ /,
+  },
+  {
+    id: 'hls',
+    path: '/settings/livestream/hls',
+    page: 'hls-settings-page',
+    status: /^(Off|Oprit|On|Pornit)$/,
   },
 ] as const
 

@@ -54,6 +54,8 @@ function testServer(index: number) {
     // depend on nor mutate the developer's real dev DB (which may, for
     // example, have a password set on the super admin, breaking the login).
     databasePath: join(ROOT_DIR, `e2e/.test-data/server-${index}/app.db`),
+    // Each livestream's local files (HLS, subtitles, events), per server.
+    streamsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/streams`),
     // Shared signed-in session (super admin): the setup project logs in once
     // per server and saves the cookie here, so `page` and `request` fixtures
     // are authenticated. WebKit gets its own cookie attributes.
@@ -90,6 +92,8 @@ const SERVER = testServer(WORKER_INDEX)
 
 export const SERVER_PORT = SERVER.port
 export const TEST_DB_PATH = SERVER.databasePath
+/** Where this worker's server keeps each livestream's local files. */
+export const TEST_STREAMS_DIR = SERVER.streamsDir
 export const TEST_LAN_PORT = String(SERVER.lanPort)
 /**
  * Where the test server looks for the desktop app's audio server: the music
@@ -199,6 +203,7 @@ export default defineConfig({
       NODE_ENV: 'production',
       CLIENT_DIST_PATH: 'apps/client/dist',
       DATABASE_PATH: server.databasePath,
+      CHURCH_HUB_STREAMS_DIR: server.streamsDir,
       PORT: String(server.port),
       // Loopback only: a test server opens no LAN port, so Windows raises no
       // firewall prompt (T-193). LAN specs use the stand-in port instead.

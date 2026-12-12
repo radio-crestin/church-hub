@@ -1,6 +1,7 @@
 import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
+import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import {
   getPresentationState,
   setOnSongPresentedCallback,
@@ -866,11 +867,31 @@ export function broadcastOBSStreamingStatus(
   }
 }
 
+type OBSSceneListener = (sceneName: string) => void
+const obsSceneListeners = new Set<OBSSceneListener>()
+
+/**
+ * Calls `listener` with every OBS scene sent to the clients (the same scene
+ * may come twice: when Church Hub switches it and when OBS confirms).
+ * Returns the function that stops it.
+ */
+export function onOBSSceneBroadcast(listener: OBSSceneListener): () => void {
+  obsSceneListeners.add(listener)
+  return () => obsSceneListeners.delete(listener)
+}
+
 /**
  * Broadcasts current OBS scene to all connected clients
  */
 export function broadcastOBSCurrentScene(sceneName: string) {
   notifyDisplayChange()
+  for (const listener of obsSceneListeners) {
+    try {
+      listener(sceneName)
+    } catch (error) {
+      wsLogger.error(`OBS scene listener failed: ${error}`)
+    }
+  }
   const message = JSON.stringify({
     type: 'obs_current_scene',
     payload: {
@@ -953,6 +974,31 @@ export function broadcastStreamStartProgress(
   wsLogger.debug(
     `Broadcasting stream start progress (${status.step}) to ${clients.size} clients`,
   )
+
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+export type HlsStatusMessage = {
+  type: 'hls_status'
+  payload: HlsUploadStatus
+}
+
+/**
+ * Broadcasts the livestream's HLS upload (segments up, how far behind, the
+ * last error) to all connected clients
+ */
+export function broadcastHlsStatus(status: HlsUploadStatus) {
+  const message = JSON.stringify({
+    type: 'hls_status',
+    payload: status,
+  } satisfies HlsStatusMessage)
 
   for (const [clientId, conn] of clients) {
     try {

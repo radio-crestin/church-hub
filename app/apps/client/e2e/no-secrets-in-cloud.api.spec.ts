@@ -184,9 +184,11 @@ test('restoring a cloud backup keeps this computer signed in and lists what to s
       'google-drive',
       'live-translation',
       'listener-link',
+      'livestream-hls',
       'obs',
       'remote-access',
       'song-sources',
+      'webhooks',
       'youtube',
     ]),
   )
@@ -208,5 +210,13 @@ test('restoring a cloud backup keeps this computer signed in and lists what to s
         password: string
       },
     ).toEqual({ password: '' })
+    // HLS & S3 came back without its key, so off.
+    expect(
+      db
+        .prepare(
+          'SELECT secret_access_key AS secret, is_enabled AS enabled FROM livestream_hls_storage',
+        )
+        .get(),
+    ).toEqual({ secret: '', enabled: 0 })
   })
 })
