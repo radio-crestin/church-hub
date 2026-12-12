@@ -15,6 +15,7 @@ export {
   onStreamEngineGaveUp,
   stopStreamEngine,
 } from './engine/streamEngine'
+export { keepObsOnChurchHub } from './obs-relay/keepObsOnChurchHub'
 export { obsRelaySetup } from './obs-relay/obsRelaySetup'
 export { pointObsToChurchHub } from './obs-relay/pointObsToChurchHub'
 export { restoreObsStreamService } from './obs-relay/restoreObsStreamService'
