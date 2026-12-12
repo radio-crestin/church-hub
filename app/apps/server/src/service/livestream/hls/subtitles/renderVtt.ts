@@ -3,15 +3,25 @@ import { formatVttTime } from './formatVttTime'
 import type { Cue } from './types'
 
 /**
- * A WebVTT file of `cues`. With `firstPts` (the video's first PTS, 90 kHz),
- * it is an HLS subtitles segment: X-TIMESTAMP-MAP puts its 0:00 on the
- * video's first frame.
+ * Where an HLS subtitles segment's timeline meets the video's: the video
+ * PTS (90 kHz) at `localSeconds` on the cues' timeline.
  */
-export function renderVtt(cues: Cue[], firstPts: number | null): string {
-  const header =
-    firstPts === null
-      ? ['WEBVTT']
-      : ['WEBVTT', `X-TIMESTAMP-MAP=MPEGTS:${firstPts},LOCAL:00:00:00.000`]
+export interface TimestampMap {
+  pts: number
+  localSeconds: number
+}
+
+/**
+ * A WebVTT file of `cues`. With `map`, it is an HLS subtitles segment:
+ * X-TIMESTAMP-MAP ties its timeline to the video's PTS.
+ */
+export function renderVtt(cues: Cue[], map: TimestampMap | null): string {
+  const header = map
+    ? [
+        'WEBVTT',
+        `X-TIMESTAMP-MAP=MPEGTS:${map.pts},LOCAL:${formatVttTime(map.localSeconds)}`,
+      ]
+    : ['WEBVTT']
   const blocks = cues
     .map((cue) => ({ ...cue, text: escapeVttText(cue.text) }))
     .filter((cue) => cue.text)

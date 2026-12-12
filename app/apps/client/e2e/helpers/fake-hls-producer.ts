@@ -62,8 +62,15 @@ export interface FakeHlsProducer {
   readonly startedAt: number
   /** The first segment's PTS (90 kHz). */
   readonly firstPts: number
+  /**
+   * Like ffmpeg restarted (append_list): the next segment starts a new run,
+   * after an EXT-X-DISCONTINUITY, its PTS from `pts`.
+   */
+  restart(pts: number): void
   /** Ends the playlist (EXT-X-ENDLIST), like a stopped ffmpeg. */
   stop(): void
+  /** Stops writing, its playlist never ended, like a crashed ffmpeg. */
+  kill(): void
 }
 
 /**
@@ -79,6 +86,9 @@ export function startFakeHlsProducer(
   mkdirSync(dir, { recursive: true })
   const startedAt = Date.now()
   const entries: string[] = []
+  let segments = 0
+  let nextPts = firstPts
+  let restarted = false
   let ended = false
 
   const writePlaylist = () =>
@@ -97,18 +107,18 @@ export function startFakeHlsProducer(
     )
 
   const writeSegment = () => {
-    const n = entries.length / 3
-    const name = `segment_${String(n).padStart(5, '0')}.ts`
-    const start = startedAt + n * segmentSeconds * 1000
-    writeAtomically(
-      join(dir, name),
-      mpegTsSegment(firstPts + n * segmentSeconds * 90_000),
-    )
+    const name = `segment_${String(segments).padStart(5, '0')}.ts`
+    const start = startedAt + segments * segmentSeconds * 1000
+    writeAtomically(join(dir, name), mpegTsSegment(nextPts))
     entries.push(
+      ...(restarted ? ['#EXT-X-DISCONTINUITY'] : []),
       `#EXT-X-PROGRAM-DATE-TIME:${new Date(start).toISOString()}`,
       `#EXTINF:${segmentSeconds.toFixed(6)},`,
       name,
     )
+    segments++
+    nextPts += segmentSeconds * 90_000
+    restarted = false
     writePlaylist()
   }
 
@@ -116,14 +126,21 @@ export function startFakeHlsProducer(
   const timer = setInterval(writeSegment, segmentSeconds * 1000)
   return {
     get segments() {
-      return entries.length / 3
+      return segments
     },
     startedAt,
     firstPts,
+    restart(pts) {
+      nextPts = pts
+      restarted = true
+    },
     stop() {
       clearInterval(timer)
       ended = true
       writePlaylist()
+    },
+    kill() {
+      clearInterval(timer)
     },
   }
 }

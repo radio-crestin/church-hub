@@ -58,7 +58,7 @@ export function onStreamSession(listener: StreamSessionListener): () => void {
 }
 
 /** Where every stream's local folder goes (CHURCH_HUB_STREAMS_DIR in tests). */
-function streamsRoot(): string {
+export function streamsRoot(): string {
   return process.env.CHURCH_HUB_STREAMS_DIR || join(getDataDir(), 'streams')
 }
 

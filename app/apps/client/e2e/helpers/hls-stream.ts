@@ -35,14 +35,18 @@ export class HlsRig {
   obs!: MockObs
   api!: APIRequestContext
 
+  private get env() {
+    return {
+      YOUTUBE_API_ORIGIN: this.youtube.origin,
+      CHURCH_HUB_STREAMS_DIR: this.streamsDir,
+    }
+  }
+
   async start(): Promise<void> {
     await this.s3.start()
     this.youtube = await startMockYouTubeApi()
     this.obs = await startMockObs()
-    await this.server.start({
-      YOUTUBE_API_ORIGIN: this.youtube.origin,
-      CHURCH_HUB_STREAMS_DIR: this.streamsDir,
-    })
+    await this.server.start(this.env)
     this.api = await this.server.adminRequest()
     const tokens = await connectYouTube(this.api, {
       accessToken: 'e2e-access',
@@ -113,11 +117,23 @@ export class HlsRig {
   }
 
   /** Waits until the stopped stream's files are all in the bucket. */
-  async uploadDone(): Promise<HlsStatus> {
+  async uploadDone(timeout = 60_000): Promise<HlsStatus> {
     await expect
-      .poll(async () => (await this.status()).state, { timeout: 60_000 })
+      .poll(async () => (await this.status()).state, { timeout })
       .toBe('done')
     return this.status()
+  }
+
+  /**
+   * Stops the server (a running stream ends with it, like a crash), runs
+   * `meanwhile`, and starts it again on the same data.
+   */
+  async restartServer(meanwhile: () => void): Promise<void> {
+    await this.api.dispose()
+    await this.server.stop()
+    meanwhile()
+    await this.server.start(this.env)
+    this.api = await this.server.adminRequest()
   }
 
   /** The stream's object at `path` in the bucket, as text. */
