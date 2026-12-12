@@ -11,14 +11,17 @@ import { formatDeliveryTime } from '../utils/formatDeliveryTime'
 
 interface WebhookDeliveriesProps {
   webhookId: string
-  /** The form has unsaved changes: a test would try the saved webhook. */
-  hasUnsavedChanges: boolean
+  /**
+   * Why Send test can't run now: the webhook has no URL saved, or the form
+   * has changes a test wouldn't try (it posts to the saved webhook).
+   */
+  testBlockedBy: 'noUrl' | 'unsavedChanges' | null
 }
 
 /** A saved webhook's last deliveries, and Send test. */
 export function WebhookDeliveries({
   webhookId,
-  hasUnsavedChanges,
+  testBlockedBy,
 }: WebhookDeliveriesProps) {
   const { t, i18n } = useTranslation('webhooks')
   const { showToast } = useToast()
@@ -59,15 +62,22 @@ export function WebhookDeliveries({
           variant="secondary"
           size="sm"
           onClick={sendTest}
-          disabled={test.isPending || hasUnsavedChanges}
+          disabled={test.isPending || testBlockedBy !== null}
         >
           <Send size={14} strokeWidth={1.75} aria-hidden />
           {test.isPending ? t('deliveries.testing') : t('deliveries.test')}
         </Button>
       }
     >
-      {hasUnsavedChanges && (
-        <p className="pb-2 text-xs text-fg-hint">{t('deliveries.saveFirst')}</p>
+      {testBlockedBy && (
+        <p
+          className="pb-2 text-xs text-fg-hint"
+          data-testid="webhook-test-blocked"
+        >
+          {testBlockedBy === 'noUrl'
+            ? t('deliveries.needsUrl')
+            : t('deliveries.saveFirst')}
+        </p>
       )}
       {deliveries.length === 0 ? (
         !isPending && (

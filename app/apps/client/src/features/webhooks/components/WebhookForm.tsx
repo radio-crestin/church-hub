@@ -60,6 +60,9 @@ export function WebhookForm({ webhook }: { webhook: Webhook | null }) {
         id: webhook?.id,
         input: { name, url, secret, events },
       })
+      // As the server saved them (it trims the name): nothing left unsaved.
+      setName(saved.name)
+      setEvents(saved.events)
       setUrl('')
       setSecret('')
       showToast(webhook ? t('form.saved') : t('form.added'), 'success')
@@ -185,7 +188,13 @@ export function WebhookForm({ webhook }: { webhook: Webhook | null }) {
       {webhook && (
         <WebhookDeliveries
           webhookId={webhook.id}
-          hasUnsavedChanges={hasUnsavedChanges}
+          testBlockedBy={
+            !webhook.hasUrl
+              ? 'noUrl'
+              : hasUnsavedChanges
+                ? 'unsavedChanges'
+                : null
+          }
         />
       )}
       <ConfirmModal

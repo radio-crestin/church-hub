@@ -93,6 +93,7 @@ test.describe('Webhooks API', () => {
   test.afterEach(async ({ request }) => {
     await deleteOurWebhooks(request)
     await request.post('/api/presentation/stop')
+    receiver.planAnswers()
   })
 
   test.afterAll(async ({ request }) => {
@@ -259,6 +260,126 @@ test.describe('Webhooks API', () => {
       id: delivery.eventId,
       event: 'song.shown',
     })
+  })
+
+  test('each retry uses the webhook as saved then: a new URL and secret at once', async ({
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const second = await startWebhookReceiver()
+    try {
+      const { id } = await createWebhook(request)
+      receiver.received.length = 0
+      receiver.planAnswers(500, 500)
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
+      // Attempts 1 and 2 failed; attempt 3 comes 5 s later.
+      await expect.poll(() => receiver.received.length).toBe(2)
+      const moved = await request.put(`/api/webhooks/${id}`, {
+        data: { url: second.url, secret: 'rotated-secret' },
+      })
+      expect(moved.status()).toBe(200)
+
+      await expect
+        .poll(() => deliveries(request, id), { timeout: 20_000 })
+        .toHaveLength(1)
+      expect((await deliveries(request, id))[0]).toMatchObject({
+        ok: true,
+        attempts: 3,
+      })
+      expect(receiver.received).toHaveLength(2)
+      expect(second.received).toHaveLength(1)
+      const [retried] = second.received
+      expect(retried.headers['x-churchhub-signature']).toBe(
+        expectedSignature(retried.body, 'rotated-secret'),
+      )
+    } finally {
+      await second.close()
+    }
+  })
+
+  test('a webhook turned off between retries gets no more of them', async ({
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const { id } = await createWebhook(request)
+    receiver.received.length = 0
+    receiver.planAnswers(500, 500, 500)
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 0 },
+    })
+    await expect.poll(() => receiver.received.length).toBe(2)
+    const off = await request.put(`/api/webhooks/${id}`, {
+      data: { isEnabled: false },
+    })
+    expect(off.status()).toBe(200)
+
+    await expect
+      .poll(() => deliveries(request, id), { timeout: 20_000 })
+      .toHaveLength(1)
+    expect((await deliveries(request, id))[0]).toMatchObject({
+      ok: false,
+      statusCode: 500,
+      attempts: 2,
+    })
+    expect(receiver.received).toHaveLength(2)
+  })
+
+  test('a webhook without a URL sends nothing, and its test says why', async ({
+    request,
+  }) => {
+    const { id } = await createWebhook(request)
+    // As a restore on another computer leaves it: a URL sealed with a data
+    // key this computer doesn't have reads as none. Left on, to show
+    // dispatch skips it anyway.
+    const db = new DatabaseSync(TEST_DB_PATH)
+    db.prepare(
+      "UPDATE webhooks SET url = 'enc:v1:another-computer:AAAA:BBBB' WHERE id = ?",
+    ).run(id)
+    db.close()
+
+    const listed = (
+      await (await request.get('/api/webhooks')).json()
+    ).data.find((w: { id: string }) => w.id === id)
+    expect(listed).toMatchObject({
+      hasUrl: false,
+      maskedUrl: null,
+      isEnabled: true,
+    })
+    const sent = await request.post(`/api/webhooks/${id}/test`)
+    expect(sent.status()).toBe(400)
+    expect((await sent.json()).error).toMatch(/no URL/i)
+
+    receiver.received.length = 0
+    const shown = await request.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 0 },
+    })
+    expect(shown.ok()).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    expect(await deliveries(request, id)).toEqual([])
+    expect(receiver.received).toEqual([])
+  })
+
+  test('the secret is used exactly as typed, spaces and all', async ({
+    request,
+  }) => {
+    const padded = '  e2e padded secret  '
+    const { id } = await createWebhook(request, { secret: padded })
+    receiver.received.length = 0
+    const sent = await request.post(`/api/webhooks/${id}/test`)
+    expect((await sent.json()).data).toMatchObject({ ok: true })
+    const [got] = receiver.received
+    expect(got.headers['x-churchhub-signature']).toBe(
+      expectedSignature(got.body, padded),
+    )
+    expect(
+      openSealed(
+        TEST_DB_PATH,
+        storedColumn(id, 'secret'),
+        `webhooks.secret:${id}`,
+      ),
+    ).toBe(padded)
   })
 
   test('a failed delivery says why as a category, never the network error', async ({

@@ -17,7 +17,10 @@ export interface ReceivedWebhook {
 export interface WebhookReceiver {
   url: string
   received: ReceivedWebhook[]
-  /** The statuses to answer the next requests with, in order. */
+  /**
+   * The statuses to answer the next requests with, in order, in place of
+   * any left from an earlier plan.
+   */
   planAnswers: (...statuses: number[]) => void
   close: () => Promise<void>
 }
@@ -44,7 +47,9 @@ export async function startWebhookReceiver(): Promise<WebhookReceiver> {
   return {
     url: `http://127.0.0.1:${port}/hook`,
     received,
-    planAnswers: (...statuses) => planned.push(...statuses),
+    planAnswers: (...statuses) => {
+      planned.splice(0, planned.length, ...statuses)
+    },
     close: () => new Promise((resolve) => server.close(() => resolve())),
   }
 }

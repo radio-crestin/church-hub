@@ -21,10 +21,10 @@ export function upsertWebhook(
   input: Partial<WebhookInput>,
   stored: Webhook | null,
 ): Webhook {
-  const sent = (value: unknown) =>
-    typeof value === 'string' ? value.trim() : ''
-  const sentUrl = sent(input.url)
-  const sentSecret = sent(input.secret)
+  const sentUrl = typeof input.url === 'string' ? input.url.trim() : ''
+  // The secret as typed: spaces are part of it. Only nothing keeps it.
+  const sentSecret =
+    typeof input.secret === 'string' && input.secret.trim() ? input.secret : ''
   const fields = validateWebhookInput({
     ...stored,
     ...input,
