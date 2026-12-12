@@ -1,5 +1,5 @@
-import type { S3Storage } from './types'
 import { getRawDatabase } from '../../../db'
+import type { S3Storage } from '../../s3-storage'
 import { openSecret, secretPlaces } from '../../secret-store'
 
 interface StorageRow {

@@ -15,6 +15,8 @@ export type SecretFeature =
   | 'ai-search'
   | 'live-translation'
   | 'users'
+  | 'livestream-hls'
+  | 'webhooks'
 
 /**
  * A column holding a secret. Every value in it is sealed (secretPlaces has
@@ -55,6 +57,26 @@ function forgetServerSecret(db: Database, rowid: number, key = '') {
   db.run(
     `INSERT INTO app_settings (key, value) VALUES ('live_translation_link_changed', 'true')
      ON CONFLICT(key) DO UPDATE SET value = 'true', updated_at = unixepoch()`,
+  )
+}
+
+/** HLS & S3 without its key: off until the key is entered again. */
+function forgetHlsKey(db: Database, rowid: number) {
+  db.run(
+    "UPDATE livestream_hls_storage SET secret_access_key = '', is_enabled = 0 WHERE rowid = ?",
+    [rowid],
+  )
+}
+
+/**
+ * A webhook keeps its name and events, and is turned off: once its URL and
+ * secret are entered again, the user turns it back on, as the restore
+ * notice says (unsigned meanwhile, its receiver would reject or trust it).
+ */
+function forgetWebhook(db: Database, rowid: number) {
+  db.run(
+    "UPDATE webhooks SET url = '', secret = '', is_enabled = 0 WHERE rowid = ?",
+    [rowid],
   )
 }
 
@@ -105,6 +127,21 @@ export const SECRET_COLUMNS: readonly SecretColumn[] = [
     column: 'secret_access_key',
     feature: () => 'song-sources',
     forget: blank('song_source_storage', 'secret_access_key'),
+  },
+  ...['url', 'secret'].map((column) => ({
+    table: 'webhooks',
+    column,
+    rowKey: 'id',
+    feature: () => 'webhooks' as const,
+    forget: forgetWebhook,
+  })),
+  {
+    table: 'livestream_hls_storage',
+    column: 'secret_access_key',
+    feature: () => 'livestream-hls',
+    // Off too (forgotten here or stripped from a copy): a stream never
+    // tries to upload with no key.
+    forget: forgetHlsKey,
   },
   {
     table: 'users',

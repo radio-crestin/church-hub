@@ -1,9 +1,9 @@
 import { getPublication } from './listPublications'
 import { publicationJobs } from './publicationJobs'
 import { getRawDatabase } from '../../../db'
+import { openBucket } from '../../s3-storage'
 import { MANIFEST_FILE } from '../bundle/types'
 import { getS3Storage } from '../storage/getS3Storage'
-import { openBucket } from '../storage/openBucket'
 
 /**
  * Stops publishing a category and takes its files off the bucket, manifest

@@ -157,11 +157,13 @@ test.describe('Song sources', () => {
       .getByRole('button', { name: /Save storage|Salvează setările S3/ })
       .click()
 
-    // The secret stays on the server.
+    // The secret stays on the server. (Saved now, not by an earlier run:
+    // the test database keeps that run's storage, at its dead endpoint.)
     await expect(async () => {
       const storage = (
         await (await request.get('/api/song-sources/storage')).json()
       ).data
+      expect(storage.endpoint).toBe(s3.endpoint)
       expect(storage.hasSecret).toBe(true)
       expect(JSON.stringify(storage)).not.toContain('e2e-secret')
     }).toPass()

@@ -94,23 +94,6 @@
     "storage": {
       "title": "Your S3 storage",
       "description": "To share categories by link, connect an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO). The secret key stays on this computer.",
-      "endpoint": "S3 endpoint",
-      "region": "Region",
-      "bucket": "Bucket",
-      "pathPrefix": "Folder in the bucket",
-      "accessKeyId": "Access key",
-      "secretAccessKey": "Secret key",
-      "publicBaseUrl": "Public URL of the bucket",
-      "secretKept": "Saved; leave empty to keep it",
-      "placeholder": {
-        "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
-        "region": "auto",
-        "bucket": "church-songs",
-        "pathPrefix": "church-hub",
-        "accessKeyId": "",
-        "secretAccessKey": "",
-        "publicBaseUrl": "https://pub-….r2.dev"
-      },
       "save": "Save storage",
       "saved": "Storage saved",
       "saveFailed": "Couldn't save the storage: {{error}}"

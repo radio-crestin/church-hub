@@ -10,7 +10,7 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
 | Live events | `app/apps/server/src/service/live-events/` | `onLiveEvent(listener)` gets every `LiveEvent` (`types.ts`): the event's name, the stream (YouTube URL, title, HLS URL, offset), what the presentation holds (`LiveContent`: song id and slide, verses, announcement, media) and the screens' state (presenting, blanked, OBS scene). The names are in `LIVE_EVENT_NAMES`. Listeners must return at once and queue slow work. |
 | Stream engine | `service/livestream/stream-engine/` (bundled ffmpeg) | Sources `obs-direct` (today's flow), `obs-relay` (OBS → RTMP ingest → ffmpeg) and `camera` (ffmpeg capture, hardware encoder first). It pushes to YouTube's ingestion URL and writes the local HLS (below). |
 | HLS uploader | `service/livestream/hls/` | Watches the session's local HLS folder. Uploads each segment and playlist to S3 as it appears, adds the WebVTT subtitles rendition and the master playlist, writes `metadata/events.jsonl`, and sets `hlsUrl` on the session. |
-| Webhooks | `service/webhooks/` | Each webhook has a URL, a secret and the events it receives. Each event is a signed `POST` of the `LiveEvent`. |
+| Webhooks | `service/webhooks/` | Each webhook has a URL and a secret (both sealed on the PC) and the events it receives. Each event is a signed `POST` of the `LiveEvent`: the format, delivery and signature are in [webhooks.md](webhooks.md). |
 
 ### Local HLS folder (stream engine → HLS uploader)
 
@@ -26,7 +26,21 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
   index.m3u8                 master: the video plus the subtitles rendition
   video/index.m3u8           video/segment_00000.ts …
   subtitles/index.m3u8       subtitles/segment_00000.vtt … (the text on screen)
+  subtitles/full.vtt         the whole stream's text on screen, timed from Start
   metadata/events.jsonl      one LiveEvent per line, in order
 ```
 
 The HLS URL is `<public base URL>/<prefix>/<folder>/index.m3u8`.
+
+What the HLS uploader writes, while Settings › Live Stream › HLS & S3 is on (`GET /api/livestream/hls/status` and the `hls_status` WebSocket message tell how it keeps up):
+
+- **Every source** (`obs-direct` too): `metadata/events.jsonl`, every live event of the stream. The copy in `<data>/streams/<folder>/metadata/` is written every 2 s; the bucket's goes up whole every 30 s while the stream runs (never ahead of a waiting segment) and at the end. Once it stops, `subtitles/full.vtt` (also kept in `<data>/streams/<folder>/subtitles/`), timed from `stream.started`, the 0:00 of the YouTube video, which takes it as its subtitles.
+- **Video:** `obs-relay` and `camera` streams get their HLS URL on the session before `stream.started` goes out. Any stream whose local `hls/index.m3u8` appears gets the video path: each segment goes up (`Cache-Control: public, max-age=31536000, immutable`), then its WebVTT segment, then the playlists (`no-cache`), which never list a segment not yet in the bucket; the master playlist follows the first segment and states the measured peak bandwidth plus 20 %, rewritten whenever the peak passes it. A source that announced no video gets its HLS URL when its playlist appears. Uploaded segments leave this PC; the `hls/` folder goes once every segment it lists is up (a locked file is only a warning).
+- **Subtitles:** each WebVTT segment covers its video segment's window (EXT-X-PROGRAM-DATE-TIME + EXTINF); a cue is `content.text` while `content.visible`. Its `X-TIMESTAMP-MAP=MPEGTS:<pts>,LOCAL:<start>` names the first video PTS of its run and that run's start on the playlist's timeline: a run starts at the first segment and at each EXT-X-DISCONTINUITY (the engine restarted, its timestamps with it).
+- **Order and failures:** one queue per stream, strictly in order. When S3 fails, the segments wait here and the next try waits longer (up to 10 s), taking keys saved meanwhile for the same endpoint, bucket and folder; they catch up in order once it answers, the playlists going up every few segments meanwhile. After Stop it finishes once the engine's playlist ends (EXT-X-ENDLIST) with every segment up, or after 15 s with no new segment.
+- **Restarts:** each stream folder keeps its upload's progress in `hls-upload.json`. At start, Church Hub finishes every upload a crash or a restart cut short (what is left, the ended playlists, events.jsonl from the copy here, full.vtt), while HLS & S3 is on and points at the same endpoint, bucket and folder.
+
+Known limits:
+
+- **The subtitles lead the picture** by the ingest latency: a cue is timed when the screens changed, the video segment's EXT-X-PROGRAM-DATE-TIME when the engine received its frames, which left the camera or OBS a moment earlier.
+- **The HLS URL is announced before its first segment exists:** webhooks and events carry it from `stream.started`, and it answers 404 until the first segment and the master playlist are up, a few seconds later.

@@ -1,12 +1,15 @@
 import { getPublication } from './listPublications'
 import { recordPublicationSync } from './upsertPublication'
 import { createLogger } from '../../../utils/logger'
+import { openBucket } from '../../s3-storage'
 import { buildBundleFiles } from '../bundle/buildBundleFiles'
 import { MANIFEST_FILE, type SongBundleManifest } from '../bundle/types'
 import { getS3Storage } from '../storage/getS3Storage'
-import { openBucket } from '../storage/openBucket'
 
 const logger = createLogger('song-sources')
+
+/** How every published file has always been served. */
+const AS_JSON = { type: 'application/json' }
 
 /** Uploads at a time; enough to publish thousands of songs quickly. */
 const CONCURRENCY = 8
@@ -69,10 +72,10 @@ export async function syncPublication(id: number): Promise<SyncResult> {
   const bucket = openBucket(storage, publication.folder)
   try {
     await runLimited(changed, (song) =>
-      bucket.write(song.path, bundle.songFiles.get(song.path) ?? ''),
+      bucket.write(song.path, bundle.songFiles.get(song.path) ?? '', AS_JSON),
     )
     const manifest = JSON.stringify(bundle.manifest)
-    await bucket.write(MANIFEST_FILE, manifest)
+    await bucket.write(MANIFEST_FILE, manifest, AS_JSON)
     await runLimited(removed, (path) => bucket.delete(path))
     recordPublicationSync(id, { manifest })
   } catch (error) {

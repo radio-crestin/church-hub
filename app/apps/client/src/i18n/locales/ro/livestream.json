@@ -250,13 +250,17 @@
       "count_few": "{{count}} scene",
       "count_other": "{{count}} de scene"
     },
+    "hls": {
+      "button": "Setări HLS și S3"
+    },
     "status": {
       "connected": "Conectat",
       "connecting": "Se conectează…",
       "notConnected": "Neconectat",
       "notAnswering": "Nu răspunde",
       "off": "Oprit",
-      "connectedAs": "Conectat ca {{name}}"
+      "connectedAs": "Conectat ca {{name}}",
+      "on": "Pornit"
     },
     "railGroup": "Setări",
     "rail": {
@@ -264,7 +268,8 @@
       "youtube": "YouTube",
       "obs": "OBS",
       "mixer": "Mixer audio",
-      "scenes": "Scene"
+      "scenes": "Scene",
+      "hls": "HLS și S3"
     },
     "overview": {
       "description": "Tot ce trebuie pentru transmisiune: de unde vine, canalul YouTube, OBS, mixerul audio și scenele.",
@@ -272,7 +277,8 @@
       "youtube": "Canalul, șablonul și detaliile fiecărei transmisiuni noi",
       "obs": "Legătura cu OBS Studio și parola ei",
       "mixer": "Mixerul și canalele comutate odată cu scenele",
-      "scenes": "Ordinea scenelor din OBS și ce face fiecare"
+      "scenes": "Ordinea scenelor din OBS și ce face fiecare",
+      "hls": "Fiecare transmisiune în bucketul tău S3, cu subtitrări și jurnal"
     }
   },
   "youtubeSettings": {
@@ -490,5 +496,41 @@
   "sceneSettingsPage": {
     "subtitle": "Ce arată scena, scurtăturile ei și ce face mixerul când pornește.",
     "notFound": "Scena aceasta nu mai există."
+  },
+  "hls": {
+    "title": "HLS și S3",
+    "subtitle": "Fiecare transmisiune ajunge și în bucketul tău S3, ca HLS, cu subtitrări din textul de pe ecran și un jurnal cu tot ce s-a afișat.",
+    "hlsLabel": "HLS",
+    "storage": {
+      "title": "Bucket",
+      "description": "Un bucket compatibil S3 (AWS S3, Cloudflare R2, MinIO). Fiecare transmisiune primește propriul folder. Cheia secretă rămâne pe acest computer.",
+      "enable": "Încarcă fiecare transmisiune",
+      "enabledHint": "Fiecare transmisiune nouă se încarcă în bucket pe măsură ce rulează.",
+      "offHint": "Oprit: transmisiunile merg doar pe YouTube.",
+      "preview": "Adresa fiecărei transmisiuni",
+      "previewHint": "Folderul fiecărei transmisiuni poartă data, ora și un cod scurt.",
+      "test": "Testează conexiunea",
+      "testing": "Se testează…",
+      "testOk": "Bucketul funcționează",
+      "testFailed": "Bucketul nu a acceptat testul: {{error}}",
+      "save": "Salvează",
+      "saved": "Setările HLS și S3 au fost salvate",
+      "saveFailed": "Nu s-au putut salva setările: {{error}}"
+    },
+    "lastStream": {
+      "title": "Ultima transmisiune",
+      "description": "Adresa HLS a transmisiunii de acum sau a ultimei transmisiuni cu video.",
+      "none": "Nicio transmisiune nu a fost încă încărcată."
+    },
+    "live": {
+      "finishing": "Se termină încărcarea…",
+      "eventsOnly": "Doar evenimente și subtitrări: video-ul merge direct pe YouTube.",
+      "uploaded_one": "{{count}} segment încărcat",
+      "uploaded_few": "{{count}} segmente încărcate",
+      "uploaded_other": "{{count}} de segmente încărcate",
+      "behind": "{{seconds}} s în urmă",
+      "upToDate": "La zi",
+      "lastError": "Ultima eroare: {{error}}"
+    }
   }
 }

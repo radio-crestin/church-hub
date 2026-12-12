@@ -249,13 +249,17 @@
       "count_one": "{{count}} scene",
       "count_other": "{{count}} scenes"
     },
+    "hls": {
+      "button": "HLS & S3 settings"
+    },
     "status": {
       "connected": "Connected",
       "connecting": "Connecting…",
       "notConnected": "Not connected",
       "notAnswering": "Not answering",
       "off": "Off",
-      "connectedAs": "Connected as {{name}}"
+      "connectedAs": "Connected as {{name}}",
+      "on": "On"
     },
     "railGroup": "Settings",
     "rail": {
@@ -263,7 +267,8 @@
       "youtube": "YouTube",
       "obs": "OBS",
       "mixer": "Audio mixer",
-      "scenes": "Scenes"
+      "scenes": "Scenes",
+      "hls": "HLS & S3"
     },
     "overview": {
       "description": "Everything the stream needs: where it comes from, the YouTube channel, OBS, the audio mixer and the scenes.",
@@ -271,7 +276,8 @@
       "youtube": "Channel, template and details of every new broadcast",
       "obs": "The connection to OBS Studio and its password",
       "mixer": "The mixer and the channels switched with the scenes",
-      "scenes": "The order of the OBS scenes and what each one does"
+      "scenes": "The order of the OBS scenes and what each one does",
+      "hls": "Each stream in your S3 bucket, with subtitles and a log"
     }
   },
   "youtubeSettings": {
@@ -488,5 +494,40 @@
   "sceneSettingsPage": {
     "subtitle": "What this scene shows, its shortcuts, and what the mixer does when it comes on.",
     "notFound": "This scene no longer exists."
+  },
+  "hls": {
+    "title": "HLS & S3",
+    "subtitle": "Each livestream also goes to your S3 bucket as HLS, with subtitles of the text on screen and a log of everything shown.",
+    "hlsLabel": "HLS",
+    "storage": {
+      "title": "Bucket",
+      "description": "An S3-compatible bucket (AWS S3, Cloudflare R2, MinIO). Each stream gets its own folder. The secret key stays on this computer.",
+      "enable": "Upload each livestream",
+      "enabledHint": "Each new stream goes to the bucket as it runs.",
+      "offHint": "Off: streams go to YouTube only.",
+      "preview": "Each stream's address",
+      "previewHint": "Each stream's folder is named after its date, time and a short id.",
+      "test": "Test connection",
+      "testing": "Testing…",
+      "testOk": "The bucket works",
+      "testFailed": "The bucket refused the test: {{error}}",
+      "save": "Save",
+      "saved": "HLS & S3 settings saved",
+      "saveFailed": "Couldn't save the settings: {{error}}"
+    },
+    "lastStream": {
+      "title": "Last stream",
+      "description": "The HLS address of the stream running now, or of the last one with video.",
+      "none": "No stream has been uploaded yet."
+    },
+    "live": {
+      "finishing": "Finishing the upload…",
+      "eventsOnly": "Events and subtitles only: the video goes straight to YouTube.",
+      "uploaded_one": "{{count}} segment uploaded",
+      "uploaded_other": "{{count}} segments uploaded",
+      "behind": "{{seconds}} s behind",
+      "upToDate": "Up to date",
+      "lastError": "Last error: {{error}}"
+    }
   }
 }

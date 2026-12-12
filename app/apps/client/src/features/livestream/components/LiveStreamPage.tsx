@@ -7,6 +7,7 @@ import { SceneGrid } from './SceneGrid'
 import { StreamControls } from './StreamControls'
 import { StreamSourceStatus } from './StreamSourceStatus'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
+import { HlsLivePanel } from '../hls'
 import { useLivestreamWebSocket, useStreamSourceConfig } from '../hooks'
 
 export function LiveStreamPage() {
@@ -35,6 +36,7 @@ export function LiveStreamPage() {
 
       <div className="space-y-4 lg:space-y-6 flex-1 lg:overflow-auto">
         <BroadcastInfo />
+        <HlsLivePanel />
 
         {showScenes && (
           <div className="rounded-xl border border-line bg-panel p-4">
