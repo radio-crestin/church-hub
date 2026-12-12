@@ -1,5 +1,7 @@
+import { reopenBucket } from './reopenBucket'
 import { stepUpload } from './stepUpload'
 import type { HlsUpload } from './types'
+import { saveUploadProgress } from './uploadProgress'
 import { createLogger } from '../../../../utils/logger'
 
 const logger = createLogger('hls-upload')
@@ -12,32 +14,47 @@ const MAX_BACKOFF_MS = 10_000
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : String(error)
 
+/** Runs `work`, logging what it throws: nothing it does may stop the upload. */
+function safely(what: string, work: () => void): void {
+  try {
+    work()
+  } catch (error) {
+    logger.error(`${what} failed: ${errorText(error)}`)
+  }
+}
+
 /**
  * Runs a stream's upload until everything is in the bucket: a pass every
- * half second; after a failure (S3 down), the next waits longer each time
- * while the segments wait here, then they catch up in order. Never throws.
- * `onPass` hears each pass (and the first, before any).
+ * half second; after a failure (S3 down, a wrong key), it takes keys saved
+ * meanwhile and the next try waits longer each time, while the segments
+ * wait here, then catch up in order. Never throws. `onPass` hears each
+ * pass and each segment.
  */
 export async function runUpload(
   upload: HlsUpload,
-  onPass: (upload: HlsUpload, error?: unknown) => void,
+  onPass: (upload: HlsUpload) => void,
 ): Promise<void> {
-  onPass(upload)
+  const report = () => safely('Upload status', () => onPass(upload))
+  report()
+  // Kept from the start, so a crash before the first segment is finished too.
+  await saveUploadProgress(upload).catch((error) =>
+    logger.error(`${upload.session.folder}: progress not kept: ${error}`),
+  )
   while (!upload.done) {
     try {
-      await stepUpload(upload)
+      await stepUpload(upload, report)
       // The status tells how the upload is now: a past failure is over.
       upload.failures = 0
       upload.lastError = null
-      onPass(upload)
     } catch (error) {
       upload.failures++
       upload.lastError = errorText(error)
       logger.warning(
         `${upload.session.folder}: ${upload.lastError} (try ${upload.failures})`,
       )
-      onPass(upload, error)
+      safely('Taking new keys', () => reopenBucket(upload))
     }
+    report()
     if (upload.done) break
     const backoff = POLL_MS * 2 ** upload.failures
     await Bun.sleep(Math.min(backoff, MAX_BACKOFF_MS))

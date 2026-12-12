@@ -4,13 +4,14 @@ import type { HlsUpload } from './types'
 import { renderMasterPlaylist } from '../playlist/renderMasterPlaylist'
 import { renderMediaPlaylist } from '../playlist/renderMediaPlaylist'
 
-/** The master playlist is written again when the peak grows past this. */
-const BANDWIDTH_GROWTH = 1.25
+/** The master playlist states the measured peak with this much headroom. */
+const BANDWIDTH_HEADROOM = 1.2
 
 /**
  * Lists the segments already in the bucket in its video and subtitles
  * playlists (never one not there yet), then writes the master playlist
- * once the first is up, and again when the peak bandwidth grew a lot.
+ * once the first is up, and again whenever the measured peak passes the
+ * bandwidth it states.
  */
 export async function uploadPlaylists(
   upload: HlsUpload,
@@ -31,17 +32,21 @@ export async function uploadPlaylists(
     HLS_HEADERS.playlist,
   )
   upload.listed = segments.length
+  upload.listedAt = Date.now()
 
-  const isUp = upload.masterBandwidth > 0
   if (
-    !isUp ||
-    upload.peakBandwidth > upload.masterBandwidth * BANDWIDTH_GROWTH
+    upload.masterBandwidth === 0 ||
+    upload.peakBandwidth > upload.masterBandwidth
   ) {
+    const stated = Math.max(
+      Math.ceil(upload.peakBandwidth * BANDWIDTH_HEADROOM),
+      1,
+    )
     await bucket.write(
       'index.m3u8',
-      renderMasterPlaylist(upload.peakBandwidth),
+      renderMasterPlaylist(stated),
       HLS_HEADERS.playlist,
     )
-    upload.masterBandwidth = Math.max(upload.peakBandwidth, 1)
+    upload.masterBandwidth = stated
   }
 }
