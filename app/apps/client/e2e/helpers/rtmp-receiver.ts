@@ -20,6 +20,13 @@ export interface RtmpReceiver {
   close: () => Promise<void>
 }
 
+/**
+ * How long one listen waits for a stream: an open receiver listens again
+ * after it, and a listener orphaned by a killed worker (its close() never
+ * ran) gives up by itself.
+ */
+const LISTEN_TIMEOUT_S = 120
+
 export async function startRtmpReceiver(
   dir: string,
   streamName: string,
@@ -41,6 +48,8 @@ export async function startRtmpReceiver(
         '-hide_banner',
         '-loglevel',
         'error',
+        '-timeout',
+        String(LISTEN_TIMEOUT_S),
         '-listen',
         '1',
         '-i',
