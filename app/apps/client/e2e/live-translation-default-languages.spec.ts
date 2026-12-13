@@ -7,7 +7,8 @@ import { rememberAppSettings } from './helpers/keep-app-settings'
 /**
  * A church that sets up live translation for the first time translates
  * Romanian into English only: one target, whichever way the install
- * started (the shipped settings, or none saved at all).
+ * started (the shipped settings, or none saved at all), in a voice the
+ * default engine has.
  */
 
 const KEY = 'live_translation_settings'
@@ -40,11 +41,11 @@ async function expectRomanianToEnglishOnly(page: Page) {
     await page.request.get('/api/live-translation/settings')
   ).json()
   expect(settings.sourceLanguage).toBe('ro')
-  expect(
-    settings.targets.map(
-      (target: { targetLanguage: string }) => target.targetLanguage,
-    ),
-  ).toEqual(['en'])
+  // One target, in a voice of the default engine (OpenAI), so it can start.
+  expect(settings.engine).toBe('openai')
+  expect(settings.targets).toEqual([
+    expect.objectContaining({ targetLanguage: 'en', voiceName: 'alloy' }),
+  ])
 
   await setAppLanguage(page, 'en')
   await page.goto('/live-translation/')
