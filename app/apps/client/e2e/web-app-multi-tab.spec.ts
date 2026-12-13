@@ -116,17 +116,32 @@ const olderTabWouldRun = (page: Page) =>
     ),
   )
 
-/** Resolves once a tab's server listens for the others (its worker holds its leader's lock). */
-const serverListening = (page: Page) =>
-  page.evaluate(async () => {
+/** The leaders' locks held in the app's origin: each server's worker holds one. */
+const leaderLocks = (page: Page) =>
+  page.evaluate(async () =>
+    ((await navigator.locks.query()).held ?? [])
+      .map((lock) => lock.name ?? '')
+      .filter((name) => name.startsWith('church-hub-leader:')),
+  )
+
+/**
+ * Resolves once a tab's server listens for the others (its worker holds
+ * its leader's lock), one not among `before`: a server already running
+ * (a guest's, on the page before) is no sign of the one awaited.
+ */
+const serverListening = (page: Page, before: string[] = []) =>
+  page.evaluate(async (before) => {
     for (;;) {
       const held = (await navigator.locks.query()).held ?? []
-      if (held.some((lock) => lock.name?.startsWith('church-hub-leader:'))) {
-        return
-      }
+      const listening = held.some(
+        (lock) =>
+          lock.name?.startsWith('church-hub-leader:') &&
+          !before.includes(lock.name),
+      )
+      if (listening) return
       await new Promise((resolve) => setTimeout(resolve, 5))
     }
-  })
+  }, before)
 
 interface TabMessages {
   /** What the page posted to the church's tabs. */
@@ -485,6 +500,8 @@ test.describe
       const first = await context.newPage()
       await signInOnWeb(first, publicApp.url)
       const menu = await openChurchMenu(first)
+      // The guest's server, which the first tab runs until it opens Hope.
+      const guestServer = await leaderLocks(first)
       await menu
         .getByTestId('church-menu-church')
         .filter({ hasText: HOPE.name })
@@ -493,7 +510,7 @@ test.describe
       await recordTabMessages(second, churchIds.get(hope) ?? '-')
       // A plain file of the app's origin, to see its locks from.
       await second.goto(`${publicApp.url}/favicon.ico`)
-      await serverListening(second)
+      await serverListening(second, guestServer)
 
       // The first's server held still mid-start, until the second (Hope
       // kept in this browser now) asked it for a session.
