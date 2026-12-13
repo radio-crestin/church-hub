@@ -254,6 +254,32 @@ const MIDI: RouteCase[] = [
   },
 ]
 
+const MIXING: RouteCase[] = [
+  {
+    method: 'GET',
+    path: '/api/mixing/status',
+    need: 'mixing.view',
+    safe: true,
+  },
+  // Answers 409 while no console is connected: still past the permission.
+  { method: 'GET', path: '/api/mixing/state', need: 'mixing.view', safe: true },
+  {
+    method: 'POST',
+    path: '/api/mixing/apply',
+    need: 'mixing.control',
+    body: { changes: [] },
+    safe: true,
+  },
+  { method: 'POST', path: '/api/mixing/discover', need: 'mixing.setup' },
+  { method: 'POST', path: '/api/mixing/connect', need: 'mixing.setup' },
+  {
+    method: 'POST',
+    path: '/api/mixing/disconnect',
+    need: 'mixing.setup',
+    safe: true,
+  },
+]
+
 /** This computer's own data: only from this machine, and with permission. */
 const LOCAL_DATA: RouteCase[] = [
   {
@@ -408,6 +434,7 @@ const GROUPS: Record<string, RouteCase[]> = {
   'Live Translation': LIVE_TRANSLATION,
   Music: MUSIC,
   MIDI,
+  Mixing: MIXING,
   "This computer's data (backups, sync, database, logs, cloud)": LOCAL_DATA,
   'Church Hub Cloud backup': CLOUD_BACKUP,
   Webhooks: WEBHOOKS,
