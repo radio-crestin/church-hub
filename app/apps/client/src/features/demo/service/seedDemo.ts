@@ -3,7 +3,7 @@ import type { DemoOptions } from '../utils/readDemoOptions'
 
 /** The landing page's song first, then the others in its bookmarks. */
 const DEMO_SONGS = [
-  'Cât de mare eşti Isus',
+  'Cât de mare ești Isus',
   'Lauda pe Domnul o suflete',
   'Doamne sfinte Te marim',
   'Mare e Domnul',
