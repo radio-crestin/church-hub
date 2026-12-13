@@ -6,7 +6,7 @@ What Google Play and the App Store need to list the phone app (`docs/mobile-apps
 |---|---|---|
 | App ID | `ro.radiocrestin.churchhub` | `ro.radiocrestin.churchhub` |
 | Publisher | the Radio Crestin developer account | Bringes Technology SRL |
-| Price, availability | free, all countries | free, all countries (see [Before you submit](#before-you-submit)) |
+| Price, availability | free, all countries | free, all countries except China mainland (until there is an ICP filing) |
 | Primary language | Romanian (`ro`), plus English (`en-US`) | Romanian, plus English (U.S.) |
 | Category | Productivity (or Lifestyle) | Productivity, secondary Lifestyle |
 | Support URL | https://hub.radiocrestin.ro | https://hub.radiocrestin.ro |
@@ -46,7 +46,7 @@ Words already in the name or subtitle (Church, Hub, cântări, Biblia, proiector
 proiecție,biserică,versete,slujbă,telecomandă,imnuri,laudă,închinare,predică,biblie,psalmi
 ```
 
-### Description, both stores [1514 / 4000]
+### Description, both stores [1561 / 4000]
 
 ```text
 Cu Church Hub pe telefon afișezi cântările și Biblia pe ecranul bisericii de oriunde din sală, chiar și de lângă amvon.
@@ -55,7 +55,7 @@ Telefonul se conectează la calculatorul bisericii pe care e instalat Church Hub
 
 Ce poți face de pe telefon
 
-• Cântări: cauți în peste 26.000 de cântări în română, cu sau fără diacritice, și vezi gama fiecăreia.
+• Cântări: cauți în cântările bisericii și în biblioteca comună de peste 26.000 de cântări în română, cu sau fără diacritice, și vezi gama fiecăreia.
 • Slide-uri: afișezi strofa sau refrenul și treci mai departe cu „Următor”. Ce e pe ecran e încadrat cu roșu.
 • Biblia: scrii „Ioan 3:16” și afișezi versetul. Poți căuta și după cuvânt, în mai multe traduceri.
 • Prezentări: deschizi prezentarea pentru slujbă și o parcurgi pas cu pas, cu gama fiecărei cântări.
@@ -77,7 +77,7 @@ Cântările, prezentările și setările stau pe calculatorul bisericii. Camera 
 Ai nevoie de un calculator cu Church Hub. Îl descarci gratuit de pe hub.radiocrestin.ro.
 ```
 
-When the phone's first screen offers the demo and the no-account choice (the phone-start and phone-demo work), replace the last paragraph with these two (the description is then 1723 / 4000). The button names are the app's own (`sections.apiUrl.demo.try` and `sections.apiUrl.start.guest.title` in `settings.json`).
+When the phone's first screen offers the demo and the no-account choice (the phone-start and phone-demo work), replace the last paragraph with these two (the description is then 1770 / 4000). The button names are the app's own (`sections.apiUrl.demo.try` and `sections.apiUrl.start.guest.title` in `settings.json`).
 
 ```text
 Nu ai calculatorul bisericii la îndemână? Apasă „Încearcă demo-ul” și vezi cum merge, într-o biserică demo. Sau alege „Folosește fără cont”: cântările, Biblia și prezentările rămân pe telefon, fără cont și fără calculator.
@@ -111,7 +111,7 @@ Scan the code on the church computer and move through a song's slides from anywh
 worship,lyrics,projector,presentation,remote,slides,hymns,sermon,verses,praise,romanian,scripture
 ```
 
-### Description, both stores [1462 / 4000]
+### Description, both stores [1511 / 4000]
 
 ```text
 With Church Hub on your phone, you put songs and Bible verses on the church screen from anywhere in the room, even from the pulpit.
@@ -120,7 +120,7 @@ The phone connects to the church computer running Church Hub (free for macOS, Wi
 
 What you can do from your phone
 
-• Songs: search more than 26,000 Romanian songs, with or without diacritics, and see each song's key.
+• Songs: search the church's own songs and the shared library of more than 26,000 Romanian songs, with or without diacritics, and see each song's key.
 • Slides: show a verse or the chorus and move on with "Next". What is on the screen is outlined in red.
 • Bible: type "John 3:16" and show the verse, or search by word, in several translations.
 • Presentations: open the plan for the service and go through it step by step, with each song's key.
@@ -142,7 +142,7 @@ Songs, presentations and settings stay on the church computer. The camera is use
 You need a computer with Church Hub. Download it for free at hub.radiocrestin.ro.
 ```
 
-With the demo and the no-account choice, replace the last paragraph with (then 1651 / 4000):
+With the demo and the no-account choice, replace the last paragraph with (then 1700 / 4000):
 
 ```text
 No church computer at hand? Tap "Try the demo" and see how it works in a demo church. Or choose "Use without an account": your songs, Bible and presentations stay on your phone, with no account and no computer.
@@ -152,7 +152,7 @@ Download the computer app for free at hub.radiocrestin.ro.
 
 ## Graphics
 
-`app/apps/client/scripts/store-assets.ts` renders them into `store-assets/<lang>/` at the repo root, which git ignores. It starts a test server on a fresh database (the bundled songs and Bibles, plus the README's demo program, keys and bookmarks: `scripts/screenshot-demo.ts`), takes the real client in the light theme, and stops the server.
+`app/apps/client/scripts/store-assets.ts` renders them into `store-assets/<lang>/` at the repo root, which git ignores. It starts a test server on a fresh database (its song library and Bibles, plus the README's demo program, keys and bookmarks: `scripts/screenshot-demo.ts`), takes the real client in the light theme, and stops the server.
 
 ```sh
 cd app/apps/client
@@ -203,12 +203,12 @@ No, the app contains no ads.
 - Does the app let users interact or exchange content with other users (chat, sharing)? No. The church team shares one library on the church's own computer; there is no chat, profile or public content.
 - Does it share the user's location with other users? No.
 - Does it let users buy digital goods? No.
-- Does it give unrestricted internet access (a web browser)? No. **Uncertain:** the church admin can add custom pages (a web page as a sidebar item); they are fixed links the admin sets, not a browser. Confirm they behave that way on the phone.
+- Does it give unrestricted internet access (a web browser)? No. The church admin can add custom pages (a web page as a sidebar item), but they are fixed links the admin sets, not a browser.
 - Expected rating: PEGI 3, ESRB Everyone, USK 0, IARC 3+.
 
 ### Target audience and content
 
-- Target age: 18 and over (16–17 may be added; never under 13, so the Families policy does not apply).
+- Target age: 18 and over. Nothing under 13, so the Families policy does not apply.
 - Could it unintentionally appeal to children? No.
 
 ### Other declarations
@@ -223,7 +223,7 @@ No, the app contains no ads.
 ### Data safety
 
 How the answers are reached:
-- **Collected** means sent off the phone to us or to a third party. What the phone sends to the church's own computer (songs, presenting, the Gallery photos you upload) goes to a machine the church runs, not to us, so it is not collected. **Uncertain:** Play's help does not name this case; it is how self-hosted clients usually answer. If Play disagrees, the data sent there would be "App activity: other actions" and "Photos" for app functionality, and the "encrypted in transit" answer becomes no: the church Wi-Fi connection is plain HTTP.
+- **Collected** means sent off the phone to us or to a third party. What the phone sends to the church's own computer (songs, presenting, the Gallery photos you upload) goes to a machine the church runs, not to us, so it is not collected (the usual answer for self-hosted clients).
 - PostHog (EU cloud) processes the usage data for us, as a service provider: that is not **sharing** in Play's terms. Nothing else is shared.
 - The camera's picture never leaves the phone: only the code's text is used.
 
@@ -243,9 +243,9 @@ Data types collected (all others: not collected):
 
 All four are optional because each device asks its user first and sends nothing until they accept; Settings > Privacy stops them on every device. None is sold.
 
-**Uncertain:** to connect from outside the church's network (Access from anywhere), the phone and the computer swap their connection details (WebRTC offers, which hold network addresses) through our signaling relay, kept 60 seconds. Play has no IP-address data type and they are not used for location, so they are not declared. Mark "Approximate location" if Play's reviewer asks.
+Not declared: to connect from outside the church's network (Access from anywhere), the phone and the computer swap their connection details (WebRTC offers, which hold network addresses) through our signaling relay, kept 60 seconds. Play has no IP-address data type, and they are not used for location.
 
-When Google sign-in reaches the phone (the no-account mode is the web app's, which signs in with Google for Church Hub Cloud), add Personal info: Email address and Name, collected, not shared, optional, for Account management and App functionality. A deletion link then becomes required, and there is none yet: see [Before you submit](#before-you-submit).
+When the phone signs in to Church Hub Cloud (Google, and Sign in with Apple, being built), add Personal info: Email address and Name, collected, not shared, optional, for Account management and App functionality. Play then also asks for a web link where users can ask to delete their account, besides the deletion in the app.
 
 ## App Store forms
 
@@ -261,13 +261,13 @@ When Google sign-in reaches the phone (the no-account mode is the web app's, whi
 | Diagnostics: Other Diagnostic Data | No | No | Analytics |
 | Identifiers: Device ID (random, made by the app) | No | No | Analytics |
 
-Not linked: every report carries only a random id the app made, with no account, name, email or IP address beside it (`person_profiles: 'never'`, `$ip: null`, `$geoip_disable`), and nothing is collected until the device's user accepts. **Uncertain:** Apple counts data tied to a device as linked unless it is de-identified; if App Review reads the persistent random id as such a tie, mark all four as linked. That changes the label, not the app.
+Not linked: every report carries only a random id the app made, with no account, name, email or IP address beside it (`person_profiles: 'never'`, `$ip: null`, `$geoip_disable`), and nothing is collected until the device's user accepts.
 
-With Google sign-in on the phone: Contact Info: Email Address and Name, linked, not tracking, App Functionality.
+With Church Hub Cloud sign-in on the phone (Google, Sign in with Apple): Contact Info: Email Address and Name, linked, not tracking, App Functionality.
 
 ### Age rating
 
-Every content question: None. Messaging, user-generated content, advertising, gambling, unrestricted web access: No (custom pages: the same uncertainty as on Play). Expected rating: 4+.
+Every content question: None. Messaging, user-generated content, advertising, gambling, unrestricted web access: No (custom pages are fixed links the admin sets). Expected rating: 4+.
 
 ### App Review information
 
@@ -288,16 +288,18 @@ The same caveat as Play's App access: this needs the demo on the first screen. W
 
 ### Content rights
 
-Does the app contain, show or access third-party content? Yes: the song lyrics and Bible translations of the church's library, which the desktop app bundles and the phone shows. **Uncertain:** confirm that the rights to show the bundled library hold for the phone app; the screenshots show the lyrics of "Cât de mare ești Isus" and John 3:16 from the RCCV.
+- Does the app contain, show or access third-party content? Yes, it accesses content; it contains none. The apps ship no lyrics or Bible texts, and neither does the demo.
+- What it accesses:
+  - each church's own songs, presentations and media, which the church uploads or creates;
+  - the shared library of songs and Bible translations, which Radio Crestin's backend serves at runtime.
+- Do you have the necessary rights? Yes: each church answers for what it adds, and the shared library is Radio Crestin's, served by its own backend.
 
 ## Before you submit
 
 - **The demo on the first screen** (phone-start, phone-demo): both stores' reviewers need it to get in.
 - **`fix/shell-telemetry-privacy` in the release**: the forms above assume it (opt-in per device, anonymous reports, no shell reports from phones).
-- **Google sign-in on the phone**, if the no-account mode brings it:
-  - Apple 4.8 asks for an equivalent sign-in that limits data to name and email and lets the user hide the email (Sign in with Apple qualifies).
-  - Apple 5.1.1(v) asks for account deletion inside the app, and Play asks for a deletion link. `DELETE /backup/account` exists in churchhub-backend, but nothing in the app calls it.
-- **China mainland**: the App Store needs an ICP filing number to distribute there; leave it out of "all countries" until there is one.
+- **Sign in with Apple and account deletion in the app** (being built): submit to the App Store only once both land. The phone signs in with Google, so Apple 4.8 asks for an equivalent private sign-in and 5.1.1(v) for deletion inside the app. Google Play has no such rule, so Play can go first; its Data safety form then also needs the deletion web link.
+- **China mainland** stays out of the App Store's countries until there is an ICP filing number.
 - **EU trader status** (App Store Connect and Play): Bringes Technology SRL is a trader, so its address, phone and email are shown on the EU listings.
 - **Support URL**: Apple wants a page with a way to reach you. The landing site links GitHub issues; a contact email on it would be safer.
 - **iPad portrait**: the control room runs off the screen at 1032 px. Apple reviews iPad builds on an iPad.

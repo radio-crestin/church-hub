@@ -1,8 +1,8 @@
 /**
  * The demo the app's screenshots show (the README's, the landing page's and
- * the store listings'): a signed-in page on a fresh database, with the
- * bundled song library and Bibles, a small program, Marcaje and a presented
- * song seeded here. No church data.
+ * the store listings'): a signed-in page on a fresh database, with its song
+ * library and Bibles, and a small program, Marcaje and a presented song
+ * seeded here. No church data.
  */
 import type {
   APIRequestContext,
