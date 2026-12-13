@@ -26,7 +26,7 @@
   },
   "queue": {
     "title": "Listă de redare",
-    "empty": "Niciun verset în listă",
+    "empty": "Nu ai încă versete în lista de redare.",
     "removed": "Verset scos din lista de redare",
     "remove": "Scoate"
   },
@@ -59,28 +59,28 @@
     "openSettings": "Deschide setările"
   },
   "empty": {
-    "title": "Nicio traducere a Bibliei",
-    "description": "Importă o traducere a Bibliei în format USFX XML ca să începi.",
+    "title": "Nu ai încă nicio traducere a Bibliei.",
+    "description": "Ca să începi, importă o traducere a Bibliei dintr-un fișier XML.",
     "loadingTitle": "Se descarcă Biblia…",
     "loadingDescription": "Biblia se deschide aici când e gata. Între timp, poți folosi cântările și prezentările.",
     "noTranslationsSelected": "Nicio traducere selectată",
-    "noTranslationsSelectedDescription": "Alege traducerile pe care vrei să le folosești din Setări > Biblia > Traduceri."
+    "noTranslationsSelectedDescription": "Alege traducerile din Setări › Biblia › Traduceri."
   },
   "import": {
     "title": "Importă o traducere a Bibliei",
     "error": "Nu s-a putut importa traducerea. Verifică formatul fișierului și încearcă din nou.",
-    "errorTitle": "Importul traducerii",
+    "errorTitle": "Nu s-a putut importa traducerea",
     "success": "Traducere importată"
   },
   "settings": {
     "title": "Setările Bibliei",
     "import": {
       "title": "Importă o traducere",
-      "description": "Importă o traducere a Bibliei dintr-un fișier OSIS XML.",
+      "description": "Importă o traducere a Bibliei dintr-un fișier XML.",
       "button": "Alege fișierul",
       "formatTitle": "Formate acceptate",
-      "formatDescription": "Traducerea Bibliei trebuie să fie în format OSIS (Open Scripture Information Standard) XML.",
-      "formatSimple": "Folosește un fișier USFX, OSIS sau Zefania XML. Aplicația recunoaște formatul.",
+      "formatDescription": "Alege un fișier XML în format OSIS sau Holy Bible XML Format. Church Hub recunoaște automat formatul.",
+      "formatSimple": "Alege un fișier XML în format OSIS sau Holy Bible XML Format. Church Hub recunoaște automat formatul.",
       "formatExamples": "Vezi exemple la",
       "structureTitle": "Exemplu de structură a fișierului",
       "hints": {
@@ -93,7 +93,7 @@
     "download": {
       "title": "Descarcă o traducere",
       "description": "Descarcă traduceri ale Bibliei din colecția Holy Bible XML Format.",
-      "translationsAvailable": "traduceri disponibile",
+      "translationsAvailable": "disponibile",
       "fetchError": "Nu s-a putut încărca lista de traduceri. Încearcă din nou mai târziu.",
       "loading": "Se încarcă traducerile…",
       "selectBible": "Alege o traducere",
@@ -107,7 +107,7 @@
     },
     "readingSpeed": {
       "title": "Viteza de citire",
-      "description": "Când se afișează automat versete din marcaje sau dintr-o temă, viteza de citire stabilește cât rămâne fiecare pe ecran, dar nu mai puțin de 3 secunde.",
+      "description": "La afișarea automată a versetelor din marcaje sau dintr-o temă, viteza de citire stabilește cât rămâne fiecare verset pe ecran. Durata minimă e de 3 secunde.",
       "label": "Cuvinte pe minut"
     },
     "autoPresent": {
@@ -131,8 +131,8 @@
     "exportVerseCount_one": "{{count}} verset",
     "exportVerseCount_few": "{{count}} versete",
     "exportVerseCount_other": "{{count}} de versete",
-    "exportTitleSession": "Istoricul Bibliei (ultima sesiune)",
-    "exportTitle": "Istoricul Bibliei",
+    "exportTitleSession": "Istoricul versetelor (ultima sesiune)",
+    "exportTitle": "Istoricul versetelor",
     "exportHelp": "Pune [V] după fiecare referință biblică.",
     "expand": "Extinde",
     "collapse": "Restrânge",
@@ -144,7 +144,7 @@
     "add": "Marchează versetul",
     "remove": "Șterge marcajul",
     "clear": "Șterge tot",
-    "empty": "Niciun verset marcat",
+    "empty": "Nu ai încă marcaje.",
     "emptyDescription": "Marchează versetele la care vrei să revii.",
     "searchPlaceholder": "Caută în marcaje",
     "noResults": "Niciun marcaj găsit",
@@ -158,12 +158,12 @@
     "collapse": "Restrânge",
     "import": {
       "title": "Importă marcaje",
-      "description": "Lipește marcajele exportate în Markdown sau o listă de referințe, câte una pe rând („Ioan 3:16” sau „Ioan 3:16-18”), și adaugă „ - RCCV” dacă vrei să alegi traducerea. Pune „## Ioan 3:16” deasupra versetului ca să păstrezi textul **îngroșat**, <u>subliniat</u> și <mark>evidențiat</mark>, iar pentru note folosește „>” la începutul rândului.",
+      "description": "Lipește marcajele în Markdown sau scrie câte o referință pe rând, de exemplu „Ioan 3:16” sau „Ioan 3:16-18”. Adaugă „ - RCCV” pentru a alege traducerea. Ca să păstrezi textul **îngroșat**, <u>subliniat</u> și <mark>evidențiat</mark>, scrie „## Ioan 3:16” deasupra versetului. Începe fiecare notă cu „>”.",
       "placeholder": "## Ioan 3:16 - RCCV\n\nFiindcă atât de mult a iubit <mark>Dumnezeu</mark> <u>lumea</u>\n\n> Slujba de duminică\nPsalmi 23:1-3",
       "chooseFile": "Alege un fișier Markdown sau text",
       "cancel": "Anulează",
       "confirm": "Importă",
-      "partial": "{{imported}} importate, {{skipped}} omise",
+      "partial": "Marcaje importate: {{imported}}. Omise: {{skipped}}.",
       "line": "Rândul {{line}}:",
       "errors": {
         "unknown_reference": "Nu s-a găsit cartea. Verifică referința.",
@@ -178,9 +178,9 @@
       "play": "Afișează în ordine",
       "playHint": "Afișează versetele în ordine. Apasă → sau Space pentru versetul următor.",
       "stop": "Oprește",
-      "loop": "Redă în buclă",
+      "loop": "Repetă versetele",
       "loopHint": "Fiecare verset rămâne pe ecran cât să-l citești, apoi apare următorul. La final, lista pornește de la capăt.",
-      "stopLoop": "Oprește bucla",
+      "stopLoop": "Oprește repetarea",
       "position": "{{current}}/{{count}}"
     }
   },
@@ -208,9 +208,9 @@
     },
     "slideshow": {
       "play": "Afișează automat",
-      "loop": "Redă în buclă",
+      "loop": "Repetă versetele",
       "stopPlay": "Oprește",
-      "stopLoop": "Oprește bucla"
+      "stopLoop": "Oprește repetarea"
     }
   },
   "slideshow": {
