@@ -14,6 +14,7 @@ import { SyncService } from './helpers/sync-service'
 import {
   findSchedule,
   findSong,
+  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -149,6 +150,7 @@ test.describe
     test('the phone opens the link and runs the whole app on its own server', async ({
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       phone = await browser.newContext({ ...devices['Pixel 7'] })
       phonePage = await phone.newPage()
       await phonePage.goto(joinUrl)
@@ -157,14 +159,9 @@ test.describe
 
       // The church's library, from its bucket: its song and its program,
       // arriving behind the open app (its first sync).
-      await expect
-        .poll(() => findSong(phonePage, songTitleOnPc), { timeout: 60_000 })
-        .toBeTruthy()
-      await expect
-        .poll(() => findSchedule(phonePage, scheduleTitleOnPc), {
-          timeout: 60_000,
-        })
-        .toBeTruthy()
+      await waitForLibrary(phonePage)
+      expect(await findSong(phonePage, songTitleOnPc)).toBeTruthy()
+      expect(await findSchedule(phonePage, scheduleTitleOnPc)).toBeTruthy()
       // Signed in as the device's user, with their permissions.
       const me = await pageApi(phonePage, 'GET', '/api/auth/me')
       expect(me.json?.data).toMatchObject({ name: 'Super Admin' })

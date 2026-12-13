@@ -21,6 +21,7 @@ import {
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
+  LIBRARY_TEST_TIMEOUT_MS,
   onThePc,
   pageApi,
   waitForApp,
@@ -317,6 +318,7 @@ test.describe
       browser,
       request,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       const phone = await browser.newContext({ ...devices['Pixel 7'] })
       const page = await phone.newPage()
       await page.goto(joinUrl)

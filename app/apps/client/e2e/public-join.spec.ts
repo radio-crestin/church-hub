@@ -8,6 +8,7 @@ import { SyncService } from './helpers/sync-service'
 import {
   findSong,
   keepServerBusy,
+  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -132,6 +133,7 @@ test.describe
     test('a phone opens the link: it joins, forgets the link and has the songs, offline too', async ({
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       const phone = await browser.newContext({ ...devices['Pixel 7'] })
       const page = await phone.newPage()
       await page.goto(joinUrl)
@@ -139,11 +141,9 @@ test.describe
       // The app runs under the church's address, though it isn't named.
       const slug = new URL(joinUrl).pathname.split('/')[1]
       await expect(page).toHaveURL(new RegExp(`^${publicApp.url}/${slug}/`))
-      // The library arrives behind the open app (its first sync: 26,000
-      // songs take half a minute, longer beside other specs).
-      await expect
-        .poll(() => findSong(page, title), { timeout: 120_000 })
-        .toBeTruthy()
+      // The library arrives behind the open app, in its first sync.
+      await waitForLibrary(page)
+      expect(await findSong(page, title)).toBeTruthy()
       // Signed in for this visit only: the phone stores no login.
       expect(
         await page.evaluate(() => localStorage.getItem('church-hub-user-auth')),
@@ -170,6 +170,7 @@ test.describe
       page,
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       const phone = await browser.newContext({ ...devices['Pixel 7'] })
       const phonePage = await phone.newPage()
       await phonePage.goto(joinUrl)
@@ -240,6 +241,7 @@ test.describe
       browser,
       request,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       const minted = await request.post('/api/sync/cloud/devices', {
         data: { userId: phoneUserId, name: 'E2E old-link phone' },
       })
@@ -258,9 +260,8 @@ test.describe
       // It runs under the church's address, as a short link's phone does.
       const slug = new URL(joinUrl).pathname.split('/')[1]
       await expect(page).toHaveURL(new RegExp(`^${publicApp.url}/${slug}/`))
-      await expect
-        .poll(() => findSong(page, title), { timeout: 120_000 })
-        .toBeTruthy()
+      await waitForLibrary(page)
+      expect(await findSong(page, title)).toBeTruthy()
       await phone.close()
     })
 

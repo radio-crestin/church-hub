@@ -7,7 +7,12 @@ import {
 } from '@playwright/test'
 
 import { PublicAppServer } from './helpers/public-app'
-import { pageApi, waitForApp, waitForLibrary } from './helpers/web-app'
+import {
+  LIBRARY_TEST_TIMEOUT_MS,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 
 /**
  * A guest's and the demo's app opens before its whole library is in
@@ -224,6 +229,7 @@ test.describe
     test('a guest’s songs list fills in behind it, and a start cut short goes on with it', async ({
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       const context = await browser.newContext({
         viewport: { width: 1440, height: 900 },
       })

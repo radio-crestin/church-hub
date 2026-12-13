@@ -14,6 +14,7 @@ import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
+  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -67,8 +68,9 @@ test.describe
     let songId = 0
 
     test.beforeAll(async ({ browser }) => {
-      // The hub's build (the whole app and its server) takes a while.
-      test.setTimeout(300_000)
+      // The hub's build (the whole app and its server), then the phone's
+      // first sync of the whole library, take a while.
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       await s3.start()
       await service.start(s3.endpoint, {
         ALLOWED_ORIGINS: hub.url,

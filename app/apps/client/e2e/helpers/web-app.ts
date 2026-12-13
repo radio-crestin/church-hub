@@ -84,26 +84,61 @@ export async function keepServerBusy(page: Page) {
   }, WEB_APP_API)
 }
 
+/** Nothing more of the library arrived for this long: its filling in is stuck. */
+const LIBRARY_STALLED_MS = 180_000
+const LIBRARY_POLL_MS = 2000
+
+/** What of its library the page's server holds so far, and whether it is all in. */
+async function libraryProgress(page: AppPage) {
+  const loading = (await pageApi(page, 'GET', '/api/sync/library-loading')).json
+    ?.data as { church: boolean; songs: boolean; bible: boolean } | null
+  const songs = (await pageApi(page, 'GET', '/api/songs?limit=1')).json
+    ?.data as { total?: number } | null
+  const bibles = (await pageApi(page, 'GET', '/api/bible/translations')).json
+    ?.data as { verseCount: number }[] | null
+  return {
+    done: !!loading && !loading.church && !loading.songs && !loading.bible,
+    seen: JSON.stringify([
+      loading,
+      songs?.total,
+      bibles?.map((bible) => bible.verseCount),
+    ]),
+  }
+}
+
+/**
+ * Long enough for a test whose phone fills in the church's whole library
+ * (waitForLibrary): minutes on a CI runner. One that stalls fails sooner.
+ */
+export const LIBRARY_TEST_TIMEOUT_MS = 900_000
+
 /**
  * Waits until the page's own server holds its whole library: the church's
  * first sync (or a guest's song library) and the Bible fill in after the
- * app opens.
+ * app opens (the Bible only once it shows: nothing loads before). That goes
+ * at the machine's pace (a church's 26,000 songs: under a minute on a fast
+ * Mac, over three on a CI runner), so it waits as long as more keeps
+ * arriving, and fails once nothing did for LIBRARY_STALLED_MS.
  */
 export async function waitForLibrary(page: AppPage) {
-  await expect
-    .poll(
-      async () => {
-        const answer = await pageApi(page, 'GET', '/api/sync/library-loading')
-        const loading = answer.json?.data as
-          | { church: boolean; songs: boolean; bible: boolean }
-          | undefined
-        return loading
-          ? !loading.church && !loading.songs && !loading.bible
-          : false
-      },
-      { timeout: 180_000, intervals: [1000] },
-    )
-    .toBe(true)
+  await expect(page.locator('#loading-screen')).toBeHidden({
+    timeout: LIBRARY_STALLED_MS,
+  })
+  let seen = ''
+  let movedAt = Date.now()
+  for (;;) {
+    const progress = await libraryProgress(page)
+    if (progress.done) return
+    if (progress.seen !== seen) {
+      seen = progress.seen
+      movedAt = Date.now()
+    }
+    expect(
+      Date.now() - movedAt,
+      `The library stopped filling in: ${seen}`,
+    ).toBeLessThan(LIBRARY_STALLED_MS)
+    await page.waitForTimeout(LIBRARY_POLL_MS)
+  }
 }
 
 /** Waits for the web app to start its server and sign in. */

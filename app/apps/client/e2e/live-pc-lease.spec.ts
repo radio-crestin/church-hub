@@ -17,6 +17,7 @@ import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
+  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -168,6 +169,7 @@ test.describe
     test('the browsers run the church themselves and follow the PC', async ({
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       for (const key of ['a', 'b'] as const) {
         contexts[key] = await browser.newContext({ ...devices['Pixel 7'] })
         pages[key] = await contexts[key].newPage()

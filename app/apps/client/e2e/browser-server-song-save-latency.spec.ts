@@ -4,13 +4,19 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { pageApi, waitForApp, waitForLibrary } from './helpers/web-app'
+import {
+  LIBRARY_TEST_TIMEOUT_MS,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 
 /**
  * A joined phone's in-browser server (T-175) answers right after a song is
  * saved and while its sync sends it (T-218): the save used to scan the whole
  * search index (~2 s) and the sync round serialize and merge the whole
- * library (~9 s), each blocking the worker.
+ * library (~9 s), each blocking the worker. The phone holds the PC's whole
+ * library, as a church's does, for those to show.
  */
 
 const s3 = new FakeS3()
@@ -38,7 +44,7 @@ async function syncPcUntilIdle(api: APIRequestContext) {
 
 test.describe
   .serial('A joined phone’s server after a song save', () => {
-    test.setTimeout(300_000)
+    test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
 
     test.beforeAll(async () => {
       test.setTimeout(300_000)
