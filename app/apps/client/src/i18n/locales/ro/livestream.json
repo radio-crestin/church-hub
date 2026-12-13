@@ -59,6 +59,7 @@
     "progress": {
       "creating_broadcast": "Se pregătește transmisiunea pe YouTube…",
       "waiting_for_ready": "Se așteaptă răspunsul de la YouTube…",
+      "startsIn": "Pornește în {{seconds}} s",
       "delay_before_stream": "Se așteaptă pornirea transmisiunii…",
       "starting_engine": "Se pornește transmisiunea…",
       "starting_obs": "OBS începe să transmită…",

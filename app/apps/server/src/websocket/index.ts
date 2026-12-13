@@ -839,7 +839,8 @@ export type StreamStartProgressMessage = {
   payload: {
     step: StreamStartStep
     progress: number
-    message: string
+    /** While waiting for YouTube: the seconds before the video starts. */
+    secondsLeft?: number
     broadcastId?: string
     error?: string
     /** A refused start: what the pages explain and offer to fix. */

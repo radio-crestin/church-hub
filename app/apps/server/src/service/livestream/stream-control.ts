@@ -130,15 +130,10 @@ function failStream(error: string) {
   endStreamSession()
 }
 
-function reportStartError(
-  message: string,
-  error: string,
-  errorCode?: StartRefusal,
-) {
+function reportStartError(error: string, errorCode?: StartRefusal) {
   broadcastStreamStartProgress({
     step: 'error',
     progress: 0,
-    message,
     error,
     errorCode,
     updatedAt: Date.now(),
@@ -160,7 +155,6 @@ async function prepareBroadcast(): Promise<BroadcastInfo> {
   broadcastStreamStartProgress({
     step: 'creating_broadcast',
     progress: 5,
-    message: 'Preparing YouTube broadcast...',
     updatedAt: Date.now(),
   })
 
@@ -196,7 +190,7 @@ async function countDownForYouTube(broadcastId: string, signal: AbortSignal) {
     broadcastStreamStartProgress({
       step: 'delay_before_stream',
       progress: 15 + (5 - i) * 15,
-      message: `Starting in ${i} seconds...`,
+      secondsLeft: i,
       broadcastId,
       updatedAt: Date.now(),
     })
@@ -221,7 +215,6 @@ async function announceStarted(broadcast: BroadcastInfo | null, title: string) {
   broadcastStreamStartProgress({
     step: 'completed',
     progress: 100,
-    message: 'Stream started successfully!',
     broadcastId: broadcast?.broadcastId,
     updatedAt: Date.now(),
   })
@@ -285,7 +278,6 @@ async function startObsDirectStream(signal: AbortSignal): Promise<StartResult> {
     broadcastStreamStartProgress({
       step: 'starting_obs',
       progress: 90,
-      message: 'Starting OBS stream...',
       broadcastId: broadcast.broadcastId,
       updatedAt: Date.now(),
     })
@@ -295,13 +287,13 @@ async function startObsDirectStream(signal: AbortSignal): Promise<StartResult> {
     } catch (obsError) {
       const obsErrorMessage =
         obsError instanceof Error ? obsError.message : 'Failed to start OBS'
-      reportStartError('Failed to start OBS streaming', obsErrorMessage)
+      reportStartError(obsErrorMessage)
       failStream(obsErrorMessage)
       return { success: false, error: obsErrorMessage }
     }
   } else {
     // OBS not connected - broadcast error
-    reportStartError('OBS is not connected', 'Please connect to OBS first')
+    reportStartError('Please connect to OBS first')
     failStream('OBS is not connected')
     return { success: false, error: 'OBS is not connected' }
   }
@@ -391,7 +383,6 @@ async function startEngineStream(
   broadcastStreamStartProgress({
     step: 'starting_engine',
     progress: 85,
-    message: relay ? 'Opening Church Hub to OBS...' : 'Starting the camera...',
     broadcastId: broadcast?.broadcastId,
     updatedAt: Date.now(),
   })
@@ -418,7 +409,6 @@ async function startEngineStream(
     broadcastStreamStartProgress({
       step: 'starting_obs',
       progress: 90,
-      message: 'Starting OBS stream...',
       broadcastId: broadcast?.broadcastId,
       updatedAt: Date.now(),
     })
@@ -471,7 +461,7 @@ async function runStart(signal: AbortSignal): Promise<StartResult> {
       obsDestinationRefusal(source),
     )
     if (refusal) {
-      reportStartError('Stream start refused', REFUSALS[refusal], refusal)
+      reportStartError(REFUSALS[refusal], refusal)
       return { success: false, error: REFUSALS[refusal], refused: refusal }
     }
     if (source === 'obs-direct') return await startObsDirectStream(signal)
@@ -483,7 +473,6 @@ async function runStart(signal: AbortSignal): Promise<StartResult> {
       broadcastStreamStartProgress({
         step: 'cancelled',
         progress: 0,
-        message: 'Stream start cancelled',
         updatedAt: Date.now(),
       })
       return { success: false, cancelled: true, error: 'Cancelled' }
@@ -491,7 +480,7 @@ async function runStart(signal: AbortSignal): Promise<StartResult> {
     const errorMessage =
       error instanceof Error ? error.message : 'Failed to start stream'
 
-    reportStartError('Stream start failed', errorMessage)
+    reportStartError(errorMessage)
     await stopStreamEngine()
     failStream(errorMessage)
 

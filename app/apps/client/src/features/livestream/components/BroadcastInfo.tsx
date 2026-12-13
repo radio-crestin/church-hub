@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -70,7 +71,7 @@ function StreamStartProgressUI({
   onDismiss,
 }: {
   progress: StreamStartProgress
-  t: (key: string) => string
+  t: TFunction
   onRetry?: () => void
   onDismiss?: () => void
 }) {
@@ -129,7 +130,14 @@ function StreamStartProgressUI({
             style={{ width: `${progress.progress}%` }}
           />
         </div>
-        <p className="text-xs text-fg-hint">{progress.message}</p>
+        {progress.secondsLeft !== undefined && (
+          <p
+            className="text-xs text-fg-hint tabular-nums"
+            data-testid="stream-start-countdown"
+          >
+            {t('stream.progress.startsIn', { seconds: progress.secondsLeft })}
+          </p>
+        )}
       </div>
     </div>
   )

@@ -235,6 +235,10 @@ test('Stop during the countdown or the camera start leaves no FFmpeg, and Start 
   await expect(
     page.getByText(/^(Waiting to start|Se așteaptă pornirea transmisiunii)/),
   ).toBeVisible()
+  // The countdown in the page's language, never the server's English.
+  await expect(page.getByTestId('stream-start-countdown')).toHaveText(
+    /^(Starts in [1-5] s|Pornește în [1-5] s)$/,
+  )
   await cancel()
   await expect(
     page.getByRole('button', {
