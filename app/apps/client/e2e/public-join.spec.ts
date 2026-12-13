@@ -183,12 +183,12 @@ test.describe
         .getByTestId('cloud-device')
         .filter({ hasText: 'E2E phone' })
         .first()
-      await device.getByRole('button', { name: 'Revoke' }).click()
+      await device.getByRole('button', { name: 'Remove access' }).click()
       await page
         .getByTestId('cloud-device-revoke-confirm')
-        .getByRole('button', { name: 'Revoke' })
+        .getByRole('button', { name: 'Remove access' })
         .click()
-      await expect(device).toContainText('Revoked')
+      await expect(device).toContainText('Access removed')
 
       // Still open: the next call its sync makes to the service finds it
       // out, and it leaves the church at once.

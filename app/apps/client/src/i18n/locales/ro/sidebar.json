@@ -6,10 +6,10 @@
     "songs": "Cântări",
     "gallery": "Galerie",
     "bible": "Biblia",
-    "present": "Camera de control",
-    "livestream": "Live Stream",
+    "present": "Proiecție",
+    "livestream": "Transmisiune live",
     "music": "Muzică",
-    "songKey": "Game cântări",
+    "songKey": "Gamele cântărilor",
     "liveTranslation": "Traducere live",
     "kiosk": "Kiosk",
     "settings": "Setări",
@@ -19,7 +19,7 @@
     "collapse": "Restrânge",
     "expand": "Extinde bara laterală",
     "collapseSidebar": "Restrânge bara laterală",
-    "openMenu": "Deschide meniu",
+    "openMenu": "Deschide meniul",
     "closeMenu": "Închide meniul"
   },
   "unread": {
@@ -29,37 +29,37 @@
     "moreThan": "Peste {{count}} de mesaje necitite"
   },
   "version": {
-    "updateAvailable": "v{{version}} disponibilă",
+    "updateAvailable": "Actualizarea v{{version}} e disponibilă",
     "readyToInstall": "v{{version}} gata de instalare",
-    "clickToInstall": "Descărcată — instaleaz-o acum",
+    "clickToInstall": "Actualizarea s-a descărcat. Instaleaz-o acum.",
     "viewUpdate": "Vezi ce e nou",
     "install": "Instalează acum",
     "download": "Descarcă actualizarea",
-    "downloading": "Se descarcă… {{progress}}%",
+    "downloading": "Se descarcă {{progress}}%…",
     "installing": "Se instalează…",
     "updateDescription": "Descarcă actualizarea aici. Instalarea va reporni aplicația."
   },
   "notifications": {
     "title": "Notificări",
-    "unread": "Notificări noi"
+    "unread": "Notificări necitite"
   },
   "tabs": {
-    "present": "Live",
+    "present": "Proiecție",
     "more": "Mai multe"
   },
   "groups": {
-    "live": "În desfășurare",
+    "live": "Live",
     "library": "Resurse",
     "tools": "Instrumente",
     "label": "Grup din bara laterală"
   },
   "contextMenu": {
-    "pageSettings": "Setări: {{section}}",
+    "pageSettings": "Deschide setările · {{section}}",
     "moveToGroup": "Mută în",
     "moveUp": "Mută mai sus",
     "moveDown": "Mută mai jos",
     "hide": "Ascunde din bara laterală",
-    "customize": "Personalizează bara laterală…"
+    "customize": "Personalizează bara laterală"
   },
   "libraryLoading": {
     "church": "Se sincronizează biblioteca bisericii…",
@@ -67,19 +67,19 @@
   },
   "backendStatus": {
     "notSynced": "Modificări nesincronizate",
-    "remoteOffline": "Accesul de la distanță nu merge",
+    "remoteOffline": "Acces la distanță indisponibil",
     "sync": {
-      "title": "Modificările nu sunt sincronizate — serviciul cloud nu răspunde",
-      "description": "Restul aplicației merge ca de obicei. Modificările rămân pe acest calculator și se trimit singure când serviciul revine.",
+      "title": "Serviciul de sincronizare nu răspunde",
+      "description": "Restul aplicației funcționează ca de obicei. Modificările nesincronizate rămân pe acest calculator și se sincronizează automat când serviciul revine.",
       "lastSync": "Ultima sincronizare: {{time}}",
       "never": "niciodată",
-      "pending": "Modificări în așteptare: {{count}}",
+      "pending": "Modificări de sincronizat: {{count}}",
       "nextTry": "Următoarea încercare la {{time}}",
-      "retry": "Încearcă acum"
+      "retry": "Sincronizează acum"
     },
     "relay": {
-      "title": "Telefoanele din afara bisericii nu se pot conecta",
-      "description": "Telefoanele și ecranele din rețeaua Wi-Fi a bisericii se conectează în continuare direct. Cele pe date mobile se reconectează când serviciul revine."
+      "title": "Telefoanele din afara rețelei bisericii nu se pot conecta",
+      "description": "Telefoanele și ecranele din rețeaua Wi-Fi a bisericii se conectează în continuare direct. Telefoanele pe date mobile se reconectează când serviciul revine."
     }
   },
   "churchMenu": {

@@ -142,7 +142,7 @@ test.describe('Song sources', () => {
     await page
       .getByTestId('songs-settings-share-songs')
       .getByRole('button', {
-        name: /Share through your own S3 storage|Distribuie prin stocarea ta S3/,
+        name: /Sharing with your own S3 storage|Distribuire prin propriul spațiu de stocare S3/,
       })
       .click()
     await page.getByLabel(/S3 address|Adresă S3/).fill(s3.endpoint)

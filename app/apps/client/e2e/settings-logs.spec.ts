@@ -177,7 +177,7 @@ test.describe('Settings · Logs', () => {
 
     // The viewer's server-logs block is present.
     await expect(
-      page.getByText(/server logs|jurnale server/i).first(),
+      page.getByText(/server logs|jurnalele serverului/i).first(),
     ).toBeVisible()
 
     // Level filter chips and the search box are present.

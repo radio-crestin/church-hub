@@ -6,11 +6,11 @@
     "songs": "Songs",
     "gallery": "Gallery",
     "bible": "Bible",
-    "present": "Control Room",
-    "livestream": "Live Stream",
+    "present": "Control room",
+    "livestream": "Livestream",
     "music": "Music",
-    "songKey": "Song Keys",
-    "liveTranslation": "Live Translation",
+    "songKey": "Song keys",
+    "liveTranslation": "Live translation",
     "kiosk": "Kiosk",
     "settings": "Settings",
     "admin": "Admin"
@@ -23,62 +23,62 @@
     "closeMenu": "Close menu"
   },
   "unread": {
-    "count_one": "{{count}} unread",
-    "count_other": "{{count}} unread",
-    "moreThan": "More than {{count}} unread"
+    "count_one": "{{count}} unread message",
+    "count_other": "{{count}} unread messages",
+    "moreThan": "More than {{count}} unread messages"
   },
   "version": {
-    "updateAvailable": "v{{version}} available",
+    "updateAvailable": "Update v{{version}} available",
     "readyToInstall": "v{{version}} ready to install",
-    "clickToInstall": "Downloaded — install it now",
+    "clickToInstall": "The update has finished downloading. Install it now.",
     "viewUpdate": "See what's new",
     "install": "Install now",
     "download": "Download update",
-    "downloading": "Downloading… {{progress}}%",
+    "downloading": "Downloading {{progress}}%…",
     "installing": "Installing…",
-    "updateDescription": "Download it here; installing restarts the app."
+    "updateDescription": "Download the update here. Installing it restarts the app."
   },
   "notifications": {
     "title": "Notifications",
-    "unread": "New notifications"
+    "unread": "Unread notifications"
   },
   "tabs": {
-    "present": "Live",
+    "present": "Control room",
     "more": "More"
   },
   "groups": {
     "live": "Live",
-    "library": "Library",
+    "library": "Resources",
     "tools": "Tools",
     "label": "Sidebar group"
   },
   "contextMenu": {
-    "pageSettings": "{{section}} settings",
+    "pageSettings": "Open settings · {{section}}",
     "moveToGroup": "Move to",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "hide": "Hide from sidebar",
-    "customize": "Customize sidebar…"
+    "customize": "Customize sidebar"
   },
   "libraryLoading": {
-    "church": "Syncing the church’s library…",
+    "church": "Syncing church library…",
     "bible": "Downloading the Bible…"
   },
   "backendStatus": {
     "notSynced": "Changes not synced",
     "remoteOffline": "Remote access unavailable",
     "sync": {
-      "title": "Changes aren't synced — the cloud service isn't responding",
-      "description": "Everything else works as usual. Your changes stay on this computer and go out on their own once the service is back.",
-      "lastSync": "Last synced: {{time}}",
+      "title": "Sync service unavailable",
+      "description": "The rest of the app works as usual. Unsynced changes stay on this computer and sync automatically when the service is back.",
+      "lastSync": "Last sync: {{time}}",
       "never": "never",
-      "pending": "Changes waiting: {{count}}",
+      "pending": "Changes to sync: {{count}}",
       "nextTry": "Next try at {{time}}",
-      "retry": "Try now"
+      "retry": "Sync now"
     },
     "relay": {
-      "title": "Phones away from the church can't connect",
-      "description": "Phones and screens on the church Wi-Fi still connect directly. Phones on mobile data reconnect once the service is back."
+      "title": "Phones outside the church network can’t connect",
+      "description": "Phones and screens on the church Wi-Fi still connect directly. Phones on mobile data will reconnect when the service is back."
     }
   },
   "churchMenu": {

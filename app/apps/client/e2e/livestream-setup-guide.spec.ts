@@ -68,7 +68,7 @@ test.describe('Livestream setup guide', () => {
     }
 
     await page
-      .getByRole('button', { name: /^(Setup guide|Ghid de configurare)$/ })
+      .getByRole('button', { name: /^(View guide|Vezi ghidul)$/ })
       .click()
     const guide = page.getByRole('dialog', {
       name: /^(Set up your livestream|Configurează transmisiunea live)$/,
@@ -96,15 +96,15 @@ test.describe('Livestream setup guide', () => {
     // OBS, the mixer and YouTube are set up on their own pages.
     for (const [name, href] of [
       [
-        /^(Open OBS setup|Deschide configurarea OBS)$/,
+        /^(Open OBS settings|Deschide setările OBS)$/,
         '/settings/livestream/obs',
       ],
       [
-        /^(Open mixer setup|Deschide configurarea mixerului)$/,
+        /^(Open mixer settings|Deschide setările mixerului)$/,
         '/settings/livestream/mixer',
       ],
       [
-        /^(Open the YouTube settings|Deschide setările YouTube)$/,
+        /^(Open YouTube settings|Deschide setările YouTube)$/,
         '/settings/livestream/youtube',
       ],
     ] as const) {

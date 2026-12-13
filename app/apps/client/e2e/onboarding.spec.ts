@@ -19,9 +19,8 @@ import {
  */
 
 const SIDEBAR_KEY = 'sidebar_configuration'
-const NEXT = /^(Next|Continuă)$/
-const LOCAL_ONLY =
-  /^(Use only on this computer|Folosește doar pe acest calculator)$/
+const NEXT = /^(Continue|Continuă)$/
+const LOCAL_ONLY = /^(Skip cloud setup|Continuă fără cloud)$/
 const SIGN_IN = /^(Sign in with Google|Conectează-te cu Google)$/
 
 /** The church named at the sign-in. */
@@ -117,7 +116,7 @@ test.describe('first-run onboarding', () => {
 
     await onboarding
       .getByRole('button', {
-        name: /^(Start using Church Hub|Începe să folosești Church Hub)$/,
+        name: /^(Open Church Hub|Deschide Church Hub)$/,
       })
       .click()
     await expect(onboarding).toHaveCount(0)
@@ -128,9 +127,9 @@ test.describe('first-run onboarding', () => {
     await expect(
       menu.getByRole('link', { name: /^(Gallery|Galerie)/ }),
     ).toHaveCount(0)
-    await expect(menu.getByRole('link', { name: /^Live Stream/ })).toHaveCount(
-      0,
-    )
+    await expect(
+      menu.getByRole('link', { name: /^(Livestream|Transmisiune live)/ }),
+    ).toHaveCount(0)
 
     // Done once: it doesn't come back.
     await page.reload()
@@ -144,7 +143,7 @@ test.describe('first-run onboarding', () => {
     await page.goto('/')
     const onboarding = page.getByTestId('onboarding')
     await onboarding
-      .getByRole('button', { name: /^(Skip for now|Sari peste)$/ })
+      .getByRole('button', { name: /^(Skip setup|Sari peste configurare)$/ })
       .click()
     await expect(onboarding).toHaveCount(0)
     await expect(
@@ -239,7 +238,7 @@ test.describe('first-run onboarding', () => {
     )
     await onboarding
       .getByRole('button', {
-        name: /^(Start using Church Hub|Începe să folosești Church Hub)$/,
+        name: /^(Open Church Hub|Deschide Church Hub)$/,
       })
       .click()
     await expect(onboarding).toHaveCount(0)
@@ -308,7 +307,7 @@ test.describe('first-run onboarding', () => {
 
     await onboarding.getByRole('button', { name: SIGN_IN }).click()
     await expect(onboarding.getByRole('alert')).toContainText(
-      /(Signing in isn't available right now|Conectarea nu este disponibilă acum)/,
+      /(Couldn’t sign in|Conectarea nu a reușit)/,
     )
     await expect(
       onboarding.getByRole('button', { name: SIGN_IN }),

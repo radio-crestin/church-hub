@@ -166,7 +166,7 @@ test.describe('Marcaje styles on every screen', () => {
     await page.waitForTimeout(200)
 
     await anchor.click({ button: 'right' })
-    await page.getByRole('button', { name: /^(Underline|Subliniere)$/ }).click()
+    await page.getByRole('button', { name: /^(Underline|Subliniază)$/ }).click()
 
     const start = verse.text.indexOf('lumea')
     await expect

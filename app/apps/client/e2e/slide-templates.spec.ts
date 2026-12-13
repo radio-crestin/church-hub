@@ -166,7 +166,7 @@ test.describe('Slide templates', () => {
         })
         .click()
       // "Used by <screen>": the alert, not the delete confirmation.
-      await expect(page.locator('dialog[open]')).toContainText(`${name}:`)
+      await expect(page.locator('dialog[open]')).toContainText(name)
       expect(
         (await request.delete(`/api/slide-templates/${red.id}`)).status(),
       ).toBe(409)

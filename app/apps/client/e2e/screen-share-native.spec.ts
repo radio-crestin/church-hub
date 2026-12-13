@@ -328,7 +328,7 @@ test('the desktop app picks a window and captures it natively', async ({
   await page.goto('/present')
   await page.getByRole('button', { name: 'Project my screen' }).click()
 
-  const picker = page.getByRole('dialog', { name: 'Share a screen or window' })
+  const picker = page.getByRole('dialog', { name: 'Choose a screen or window' })
   await expect(picker).toBeVisible()
   await expect(picker.getByRole('heading', { name: 'Screens' })).toBeVisible()
   await expect(picker.getByRole('heading', { name: 'Windows' })).toBeVisible()

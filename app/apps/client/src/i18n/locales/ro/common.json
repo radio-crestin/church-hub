@@ -1,7 +1,7 @@
 {
   "serverChanged": {
     "title": "Date din altă aplicație Church Hub",
-    "description": "S-a deschis altă aplicație Church Hub, iar fereastra afișează acum cântările de acolo. Închide cealaltă aplicație și repornește-o pe aceasta ca să revii la datele tale.",
+    "description": "S-a deschis o altă aplicație Church Hub, iar aici îi vezi acum cântările. Închide cealaltă aplicație și repornește-o pe aceasta ca să vezi din nou datele tale.",
     "dismiss": "Închide"
   },
   "serverTabAsleep": {
@@ -24,19 +24,19 @@
     "verseteTineri": "Versete biblice",
     "verseteTineriDescription": "Adaugă versete biblice și numele celor care le citesc.",
     "scene": "Scenă OBS",
-    "sceneDescription": "Treci la o scenă OBS.",
+    "sceneDescription": "Alege scena OBS la care vrei să treci.",
     "music": "Muzică",
     "musicDescription": "Alege un folder sau piesele dorite. Redă-le în ordine sau aleatoriu.",
     "video": "Videoclip",
     "videoDescription": "Redă pe tot ecranul un videoclip din galerie.",
-    "verses": "Versete",
-    "versesDescription": "Adaugă versete la întâmplare dintr-o temă sau dintr-o carte a Bibliei, ori toate versetele unei teme.",
+    "verses": "Versete după temă sau carte",
+    "versesDescription": "Adaugă toate versetele unei teme sau câteva la întâmplare dintr-o temă ori dintr-o carte a Bibliei.",
     "slides": "Slide-uri",
     "slidesDescription": "Creează slide-uri cu text, imagini, videoclipuri și animații.",
     "importPptx": "Importă PowerPoint",
     "importPptxDescription": "Importă slide-uri dintr-un fișier .pptx, cu imagini, videoclipuri și animații.",
     "program": "Prezentare",
-    "programDescription": "Adaugă o altă prezentare care va porni când ajungi la ea."
+    "programDescription": "Adaugă o altă prezentare ca s-o afișezi când ajungi la ea."
   },
   "fontSize": {
     "increase": "Mărește textul",
@@ -55,21 +55,21 @@
     "ok": "OK",
     "retry": "Încearcă din nou",
     "remove": "Scoate",
-    "settings": "Setări",
+    "settings": "Deschide setările",
     "done": "Gata",
     "close": "Închide"
   },
   "errors": {
     "pageNotFound": "Pagina nu există.",
-    "noPermission": "Nu ai permisiunea să deschizi această pagină.",
+    "noPermission": "Nu ai acces la această pagină.",
     "noPermissionTitle": "Acces refuzat",
     "contactAdmin": "Dacă crezi că e o greșeală, vorbește cu administratorul.",
     "connectionLostTitle": "Conexiune pierdută",
     "connectionLost": "Church Hub nu s-a putut conecta. Verifică rețeaua și încearcă din nou.",
-    "serviceUnreachable": "Serviciul nu răspunde. Încearcă mai târziu."
+    "serviceUnreachable": "Serviciul online Church Hub nu răspunde. Încearcă mai târziu."
   },
   "theme": {
-    "system": "Sistem",
+    "system": "Tema dispozitivului",
     "lightMode": "Mod luminos",
     "darkMode": "Mod întunecat",
     "toggleTheme": "Schimbă tema"
@@ -84,22 +84,22 @@
     "updatedBadge": "Actualizat",
     "conflictBadge": "Înlocuit",
     "updatedTooltip": "Actualizat pe alt dispozitiv",
-    "conflictTooltip": "O versiune mai nouă de pe alt dispozitiv a înlocuit modificarea ta."
+    "conflictTooltip": "O versiune mai nouă de pe alt dispozitiv a înlocuit modificarea făcută aici."
   },
   "workspace": {
-    "movePanel": "Mută {{panel}}. Trage-l la marginea altui panou.",
+    "movePanel": "Trage „{{panel}}” la marginea altui panou.",
     "resetLayout": "Resetează aranjarea",
     "editLayout": "Aranjează panourile",
-    "editLayoutDescription": "Trage panourile ca să le schimbi ordinea în pagină.",
-    "editingHint": "Trage panoul de mâner la marginea altui panou.",
-    "doneEditing": "Gata",
+    "editLayoutDescription": "Trage panourile unde vrei să le așezi.",
+    "editingHint": "Trage de mâner până la marginea altui panou.",
+    "doneEditing": "Încheie",
     "newPosition": "Poziție nouă",
     "layout": "Aranjare",
     "hideColumn": "Ascunde coloana laterală",
     "showColumn": "Afișează coloana laterală"
   },
   "actionsMenu": {
-    "trigger": "Mai multe"
+    "trigger": "Arată alte acțiuni"
   },
   "backButton": {
     "to": "Înapoi la {{name}}"
@@ -113,7 +113,7 @@
     "stillOff": "Calculatorul bisericii tot nu răspunde. Verifică dacă e pornit și dacă Church Hub e deschis.",
     "reasons": {
       "livestream": "Din pagina Transmisiune live controlezi OBS și YouTube pe calculatorul bisericii.",
-      "music": "Muzica din folderele calculatorului bisericii se aude în boxele lui.",
+      "music": "Calculatorul bisericii redă la boxe muzica din folderele lui.",
       "live_translation": "Traducerea live folosește sunetul primit de calculatorul bisericii."
     },
     "remoteControl": {

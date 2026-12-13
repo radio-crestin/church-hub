@@ -29,7 +29,8 @@ const SUBPAGES = [
     id: 'mixer',
     path: '/settings/livestream/mixer',
     page: 'mixer-settings-page',
-    status: /^(Off|Oprit|Connected|Conectat|Not answering|Nu răspunde)$/,
+    status:
+      /^(Off|Oprit|Connected|Conectat|Not answering|No response|Nu răspunde)$/,
   },
   {
     id: 'scenes',
@@ -51,7 +52,7 @@ test('the overview lists every settings page with its state', async ({
   await page.goto('/settings/livestream')
   const overview = page.getByTestId('settings-overview')
   await expect(overview.getByRole('heading', { level: 1 })).toHaveText(
-    /^(Livestream|Live Stream)$/,
+    /^(Livestream|Transmisiune live)$/,
   )
   for (const { id, path, status } of SUBPAGES) {
     const row = overview.getByTestId(`settings-overview-${id}`)
@@ -67,7 +68,7 @@ test('each settings page opens from its own URL and leads back', async ({
     await page.goto(path)
     await expect(page.getByTestId(testId)).toBeVisible()
     const back = page.getByTestId('settings-back')
-    await expect(back).toHaveText(/^(Livestream|Live Stream)$/)
+    await expect(back).toHaveText(/^(Livestream|Transmisiune live)$/)
     await back.click()
     await expect(page).toHaveURL(/\/settings\/livestream$/)
     await expect(page.getByTestId('settings-overview')).toBeVisible()
@@ -119,7 +120,7 @@ test('the settings search finds what is on a Live Stream settings page', async (
   await page.goto('/settings/appearance')
   await page.getByTestId('settings-search').fill('Set up OBS once')
   const results = page.getByTestId('settings-search-results')
-  await expect(results).toContainText(/(Livestream|Live Stream) › OBS/)
+  await expect(results).toContainText(/(Livestream|Transmisiune live) › OBS/)
   await page.getByTestId('settings-search').press('Enter')
   await expect(page).toHaveURL(/\/settings\/livestream\/obs$/)
 })
@@ -130,7 +131,7 @@ test('on a phone, Settings drills down to a page and back', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/settings')
   await page
-    .getByRole('link', { name: /^(Livestream|Live Stream)$/ })
+    .getByRole('link', { name: /^(Livestream|Transmisiune live)$/ })
     .first()
     .click()
   await expect(page).toHaveURL(/\/settings\/livestream$/)

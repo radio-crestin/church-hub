@@ -7,7 +7,7 @@ import { escapeRegExp } from './helpers/escape-reg-exp'
 // `settings-panel` test id so sidebar labels don't produce false positives).
 const SETTINGS_LEAVES: { path: string; text: RegExp }[] = [
   { path: '/settings/appearance', text: /appearance|aspect|language|limb/i },
-  { path: '/settings/sidebar', text: /sidebar|bară|menu|meniu|custom/i },
+  { path: '/settings/sidebar', text: /sidebar|bar[aă]|menu|meniu|custom/i },
   { path: '/settings/profile', text: /log ?out|deconect|account|cont|permis/i },
   { path: '/settings/users', text: /user|utilizator/i },
   { path: '/settings/songs', text: /categor|tag|synonym|sinonim|import/i },

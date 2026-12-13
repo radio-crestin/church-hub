@@ -13,15 +13,15 @@
     "failed": "Couldn’t sign in. Check your connection and try again.",
     "enterCode": "Enter the code shown on the church computer.",
     "codeLabel": "Sign-in code",
-    "codeHint": "This account has no password. You’ll see a 6-digit code there.",
+    "codeHint": "This account has no password. Look for a 6-digit code on the church computer.",
     "wrongCode": "Wrong or expired code. Try again or request a new code.",
     "newCode": "Request new code",
-    "tooManyAttempts": "Too many wrong attempts. Wait a few minutes and try again."
+    "tooManyAttempts": "Too many failed attempts. Wait a few minutes and try again."
   },
   "password": {
     "label": "Password",
     "optional": "optional",
-    "setPlaceholder": "Set a password (optional)",
+    "setPlaceholder": "Set a password",
     "changePlaceholder": "Leave blank to keep the password",
     "hint": "If you set a password, this user must enter it to sign in.",
     "show": "Show password",
@@ -30,7 +30,7 @@
     "remove": "Delete password",
     "removed": "Password deleted",
     "updated": "Password updated",
-    "needsChurchPc": "Passwords are set on the church computer."
+    "needsChurchPc": "Set passwords on the church computer."
   },
   "switchUser": "Switch user",
   "logout": "Sign out",
@@ -52,9 +52,9 @@
     "dismiss": "Close"
   },
   "leaveChurch": {
-    "button": "Leave this church",
-    "title": "Leave {{church}}?",
-    "message": "This device will forget the church and open another saved church or continue as a guest. To reconnect, use a new link or a Google account with access.",
+    "button": "Remove from this device",
+    "title": "Remove {{church}} from this device?",
+    "message": "The app removes the church from this device, then opens another saved church or switches to guest mode. To reconnect, use a new link or a Google account with access.",
     "cancel": "Cancel",
     "sectionTitle": "This device",
     "sectionBody": "If you leave, this church and its data will be removed from this device. To come back, sign in again or use a join link.",

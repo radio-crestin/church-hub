@@ -207,7 +207,7 @@ test.describe('Notifications', () => {
     const card = page.getByTestId('notification-app-update')
     await expect(card).toContainText('v99.0.0')
     await card.hover()
-    await card.getByRole('button', { name: /^(Remove|Șterge)$/ }).click()
+    await card.getByRole('button', { name: /^(Delete|Șterge)$/ }).click()
     await expect(card).toHaveCount(0)
     await page.reload()
     await expect(

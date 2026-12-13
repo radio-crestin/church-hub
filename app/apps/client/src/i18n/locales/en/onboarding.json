@@ -1,51 +1,51 @@
 {
   "steps": {
     "welcome": "Welcome",
-    "features": "Features",
+    "features": "Pages",
     "cloud": "Sync",
     "done": "Ready"
   },
   "stepOf": "Step {{step}} of {{total}}",
   "welcome": {
     "title": "Welcome to Church Hub",
-    "description": "A few choices to set Church Hub up for your church. You can change all of them later in Settings.",
+    "description": "Set up Church Hub for your church. You can change your choices later in Settings.",
     "language": "Language",
     "theme": "Theme"
   },
   "features": {
     "title": "What will you use?",
-    "description": "Pick the pages you need. The others are hidden from the side menu; you can bring them back anytime in Settings › Sidebar.",
+    "description": "Choose which pages to show in the sidebar. You can show the others anytime in Settings › Sidebar.",
     "selected": "{{count}} of {{total}} selected",
     "items": {
-      "present": "Show songs, verses and announcements on the screens",
-      "songs": "Search, edit and present the songs",
-      "bible": "Find and present Bible verses",
-      "schedules": "Plan the order of the service",
-      "gallery": "Show photos and videos",
-      "livestream": "Run the live stream on YouTube with OBS",
-      "music": "Play music before and after the service",
-      "song_key": "The key each song was sung in",
-      "live_translation": "Translate the sermon live for listeners"
+      "present": "Show songs, verses and announcements on screen.",
+      "songs": "Find, edit and show songs on screen.",
+      "bible": "Find and show Bible verses on screen.",
+      "schedules": "Plan the order of the service.",
+      "gallery": "Show images and videos.",
+      "livestream": "Run the YouTube livestream with OBS.",
+      "music": "Play music before and after the service.",
+      "song_key": "See the key each song was sung in.",
+      "live_translation": "Translate the sermon live for listeners."
     }
   },
   "cloud": {
     "title": "Church Hub Cloud",
-    "description": "Name your church and sign in, to have the same songs and programs on all your computers and phones, to open them online even when this computer is off, to give your church its own page on the web, and to back everything up for free.",
+    "description": "Enter your church’s name and sign in for your church’s own web page and free backups of all your data. Songs and presentations sync across all your computers and phones, and you can open them online even when this computer is off.",
     "signIn": "Sign in with Google",
-    "localOnly": "Use only on this computer",
+    "localOnly": "Skip cloud setup",
     "later": "You can sign in later in Settings › Church Hub Cloud.",
-    "failed": "Signing in isn't available right now. Try again, or use Church Hub only on this computer.",
+    "failed": "Couldn’t sign in. Try again or use Church Hub only on this computer.",
     "backupsOn": "Cloud backups are on",
     "page": "Your church's page: {{url}}"
   },
   "done": {
     "title": "All set",
-    "description": "Church Hub is ready. Your side menu will have:",
+    "description": "Church Hub is ready. The pages you chose will appear in the sidebar.",
     "later": "You can change all of this anytime in Settings."
   },
   "back": "Back",
-  "next": "Next",
-  "finish": "Start using Church Hub",
-  "skip": "Skip for now",
-  "saveError": "Couldn't save your choices. Please try again."
+  "next": "Continue",
+  "finish": "Open Church Hub",
+  "skip": "Skip setup",
+  "saveError": "Couldn’t save your choices. Try again."
 }

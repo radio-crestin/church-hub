@@ -73,7 +73,7 @@ for (const [device, viewport] of [
       await rows.first().getByTestId('music-track-menu').click()
       await page.getByTestId('music-add-to-playlist').click()
       await picker.getByRole('textbox').fill('no such playlist')
-      await expect(picker).toContainText('No playlist matches')
+      await expect(picker).toContainText('No matching playlists')
       await page.keyboard.press('Escape')
       await expect(picker).toBeHidden()
     } finally {

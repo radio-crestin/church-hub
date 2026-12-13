@@ -21,13 +21,13 @@
     "plays_one": "{{count}} play",
     "plays_other": "{{count}} plays",
     "queue": "Queue",
-    "more": "More",
+    "more": "More actions",
     "viewActions": "Actions for this list",
     "newPlaylistWith": "Create playlist",
     "removeFromPlaylist": "Remove from playlist",
     "hint": "Click a track to play it. Use the ⋮ menu to add it to a playlist.",
     "empty": {
-      "all": "No music yet",
+      "all": "Library is empty",
       "recent": "Nothing played yet",
       "playlist": "This playlist is empty",
       "folder": "No tracks in this folder",
@@ -36,7 +36,7 @@
     "emptyHint": {
       "all": "Add a folder with audio files.",
       "recent": "Tracks you play show up here.",
-      "playlist": "Use a track’s ⋮ menu to add it to this playlist.",
+      "playlist": "Find a track in the library and add it from its ⋮ menu.",
       "folder": "Rescan the folder to check for audio files."
     }
   },
@@ -66,7 +66,7 @@
   },
   "player": {
     "title": "Player",
-    "nowPlaying": "Now playing",
+    "nowPlaying": "Current track",
     "queue": "Queue",
     "queueCount_one": "{{count}} track in queue",
     "queueCount_other": "{{count}} tracks in queue",
@@ -82,7 +82,7 @@
     "unmute": "Unmute",
     "noTrack": "No track playing",
     "queueEmpty": "Queue is empty",
-    "emptyQueue": "Add tracks to the queue.",
+    "emptyQueue": "Add tracks from the library.",
     "removeFromQueue": "Remove from queue",
     "addSongsToQueue": "Add tracks to the queue, then press Play.",
     "order": "Play order",
@@ -107,9 +107,9 @@
     "removeFrom": "Remove from playlist",
     "items": "Tracks: {{count}}",
     "duration": "Total duration: {{duration}}",
-    "new": "New playlist",
+    "new": "Create playlist",
     "newMessage": "Group tracks you play together.",
-    "newWithTrack": "This playlist starts with “{{title}}”."
+    "newWithTrack": "“{{title}}” will be the first track."
   },
   "syncResult": {
     "added": "Files added: {{count}}",
@@ -119,7 +119,7 @@
   },
   "playlistPicker": {
     "search": "Search playlists…",
-    "noMatch": "No matches",
+    "noMatch": "No matching playlists",
     "close": "Close"
   }
 }

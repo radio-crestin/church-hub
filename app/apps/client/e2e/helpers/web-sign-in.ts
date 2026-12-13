@@ -112,7 +112,9 @@ export async function leaveChurch(page: Page, church?: string) {
   const dialog = page.locator('dialog[open]')
   if (church) await expect(dialog).toContainText(church)
   await dialog
-    .getByRole('button', { name: /^(Leave this church|Ieși din biserică)$/ })
+    .getByRole('button', {
+      name: /^(Remove from this device|Scoate de pe acest dispozitiv)$/,
+    })
     .click()
   await waitForApp(page)
 }

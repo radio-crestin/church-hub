@@ -1,16 +1,16 @@
 {
   "title": "Notificări",
-  "description": "Ce s-a întâmplat în aplicație în ultimele 60 de zile",
+  "description": "Aici găsești notificările din ultimele 60 de zile.",
   "today": "Azi",
   "yesterday": "Ieri",
   "empty": "Nu ai încă notificări",
-  "emptyHint": "Cântările sincronizate din sursele tale și noile versiuni ale aplicației apar aici.",
+  "emptyHint": "Aici vor apărea cântările sincronizate din sursele tale și actualizările aplicației.",
   "remove": "Șterge",
   "close": "Închide",
   "seeAll": "Vezi toate notificările",
   "markAllRead": "Marchează toate ca citite",
-  "clearAll": "Șterge toate",
+  "clearAll": "Șterge tot",
   "clearAllTitle": "Ștergi toate notificările?",
-  "clearAllMessage": "Toate notificările vor fi șterse din listă. Acțiunea nu poate fi anulată.",
-  "clearAllConfirm": "Șterge toate"
+  "clearAllMessage": "Toate notificările din listă vor fi șterse definitiv.",
+  "clearAllConfirm": "Șterge tot"
 }

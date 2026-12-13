@@ -8,23 +8,22 @@ import { label } from './helpers/background-media'
  */
 
 const ENGLISH_LEFTOVERS = [
-  'Screen Settings',
-  'Screen Size',
+  'Screen settings',
+  'Screen size',
   'Width (px)',
-  'Text Style',
-  'Font Family',
-  'Horizontal Alignment',
-  'Vertical Alignment',
+  'Text style',
+  'Horizontal alignment',
+  'Vertical alignment',
   'Bold',
   'Italic',
   'Underline',
   'Position',
-  'Main Text',
+  'Main text',
   'Left',
   'Center',
-  'Justify',
+  'Justified',
   'Middle',
-  'System Default',
+  'System default',
 ]
 
 async function openSongEditor(page: Page, screenId: number) {

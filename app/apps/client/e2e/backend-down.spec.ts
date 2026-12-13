@@ -317,7 +317,7 @@ test.describe
         await expectPhoneAs(app, lanUrl, { name, token })
         // The app itself is in, not its "Connect to Server" page.
         await expect(
-          app.getByRole('heading', { name: /Connect to Server/ }),
+          app.getByRole('heading', { name: /Connect to server/ }),
         ).toHaveCount(0)
         await expect(app.locator('nav').first()).toBeVisible()
         expect(Date.now() - started).toBeLessThan(15_000)

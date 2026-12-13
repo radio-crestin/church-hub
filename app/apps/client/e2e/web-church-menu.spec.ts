@@ -52,7 +52,7 @@ const TEXTS = {
     choose: 'Choose your church',
     signIn: 'Sign in with Google',
     join: 'Join or add a church',
-    leave: 'Leave this church',
+    leave: 'Remove from this device',
     signOut: 'Sign out',
     noChurch: 'You don’t have access to any churches yet.',
   },

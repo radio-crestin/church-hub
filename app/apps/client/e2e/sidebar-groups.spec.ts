@@ -10,7 +10,7 @@ const sidebar = (page: Page) => page.getByTestId('main-sidebar')
 const group = (page: Page, name: RegExp) =>
   sidebar(page).getByRole('region', { name })
 const LIVE = /^(Live|În desfășurare)$/
-const LIBRARY = /^(Library|Resurse)$/
+const LIBRARY = /^(Resources|Resurse)$/
 const TOOLS = /^(Tools|Instrumente)$/
 const MUSIC = /^(Music|Muzică)/
 
@@ -35,7 +35,9 @@ test.describe('Sidebar groups', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/songs')
     await expect(
-      group(page, LIVE).getByRole('link', { name: /Control|Camera/ }),
+      group(page, LIVE).getByRole('link', {
+        name: /^(Control room|Proiecție)/,
+      }),
     ).toBeVisible({ timeout: 15000 })
     await expect(
       group(page, LIBRARY).getByRole('link', { name: MUSIC }),

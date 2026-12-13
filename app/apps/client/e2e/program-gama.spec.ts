@@ -157,7 +157,7 @@ test.describe('Program gama', () => {
       timeout: 15000,
     })
     await page
-      .getByRole('button', { name: /Edit as Text|Editează ca text/ })
+      .getByRole('button', { name: /Edit as text|Editează ca text/ })
       .click()
     const textarea = page.locator('dialog[open] textarea')
     // The modal opens before its text arrives: wait for it, inputValue doesn't retry.
@@ -171,7 +171,7 @@ test.describe('Program gama', () => {
     )
     await page
       .locator('dialog[open]')
-      .getByRole('button', { name: /^(Apply|Aplică|Aplica)/ })
+      .getByRole('button', { name: /^(Save|Salvează)$/ })
       .click()
 
     await expect(
@@ -184,14 +184,14 @@ test.describe('Program gama', () => {
 
     // Reopened, both the detailed and the plain view carry every gama.
     await page
-      .getByRole('button', { name: /Edit as Text|Editează ca text/ })
+      .getByRole('button', { name: /Edit as text|Editează ca text/ })
       .click()
     const reopened = page.locator('dialog[open]')
     await expect(reopened.locator('textarea')).toHaveValue(
       new RegExp(`#${f.withoutKey.id} \\{Mi major\\}`),
     )
     await reopened
-      .getByRole('button', { name: /Plain View|Vizualizare simplă/ })
+      .getByRole('button', { name: /Plain text|Text simplu/ })
       .click()
     const plain = reopened.locator('pre')
     await expect(plain).toContainText(`${f.withKey.title} (Re major)`)

@@ -173,7 +173,7 @@ test.describe('Landing page', () => {
     const { context, page } = await open(browser, WINDOWS_X64)
     await expect(page.locator('html')).toHaveAttribute('lang', 'ro')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Cântările și Biblia, pe ecranul bisericii.',
+      'Cântările și Biblia pe ecranul bisericii',
     )
     await expect(page).toHaveTitle(/Church Hub/)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -199,7 +199,7 @@ test.describe('Landing page', () => {
     await expect(page).toHaveURL(`${landing.url}/en/`)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Songs and the Bible, on your church’s screen.',
+      'Songs and the Bible on your church’s screen',
     )
     await expect(
       page.getByRole('banner').getByRole('link', { name: 'Sign in' }),
@@ -278,11 +278,11 @@ test.describe('Landing page', () => {
     // No release builds for Windows on ARM: no row for it.
     await expect(page.locator('[data-platform="windows-arm64"]')).toBeHidden()
     await expect(
-      page.locator('#download').getByText('Publicată pe 2 martie 2026.'),
+      page.locator('#download').getByText('Publicată la 2 martie 2026.'),
     ).toBeVisible()
     await expect(
       page.locator('#download').getByRole('link', {
-        name: 'Toate versiunile, pe GitHub',
+        name: 'Toate versiunile pe GitHub',
       }),
     ).toHaveAttribute('href', RELEASES)
     await context.close()
@@ -317,7 +317,7 @@ test.describe('Landing page', () => {
         label: 'Descarcă pentru Windows (64 de biți)',
         href: download('v9.9.1', 'church-hub-windows-x64-v-9.9.1.exe'),
         meta: 'Versiunea 9.9.1 · 53 MB · .exe',
-        note: 'Windows 11 pe ARM rulează această versiune de 64 de biți prin emulare.',
+        note: 'Nu există încă o versiune pentru ARM. Windows 11 pe ARM poate rula această versiune de 64 de biți prin emulare.',
         current: 'windows-x64',
       },
       {
@@ -665,7 +665,7 @@ test.describe('Landing page', () => {
     // The window at its normal 16:10 shape, nothing cropped off its edges.
     expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(1.6, 1)
     const image = appScreen(page).getByRole('img')
-    await expect(image).toHaveAttribute('alt', /Church Hub: pagina Cântări/)
+    await expect(image).toHaveAttribute('alt', /Pagina Cântări din Church Hub/)
     await expect
       .poll(() =>
         image.evaluate((img: HTMLImageElement) => [
@@ -694,15 +694,19 @@ test.describe('Landing page', () => {
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
     const steps = [
-      { caption: 'Deschizi Cântări', slide: '', screen: /pagina Cântări/ },
-      { caption: 'Cauți „Cât de mare”', slide: '', screen: /căutarea/ },
+      { caption: 'Deschide Cântări', slide: '', screen: /Pagina Cântări/ },
+      {
+        caption: 'Caută „Cât de mare”',
+        slide: '',
+        screen: /Rezultatele căutării/,
+      },
       {
         caption: 'prima strofă',
         slide: 'Cât de mare ești Isus, cât ești Tu de frumos!',
         screen: /prima strofă pe ecran/,
       },
       {
-        caption: 'refrenul trece pe ecran',
+        caption: 'ca să afișezi refrenul',
         slide: 'Serafimii laude Îți cântă-n cor,',
         screen: /refrenul pe ecran/,
       },
@@ -712,16 +716,20 @@ test.describe('Landing page', () => {
         screen: /strofa a doua pe ecran/,
       },
       {
-        caption: 'de pe telefon',
+        caption: 'pe telefon',
         slide: 'Serafimii laude Îți cântă-n cor,',
-        screen: /trimis de pe telefon/,
+        screen: /de pe telefonul folosit ca telecomandă/,
       },
       {
         caption: 'Ioan 3:16',
         slide: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
-        screen: /Biblia, cu Ioan 3:16/,
+        screen: /Biblia în Church Hub, cu Ioan 3:16/,
       },
-      { caption: 'Live pe YouTube', slide: 'Ioan 3:16', screen: /Live Stream/ },
+      {
+        caption: 'transmisiunea live pe YouTube',
+        slide: 'Ioan 3:16',
+        screen: /Pagina Transmisiune live/,
+      },
     ]
     for (const [index, step] of steps.entries()) {
       await expect(caption(page)).toContainText(`${index + 1}/8`)
@@ -750,7 +758,9 @@ test.describe('Landing page', () => {
     await expect(caption(page)).toContainText('7/8')
     // A chapter of the progress bar jumps to its step.
     await scene(page)
-      .getByRole('button', { name: /^Pasul 4: Următorul: refrenul/ })
+      .getByRole('button', {
+        name: /^Pasul 4: Apasă „Următorul” ca să afișezi refrenul/,
+      })
       .click()
     await expect(caption(page)).toContainText('4/8')
     await context.close()
@@ -798,7 +808,7 @@ test.describe('Landing page', () => {
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
 
     // Restart goes back to the first step and plays.
-    await scene(page).getByRole('button', { name: 'De la început' }).click()
+    await scene(page).getByRole('button', { name: 'Repornește turul' }).click()
     await expect(caption(page)).toContainText('1/8')
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
     await context.close()
@@ -860,7 +870,7 @@ test.describe('Landing page', () => {
     const images = page.locator('main img')
     expect(await images.count()).toBeGreaterThanOrEqual(6)
     for (const image of await images.all()) {
-      await expect(image).toHaveAttribute('alt', /Church Hub.{10,}/)
+      await expect(image).toHaveAttribute('alt', /^(?=.*Church Hub).{20,}$/)
       await expect(image).toHaveAttribute('width', /^\d+$/)
       await expect(image).toHaveAttribute('height', /^\d+$/)
     }
@@ -869,7 +879,7 @@ test.describe('Landing page', () => {
     ).toHaveCount(2 * (await images.count()))
 
     // The hero's first screen is fetched at once; the rest wait their turn.
-    const operator = page.getByRole('img', { name: /pagina Cântări/ })
+    const operator = page.getByRole('img', { name: /^Pagina Cântări/ })
     await expect(operator).toHaveAttribute('loading', 'eager')
     await expect
       .poll(() =>
@@ -882,11 +892,7 @@ test.describe('Landing page', () => {
 
     const questions = page.locator('#questions')
     await questions.getByText('Merge fără internet?').click()
-    await expect(
-      questions.getByText(
-        'Cântările, Biblia și proiecția merg pe calculatorul',
-      ),
-    ).toBeVisible()
+    await expect(questions.getByText('chiar și fără internet')).toBeVisible()
     await context.close()
   })
 

@@ -430,8 +430,8 @@
     "openSong": "Deschide cântarea",
     "openBible": "Deschide Biblia",
     "screenShare": {
-      "start": "Partajează ecranul",
-      "stop": "Oprește partajarea",
+      "start": "Proiectează ecranul meu",
+      "stop": "Oprește proiectarea",
       "error": {
         "notSupported": "Browserul acesta nu poate partaja ecranul. Încearcă alt browser.",
         "failed": "Partajarea ecranului nu a funcționat. Încearcă din nou.",

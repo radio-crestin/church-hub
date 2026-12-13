@@ -69,7 +69,7 @@ async function emitTauri(page: Page, event: string, payload: unknown) {
   )
 }
 
-const DROP_HINT = /Drop PPTX file to import as song|Lasă aici fișierul PPTX/i
+const DROP_HINT = /Drop the PPTX file to import a song|Lasă fișierul PPTX aici/i
 
 test('the drop overlay hides when files are dragged back out of the window', async ({
   page,

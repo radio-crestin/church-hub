@@ -11,7 +11,7 @@
       "body": "Verifică dacă ai copiat tot linkul sau scanează din nou codul."
     },
     "refused": {
-      "title": "Linkul a fost anulat",
+      "title": "Linkul nu mai este valabil",
       "body": "Cere bisericii un link nou."
     },
     "offline": {

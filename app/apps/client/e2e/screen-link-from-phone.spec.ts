@@ -252,19 +252,19 @@ test.describe
         screenLink.replace(/#g=scr_[\w-]+/, `#g=scr_${'x'.repeat(22)}`),
       )
       await expect(
-        unknown.page.getByText('This screen link no longer works.'),
+        unknown.page.getByText('This screen link no longer works'),
       ).toBeVisible({ timeout: 30_000 })
       await unknown.context.close()
 
       const offline = await openOnNewTv(browser, screenLink, true)
       await expect(
         offline.page.getByText(
-          "Church Hub isn't answering, so this screen can't be found.",
+          'Can’t find this screen because Church Hub isn’t responding',
         ),
       ).toBeVisible({ timeout: 30_000 })
       await expect(
         offline.page.getByText(
-          "Check this device's internet connection. Trying again on its own…",
+          'Check this device’s internet connection. The app will try again automatically.',
         ),
       ).toBeVisible()
       await offline.context.close()
@@ -278,20 +278,18 @@ test.describe
       const roPage = await romanian.newPage()
       await roPage.goto(screenLink)
       await expect(
-        roPage.getByText(
-          'Church Hub nu răspunde, așa că ecranul nu poate fi găsit.',
-        ),
+        roPage.getByText('Nu găsim acest ecran fiindcă Church Hub nu răspunde'),
       ).toBeVisible({ timeout: 30_000 })
       await expect(
         roPage.getByText(
-          'Verificați conexiunea la internet a acestui dispozitiv. Se reîncearcă automat…',
+          'Verifică conexiunea la internet a acestui dispozitiv. Aplicația va încerca din nou automat.',
         ),
       ).toBeVisible()
       await romanian.close()
     })
 
     test('revoking the link cuts the TV off', async ({ browser }) => {
-      await phonePage.getByRole('button', { name: 'Revoke link' }).click()
+      await phonePage.getByRole('button', { name: 'Disable link' }).click()
       // Revoked (the phone's server may still be busy with the new song)…
       await expect(phonePage.getByTestId('screen-link-modal')).toHaveCount(0, {
         timeout: 30_000,
@@ -303,12 +301,12 @@ test.describe
       })
       // It comes back to the phone once more, to hear the link was revoked.
       await expect(
-        tvPage.getByText('This screen link no longer works.'),
+        tvPage.getByText('This screen link no longer works'),
       ).toBeVisible({ timeout: 60_000 })
       // The sync service forgot it: a new device hears so at once.
       const fresh = await openOnNewTv(browser, screenLink)
       await expect(
-        fresh.page.getByText('This screen link no longer works.'),
+        fresh.page.getByText('This screen link no longer works'),
       ).toBeVisible({ timeout: 30_000 })
       await fresh.context.close()
     })

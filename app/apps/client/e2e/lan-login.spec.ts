@@ -103,7 +103,7 @@ test.describe('Login from the LAN', () => {
     try {
       await openLoginFromLan(page)
       // The only account, it skips the picker and asks for the code at once.
-      const pairing = page.getByText('Pairing code')
+      const pairing = page.getByText('Sign-in code')
       const pick = page
         .getByRole('button', { name: new RegExp(superAdmin.name) })
         .first()
@@ -165,7 +165,7 @@ test.describe('Login from the LAN', () => {
       await page.locator('#login-password').fill(PASSWORD)
       await page.getByRole('button', { name: 'Sign in' }).click()
       await expect(page.getByRole('alert')).toHaveText(
-        'Too many wrong attempts. Wait a few minutes and try again.',
+        'Too many failed attempts. Wait a few minutes and try again.',
       )
 
       // The desktop app (this machine) is never held up.
