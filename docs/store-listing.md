@@ -16,7 +16,7 @@ What Google Play and the App Store need to list the phone app (`docs/mobile-apps
 
 Every text below is within its store's limit: the counts in brackets are characters, measured on the text as written here.
 
-**File the data forms only once `fix/shell-telemetry-privacy` is in the release.** The answers below describe the app after it: PostHog is opt-in on each device (nothing is sent until that device's user accepts, and Settings > Privacy still stops every device), every report is anonymous (a random device id, `$ip: null`, `$geoip_disable`, no person profiles), and the native shell sends nothing from phones. Before it, the shell reported its start and crashes whatever the setting said, so crash logs and diagnostics would have been required.
+**The data answers below describe the app since `fix/shell-telemetry-privacy`** (in `release/2026-12-13`; file them from a build that has it): PostHog is opt-in on each device (nothing is sent until that device's user accepts, and Settings > Privacy still stops every device), every report is anonymous (a random device id, `$ip: null`, `$geoip_disable`, no person profiles), and the native shell sends nothing from phones. Before it, the shell reported its start and crashes whatever the setting said, so crash logs and diagnostics would have been required.
 
 ## Romanian (primary)
 
@@ -351,7 +351,7 @@ The same caveat as Play's App access: this needs the demo on the first screen. W
 ## Before you submit
 
 The order:
-1. **Both stores** wait for `fix/shell-telemetry-privacy` (the forms assume opt-in per device, anonymous reports, no shell reports from phones) and for the demo on the first screen (phone-start, phone-demo), which both stores' reviewers need to get in.
+1. **Both stores** ship a build with `fix/shell-telemetry-privacy` (in the release: opt-in per device, anonymous reports, no shell reports from phones, which the forms assume) and the demo on the first screen (phone-start, phone-demo), which both stores' reviewers need to get in.
 2. **Google Play goes first**, with or without sign-in. If its build carries sign-in, file the sign-in rows and the deletion link (https://hub.radiocrestin.ro/account) with it.
 3. **The App Store goes with sign-in**: Google and Sign in with Apple, plus account deletion in the app. The phone signs in with Google, so Apple 4.8 asks for an equivalent private sign-in, and 5.1.1(v) for deletion inside the app. File the sign-in rows of App Privacy with it, and put where to delete the account in the review notes.
 
