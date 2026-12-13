@@ -1,6 +1,7 @@
 import type { CaptureResult } from 'posthog-js'
 
 import { getCurrentRoute } from './currentRoute'
+import { maskSnapshot } from './maskSnapshot'
 import { scrubSecretsIn } from '../../../../../server/src/service/analytics/scrubSecrets'
 import {
   CLIENT_EVENTS,
@@ -28,28 +29,35 @@ function isAllowed(event: string, key: string): boolean {
 /**
  * PostHog's `before_send`: lets through only the events and properties in
  * analyticsEvents.ts, takes secrets, addresses and user folders out of every
- * text (scrubSecrets.ts, shared with the server), and puts
- * the route pattern where PostHog would put the page's address. Returns null
- * for any other event (rage clicks, web vitals, surveys, …).
+ * text (scrubSecrets.ts, shared with the server) and the screen recording
+ * (maskSnapshot.ts), and puts the route pattern where PostHog would put the
+ * page's address. Returns null for any other event (rage clicks, web vitals,
+ * surveys, …).
  */
 export function sanitizeEvent(
   event: CaptureResult | null,
 ): CaptureResult | null {
   if (!event || !(event.event in CLIENT_EVENTS)) return null
 
+  const route = getCurrentRoute()
+  const page = `app://church-hub${route}`
   const properties: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(event.properties ?? {})) {
-    if (isAllowed(event.event, key)) properties[key] = scrubSecretsIn(value)
+    if (!isAllowed(event.event, key)) continue
+    properties[key] =
+      key === '$snapshot_data'
+        ? maskSnapshot(value, page, {})
+        : scrubSecretsIn(value)
   }
+  if (properties.$snapshot_data === null) return null
 
-  const route = getCurrentRoute()
   return {
     ...event,
     $set: undefined,
     $set_once: undefined,
     properties: {
       ...properties,
-      $current_url: `app://church-hub${route}`,
+      $current_url: page,
       $host: 'church-hub',
       $pathname: route,
       route: properties.route ?? route,

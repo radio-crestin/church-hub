@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { gunzipSync } from 'node:zlib'
 import type { Page, Request } from '@playwright/test'
 
@@ -33,11 +35,29 @@ function decodeBody(request: Request): unknown[] {
   return batch ?? [parsed]
 }
 
+/** PostHog's screen recorder, as its CDN would serve it. */
+const recorderScript = () =>
+  readFileSync(
+    createRequire(import.meta.url).resolve('posthog-js/dist/lazy-recorder.js'),
+    'utf8',
+  )
+
+/** What PostHog's project settings answer: the recording on, or off. */
+const remoteConfig = (recording: boolean) => ({
+  featureFlags: {},
+  flags: {},
+  sessionRecording: recording ? { endpoint: '/s/' } : false,
+})
+
 /**
  * Answers every PostHog request and keeps what was sent. The page looks like
  * a person's browser, not an automated one: PostHog drops a bot's events.
+ * With `recording`, the project records the screen, as PostHog's would.
  */
-export async function interceptPostHog(page: Page): Promise<PostHogTraffic> {
+export async function interceptPostHog(
+  page: Page,
+  { recording = false } = {},
+): Promise<PostHogTraffic> {
   const traffic: PostHogTraffic = { requests: [], events: [] }
   await page.addInitScript(() => {
     const ua = navigator.userAgent.replace('HeadlessChrome', 'Chrome')
@@ -58,11 +78,17 @@ export async function interceptPostHog(page: Page): Promise<PostHogTraffic> {
         if (event) traffic.events.push({ event, properties: properties ?? {} })
       }
     }
+    if (recording && request.url().includes('/lazy-recorder.js')) {
+      return route.fulfill({
+        contentType: 'text/javascript',
+        body: recorderScript(),
+      })
+    }
     if (request.url().includes('.js')) {
       return route.fulfill({ contentType: 'text/javascript', body: '' })
     }
-    if (request.url().includes('/flags')) {
-      return route.fulfill({ json: { featureFlags: {}, flags: {} } })
+    if (/\/flags|\/config/.test(request.url())) {
+      return route.fulfill({ json: remoteConfig(recording) })
     }
     return route.fulfill({ json: { status: 1 } })
   })

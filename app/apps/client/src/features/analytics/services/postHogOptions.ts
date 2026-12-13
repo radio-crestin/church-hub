@@ -30,7 +30,8 @@ function isNoise(event: CaptureResult | null): boolean {
  * no person profile, no IP or place kept, only the events and properties in
  * analyticsEvents.ts, every text scrubbed (sanitizeEvent). The replay masks
  * every text and input, leaves out images and videos, the network and the
- * console.
+ * console, and reaches before_send uncompressed, so its element attributes
+ * and page address are stripped there too.
  */
 export function postHogOptions(distinctId: string): Partial<PostHogConfig> {
   return {
@@ -66,7 +67,8 @@ export function postHogOptions(distinctId: string): Partial<PostHogConfig> {
       recordCrossOriginIframes: false,
       recordHeaders: false,
       recordBody: false,
-      maskCapturedNetworkRequestFn: () => null,
+      slimDOMOptions: 'all',
+      compress_events: false,
     },
     capture_exceptions: true,
     // The web app's CSP allows its own scripts only: its build bundles

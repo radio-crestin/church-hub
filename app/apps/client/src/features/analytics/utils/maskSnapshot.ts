@@ -1,0 +1,169 @@
+import {
+  type KnownSecrets,
+  scrubSecrets,
+  scrubSecretsIn,
+} from '../../../../../server/src/service/analytics/scrubSecrets'
+
+/**
+ * The screen recording (rrweb events, posthog-js sends them uncompressed so
+ * they reach before_send) with nothing that could point at a person, a church
+ * or a way in. Its text and inputs come masked (postHogOptions.ts); rrweb
+ * masks no attribute, so this does: what people read (a title, a label) is
+ * starred, addresses are emptied, the page's address becomes its route.
+ */
+
+/** Attributes people read: their text could be a name or an email. */
+const TEXT_ATTRIBUTES = new Set([
+  'title',
+  'alt',
+  'placeholder',
+  'label',
+  'value',
+  'content',
+  'summary',
+  'abbr',
+  'download',
+  'data-value',
+  'aria-label',
+  'aria-description',
+  'aria-valuetext',
+  'aria-roledescription',
+  'aria-placeholder',
+  'aria-braillelabel',
+  'aria-brailleroledescription',
+])
+
+/** Addresses: their path or query could carry an id, a church or a token. */
+const URL_ATTRIBUTES = new Set([
+  'href',
+  'src',
+  'srcset',
+  'action',
+  'formaction',
+  'poster',
+  'cite',
+  'background',
+  'xlink:href',
+])
+
+const EVENT_FULL_SNAPSHOT = 2
+const EVENT_INCREMENTAL = 3
+const EVENT_META = 4
+const EVENT_CUSTOM = 5
+const SOURCE_MUTATION = 0
+
+type Attributes = Record<string, unknown>
+
+interface SerializedNode {
+  attributes?: Attributes
+  childNodes?: SerializedNode[]
+  textContent?: string
+  isStyle?: boolean
+}
+
+interface RecordedEvent {
+  type: number
+  data?: Record<string, unknown>
+}
+
+/** The app's own styles: only this page's address comes out (rrweb makes their links absolute). */
+const withoutOrigin = (css: string) =>
+  css.split(window.location.origin).join('')
+
+function maskAttribute(name: string, value: unknown, known: KnownSecrets) {
+  if (typeof value !== 'string') return scrubSecretsIn(value, known)
+  const key = name.toLowerCase()
+  if (TEXT_ATTRIBUTES.has(key)) return '*'.repeat(value.length)
+  // An in-page reference (an SVG icon's `#id`) points at nothing outside.
+  if (URL_ATTRIBUTES.has(key)) return value.startsWith('#') ? value : ''
+  if (key === '_csstext') return withoutOrigin(value)
+  return scrubSecrets(value, known)
+}
+
+function maskAttributes(attributes: Attributes, known: KnownSecrets) {
+  return Object.fromEntries(
+    Object.entries(attributes).map(([name, value]) => [
+      name,
+      maskAttribute(name, value, known),
+    ]),
+  )
+}
+
+function maskNode(node: SerializedNode, known: KnownSecrets): SerializedNode {
+  const { attributes, childNodes, textContent, isStyle } = node
+  return {
+    ...node,
+    ...(attributes && { attributes: maskAttributes(attributes, known) }),
+    ...(childNodes && {
+      childNodes: childNodes.map((child) => maskNode(child, known)),
+    }),
+    ...(typeof textContent === 'string' && {
+      textContent: isStyle
+        ? withoutOrigin(textContent)
+        : scrubSecrets(textContent, known),
+    }),
+  }
+}
+
+type Added = { node: SerializedNode }
+type Changed = { attributes: Attributes }
+
+function maskMutation(data: Record<string, unknown>, known: KnownSecrets) {
+  const adds = (data.adds ?? []) as Added[]
+  const attributes = (data.attributes ?? []) as Changed[]
+  return {
+    ...scrubSecretsIn(data, known),
+    adds: adds.map((add) => ({ ...add, node: maskNode(add.node, known) })),
+    attributes: attributes.map((change) => ({
+      ...change,
+      attributes: maskAttributes(change.attributes, known),
+    })),
+  }
+}
+
+function maskEvent(
+  event: RecordedEvent,
+  page: string,
+  known: KnownSecrets,
+): RecordedEvent {
+  const data = event.data ?? {}
+  switch (event.type) {
+    case EVENT_FULL_SNAPSHOT:
+      return {
+        ...event,
+        data: { ...data, node: maskNode(data.node as SerializedNode, known) },
+      }
+    case EVENT_INCREMENTAL:
+      return data.source === SOURCE_MUTATION
+        ? { ...event, data: maskMutation(data, known) }
+        : scrubSecretsIn(event, known)
+    case EVENT_META:
+      return { ...event, data: { ...data, href: page } }
+    case EVENT_CUSTOM: {
+      const payload = scrubSecretsIn(data.payload, known)
+      const withPage =
+        payload && typeof payload === 'object' && 'href' in payload
+          ? { ...payload, href: page }
+          : payload
+      return { ...event, data: { ...data, payload: withPage } }
+    }
+    default:
+      return scrubSecretsIn(event, known)
+  }
+}
+
+/** One recorded event, or posthog-js's batch of them. */
+export function maskSnapshot(
+  snapshot: unknown,
+  page: string,
+  known: KnownSecrets,
+): unknown {
+  if (Array.isArray(snapshot)) {
+    return snapshot.map((event) => maskSnapshot(event, page, known))
+  }
+  if (snapshot && typeof snapshot === 'object' && 'type' in snapshot) {
+    return maskEvent(snapshot as RecordedEvent, page, known)
+  }
+  // Compressed after all: nothing in it can be checked, so nothing goes.
+  return null
+}
