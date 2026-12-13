@@ -1,7 +1,7 @@
 import type { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import type { Window } from '@tauri-apps/api/window'
 
-import { getServerPort } from '~/config'
+import { getServerPort, isMobile } from '~/config'
 import { demoScreenUrl, isDemoPage } from '~/features/demo'
 import { appPath } from '~/utils/appBasepath'
 import { isAppFrontmost } from '~/utils/isAppFrontmost'
@@ -114,6 +114,11 @@ export function isTauri(): boolean {
     '(cached)',
   )
   return isTauriCached
+}
+
+/** Projection windows are the desktop app's: the phone app has one window. */
+export function opensDisplayWindows(): boolean {
+  return isTauri() && !isMobile()
 }
 
 /**
