@@ -25,6 +25,7 @@ import {
 } from '~/features/navigation'
 import type { TemporaryContent } from '~/features/presentation'
 import {
+  OpenOnScreenButton,
   PhoneSlideControls,
   PhoneStage,
   useClearTemporaryContent,
@@ -91,6 +92,7 @@ import {
 } from '~/features/songs/hooks'
 import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
+import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { useLibraryLoadingKnown, useMarkEntitySeen } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
@@ -783,6 +785,11 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     [navigate, searchQuery],
   )
 
+  // Another song on the screen: the header offers the way to it.
+  const songOnScreen = getSongOnScreen(presentationState)
+  const otherSongOnScreen =
+    songOnScreen && songOnScreen.songId !== numericId ? songOnScreen : null
+
   /**
    * "Vezi si versete" is on and a verse row was clicked — jump into the Bible
    * module at that exact passage.
@@ -1178,6 +1185,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         </div>
         {/* The in-service actions, then the menu — see actionMenuItems. */}
         <div className="flex items-center gap-2 sm:justify-end shrink-0">
+          {otherSongOnScreen && (
+            <OpenOnScreenButton
+              itemLabel={otherSongOnScreen.title}
+              onOpen={() => handleScheduleSongClick(otherSongOnScreen.songId)}
+              testId="song-open-on-screen"
+            />
+          )}
           <button
             type="button"
             onClick={handleToggleBookmark}

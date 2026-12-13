@@ -42,6 +42,7 @@ import {
 } from '~/features/keyboard-shortcuts/utils'
 import { getBibleLastVisited, setBibleLastVisited } from '~/features/navigation'
 import {
+  OpenOnScreenButton,
   PhoneSlideControls,
   PhoneStage,
   useClearSlide,
@@ -408,52 +409,6 @@ function BiblePage() {
       : undefined
   const { data: temporaryBooks = [] } = useBooks(temporaryBibleTranslationId)
 
-  // Sync navigation with current Bible verse only on initial page open
-  // Only sync if the URL has no params (user clicked sidebar without specific verse)
-  // Skip if URL has any params - URL is the source of truth
-  useEffect(() => {
-    if (hasNavigatedOnOpen.current) return
-    // Wait for primary translation to be loaded before syncing
-    if (!primaryTranslation) return
-
-    // Skip if URL has any params - let the URL sync effect handle it
-    // URL is the source of truth for navigation
-    if (urlSearchQuery || urlBookId || urlChapter !== undefined) {
-      hasNavigatedOnOpen.current = true
-      return
-    }
-
-    // Only restore last visited when URL has no params at all
-    // (user clicked Bible sidebar without a displayed verse)
-    const lastVisited = getBibleLastVisited()
-    if (
-      lastVisited?.bookId &&
-      lastVisited?.chapter &&
-      lastVisited?.bookName &&
-      lastVisited?.translationId === primaryTranslation.id
-    ) {
-      hasNavigatedOnOpen.current = true
-      // Navigate via URL to keep URL as source of truth
-      // Use select=true to only select the verse (indigo) not present it (green)
-      navigate({
-        to: '/bible',
-        search: {
-          book: lastVisited.bookId,
-          bookName: lastVisited.bookName,
-          chapter: lastVisited.chapter,
-          verse:
-            lastVisited.verseIndex !== undefined
-              ? lastVisited.verseIndex + 1
-              : undefined,
-          select: lastVisited.verseIndex !== undefined ? true : undefined,
-        },
-        replace: true,
-      })
-    } else {
-      hasNavigatedOnOpen.current = true
-    }
-  }, [navigate, primaryTranslation, urlSearchQuery, urlBookId, urlChapter])
-
   // Extract primitive values from temporary content to avoid object reference comparisons
   const tempContentType = presentationState?.temporaryContent?.type
   const isSlideshowLive = getVerseSlideshow(presentationState) !== null
@@ -474,6 +429,7 @@ function BiblePage() {
       return {
         translationId: data.translationId,
         bookId: data.bookId,
+        bookName: data.bookName,
         chapter: data.chapter,
         verseIndex: data.currentVerseIndex,
       }
@@ -491,6 +447,7 @@ function BiblePage() {
       return {
         translationId: data.translationId,
         bookId,
+        bookName: data.bookName,
         // Passage verses carry no chapter of their own, so a passage is read
         // from the chapter it starts in.
         chapter: data.startChapter,
@@ -499,6 +456,70 @@ function BiblePage() {
     }
     return null
   }, [temporaryContent, primaryBooks])
+
+  /** The live verse, as the page's URL names it (hidden counts as not live). */
+  const verseOnScreen =
+    presentedTarget && !(presentationState?.isHidden ?? true)
+      ? presentedTarget
+      : null
+
+  // The presentation's version the page opened on. What was already on the
+  // screen then is no move of the screen's: the page never jumps to it.
+  const openedOnUpdateRef = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    if (openedOnUpdateRef.current === undefined && presentationState) {
+      openedOnUpdateRef.current = presentationState.updatedAt
+    }
+  }, [presentationState])
+
+  // Opened without a verse in the URL (the sidebar, the phone tab, the key),
+  // the page reopens the chapter last read here, in the same translation. The
+  // verse on the screen never pulls it elsewhere: the header's "open what's on
+  // screen" button goes there. When the chapter last read is the live one, it
+  // opens at the live verse and keeps following the screen.
+  useEffect(() => {
+    if (hasNavigatedOnOpen.current) return
+    if (!primaryTranslation) return
+    hasNavigatedOnOpen.current = true
+    if (urlSearchQuery || urlBookId || urlChapter !== undefined) return
+
+    const lastVisited = getBibleLastVisited()
+    if (
+      !lastVisited?.bookId ||
+      !lastVisited.chapter ||
+      !lastVisited.bookName ||
+      lastVisited.translationId !== primaryTranslation.id
+    ) {
+      return
+    }
+    const isLiveChapter =
+      verseOnScreen !== null &&
+      verseOnScreen.translationId === lastVisited.translationId &&
+      verseOnScreen.bookId === lastVisited.bookId &&
+      verseOnScreen.chapter === lastVisited.chapter
+    const verseIndex = isLiveChapter
+      ? verseOnScreen.verseIndex
+      : lastVisited.verseIndex
+    navigate({
+      to: '/bible',
+      search: {
+        book: lastVisited.bookId,
+        bookName: lastVisited.bookName,
+        chapter: lastVisited.chapter,
+        verse: verseIndex !== undefined ? verseIndex + 1 : undefined,
+        // A verse only selected, not shown: the page stays where it is read
+        select: !isLiveChapter && verseIndex !== undefined ? true : undefined,
+      },
+      replace: true,
+    })
+  }, [
+    navigate,
+    primaryTranslation,
+    urlSearchQuery,
+    urlBookId,
+    urlChapter,
+    verseOnScreen,
+  ])
 
   const serverChapter = presentedTarget?.chapter
   const serverBookId = presentedTarget?.bookId
@@ -536,6 +557,16 @@ function BiblePage() {
       serverVerseIndex !== undefined &&
       serverUpdatedAt !== undefined
     ) {
+      // Already on the screen when the page opened: no move to follow
+      if (serverUpdatedAt === openedOnUpdateRef.current) {
+        prevServerStateRef.current = {
+          bookId: serverBookId,
+          chapter: serverChapter,
+          verseIndex: serverVerseIndex,
+        }
+        return
+      }
+
       // A verse of the page's own still on its way: judged once it lands
       const verdict = judgeServerState(serverUpdatedAt)
       if (verdict === 'wait') return
@@ -1081,6 +1112,23 @@ function BiblePage() {
       }
     }
   }, [navigation, verses, presentCursorVerse, shownTopic])
+
+  /** The header's way to the verse on the screen; the page follows it from there. */
+  const handleOpenVerseOnScreen = useCallback(() => {
+    if (!verseOnScreen) return
+    const { bookId, bookName, chapter, verseIndex } = verseOnScreen
+    // Moving to its chapter would present the verse again: it is up already.
+    const prevChapter = prevChapterRef.current
+    serverNavigatedChapterRef.current =
+      prevChapter !== null &&
+      (prevChapter.bookId !== bookId || prevChapter.chapter !== chapter)
+    isBrowsingRef.current = false
+    setPhoneTab('navigation')
+    navigate({
+      to: '/bible',
+      search: { book: bookId, bookName, chapter, verse: verseIndex + 1 },
+    })
+  }, [verseOnScreen, navigate])
 
   // Handle verse selection - immediately present it
   const handleSelectVerse = useCallback(
@@ -1710,6 +1758,13 @@ function BiblePage() {
           title={t('title')}
           actions={
             <div className="flex items-center gap-2">
+              {verseOnScreen && (
+                <OpenOnScreenButton
+                  itemLabel={`${verseOnScreen.bookName} ${verseOnScreen.chapter}:${verseOnScreen.verseIndex + 1}`}
+                  onOpen={handleOpenVerseOnScreen}
+                  testId="bible-open-on-screen"
+                />
+              )}
               <button
                 type="button"
                 onClick={handleToggleBookmark}

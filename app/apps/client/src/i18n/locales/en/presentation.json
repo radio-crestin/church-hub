@@ -612,5 +612,8 @@
     "announcement": "<h1>Sunday service</h1><p>Next Sunday’s service starts at 10 a.m.</p>",
     "readingRef": "Romans 8:28",
     "reading": "And we know that God causes everything to work together for the good of those who love God and are called according to his purpose for them."
+  },
+  "openOnScreen": {
+    "label": "Open what’s on screen: {{item}}"
   }
 }
