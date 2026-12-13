@@ -1,11 +1,14 @@
 import { shareServer } from '~/features/browser-server'
-import { updateLoadingMessage } from '~/features/startup/loadingScreen'
+import {
+  setLoadingError,
+  updateLoadingMessage,
+} from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
+import { captureError } from '~/utils/error-handler'
 import { announceDemoReady, announceDemoStarted } from './demoMessages'
 import { openDemoAt } from './demoRoute'
 import { openDemoServer } from './openDemoServer'
 import { seedDemo } from './seedDemo'
-import { showDemoFailure } from './showDemoFailure'
 import { readDemoOptions } from '../utils/readDemoOptions'
 
 /**
@@ -26,6 +29,12 @@ export async function startDemo(): Promise<void> {
     await import('~/router')
     announceDemoReady()
   } catch (error) {
-    showDemoFailure(error)
+    captureError(error, { source: 'startup', component: 'demo' })
+    setLoadingError(
+      startupText('errorWebStart'),
+      startupText('retryHint'),
+      { label: startupText('retry'), onClick: () => window.location.reload() },
+      error instanceof Error ? error.message : undefined,
+    )
   }
 }

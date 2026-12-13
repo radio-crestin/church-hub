@@ -1,8 +1,9 @@
 import { demoApi } from './demoApi'
 import type { DemoOptions } from '../utils/readDemoOptions'
 
-/** A song the demo bookmarks, with the key it sets for it. */
+/** A song the demo bookmarks: its id when known (else found by title), and the key it sets. */
 export interface DemoSong {
+  id?: number
   title: string
   keyLine?: string
 }
@@ -56,7 +57,7 @@ async function tidySong(id: number, keyLine: string): Promise<void> {
  * first-run onboarding, in the visitor's language and theme, its songs
  * keyed and bookmarked, the first slide of the first ("Cât de mare ești
  * Isus") live. Returns that song's id, the page the demo opens on. The
- * phone's demo passes its sample songs, which keep their own keys.
+ * phone's demo passes the songs it added, which keep their own keys.
  */
 export async function seedDemo(
   options: DemoOptions,
@@ -68,7 +69,7 @@ export async function seedDemo(
     theme: options.theme,
   }
   const [songIds] = await Promise.all([
-    Promise.all(songs.map(({ title }) => findSong(title))),
+    Promise.all(songs.map(({ id, title }) => id ?? findSong(title))),
     ...Object.entries(settings).map(([key, value]) =>
       demoApi('/api/settings/app_settings', { key, value }),
     ),

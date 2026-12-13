@@ -44,5 +44,8 @@
   "demoNeedsInternet": "The demo needs the internet",
   "demoNeedsInternetHint": "Connect this phone to the internet, then try again.",
   "demoUnavailable": "The demo isn’t available yet",
-  "demoUnavailableHint": "Try again later."
+  "demoUnavailableHint": "Try again later.",
+  "demoFailed": "The demo couldn’t start",
+  "demoFailedHint": "Something went wrong. Try again, or go back to the start.",
+  "backToStart": "Back to start"
 }

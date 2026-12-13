@@ -172,13 +172,15 @@ function App() {
 
   if (needsSetup) {
     return (
-      <PhoneStart
-        onComplete={() => {
-          setNeedsSetup(false)
-          // Reload to reinitialize with the new API URL
-          window.location.reload()
-        }}
-      />
+      <ErrorBoundary>
+        <PhoneStart
+          onComplete={() => {
+            setNeedsSetup(false)
+            // Reload to reinitialize with the new API URL
+            window.location.reload()
+          }}
+        />
+      </ErrorBoundary>
     )
   }
 
@@ -322,7 +324,7 @@ async function runMobileStartup(): Promise<void> {
     const { startPhoneDemo } = await import(
       './features/phone-start/service/startPhoneDemo'
     )
-    if (await startPhoneDemo()) await showApp()
+    if (await startPhoneDemo(router.history)) await showApp()
     return
   }
   if (needsApiUrlConfiguration()) {

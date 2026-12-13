@@ -44,5 +44,8 @@
   "demoNeedsInternet": "Demo-ul are nevoie de internet",
   "demoNeedsInternetHint": "Conectează telefonul la internet, apoi încearcă din nou.",
   "demoUnavailable": "Demo-ul nu este disponibil încă",
-  "demoUnavailableHint": "Încearcă din nou mai târziu."
+  "demoUnavailableHint": "Încearcă din nou mai târziu.",
+  "demoFailed": "Demo-ul nu a putut porni",
+  "demoFailedHint": "Ceva nu a mers. Încearcă din nou sau întoarce-te la început.",
+  "backToStart": "Înapoi la început"
 }
