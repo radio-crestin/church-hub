@@ -10,7 +10,11 @@ export type { LibraryLoading }
 /** Set at once by the `library_loading` WebSocket event, too. */
 export const libraryLoadingQueryKey = ['libraryLoading'] as const
 
-const NOTHING_LOADING: LibraryLoading = { church: false, bible: false }
+const NOTHING_LOADING: LibraryLoading = {
+  church: false,
+  songs: false,
+  bible: false,
+}
 
 /**
  * What the app's database still fills in behind its pages: read once, then

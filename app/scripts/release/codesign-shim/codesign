@@ -1,0 +1,23 @@
+#!/bin/sh
+# First on PATH for the signed macOS build's `tauri build` only
+# (buildMacosSigned.ts). Tauri signs every externalBin with the app's
+# entitlements and cannot give one its own (tauri#16211), so this adds
+# app/tauri/entitlements/<name>.plist when it signs
+# Contents/MacOS/church-hub-<name> (the sidecar, FFmpeg). Every other call
+# goes to codesign as it is.
+for path; do :; done
+name=${path##*/Contents/MacOS/church-hub-}
+entitlements="$(dirname "$0")/../../../tauri/entitlements/$name.plist"
+case "$path" in
+  */Contents/MacOS/church-hub-*) [ -f "$entitlements" ] || exec /usr/bin/codesign "$@" ;;
+  *) exec /usr/bin/codesign "$@" ;;
+esac
+count=$#
+index=0
+for arg; do
+  index=$((index + 1))
+  [ "$index" -eq 1 ] && set --
+  [ "$index" -eq "$count" ] && set -- "$@" --entitlements "$entitlements"
+  set -- "$@" "$arg"
+done
+exec /usr/bin/codesign "$@"

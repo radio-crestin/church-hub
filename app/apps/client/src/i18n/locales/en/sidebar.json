@@ -62,6 +62,7 @@
   },
   "libraryLoading": {
     "church": "Syncing church library…",
+    "songs": "Loading songs…",
     "bible": "Downloading the Bible…"
   },
   "backendStatus": {

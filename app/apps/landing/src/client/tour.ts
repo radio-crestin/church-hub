@@ -1,13 +1,40 @@
+import { createPointer, type Point, wait } from './pointer'
+import { POINTER_REST } from '../tour'
+
 /**
- * The hero's guided player (src/components/HeroScene.tsx). It plays the tour
- * on its own once it is on screen: each step's fill runs for --step-ms and
- * its end moves to the next step. The visitor pauses, steps, jumps to a
- * chapter or restarts; clicking the app or the screen hands them control.
- * It waits while off screen or in a hidden tab, and never starts by itself
- * under prefers-reduced-motion, nor while the visitor tries the real app
- * (src/client/demo.ts).
+ * The hero's guided player (src/components/hero-scene/). In the tour's mode
+ * (`data-mode="tour"`) it plays on its own once it is on screen: each step's
+ * fill runs for its --step-ms and its end moves to the next step. Playing,
+ * a step acts like a person at the computer: its caption first, then the
+ * pointer reaches and clicks (or the phone is tapped), and only then do the
+ * window, the church's screen and the phone show what that did. The visitor
+ * pauses, steps, jumps to a chapter or restarts; clicking the app or the
+ * screen hands them control. It waits while off screen or in a hidden tab,
+ * and never starts by itself under prefers-reduced-motion, nor in the real
+ * app's mode (src/client/demo.ts), which drives it through what it returns.
  */
 type State = 'idle' | 'playing' | 'paused' | 'ended'
+
+export interface Tour {
+  show: (index: number) => void
+  play: () => void
+  pause: () => void
+  /** From the first step, the pointer coming in from the middle of the app. */
+  restart: () => void
+}
+
+/** How long after the phone comes in its Next is tapped (the ring's delay in hero-scene.css). */
+const TAP_MS = 700
+/** Between the pointer landing and its click. */
+const AIM_MS = 110
+
+function mark(elements: HTMLElement[], index: number) {
+  for (const element of elements) {
+    const active = Number(element.dataset.step) === index
+    element.toggleAttribute('data-active', active)
+    element.setAttribute('aria-hidden', String(!active))
+  }
+}
 
 function isTyping(target: EventTarget | null) {
   return (
@@ -17,9 +44,9 @@ function isTyping(target: EventTarget | null) {
   )
 }
 
-export function setUpTour() {
+export function setUpTour(): Tour | undefined {
   const found = document.querySelector<HTMLElement>('[data-tour]')
-  if (!found) return
+  if (!found) return undefined
   const tour: HTMLElement = found
   const total = Number(tour.dataset.total)
   const chapters = [
@@ -28,10 +55,62 @@ export function setUpTour() {
   const playButton = tour.querySelector<HTMLButtonElement>('[data-tour-play]')
   const playLabel = tour.querySelector('[data-tour-play-label]')
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const captions = [
+    ...tour.querySelectorAll<HTMLElement>('.tour-caption [data-step]'),
+  ]
+  // What a step's click changes: the window, the church's screen, the phones.
+  const scenery = [...tour.querySelectorAll<HTMLElement>('[data-step]')].filter(
+    (element) => !captions.includes(element),
+  )
+  const phones = scenery.filter((element) => element.matches('.tour-phone'))
+  const pointerElement = tour.querySelector<HTMLElement>('[data-tour-pointer]')
+  const screen = tour.querySelector<HTMLElement>('.app-screen')
+  const pointer =
+    pointerElement && screen ? createPointer(pointerElement, screen) : undefined
   let current = 0
   let state: State = 'idle'
   let onScreen = false
   let tabVisible = !document.hidden
+  let acting = 0
+
+  /** Where the step's click lands; none when the phone does it. */
+  function targetOf(index: number): Point | undefined {
+    const shot = scenery.find(
+      (element) =>
+        element.matches('.app-state') && Number(element.dataset.step) === index,
+    )
+    const { pointerX, pointerY } = shot?.dataset ?? {}
+    return pointerX && pointerY
+      ? { x: Number(pointerX), y: Number(pointerY) }
+      : undefined
+  }
+
+  /** The step's action, then what it changes; at once unless the tour plays. */
+  async function act(index: number, from?: Point) {
+    const turn = ++acting
+    const target = targetOf(index)
+    const moving =
+      pointer &&
+      state === 'playing' &&
+      !reducedMotion &&
+      tour.dataset.mode === 'tour'
+    if (!moving) {
+      if (target) pointer?.place(target)
+      mark(scenery, index)
+      return
+    }
+    if (target) {
+      if (from) pointer.place(from)
+      await pointer.moveTo(target)
+      await wait(AIM_MS)
+      if (turn !== acting) return
+      await pointer.press()
+    } else {
+      mark(phones, index)
+      await wait(TAP_MS)
+    }
+    if (turn === acting) mark(scenery, index)
+  }
 
   function render() {
     const running = state === 'playing' && onScreen && tabVisible
@@ -50,21 +129,9 @@ export function setUpTour() {
     playButton.setAttribute('aria-pressed', String(state === 'playing'))
   }
 
-  function show(index: number) {
+  function show(index: number, from?: Point) {
     current = Math.min(Math.max(index, 0), total - 1)
-    for (const element of tour.querySelectorAll<HTMLElement>('[data-step]')) {
-      const active = Number(element.dataset.step) === current
-      element.toggleAttribute('data-active', active)
-      element.setAttribute('aria-hidden', String(!active))
-    }
-    for (const cursor of tour.querySelectorAll<HTMLElement>(
-      '[data-cursor-step]',
-    )) {
-      cursor.toggleAttribute(
-        'data-active',
-        Number(cursor.dataset.cursorStep) === current,
-      )
-    }
+    mark(captions, current)
     chapters.forEach((chapter, i) => {
       chapter.toggleAttribute('data-done', i < current)
       chapter.removeAttribute('data-current')
@@ -79,10 +146,16 @@ export function setUpTour() {
     }
     if (state === 'ended') state = 'paused'
     render()
+    void act(current, from)
+  }
+
+  function restart() {
+    state = 'playing'
+    show(0, POINTER_REST)
   }
 
   function play() {
-    if (state === 'ended') show(0)
+    if (state === 'ended') return restart()
     state = 'playing'
     render()
   }
@@ -117,25 +190,18 @@ export function setUpTour() {
   tour
     .querySelector('[data-tour-next]')
     ?.addEventListener('click', () => show(current + 1))
-  tour.querySelector('[data-tour-restart]')?.addEventListener('click', () => {
-    show(0)
-    play()
-  })
-  // The visitor plays with the real app (src/client/demo.ts): stay put.
-  tour.addEventListener('tour:hold', () => {
-    if (state === 'playing' || state === 'idle') state = 'paused'
-    render()
-  })
+  tour.querySelector('[data-tour-restart]')?.addEventListener('click', restart)
   // Clicking into the app or the screen hands control to the visitor.
   for (const surface of tour.querySelectorAll(
-    '[data-tour-surface], .scene-room',
+    '[data-tour-surface], .church-screen',
   )) {
     surface.addEventListener('click', pause)
   }
 
   document.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (!onScreen || tour.dataset.live || isTyping(event.target)) return
+    if (!onScreen || tour.dataset.mode !== 'tour' || isTyping(event.target))
+      return
     const target = event.target as Element | null
     const inPlayer = target === document.body || tour.contains(target)
     if (!inPlayer) return
@@ -155,7 +221,11 @@ export function setUpTour() {
   new IntersectionObserver(
     ([entry]) => {
       onScreen = entry?.isIntersecting ?? false
-      if (onScreen && state === 'idle' && !reducedMotion) state = 'playing'
+      const touring = tour.dataset.mode === 'tour'
+      if (onScreen && touring && state === 'idle' && !reducedMotion) {
+        state = 'playing'
+        show(current, POINTER_REST)
+      }
       render()
     },
     { threshold: 0.6 },
@@ -165,4 +235,5 @@ export function setUpTour() {
     render()
   })
   show(0)
+  return { show, play, pause, restart }
 }

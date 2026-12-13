@@ -336,7 +336,8 @@ jobs:
 
       # Tauri's beforeBuildCommand (build:apps) builds the client, and the
       # sidecar, MIDI module and FFmpeg for the target it is given
-      # (TAURI_ENV_TARGET_TRIPLE, read by compile.ts), the Intel Mac's too,
+      # (TAURI_ENV_TARGET_TRIPLE, read by compile.ts, which on macOS also
+      # signs the sidecar with its own entitlements), the Intel Mac's too,
       # cross-built on an ARM runner. Native code for another CPU must not
       # ship: the Intel app once bundled an arm64 midi.node.
       - name: Check the bundle's native code matches the target

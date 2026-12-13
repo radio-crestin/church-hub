@@ -47,6 +47,7 @@ export {
   useImportBibleBookmarksFromText,
   useImportTranslation,
   useMultiTranslationVerse,
+  useOwnVerseSends,
   usePresentWhenSelected,
   useRemoveBibleBookmark,
   useRemoveBibleBookmarkNote,

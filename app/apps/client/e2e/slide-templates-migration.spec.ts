@@ -54,6 +54,10 @@ const OLD_BIBLE_REFERENCE_COLOR = '#00ff88'
 const OLD_NEXT_SLIDE = { enabled: true, labelText: 'Next up:' }
 const OLD_BACKGROUND = { type: 'color', color: '#222222', opacity: 1 }
 const OLD_CLOCK = { format: '12h', showSeconds: true }
+/** Saved by a version whose layouts had no clock switch of their own. */
+const OLD_ANNOUNCEMENT = {
+  background: { type: 'color', color: '#000000', opacity: 1 },
+}
 
 /** Takes the database back to before slide templates, with Main customised. */
 function toOldShape(databasePath: string) {
@@ -98,12 +102,14 @@ function toOldShape(databasePath: string) {
     db.prepare(
       'UPDATE screens SET width = 1600, height = 900, global_settings = ? WHERE id = ?',
     ).run(JSON.stringify(oldGlobal), mainId)
-    // Saved: song and bible. Never saved: the first/last song slides.
+    // Saved: song, bible and an announcement without a clock switch. Never
+    // saved: the first/last song slides and the other kinds.
     const insert = db.prepare(
       'INSERT INTO screen_content_configs (screen_id, content_type, config) VALUES (?, ?, ?)',
     )
     insert.run(mainId, 'song', JSON.stringify(OLD_SONG))
     insert.run(mainId, 'bible', JSON.stringify(bible))
+    insert.run(mainId, 'announcement', JSON.stringify(OLD_ANNOUNCEMENT))
     db.prepare(
       'INSERT INTO screen_next_slide_configs (screen_id, config) VALUES (?, ?)',
     ).run(mainId, JSON.stringify(OLD_NEXT_SLIDE))
@@ -162,6 +168,53 @@ test('each screen keeps its layouts, now in a template of its own', async () => 
     templateId: number
   }[]
   expect(new Set(screens.map((s) => s.templateId)).size).toBe(screens.length)
+})
+
+test('every screen keeps the clock as the old version drew it', async () => {
+  const screens = (await (await api.get('/api/screens')).json()).data as {
+    id: number
+    type: string
+  }[]
+  const clocks: Record<string, Record<string, boolean>> = {}
+  for (const screen of screens) {
+    const { contentConfigs } = (
+      await (await api.get(`/api/screens/${screen.id}`)).json()
+    ).data as { contentConfigs: Record<string, { clockEnabled?: boolean }> }
+    clocks[screen.type] = Object.fromEntries(
+      ['song', 'announcement', 'versete_tineri', 'empty'].map((kind) => [
+        kind,
+        !!contentConfigs[kind].clockEnabled,
+      ]),
+    )
+  }
+  // Main: its saved switch, none over a never-switched or never-saved kind.
+  // The others saved nothing: the clock with content on the stage alone.
+  expect(clocks).toEqual({
+    primary: {
+      song: true,
+      announcement: false,
+      versete_tineri: false,
+      empty: true,
+    },
+    stage: {
+      song: true,
+      announcement: true,
+      versete_tineri: true,
+      empty: true,
+    },
+    livestream: {
+      song: false,
+      announcement: false,
+      versete_tineri: false,
+      empty: false,
+    },
+    kiosk: {
+      song: false,
+      announcement: false,
+      versete_tineri: false,
+      empty: true,
+    },
+  })
 })
 
 test('an OBS scene override becomes a template mapped to the scene', async () => {

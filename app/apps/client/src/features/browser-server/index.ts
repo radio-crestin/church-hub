@@ -1,9 +1,11 @@
+export { followServer } from './service/followServer'
 export {
   openSharedServer,
   type SharedServer,
   type SharedServerEvents,
 } from './service/openSharedServer'
 export { OtherTabError } from './service/otherTabError'
+export { tabsCanShare } from './service/requestLock'
 export { answerForTabs, askServerTab } from './service/serverTab'
 export {
   connectToServerIn,
@@ -21,4 +23,5 @@ export type {
   ChurchConnection,
   DeviceAccount,
   StartMessage,
+  TabSharing,
 } from './worker/protocol'

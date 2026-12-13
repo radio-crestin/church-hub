@@ -12,9 +12,12 @@
 import { startStreaming, stopStreaming, switchScene } from './obs'
 import { obsConnection } from './obs/websocket-client'
 import {
+  getStreamEngineStatus,
   getStreamSourceConfig,
   isStreamEngineRunning,
+  obsDestinationRefusal,
   onStreamEngineGaveUp,
+  type StartRefusal,
   startCameraStream,
   startRelayStream,
   stopStreamEngine,
@@ -61,6 +64,36 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
 // Mutex to prevent concurrent stream start requests
 let streamStartInProgress = false
 
+/** The start under way: Stop cancels it (cancelStart). */
+let pendingStart: {
+  controller: AbortController
+  done: Promise<StartResult>
+} | null = null
+
+/**
+ * Runs a step whose failure must not keep the rest of a stop from running
+ * (OBS or YouTube answering an error): logs it and goes on.
+ */
+async function bestEffort<T>(
+  step: string,
+  run: () => Promise<T>,
+): Promise<T | null> {
+  try {
+    return await run()
+  } catch (error) {
+    log('error', `${step}: ${error instanceof Error ? error.message : error}`)
+    return null
+  }
+}
+
+/** Why a start is refused, as the API and the start progress say it. */
+const REFUSALS: Record<StartRefusal, string> = {
+  'obs-not-on-church-hub':
+    'OBS does not send to Church Hub: set it up on the Stream source page',
+  'obs-still-on-church-hub':
+    'OBS still sends to Church Hub: put its own settings back on the Stream source page',
+}
+
 /**
  * The stream Church Hub started, as the pages were last told; null: none.
  * A page opened during a relay or camera stream gets it: nothing else (no
@@ -80,6 +113,10 @@ function setLiveStatus(
 type StartResult = {
   success: boolean
   error?: string
+  /** Stop cancelled it before it went live. */
+  cancelled?: boolean
+  /** Refused before it began: OBS sends somewhere the source does not. */
+  refused?: StartRefusal
   broadcast?: {
     broadcastId: string
     url: string
@@ -93,12 +130,12 @@ function failStream(error: string) {
   endStreamSession()
 }
 
-function reportStartError(message: string, error: string) {
+function reportStartError(error: string, errorCode?: StartRefusal) {
   broadcastStreamStartProgress({
     step: 'error',
     progress: 0,
-    message,
     error,
+    errorCode,
     updatedAt: Date.now(),
   })
 }
@@ -118,7 +155,6 @@ async function prepareBroadcast(): Promise<BroadcastInfo> {
   broadcastStreamStartProgress({
     step: 'creating_broadcast',
     progress: 5,
-    message: 'Preparing YouTube broadcast...',
     updatedAt: Date.now(),
   })
 
@@ -149,16 +185,17 @@ async function prepareBroadcast(): Promise<BroadcastInfo> {
 }
 
 /** The 5 s YouTube is given to process the broadcast before video arrives. */
-async function countDownForYouTube(broadcastId: string) {
+async function countDownForYouTube(broadcastId: string, signal: AbortSignal) {
   for (let i = 5; i > 0; i--) {
     broadcastStreamStartProgress({
       step: 'delay_before_stream',
       progress: 15 + (5 - i) * 15,
-      message: `Starting in ${i} seconds...`,
+      secondsLeft: i,
       broadcastId,
       updatedAt: Date.now(),
     })
     await new Promise((resolve) => setTimeout(resolve, 1000))
+    signal.throwIfAborted()
   }
 }
 
@@ -178,7 +215,6 @@ async function announceStarted(broadcast: BroadcastInfo | null, title: string) {
   broadcastStreamStartProgress({
     step: 'completed',
     progress: 100,
-    message: 'Stream started successfully!',
     broadcastId: broadcast?.broadcastId,
     updatedAt: Date.now(),
   })
@@ -211,7 +247,7 @@ async function announceStarted(broadcast: BroadcastInfo | null, title: string) {
  * Start the livestream from OBS straight to YouTube (`obs-direct`):
  * scene switch, YouTube broadcast creation, OBS streaming.
  */
-async function startObsDirectStream(): Promise<StartResult> {
+async function startObsDirectStream(signal: AbortSignal): Promise<StartResult> {
   const youtubeConfig = await getYouTubeConfig()
   const obsStatus = obsConnection.getConnectionStatus()
 
@@ -220,9 +256,11 @@ async function startObsDirectStream(): Promise<StartResult> {
     await switchScene(youtubeConfig.startSceneName)
     broadcastOBSCurrentScene(youtubeConfig.startSceneName)
   }
+  signal.throwIfAborted()
 
   // Step 2: Use existing upcoming broadcast or create a new one
   const broadcast = await prepareBroadcast()
+  signal.throwIfAborted()
 
   startStreamSession({
     source: 'obs-direct',
@@ -232,7 +270,7 @@ async function startObsDirectStream(): Promise<StartResult> {
   })
 
   // Step 3: Wait 5 seconds for YouTube to process the broadcast
-  await countDownForYouTube(broadcast.broadcastId)
+  await countDownForYouTube(broadcast.broadcastId, signal)
 
   // Step 4: Start OBS streaming (only if OBS is connected)
   const currentObsStatus = obsConnection.getConnectionStatus()
@@ -240,7 +278,6 @@ async function startObsDirectStream(): Promise<StartResult> {
     broadcastStreamStartProgress({
       step: 'starting_obs',
       progress: 90,
-      message: 'Starting OBS stream...',
       broadcastId: broadcast.broadcastId,
       updatedAt: Date.now(),
     })
@@ -250,13 +287,13 @@ async function startObsDirectStream(): Promise<StartResult> {
     } catch (obsError) {
       const obsErrorMessage =
         obsError instanceof Error ? obsError.message : 'Failed to start OBS'
-      reportStartError('Failed to start OBS streaming', obsErrorMessage)
+      reportStartError(obsErrorMessage)
       failStream(obsErrorMessage)
       return { success: false, error: obsErrorMessage }
     }
   } else {
     // OBS not connected - broadcast error
-    reportStartError('OBS is not connected', 'Please connect to OBS first')
+    reportStartError('Please connect to OBS first')
     failStream('OBS is not connected')
     return { success: false, error: 'OBS is not connected' }
   }
@@ -297,7 +334,7 @@ async function prepareYouTubeOutput(): Promise<YouTubeOutput> {
     if (ingestionUrl) return { broadcast, ingestionUrl }
     log(
       'warning',
-      'The YouTube settings bind no stream key: streaming to HLS only',
+      'No YouTube stream key bound, or no RTMPS address for it: streaming to HLS only',
     )
   } catch (error) {
     log(
@@ -311,10 +348,12 @@ async function prepareYouTubeOutput(): Promise<YouTubeOutput> {
 /**
  * Start the livestream through Church Hub's FFmpeg: OBS's stream relayed
  * (`obs-relay`, OBS's scenes apply) or the camera captured (`camera`, no
- * OBS). YouTube when it is set up; the HLS always.
+ * OBS). YouTube when it is set up; the HLS always. `signal` (Stop) ends it
+ * at its next step.
  */
 async function startEngineStream(
   source: Exclude<StreamSource, 'obs-direct'>,
+  signal: AbortSignal,
 ): Promise<StartResult> {
   const config = getStreamSourceConfig()
   const youtubeConfig = await getYouTubeConfig()
@@ -325,8 +364,10 @@ async function startEngineStream(
     await switchScene(youtubeConfig.startSceneName)
     broadcastOBSCurrentScene(youtubeConfig.startSceneName)
   }
+  signal.throwIfAborted()
 
   const { broadcast, ingestionUrl } = await prepareYouTubeOutput()
+  signal.throwIfAborted()
   const title =
     broadcast?.title ??
     refreshTitleDate(youtubeConfig.titleTemplate, new Date())
@@ -337,12 +378,11 @@ async function startEngineStream(
     broadcastId: broadcast?.broadcastId ?? null,
   })
 
-  if (broadcast) await countDownForYouTube(broadcast.broadcastId)
+  if (broadcast) await countDownForYouTube(broadcast.broadcastId, signal)
 
   broadcastStreamStartProgress({
     step: 'starting_engine',
     progress: 85,
-    message: relay ? 'Opening Church Hub to OBS...' : 'Starting the camera...',
     broadcastId: broadcast?.broadcastId,
     updatedAt: Date.now(),
   })
@@ -352,25 +392,28 @@ async function startEngineStream(
       hlsDir,
       youtubeUrl: ingestionUrl,
       port: config.ingestPort,
+      signal,
     })
   } else {
     await startCameraStream({
       hlsDir,
       youtubeUrl: ingestionUrl,
       camera: config.camera,
+      signal,
     })
   }
+  signal.throwIfAborted()
 
   // OBS on another computer, not driven by Church Hub, is started there.
   if (relay && obsConnection.getConnectionStatus().connected) {
     broadcastStreamStartProgress({
       step: 'starting_obs',
       progress: 90,
-      message: 'Starting OBS stream...',
       broadcastId: broadcast?.broadcastId,
       updatedAt: Date.now(),
     })
     await startStreaming()
+    signal.throwIfAborted()
   }
 
   await announceStarted(broadcast, title)
@@ -402,39 +445,84 @@ export async function startStream(): Promise<StartResult> {
   }
 
   streamStartInProgress = true
+  const controller = new AbortController()
+  const done = runStart(controller.signal).finally(() => {
+    pendingStart = null
+    streamStartInProgress = false
+  })
+  pendingStart = { controller, done }
+  return done
+}
 
+async function runStart(signal: AbortSignal): Promise<StartResult> {
   try {
     const { source } = getStreamSourceConfig()
-    if (source === 'obs-direct') return await startObsDirectStream()
-    return await startEngineStream(source)
+    const refusal = await bestEffort('Checking where OBS sends', () =>
+      obsDestinationRefusal(source),
+    )
+    if (refusal) {
+      reportStartError(REFUSALS[refusal], refusal)
+      return { success: false, error: REFUSALS[refusal], refused: refusal }
+    }
+    if (source === 'obs-direct') return await startObsDirectStream(signal)
+    return await startEngineStream(source, signal)
   } catch (error) {
+    if (signal.aborted) {
+      // Stop ends what the start began (stopStream, after cancelStart).
+      await stopStreamEngine()
+      broadcastStreamStartProgress({
+        step: 'cancelled',
+        progress: 0,
+        updatedAt: Date.now(),
+      })
+      return { success: false, cancelled: true, error: 'Cancelled' }
+    }
     const errorMessage =
       error instanceof Error ? error.message : 'Failed to start stream'
 
-    reportStartError('Stream start failed', errorMessage)
+    reportStartError(errorMessage)
     await stopStreamEngine()
     failStream(errorMessage)
 
     return { success: false, error: errorMessage }
-  } finally {
-    streamStartInProgress = false
   }
 }
 
-/** The pages and the YouTube broadcast learn the stream is over. */
+/**
+ * A start under way stops at its next step (a camera waiting for its
+ * first picture at once). Resolves once it has wound down: whether it was
+ * cancelled before it went live.
+ */
+async function cancelStart(): Promise<boolean> {
+  const start = pendingStart
+  if (!start) return false
+  start.controller.abort()
+  await stopStreamEngine()
+  return (await start.done).cancelled === true
+}
+
+/**
+ * The pages and the YouTube broadcast learn the stream is over. YouTube or
+ * OBS answering an error does not keep the pages from hearing it.
+ */
 async function announceStopped(
   activeBroadcast: BroadcastInfo | null,
   obsConnected: boolean,
   switchToStopScene: boolean,
 ) {
   if (activeBroadcast) {
-    await endBroadcast(activeBroadcast.broadcastId)
+    await bestEffort('Ending the YouTube broadcast', () =>
+      endBroadcast(activeBroadcast.broadcastId),
+    )
   }
 
   const youtubeConfig = await getYouTubeConfig()
-  if (switchToStopScene && youtubeConfig.stopSceneName && obsConnected) {
-    await switchScene(youtubeConfig.stopSceneName)
-    broadcastOBSCurrentScene(youtubeConfig.stopSceneName)
+  const stopScene = youtubeConfig.stopSceneName
+  if (switchToStopScene && stopScene && obsConnected) {
+    await bestEffort('Switching to the stop scene', async () => {
+      await switchScene(stopScene)
+      broadcastOBSCurrentScene(stopScene)
+    })
   }
 
   const streamingStatus = obsConnection.getStreamingStatus()
@@ -453,26 +541,45 @@ async function announceStopped(
 }
 
 /**
- * Stop a relay or camera stream: OBS stops sending (relay), then FFmpeg
- * finishes its files (the playlist's EXT-X-ENDLIST) before the session ends.
+ * Stop a relay or camera stream, or what a cancelled start of one began:
+ * OBS stops sending (relay), then FFmpeg finishes its files (the playlist's
+ * EXT-X-ENDLIST) before the session ends. OBS or YouTube answering an error
+ * does not keep the rest from running.
  */
 async function stopEngineStream(source: StreamSource) {
   const activeBroadcast = getStreamSession()?.broadcastId
-    ? await getActiveBroadcast()
+    ? await bestEffort('Reading the live broadcast', getActiveBroadcast)
     : null
   const obsConnected = obsConnection.getConnectionStatus().connected
   const relay = source === 'obs-relay'
-
-  await stopStreamEngine(async () => {
+  const stopObsSending = async () => {
     if (relay && obsConnected && obsConnection.getStreamingStatus().isStreaming)
       await stopStreaming()
-  })
-  await stopChapterLog()
-  emitLiveEvent('stream.stopped')
-  endStreamSession()
+  }
+
+  if (isStreamEngineRunning()) await stopStreamEngine(stopObsSending)
+  else await bestEffort('Stopping OBS', stopObsSending)
+  await bestEffort('Closing the chapter log', stopChapterLog)
+  if (getStreamSession()) {
+    emitLiveEvent('stream.stopped')
+    endStreamSession()
+  }
   if (!relay) onCameraStreamChanged(false)
 
   await announceStopped(activeBroadcast, obsConnected, relay)
+}
+
+/**
+ * The source of the relay or camera stream to stop: the engine's while it
+ * runs, whatever the session says, else the session's (a start cancelled
+ * before FFmpeg ran). Null: an OBS → YouTube stream, or none.
+ */
+function engineSourceToStop(): Exclude<StreamSource, 'obs-direct'> | null {
+  const running = isStreamEngineRunning()
+    ? getStreamEngineStatus().source
+    : null
+  const source = running ?? getStreamSession()?.source ?? null
+  return source === 'obs-direct' ? null : source
 }
 
 /**
@@ -486,10 +593,9 @@ export async function stopStream(): Promise<{
   error?: string
 }> {
   try {
-    const engineSource = isStreamEngineRunning()
-      ? getStreamSession()?.source
-      : undefined
-    if (engineSource && engineSource !== 'obs-direct') {
+    const cancelled = await cancelStart()
+    const engineSource = engineSourceToStop()
+    if (engineSource) {
       await stopEngineStream(engineSource)
       return { success: true }
     }
@@ -497,9 +603,12 @@ export async function stopStream(): Promise<{
     // Get the active broadcast BEFORE stopping OBS streaming
     const activeBroadcast = await getActiveBroadcast()
 
-    // Only stop OBS streaming if OBS is connected
+    // Only stop OBS streaming if OBS is connected (and, after a cancelled
+    // start, only if it got as far as streaming)
     const obsStatus = obsConnection.getConnectionStatus()
-    if (obsStatus.connected) {
+    const obsSending =
+      !cancelled || obsConnection.getStreamingStatus().isStreaming
+    if (obsStatus.connected && obsSending) {
       await stopStreaming()
     }
 
@@ -535,16 +644,16 @@ onStreamEngineGaveUp((error) => {
   if (!session) return
   void (async () => {
     const activeBroadcast = session.broadcastId
-      ? await getActiveBroadcast()
+      ? await bestEffort('Reading the live broadcast', getActiveBroadcast)
       : null
-    await stopChapterLog()
+    await bestEffort('Closing the chapter log', stopChapterLog)
     failStream(error)
     if (session.source === 'camera') onCameraStreamChanged(false)
     if (
       session.source === 'obs-relay' &&
       obsConnection.getStreamingStatus().isStreaming
     )
-      await stopStreaming()
+      await bestEffort('Stopping OBS', stopStreaming)
     await announceStopped(
       activeBroadcast,
       obsConnection.getConnectionStatus().connected,
@@ -573,4 +682,15 @@ export async function toggleStream(): Promise<{
     const result = await startStream()
     return { ...result, action: 'start' }
   }
+}
+
+/**
+ * Before the server exits: a relay or camera stream (it cannot outlive the
+ * server) ends properly, its playlist closed and its YouTube broadcast
+ * ended, within `limitMs`. OBS's own stream to YouTube goes on.
+ */
+export async function endEngineStreamBeforeExit(limitMs: number) {
+  if (!pendingStart && !isStreamEngineRunning()) return
+  log('info', 'Ending the stream before the server exits')
+  await Promise.race([stopStream(), Bun.sleep(limitMs)])
 }

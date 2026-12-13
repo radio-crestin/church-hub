@@ -11,18 +11,21 @@ import { resolvePreviewScreen } from '../utils/resolvePreviewScreen'
  * picker (see resolvePreviewScreen for the fallback to the main screen).
  *
  * `screen` is the fully-loaded screen (with content configs), undefined while
- * loading; `previewScreen` is its entry in the list, known sooner.
+ * loading; `previewScreen` is its entry in the list, known sooner;
+ * `isLoading` while either is still on its way.
  */
 export function usePreviewScreen(): {
   screen: ScreenWithConfigs | undefined
   previewScreen: Screen | null
   isLoading: boolean
 } {
-  const { data: screens } = useScreens()
+  const { data: screens, isLoading: screensLoading } = useScreens()
 
   const previewScreen = useMemo(() => resolvePreviewScreen(screens), [screens])
 
-  const { data: screen, isLoading } = useScreen(previewScreen?.id ?? undefined)
+  const { data: screen, isLoading: screenLoading } = useScreen(
+    previewScreen?.id ?? undefined,
+  )
 
-  return { screen, previewScreen, isLoading }
+  return { screen, previewScreen, isLoading: screensLoading || screenLoading }
 }

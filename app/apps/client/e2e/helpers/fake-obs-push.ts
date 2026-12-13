@@ -4,14 +4,15 @@ import { killAndWait } from './temp-dir'
 import { TEST_FFMPEG } from './test-ffmpeg'
 
 /**
- * What OBS does when it streams to a custom server: a test picture and tone,
- * H.264 + AAC with a keyframe every 2 s, pushed over RTMP to `server/key`.
+ * What OBS does when it streams to a custom SRT server: a test picture and
+ * tone, H.264 + AAC with a keyframe every 2 s, in MPEG-TS to `url` (its
+ * passphrase and options in the query).
  */
 export interface FakeObsPush {
   stop: () => Promise<void>
 }
 
-export function startFakeObsPush(server: string, key: string): FakeObsPush {
+export function startFakeObsPush(url: string): FakeObsPush {
   const child: ChildProcess = spawn(
     TEST_FFMPEG,
     [
@@ -41,8 +42,8 @@ export function startFakeObsPush(server: string, key: string): FakeObsPush {
       '-c:a',
       'aac',
       '-f',
-      'flv',
-      `${server}/${key}`,
+      'mpegts',
+      url,
     ],
     { stdio: 'ignore' },
   )

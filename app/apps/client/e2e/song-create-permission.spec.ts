@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
  * POST /api/songs endpoint reject creation server-side too).
  */
 
-const NEW_SONG = /new song|cântare nouă/i
+const NEW_SONG = /^(add song|adaugă cântare)$/i
 
 test.describe('Song create permission', () => {
   test('super admin sees the New Song button', async ({ page }) => {

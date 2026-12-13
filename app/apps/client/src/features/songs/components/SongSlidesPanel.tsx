@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 
+import { canAutoFocus } from '~/features/demo'
 import { SlideCounter } from './SlideCounter'
 import { type SongSlideRailItem, SongSlideRailList } from './SongSlideRailList'
 import { useFollowPresentedScroll } from '../../../hooks/useFollowPresentedScroll'
@@ -99,7 +100,7 @@ export function SongSlidesPanel({
   // taken from a field the operator is typing in.
   useEffect(() => {
     const element = highlightedRef.current
-    if (!element) return
+    if (!element || !canAutoFocus()) return
     if (isTypingTarget(document.activeElement)) return
     element.focus({ preventScroll: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps

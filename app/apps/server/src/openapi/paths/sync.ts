@@ -91,7 +91,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
       tags: ['Sync'],
       summary: 'What the database still fills in',
       description:
-        'Whether the church’s library (a browser’s first sync) and the Bible (its seed) are still arriving behind the pages; the pages say so meanwhile and hear changes as `library_loading` WebSocket events. Always both false on the church PC. Any signed-in user.',
+        'Whether the church’s library (a browser’s first sync), the Church Hub song library past its first songs (a guest’s or the demo’s start) and the Bible (its seed) are still arriving behind the pages; the pages say so meanwhile and hear changes as `library_loading` WebSocket events. Always all false on the church PC. Any signed-in user.',
       responses: {
         '200': {
           description: 'What is still loading',
@@ -104,6 +104,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                     type: 'object',
                     properties: {
                       church: { type: 'boolean' },
+                      songs: { type: 'boolean' },
                       bible: { type: 'boolean' },
                     },
                   },

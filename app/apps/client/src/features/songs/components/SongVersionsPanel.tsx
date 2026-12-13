@@ -468,7 +468,10 @@ export function SongVersionsPanel({
       {isCollapsed ? null : (
         <div className="flex-1 min-h-0 overflow-y-auto p-3">
           {isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-fg-hint">
+            <div
+              className="flex items-center gap-2 text-sm text-fg-hint"
+              data-app-pending
+            >
               <Loader2 size={14} className="animate-spin" />
             </div>
           ) : !group ? (

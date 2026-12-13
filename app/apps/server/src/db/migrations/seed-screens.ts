@@ -5,6 +5,10 @@ import {
 } from '../../service/slide-templates/bundledTemplates'
 import type { TemplateDesign } from '../../service/slide-templates/types'
 import defaultScreens from '../fixtures/default-screens.json'
+import type {
+  FixtureScreenType,
+  ScreenFixture,
+} from '../fixtures/screen-fixture'
 
 const DEBUG = process.env.DEBUG === 'true'
 
@@ -14,24 +18,7 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
   console.log(`[seed-screens:${level}] ${message}`)
 }
 
-type ScreenType = 'primary' | 'stage' | 'livestream' | 'kiosk'
-
-interface ScreenFixture {
-  name: string
-  type: ScreenType
-  isActive: boolean
-  openMode: string
-  isFullscreen: boolean
-  closeOnEscape?: boolean
-  alwaysOnTop?: boolean
-  isPreviewScreen?: boolean
-  openOnStartup?: boolean
-  sortOrder: number
-  /** Its own design: left out, the bundled design of its type applies. */
-  design?: TemplateDesign
-}
-
-function bundledDesign(type: ScreenType): TemplateDesign {
+function bundledDesign(type: FixtureScreenType): TemplateDesign {
   const key = BUNDLED_KEY_FOR_SCREEN[type]
   const bundled = BUNDLED_TEMPLATES.find((template) => template.key === key)
   if (!bundled) throw new Error(`No bundled template "${key}"`)
@@ -40,7 +27,7 @@ function bundledDesign(type: ScreenType): TemplateDesign {
 
 /** The screen's own template, named after it: its design to change. */
 function insertTemplate(db: Database, screen: ScreenFixture): number {
-  const design = screen.design ?? bundledDesign(screen.type)
+  const design = bundledDesign(screen.type)
   const row = db
     .query<{ id: number }, (string | number)[]>(
       `INSERT INTO slide_templates (name, width, height, layouts, global_settings, next_slide)
@@ -59,8 +46,8 @@ function insertTemplate(db: Database, screen: ScreenFixture): number {
 
 /**
  * Seeds the default screens (default-screens.json) on an install without
- * screens, each with a template of its own: the fixture's design when it has
- * one (`bun run fixtures` writes them), else the bundled one of its type.
+ * screens, each with a template of its own: a copy of the bundled design of
+ * its type, so a fresh install starts with today's factory design.
  * @throws Error if seeding fails
  */
 export function seedDefaultScreens(db: Database): void {

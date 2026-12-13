@@ -40,7 +40,9 @@ export function ShareDialog({ start = {}, onClose }: ShareDialogProps) {
       data-testid="share-dialog"
       aria-labelledby={titleId}
       className="fixed inset-0 m-auto p-0 rounded-xl border border-line shadow-popover backdrop:bg-black/50 bg-panel w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto"
-      onClose={onClose}
+      // React passes the close of a dialog opened from here (Add user) on
+      // to this one: only this one's own close counts.
+      onClose={(event) => event.target === event.currentTarget && onClose()}
     >
       <ShareFlow
         start={start}

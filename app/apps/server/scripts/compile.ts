@@ -17,6 +17,7 @@ import path from 'node:path'
 import { $ } from 'bun'
 
 import { setLinuxRunpath } from './setLinuxRunpath'
+import { signMacBinary } from './signMacBinary'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import packageJson from '../../../package.json'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
@@ -133,6 +134,8 @@ async function main() {
   const bunTarget = triple === host ? 'bun' : target.bun
   await $`bun build --compile --production --minify --minify-syntax --target ${bunTarget} --env=${'CHURCH_HUB_BUILD_*'} --bundle ./src/index.ts ${WORKER_ENTRYPOINTS.map((entry) => `./${entry}`)} --outfile ${outfile}`
   if (triple.includes('linux')) await setLinuxRunpath(outfile)
+  if (triple.endsWith('apple-darwin') && process.platform === 'darwin')
+    signMacBinary(outfile, 'sidecar')
 
   console.log('\x1b[32mDone! Binary created at:\x1b[0m', outfile)
 }

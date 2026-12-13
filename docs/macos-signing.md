@@ -1,4 +1,6 @@
-# Signed macOS builds
+# macOS signing
+
+How the macOS app is signed: each of its own executables with its own entitlements, ad hoc in every build, and with Bringes' Developer ID, notarized, for the files churches download. Open it before touching `signMacBinary.ts`, `app/tauri/entitlements/`, the macOS bundle settings or `app/scripts/release/`.
 
 The macOS app churches download (the DMGs and the updater archives on a GitHub release) is signed with Bringes' Developer ID and notarized by Apple, so it opens without the "damaged" warning or `xattr -c`. The signing happens on the release Mac only: its keys never go into the repository or CI. CI still builds every platform for each tag. Its macOS build stays unsigned, and the release Mac then replaces CI's macOS files on the release with the signed ones. Windows is not signed yet (no certificate).
 
@@ -25,9 +27,9 @@ If CI's macOS jobs are re-run after step 3, they upload unsigned files again: ru
 
 1. compiles the sidecar for that target (`apps/server/scripts/compile.ts <triple>`), with that target's MIDI module and FFmpeg;
 2. signs every Mach-O file among the bundle's resources (today `midi-native/midi.node`) with the Developer ID. Tauri signs the app and its `externalBin` (sidecar, FFmpeg) but not resources, and Apple refuses unsigned code anywhere in the bundle;
-3. runs `tauri build --target <triple> --bundles app,dmg`. Tauri signs with the hardened runtime and `app/tauri/Entitlements.plist`, notarizes and staples the `.app`, signs the DMG, and signs the updater archive (`church-hub.app.tar.gz` + `.sig`) with the updater key;
+3. runs `tauri build --target <triple> --bundles app,dmg` with `app/scripts/release/codesign-shim` first on `PATH`. Tauri signs the app and its `externalBin` with the hardened runtime and the Developer ID, but would give every one of them the same entitlements (it cannot give one its own, [tauri#16211](https://github.com/tauri-apps/tauri/issues/16211)); the shim adds `app/tauri/entitlements/<name>.plist` when it signs `Contents/MacOS/church-hub-<name>`. Tauri then notarizes and staples the `.app`, signs the DMG, and signs the updater archive (`church-hub.app.tar.gz` + `.sig`) with the updater key;
 4. notarizes and staples the DMG, which Tauri only signs;
-5. checks the result before keeping it: `codesign --verify --deep --strict`, `spctl` must say `accepted, source=Notarized Developer ID` for the `.app` and the DMG, `stapler validate` passes for both, all native code in the `.app` is built for that Mac's CPU (`apps/server/scripts/check-bundle-archs.ts`, which CI also runs on every build), the `.sig` verifies against `plugins.updater.pubkey`, and `bun run smoke:sidecar --app <the .app>` passes on the signed bundle (the Intel one through Rosetta, when this Mac has it). Besides the API, workers, MIDI and FFmpeg, that run checks with the sidecar acting as Bun (`BUN_BE_BUN=1`, `apps/server/scripts/jitProbe.ts`) that its signature lets JavaScriptCore JIT JavaScript and WebAssembly and start a Worker;
+5. checks the result before keeping it: `codesign --verify --deep --strict`, `spctl` must say `accepted, source=Notarized Developer ID` for the `.app` and the DMG, `stapler validate` passes for both, the sidecar and FFmpeg carry exactly their own entitlements, all native code in the `.app` is built for that Mac's CPU (`apps/server/scripts/check-bundle-archs.ts`, which CI also runs on every build), the `.sig` verifies against `plugins.updater.pubkey`, and `bun run smoke:sidecar --app <the .app>` passes on the signed bundle (the Intel one through Rosetta, when this Mac has it). Besides the API, workers, MIDI and FFmpeg, that run checks with the sidecar acting as Bun (`BUN_BE_BUN=1`, `apps/server/scripts/jitProbe.ts`) that its signature lets JavaScriptCore JIT JavaScript and WebAssembly and start a Worker;
 6. copies the DMG, the updater archive and its signature to `~/Library/Caches/church-hub/macos-release/v<version>/`, under CI's names: `church-hub-macos-<arm64|x64>-v-<version>.dmg`, `church-hub_<version>_<aarch64|x64>.dmg`, `church-hub_<version>_<aarch64|x64>.app.tar.gz[.sig]`. `build-info.json` there records the commit it was built from.
 
 `--arch arm64` or `--arch x64` builds one Mac only (the publish step wants both). On an Apple Silicon Mac the Intel build's smoke run needs Rosetta, which macOS 28 limits to old games (Apple's support article 102527). Where `arch -x86_64 /usr/bin/true` fails, the build skips only that smoke run, with a warning: the Intel bundle is then checked by `check-bundle-archs` and the signature and notarization checks alone, which stay required. Intel Macs run the x64 app natively, and the arm64 app holds no Intel code. `SMOKE_PORT` moves the smoke run off port 3098.
@@ -44,18 +46,20 @@ Otherwise it uploads the eight macOS files with `--clobber`, so the download lin
 
 ## Entitlements
 
-`app/tauri/Entitlements.plist` applies to every executable Tauri signs (the app, the Bun sidecar, FFmpeg):
+Each of the app's own executables gets its own (`app/tauri/entitlements/`); the app itself gets none:
 
-| Entitlement | Why |
-|---|---|
-| `device.camera`, `device.audio-input` | FFmpeg captures the camera and microphone for the "Camera" stream source |
-| `cs.allow-jit` | Bun's JavaScriptCore JIT; without it `bun:ffi`, which opens CoreMIDI, fails with "bun:ffi requires the JIT" |
+| Executable | Entitlements | Why |
+| --- | --- | --- |
+| FFmpeg | `device.camera`, `device.audio-input` | The Camera stream source. No JIT, no foreign dylibs. |
+| Sidecar | `cs.allow-jit`, `cs.allow-unsigned-executable-memory`, `cs.disable-executable-page-protection`, `cs.disable-library-validation` | Bun's recommended set without `allow-dyld-environment-variables`: JavaScriptCore's JIT, bun:ffi's stubs compiled at run time (the CoreMIDI client), and the MIDI prebuild `midi.node`. No camera or microphone: those stay with FFmpeg. |
 
-Nothing else is needed, as tested under the hardened runtime on arm64, and on x64 through Rosetta. With `allow-jit` alone the JIT is on: hot JavaScript gets DFG-compiled and a WebAssembly loop runs about 18 times faster than without it. Workers, FFmpeg and MIDI work, so these are not needed:
-- not `disable-library-validation`: the one native module loaded from disk (`midi.node`) carries the same Team ID;
-- not `allow-unsigned-executable-memory`, `disable-executable-page-protection` or `allow-dyld-environment-variables`, which Bun's documentation lists. Leaving out the DYLD one keeps other processes from injecting libraries into the app.
+Every build signs them ad hoc: `app/apps/server/scripts/signMacBinary.ts`, from `compile.ts` (the sidecar) and `fetch-ffmpeg.ts` (FFmpeg), without the hardened runtime, so in an ad hoc build **none is enforced**; it needs no identity, so CI cannot fail for want of one. They are enforced in the Developer ID build, which signs with `--options runtime` (step 3 above).
 
-A new native module must be signed like `midi.node`: put it among the bundle's resources and step 2 signs it. One embedded in the sidecar and extracted at run time would be refused by library validation.
+What was measured under the hardened runtime (2026-12-13):
+- Ad hoc, with `cs.allow-jit` alone: `midi.node` is refused ("mapping process and mapped file (non-platform) have different Team IDs") and MIDI is off; with the set above it loads.
+- With the Developer ID, `midi.node` is signed by the same team (step 2), and `cs.allow-jit` alone was enough on arm64 and on x64 through Rosetta: MIDI loads, `bun:ffi` opens CoreMIDI (without the JIT it fails with "bun:ffi requires the JIT"), workers and FFmpeg run, hot JavaScript is DFG-compiled and a WebAssembly loop runs about 18 times faster than without it. The set above passes the same checks, `jitProbe.ts` included. Narrowing the sidecar to `cs.allow-jit` for Developer ID builds is possible but not done.
+
+A new native module must be signed like `midi.node`: put it among the bundle's resources and step 2 signs it. One embedded in the sidecar and extracted at run time would carry no Team ID. A new executable of the app's own gets its file in `app/tauri/entitlements/` (named like its `church-hub-<name>`), which the shim and the entitlement check pick up.
 
 ## The keys on the release Mac
 

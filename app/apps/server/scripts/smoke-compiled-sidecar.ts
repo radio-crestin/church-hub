@@ -40,6 +40,7 @@ import { join, resolve } from 'node:path'
 import { type Subprocess, spawn } from 'bun'
 
 import { setLinuxRunpath } from './setLinuxRunpath'
+import { signMacBinary } from './signMacBinary'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
@@ -158,6 +159,8 @@ async function compile(binaryPath: string) {
   if (!existsSync(binaryPath)) throw new Error(`no binary at ${binaryPath}`)
   // As compile.ts leaves it, so the check runs the sidecar the AppImage ships.
   if (process.platform === 'linux') await setLinuxRunpath(binaryPath)
+  // Signed with its own entitlements, as compile.ts signs the bundled one.
+  if (process.platform === 'darwin') signMacBinary(binaryPath, 'sidecar')
 }
 
 /**
@@ -456,6 +459,16 @@ async function main() {
         return res.status === 200 && !!data?.encoder
       },
     )
+    await check('the bundled FFmpeg speaks SRT and RTMPS', () => {
+      const protocols = Bun.spawnSync([
+        FETCHED_FFMPEG,
+        '-hide_banner',
+        '-protocols',
+      ])
+        .stdout.toString()
+        .split(/\s+/)
+      return ['srt', 'rtmps'].every((p) => protocols.includes(p))
+    })
     await check(
       'no ReferenceError on the way',
       () => !output.stderr.includes('ReferenceError'),

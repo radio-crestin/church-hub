@@ -25,6 +25,7 @@ test.describe('audify prebuild', () => {
     })
 
     expect(run.status, run.stderr).toBe(0)
-    expect(run.stdout).toContain('audify: native module present')
+    // Present after an earlier install, or downloaded now in a fresh checkout.
+    expect(run.stdout).toMatch(/audify: native module (present|installed)/)
   })
 })

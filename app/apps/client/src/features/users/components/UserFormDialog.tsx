@@ -1,0 +1,76 @@
+import { X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { UserForm, type UserFormData } from './UserForm'
+import type { UserWithPermissions } from '../types'
+
+interface UserFormDialogProps {
+  open: boolean
+  /** The user to edit; none to add one. */
+  user?: UserWithPermissions
+  onSubmit: (data: UserFormData) => void
+  onClose: () => void
+  isLoading?: boolean
+}
+
+/**
+ * The user form in a dialog: a fixed header (title, close), the form body
+ * scrolling, and the form's own footer. The flex layout lives on an inner
+ * wrapper, never on the <dialog>: a `display:flex` there would override
+ * the closed dialog's `display:none` and leave it showing.
+ */
+export function UserFormDialog({
+  open,
+  user,
+  onSubmit,
+  onClose,
+  isLoading,
+}: UserFormDialogProps) {
+  const { t } = useTranslation('settings')
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (open) dialog?.showModal()
+    else dialog?.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={dialogRef}
+      data-testid="user-form-dialog"
+      className="fixed inset-0 m-auto p-0 rounded-xl border border-line shadow-popover backdrop:bg-black/50 bg-panel max-w-2xl w-[calc(100%-2rem)] max-h-[90vh] overflow-hidden"
+      // React passes a dialog's close on to the dialogs around it: only
+      // this one's own close counts.
+      onClose={(event) => event.target === event.currentTarget && onClose()}
+      onClick={(event) => event.target === dialogRef.current && onClose()}
+    >
+      {open && (
+        <div className="flex max-h-[90vh] flex-col overflow-hidden">
+          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
+            <h2 className="text-base font-semibold text-fg">
+              {user
+                ? t('sections.users.modals.edit.title')
+                : t('sections.users.modals.create.title')}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('sections.users.modals.cancel')}
+              className="-mr-1.5 shrink-0 rounded-lg p-1.5 text-fg-hint transition-colors hover:bg-hover hover:text-fg-body"
+            >
+              <X strokeWidth={1.5} size={16} />
+            </button>
+          </div>
+          <UserForm
+            user={user}
+            onSubmit={onSubmit}
+            onCancel={onClose}
+            isLoading={isLoading}
+          />
+        </div>
+      )}
+    </dialog>
+  )
+}

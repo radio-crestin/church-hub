@@ -1,5 +1,5 @@
 export { getIngestKey, renewIngestKey } from './config/ingestKey'
-export { ingestServerUrls } from './config/ingestServerUrls'
+export { ingestAddresses, srtCallerUrl } from './config/ingestUrls'
 export {
   getStreamSourceConfig,
   type StreamSourceConfigUpdate,
@@ -16,7 +16,12 @@ export {
   stopStreamEngine,
 } from './engine/streamEngine'
 export { keepObsOnChurchHub } from './obs-relay/keepObsOnChurchHub'
+export {
+  obsDestinationRefusal,
+  type StartRefusal,
+} from './obs-relay/obsDestinationRefusal'
 export { obsRelaySetup } from './obs-relay/obsRelaySetup'
+export { ObsTooOldError } from './obs-relay/obsVersion'
 export { pointObsToChurchHub } from './obs-relay/pointObsToChurchHub'
 export { restoreObsStreamService } from './obs-relay/restoreObsStreamService'
 export { killOrphanedFfmpeg } from './process/killOrphanedFfmpeg'

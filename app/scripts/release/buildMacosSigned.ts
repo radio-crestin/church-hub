@@ -5,8 +5,13 @@
  * with updater archives signed by the updater key. Runs on the release Mac
  * only, whose keys never reach the repo or CI (docs/macos-signing.md).
  *
+ * Tauri signs the app and its external binaries with the Developer ID; a
+ * codesign shim first on PATH gives the sidecar and FFmpeg their own
+ * entitlements (app/tauri/entitlements/), which Tauri alone cannot.
+ *
  * Each Mac's build is checked before it is kept: Gatekeeper's verdict on the
- * .app and the DMG, its native code all built for that Mac's CPU, the
+ * .app and the DMG, each executable's own entitlements, its native code all
+ * built for that Mac's CPU, the
  * updater signature against the app's pubkey, and the sidecar smoke run
  * from the signed bundle (the Intel one through Rosetta, skipped with a
  * warning where Rosetta is unavailable, as macOS 28 limits it).
@@ -39,12 +44,15 @@ import { notarizeAndStaple } from './notarizeAndStaple'
 import { readTauriConfig } from './readTauriConfig'
 import { releaseBuildEnv } from './releaseBuildEnv'
 import { signNestedCode } from './signNestedCode'
+import { verifyEntitlements } from './verifyEntitlements'
 import { verifyMacosArtifacts } from './verifyMacosArtifacts'
 import { verifyUpdaterSignature } from './verifyUpdaterSignature'
 import { bundleArchMismatches } from '../../apps/server/scripts/check-bundle-archs'
 import { APP_DIR, run } from '../mobile/run'
 
 const SERVER_DIR = join(APP_DIR, 'apps', 'server')
+/** First on PATH while Tauri signs: gives the sidecar and FFmpeg their own entitlements. */
+const CODESIGN_SHIM = join(import.meta.dir, 'codesign-shim')
 /** The client and sidecar are built by this script, per target. */
 const NO_BEFORE_BUILD = JSON.stringify({ build: { beforeBuildCommand: null } })
 
@@ -107,7 +115,11 @@ function buildTarget(target: MacosTarget, build: Build): void {
       '--config',
       NO_BEFORE_BUILD,
     ],
-    { ...build.env, ...build.signingEnv },
+    {
+      ...build.env,
+      ...build.signingEnv,
+      PATH: `${CODESIGN_SHIM}:${build.env.PATH ?? ''}`,
+    },
   )
 
   const bundle = join(cargoTargetDir(), target.triple, 'release', 'bundle')
@@ -122,6 +134,7 @@ function buildTarget(target: MacosTarget, build: Build): void {
     readTauriConfig().plugins.updater.pubkey,
   )
   verifyMacosArtifacts(app, dmg)
+  verifyEntitlements(app)
   const foreignCode = bundleArchMismatches(target.triple, [app])
   if (foreignCode.length > 0)
     throw new Error(`Not built for ${target.triple}: ${foreignCode.join('; ')}`)

@@ -106,6 +106,8 @@ export function saveChurchBinding(binding: ChurchBinding) {
     (kept) => kept.churchId !== binding.churchId,
   )
   localStorage.setItem(STORAGE_KEY, JSON.stringify([...others, binding]))
+  // Joined again: its address opens the church, not the removal notice.
+  keepRemovedChurches(otherRemovedChurches(binding.churchId))
 }
 
 /**
@@ -153,6 +155,44 @@ export function forgetChurchBinding(churchId: string) {
   else localStorage.removeItem(ACTIVE_KEY)
   clearStoredUserToken()
 }
+
+/** Churches that removed this device, with their address, until it joins again. */
+const REMOVED_CHURCHES_KEY = 'church-hub-removed-churches'
+
+interface RemovedChurch {
+  churchId: string
+  slug: string
+}
+
+const otherRemovedChurches = (churchId: string) =>
+  read<RemovedChurch[]>(REMOVED_CHURCHES_KEY, []).filter(
+    (church) => church.churchId !== churchId,
+  )
+
+function keepRemovedChurches(churches: RemovedChurch[]) {
+  if (churches.length === 0) localStorage.removeItem(REMOVED_CHURCHES_KEY)
+  else localStorage.setItem(REMOVED_CHURCHES_KEY, JSON.stringify(churches))
+}
+
+/**
+ * Forgets a church that removed this device (forgetChurchBinding), and
+ * keeps its address: the app there says so (churchRemovedAt) until the
+ * device joins it again, never the church's page nor a way to sign in.
+ */
+export function forgetRemovedChurch(churchId: string) {
+  const slug = listChurchBindings().find(
+    (binding) => binding.churchId === churchId,
+  )?.slug
+  forgetChurchBinding(churchId)
+  if (!slug) return
+  keepRemovedChurches([...otherRemovedChurches(churchId), { churchId, slug }])
+}
+
+/** Whether the church at this address (`/<slug>/…`) removed this device. */
+export const churchRemovedAt = (slug: string) =>
+  read<RemovedChurch[]>(REMOVED_CHURCHES_KEY, []).some(
+    (church) => church.slug === slug,
+  )
 
 const REMOVED_KEY = 'church-hub-church-removed'
 

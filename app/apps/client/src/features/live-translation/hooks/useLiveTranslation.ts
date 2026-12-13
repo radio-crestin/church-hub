@@ -61,23 +61,24 @@ export interface AudioDevice {
   sampleRates: number[]
 }
 
-const LANGUAGES = [
-  { code: 'ro', name: 'Romanian' },
-  { code: 'en', name: 'English' },
-  { code: 'de', name: 'German' },
-  { code: 'fr', name: 'French' },
-  { code: 'es', name: 'Spanish' },
-  { code: 'it', name: 'Italian' },
-  { code: 'hu', name: 'Hungarian' },
-  { code: 'pt', name: 'Portuguese' },
-  { code: 'ru', name: 'Russian' },
-  { code: 'uk', name: 'Ukrainian' },
-  { code: 'pl', name: 'Polish' },
-  { code: 'nl', name: 'Dutch' },
-  { code: 'ar', name: 'Arabic' },
-  { code: 'zh', name: 'Chinese' },
-  { code: 'ja', name: 'Japanese' },
-  { code: 'ko', name: 'Korean' },
+/** The languages a translation speaks or reads, named by useLanguageName. */
+const LANGUAGE_CODES = [
+  'ro',
+  'en',
+  'de',
+  'fr',
+  'es',
+  'it',
+  'hu',
+  'pt',
+  'ru',
+  'uk',
+  'pl',
+  'nl',
+  'ar',
+  'zh',
+  'ja',
+  'ko',
 ] as const
 
 const GEMINI_VOICES = [
@@ -102,7 +103,7 @@ const OPENAI_VOICES = [
   'verse',
 ] as const
 
-export { GEMINI_VOICES, LANGUAGES, OPENAI_VOICES }
+export { GEMINI_VOICES, LANGUAGE_CODES, OPENAI_VOICES }
 
 export function voicesForEngine(engine: TranslationEngine): readonly string[] {
   return engine === 'gemini' ? GEMINI_VOICES : OPENAI_VOICES

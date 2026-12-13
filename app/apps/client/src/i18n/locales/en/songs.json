@@ -213,7 +213,9 @@
   "libraryLoading": {
     "title": "Syncing the church's songs…",
     "hint": "Songs appear here as they sync. You can keep using the app.",
-    "more": "Still syncing…"
+    "more": "Still syncing…",
+    "moreSongs": "More songs loading…",
+    "searchHint": "Songs are still loading. Try again in a moment."
   },
   "noSongs": "No songs yet",
   "noSongsDescription": "Add your first song to get started.",
