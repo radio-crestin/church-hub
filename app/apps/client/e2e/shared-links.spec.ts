@@ -182,6 +182,88 @@ test.describe('Shared links', () => {
     }
   })
 
+  test('Add user, under the users, makes one with the Settings › Users form and picks it', async ({
+    page,
+  }) => {
+    const name = `E2E Added From Share ${Date.now()}`
+    await setAppLanguage(page, 'en')
+    await page.goto('/present')
+    await page.getByTestId('control-room-share-live').click()
+    const modal = page.getByTestId('share-dialog')
+    await modal.getByTestId('share-kind-access').click()
+
+    // Closing the form leaves the share dialog where it was.
+    const form = page.getByTestId('user-form-dialog')
+    await modal.getByTestId('access-new-user').click()
+    await expect(form.getByRole('heading', { name: 'Add user' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(form).toBeHidden()
+    await expect(modal.getByTestId('share-step-access')).toBeVisible()
+
+    await modal.getByTestId('access-new-user').click()
+    await form.locator('#user-name').fill(name)
+    await form.getByRole('button', { name: 'Create user' }).click()
+    await expect(form).toBeHidden()
+    await expect(modal.getByTestId('share-step-access')).toBeVisible()
+    const option = modal
+      .getByTestId('access-user-option')
+      .filter({ hasText: name })
+    await expect(option.getByRole('radio')).toBeChecked()
+    const userId = Number(await option.getAttribute('data-user-id'))
+    try {
+      await modal.getByTestId('access-link-use-network').click()
+      await modal.getByTestId('access-link-create').click()
+      await expect(modal.getByRole('heading', { level: 2 })).toHaveText(
+        `Access as ${name}`,
+      )
+    } finally {
+      const links = (await (await page.request.get('/api/access-links')).json())
+        .data as { id: string; userId: number }[]
+      for (const link of links.filter((one) => one.userId === userId)) {
+        await page.request.delete(`/api/access-links/${link.id}`)
+      }
+      await page.request.delete(`/api/users/${userId}`)
+    }
+  })
+
+  test('only the super admin, who may list and add users, is offered access to the app', async ({
+    page,
+    browser,
+  }) => {
+    const created = await page.request.post('/api/users', {
+      data: {
+        name: `E2E Screen Sharer ${Date.now()}`,
+        permissions: [
+          'control_room.view',
+          'displays.edit',
+          'users.view',
+          'users.edit',
+        ],
+      },
+    })
+    const { data } = await created.json()
+    const laptop = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    try {
+      const laptopPage = await laptop.newPage()
+      await laptopPage.goto(
+        `${lanBaseUrl()}/api/auth/user/${encodeURIComponent(data.token)}`,
+      )
+      await laptopPage.getByRole('button', { name: /Sign in/ }).click()
+      await laptopPage.waitForURL(/\/$/)
+      await laptopPage.goto(`${lanBaseUrl()}/present`)
+      await laptopPage.getByTestId('control-room-share-live').click()
+      // A screen is all there is to share: the dialog starts on its step.
+      const modal = laptopPage.getByTestId('share-dialog')
+      await expect(modal.getByTestId('share-step-screen')).toBeVisible()
+      await expect(modal.getByTestId('share-kind-access')).toHaveCount(0)
+    } finally {
+      await laptop.close()
+      await page.request.delete(`/api/users/${data.user.id}`)
+    }
+  })
+
   test('reads in Romanian', async ({ page }) => {
     await setAppLanguage(page, 'ro')
     await page.goto('/present')
@@ -197,6 +279,9 @@ test.describe('Shared links', () => {
     await modal.getByTestId('share-kind-access').click()
     await expect(modal.getByRole('heading', { level: 2 })).toHaveText(
       'Alege utilizatorul',
+    )
+    await expect(modal.getByTestId('access-new-user')).toHaveText(
+      'Adaugă utilizator',
     )
     await modal.getByTestId('share-back').click()
     await expect(modal.getByTestId('share-step-kind')).toBeVisible()

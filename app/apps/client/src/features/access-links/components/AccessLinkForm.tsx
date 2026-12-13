@@ -8,6 +8,7 @@ import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { CloudNotConnected } from './CloudNotConnected'
+import { NewUserOption } from './NewUserOption'
 import { UserChoice } from './UserChoice'
 import { useCloudConnected } from '../hooks/useCloudConnected'
 import type { CreateAccessLinkInput } from '../service/accessLinksApi'
@@ -43,7 +44,10 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <UserChoice users={accounts} userId={userId} onChange={setUserId} />
+      <div className="flex flex-col gap-0.5">
+        <UserChoice users={accounts} userId={userId} onChange={setUserId} />
+        <NewUserOption onCreated={(user) => setUserId(user.id)} />
+      </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={nameId} className="text-xs text-fg-label">
           {t('sections.sharing.access.name')}
