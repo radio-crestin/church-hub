@@ -178,6 +178,19 @@ export async function refreshConsent(): Promise<void> {
   }
 }
 
+/**
+ * This device's answer changed in another window of the browser: a no
+ * stops here at once, server or not; then the server's answer applies.
+ */
+function onAnswerElsewhere(event: StorageEvent): void {
+  if (event.key !== USAGE_DATA_ANSWER_KEY) return
+  if (event.newValue !== 'accepted' && applied) {
+    applied = null
+    stopPostHog()
+  }
+  void refreshConsent()
+}
+
 /** Asks the server (it may still be starting) and applies its answer. */
 async function syncConsent(attempt = 1): Promise<void> {
   try {
@@ -199,9 +212,7 @@ async function syncConsent(attempt = 1): Promise<void> {
 export function initPostHog(): void {
   if (isPostHogDisabledRoute()) return
   if (!answersAsComputer() && getLocalAnswer() !== 'accepted') forgetDeviceId()
-  window.addEventListener('storage', (event) => {
-    if (event.key === USAGE_DATA_ANSWER_KEY) void refreshConsent()
-  })
+  window.addEventListener('storage', onAnswerElsewhere)
   void syncConsent()
 }
 
