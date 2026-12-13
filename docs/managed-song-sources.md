@@ -39,7 +39,7 @@ An unchanged run logs the checksum and skips the upload.
 
 ## As a shared library, featured and shipped offline (CH-177)
 The sources Church Hub manages are also published in the shared library format (`app/packages/song-formats/src/library`: a manifest and gzipped shards of about 500 songs) under `libraries/<sourceId>/` in the sync bucket, so every app reads them the way it reads a church's shared songs.
-- **Publishing**: `bun scripts/publish-library.ts <file.chsongs> <sourceId> [name] [category]` (in `app/apps/server`, with `LIBRARY_PUBLISH_TOKEN` and `CHURCH_HUB_SYNC_URL`). It sends only the shards the bucket lacks, and nothing when the songs are unchanged. The sync service accepts writes to libraries that belong to no church from a signed-in curator or from that token (`LIBRARY_PUBLISH_TOKEN` on the service).
+- **Publishing**: `bun scripts/publish-library.ts <file.chsongs> <sourceId> [name] [category]` (in `app/apps/server`, with `LIBRARY_PUBLISH_TOKEN` and `CHURCH_HUB_SYNC_URL`). It sends only the shards the bucket lacks, and nothing when the songs are unchanged. With `--out <dir>` it sends nothing and needs no token: it writes the manifest and shards into `<dir>` at the bucket's keys, for an admin to upload by hand (the phone app's sample songs, docs/mobile-apps.md). The sync service accepts writes to libraries that belong to no church from a signed-in curator or from that token (`LIBRARY_PUBLISH_TOKEN` on the service).
 - **The workflow step** (to add to `resurse-crestine-archive.yml` by a person: the agents' GitHub App cannot change workflows), after "Publish to the song-sources release", with a repository secret `LIBRARY_PUBLISH_TOKEN` equal to the service's:
   ```yaml
       - name: Publish as a shared library
