@@ -4,6 +4,7 @@ import {
   sendFramed,
 } from '~/features/remote-access/tunnel/framing'
 import { iceGathered } from '~/features/remote-access/tunnel/iceGathered'
+import { relayFetch } from '~/features/remote-access/tunnel/relayFetch'
 import { createLogger } from '~/utils/logger'
 import { backoff, wakeableSleep } from './backoff'
 import type { Transport, TransportEvents } from './transport'
@@ -36,7 +37,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 async function answerFor(relay: string, room: string, sessionId: string) {
   const deadline = Date.now() + ANSWER_MS
   while (Date.now() < deadline) {
-    const res = await fetch(`${relay}/signal/${room}/answer/${sessionId}`)
+    const res = await relayFetch(`${relay}/signal/${room}/answer/${sessionId}`)
     const data = (await res.json()) as { answer?: string }
     if (data.answer) return data.answer
     await sleep(ANSWER_POLL_MS)
@@ -46,7 +47,7 @@ async function answerFor(relay: string, room: string, sessionId: string) {
 
 /** A data channel to the PC through its share room, open. */
 async function connect(relay: string, room: string) {
-  const check = await fetch(`${relay}/signal/${room}/check`)
+  const check = await relayFetch(`${relay}/signal/${room}/check`)
   if (!((await check.json()) as { active?: boolean }).active) {
     throw new Error('The church computer is not sharing directly')
   }
@@ -57,7 +58,7 @@ async function connect(relay: string, room: string) {
   try {
     await pc.setLocalDescription(await pc.createOffer())
     await iceGathered(pc)
-    const res = await fetch(`${relay}/signal/${room}/offer`, {
+    const res = await relayFetch(`${relay}/signal/${room}/offer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ offer: pc.localDescription?.sdp }),

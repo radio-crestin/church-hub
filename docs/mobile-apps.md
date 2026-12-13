@@ -27,6 +27,26 @@ Only STUN is used for now (Google's public servers). Two networks that both bloc
 
 Turning remote access off closes the room and disconnects the phones.
 
+## Links that open the app
+
+With the app installed, the phone opens the hub's links (`https://hub.radiocrestin.ro/…`) in it, on the page the web app shows for them (`app/apps/client/src/features/app-links/`):
+- a church's app page (`/<slug>/songs/12`): the same page (`/songs/12`) on the computer the phone is paired with;
+- a screen link (`/<slug>/screen/<n>#g=…`): that screen, shown with the phone's own account;
+- a song's link (`/<slug>/song/<id>`) or a shared screen's (`/<slug>/watch#c=…`): the web app's page of it, read from Church Hub's backend. It needs no computer, opens on a phone not paired yet, and leads back to the app.
+
+A phone not paired yet asks to connect first, then opens the page. Invite links (`/<slug>/join#t=…`) stay in the browser, since the app pairs with the computer's QR code. So do a church's own address and its public pages: Android can't tell `/<slug>` from the backend's `/api/…` paths.
+
+The app reads the backend through Tauri's HTTP client (`relayFetch`): the backend's CORS list doesn't know the app's origin.
+
+The app reads a shared screen's relay and a song's sync service only on Church Hub's own backends (`trustedBackendUrl`): a link naming any other host gets the hub's instead, so a crafted link can't send the phone's HTTP client to its own network.
+
+Which links the phone hands to the app:
+- Android: `plugins.deep-link.mobile` in `app/tauri/tauri.conf.json`, the app's intent filter. It lists paths rather than taking every path: Android can't leave out `/login` (Google's sign-in return) or the backend's `/api/…` pages, which a verified catch-all would take from the browser.
+- iOS: the hub's `apple-app-site-association`, which the web app's build writes next to `assetlinks.json`. How the hub serves both: `docs/app-links.md`.
+- The web app's Android banner: `churchhub://hub.radiocrestin.ro/<path>`, any path, read as the same https link. Only its intent (which names the app's package) uses this scheme, so it takes no link from the browser.
+
+The iOS App ID `ro.radiocrestin.churchhub` (team `CKFK7S3569`) needs the Associated Domains capability. The build adds `applinks:hub.radiocrestin.ro` to the app's entitlements.
+
 ## Building
 
 The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects.

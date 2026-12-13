@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AppMark } from '~/ui/brand/AppMark'
@@ -9,14 +9,17 @@ import type { SharedSongResult } from '../service/sharedSong'
 /**
  * A song's public page (T-177): its words, with chords over them when it
  * has any, for anyone who opens its link; on a device of its church, a way
- * into the app on the song.
+ * into the app on the song. In the phone app, `exitButton` (the way back
+ * to it) takes the place of Church Hub's name.
  */
 export function SharedSongPage({
   result,
   onOpenInApp,
+  exitButton,
 }: {
   result: SharedSongResult
   onOpenInApp: (() => void) | null
+  exitButton?: ReactNode
 }) {
   const { t } = useTranslation('publicApp')
   const song = result.kind === 'found' ? result.song : null
@@ -40,10 +43,12 @@ export function SharedSongPage({
     <div className="min-h-dvh bg-app pb-[env(safe-area-inset-bottom)]">
       <header className="border-b border-line bg-app pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between px-4">
-          <span className="flex items-center gap-2 text-sm font-semibold tracking-[-0.01em] text-fg">
-            <AppMark size={24} />
-            {t('appName')}
-          </span>
+          {exitButton ?? (
+            <span className="flex items-center gap-2 text-sm font-semibold tracking-[-0.01em] text-fg">
+              <AppMark size={24} />
+              {t('appName')}
+            </span>
+          )}
           <div className="flex items-center gap-2">
             {hasChords && (
               <button

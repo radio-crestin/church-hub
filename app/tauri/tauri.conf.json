@@ -93,6 +93,40 @@
     }
   },
   "plugins": {
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": ["https"],
+          "host": "hub.radiocrestin.ro",
+          "path": ["/watch"],
+          "pathPrefix": ["/song/", "/screen/"],
+          "pathPattern": [
+            "/.*/song/.*",
+            "/.*/watch",
+            "/.*/screen/.*",
+            "/.*/songs.*",
+            "/.*/song-key.*",
+            "/.*/schedules.*",
+            "/.*/present.*",
+            "/.*/bible.*",
+            "/.*/music.*",
+            "/.*/gallery.*",
+            "/.*/livestream.*",
+            "/.*/live-translation.*",
+            "/.*/notifications.*",
+            "/.*/dashboard.*",
+            "/.*/settings.*",
+            "/.*/custom-page/.*"
+          ],
+          "appLink": true
+        },
+        {
+          "scheme": ["churchhub"],
+          "host": "hub.radiocrestin.ro",
+          "appLink": false
+        }
+      ]
+    },
     "updater": {
       "endpoints": [
         "https://github.com/radio-crestin/church-hub/releases/latest/download/latest.json"

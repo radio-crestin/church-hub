@@ -4,6 +4,10 @@ import ReactDOM from 'react-dom/client'
 import './styles.css'
 import './features/presentation/utils/bundledFonts'
 
+import { isStandalonePage } from './features/app-links/service/isStandalonePage'
+import { listenForAppLinks } from './features/app-links/service/listenForAppLinks'
+import { startAppOn } from './features/app-links/service/startAppOn'
+import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
 import { demoHistory } from './features/demo'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
@@ -162,7 +166,10 @@ function reportStartupFailure(
 
 // App wrapper that handles mobile API URL configuration
 function App() {
-  const [needsSetup, setNeedsSetup] = React.useState(needsApiUrlConfiguration())
+  const [needsSetup, setNeedsSetup] = React.useState(
+    // A shared song or screen opens without the computer, paired or not.
+    needsApiUrlConfiguration() && !isStandalonePage(window.location.pathname),
+  )
   React.useEffect(() => markAfterPaint('shell-painted'), [])
 
   if (needsSetup) {
@@ -367,6 +374,45 @@ async function runMobileStartup(): Promise<void> {
   )
 }
 
+/**
+ * A hub link tapped while the phone app runs (features/app-links): its
+ * page in place when the app shows one of the church's; else the app
+ * starts over on it, which opens a shared song or screen without the
+ * computer, and any page on a phone not paired yet once it is.
+ */
+function goToAppAddress(address: string): void {
+  const { pathname } = new URL(address, window.location.origin)
+  const inPlace =
+    reactMounted &&
+    !needsApiUrlConfiguration() &&
+    !isStandalonePage(window.location.pathname) &&
+    !isStandalonePage(pathname)
+  if (inPlace) void router.navigate({ href: address })
+  else startAppOn(address)
+}
+
+/** The launch link's page, or none when the phone can't say (logged). */
+function launchAddress(): Promise<string | null> {
+  return takeLaunchAddress().catch((error) => {
+    captureError(error, { source: 'startup', component: 'app-links' })
+    return null
+  })
+}
+
+/**
+ * The phone app's start, on the page a hub link opened it for: a shared
+ * song or screen at once, any other page once connected to the computer.
+ */
+async function runPhoneApp(): Promise<void> {
+  const address = await launchAddress()
+  if (address) router.history.replace(address)
+  listenForAppLinks(goToAppAddress).catch((error) =>
+    captureError(error, { source: 'startup', component: 'app-links' }),
+  )
+  if (isStandalonePage(window.location.pathname)) return showApp()
+  return runMobileStartup()
+}
+
 // See vite-env.d.ts to set type
 if (typeof window !== 'undefined') {
   // See `vite.config.ts` for all defined values.
@@ -380,7 +426,7 @@ if (typeof window !== 'undefined') {
     mountReact()
   } else if (isTauri) {
     logClientTiming('tauri_block_start')
-    const startup = isMobile() ? runMobileStartup() : runDesktopStartup()
+    const startup = isMobile() ? runPhoneApp() : runDesktopStartup()
     startup.catch((error) => {
       // biome-ignore lint/suspicious/noConsole: error logging for startup
       console.error('[router] Unexpected startup error:', error)
