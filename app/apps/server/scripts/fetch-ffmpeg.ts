@@ -53,6 +53,23 @@ async function sha256Of(path: string): Promise<string> {
 }
 
 /**
+ * The executable, once its own sha256 is the pinned one: checked at every
+ * copy, so a cache changed since its download never reaches the app. A
+ * changed one is removed, to be downloaded again.
+ */
+async function checkedExecutable(
+  executable: string,
+  build: FfmpegBuild,
+): Promise<string> {
+  const sha256 = await sha256Of(executable)
+  if (sha256 === build.executableSha256) return executable
+  rmSync(executable, { force: true })
+  throw new Error(
+    `${executable}: sha256 ${sha256}, expected ${build.executableSha256}`,
+  )
+}
+
+/**
  * The executable in the cache (`<cache>/ffmpeg/<archive sha256>/`): when it
  * is not there yet, the archive is downloaded, checked, and the executable
  * taken out with `tar`, which reads zip and tar.xz alike (bsdtar on macOS and
@@ -61,7 +78,7 @@ async function sha256Of(path: string): Promise<string> {
 async function cachedExecutable(build: FfmpegBuild): Promise<string> {
   const dir = join(userCacheDir(), 'ffmpeg', build.sha256)
   const executable = join(dir, build.member.split('/').at(-1) as string)
-  if (existsSync(executable)) return executable
+  if (existsSync(executable)) return checkedExecutable(executable, build)
   mkdirSync(join(userCacheDir(), 'ffmpeg'), { recursive: true })
   const staging = mkdtempSync(join(userCacheDir(), 'ffmpeg', '.download-'))
   try {
@@ -83,7 +100,7 @@ async function cachedExecutable(build: FfmpegBuild): Promise<string> {
     mkdirSync(dir, { recursive: true })
     renameSync(join(staging, build.member), executable)
     chmodSync(executable, 0o755)
-    return executable
+    return checkedExecutable(executable, build)
   } finally {
     rmSync(staging, { recursive: true, force: true })
   }
