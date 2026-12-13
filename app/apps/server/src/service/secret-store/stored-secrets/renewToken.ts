@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 
 import type { Database } from 'bun:sqlite'
 import { generateSystemToken } from '../../app-sessions'
-import { generateUserToken } from '../../users/users'
+import { generateUserToken } from '../../users/generateUserToken'
 import { sealSecret } from '../sealSecret'
 import { secretPlaces } from '../secretPlaces'
 

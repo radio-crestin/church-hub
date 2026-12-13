@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 
 import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
 import { sealSecret } from '../../service/secret-store/sealSecret'
 import { secretPlaces } from '../../service/secret-store/secretPlaces'
+import { generateUserToken } from '../../service/users/generateUserToken'
 
 const DEBUG = process.env.DEBUG === 'true'
 
@@ -11,19 +12,6 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
   if (level === 'debug' && !DEBUG) return
   // biome-ignore lint/suspicious/noConsole: migration logging
   console.log(`[add-user-auth-fields:${level}] ${message}`)
-}
-
-/**
- * Generates a secure random user token (mirrors generateUserToken in the
- * users service, kept here so the migration has no service dependency).
- */
-function generateUserToken(): string {
-  const base64 = randomBytes(24)
-    .toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '')
-  return `usr_${base64}`
 }
 
 function sha256(value: string): string {

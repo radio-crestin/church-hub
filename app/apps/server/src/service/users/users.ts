@@ -1,5 +1,6 @@
 import { asc, desc, eq, sql } from 'drizzle-orm'
 
+import { generateUserToken } from './generateUserToken'
 import type {
   CreateUserInput,
   CreateUserResult,
@@ -17,19 +18,6 @@ import { createLogger } from '../../utils/logger'
 import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 
 const logger = createLogger('users')
-
-/**
- * Generates a secure random user token
- */
-export function generateUserToken(): string {
-  const bytes = new Uint8Array(24)
-  crypto.getRandomValues(bytes)
-  const base64 = btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '')
-  return `usr_${base64}`
-}
 
 /**
  * Hashes a login password using Argon2id (Bun's built-in, no native dep).

@@ -4,7 +4,7 @@ import { idByUuid } from './idByUuid'
 import { readPermissions, writePermissions } from './permissions'
 import { getRawDatabase } from '../../../db'
 import { sealSecret, secretPlaces } from '../../secret-store'
-import { generateUserToken } from '../../users/users'
+import { generateUserToken } from '../../users/generateUserToken'
 import type { LibraryUser } from '../types'
 
 /** Accounts as they sync: never a login token or password. */
