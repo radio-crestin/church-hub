@@ -56,11 +56,6 @@ Built with modern web technologies and powered by Tauri, Church Hub runs as a na
   </tr>
 </table>
 
-> **🍎 macOS Note:** If you see *"church-hub.app is damaged and can't be opened"*, run this in Terminal:
-> ```bash
-> xattr -c /Applications/church-hub.app
-> ```
-
 ---
 
 ## ✨ Features

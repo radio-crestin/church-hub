@@ -290,6 +290,11 @@ test.describe('Landing page', () => {
         name: 'Toate versiunile pe GitHub',
       }),
     ).toHaveAttribute('href', RELEASES)
+    // The Mac installers are signed and notarized: no Terminal step to open
+    // them. Linux still needs its file made executable.
+    await expect(page.locator('#download code')).toHaveCount(0)
+    await expect(page.locator('#download')).not.toContainText('xattr')
+    await expect(page.locator('.download-panel')).toContainText('chmod +x')
     await context.close()
   })
 

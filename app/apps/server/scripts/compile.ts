@@ -1,7 +1,16 @@
 /** biome-ignore-all lint/suspicious/noConsole: <> */
 
 /**
- * Compile the packages/server to use as a sidecar in Tauri
+ * Compiles apps/server into Tauri's sidecar
+ * (app/tauri/bin/church-hub-sidecar-<triple>), with what the bundle needs for
+ * the same target: its MIDI native module and its FFmpeg.
+ *
+ *   bun scripts/compile.ts [target triple]
+ *
+ * Without a triple it builds for the target `tauri build` is building
+ * (TAURI_ENV_TARGET_TRIPLE, set for its beforeBuildCommand, build:apps), else
+ * for this machine. Another target is cross-compiled, e.g. x86_64-apple-darwin
+ * on an Apple Silicon Mac (CI's Intel build, scripts/release/buildMacosSigned.ts).
  */
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -11,45 +20,31 @@ import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import packageJson from '../../../package.json'
+import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
 
-const ARCHITECTURES = {
-  x64: 'x64',
-  arm64: 'aarch64',
-} as const
-
-const BINARIES_POSTFIX: Record<
-  string,
-  Record<keyof typeof ARCHITECTURES, string>
-> = {
-  darwin: {
-    x64: 'x86_64-apple-darwin',
-    arm64: 'aarch64-apple-darwin',
+/** Per Rust target triple: Bun's compile target and the MIDI prebuild folder. */
+const TARGETS: Record<string, { bun: string; midiPrebuild: string }> = {
+  'aarch64-apple-darwin': {
+    bun: 'bun-darwin-arm64',
+    midiPrebuild: 'midi-darwin-arm64',
   },
-  linux: {
-    x64: 'x86_64-unknown-linux-gnu',
-    arm64: 'aarch64-unknown-linux-gnu',
+  'x86_64-apple-darwin': {
+    bun: 'bun-darwin-x64',
+    midiPrebuild: 'midi-darwin-x64',
   },
-  win32: {
-    x64: 'x86_64-pc-windows-msvc.exe',
-    arm64: 'i686-pc-windows-msvc.exe',
+  'aarch64-unknown-linux-gnu': {
+    bun: 'bun-linux-arm64',
+    midiPrebuild: 'midi-linux-arm64',
   },
-} as const
-
-// Maps OS/arch to MIDI prebuild folder names
-const MIDI_PREBUILD_NAMES: Record<string, Record<string, string>> = {
-  darwin: {
-    x64: 'midi-darwin-x64',
-    arm64: 'midi-darwin-arm64',
+  'x86_64-unknown-linux-gnu': {
+    bun: 'bun-linux-x64',
+    midiPrebuild: 'midi-linux-x64',
   },
-  linux: {
-    x64: 'midi-linux-x64',
-    arm64: 'midi-linux-arm64',
+  'x86_64-pc-windows-msvc': {
+    bun: 'bun-windows-x64',
+    midiPrebuild: 'midi-win32-x64',
   },
-  win32: {
-    x64: 'midi-win32-x64',
-    arm64: 'midi-win32-arm64',
-  },
-} as const
+}
 
 const BINARY_NAME = `${packageJson.name}-sidecar`
 const OUTDIR = path.join(__dirname, '..', '..', '..', 'tauri', 'bin')
@@ -61,18 +56,13 @@ const RESOURCES_DIR = path.join(
   'tauri',
   'resources',
 )
-const OUTFILE = `${OUTDIR}/${BINARY_NAME}-{binary_postfix}`
 
 /**
- * Copies MIDI native module prebuilds for the current platform to the resources folder
+ * Copies the target's MIDI native module prebuild to the resources folder,
+ * over the one a build for another target left there: a missing prebuild
+ * stops the build rather than ship that one.
  */
-function copyMidiPrebuilds(os: string, arch: string): void {
-  const prebuildName = MIDI_PREBUILD_NAMES[os]?.[arch]
-  if (!prebuildName) {
-    console.log(`\x1b[33mNo MIDI prebuild available for ${os}/${arch}\x1b[0m`)
-    return
-  }
-
+function copyMidiPrebuild(prebuildName: string): void {
   const midiPrebuildsDir = path.join(
     __dirname,
     '..',
@@ -88,8 +78,7 @@ function copyMidiPrebuilds(os: string, arch: string): void {
   const sourceFile = path.join(sourceDir, 'node-napi-v7.node')
 
   if (!existsSync(sourceFile)) {
-    console.log(`\x1b[33mMIDI prebuild not found at ${sourceFile}\x1b[0m`)
-    return
+    throw new Error(`MIDI prebuild not found at ${sourceFile}`)
   }
 
   // Create resources/midi-native directory if it doesn't exist
@@ -107,20 +96,19 @@ function copyMidiPrebuilds(os: string, arch: string): void {
 }
 
 async function main() {
-  const os = process.platform as keyof typeof BINARIES_POSTFIX
-  const arch = process.arch as keyof typeof ARCHITECTURES
-
-  const binary_postfix = BINARIES_POSTFIX[os]?.[arch]
-
-  if (!binary_postfix) {
+  const host = hostTargetTriple()
+  const triple = process.argv[2] ?? process.env.TAURI_ENV_TARGET_TRIPLE ?? host
+  const target = TARGETS[triple]
+  if (!target) {
     throw new Error(
-      `Could not find the binary label for OS="${os}" ARCHITECTURE="{arch}"`,
+      `No sidecar target ${triple}; known: ${Object.keys(TARGETS).join(', ')}`,
     )
   }
 
-  const outfile = OUTFILE.replace('{binary_postfix}', binary_postfix)
+  const extension = triple.includes('windows') ? '.exe' : ''
+  const outfile = path.join(OUTDIR, `${BINARY_NAME}-${triple}${extension}`)
 
-  console.log(`\x1b[36mDetected:\x1b[0m ${os} (\x1b[33m${arch}\x1b[0m)`)
+  console.log(`\x1b[36mTarget:\x1b[0m ${triple}`)
   console.log(`\x1b[36mOutput binary:\x1b[0m ${outfile}`)
 
   // Generate embedded migrations before compiling
@@ -129,12 +117,12 @@ async function main() {
 
   // Copy MIDI native modules to resources folder
   console.log('\x1b[34mCopying MIDI native modules...\x1b[0m')
-  copyMidiPrebuilds(os, arch)
+  copyMidiPrebuild(target.midiPrebuild)
 
   // The bundled FFmpeg (Tauri externalBin bin/church-hub-ffmpeg), this
   // target's only: a build without it must not pass.
   console.log('\x1b[34mFetching FFmpeg...\x1b[0m')
-  await $`bun ${path.join(__dirname, 'fetch-ffmpeg.ts')} --strict`
+  await $`bun ${path.join(__dirname, 'fetch-ffmpeg.ts')} ${triple} --strict`
 
   // No credentials are embedded in the binary: Google OAuth (YouTube AND the
   // Drive backup) goes through Church Hub's backend, which holds the client
@@ -143,9 +131,11 @@ async function main() {
   // Every worker thread is its own entrypoint (Bun bundles each separately).
   // CHURCH_HUB_BUILD_* values set while building are baked into the binary
   // (the backend's, getBackendBaseUrl).
-  await $`bun build --compile --production --minify --minify-syntax --target bun --env=${'CHURCH_HUB_BUILD_*'} --bundle ./src/index.ts ${WORKER_ENTRYPOINTS.map((entry) => `./${entry}`)} --outfile ${outfile}`
-  if (os === 'linux') await setLinuxRunpath(outfile)
-  if (os === 'darwin') signMacBinary(outfile, 'sidecar')
+  const bunTarget = triple === host ? 'bun' : target.bun
+  await $`bun build --compile --production --minify --minify-syntax --target ${bunTarget} --env=${'CHURCH_HUB_BUILD_*'} --bundle ./src/index.ts ${WORKER_ENTRYPOINTS.map((entry) => `./${entry}`)} --outfile ${outfile}`
+  if (triple.includes('linux')) await setLinuxRunpath(outfile)
+  if (triple.endsWith('apple-darwin') && process.platform === 'darwin')
+    signMacBinary(outfile, 'sidecar')
 
   console.log('\x1b[32mDone! Binary created at:\x1b[0m', outfile)
 }

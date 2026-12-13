@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The app's own entitlements (church-hub, the Tauri shell), given by the
+  signed release build's codesign shim (app/scripts/release/codesign-shim).
+  macOS attributes FFmpeg's camera and microphone capture to the app, which
+  asks for them (Info.plist's usage descriptions), so under the hardened
+  runtime it needs both too. Nothing else: the shell runs no JIT and loads
+  no foreign code (docs/macos-signing.md).
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.device.camera</key>
+	<true/>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+</dict>
+</plist>

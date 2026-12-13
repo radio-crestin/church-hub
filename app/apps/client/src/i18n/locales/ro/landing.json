@@ -440,7 +440,6 @@
     "allReleases": "Toate versiunile pe GitHub",
     "testVersion": "versiune de test",
     "unavailable": "Vezi pe GitHub",
-    "macNote": "Dacă macOS spune că aplicația este deteriorată, rulează comanda de mai jos în Terminal.",
     "linuxNote": "Pe Linux, folosește chmod +x ca să poți rula fișierul, apoi deschide-l."
   },
   "faq": {
