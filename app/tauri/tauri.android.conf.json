@@ -1,5 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Church Hub",
   "identifier": "ro.radiocrestin.churchhub",
   "build": {
     "beforeDevCommand": {
