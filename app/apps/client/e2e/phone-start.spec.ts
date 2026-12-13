@@ -61,6 +61,8 @@ interface Template {
 interface PhoneOptions {
   /** The hub link the app was opened with. */
   openedWith?: string
+  /** The phone's appearance. */
+  colorScheme?: 'light' | 'dark'
   /** The phone's language. */
   locale?: string
 }
@@ -71,13 +73,14 @@ interface PhoneOptions {
  */
 async function openPhoneApp(
   browser: Browser,
-  { openedWith, locale = 'en-US' }: PhoneOptions = {},
+  { openedWith, colorScheme = 'dark', locale = 'en-US' }: PhoneOptions = {},
 ) {
   const phone = await browser.newContext({
     baseURL: phoneApp.url,
     storageState: { cookies: [], origins: [] },
     viewport: PHONE,
     userAgent: IPHONE_UA,
+    colorScheme,
     locale,
   })
   await phone.addInitScript((link) => {
@@ -507,5 +510,34 @@ test.describe('The phone app with no church computer', () => {
       }),
     )
     await phone.close()
+  })
+
+  test('until a theme is chosen, the first screen takes the phone’s appearance and follows it', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser, { colorScheme: 'light' })
+    const root = app.locator('html')
+    await expect(firstScreen(app)).toBeVisible()
+    await expect(root).toHaveClass(/\blight\b/)
+    await app.emulateMedia({ colorScheme: 'dark' })
+    await expect(root).toHaveClass(/\bdark\b/)
+    await expect(root).not.toHaveClass(/\blight\b/)
+    await app.emulateMedia({ colorScheme: 'light' })
+    await expect(root).toHaveClass(/\blight\b/)
+
+    // A theme chosen (the app's own, once it ran on a church computer) stays.
+    await app.evaluate(() => localStorage.setItem('church-hub-theme', 'dark'))
+    await app.reload()
+    await expect(firstScreen(app)).toBeVisible()
+    await expect(root).toHaveClass(/\bdark\b/)
+    await app.emulateMedia({ colorScheme: 'dark' })
+    await app.emulateMedia({ colorScheme: 'light' })
+    await expect(root).toHaveClass(/\bdark\b/)
+    await phone.close()
+
+    const dark = await openPhoneApp(browser, { colorScheme: 'dark' })
+    await expect(firstScreen(dark.app)).toBeVisible()
+    await expect(dark.app.locator('html')).toHaveClass(/\bdark\b/)
+    await dark.phone.close()
   })
 })
