@@ -29,32 +29,48 @@ function decodeBody(request: Request): unknown[] {
       'utf8',
     )
   }
-  const parsed = JSON.parse(text) as unknown
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return [] // not events (an OTLP logs payload, say): kept as a request only
+  }
   if (Array.isArray(parsed)) return parsed
   const batch = (parsed as { batch?: unknown[] }).batch
   return batch ?? [parsed]
 }
 
-/** PostHog's screen recorder, as its CDN would serve it. */
-const recorderScript = () =>
-  readFileSync(
-    createRequire(import.meta.url).resolve('posthog-js/dist/lazy-recorder.js'),
-    'utf8',
-  )
+const require = createRequire(import.meta.url)
+
+/** One of PostHog's scripts (`/static/lazy-recorder.js`), as its CDN would serve it; null if it has none by that name. */
+function postHogScript(url: string): string | null {
+  const name = url.match(/\/static\/([\w-]+)\.js/)?.[1]
+  if (!name) return null
+  try {
+    return readFileSync(require.resolve(`posthog-js/dist/${name}.js`), 'utf8')
+  } catch {
+    return null
+  }
+}
 
 /**
- * What PostHog's project settings answer: the recording on or off, and, with
- * `networkAndConsole`, asking for network requests and console messages too.
+ * What PostHog's project settings answer: the recording on or off, and,
+ * with `askForEverything`, every setting that would send more: network
+ * requests and console messages in the replay, canvas images, unmasked
+ * text and inputs, and console logs to PostHog's logs product.
  */
-function remoteConfig(recording: boolean, networkAndConsole: boolean) {
-  const everything = networkAndConsole && {
+function remoteConfig(recording: boolean, askForEverything: boolean) {
+  const everything = askForEverything && {
     consoleLogRecordingEnabled: true,
     networkPayloadCapture: { recordHeaders: true, recordBody: true },
+    recordCanvas: true,
+    masking: { maskAllInputs: false, maskTextSelector: null },
   }
   return {
     featureFlags: {},
     flags: {},
-    capturePerformance: networkAndConsole && { network_timing: true },
+    capturePerformance: askForEverything && { network_timing: true },
+    logs: askForEverything && { captureConsoleLogs: true },
     sessionRecording: recording ? { endpoint: '/s/', ...everything } : false,
   }
 }
@@ -62,12 +78,13 @@ function remoteConfig(recording: boolean, networkAndConsole: boolean) {
 /**
  * Answers every PostHog request and keeps what was sent. The page looks like
  * a person's browser, not an automated one: PostHog drops a bot's events.
- * With `recording`, the project records the screen, as PostHog's would; with
- * `networkAndConsole`, its settings ask for requests and console messages too.
+ * With `recording`, the project records the screen and PostHog's scripts are
+ * served as its CDN would; with `askForEverything`, its settings ask for all
+ * that would send more (remoteConfig).
  */
 export async function interceptPostHog(
   page: Page,
-  { recording = false, networkAndConsole = false } = {},
+  { recording = false, askForEverything = false } = {},
 ): Promise<PostHogTraffic> {
   const traffic: PostHogTraffic = { requests: [], events: [] }
   await page.addInitScript(() => {
@@ -89,18 +106,16 @@ export async function interceptPostHog(
         if (event) traffic.events.push({ event, properties: properties ?? {} })
       }
     }
-    if (recording && request.url().includes('/lazy-recorder.js')) {
+    if (request.url().includes('.js')) {
+      const script = recording ? postHogScript(request.url()) : null
       return route.fulfill({
         contentType: 'text/javascript',
-        body: recorderScript(),
+        body: script ?? '',
       })
-    }
-    if (request.url().includes('.js')) {
-      return route.fulfill({ contentType: 'text/javascript', body: '' })
     }
     if (/\/flags|\/config/.test(request.url())) {
       return route.fulfill({
-        json: remoteConfig(recording, networkAndConsole),
+        json: remoteConfig(recording, askForEverything),
       })
     }
     return route.fulfill({ json: { status: 1 } })

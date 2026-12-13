@@ -1,4 +1,7 @@
-import type { CaptureResult, PostHogConfig } from 'posthog-js'
+import type {
+  CaptureResult,
+  PostHogConfig,
+} from 'posthog-js/dist/module.slim.js'
 
 import { isWebApp } from '~/config'
 import { POSTHOG_HOST } from './postHogProject'
@@ -33,9 +36,13 @@ function isNoise(event: CaptureResult | null): boolean {
  * console, and reaches before_send uncompressed, so its element attributes
  * and page address are stripped there too.
  */
-export function postHogOptions(distinctId: string): Partial<PostHogConfig> {
+export function postHogOptions(
+  distinctId: string,
+  extensions: PostHogConfig['__extensionClasses'],
+): Partial<PostHogConfig> {
   return {
     api_host: POSTHOG_HOST,
+    __extensionClasses: extensions,
     bootstrap: { distinctID: distinctId },
     person_profiles: 'never',
     internal_or_test_user_hostname: null,
@@ -56,7 +63,6 @@ export function postHogOptions(distinctId: string): Partial<PostHogConfig> {
     save_campaign_params: false,
     mask_all_text: true,
     mask_all_element_attributes: true,
-    disable_surveys: true,
     disable_session_recording: false,
     // No console messages or network requests in the replay: off here (and
     // capture_performance above), and their events dropped again in
@@ -70,6 +76,8 @@ export function postHogOptions(distinctId: string): Partial<PostHogConfig> {
       recordCrossOriginIframes: false,
       recordHeaders: false,
       recordBody: false,
+      // Canvas images can't be scrubbed: never recorded, whatever the project says.
+      captureCanvas: { recordCanvas: false },
       slimDOMOptions: 'all',
       compress_events: false,
     },

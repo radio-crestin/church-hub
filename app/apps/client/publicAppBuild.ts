@@ -78,24 +78,28 @@ export function securityPolicyInHashes(): Plugin {
   }
 }
 
+const POSTHOG_SLIM = 'posthog-js/dist/module.slim.js'
+const POSTHOG_WEB_APP = '\0church-hub-posthog-web-app'
+
 /**
- * PostHog with its extensions (replay, exception capture) bundled in, so it
- * never loads scripts from its CDN at run time: the web app's CSP allows
- * its own scripts only. posthog.ts sets `disable_external_dependency_loading`.
+ * PostHog's slim build without its script loader, with the scripts its two
+ * extensions (postHogModule.ts: the recorder, error capture) would fetch
+ * bundled in: the web app's CSP allows its own scripts only. posthog.ts sets
+ * `disable_external_dependency_loading`.
  */
 function posthogWithoutExternalScripts(): Plugin {
   return {
     name: 'church-hub-posthog-no-external',
     enforce: 'pre',
-    resolveId(source, importer) {
-      if (source !== 'posthog-js') return null
-      return this.resolve(
-        'posthog-js/dist/module.full.no-external.js',
-        importer,
-        {
-          skipSelf: true,
-        },
-      )
+    resolveId: (source) => (source === POSTHOG_SLIM ? POSTHOG_WEB_APP : null),
+    load(id) {
+      if (id !== POSTHOG_WEB_APP) return null
+      return [
+        "import 'posthog-js/dist/lazy-recorder.js'",
+        "import 'posthog-js/dist/exception-autocapture.js'",
+        "export * from 'posthog-js/dist/module.slim.no-external.js'",
+        "export { default } from 'posthog-js/dist/module.slim.no-external.js'",
+      ].join('\n')
     },
   }
 }

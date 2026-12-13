@@ -4,7 +4,12 @@ import {
   interceptPostHog,
   type PostHogTraffic,
 } from './helpers/posthog-traffic'
-import { answer, forgetAnswer, setUsageData } from './helpers/usage-data'
+import {
+  answer,
+  forgetAnswer,
+  SETTLE_MS,
+  setUsageData,
+} from './helpers/usage-data'
 
 /**
  * The screen recording keeps nothing that points at a person (the privacy
@@ -75,13 +80,13 @@ test('the screen recording keeps no name, email, address or link secret', async 
   expect(sent).not.toContain(new URL(baseURL ?? '').host)
 })
 
-test('the recording holds no network request or console message, whatever PostHog asks for', async ({
+test('whatever PostHog asks for, no request, console message, canvas or unmasked text is recorded, and no console log is sent', async ({
   page,
 }) => {
   await setUsageData(page, true)
   const traffic = await interceptPostHog(page, {
     recording: true,
-    networkAndConsole: true,
+    askForEverything: true,
   })
   await forgetAnswer(page)
   await answer(page, true)
@@ -93,21 +98,37 @@ test('the recording holds no network request or console message, whatever PostHo
     })
     .toBe(true)
 
-  await page.evaluate(async (secret) => {
-    // biome-ignore lint/suspicious/noConsole: a console message the recording must not hold
-    console.log(`console ${secret}`)
-    // biome-ignore lint/suspicious/noConsole: a console error the recording must not hold
-    console.error(`console error ${secret}`)
-    await fetch(`/api/analytics?probe=${secret}`)
-    document.body.insertAdjacentHTML('beforeend', '<i class="rec-probe-2"></i>')
-  }, PERSON.secret)
+  await page.evaluate(
+    async ({ name, secret }) => {
+      // biome-ignore lint/suspicious/noConsole: a console message nothing may record or send
+      console.log(`console ${secret}`)
+      // biome-ignore lint/suspicious/noConsole: a console error nothing may record or send
+      console.error(`console error ${secret}`)
+      await fetch(`/api/analytics?probe=${secret}`)
+      const canvas = document.createElement('canvas')
+      canvas.getContext('2d')?.fillRect(0, 0, 40, 40)
+      document.body.append(canvas)
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<i class="rec-probe-2">${name}</i><input value="${name}">`,
+      )
+    },
+    { name: PERSON.name, secret: PERSON.secret },
+  )
 
   await expect
     .poll(() => JSON.stringify(recorded(traffic)).includes('rec-probe-2'), {
       timeout: 30000,
     })
     .toBe(true)
+  await page.waitForTimeout(SETTLE_MS)
   const events = recorded(traffic)
   expect(events.filter(({ type }) => type === 6)).toEqual([])
-  expect(JSON.stringify(events)).not.toContain(PERSON.secret)
+  const sent = JSON.stringify(events)
+  for (const text of [PERSON.secret, PERSON.name, 'data:image/webp']) {
+    expect(sent).not.toContain(text)
+  }
+  expect(
+    traffic.requests.filter((url) => /\/i\/v1\/logs|\/logs\.js/.test(url)),
+  ).toEqual([])
 })

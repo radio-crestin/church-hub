@@ -1,4 +1,4 @@
-import type { CaptureResult } from 'posthog-js'
+import type { CaptureResult } from 'posthog-js/dist/module.slim.js'
 
 import { churchSlug } from '~/utils/appBasepath'
 import { getCurrentRoute } from './currentRoute'

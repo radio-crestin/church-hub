@@ -1,4 +1,4 @@
-import type { PostHog } from 'posthog-js'
+import type { PostHog } from 'posthog-js/dist/module.slim.js'
 
 import {
   type AnalyticsConsent,
@@ -17,6 +17,7 @@ import {
 import { installInteractionTracking } from './features/analytics/services/installInteractionTracking'
 import {
   loadPostHog,
+  loadPostHogExtensions,
   postHogConsented,
   postHogStarted,
   setPostHogConsent,
@@ -99,7 +100,10 @@ async function startPostHog(
   distinctId: string,
 ): Promise<void> {
   setPostHogConsent(true)
-  const posthog = await loadPostHog()
+  const [posthog, extensions] = await Promise.all([
+    loadPostHog(),
+    loadPostHogExtensions(),
+  ])
   if (!postHogConsented()) return
   if (posthog.__loaded) {
     resumePostHog(posthog, installId, distinctId)
@@ -107,7 +111,7 @@ async function startPostHog(
   }
 
   dropOtherPostHogId(distinctId)
-  posthog.init(POSTHOG_TOKEN, postHogOptions(distinctId))
+  posthog.init(POSTHOG_TOKEN, postHogOptions(distinctId, extensions))
   // Declined on an earlier load, accepted since: PostHog keeps its own
   // opt-out, so lift it.
   if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing()
@@ -121,13 +125,6 @@ async function startPostHog(
   // answer, or for PostHog's code): that page's view was not sent yet.
   if (isRouteKnown()) trackEvent('$pageview', { feature: getCurrentFeature() })
   installInteractionTracking()
-
-  // PostHog conversations auto-injects a floating chat button on every
-  // page. We never want that button visible — feedback is opened from
-  // our sidebar via the JS API. Calling `hide()` once isn't enough: the
-  // widget re-shows itself after various internal events, so we keep
-  // the suppression running for the life of the page.
-  keepConversationsWidgetHidden(posthog)
 }
 
 /**
@@ -216,31 +213,3 @@ export function initPostHog(): void {
   void syncConsent()
 }
 
-function keepConversationsWidgetHidden(posthog: PostHog): void {
-  let loadAttempts = 0
-  const armSuppression = () => {
-    if (posthog.conversations?.isAvailable?.()) {
-      const force = () => {
-        try {
-          if (posthog.conversations?.isVisible?.()) {
-            posthog.conversations.hide()
-          }
-        } catch {
-          // ignore
-        }
-      }
-      force()
-      // Periodic re-hide. 1s is responsive enough that the floating
-      // button is gone before the user can act on it, and cheap enough
-      // to run forever (boolean check + maybe one hide() call).
-      window.setInterval(force, 1000)
-      return
-    }
-    loadAttempts += 1
-    // Conversations is opt-in per project. Stop polling after ~30s if
-    // the module never loads — there's nothing to hide in that case.
-    if (loadAttempts > 60) return
-    window.setTimeout(armSuppression, 500)
-  }
-  armSuppression()
-}
