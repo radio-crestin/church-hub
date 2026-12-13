@@ -20,7 +20,7 @@
     },
     "unreachable": {
       "title": "Couldn't reach the church computer",
-      "body": "It needs to be on, with Church Hub open and Access from anywhere on in Settings > Phones. Then try again."
+      "body": "It needs to be on, with Church Hub open and “Access from anywhere” turned on in Settings › Phones. Then try again."
     }
   },
   "appJoin": {
