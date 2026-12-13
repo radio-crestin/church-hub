@@ -741,7 +741,7 @@ export function SidebarItemSettingsModal({
                           ) : customIconUrl ? (
                             <img
                               src={customIconUrl}
-                              alt="Favicon"
+                              alt={t('sections.sidebar.fields.useFavicon')}
                               className="w-7 h-7 object-contain"
                             />
                           ) : (

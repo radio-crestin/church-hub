@@ -1,3 +1,4 @@
+import i18n from 'i18next'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -77,7 +78,9 @@ export function useAppUpdate(): UseAppUpdateResult {
       setUpdateInfo(info)
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Failed to check for updates',
+        err instanceof Error
+          ? err.message
+          : i18n.t('settings:updateCheck.failed'),
       )
     } finally {
       setIsLoading(false)

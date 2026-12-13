@@ -190,7 +190,7 @@ test.describe
         `${publicApp.url}/${SLUG}`,
       )
       await expect(card.getByTestId('public-user-summary')).toContainText(
-        'Nothing published yet',
+        'Nothing published yet.',
       )
       await card.getByTestId('public-user-edit').click()
       const editor = card.getByTestId('public-access-editor')

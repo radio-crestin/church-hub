@@ -133,7 +133,7 @@ export function MissingSongResolver({
                 }
                 className="px-3 py-1.5 text-sm text-fg-label hover:bg-hover rounded-lg transition-colors"
               >
-                Change
+                {t('contextMenu.changeSong')}
               </button>
             )}
           </div>
@@ -141,9 +141,7 @@ export function MissingSongResolver({
       </div>
 
       {songs.length === 0 && (
-        <p className="text-center text-fg-hint py-4">
-          All songs resolved or skipped
-        </p>
+        <p className="text-center text-fg-hint py-4">{t('songMatch.done')}</p>
       )}
 
       <div className="flex justify-end gap-2 pt-4 border-t border-line">

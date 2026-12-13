@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import i18n from 'i18next'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { storeYouTubeTokens } from '~/features/livestream/service'
 
@@ -17,6 +19,7 @@ export const Route = createFileRoute('/auth/youtube/callback')({
 })
 
 function YouTubeCallbackPage() {
+  const { t } = useTranslation('livestream')
   const {
     state,
     accessToken,
@@ -42,7 +45,7 @@ function YouTubeCallbackPage() {
 
       if (!accessToken || !refreshToken || !expiresAt) {
         setStatus('error')
-        setErrorMessage('Missing token data')
+        setErrorMessage(i18n.t('livestream:youtubeConnection.incomplete'))
         return
       }
 
@@ -65,7 +68,9 @@ function YouTubeCallbackPage() {
       } catch (err) {
         setStatus('error')
         setErrorMessage(
-          err instanceof Error ? err.message : 'Failed to store tokens',
+          err instanceof Error
+            ? err.message
+            : i18n.t('livestream:youtubeConnection.saveFailed'),
         )
       }
     }
@@ -79,7 +84,9 @@ function YouTubeCallbackPage() {
         {status === 'processing' && (
           <>
             <div className="mb-4 h-8 w-8 animate-spin rounded-full border-2 border-fg-label border-t-transparent mx-auto" />
-            <p className="text-base text-fg">Connecting YouTube account...</p>
+            <p className="text-base text-fg">
+              {t('youtubeConnection.connecting')}
+            </p>
           </>
         )}
 
@@ -87,10 +94,10 @@ function YouTubeCallbackPage() {
           <>
             <div className="mb-4 text-4xl text-ok">✓</div>
             <p className="text-base text-ok">
-              YouTube account connected successfully!
+              {t('youtubeConnection.connected')}
             </p>
             <p className="text-sm text-fg-hint mt-2">
-              Redirecting to livestream settings...
+              {t('youtubeConnection.redirecting')}
             </p>
           </>
         )}
@@ -98,13 +105,15 @@ function YouTubeCallbackPage() {
         {status === 'error' && (
           <>
             <div className="mb-4 text-4xl text-red-600">✗</div>
-            <p className="text-base text-red-600">Connection failed</p>
+            <p className="text-base text-red-600">
+              {t('youtubeConnection.failed')}
+            </p>
             <p className="text-sm text-fg-hint mt-2">{errorMessage}</p>
             <button
               onClick={() => navigate({ to: '/livestream' })}
               className="mt-4 h-9 px-4 bg-primary hover:bg-indigo-700 text-sm font-medium text-white rounded-lg"
             >
-              Go to Livestream Settings
+              {t('settingsPages.openPage')}
             </button>
           </>
         )}

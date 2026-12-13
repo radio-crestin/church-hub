@@ -291,7 +291,7 @@ test.describe('Anonymous usage data', () => {
     [
       'ro',
       'Politica de confidențialitate',
-      'Permite date anonime de utilizare',
+      'Permite trimiterea datelor anonime de utilizare',
       'Trimite date de utilizare de pe acest dispozitiv',
     ],
   ] as const) {

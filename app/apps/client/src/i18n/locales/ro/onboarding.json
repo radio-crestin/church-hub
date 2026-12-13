@@ -20,7 +20,7 @@
       "present": "Afișează cântări, versete și anunțuri pe ecran.",
       "songs": "Caută, editează și afișează cântări pe ecran.",
       "bible": "Caută și afișează versete biblice pe ecran.",
-      "schedules": "Stabilește ordinea slujbei.",
+      "schedules": "Stabilește ordinea momentelor din slujbă.",
       "gallery": "Afișează imagini și videoclipuri.",
       "livestream": "Controlează transmisiunea live pe YouTube cu OBS.",
       "music": "Redă muzică înainte și după slujbă.",
@@ -30,7 +30,7 @@
   },
   "cloud": {
     "title": "Church Hub Cloud",
-    "description": "Scrie numele bisericii și conectează-te ca să ai o pagină web pentru biserica ta și copii de rezervă gratuite pentru toate datele. Cântările și prezentările se sincronizează pe toate calculatoarele și telefoanele tale și le poți deschide online chiar și când acest calculator e oprit.",
+    "description": "Scrie numele bisericii și conectează-te ca să ai o pagină pentru biserică și copii de rezervă gratuite. Cântările și prezentările se sincronizează pe calculatoare și telefoane. Le poți deschide online chiar și când acest calculator e oprit.",
     "localOnly": "Continuă fără cloud",
     "later": "Te poți conecta și mai târziu din Setări › Church Hub Cloud.",
     "failed": "Conectarea nu a reușit. Încearcă din nou sau folosește Church Hub doar pe acest calculator.",
@@ -40,7 +40,7 @@
   "done": {
     "title": "Totul e pregătit",
     "description": "Church Hub e gata. Paginile alese vor apărea în bara laterală.",
-    "later": "Poți schimba oricând toate acestea din Setări."
+    "later": "Poți schimba oricând ce ai ales din Setări."
   },
   "back": "Înapoi",
   "next": "Continuă",

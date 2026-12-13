@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../service/text-search/text/escapeHtml'
+import { t } from '../../utils/signInText'
 
 /**
  * The page a user sign-in link shows when another site's page opened it:
@@ -9,7 +10,6 @@ export function userLinkConfirmPage(
   userName: string,
   action: string,
 ): Response {
-  const name = escapeHtml(userName)
   return new Response(
     `<!DOCTYPE html>
 <html lang="en">
@@ -31,13 +31,13 @@ export function userLinkConfirmPage(
 </head>
 <body>
 <main>
-  <h1>Sign in to Church Hub</h1>
-  <p>Sign in on this device as ${name}?</p>
-  <p class="hint">Continue only if you opened this sign-in link yourself.</p>
-  <p lang="ro">Te conectezi pe acest dispozitiv ca ${name}?</p>
-  <p lang="ro" class="hint">Continuă doar dacă tu ai deschis acest link de conectare.</p>
+  <h1>${escapeHtml(t('en', 'title'))}</h1>
+  <p>${escapeHtml(t('en', 'confirm', { name: userName }))}</p>
+  <p class="hint">${escapeHtml(t('en', 'hint'))}</p>
+  <p lang="ro">${escapeHtml(t('ro', 'confirm', { name: userName }))}</p>
+  <p lang="ro" class="hint">${escapeHtml(t('ro', 'hint'))}</p>
   <form method="post" action="${escapeHtml(action)}">
-    <button type="submit">Sign in · <span lang="ro">Conectează-te</span></button>
+    <button type="submit">${escapeHtml(t('en', 'signIn'))} · <span lang="ro">${escapeHtml(t('ro', 'signIn'))}</span></button>
   </form>
 </main>
 </body>

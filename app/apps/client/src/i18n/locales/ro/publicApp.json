@@ -20,7 +20,7 @@
     },
     "unreachable": {
       "title": "Calculatorul bisericii nu răspunde",
-      "body": "Trebuie să fie pornit, cu Church Hub deschis și „Acces de oriunde” pornit în Setări › Telefoane. Apoi încearcă din nou."
+      "body": "Pornește calculatorul bisericii și deschide Church Hub. Verifică dacă „Acces de oriunde” e activat în Setări › Telefoane, apoi încearcă din nou."
     }
   },
   "appJoin": {
@@ -38,7 +38,7 @@
   },
   "song": {
     "chords": "Acorduri",
-    "key": "Gamă {{key}}",
+    "key": "Gamă: {{key}}",
     "sharedWith": "Distribuită prin Church Hub",
     "openInApp": "Deschide în Church Hub",
     "notFound": {
@@ -54,14 +54,14 @@
     "title": "Ecran live",
     "connecting": "Se conectează la ecran…",
     "reconnecting": "Se reconectează…",
-    "ended": "Linkul nu mai funcționează",
+    "ended": "Linkul nu mai este valabil",
     "revokedHint": "Biserica a oprit distribuirea acestui ecran.",
     "expiredHint": "Linkul a expirat. Cere unul nou.",
     "invalid": "Linkul e incomplet",
     "invalidHint": "Deschide linkul complet din mesajul inițial.",
     "video": {
-      "notDirect": "Videoclipul distribuit se redă doar printr-o conexiune directă la calculatorul bisericii. Dispozitivul tău nu are acum o astfel de conexiune.",
-      "full": "Prea mulți oameni urmăresc deja videoclipul distribuit. Se va reda când se eliberează un loc."
+      "notDirect": "Videoclipul va porni când dispozitivul se conectează direct la calculatorul bisericii.",
+      "full": "S-a atins limita de spectatori. Videoclipul va porni când se eliberează un loc."
     },
     "layout": {
       "label": "Cum se afișează",
@@ -78,11 +78,11 @@
       "songs": "Cântări",
       "programs": "Prezentări"
     },
-    "searchSongs_one": "Caută într-o cântare",
-    "searchSongs_few": "Caută în {{count}} cântări",
-    "searchSongs_other": "Caută în {{count}} de cântări",
+    "searchSongs_one": "Caută cântări ({{count}})",
+    "searchSongs_few": "Caută cântări ({{count}})",
+    "searchSongs_other": "Caută cântări ({{count}})",
     "noSongs": "Nicio cântare nu se potrivește căutării.",
-    "moreSongs_one": "Caută după titlu ca să găsești încă o cântare.",
+    "moreSongs_one": "Caută după titlu ca să găsești încă {{count}} cântare.",
     "moreSongs_few": "Caută după titlu ca să găsești încă {{count}} cântări.",
     "moreSongs_other": "Caută după titlu ca să găsești încă {{count}} de cântări.",
     "songsUnavailable": "Cântările nu sunt disponibile acum. Încearcă din nou în câteva minute.",
@@ -106,10 +106,10 @@
       "body": "Verifică conexiunea la internet și încearcă din nou."
     },
     "nothingPublic": {
-      "title": "Pagina publică e goală",
+      "title": "Nu s-a publicat încă nimic.",
       "body": "Biserica nu a publicat încă aici cântări sau prezentări."
     },
-    "sharedSet": "Cântări distribuite de biserică pentru tine.",
+    "sharedSet": "Cântări pe care ți le-a trimis biserica.",
     "seePage": "Vezi pagina bisericii",
     "setGone": {
       "title": "Cântările nu mai sunt distribuite",
@@ -121,7 +121,7 @@
   "signInWith": {
     "apple": "Conectează-te cu Apple",
     "google": "Conectează-te cu Google",
-    "email": "Conectează-te cu emailul"
+    "email": "Conectează-te prin email"
   },
   "noAccess": {
     "title": "Nu ai acces la {{church}}",
@@ -136,13 +136,13 @@
     "dismiss": "Închide"
   },
   "deletion": {
-    "wrongAccount": "Te-ai conectat cu alt cont, așa că nu s-a șters nimic. Conectează-te cu {{email}} și încearcă din nou.",
+    "wrongAccount": "Te-ai conectat cu alt cont. Nu s-a șters nimic. Conectează-te cu {{email}} și încearcă din nou.",
     "failed": "Contul nu a fost șters. Încearcă din nou."
   },
   "account": {
     "title": "Contul tău Church Hub",
     "signInPrompt": "Conectează-te ca să-ți vezi contul sau să-l ștergi.",
-    "deleteHint": "Dacă îți ștergi contul, te deconectăm peste tot. Bisericile tale își păstrează toate datele; cele pe care le deții rămân fără proprietar. Ca să confirmi, te conectezi din nou cu acest cont.",
+    "deleteHint": "Ștergerea contului te deconectează de pe toate dispozitivele. Datele bisericilor se păstrează. Bisericile pe care le deții rămân în Church Hub fără proprietar. Ca să confirmi, conectează-te din nou cu acest cont.",
     "delete": "Șterge contul",
     "confirmTitle": "Ștergi contul?",
     "confirmMessage": "Ștergerea nu se poate anula. Ca să confirmi, te mai conectezi o dată cu acest cont.",

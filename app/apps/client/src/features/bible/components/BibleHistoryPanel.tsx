@@ -206,7 +206,7 @@ export function BibleHistoryPanel({
       await saveTextFile({
         content,
         defaultFilename,
-        filterName: 'Schedule Text',
+        filterName: t('schedules:fileTypes.text'),
       })
     },
     [historyItems, sessionItems, t],

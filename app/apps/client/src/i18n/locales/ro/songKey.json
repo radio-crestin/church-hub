@@ -1,23 +1,23 @@
 {
   "title": "Gamele cântărilor",
   "dateGroups": {
-    "today": "Astăzi",
+    "today": "Azi",
     "yesterday": "Ieri"
   },
-  "songCount": "{{count}} cântări afișate",
+  "songCount": "Cântări afișate: {{count}}",
   "songCount_one": "{{count}} cântare afișată",
   "songCount_few": "{{count}} cântări afișate",
   "songCount_other": "{{count}} de cântări afișate",
-  "presentedCount": "Afișată de {{count}} ori",
-  "presentedCount_one": "Afișată o dată",
-  "presentedCount_few": "Afișată de {{count}} ori",
-  "presentedCount_other": "Afișată de {{count}} de ori",
+  "presentedCount": "Afișări: {{count}}",
+  "presentedCount_one": "Afișări: {{count}}",
+  "presentedCount_few": "Afișări: {{count}}",
+  "presentedCount_other": "Afișări: {{count}}",
   "noKeyLine": "Fără gamă",
   "actions": {
     "refresh": "Actualizează lista"
   },
   "emptyState": {
-    "title": "Nicio cântare afișată",
+    "title": "Nu ai afișat încă nicio cântare.",
     "description": "Afișează o cântare pe ecran ca să o vezi aici."
   },
   "dialog": {

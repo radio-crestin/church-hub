@@ -1,4 +1,5 @@
 import { sanitizeFilename } from '@church-hub/song-formats'
+import i18n from 'i18next'
 
 import {
   generateChurchProgramJson,
@@ -42,7 +43,7 @@ export async function generateScheduleZip(
   // Create root folder with schedule name
   const rootFolder = zip.folder(sanitizedScheduleTitle)
   if (!rootFolder) {
-    throw new Error('Failed to create schedule folder')
+    throw new Error(i18n.t('schedules:files.exportFailed'))
   }
 
   // Add schedule text file (using same format as Edit as Text modal)
@@ -57,7 +58,7 @@ export async function generateScheduleZip(
   // Create a songs folder for PPTX files
   const songsFolder = rootFolder.folder('songs')
   if (!songsFolder) {
-    throw new Error('Failed to create songs folder')
+    throw new Error(i18n.t('schedules:files.exportFailed'))
   }
 
   // Get all songs from the schedule

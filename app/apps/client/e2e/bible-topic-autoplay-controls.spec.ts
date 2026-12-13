@@ -77,7 +77,7 @@ test.describe('Bible topic autoplay controls', () => {
       await expect(button).toHaveAttribute('aria-label', /\S/)
     }
     await expect(play).toHaveAttribute('aria-label', 'Afișează automat')
-    await expect(loop).toHaveAttribute('aria-label', 'Redă în buclă')
+    await expect(loop).toHaveAttribute('aria-label', 'Repetă versetele')
     await expect(theme).toHaveAttribute('aria-label', /^Tema: /)
 
     await play.hover()

@@ -36,7 +36,7 @@
     "download": "Download update",
     "downloading": "Downloading {{progress}}%…",
     "installing": "Installing…",
-    "updateDescription": "Download the update here. Installing it restarts the app."
+    "updateDescription": "Download the update. The app will restart when you install it."
   },
   "notifications": {
     "title": "Notifications",
@@ -93,8 +93,8 @@
     "signInTitle": "Sign in to see your churches",
     "signInHint": "Use the account your church added for you.",
     "signInFailed": "Couldn’t sign in. Try again.",
-    "accountDeleted": "Your account is deleted. Your churches keep all their data.",
-    "accountDeletedAppleKept": "Your account is deleted. To end Church Hub’s access to your Apple account too, remove it under Sign in with Apple in your Apple account settings.",
+    "accountDeleted": "Your account has been deleted. Your churches still have all their data.",
+    "accountDeletedAppleKept": "Your account has been deleted. To revoke Church Hub’s access to your Apple account, remove Church Hub under “Sign in with Apple” in your Apple account settings.",
     "signedInAs": "Signed-in account",
     "signOut": "Sign out",
     "churches": "Your churches",

@@ -16,6 +16,7 @@ import {
 import { logSafeError } from '../service/backup/cloud/logSafeError'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { createLogger } from '../utils/logger'
+import { t } from '../utils/signInText'
 
 const logger = createLogger('backup')
 
@@ -144,17 +145,14 @@ export async function handleCloudBackupRoutes(
         error: url.searchParams.get('error'),
       })
       return callbackPage(
-        `Signed in to Church Hub Cloud as ${email}. You can close this window and return to Church Hub.`,
-        `Te-ai conectat la Church Hub Cloud ca ${email}. Poți închide această fereastră și te poți întoarce la Church Hub.`,
+        t('en', 'cloudConnected', { email }),
+        t('ro', 'cloudConnected', { email }),
       )
     } catch (error) {
       const code =
         error instanceof CloudBackupError ? error.code : 'sign_in_failed'
       logger.warning(`Cloud backup sign-in refused: ${code}`)
-      return callbackPage(
-        `Sign-in failed: ${code}`,
-        `Conectarea nu a reușit: ${code}`,
-      )
+      return callbackPage(t('en', 'cloudFailed'), t('ro', 'cloudFailed'))
     }
   }
   if (pathname === '/api/backup/cloud/confirmations' && method === 'POST') {

@@ -14,11 +14,11 @@
   "source": {
     "label": "Sources",
     "openedFile": "(file)",
-    "lastChecked": "Checked {{when}}",
+    "lastChecked": "Last checked: {{when}}",
     "checkAll": "Check sources",
     "checkingAll": "Checking sources…",
     "upToDate": "Up to date",
-    "downloadFailed": "Couldn't download the songs ({{status}}).",
+    "downloadFailed": "Couldn’t download the songs ({{status}}). Try again.",
     "checkFailed": "Couldn't check the source. {{error}}"
   },
   "verdict": {
@@ -60,7 +60,7 @@
   },
   "settings": {
     "title": "Song updates",
-    "description": "Church Hub checks your song sources shortly after startup and then daily when online. It automatically syncs new songs and updates to songs you haven't edited, keeps your edits, and leaves songs you may already have under another title for review in “Download songs.”",
+    "description": "When you’re online, Church Hub checks your sources after startup and then daily. It adds new songs and updates songs you haven’t edited. Your edits stay intact. Review possible duplicates in “Download songs.”",
     "enableLabel": "Sync new songs and updates automatically",
     "checkNow": "Check now",
     "enableHint": "When automatic sync is off, you can sync everything from the notification or review each change in “Download songs.”",
@@ -107,7 +107,7 @@
       "empty": "No shared categories yet.",
       "songs_one": "{{count}} song",
       "songs_other": "{{count}} songs",
-      "syncedAt": "Synced {{time}}",
+      "syncedAt": "Last synced: {{time}}",
       "notSynced": "Not synced yet",
       "copyLink": "Copy link",
       "copied": "Link copied",
@@ -127,7 +127,7 @@
       "wholeLibrary": "The whole library",
       "chosenSongs": "Chosen categories and songs",
       "listed": "Show in the public catalog",
-      "listedHint": "With this box unchecked, only people with the link can find the songs.",
+      "listedHint": "If you leave this unchecked, only people with the link can find the songs.",
       "button": "Share",
       "update": "Save",
       "inCatalog": "In catalog",
@@ -188,7 +188,7 @@
     "syncDone_other": "{{count}} songs synced",
     "syncFailed": "Couldn't sync the songs. {{error}}",
     "checkingTitle": "Checking song sources…",
-    "checkingDescription": "New songs and updates will appear here after the check. The check runs without slowing down the app.",
+    "checkingDescription": "New songs and updates will appear here. You can keep using the app while Church Hub checks your sources.",
     "cancel": "Cancel"
   },
   "changed": {
@@ -201,7 +201,7 @@
     "keep": "Keep mine",
     "editedBadge": "Edited here · new version",
     "editedSubtitle": "{{source}} · Newer version of a song you edited here",
-    "editedUpdate": "If you update the song, this version will replace your edits.",
+    "editedUpdate": "Updating this song will replace your edits with the new version.",
     "followsSource": "Songs you haven't edited update automatically from their source."
   },
   "recoverTitles": {
@@ -221,5 +221,23 @@
     "meta_other": "{{publisher}} · {{count}} songs",
     "add": "Add",
     "added": "Added"
+  },
+  "openedFile": {
+    "unavailable": "This song file is no longer available. Open it again."
+  },
+  "serverErrors": {
+    "choose": "Choose at least one category or song.",
+    "missing": "These songs are no longer shared. Refresh the list.",
+    "checking": "Wait for the song check to finish and try again.",
+    "storage": "Set up S3 storage first.",
+    "changed": "The library has changed. Refresh the list and try again.",
+    "link": "Paste the full link to the song source.",
+    "invalid": "Check that the link points to a Church Hub song source.",
+    "newer": "Update Church Hub to use this song source.",
+    "credentials": "Remove the username and password from the link.",
+    "https": "Use a link that starts with https://",
+    "archive": "This song file is incomplete. Download it again.",
+    "cloud": "Connect to Church Hub Cloud first.",
+    "exportRetry": "Check your connection and try again."
   }
 }

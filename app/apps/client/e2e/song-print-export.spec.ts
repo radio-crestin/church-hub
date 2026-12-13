@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { selectAction } from './helpers/actions-menu'
 
 /**
- * Song page: "Export as PDF" and "Export as Word" in the actions menu each
+ * Song page: "Export as PDF" and "Export to Word" in the actions menu each
  * download a print-ready A4 file with the title, then every section label and
  * its lyrics. Romanian diacritics must survive.
  */

@@ -51,12 +51,12 @@
     "failed": "Couldn’t delete the file. Try again."
   },
   "empty": {
-    "all": "No files uploaded yet",
-    "image": "No images uploaded yet",
-    "video": "No videos uploaded yet",
+    "all": "No files uploaded yet.",
+    "image": "No images uploaded yet.",
+    "video": "No videos uploaded yet.",
     "hint": "You can upload JPG, PNG, WebP or GIF images. For videos that play on every platform, use MP4 (H.264) or WebM."
   },
   "errors": {
-    "loadFailed": "Couldn’t load the file list."
+    "loadFailed": "Couldn’t load the file list. Try again."
   }
 }

@@ -158,7 +158,7 @@ test.describe
         .toBe(inviteeName)
       // In the computer's language (a spec before may have left it Romanian).
       await expect(app.getByTestId('joined-by-invite')).toHaveText(
-        /^(Connected by invite|Conectat prin invitație)/,
+        /^(Connected by invitation|Conectat printr-o invitație)/,
       )
       await expect(app.locator('#settings-api-url')).toHaveValue('')
       await phone.close()

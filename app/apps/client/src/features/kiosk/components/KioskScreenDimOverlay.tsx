@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface KioskScreenDimOverlayProps {
   onDismiss: () => void
 }
@@ -9,6 +11,7 @@ interface KioskScreenDimOverlayProps {
 export function KioskScreenDimOverlay({
   onDismiss,
 }: KioskScreenDimOverlayProps) {
+  const { t } = useTranslation('presentation')
   const handleInteraction = (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -20,7 +23,7 @@ export function KioskScreenDimOverlay({
       className="fixed inset-0 z-[9999] bg-black cursor-pointer"
       onClick={handleInteraction}
       onTouchStart={handleInteraction}
-      aria-label="Screen dimmed due to connection loss. Tap to restore."
+      aria-label={t('displayControls.dim')}
       role="button"
       tabIndex={0}
     />

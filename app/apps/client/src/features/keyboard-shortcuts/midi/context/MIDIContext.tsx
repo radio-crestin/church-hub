@@ -1,3 +1,4 @@
+import i18n from 'i18next'
 import {
   createContext,
   useCallback,
@@ -264,7 +265,7 @@ export function MIDIProvider({
 
       ws.onerror = (error) => {
         logger.error('WebSocket error', { error })
-        setPermissionError('WebSocket connection error')
+        setPermissionError(i18n.t('settings:midiErrors.connection'))
       }
 
       ws.onclose = () => {
@@ -280,7 +281,7 @@ export function MIDIProvider({
       }
     } catch (error) {
       logger.error('Failed to connect WebSocket', { error })
-      setPermissionError('Failed to connect to MIDI service')
+      setPermissionError(i18n.t('settings:midiErrors.connection'))
     }
   }, [config.enabled, fetchDevices])
 
@@ -322,7 +323,7 @@ export function MIDIProvider({
           ? error.message
           : 'Unknown error requesting MIDI access'
       logger.error('MIDI access request failed', { error: message })
-      setPermissionError(message)
+      setPermissionError(i18n.t('settings:midiErrors.access'))
       return false
     }
   }, [

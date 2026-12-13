@@ -252,11 +252,11 @@ test.describe('Song updates: review each change', () => {
       )
       await page.goto(`/songs/discover?source=${sourceId}`)
       await expect(page.getByTestId(`source-error-${sourceId}`)).toHaveText(
-        "Couldn't download the songs (403 Forbidden).",
+        'Couldn’t download the songs (403 Forbidden). Try again.',
       )
       await page.goto('/settings/songs/get-songs')
       await expect(page.getByTestId(`source-error-${sourceId}`)).toContainText(
-        "Couldn't download the songs (403 Forbidden).",
+        'Couldn’t download the songs (403 Forbidden). Try again.',
       )
     } finally {
       s3.statuses.clear()

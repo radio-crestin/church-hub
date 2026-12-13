@@ -17,7 +17,7 @@ import {
  */
 
 const NOT_FOUND_TOAST =
-  /Song not found|Cântarea nu a fost găsită|no longer exists|nu mai există/i
+  /Song not found|Cântarea nu a fost găsită|no longer available|nu mai e disponibilă/i
 
 /** Songs made by the running test, deleted after it so no other spec finds them. */
 let createdSongIds: number[] = []

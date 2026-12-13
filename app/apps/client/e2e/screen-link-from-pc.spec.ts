@@ -103,7 +103,7 @@ test.describe
       await expect(page.getByTestId('screen-link-way-internet')).toBeDisabled()
       await expect(
         page.getByTestId('screen-link-way-internet-hint'),
-      ).toContainText('Remote access is off')
+      ).toContainText('Turn on “Access from anywhere”')
       const token = new URLSearchParams(
         (await url.inputValue()).split('#')[1],
       ).get('g')

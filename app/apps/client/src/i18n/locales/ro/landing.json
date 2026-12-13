@@ -23,7 +23,7 @@
     "productItems": {
       "songs": {
         "title": "Cântări",
-        "body": "Peste 26.000 de cântări, fiecare cu gama ei."
+        "body": "Răsfoiește peste 26.000 de cântări în română."
       },
       "bible": {
         "title": "Biblia",
@@ -35,7 +35,7 @@
       },
       "live": {
         "title": "Transmisiune live",
-        "body": "Transmite live pe YouTube cu scenele din OBS, cu un clic."
+        "body": "Pornește o transmisiune live pe YouTube cu OBS."
       },
       "phones": {
         "title": "Telecomandă pe telefon",
@@ -47,7 +47,7 @@
       },
       "translation": {
         "title": "Traducere live",
-        "body": "Predica, pe limba fiecărui ascultător."
+        "body": "Ascultă sau citește predica tradusă."
       },
       "church": {
         "title": "Pagina bisericii",
@@ -77,9 +77,9 @@
     "title": "Cântările și Biblia pe ecranul bisericii",
     "subtitle": "O aplicație gratuită de proiecție pentru biserici, cu peste 26.000 de cântări, Biblia, prezentări pentru slujbe și transmisiuni live. Merge pe macOS, Windows și Linux.",
     "facts": [
-      "Gratuit, fără abonament",
-      "Merge fără internet",
-      "Sursă deschisă pe GitHub"
+      "Gratuită, fără abonament",
+      "Funcționează fără internet",
+      "Cod sursă public pe GitHub"
     ],
     "openWebApp": "Deschide aplicația web"
   },
@@ -148,7 +148,7 @@
       "step": "{{current}}/{{total}}",
       "goTo": "Pasul {{current}}: {{caption}}",
       "keys": "Spațiu: redare/pauză · ← →: pași",
-      "phoneAlt": "Church Hub pe telefon, cu refrenul afișat și butoanele „Anteriorul” și „Următorul”"
+      "phoneAlt": "Church Hub pe telefon, cu refrenul afișat și butoanele „Anterior” și „Următor”"
     },
     "demo": {
       "start": "Încearcă aplicația",
@@ -156,10 +156,10 @@
       "screen": "Ecranul din sală cu imaginea proiectată de aplicație",
       "openScreen": "Deschide ecranul într-o filă nouă",
       "loading": "Se încarcă aplicația…",
-      "readyLead": "Încearcă tu, e aplicația adevărată.",
-      "ready": "Alege o cântare, apasă „Următorul” și vezi ecranul din sală.",
-      "note": "Rulează în browser, fără instalare.",
-      "watch": "Urmărește un video demo",
+      "readyLead": "Încearcă Church Hub în browser",
+      "ready": "Alege o cântare și apasă „Următor” ca să vezi cum se schimbă slide-ul pe ecranul din sală.",
+      "note": "Nu trebuie să instalezi nimic.",
+      "watch": "Urmărește turul video",
       "preparing": "Se pregătește aplicația…"
     },
     "steps": [
@@ -176,15 +176,15 @@
         "alt": "Cântarea „Cât de mare ești Isus” în Church Hub, cu prima strofă pe ecran și încadrată cu roșu în lista de slide-uri"
       },
       {
-        "caption": "Apasă „Următorul” ca să afișezi refrenul. Conturul roșu coboară în listă.",
+        "caption": "Apasă „Următor” ca să afișezi refrenul. Conturul roșu coboară în listă.",
         "alt": "Cântarea „Cât de mare ești Isus” în Church Hub, cu refrenul pe ecran și încadrat cu roșu în lista de slide-uri"
       },
       {
-        "caption": "Apasă iar „Următorul” pentru strofa a doua.",
+        "caption": "Apasă din nou „Următor” pentru strofa a doua.",
         "alt": "Cântarea „Cât de mare ești Isus” în Church Hub, cu strofa a doua pe ecran și încadrată cu roșu în lista de slide-uri"
       },
       {
-        "caption": "Apasă „Următorul” pe telefon, chiar și de lângă amvon.",
+        "caption": "Apasă „Următor” pe telefon, chiar și de la amvon.",
         "alt": "Refrenul afișat pe ecran în Church Hub de pe telefonul folosit ca telecomandă"
       },
       {
@@ -192,7 +192,7 @@
         "alt": "Biblia în Church Hub, cu Ioan 3:16 pe ecran"
       },
       {
-        "caption": "Pornește transmisiunea live pe YouTube: oamenii o urmăresc pe telefon, iar scenele OBS se schimbă după ce e pe ecran.",
+        "caption": "Pornește transmisiunea live pe YouTube. Oamenii o pot urmări pe telefon, iar OBS schimbă scenele în funcție de ce afișezi pe ecran.",
         "alt": "Pagina Transmisiune live din Church Hub, cu setările OBS și scenele pentru slujbă"
       }
     ],
@@ -213,7 +213,7 @@
         "Fii lăudat, o, Miel Ceresc!"
       ],
       "verse2": [
-        "Vrednic ești să fi slăvit, Domnul meu minunat,",
+        "Vrednic ești să fii slăvit, Domnul meu minunat,",
         "Că din Ceruri ai venit, ca eu să fiu salvat."
       ]
     },
@@ -237,7 +237,7 @@
       "messages": [
         {
           "name": "Elena Rus",
-          "text": "Bună dimineața din Cluj!"
+          "text": "Bună dimineața din Cluj"
         },
         {
           "name": "Samuel",
@@ -249,11 +249,11 @@
         },
         {
           "name": "Maria Pop",
-          "text": "Amin! 🙏"
+          "text": "Amin 🙏"
         },
         {
           "name": "Daniel Ionescu",
-          "text": "Vă urmărim din Germania. Domnul să vă binecuvânteze!"
+          "text": "Vă urmărim din Germania. Domnul să vă binecuvânteze."
         },
         {
           "name": "Ana",
@@ -261,7 +261,7 @@
         },
         {
           "name": "Florin Moldovan",
-          "text": "Slavă Domnului pentru Cuvântul Lui!"
+          "text": "Slavă Domnului pentru Cuvântul Lui."
         },
         {
           "name": "Ruth M.",
@@ -272,7 +272,7 @@
   },
   "story": {
     "title": "O duminică, de la început până la sfârșit",
-    "body": "Nouă momente dintr-o zi de biserică, fiecare pe ecranele unde are loc.",
+    "body": "Vezi ce apare pe fiecare ecran când pregătești slujba și în timpul ei.",
     "chapters": [
       {
         "time": "Sâmbătă seara",
@@ -288,13 +288,13 @@
         "body": "În Setări › Telefoane, scanează codul cu un telefon conectat la Wi-Fi-ul bisericii. Apoi schimbi slide-urile de oriunde din sală, chiar și de lângă amvon.",
         "screens": [
           "Ecranul din sală, cu refrenul din „Cât de mare ești Isus”",
-          "Church Hub pe telefon, cu refrenul și butoanele „Anteriorul” și „Următorul”"
+          "Church Hub pe telefon, cu refrenul și butoanele „Anterior” și „Următor”"
         ]
       },
       {
         "time": "10:00",
         "title": "Pornește prezentarea din Proiecție",
-        "body": "În Proiecție ai prezentarea lângă ce vede sala și treci mai departe cu Următor. Proiectorul, ecranul de scenă și transmisiunea live au fiecare fereastra și aspectul lor.",
+        "body": "În pagina Proiecție vezi prezentarea alături de imaginea de pe ecranul din sală. Apasă „Următor” ca să treci mai departe. Proiectorul, ecranul de scenă și transmisiunea live au fiecare propria fereastră și propriul aspect.",
         "screens": [
           "Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran",
           "Ecranul din sală, cu prima strofă și gama Do major"
@@ -302,7 +302,7 @@
       },
       {
         "time": "10:05",
-        "title": "Găsește orice cântare din prima",
+        "title": "Caută o cântare după titlu sau versuri",
         "body": "Cineva cere o cântare care nu e în prezentare? Aplicația are peste 26.000 de cântări în română. Caută după titlu sau după un vers, cu sau fără diacritice.",
         "screens": [
           "Cântările din Church Hub: „izbavitorul vietii”, scris fără diacritice, găsește „Isus e Domnul E Salvatorul”, în Fa major, după un vers"
@@ -327,7 +327,7 @@
       },
       {
         "time": "10:45",
-        "title": "Predica, pe limba fiecăruia",
+        "title": "Urmărește predica în traducere",
         "body": "Predica e tradusă pe loc. Oaspeții deschid un link pe telefon, își aleg limba și ascultă sau citesc traducerea. Ai nevoie de internet și de o cheie OpenAI sau Gemini.",
         "screens": [
           "Pagina Traducere live din Church Hub, cu linkul pentru ascultători și traducerea din română în engleză, maghiară și ucraineană",
@@ -340,13 +340,13 @@
         "body": "Conectează o dată OBS și YouTube. Apoi pornești transmisiunea cu un clic, iar OBS schimbă singur scena când afișezi o cântare, un verset sau un anunț. Ghidul te ajută să pregătești OBS pas cu pas.",
         "screens": [
           "Ecranul din sală, cu Ioan 3:16",
-          "Scenele slujbei în pagina Transmisiune live din Church Hub, cu scena Biblie activă"
+          "Pagina Transmisiune live din Church Hub, cu scena „Biblie” activă"
         ]
       },
       {
         "time": "După slujbă",
         "title": "Vezi ce s-a cântat și în ce gamă",
-        "body": "În Gamele cântărilor vezi cântările afișate azi, de câte ori și în ce gamă, pe calculator sau pe telefon.",
+        "body": "Deschide Gamele cântărilor pe calculator sau pe telefon. Vezi în ce gamă s-a cântat fiecare cântare azi și de câte ori a fost afișată.",
         "screens": [
           "Pagina Gamele cântărilor din Church Hub pe telefon, cu cele cinci cântări afișate azi și gama fiecăreia"
         ]
@@ -365,8 +365,8 @@
         "body": "Exportă o cântare ca PDF sau Word și salvează prezentarea într-un fișier sau editeaz-o ca text."
       },
       "clicker": {
-        "title": "Clicker de prezentare",
-        "body": "Schimbă slide-urile cu un clicker. Apasă butonul de ecran negru ca să ascunzi ce se afișează."
+        "title": "Telecomandă pentru prezentări",
+        "body": "Schimbă slide-urile cu telecomanda. Apasă butonul pentru ecran negru ca să ascunzi slide-ul."
       },
       "music": {
         "title": "Muzică de fundal",
@@ -383,16 +383,16 @@
     }
   },
   "trust": {
-    "title": "Gratuit, deschis și al bisericii",
-    "body": "Church Hub e făcut pentru biserici. Îl folosești gratuit, fără cont, iar datele rămân ale bisericii.",
+    "title": "Costuri, confidențialitate și cod sursă",
+    "body": "Poți folosi Church Hub gratuit, fără cont. Datele aparțin bisericii tale.",
     "points": [
       {
         "title": "Gratuit",
         "body": "Poți afișa conținut pe ecran fără abonament și fără cont."
       },
       {
-        "title": "Merge fără internet",
-        "body": "Pe calculatorul bisericii poți folosi biblioteca de cântări și Biblia și poți afișa pe ecran ce ai pregătit, chiar și fără internet."
+        "title": "Funcționează fără internet",
+        "body": "Pe calculatorul bisericii poți căuta cântări, citi Biblia și proiecta slide-uri fără internet."
       },
       {
         "title": "Confidențialitate",
@@ -431,7 +431,7 @@
     ]
   },
   "download": {
-    "title": "Gata pentru duminică?",
+    "title": "Descarcă Church Hub",
     "body": "Descarcă Church Hub pe calculatorul bisericii. E gratuit și nu ai nevoie de cont.",
     "listLabel": "Toate sistemele",
     "yourSystem": "Sistemul tău",
@@ -447,15 +447,15 @@
     "items": [
       {
         "question": "Costă ceva?",
-        "answer": "Church Hub e gratuit, cu sursă deschisă, iar codul e public pe GitHub. Doar pentru traducerea live folosești cheia OpenAI sau Gemini a bisericii și plătești direct furnizorului."
+        "answer": "Church Hub e gratuit, iar codul sursă e public pe GitHub. Pentru traducerea live folosești cheia OpenAI sau Gemini a bisericii și plătești direct furnizorului."
       },
       {
         "question": "Am nevoie de cont?",
-        "answer": "Poți instala aplicația și afișa conținut pe ecran fără cont. Și Church Hub Cloud merge fără cont; dacă te conectezi, devii proprietarul bisericii și ai copii de rezervă în cloud."
+        "answer": "Poți instala Church Hub, proiecta slide-uri și sincroniza datele prin Church Hub Cloud fără cont. Conectează-te ca să devii proprietarul bisericii în aplicație și să activezi copiile de rezervă în cloud."
       },
       {
         "question": "Merge fără internet?",
-        "answer": "Pe calculatorul bisericii poți folosi biblioteca de cântări și Biblia și poți afișa pe ecran ce ai pregătit, chiar și fără internet. Ai nevoie de internet doar pentru transmisiunea live, traducerea live și sincronizarea în cloud."
+        "answer": "Pe calculatorul bisericii poți căuta cântări, citi Biblia și proiecta slide-uri fără internet. Pentru transmisiuni live, traducere live și sincronizare în cloud ai nevoie de internet."
       },
       {
         "question": "Pe ce sisteme merge?",
@@ -467,7 +467,7 @@
       },
       {
         "question": "Ce se întâmplă cu datele bisericii?",
-        "answer": "Datele rămân pe calculatorul bisericii, unde parolele, cheile API și conturile conectate sunt criptate și nu ajung niciodată în cloud. Sincronizarea în cloud e opțională și trimite doar cântările, prezentările și setările bisericii."
+        "answer": "Datele bisericii se păstrează pe calculatorul ei. Parolele, cheile API și conturile conectate sunt criptate și nu se sincronizează în cloud. Poți activa sincronizarea în cloud pentru a avea cântările, prezentările și setările pe mai multe dispozitive."
       },
       {
         "question": "Pot importa cântările pe care le am deja?",

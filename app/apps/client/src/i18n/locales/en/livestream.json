@@ -64,16 +64,16 @@
       "starting_engine": "Starting the livestream…",
       "starting_obs": "Starting the livestream in OBS…",
       "completed": "Livestream started",
-      "error": "Couldn’t start the livestream."
+      "error": "Couldn’t start the livestream. Check the source settings and try again."
     },
     "refused": {
-      "notOnChurchHub": "OBS doesn't stream to Church Hub. Set it up first.",
-      "stillOnChurchHub": "OBS still streams to Church Hub. Restore its settings first.",
-      "open": "Open Stream source"
+      "notOnChurchHub": "Set up OBS to stream to Church Hub before you start.",
+      "stillOnChurchHub": "OBS is still set to stream to Church Hub. Restore the previous OBS settings first.",
+      "open": "Open source settings"
     },
     "cancelConfirm": {
       "title": "Cancel livestream startup?",
-      "message": "The livestream is starting. Stopping now cancels the start.",
+      "message": "If you stop now, the livestream won’t start.",
       "confirm": "Stop livestream",
       "cancel": "Continue"
     }
@@ -93,7 +93,7 @@
   "scenes": {
     "title": "Scenes",
     "subtitle": "OBS scenes in the order they appear on the Livestream page.",
-    "noScenes": "No OBS scenes yet. The setup guide shows how to make the first one.",
+    "noScenes": "No OBS scenes yet. Follow the setup guide to create one.",
     "settings": "Scene settings",
     "sceneSettings": "Scene settings",
     "displayName": "Display name",
@@ -104,8 +104,8 @@
     "addShortcut": "Add shortcut",
     "removeShortcut": "Remove",
     "recordShortcut": "Press keys…",
-    "clickToRecord": "Click to record",
-    "recording": "Recording…",
+    "clickToRecord": "Set shortcut",
+    "recording": "Waiting for keys…",
     "noShortcuts": "Add a shortcut to switch to this scene.",
     "shortcutConflict": "Already used by “{{scene}}”",
     "streamSceneSettings": "Livestream start and end",
@@ -168,9 +168,9 @@
     "youtubeReauthRequired": "YouTube needs you to sign in again.",
     "broadcastFailed": "Couldn’t create the livestream. Check your YouTube connection and try again.",
     "sceneSwitchFailed": "Couldn’t switch scenes. Check the OBS connection and try again.",
-    "startStreamFailed": "Couldn’t start the livestream.",
+    "startStreamFailed": "Couldn’t start the livestream. Check the source settings and try again.",
     "stopStreamFailed": "Couldn’t stop the livestream. Try again.",
-    "obsNotConnected": "OBS isn’t connected. Connect to OBS first.",
+    "obsNotConnected": "Connect to OBS first.",
     "retry": "Try again",
     "dismiss": "Dismiss"
   },
@@ -278,7 +278,7 @@
     },
     "overview": {
       "description": "Set up the livestream source, your YouTube channel, OBS, the audio mixer, and scenes.",
-      "source": "Choose OBS direct to YouTube, OBS through Church Hub, or a camera.",
+      "source": "Stream from OBS directly to YouTube, through Church Hub, or from a camera.",
       "youtube": "Choose the channel, template, and details for each new livestream.",
       "obs": "Connect to OBS Studio and set the password.",
       "mixer": "Connect the mixer and set up its channels for scene changes.",
@@ -311,13 +311,13 @@
       "title": "Title and description",
       "description": "What viewers see on YouTube.",
       "streamTitle": "Title",
-      "streamTitleHint": "The date in the title (16.11.2025, 16 noiembrie 2025) updates to the date of the livestream.",
+      "streamTitleHint": "Church Hub updates dates such as 16.11.2025 or 16 November 2025 in the title to match the livestream date.",
       "streamDescription": "Description",
       "streamDescriptionHint": "Shown under the video.",
       "chapters": "Songs and verses in the description",
       "chaptersHint": "Each song or Bible verse shown during the livestream becomes a video chapter. Its full text goes below the description.",
       "category": "Category",
-      "categoryHint": "Helps YouTube show the livestream to the right people.",
+      "categoryHint": "Helps YouTube recommend your livestream.",
       "categoryPlaceholder": "Channel default",
       "tags": "Tags",
       "tagsHint": "Enter words people might search for, separated by commas."
@@ -338,14 +338,14 @@
       "title": "Livestream",
       "description": "Choose how the livestream reaches YouTube and when it starts and ends.",
       "streamKey": "Stream key",
-      "streamKeyHint": "Choose the same stream key as in OBS to link it to the livestream.",
+      "streamKeyHint": "Choose the stream key you use in OBS for this livestream.",
       "latency": "Delay",
       "latencyNormal": "Normal",
       "latencyLow": "Low",
       "latencyUltraLow": "Very low",
       "latencyHint": {
-        "normal": "Best picture quality. Viewers watch with a delay of about 15–30 seconds.",
-        "low": "Viewers watch with a delay of a few seconds. This works well for talking with people in the chat.",
+        "normal": "Best picture quality, with a delay of about 15–30 seconds.",
+        "low": "A delay of a few seconds makes it easier to respond to live chat.",
         "ultraLow": "Viewers watch almost in real time, with lower picture quality and without 1440p or 4K."
       },
       "dvr": "Rewind (DVR)",
@@ -414,7 +414,7 @@
     },
     "relay": {
       "title": "OBS destination",
-      "description": "In OBS, choose “Custom” under Settings › Stream › Service, paste one of the servers below and leave Stream Key empty. Church Hub can fill in the settings for you.",
+      "description": "In OBS, go to Settings › Stream and choose “Custom” under Service. Paste an address below into Server and leave Stream Key blank. Church Hub can fill these in for you.",
       "port": "Port",
       "portHint": "1935, unless another program uses it.",
       "serverLocal": "Server for OBS on this computer",
@@ -424,12 +424,12 @@
       "obs": {
         "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first.",
         "usesChurchHub": "OBS streams to Church Hub.",
-        "elsewhere": "OBS streams somewhere else.",
-        "outdated": "OBS streams to Church Hub with an old address or key.",
+        "elsewhere": "OBS is set to stream to another destination.",
+        "outdated": "OBS is using an outdated Church Hub address or key. Set up OBS again.",
         "tooOld": "Church Hub needs OBS 28 or newer. You have OBS {{version}}.",
         "setUp": "Set up OBS",
         "restore": "Restore OBS settings",
-        "failed": "Couldn’t change the OBS settings ({{error}}).",
+        "failed": "Couldn’t change the OBS settings ({{error}}). Check the OBS connection and try again.",
         "stillOnChurchHub": "OBS is still streaming to Church Hub."
       },
       "setUpConfirm": {
@@ -444,7 +444,7 @@
       },
       "newKeyConfirm": {
         "title": "Create a new stream key?",
-        "message": "Church Hub updates the key in OBS if it’s connected. Otherwise, enter the new key in OBS so it can keep streaming to Church Hub.",
+        "message": "The new key changes the server address. If OBS is connected, Church Hub updates it automatically. Otherwise, paste the new address into OBS and leave Stream Key blank.",
         "confirm": "Create new key"
       },
       "portInvalid": "Choose a port from 1024 to 65535.",
@@ -474,11 +474,11 @@
       "videoBitrateInvalid": "Choose a video bitrate from 500 to 20000 kbit/s."
     },
     "cancel": "Cancel",
-    "saveFailed": "Couldn’t save the settings ({{error}}).",
-    "loadFailed": "Couldn’t load the source settings ({{error}})."
+    "saveFailed": "Couldn’t save the settings ({{error}}). Try again.",
+    "loadFailed": "Couldn’t load the source settings ({{error}}). Reopen the page to try again."
   },
   "sourceStatus": {
-    "waitingForObs": "Waiting for OBS",
+    "waitingForObs": "Waiting for a signal from OBS",
     "receivingFromObs": "Receiving from OBS",
     "toYouTubeAndWeb": "YouTube and the web (HLS)",
     "webOnly": "Only the web (HLS): YouTube is not set up",
@@ -512,7 +512,7 @@
       "description": "Use an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO). Each livestream has its own folder, and the secret key stays on this computer.",
       "enable": "Upload each livestream",
       "enabledHint": "Each new livestream uploads to the bucket as it happens.",
-      "offHint": "When off, livestreams go only to YouTube.",
+      "offHint": "When off, Church Hub won’t upload livestreams to S3.",
       "preview": "Livestream address",
       "previewHint": "Each folder name includes the livestream date, time, and a short ID.",
       "test": "Test connection",
@@ -521,7 +521,7 @@
       "testFailed": "Couldn’t test the connection ({{error}}). Check the bucket settings.",
       "save": "Save",
       "saved": "HLS & S3 settings saved",
-      "saveFailed": "Couldn’t save the settings ({{error}})."
+      "saveFailed": "Couldn’t save the settings ({{error}}). Try again."
     },
     "lastStream": {
       "title": "Last livestream",
@@ -537,5 +537,18 @@
       "upToDate": "Up to date",
       "lastError": "Last error: {{error}}"
     }
+  },
+  "youtubeConnection": {
+    "connecting": "Connecting to YouTube…",
+    "connected": "YouTube channel connected",
+    "redirecting": "Opening YouTube settings…",
+    "failed": "Couldn’t connect to YouTube",
+    "incomplete": "Sign-in was incomplete. Connect your YouTube account again.",
+    "saveFailed": "Couldn’t save the connection. Try connecting again."
+  },
+  "serverErrors": {
+    "stop": "stop the livestream before changing the source",
+    "failed": "no confirmation from the church computer",
+    "invalid": "check the source settings"
   }
 }

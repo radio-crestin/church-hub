@@ -4,7 +4,7 @@
     "description": "Choose where and how to show content. Each screen type has its own layout and settings.",
     "addScreen": "Add screen",
     "addFirstScreen": "Add first screen",
-    "noScreens": "No screens",
+    "noScreens": "No screens yet.",
     "noScreensDescription": "Add a screen to choose how content appears on it.",
     "screenName": "Screen name",
     "screenNamePlaceholder": "e.g., Main projector",
@@ -35,7 +35,7 @@
       "noScene": "Default (no scene)",
       "loading": "Loading…",
       "nextSlidePreview": "Next slide preview",
-      "screenSharePreview": "Shared screen preview",
+      "screenSharePreview": "Screen projection preview",
       "slideType": "Slide type",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
@@ -58,7 +58,7 @@
       "announcement": "Announcement",
       "versete_tineri": "Bible verses",
       "empty": "Empty / clock",
-      "screen_share": "Screen sharing"
+      "screen_share": "Screen projection"
     },
     "panels": {
       "position": "Position and size",
@@ -91,7 +91,7 @@
       "unit": "Unit",
       "pixels": "Pixels",
       "percent": "Percent",
-      "constraints": "Edge spacing",
+      "constraints": "Margins",
       "element": "Element",
       "top": "Top",
       "bottom": "Bottom",
@@ -145,14 +145,14 @@
     "animation": {
       "animationIn": "Entrance animation",
       "animationOut": "Exit animation",
-      "slideTransitionOut": "Slide transition out",
+      "slideTransitionOut": "Outgoing slide transition",
       "slideTransitionOutDescription": "How the old content leaves when you change slides.",
-      "slideTransitionIn": "Slide transition in",
+      "slideTransitionIn": "Incoming slide transition",
       "slideTransitionInDescription": "How the new content appears when you change slides.",
       "type": "Type",
       "duration": "Duration",
       "delay": "Delay",
-      "easing": "Speed curve",
+      "easing": "Animation speed",
       "types": {
         "none": "None",
         "fade": "Fade",
@@ -210,8 +210,8 @@
       "heavyGif": {
         "title_one": "Large animated GIF",
         "title_other": "Large animated GIFs",
-        "message_one": "Long animated GIFs can stutter or freeze on screens. For smoother playback, convert this GIF to MP4 (H.264) or WebM, for example with a GIF-to-MP4 converter, and upload the video.",
-        "message_other": "Long animated GIFs can stutter or freeze on screens. For smoother playback, convert these GIFs to MP4 (H.264) or WebM, for example with a GIF-to-MP4 converter, and upload the videos.",
+        "message_one": "Large GIFs may stutter or freeze on screen. For smoother playback, convert this GIF to MP4 (H.264) or WebM and upload the video.",
+        "message_other": "Large GIFs may stutter or freeze on screen. For smoother playback, convert these GIFs to MP4 (H.264) or WebM and upload the videos.",
         "details_one": "{{size}} · {{count}} frame",
         "details_other": "{{size}} · {{count}} frames",
         "confirm": "Upload anyway"
@@ -243,7 +243,7 @@
       "screenSizeDescription": "Enter the projector or TV resolution. The editor uses it to lay out text."
     },
     "screenShare": {
-      "title": "Screen sharing",
+      "title": "Screen projection",
       "videoSettings": "Video display",
       "videoPosition": "Position and size",
       "objectFit": "Video fit",
@@ -285,7 +285,7 @@
     },
     "clock": {
       "enableForSlideType": "Show clock on this slide type",
-      "enableDescription": "Shows the time on this slide type. Its look and place are the same on every slide type.",
+      "enableDescription": "Show the time on this slide type. The clock has the same style and position on all slides.",
       "sharedSettings": "Clock settings for all slide types",
       "format": "Format",
       "showSeconds": "Show seconds",
@@ -333,7 +333,7 @@
     "add": "Add screen",
     "addFirst": "Add first screen",
     "edit": "Edit",
-    "empty": "No screens",
+    "empty": "No screens yet.",
     "emptyDescription": "Add a screen to show presentations on another monitor or in a window.",
     "name": "Screen name",
     "namePlaceholder": "e.g., Main screen, Stage screen",
@@ -430,8 +430,8 @@
       "start": "Project my screen",
       "stop": "Stop projecting",
       "error": {
-        "notSupported": "This browser can’t share your screen. Try another browser.",
-        "failed": "Screen sharing didn’t work. Try again.",
+        "notSupported": "This browser can’t project your screen. Try another browser.",
+        "failed": "Couldn’t project your screen. Try again.",
         "permission": "Church Hub needs permission to record the screen. Allow access in System Settings → Privacy & Security → Screen Recording, then reopen Church Hub."
       },
       "picker": {
@@ -526,7 +526,7 @@
     },
     "toast": {
       "saved": "Theme saved",
-      "savedAsCopy": "Built-in themes are fixed. Changes saved as “{{name}}”",
+      "savedAsCopy": "Your changes were saved as “{{name}}”. The built-in theme stays the same.",
       "duplicated": "Theme “{{name}}” created",
       "renamed": "Theme renamed",
       "deleted": "Theme deleted",
@@ -576,5 +576,41 @@
       "slide": "This slide",
       "slides": "Slides"
     }
+  },
+  "displayControls": {
+    "invalid": "This screen link is invalid. Check the link and try again.",
+    "exitKiosk": "Exit kiosk mode",
+    "exitFull": "Exit full screen",
+    "enterFull": "Enter full screen",
+    "dim": "Connection lost. Tap to restore screen brightness."
+  },
+  "diagnostics": {
+    "title": "WebSocket diagnostics",
+    "status": "Status",
+    "address": "Address",
+    "messages": "Messages",
+    "updates": "State updates",
+    "blocked": "Old updates ignored",
+    "last": "Last message",
+    "receivedAt": "Received timestamp",
+    "applied": "Last applied update",
+    "local": "Local timestamp",
+    "receivedSlide": "Received slide index",
+    "localSlide": "Local slide index",
+    "connected": "Connected",
+    "connecting": "Connecting…",
+    "disconnected": "Disconnected",
+    "error": "Error"
+  },
+  "slideSamples": {
+    "song": "Hallelujah, hallelujah\nGlory to the Lord\nHallelujah, hallelujah\nPraise his holy name",
+    "title": "Hallelujah, glory to the Lord",
+    "verseRef": "John 3:16",
+    "verse": "For God so loved the world that he gave his only Son, so that everyone who believes in him will not perish but have eternal life.",
+    "passageRef": "Psalm 23:1–3",
+    "passage": "The LORD is my shepherd; I have everything I need. He lets me rest in green meadows; he leads me beside peaceful streams. He renews my strength. He guides me along right paths, bringing honor to his name.",
+    "announcement": "<h1>Sunday service</h1><p>Next Sunday’s service starts at 10 a.m.</p>",
+    "readingRef": "Romans 8:28",
+    "reading": "And we know that God causes everything to work together for the good of those who love God and are called according to his purpose for them."
   }
 }

@@ -1,8 +1,10 @@
+import type { TFunction } from 'i18next'
+
 import type { ContentType } from '../../types'
 import type { ContentData } from '../rendering/types'
 
 /** What the editor draws on each slide type while its layout is edited. */
-export const SAMPLE_CONTENT: Record<
+export function sampleContent(t: TFunction): Record<
   ContentType,
   {
     main?: string
@@ -13,47 +15,52 @@ export const SAMPLE_CONTENT: Record<
     songTitle?: string
     songTitleNumber?: string
   }
-> = {
-  song: {
-    main: 'Aleluia, Aleluia!\nMărire Domnului!\nAleluia, Aleluia!\nSlăvit să fie El!',
-    songKey: 'G',
-    amen: 'Amin!',
-    songTitle: 'Aleluia, mărire Domnului',
-    songTitleNumber: 'PDC 19',
-  },
-  song_first_slide: {
-    main: 'Aleluia, Aleluia!\nMărire Domnului!\nAleluia, Aleluia!\nSlăvit să fie El!',
-    songKey: 'G',
-  },
-  song_last_slide: {
-    main: 'Aleluia, Aleluia!\nMărire Domnului!\nAleluia, Aleluia!\nSlăvit să fie El!',
-    amen: 'Amin!',
-  },
-  bible: {
-    reference: 'Ioan 3:16',
-    main: 'Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viață veșnică.',
-  },
-  bible_passage: {
-    reference: 'Psalmul 23:1-3',
-    main: 'Domnul este Păstorul meu: nu voi duce lipsă de nimic. El mă paște în pășuni verzi și mă duce la ape de odihnă; îmi înviorează sufletul.',
-  },
-  announcement: {
-    main: '<h1>Anunț Important</h1><p>Program special duminica viitoare!</p>',
-  },
-  versete_tineri: {
-    person: 'Andrei Popescu',
-    reference: 'Romani 8:28',
-    main: 'De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu.',
-  },
-  empty: {},
-  screen_share: {},
-  // A deck slide brings its own design: there is no layout to edit.
-  deck_slide: {},
+> {
+  return {
+    song: {
+      main: t('slideSamples.song'),
+      songKey: 'G',
+      amen: 'Amin!',
+      songTitle: t('slideSamples.title'),
+      songTitleNumber: 'PDC 19',
+    },
+    song_first_slide: {
+      main: t('slideSamples.song'),
+      songKey: 'G',
+    },
+    song_last_slide: {
+      main: t('slideSamples.song'),
+      amen: 'Amin!',
+    },
+    bible: {
+      reference: t('slideSamples.verseRef'),
+      main: t('slideSamples.verse'),
+    },
+    bible_passage: {
+      reference: t('slideSamples.passageRef'),
+      main: t('slideSamples.passage'),
+    },
+    announcement: {
+      main: t('slideSamples.announcement'),
+    },
+    versete_tineri: {
+      person: 'Andrei Popescu',
+      reference: t('slideSamples.readingRef'),
+      main: t('slideSamples.reading'),
+    },
+    empty: {},
+    screen_share: {},
+    // A deck slide brings its own design: there is no layout to edit.
+    deck_slide: {},
+  }
 }
 
 /** A slide type's sample, as the renderer takes it. */
-export function sampleContentData(contentType: ContentType): ContentData {
-  const sample = SAMPLE_CONTENT[contentType]
+export function sampleContentData(
+  contentType: ContentType,
+  samples: ReturnType<typeof sampleContent>,
+): ContentData {
+  const sample = samples[contentType]
   switch (contentType) {
     case 'song':
     case 'song_first_slide':

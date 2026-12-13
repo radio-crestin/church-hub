@@ -1,3 +1,4 @@
+import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
 import type { ScheduleWithItems } from '../../schedules/types'
@@ -32,14 +33,14 @@ function getFileTypeConfig(format: ScheduleExportFormat): FileTypeConfig {
     case 'pptx':
       return {
         extension: 'zip',
-        filterName: 'ZIP Archive',
+        filterName: i18n.t('schedules:files.zip'),
         mimeType: 'application/zip',
       }
     case 'churchprogram':
     default:
       return {
         extension: 'churchprogram',
-        filterName: 'Church Program',
+        filterName: i18n.t('schedules:export.formats.churchprogram.name'),
         mimeType: 'application/json',
       }
   }

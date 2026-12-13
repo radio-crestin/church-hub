@@ -15,11 +15,11 @@
   "source": {
     "label": "Surse",
     "openedFile": "(fișier)",
-    "lastChecked": "Verificat {{when}}",
+    "lastChecked": "Ultima verificare: {{when}}",
     "checkAll": "Verifică sursele",
     "checkingAll": "Se verifică sursele…",
     "upToDate": "La zi",
-    "downloadFailed": "Nu s-au putut descărca cântările ({{status}}).",
+    "downloadFailed": "Nu s-au putut descărca cântările ({{status}}). Încearcă din nou.",
     "checkFailed": "Nu s-a putut verifica sursa. {{error}}"
   },
   "verdict": {
@@ -64,7 +64,7 @@
   },
   "settings": {
     "title": "Actualizări pentru cântări",
-    "description": "Church Hub îți verifică sursele de cântări la scurt timp după pornire, apoi zilnic, dacă ai internet. Aplicația sincronizează automat cântările noi și actualizările pentru cele nemodificate, îți păstrează modificările și lasă la „Descarcă cântări” cântările pe care s-ar putea să le ai deja sub alt titlu.",
+    "description": "Dacă ai internet, Church Hub verifică sursele după pornire, apoi zilnic. Adaugă cântările noi și le actualizează pe cele pe care nu le-ai editat. Modificările tale se păstrează. La „Descarcă cântări” poți verifica dacă ai deja unele cântări sub alt titlu.",
     "enableLabel": "Sincronizează automat cântările noi și actualizările",
     "checkNow": "Verifică acum",
     "enableHint": "Când sincronizarea automată e oprită, poți sincroniza totul din notificare sau poți verifica fiecare modificare la „Descarcă cântări”.",
@@ -113,7 +113,7 @@
       "songs_one": "{{count}} cântare",
       "songs_few": "{{count}} cântări",
       "songs_other": "{{count}} de cântări",
-      "syncedAt": "Sincronizată la {{time}}",
+      "syncedAt": "Ultima sincronizare: {{time}}",
       "notSynced": "Încă nesincronizată",
       "copyLink": "Copiază linkul",
       "copied": "Link copiat",
@@ -133,11 +133,11 @@
       "wholeLibrary": "Toată biblioteca",
       "chosenSongs": "Categoriile și cântările alese",
       "listed": "Afișează în catalogul public",
-      "listedHint": "Cu opțiunea debifată, doar cei care au linkul pot găsi cântările.",
+      "listedHint": "Dacă lași opțiunea debifată, doar cei care au linkul pot găsi cântările.",
       "button": "Distribuie",
       "update": "Salvează",
       "inCatalog": "În catalog",
-      "unlisted": "Doar prin link",
+      "unlisted": "Doar cu link",
       "stop": "Oprește distribuirea",
       "edit": "Editează",
       "failed": "A apărut o problemă la distribuirea cântărilor. {{error}}",
@@ -200,7 +200,7 @@
     "syncDone_other": "{{count}} de cântări sincronizate",
     "syncFailed": "Nu s-au putut sincroniza cântările. {{error}}",
     "checkingTitle": "Se verifică sursele…",
-    "checkingDescription": "Cântările noi și actualizările vor apărea aici după verificare. Verificarea nu încetinește aplicația.",
+    "checkingDescription": "Cântările noi și actualizările vor apărea aici. Poți folosi aplicația în timp ce Church Hub verifică sursele.",
     "cancel": "Anulează"
   },
   "changed": {
@@ -210,10 +210,10 @@
     "badge": "Versiune nouă",
     "subtitle": "{{source}} · Versiune mai nouă a cântării din biblioteca ta",
     "update": "Actualizează",
-    "keep": "Păstrează versiunea",
+    "keep": "Păstrează versiunea mea",
     "editedBadge": "Modificată aici · versiune nouă",
     "editedSubtitle": "{{source}} · Versiune mai nouă a unei cântări pe care ai editat-o aici",
-    "editedUpdate": "Dacă actualizezi cântarea, această versiune va înlocui modificările tale.",
+    "editedUpdate": "Dacă actualizezi cântarea, pierzi modificările făcute aici.",
     "followsSource": "Cântările pe care nu le-ai modificat se actualizează automat din sursa lor."
   },
   "recoverTitles": {
@@ -235,5 +235,23 @@
     "meta_other": "{{publisher}} · {{count}} de cântări",
     "add": "Adaugă",
     "added": "Adăugată"
+  },
+  "openedFile": {
+    "unavailable": "Fișierul de cântări nu mai este disponibil. Deschide-l din nou."
+  },
+  "serverErrors": {
+    "choose": "Alege cel puțin o categorie sau o cântare.",
+    "missing": "Aceste cântări nu mai sunt distribuite. Reîncarcă lista.",
+    "checking": "Așteaptă să se încheie verificarea cântărilor și încearcă din nou.",
+    "storage": "Configurează mai întâi stocarea S3.",
+    "changed": "Biblioteca s-a modificat. Reîncarcă lista și încearcă din nou.",
+    "link": "Lipește linkul complet către sursa de cântări.",
+    "invalid": "Verifică dacă linkul duce la o sursă de cântări Church Hub.",
+    "newer": "Actualizează Church Hub ca să folosești această sursă de cântări.",
+    "credentials": "Șterge numele de utilizator și parola din link.",
+    "https": "Folosește un link care începe cu https://",
+    "archive": "Fișierul de cântări este incomplet. Descarcă-l din nou.",
+    "cloud": "Conectează-te mai întâi la Church Hub Cloud.",
+    "exportRetry": "Verifică conexiunea și încearcă din nou."
   }
 }

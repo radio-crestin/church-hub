@@ -10,7 +10,7 @@
     "events_one": "{{count}} eveniment",
     "events_few": "{{count}} evenimente",
     "events_other": "{{count}} de evenimente",
-    "notSent": "Nimic trimis încă",
+    "notSent": "Nu s-a trimis încă niciun eveniment.",
     "toggle": "Trimite evenimente către {{name}}",
     "toggleFailed": "Nu s-a putut porni sau opri webhook-ul {{name}}. {{error}}",
     "off": "Oprit",
@@ -26,15 +26,15 @@
     "stream.stopped": "Transmisiune live oprită",
     "stream.failed": "Transmisiune live eșuată",
     "song.shown": "Cântare afișată",
-    "song.slide_changed": "Slide schimbat",
+    "song.slide_changed": "Slide-ul cântării s-a schimbat",
     "song.hidden": "Cântare ascunsă",
     "bible.shown": "Verset afișat",
     "bible.verse_changed": "Verset schimbat",
     "bible.hidden": "Verset ascuns",
     "announcement.shown": "Anunț afișat",
     "announcement.hidden": "Anunț ascuns",
-    "media.shown": "Media afișată",
-    "media.hidden": "Media ascunsă",
+    "media.shown": "Fișier media afișat",
+    "media.hidden": "Fișier media ascuns",
     "screen.blanked": "Conținut ascuns",
     "screen.unblanked": "Conținut afișat din nou",
     "presentation.cleared": "Prezentarea s-a oprit",
@@ -43,7 +43,7 @@
   },
   "form": {
     "newTitle": "Webhook nou",
-    "description": "Alege unde și ce evenimente să trimiți.",
+    "description": "Alege ce evenimente trimiți și unde.",
     "notFound": "Acest webhook nu mai există.",
     "destination": {
       "title": "Destinație"
@@ -55,15 +55,15 @@
     },
     "url": {
       "label": "URL",
-      "hint": "Lipește URL-ul cu tot cu token. Church Hub trimite aici fiecare eveniment printr-o cerere POST, inclusiv la adrese din rețeaua bisericii, și păstrează URL-ul criptat pe acest calculator.",
+      "hint": "Lipește adresa URL completă, inclusiv tokenul dacă există. Church Hub trimite aici fiecare eveniment printr-o cerere POST. Poți folosi și o adresă din rețeaua bisericii. Adresa se păstrează criptată pe acest calculator.",
       "placeholder": "https://exemplu.ro/church-hub",
       "hintSaved": "URL-ul e păstrat criptat pe acest calculator. Lasă câmpul gol ca să-l păstrezi sau lipește altul."
     },
     "secret": {
       "label": "Cheie de semnare",
-      "hint": "Folosește o cheie de semnare ca destinatarul să poată verifica dacă cererile vin de la această instalare Church Hub. Lasă câmpul gol ca să trimiți cereri fără semnătură.",
+      "hint": "Cu o cheie de semnare, destinatarul poate verifica dacă cererile vin din aplicația ta Church Hub. Lasă câmpul gol ca să trimiți cereri nesemnate.",
       "optional": "Opțional",
-      "saved": "Lasă gol ca s-o păstrezi",
+      "saved": "Lasă câmpul gol ca să păstrezi cheia",
       "again": "Introdu-o din nou dacă schimbi URL-ul",
       "generate": "Generează",
       "copy": "Copiază",
@@ -78,7 +78,7 @@
       "allInGroup": "Toate",
       "allInGroupLabel": "Selectează toate evenimentele din grupul „{{group}}”"
     },
-    "cancel": "Renunță",
+    "cancel": "Anulează",
     "save": "Salvează",
     "saving": "Se salvează…",
     "added": "Webhook adăugat",
@@ -128,5 +128,14 @@
     "docs": "Formatul datelor trimise",
     "description": "Pentru cei care dezvoltă un sistem care primește webhook-uri.",
     "howTo": "Verifică o cerere"
+  },
+  "serverErrors": {
+    "missing": "Acest webhook nu mai există. Reîncarcă lista.",
+    "url": "Scrie adresa webhook-ului și salveaz-o.",
+    "protocol": "Începe adresa cu http:// sau https://",
+    "blocked": "Această adresă nu este permisă. Introdu altă adresă.",
+    "events": "Alege cel puțin un eveniment.",
+    "unknown": "Unul dintre evenimente nu este disponibil. Alege evenimente din listă.",
+    "name": "Dă un nume webhook-ului."
   }
 }

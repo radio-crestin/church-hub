@@ -19,26 +19,26 @@
       "plays": "Redări",
       "lastPlayed": "Ultima redare"
     },
-    "plays_one": "O redare",
+    "plays_one": "{{count}} redare",
     "plays_few": "{{count}} redări",
     "plays_other": "{{count}} de redări",
-    "queue": "Adaugă",
+    "queue": "Adaugă în listă",
     "more": "Mai multe acțiuni",
     "viewActions": "Acțiuni pentru listă",
     "newPlaylistWith": "Creează playlist",
     "removeFromPlaylist": "Scoate din playlist",
     "hint": "Apasă pe o piesă ca s-o redai. Din meniul ⋮ o poți adăuga într-un playlist.",
     "empty": {
-      "all": "Biblioteca e goală",
-      "recent": "Nicio piesă redată",
-      "playlist": "Playlistul e gol",
+      "all": "Nu ai încă piese în bibliotecă.",
+      "recent": "Nu ai redat încă nicio piesă.",
+      "playlist": "Nu ai încă piese în acest playlist.",
       "folder": "Nicio piesă în folder",
       "search": "Nicio piesă găsită"
     },
     "emptyHint": {
       "all": "Adaugă un folder cu fișiere audio.",
       "recent": "Piesele redate apar aici.",
-      "playlist": "Caută o piesă în bibliotecă și adaug-o din meniul ei ⋮.",
+      "playlist": "Caută o piesă în bibliotecă și adaug-o din meniul ⋮ al piesei.",
       "folder": "Scanează din nou folderul ca să cauți fișiere audio."
     }
   },
@@ -63,7 +63,7 @@
     "empty": "Nu s-a găsit niciun fișier",
     "search": "Caută fișiere…",
     "addToQueue": "Adaugă în lista de redare",
-    "addFolderToQueue": "Adaugă tot în lista de redare",
+    "addFolderToQueue": "Adaugă toate piesele în lista de redare",
     "play": "Redă"
   },
   "player": {
@@ -87,12 +87,12 @@
     "queueEmpty": "Lista de redare e goală",
     "emptyQueue": "Adaugă piese din bibliotecă.",
     "removeFromQueue": "Scoate din lista de redare",
-    "addSongsToQueue": "Adaugă piese în lista de redare, apoi apasă Redă.",
+    "addSongsToQueue": "Adaugă piese în lista de redare, apoi apasă „Redă”.",
     "order": "Ordinea de redare",
     "orders": {
       "in_order": "În ordine",
       "random": "Aleator",
-      "most_played": "Cele mai redate",
+      "most_played": "Cele mai des redate",
       "least_played": "Cele mai rar redate"
     }
   },

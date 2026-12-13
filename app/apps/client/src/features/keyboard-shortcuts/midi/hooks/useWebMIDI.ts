@@ -1,3 +1,4 @@
+import i18n from 'i18next'
 /**
  * Web MIDI API hook for browser-based MIDI support
  * Used as a fallback when server-side native MIDI is not available
@@ -140,7 +141,7 @@ export function useWebMIDI(): UseWebMIDIReturn {
     if (!state.isSupported) {
       setState((prev) => ({
         ...prev,
-        permissionError: 'Web MIDI API is not supported in this browser',
+        permissionError: i18n.t('settings:midiErrors.unsupported'),
       }))
       return false
     }
@@ -173,7 +174,7 @@ export function useWebMIDI(): UseWebMIDIReturn {
       setState((prev) => ({
         ...prev,
         hasPermission: false,
-        permissionError: errorMessage,
+        permissionError: i18n.t('settings:midiErrors.access'),
       }))
       return false
     }

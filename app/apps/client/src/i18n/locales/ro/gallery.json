@@ -22,8 +22,8 @@
     "errors": {
       "unsupportedType": "Formatul fișierului „{{name}}” nu e acceptat. Alege o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
       "fileTooLarge": "Fișierul „{{name}}” e prea mare. Alege o imagine de cel mult 50 MB sau un videoclip de cel mult 1 GB.",
-      "fileTooLargeForStorage": "Fișierul „{{name}}” e prea mare pentru spațiul bisericii. Alege un fișier de cel mult {{max}}.",
-      "storageFull": "Nu s-a putut încărca fișierul „{{name}}” pentru că spațiul bisericii e plin ({{used}} ocupați din {{total}}). Șterge fișierele de care nu mai ai nevoie și încearcă din nou.",
+      "fileTooLargeForStorage": "Fișierul „{{name}}” e prea mare pentru spațiul de stocare al bisericii. Alege un fișier de cel mult {{max}}.",
+      "storageFull": "Nu s-a putut încărca fișierul „{{name}}”. Spațiul de stocare al bisericii e plin ({{used}} din {{total}}). Șterge fișierele de care nu mai ai nevoie și încearcă din nou.",
       "needsChurchPc": "Deocamdată, poți încărca fișierul „{{name}}” doar de pe calculatorul bisericii.",
       "uploadFailed": "Nu s-a putut încărca fișierul „{{name}}”. Încearcă din nou."
     }
@@ -34,8 +34,8 @@
     "present": "Afișează pe ecran",
     "localOnly": "Doar pe acest calculator",
     "localOnlyReason": {
-      "file_too_large": "Fișierul e prea mare pentru spațiul bisericii, așa că nu-l poți afișa pe telefon sau în aplicația web.",
-      "quota_exceeded": "Spațiul bisericii e plin, așa că nu poți afișa fișierul pe telefon sau în aplicația web."
+      "file_too_large": "Fișierul e prea mare pentru spațiul de stocare al bisericii, așa că nu-l poți afișa pe telefon sau în aplicația web.",
+      "quota_exceeded": "Spațiul de stocare al bisericii e plin, așa că nu poți afișa fișierul pe telefon sau în aplicația web."
     }
   },
   "preview": {
@@ -52,12 +52,12 @@
     "failed": "Fișierul nu a putut fi șters. Încearcă din nou."
   },
   "empty": {
-    "all": "Niciun fișier încărcat",
-    "image": "Nicio imagine încărcată",
-    "video": "Niciun videoclip încărcat",
+    "all": "Nu ai încă fișiere în galerie.",
+    "image": "Nu ai încă imagini în galerie.",
+    "video": "Nu ai încă videoclipuri în galerie.",
     "hint": "Poți încărca imagini JPG, PNG, WebP sau GIF. Pentru videoclipuri care se redau pe orice platformă, folosește MP4 (H.264) sau WebM."
   },
   "errors": {
-    "loadFailed": "Nu s-a putut încărca lista de fișiere."
+    "loadFailed": "Nu s-a putut încărca lista de fișiere. Încearcă din nou."
   }
 }

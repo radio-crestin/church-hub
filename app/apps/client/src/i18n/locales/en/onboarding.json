@@ -20,7 +20,7 @@
       "present": "Show songs, verses and announcements on screen.",
       "songs": "Find, edit and show songs on screen.",
       "bible": "Find and show Bible verses on screen.",
-      "schedules": "Plan the order of the service.",
+      "schedules": "Plan the order of service.",
       "gallery": "Show images and videos.",
       "livestream": "Run the YouTube livestream with OBS.",
       "music": "Play music before and after the service.",
@@ -30,7 +30,7 @@
   },
   "cloud": {
     "title": "Church Hub Cloud",
-    "description": "Enter your church’s name and sign in for your church’s own web page and free backups of all your data. Songs and presentations sync across all your computers and phones, and you can open them online even when this computer is off.",
+    "description": "Enter your church’s name and sign in to get a church page and free backups. Songs and presentations sync across your computers and phones. You can open them online even when this computer is off.",
     "localOnly": "Skip cloud setup",
     "later": "You can sign in later in Settings › Church Hub Cloud.",
     "failed": "Couldn’t sign in. Try again or use Church Hub only on this computer.",
@@ -40,7 +40,7 @@
   "done": {
     "title": "All set",
     "description": "Church Hub is ready. The pages you chose will appear in the sidebar.",
-    "later": "You can change all of this anytime in Settings."
+    "later": "You can change your choices anytime in Settings."
   },
   "back": "Back",
   "next": "Continue",

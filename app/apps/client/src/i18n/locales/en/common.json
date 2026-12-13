@@ -1,7 +1,7 @@
 {
   "serverChanged": {
     "title": "Data from another Church Hub app",
-    "description": "This window now shows songs from another Church Hub app that just opened. Close the other app and restart this one to see your data again.",
+    "description": "Another copy of Church Hub opened, and you’re now seeing its songs. Close the other app and restart this one to see your own songs again.",
     "dismiss": "Close"
   },
   "serverTabAsleep": {
@@ -33,10 +33,10 @@
     "versesDescription": "Add all verses on a topic or random verses from a topic or Bible book.",
     "slides": "Slides",
     "slidesDescription": "Create slides with text, images, videos, and animations.",
-    "importPptx": "Import PowerPoint",
-    "importPptxDescription": "Import .pptx slides with their images, videos, and animations.",
+    "importPptx": "Import PowerPoint file",
+    "importPptxDescription": "Import slides from a PowerPoint file (.pptx), including images, videos, and animations.",
     "program": "Presentation",
-    "programDescription": "Add another presentation to show when you reach it."
+    "programDescription": "Add another presentation to this one."
   },
   "fontSize": {
     "increase": "Increase text size",
@@ -113,7 +113,7 @@
     "stillOff": "The church computer still isn't responding. Check that it's on and Church Hub is open.",
     "reasons": {
       "livestream": "From the livestream page, you control OBS and YouTube on the church computer.",
-      "music": "The church computer plays music from its folders through its speakers.",
+      "music": "Music from the church computer plays through its speakers.",
       "live_translation": "Live translation uses the audio coming into the church computer."
     },
     "remoteControl": {
@@ -130,7 +130,7 @@
     "accessKeyId": "Access key",
     "secretAccessKey": "Secret key",
     "publicBaseUrl": "Public bucket address",
-    "secretKept": "Leave blank to keep it",
+    "secretKept": "Leave blank to keep the current key",
     "placeholder": {
       "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
       "region": "auto",
@@ -157,5 +157,16 @@
     "missingHint": "It may have been deleted or may not have synced to this device yet.",
     "copyFailed": "Couldn’t copy the link. Try again.",
     "copied": "Link copied. People in your church can open it."
+  },
+  "picker": {
+    "placeholder": "Choose…",
+    "search": "Search…",
+    "none": "No matches found.",
+    "create": "Create",
+    "createOption": "{{action}} “{{name}}”",
+    "selected": "Selected: {{count}}"
+  },
+  "indicators": {
+    "live": "Live"
   }
 }

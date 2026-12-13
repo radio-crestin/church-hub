@@ -228,7 +228,7 @@ export function ScreenEditor({
   if (!state.screen) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="text-fg-hint">Loading...</div>
+        <div className="text-fg-hint">{t('screens.editor.loading')}</div>
       </div>
     )
   }

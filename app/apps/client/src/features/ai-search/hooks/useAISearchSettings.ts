@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import i18n from 'i18next'
 
 import { getSetting, upsertSetting } from '~/service/settings'
 import type { AISearchConfig, AISearchConfigKey } from '../types'
@@ -26,7 +27,7 @@ export function useAISearchSettings(configKey: AISearchConfigKey) {
         value: JSON.stringify(config),
       })
       if (!success) {
-        throw new Error('Failed to save AI search settings')
+        throw new Error(i18n.t('settings:aiProvider.saveFailed'))
       }
     },
     onSuccess: () => {

@@ -10,21 +10,21 @@
     }
   },
   "signIn": {
-    "join": "Sign in to find your church and ask to join it.",
+    "join": "Sign in to find your church and request access.",
     "found": "Sign in to add a church. You’ll be its administrator."
   },
   "join": {
     "findLabel": "Find your church",
     "findPlaceholder": "Name or city",
     "noResults": "No church page matches your search. Check the spelling or ask your church for a join link.",
-    "searchFailed": "The search didn't work. Try again.",
+    "searchFailed": "Couldn’t search for churches. Try again.",
     "yourChurch": "your church",
     "howTitle": "How to join {{church}}",
     "stepAsk": "Ask an administrator at {{church}} to add you as a user with {{email}}.",
     "stepAdd": "On the church computer, the administrator opens Church Hub and goes to Settings › Users › Add user. They enter your address in “Sign-in email (optional)”.",
     "stepCheck": "Then tap “Check again” to open the church here.",
     "messageLabel": "A message you can send them",
-    "message": "Hello! Could you add me to {{church}} in Church Hub under Settings › Users › Add user? Enter {{email}} in “Sign-in email (optional)” so I can sign in at {{link}}",
+    "message": "Could you add me to {{church}} in Church Hub under Settings › Users › Add user? Enter {{email}} in “Sign-in email (optional)” so I can sign in at {{link}}",
     "copy": "Copy message",
     "copied": "Copied",
     "checkAgain": "Check again",
@@ -57,7 +57,7 @@
       "churches": "Churches",
       "libraries": "Shared libraries"
     },
-    "search": "Search by name, city or email",
+    "search": "Search by name, city, or email",
     "yours": "Your church",
     "noSuperAdmin": "No active super administrator",
     "users_one": "{{count}} user",
@@ -68,14 +68,14 @@
     "searchMore": "Search more churches",
     "noMatch": "No church matches your search.",
     "noMatchYet": "No match among the churches searched so far.",
-    "noChurches": "There are no churches yet.",
+    "noChurches": "No churches yet.",
     "failed": "Couldn't load this list. Try again.",
     "libraries": {
       "listed": "Public",
       "unlisted": "Link only",
       "songs_one": "{{count}} song",
       "songs_other": "{{count}} songs",
-      "updated": "updated {{date}}",
+      "updated": "updated on {{date}}",
       "none": "No church has shared a library yet."
     },
     "signedInAs": "Signed in as {{email}}",

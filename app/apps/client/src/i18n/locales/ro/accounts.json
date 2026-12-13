@@ -1,24 +1,24 @@
 {
   "emailPage": {
-    "title": "Conectează-te cu emailul",
+    "title": "Conectează-te prin email",
     "emailLabel": "Email",
     "sendCode": "Trimite-mi un cod",
-    "sentTo": "Dacă adresa poate primi un cod, ți-am trimis un cod de 6 cifre la {{email}}.",
+    "sentTo": "Dacă adresa {{email}} poate primi coduri de conectare, ți-am trimis acolo un cod de 6 cifre.",
     "codeLabel": "Cod",
     "signIn": "Conectează-te",
-    "otherEmail": "Folosește alt email",
+    "otherEmail": "Folosește altă adresă de email",
     "resend": "Trimite un cod nou",
     "errors": {
       "invalid_email": "Scrie o adresă de email validă.",
-      "invalid_otp": "Codul nu e corect. Verifică-l și încearcă din nou.",
-      "otp_expired": "Codul a expirat. Cere unul nou.",
-      "too_many_attempts": "Prea multe coduri greșite. Cere unul nou.",
+      "invalid_otp": "Cod incorect. Verifică-l și încearcă din nou.",
+      "otp_expired": "Codul a expirat. Cere un cod nou.",
+      "too_many_attempts": "Prea multe încercări nereușite. Cere un cod nou.",
       "too_soon": "Așteaptă un minut înainte să ceri alt cod.",
-      "address_limit": "Adresa asta a primit mai multe coduri în câteva minute. Încearcă din nou peste 15 minute.",
-      "address_daily_limit": "Adresa asta a primit destule coduri azi. Încearcă din nou mâine.",
-      "ip_limit": "Din rețeaua asta s-au cerut prea multe coduri azi. Încearcă din nou mâine.",
-      "rate_limited": "Prea multe încercări din rețeaua asta. Așteaptă câteva minute și încearcă din nou.",
-      "failed": "Ceva n-a mers. Încearcă din nou."
+      "address_limit": "S-au cerut prea multe coduri pentru această adresă. Încearcă din nou peste 15 minute.",
+      "address_daily_limit": "Ai atins limita zilnică de coduri pentru această adresă. Încearcă din nou mâine.",
+      "ip_limit": "Azi s-au cerut prea multe coduri din această rețea. Încearcă din nou mâine.",
+      "rate_limited": "Prea multe încercări din această rețea. Așteaptă câteva minute și încearcă din nou.",
+      "failed": "Conectarea nu a reușit. Încearcă din nou."
     }
   },
   "codeEmail": {
@@ -28,7 +28,19 @@
     "ignore": "Dacă nu l-ai cerut tu, poți ignora acest email."
   },
   "alertEmail": {
-    "subject": "Church Hub: codurile de conectare de azi sunt pe terminate ({{limit}} pe zi)",
-    "body": "Church Hub a trimis azi ({{day}}, UTC) {{codes}} coduri de conectare. Până la miezul nopții (UTC), coduri noi primesc doar adresele care dețin o biserică sau s-au mai conectat (cel mult încă {{reserve}}); ceilalți primesc același răspuns, dar fără cod, iar conectarea cu Apple sau Google merge în continuare."
+    "subject": "Church Hub se apropie de limita zilnică de coduri de conectare ({{limit}})",
+    "body": "Coduri de conectare trimise azi ({{day}}, UTC) de Church Hub: {{codes}}. Până la miezul nopții (UTC), doar proprietarii bisericilor și cei care s-au mai conectat pot primi coduri. Mai sunt disponibile cel mult {{reserve}}. Ceilalți văd mesajul obișnuit, dar nu primesc un cod. Conectarea prin Apple și Google funcționează în continuare."
+  },
+  "signInPage": {
+    "title": "Conectează-te la Church Hub",
+    "confirm": "Te conectezi pe acest dispozitiv ca {{name}}?",
+    "hint": "Continuă doar dacă ai deschis chiar tu acest link de conectare.",
+    "signIn": "Conectează-te",
+    "cloudConnected": "Te-ai conectat la Church Hub Cloud cu adresa {{email}}. Poți închide fereastra.",
+    "cloudFailed": "Conectarea nu a reușit. Revino în Church Hub și încearcă din nou.",
+    "driveTitle": "Copie de rezervă în Google Drive",
+    "driveConnected": "Te-ai conectat la Google Drive. Poți închide fereastra.",
+    "driveIncomplete": "Conectarea la Google Drive nu s-a încheiat. Revino în Church Hub și încearcă din nou.",
+    "driveFailed": "Nu s-a putut stabili conexiunea cu Google Drive ({{reason}}). Încearcă din nou în Church Hub."
   }
 }

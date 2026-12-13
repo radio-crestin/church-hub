@@ -64,6 +64,21 @@ const REFUSED = {
   'obs-still-on-church-hub': 'stream.refused.stillOnChurchHub',
 } as const
 
+function streamStartError(error: string | undefined, t: TFunction) {
+  switch (error) {
+    case 'Please connect to OBS first':
+    case 'OBS is not connected':
+    case 'Not connected to OBS':
+      return t('errors.obsNotConnected')
+    case 'Failed to start OBS':
+      return t('errors.obsConnectionFailed')
+    case 'Failed to start stream':
+      return t('errors.startStreamFailed')
+    default:
+      return error || t('errors.startStreamFailed')
+  }
+}
+
 function StreamStartProgressUI({
   progress,
   t,
@@ -84,9 +99,7 @@ function StreamStartProgressUI({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span role="alert" className="text-sm font-medium text-fg">
-            {refused
-              ? t(refused)
-              : progress.error || t('errors.startStreamFailed')}
+            {refused ? t(refused) : streamStartError(progress.error, t)}
           </span>
           <div className="flex gap-2 shrink-0">
             {refused ? (

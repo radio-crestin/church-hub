@@ -1,3 +1,4 @@
+import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
 import { replaceScheduleItems } from '../../schedules/service/schedules'
@@ -126,7 +127,7 @@ export function useImportScheduleItems() {
         if (convertedItems.length === 0) {
           return {
             success: false,
-            error: 'No items could be imported',
+            error: i18n.t('schedules:files.noItems'),
             skippedSongs,
             skippedBiblePassages,
           }
@@ -140,7 +141,7 @@ export function useImportScheduleItems() {
         if (!result.success) {
           return {
             success: false,
-            error: result.error ?? 'Failed to import items',
+            error: result.error ?? i18n.t('schedules:messages.importError'),
             skippedSongs,
             skippedBiblePassages,
           }

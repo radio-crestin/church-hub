@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { open } from '@tauri-apps/plugin-dialog'
 import { readFile } from '@tauri-apps/plugin-fs'
+import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
 import type { ExportedScheduleItem } from '../../schedule-export/types'
@@ -25,7 +26,12 @@ export function useImportScheduleFromFile() {
 
       const filePath = await open({
         defaultPath: lastPath ?? undefined,
-        filters: [{ name: 'Church Program', extensions: ['churchprogram'] }],
+        filters: [
+          {
+            name: i18n.t('schedules:export.formats.churchprogram.name'),
+            extensions: ['churchprogram'],
+          },
+        ],
         multiple: false,
       })
 
@@ -67,7 +73,8 @@ export function useImportScheduleFromFile() {
         if (!scheduleResult.success || !scheduleResult.data) {
           return {
             success: false,
-            error: scheduleResult.error ?? 'Failed to create schedule',
+            error:
+              scheduleResult.error ?? i18n.t('schedules:messages.importError'),
           }
         }
 
@@ -151,7 +158,9 @@ async function processScheduleItem(
     })
 
     if (!songResult.success || !songResult.data) {
-      throw new Error(`Failed to create song: ${item.song.title}`)
+      throw new Error(
+        i18n.t('schedules:files.createSong', { title: item.song.title }),
+      )
     }
 
     songId = songResult.data.id

@@ -19,7 +19,7 @@
     "renameNamed": "Rename presentation {{title}}",
     "renameDescription": "Change the name of this presentation.",
     "saveToFileDescription": "Download this presentation as a file.",
-    "loadFromFileDescription": "Add items from a saved presentation or import songs, Bible passages, and notes from a Markdown list like Bookmarks.",
+    "loadFromFileDescription": "Import items from a saved presentation or a Markdown file, such as a Bookmarks export.",
     "importFromFileDescription": "Create a presentation from a saved .churchprogram file."
   },
   "editor": {
@@ -29,7 +29,7 @@
     "descriptionPlaceholder": "Description (optional)",
     "hint": "Press Ctrl+Enter to save.",
     "items": "Items",
-    "noItems": "No items yet",
+    "noItems": "No items yet.",
     "addFirstItem": "Add songs or slides to build your presentation."
   },
   "presenter": {
@@ -37,7 +37,7 @@
     "editSong": "Edit song",
     "announcement": "Announcement",
     "verseteTineri": "Bible verses",
-    "items": "{{count}} items",
+    "items": "Items: {{count}}",
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
     "versesCount_one": "{{count}} verse",
@@ -68,8 +68,8 @@
     "deleteScheduleTitle": "Delete presentation?",
     "deleteScheduleMessage": "“{{title}}” and all its items ({{count}}) will be deleted. You can’t undo this.",
     "openSchedule": "Open presentation",
-    "noSchedules": "No presentations yet",
-    "noSchedulesDescription": "Use the green + next to the list to create a presentation.",
+    "noSchedules": "No presentations yet.",
+    "noSchedulesDescription": "Choose + next to the list to create a presentation.",
     "emptySchedule": "This presentation is empty",
     "noResults": "No matching songs",
     "openSearch": "Search presentation",
@@ -94,7 +94,7 @@
   "search": {
     "placeholder": "Search presentations",
     "noResults": "No presentations match “{{query}}”.",
-    "resultsCount": "{{count}} presentations found"
+    "resultsCount": "Presentations found: {{count}}"
   },
   "messages": {
     "saved": "Presentation saved",
@@ -105,13 +105,13 @@
     "itemRemoved": "Item removed from presentation",
     "importedToQueue": "Presentation added to the queue",
     "savedToFile": "Presentation exported",
-    "imported": "{{count}} items imported",
+    "imported": "Items imported: {{count}}",
     "imported_one": "{{count}} item imported",
     "imported_other": "{{count}} items imported",
-    "skippedSongs": "{{count}} songs skipped because they couldn’t be found",
+    "skippedSongs": "Missing songs skipped: {{count}}",
     "skippedSongs_one": "{{count}} song skipped because it couldn’t be found",
     "skippedSongs_other": "{{count}} songs skipped because they couldn’t be found",
-    "skippedBiblePassages": "{{count}} Bible passages skipped",
+    "skippedBiblePassages": "Bible passages skipped: {{count}}",
     "skippedBiblePassages_one": "{{count}} Bible passage skipped",
     "skippedBiblePassages_other": "{{count}} Bible passages skipped",
     "importedWithSongs_one": "Presentation imported. {{count}} new song created.",
@@ -127,7 +127,7 @@
   },
   "slideTemplates": {
     "announcement": "Announcement",
-    "versete_tineri": "Youth verses",
+    "versete_tineri": "Bible verses",
     "scene": "OBS scene"
   },
   "scenePicker": {
@@ -148,18 +148,18 @@
     "title": "Add Bible passage",
     "editTitle": "Edit Bible passage",
     "reference": "Reference",
-    "referencePlaceholder": "e.g., Gen 1:1-5, Ioan 3:16 or Ioan 3:16,18",
+    "referencePlaceholder": "e.g., Gen 1:1-5, John 3:16, or John 3:16,18",
     "referenceHint": "Enter the book, chapter, and verses.",
-    "valid": "Valid",
+    "valid": "Valid reference",
     "add": "Add",
     "save": "Save",
     "errors": {
       "empty": "Enter a reference.",
-      "invalid_format": "Check the reference format. Try Gen 1:1, Gen 1:1-5 or Ioan 3:16,18.",
+      "invalid_format": "Check the reference format. Try Gen 1:1, Gen 1:1-5, or John 3:16,18.",
       "book_not_found": "Book not found. Check the name.",
       "invalid_chapter": "Chapter not found. Check the chapter number.",
       "invalid_verse": "Verse not found in this chapter. Check the verse number.",
-      "end_before_start": "Enter the start of the passage before its end."
+      "end_before_start": "The last verse must come after the first."
     }
   },
   "verseteTineri": {
@@ -204,12 +204,12 @@
     "confirmButton": "Export",
     "formats": {
       "churchprogram": {
-        "name": "Church Program",
-        "description": "Import this JSON file into Church Hub. It keeps all presentation data and song slides."
+        "name": "Church Hub presentation",
+        "description": "Save the presentation and song slides in a .churchprogram file you can open in Church Hub."
       },
       "pptx": {
-        "name": "PowerPoint Archive",
-        "description": "ZIP file containing a PPTX file for each song and a text file listing the presentation items."
+        "name": "PowerPoint files (.zip)",
+        "description": "Includes the Church Hub presentation, a text list of its items, and a PowerPoint file for each song with slides."
       }
     }
   },
@@ -217,21 +217,21 @@
     "title": "Import presentation",
     "message": "Import items from “{{title}}” into this presentation?",
     "warning": "This will replace all existing items in the presentation.",
-    "itemCount": "{{count}} items will be imported",
+    "itemCount": "Items to import: {{count}}",
     "itemCount_one": "{{count}} item will be imported",
     "itemCount_other": "{{count}} items will be imported",
     "confirm": "Import"
   },
-  "noSchedules": "No presentations yet",
+  "noSchedules": "No presentations yet.",
   "noSchedulesDescription": "Create your first presentation to plan your service.",
   "itemCount_one": "{{count}} item",
   "itemCount_other": "{{count}} items",
-  "createdAt": "Created {{date}}",
+  "createdAt": "Created on {{date}}",
   "warnings": {
     "missingContent": "Missing content",
     "noSlides": "This song has no slides. Edit the song to add slides.",
     "noVerses": "No verses found for this passage. Check the reference.",
-    "noEntries": "Edit this item to add Bible readings for the youth.",
+    "noEntries": "Edit this item to add Bible readings and readers’ names.",
     "invalidReference": "No verses found. Check the reference."
   },
   "contextMenu": {
@@ -246,7 +246,7 @@
   "editAsText": {
     "title": "Edit presentation as text",
     "description": "Add a code like [TYPE] at the end of each item. Lines starting with # are comments.",
-    "formatHelp": "# Format examples:\n# Song title [S]\n# Announcement text [A]\n# John 3:16 [V] (Bible passage)\n# Name - John 3:16 [VT] (youth verse)",
+    "formatHelp": "# Format examples:\n# Song title [S]\n# Announcement text [A]\n# John 3:16 [V] (Bible passage)\n# Name - John 3:16 [VT] (Bible reading)",
     "formatHelpLines": {
       "title": "Format examples:",
       "songSuffix": "S",
@@ -254,12 +254,12 @@
       "announcement": "Announcement text [A]",
       "bibleComment": "Bible passage:",
       "bible": "John 3:16 [V]",
-      "youthVersesComment": "Youth verses:",
+      "youthVersesComment": "Bible readings:",
       "youthVerses": "Name - John 3:16, Second name - John 3:17 [VT]",
       "sceneComment": "OBS scene switch:",
       "scene": "Scene name [SC]"
     },
-    "preview": "{{count}} items detected",
+    "preview": "Items found: {{count}}",
     "preview_one": "{{count}} item detected",
     "preview_other": "{{count}} items detected",
     "errors": {
@@ -286,10 +286,10 @@
       "skip": "Skip"
     },
     "messages": {
-      "applied": "Presentation updated from text",
+      "applied": "Presentation updated",
       "error": "Couldn’t update the presentation. Try again.",
       "songCreated": "Song “{{title}}” created",
-      "partialSuccess": "{{count}} items skipped due to missing verses",
+      "partialSuccess": "Items skipped because verses were missing: {{count}}",
       "partialSuccess_one": "{{count}} item skipped due to missing verses",
       "partialSuccess_other": "{{count}} items skipped due to missing verses"
     },
@@ -321,7 +321,7 @@
     "stop": "Stop",
     "stopDescription": "Stop the presentation and clear the screens.",
     "runError": "Couldn’t start the presentation. Try again.",
-    "menuDescription": "Set slide timing, looping, and music volume. Choose whether to start with Church Hub or when something happens in OBS.",
+    "menuDescription": "Set slide timing, repeat playback, and music volume. You can also start the presentation with Church Hub or use OBS to start and stop it.",
     "runningStep": "Running · {{step}}/{{count}}",
     "hide": "Hide automation",
     "summary": {
@@ -330,7 +330,7 @@
       "musicVolume": "Music at {{volume}}%",
       "startOnAppStart": "Starts with Church Hub",
       "autoplayByText": "{{seconds}} s or more per slide, depending on text length",
-      "duration": "One pass · {{duration}}",
+      "duration": "One run · {{duration}}",
       "startTrigger": "Starts when {{when}}",
       "stopTrigger": "Stops when {{when}}"
     },
@@ -344,9 +344,9 @@
     },
     "trigger": {
       "start": "Start when",
-      "startDescription": "The presentation starts when this happens in OBS. If it’s already on screen, it keeps going.",
+      "startDescription": "Choose what starts this presentation in OBS. If it’s already running, it won’t restart.",
       "stop": "Stop when",
-      "stopDescription": "When this happens in OBS, the presentation stops and the screens clear if it’s on screen.",
+      "stopDescription": "If this presentation is on screen, the selected OBS event stops it and clears the screens.",
       "never": "Never",
       "events": {
         "scene_selected": "An OBS scene is selected",
@@ -429,7 +429,7 @@
     "editSlide": "Edit slide"
   },
   "slidesImport": {
-    "title": "Import PowerPoint",
+    "title": "Import PowerPoint file",
     "reading": "Reading the PowerPoint file…",
     "uploading": "Uploading images and videos · {{done}} of {{total}}…",
     "saving": "Saving slides…",
@@ -460,15 +460,15 @@
       "unsupportedPictureBackground": "The background image was left out because the app can’t show EMF, WMF, or TIFF images.",
       "convertVideo": "Only the first frame of “{{name}}” is shown. Convert the video to MP4 and add it again.",
       "unsupportedMedia": "The video or audio file “{{name}}” was left out because the app can’t play its format.",
-      "linkedMedia": "“{{name}}” was left out because it links to a file outside the PowerPoint file.",
+      "linkedMedia": "“{{name}}” was skipped because it links to an external file.",
       "linkedMediaBackground": "The background image was left out because it links to a file outside the PowerPoint file.",
       "playOnClick": "A video set to play on click in PowerPoint now plays when the slide appears. Its click remains a separate step.",
       "audio": "The audio “{{name}}” plays without its icon.",
       "transition": "The “{{name}}” transition was changed to a fade.",
       "animation_one": "{{count}} animation effect plays as a fade or a pulse.",
       "animation_other": "{{count}} animation effects play as a fade or a pulse.",
-      "motionPath_one": "{{count}} motion path was left out. Its click is still a step.",
-      "motionPath_other": "{{count}} motion paths were left out. Their clicks are still steps.",
+      "motionPath_one": "{{count}} motion path was skipped. You still need to click to advance.",
+      "motionPath_other": "{{count}} motion paths were skipped. You still need to click through those steps.",
       "interactive_one": "{{count}} animation started by clicking a shape was left out.",
       "interactive_other": "{{count}} animations started by clicking a shape were left out.",
       "shape": "The shape “{{name}}” is shown as a rectangle.",
@@ -534,7 +534,7 @@
       "ellipse": "Add oval",
       "triangle": "Add triangle",
       "line": "Add line",
-      "pptx": "Import PowerPoint"
+      "pptx": "Import PowerPoint file"
     },
     "elementTypes": {
       "text": "Text box",
@@ -660,7 +660,7 @@
     "notMidi": "Couldn’t open this as a MIDI file. Choose a MIDI file and try again.",
     "noAudio": "There’s no sound here. The verses still change on time.",
     "syncTitle": "Sync verses to the music",
-    "syncHelp": "Press Play, then press Next verse or Space as each verse begins. Undo a mark or use ▶ beside a verse to play and mark it again, and use − or + to adjust its timing by half a second.",
+    "syncHelp": "Press “Play”. As each verse starts, press “Next verse” or Space. To mark a verse again, undo the last mark or press ▶ beside the verse. Use − or + to adjust the timing by half a second.",
     "syncStart": "Play",
     "syncNext": "Next verse",
     "syncSave": "Save",
@@ -697,5 +697,24 @@
     "clearMessage": "All items will be removed from the queue.",
     "clearConfirm": "Clear",
     "open": "Open presentation"
+  },
+  "files": {
+    "presentationOrMarkdown": "Church Hub presentation or Markdown file",
+    "zip": "ZIP archive",
+    "invalid": "Couldn’t read this presentation. Choose a .churchprogram file saved in Church Hub.",
+    "noItems": "No items to import. Check the file and try again.",
+    "createSong": "Couldn’t add “{{title}}”. Try importing the song again.",
+    "exportFailed": "Couldn’t create the archive. Try exporting the presentation again."
+  },
+  "textErrors": {
+    "format": "End each line with [S], [A], [V], [VT], or [SC].",
+    "unknown": "Check the code at the end of the line.",
+    "empty": "Enter text before the code."
+  },
+  "songMatch": {
+    "done": "All songs matched or skipped."
+  },
+  "fileTypes": {
+    "text": "Presentation text file"
   }
 }

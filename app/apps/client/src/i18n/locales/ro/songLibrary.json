@@ -3,7 +3,7 @@
     "menuLabel": "Trimite la bibliotecă",
     "menuDescription": "După aprobare, orice biserică poate adăuga cântarea din Biblioteca Church Hub.",
     "title": "Cântări pentru Biblioteca Church Hub",
-    "message": "Echipa Church Hub va verifica cântările alese, iar după aprobare orice biserică le poate adăuga în biblioteca sa. Poți alege și alte cântări sau categorii întregi.",
+    "message": "Echipa Church Hub verifică ce trimiți. După aprobare, cântările sunt disponibile tuturor bisericilor. Înainte de a le trimite, poți adăuga și alte cântări sau categorii întregi.",
     "noteLabel": "Notă pentru echipă (opțională)",
     "notePlaceholder": "De exemplu, autorul sau ce ai corectat",
     "rateLimited": "Prea multe trimiteri într-un timp scurt. Încearcă din nou peste un minut.",
@@ -23,7 +23,7 @@
     "menuLabel": "Distribuie linkul",
     "menuDescription": "Oricine poate deschide pagina web a cântării.",
     "title": "Distribuie cântarea",
-    "message": "Oricine are linkul poate vedea versurile și acordurile pe o pagină web. Pentru cei din biserica ta, linkul deschide cântarea direct în aplicație pe telefonul sau în browserul în care folosesc deja Church Hub.",
+    "message": "Oricine are linkul poate vedea versurile și acordurile online. Cei din biserica ta pot deschide cântarea direct în aplicație dacă folosesc deja Church Hub pe acel telefon sau în acel browser.",
     "creating": "Se creează linkul…",
     "copy": "Copiază linkul",
     "copied": "Link copiat",
@@ -33,6 +33,6 @@
     "stopped": "Linkul nu mai deschide această cântare.",
     "retry": "Încearcă din nou",
     "failed": "A apărut o problemă cu linkul cântării. Verifică conexiunea la internet și încearcă din nou.",
-    "cloudSyncOff": "Pornește sincronizarea din Setări > Church Hub Cloud ca să distribui cântarea prin link."
+    "cloudSyncOff": "Activează sincronizarea din Setări › Church Hub Cloud ca să distribui cântarea prin link."
   }
 }

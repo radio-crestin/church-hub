@@ -20,17 +20,17 @@
     "renameNamed": "Redenumește prezentarea {{title}}",
     "renameDescription": "Schimbă numele acestei prezentări.",
     "saveToFileDescription": "Descarcă prezentarea ca fișier.",
-    "loadFromFileDescription": "Adaugă elemente dintr-o prezentare salvată sau importă cântări, pasaje biblice și note dintr-o listă Markdown, cum ar fi Marcaje.",
+    "loadFromFileDescription": "Importă elemente dintr-o prezentare salvată sau dintr-un fișier Markdown, de exemplu unul exportat din Marcaje.",
     "importFromFileDescription": "Creează o prezentare dintr-un fișier .churchprogram salvat."
   },
   "editor": {
     "title": "Titlu",
     "description": "Descriere",
     "titlePlaceholder": "Titlul prezentării",
-    "descriptionPlaceholder": "Descriere (opțional)",
+    "descriptionPlaceholder": "Descriere (opțională)",
     "hint": "Apasă Ctrl+Enter ca să salvezi.",
     "items": "Elemente",
-    "noItems": "Încă nu ai adăugat nimic",
+    "noItems": "Încă nu ai adăugat nimic.",
     "addFirstItem": "Adaugă cântări sau slide-uri ca să alcătuiești prezentarea."
   },
   "presenter": {
@@ -38,7 +38,7 @@
     "editSong": "Editează cântarea",
     "announcement": "Anunț",
     "verseteTineri": "Versete biblice",
-    "items": "{{count}} elemente",
+    "items": "Elemente: {{count}}",
     "items_one": "{{count}} element",
     "items_few": "{{count}} elemente",
     "items_other": "{{count}} de elemente",
@@ -60,7 +60,7 @@
     "verseAdded": "{{reference}} a fost adăugat în prezentare",
     "markRead": "Marchează ca citit",
     "markNotRead": "Marchează ca necitit",
-    "markSung": "Marchează ca cântată",
+    "markSung": "Marchează drept cântată",
     "markNotSung": "Marchează ca necântată",
     "removeFromSchedule": "Scoate din prezentare",
     "addSong": "Adaugă „{{title}}” în această prezentare",
@@ -72,8 +72,8 @@
     "deleteScheduleTitle": "Ștergi prezentarea?",
     "deleteScheduleMessage": "„{{title}}” va fi ștearsă cu toate elementele ei ({{count}}). Ștergerea nu poate fi anulată.",
     "openSchedule": "Deschide prezentarea",
-    "noSchedules": "Încă nu ai nicio prezentare",
-    "noSchedulesDescription": "Creează o prezentare cu butonul verde + de lângă listă.",
+    "noSchedules": "Nu ai încă nicio prezentare.",
+    "noSchedulesDescription": "Apasă pe + de lângă listă ca să creezi o prezentare.",
     "emptySchedule": "Prezentarea e goală",
     "noResults": "Nu s-a găsit nicio cântare",
     "openSearch": "Caută în prezentare",
@@ -87,7 +87,7 @@
     "renameSchedule": "Redenumește prezentarea",
     "newSchedule": "Prezentare nouă",
     "createNamed": "Creează prezentarea",
-    "emptyScheduleHint": "Adaugă cântări sau versete cu butoanele de sus, ori trage aici o cântare.",
+    "emptyScheduleHint": "Adaugă cântări sau versete cu butoanele de sus ori trage aici o cântare.",
     "dragToReorder": "Trage ca să schimbi ordinea",
     "addItem": "Adaugă o cântare sau un verset în prezentare",
     "loadIntoBookmarks": "Adaugă cântările în Marcaje",
@@ -110,15 +110,15 @@
     "itemRemoved": "Element scos din prezentare",
     "importedToQueue": "Prezentare adăugată în lista de redare",
     "savedToFile": "Prezentare exportată",
-    "imported": "{{count}} elemente importate",
+    "imported": "Elemente importate: {{count}}",
     "imported_one": "{{count}} element importat",
     "imported_few": "{{count}} elemente importate",
     "imported_other": "{{count}} de elemente importate",
-    "skippedSongs": "{{count}} cântări omise pentru că nu au fost găsite",
+    "skippedSongs": "Cântări omise pentru că nu au fost găsite: {{count}}",
     "skippedSongs_one": "{{count}} cântare omisă pentru că nu a fost găsită",
     "skippedSongs_few": "{{count}} cântări omise pentru că nu au fost găsite",
     "skippedSongs_other": "{{count}} de cântări omise pentru că nu au fost găsite",
-    "skippedBiblePassages": "{{count}} pasaje biblice omise",
+    "skippedBiblePassages": "Pasaje biblice omise: {{count}}",
     "skippedBiblePassages_one": "{{count}} pasaj biblic omis",
     "skippedBiblePassages_few": "{{count}} pasaje biblice omise",
     "skippedBiblePassages_other": "{{count}} de pasaje biblice omise",
@@ -136,7 +136,7 @@
   },
   "slideTemplates": {
     "announcement": "Anunț",
-    "versete_tineri": "Versete tineri",
+    "versete_tineri": "Versete biblice",
     "scene": "Scenă OBS"
   },
   "scenePicker": {
@@ -159,7 +159,7 @@
     "reference": "Referință",
     "referencePlaceholder": "ex.: Gen 1:1-5, Ioan 3:16 sau Ioan 3:16,18",
     "referenceHint": "Scrie cartea, capitolul și versetele.",
-    "valid": "Valid",
+    "valid": "Referință validă",
     "add": "Adaugă",
     "save": "Salvează",
     "errors": {
@@ -168,7 +168,7 @@
       "book_not_found": "Cartea nu a fost găsită. Verifică numele.",
       "invalid_chapter": "Capitolul nu există. Verifică numărul capitolului.",
       "invalid_verse": "Versetul nu există în acest capitol. Verifică numărul versetului.",
-      "end_before_start": "Scrie mai întâi referința de la începutul pasajului."
+      "end_before_start": "Ultimul verset trebuie să fie după primul."
     }
   },
   "verseteTineri": {
@@ -216,12 +216,12 @@
     "confirmButton": "Exportă",
     "formats": {
       "churchprogram": {
-        "name": "Program Church Hub",
-        "description": "Poți importa acest fișier JSON în Church Hub. Păstrează toate datele prezentării și slide-urile cântărilor."
+        "name": "Prezentare Church Hub",
+        "description": "Salvează prezentarea și slide-urile cântărilor într-un fișier .churchprogram pe care îl poți deschide în Church Hub."
       },
       "pptx": {
-        "name": "Arhivă PowerPoint",
-        "description": "Fișier ZIP cu câte un fișier PPTX pentru fiecare cântare și un fișier text cu elementele prezentării."
+        "name": "Fișiere PowerPoint (.zip)",
+        "description": "Arhiva conține prezentarea Church Hub, lista elementelor într-un fișier text și câte un fișier PowerPoint pentru fiecare cântare cu slide-uri."
       }
     }
   },
@@ -229,23 +229,23 @@
     "title": "Importă prezentarea",
     "message": "Imporți elementele din „{{title}}” în această prezentare?",
     "warning": "Toate elementele din prezentare vor fi înlocuite.",
-    "itemCount": "{{count}} elemente vor fi importate",
+    "itemCount": "Elemente de importat: {{count}}",
     "itemCount_one": "{{count}} element va fi importat",
     "itemCount_few": "{{count}} elemente vor fi importate",
     "itemCount_other": "{{count}} de elemente vor fi importate",
     "confirm": "Importă"
   },
-  "noSchedules": "Încă nu ai nicio prezentare",
+  "noSchedules": "Nu ai încă nicio prezentare.",
   "noSchedulesDescription": "Creează prima prezentare ca să pregătești slujba.",
   "itemCount_one": "{{count}} element",
   "itemCount_few": "{{count}} elemente",
   "itemCount_other": "{{count}} de elemente",
-  "createdAt": "Creat pe {{date}}",
+  "createdAt": "Creată la {{date}}",
   "warnings": {
     "missingContent": "Conținut lipsă",
     "noSlides": "Această cântare nu are slide-uri. Editează cântarea ca să le adaugi.",
     "noVerses": "Nu s-au găsit versete pentru acest pasaj. Verifică referința.",
-    "noEntries": "Editează elementul ca să adaugi lecturi biblice pentru tineri.",
+    "noEntries": "Editează elementul ca să adaugi lecturile biblice și numele celor care citesc.",
     "invalidReference": "Nu s-au găsit versete. Verifică referința."
   },
   "contextMenu": {
@@ -260,7 +260,7 @@
   "editAsText": {
     "title": "Editează prezentarea ca text",
     "description": "Scrie un cod ca [TIP] la sfârșitul fiecărui element. Rândurile care încep cu # sunt comentarii.",
-    "formatHelp": "# Exemple de format:\n# Titlul cântării [C]\n# Textul anunțului [A]\n# Ioan 3:16 [V] (pasaj biblic)\n# Nume - Ioan 3:16 [VT] (verset pentru tineri)",
+    "formatHelp": "# Exemple de format:\n# Titlul cântării [C]\n# Textul anunțului [A]\n# Ioan 3:16 [V] (pasaj biblic)\n# Nume - Ioan 3:16 [VT] (lectură biblică)",
     "formatHelpLines": {
       "title": "Exemple de format:",
       "songSuffix": "C",
@@ -268,12 +268,12 @@
       "announcement": "Textul anunțului [A]",
       "bibleComment": "Pasaj biblic:",
       "bible": "Ioan 3:16 [V]",
-      "youthVersesComment": "Versete tineri:",
+      "youthVersesComment": "Lecturi biblice:",
       "youthVerses": "Nume - Ioan 3:16, Al doilea nume - Ioan 3:17 [VT]",
       "sceneComment": "Schimbare scenă OBS:",
       "scene": "Numele scenei [SC]"
     },
-    "preview": "{{count}} elemente găsite",
+    "preview": "Elemente găsite: {{count}}",
     "preview_one": "{{count}} element găsit",
     "preview_few": "{{count}} elemente găsite",
     "preview_other": "{{count}} de elemente găsite",
@@ -302,10 +302,10 @@
       "skip": "Omite"
     },
     "messages": {
-      "applied": "Prezentare actualizată după text",
+      "applied": "Prezentare actualizată",
       "error": "Nu s-a putut actualiza prezentarea. Încearcă din nou.",
       "songCreated": "Cântarea „{{title}}” a fost creată",
-      "partialSuccess": "{{count}} elemente omise din cauza versetelor lipsă",
+      "partialSuccess": "Elemente omise din lipsă de versete: {{count}}",
       "partialSuccess_one": "{{count}} element omis din cauza versetelor lipsă",
       "partialSuccess_few": "{{count}} elemente omise din cauza versetelor lipsă",
       "partialSuccess_other": "{{count}} de elemente omise din cauza versetelor lipsă"
@@ -338,7 +338,7 @@
     "stop": "Oprește",
     "stopDescription": "Oprește prezentarea și golește ecranele.",
     "runError": "Prezentarea nu a putut porni. Încearcă din nou.",
-    "menuDescription": "Alege durata slide-urilor, repetarea și volumul muzicii. Alege dacă prezentarea pornește odată cu Church Hub sau când se întâmplă ceva în OBS.",
+    "menuDescription": "Alege durata slide-urilor, repetarea și volumul muzicii. Poți porni prezentarea odată cu Church Hub sau o poți porni și opri din OBS.",
     "runningStep": "Rulează · {{step}}/{{count}}",
     "hide": "Ascunde automatizarea",
     "summary": {
@@ -347,7 +347,7 @@
       "musicVolume": "Muzică la {{volume}}%",
       "startOnAppStart": "Pornește odată cu Church Hub",
       "autoplayByText": "Cel puțin {{seconds}} s pe slide, în funcție de lungimea textului",
-      "duration": "O rundă · {{duration}}",
+      "duration": "Durata unei redări · {{duration}}",
       "startTrigger": "Pornește când {{when}}",
       "stopTrigger": "Se oprește când {{when}}"
     },
@@ -361,9 +361,9 @@
     },
     "trigger": {
       "start": "Pornește când",
-      "startDescription": "Prezentarea pornește când se întâmplă asta în OBS. Dacă e deja pe ecran, continuă să ruleze.",
+      "startDescription": "Alege ce anume din OBS pornește prezentarea. Dacă rulează deja, nu va porni de la început.",
       "stop": "Oprește când",
-      "stopDescription": "Dacă prezentarea e pe ecran când se întâmplă asta în OBS, ea se oprește și ecranele se golesc.",
+      "stopDescription": "Dacă prezentarea e pe ecran, evenimentul ales din OBS o oprește și golește ecranele.",
       "never": "Niciodată",
       "events": {
         "scene_selected": "Se alege o scenă OBS",
@@ -452,7 +452,7 @@
     "editSlide": "Editează slide-ul"
   },
   "slidesImport": {
-    "title": "Importă PowerPoint",
+    "title": "Importă fișier PowerPoint",
     "reading": "Se citește fișierul PowerPoint…",
     "uploading": "Se încarcă imaginile și videoclipurile · {{done}} din {{total}}…",
     "saving": "Se salvează slide-urile…",
@@ -480,13 +480,13 @@
       "ole": "Obiectul încorporat „{{name}}” e afișat ca imagine de previzualizare.",
       "oleSkipped": "Obiectul încorporat „{{name}}” a fost omis pentru că previzualizarea nu a putut fi afișată.",
       "smartart": "Elementul SmartArt „{{name}}” apare ca imagine.",
-      "smartartSkipped": "Elementul SmartArt „{{name}}” a fost omis pentru că fișierul nu conține desenul lui.",
-      "table": "Rândurile tabelului „{{name}}” au fost importate ca o casetă de text.",
+      "smartartSkipped": "Elementul SmartArt „{{name}}” a fost omis pentru că fișierul nu conține reprezentarea lui grafică.",
+      "table": "Rândurile tabelului „{{name}}” au fost importate într-o casetă de text.",
       "unsupportedPicture": "Imaginea „{{name}}” a fost omisă pentru că aplicația nu poate afișa imagini EMF, WMF sau TIFF.",
       "unsupportedPictureBackground": "Imaginea de fundal a fost omisă pentru că aplicația nu poate afișa imagini EMF, WMF sau TIFF.",
       "convertVideo": "Se afișează doar primul cadru din „{{name}}”. Convertește videoclipul în MP4 și adaugă-l din nou.",
       "unsupportedMedia": "Fișierul video sau audio „{{name}}” a fost omis pentru că aplicația nu îi poate reda formatul.",
-      "linkedMedia": "„{{name}}” a fost omis pentru că trimite la un fișier extern.",
+      "linkedMedia": "Am omis „{{name}}” pentru că trimite la un fișier extern.",
       "linkedMediaBackground": "Imaginea de fundal a fost omisă pentru că trimite la un fișier extern.",
       "playOnClick": "Un videoclip setat să pornească la clic în PowerPoint se redă când apare slide-ul. Clicul care îl pornea rămâne un pas separat.",
       "audio": "Sunetul „{{name}}” se redă fără pictogramă.",
@@ -494,9 +494,9 @@
       "animation_one": "{{count}} efect de animație a fost înlocuit cu o estompare sau o pulsație.",
       "animation_few": "{{count}} efecte de animație au fost înlocuite cu estompări sau pulsații.",
       "animation_other": "{{count}} de efecte de animație au fost înlocuite cu estompări sau pulsații.",
-      "motionPath_one": "Mișcarea pe {{count}} traiectorie a fost omisă. Clicul care o pornea rămâne un pas separat.",
-      "motionPath_few": "Mișcarea pe {{count}} traiectorii a fost omisă. Clicurile care o porneau rămân pași separați.",
-      "motionPath_other": "Mișcarea pe {{count}} de traiectorii a fost omisă. Clicurile care o porneau rămân pași separați.",
+      "motionPath_one": "S-a omis {{count}} traiectorie de animație. Trebuie în continuare să dai clic ca să avansezi.",
+      "motionPath_few": "S-au omis {{count}} traiectorii de animație. Trebuie în continuare să dai clic pentru acești pași.",
+      "motionPath_other": "S-au omis {{count}} de traiectorii de animație. Trebuie în continuare să dai clic pentru acești pași.",
       "interactive_one": "{{count}} animație pornită prin clic pe o formă a fost omisă.",
       "interactive_few": "{{count}} animații pornite prin clic pe o formă au fost omise.",
       "interactive_other": "{{count}} de animații pornite prin clic pe o formă au fost omise.",
@@ -520,7 +520,7 @@
     "back": "Înapoi la prezentare",
     "notFound": "Aceste slide-uri nu mai sunt în prezentare.",
     "newSlide": "Adaugă slide",
-    "duplicateSlide": "Dublează slide-ul",
+    "duplicateSlide": "Duplică slide-ul",
     "deleteSlide": "Șterge slide-ul",
     "undo": "Anulează",
     "redo": "Refă",
@@ -528,7 +528,7 @@
     "sendBackward": "Trimite în spate",
     "lock": "Blochează",
     "unlock": "Deblochează",
-    "duplicate": "Dublează",
+    "duplicate": "Duplică",
     "delete": "Șterge",
     "hidePanel": "Ascunde panoul",
     "showPanel": "Arată panoul",
@@ -555,7 +555,7 @@
     },
     "insert": {
       "title": "Adaugă",
-      "text": "Adaugă text",
+      "text": "Adaugă casetă de text",
       "image": "Adaugă imagine",
       "video": "Adaugă videoclip",
       "rect": "Adaugă dreptunghi",
@@ -563,7 +563,7 @@
       "ellipse": "Adaugă oval",
       "triangle": "Adaugă triunghi",
       "line": "Adaugă linie",
-      "pptx": "Importă PowerPoint"
+      "pptx": "Importă fișier PowerPoint"
     },
     "elementTypes": {
       "text": "Casetă de text",
@@ -603,7 +603,7 @@
       "themeFont": "Fontul temei",
       "size": "Mărime",
       "textColor": "Culoarea textului",
-      "bold": "Aldin",
+      "bold": "Îngroșat",
       "italic": "Cursiv",
       "underline": "Subliniat",
       "alignLeft": "Aliniază la stânga",
@@ -689,7 +689,7 @@
     "notMidi": "Fișierul nu a putut fi deschis ca MIDI. Alege un fișier MIDI și încearcă din nou.",
     "noAudio": "Muzica nu se aude aici. Strofele se schimbă în continuare la timp.",
     "syncTitle": "Sincronizează strofele cu muzica",
-    "syncHelp": "Apasă Redă, apoi Strofa următoare sau Space chiar când începe fiecare strofă. Anulează un marcaj sau apasă ▶ lângă o strofă ca s-o asculți și s-o marchezi din nou, iar cu − sau + poți regla timpul cu o jumătate de secundă.",
+    "syncHelp": "Apasă „Redă”. La începutul fiecărei strofe, apasă „Strofa următoare” sau tasta Spațiu. Ca să marchezi din nou o strofă, anulează ultimul marcaj sau apasă ▶ lângă strofă. Cu − sau + poți regla timpul cu o jumătate de secundă.",
     "syncStart": "Redă",
     "syncNext": "Strofa următoare",
     "syncSave": "Salvează",
@@ -711,7 +711,7 @@
     "none": "Nicio prezentare disponibilă"
   },
   "nested": {
-    "missing": "Prezentare negăsită"
+    "missing": "Prezentarea nu a fost găsită"
   },
   "queue": {
     "title": "Listă de redare",
@@ -721,10 +721,29 @@
     "addingTo": "Se adaugă în „{{title}}”",
     "afterLive": "După cel afișat",
     "atEnd": "La sfârșit",
-    "clear": "Golește lista",
+    "clear": "Golește lista de redare",
     "clearTitle": "Golești lista de redare?",
     "clearMessage": "Toate elementele vor fi scoase din listă.",
     "clearConfirm": "Golește",
     "open": "Deschide prezentarea"
+  },
+  "files": {
+    "presentationOrMarkdown": "Prezentare Church Hub sau fișier Markdown",
+    "zip": "Arhivă ZIP",
+    "invalid": "Nu s-a putut citi prezentarea. Alege un fișier .churchprogram salvat în Church Hub.",
+    "noItems": "Nu sunt elemente de importat. Verifică fișierul și încearcă din nou.",
+    "createSong": "Nu s-a putut adăuga cântarea „{{title}}”. Încearcă să o imporți din nou.",
+    "exportFailed": "Nu s-a putut crea arhiva. Încearcă să exporți din nou prezentarea."
+  },
+  "textErrors": {
+    "format": "Încheie fiecare rând cu [C], [A], [V], [VT] sau [SC].",
+    "unknown": "Verifică acest cod de la sfârșitul rândului.",
+    "empty": "Scrie textul înaintea codului."
+  },
+  "songMatch": {
+    "done": "Toate cântările au fost găsite sau omise."
+  },
+  "fileTypes": {
+    "text": "Fișier text cu prezentarea"
   }
 }

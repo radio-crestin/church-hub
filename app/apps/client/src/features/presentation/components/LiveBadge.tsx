@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 /** The LIVE chip: a red dot and label while what it stands for is on the screens. */
 export function LiveBadge({ isLive }: { isLive: boolean }) {
+  const { t } = useTranslation('common')
   return (
     <div
       data-testid="live-badge"
@@ -16,7 +18,7 @@ export function LiveBadge({ isLive }: { isLive: boolean }) {
           isLive ? 'text-live' : 'text-fg-hint'
         }`}
       >
-        LIVE
+        {t('common:indicators.live')}
       </span>
     </div>
   )

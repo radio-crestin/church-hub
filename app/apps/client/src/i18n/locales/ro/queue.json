@@ -4,6 +4,6 @@
   },
   "messages": {
     "presenting": "Se afișează cântarea…",
-    "error": "Nu s-a putut afișa cântarea pe ecran."
+    "error": "Nu s-a putut afișa cântarea pe ecran. Încearcă din nou."
   }
 }

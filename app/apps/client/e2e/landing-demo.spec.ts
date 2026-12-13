@@ -132,7 +132,7 @@ test.describe
       })
 
       // The video tour instead: it plays, the app waiting underneath.
-      await page.getByRole('button', { name: 'Watch a video demo' }).click()
+      await page.getByRole('button', { name: 'Watch the video tour' }).click()
       await expect(scene).toHaveAttribute('data-mode', 'tour')
       await expect(scene).toHaveAttribute('data-state', 'playing')
       await expect(
@@ -153,7 +153,7 @@ test.describe
       await expect(page.locator('iframe')).toHaveCount(2)
 
       // So does the player's link.
-      await page.getByRole('button', { name: 'Watch a video demo' }).click()
+      await page.getByRole('button', { name: 'Watch the video tour' }).click()
       await page.getByRole('link', { name: 'Try the app' }).click()
       await expect(scene).toHaveAttribute('data-mode', 'app')
 

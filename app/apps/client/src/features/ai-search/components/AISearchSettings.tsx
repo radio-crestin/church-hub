@@ -7,13 +7,6 @@ import { useAISearchSettings } from '../hooks'
 import type { AISearchConfig, AISearchConfigKey } from '../types'
 import { keyForDestination } from '../utils'
 
-const PROVIDERS = [
-  { value: 'openai', label: 'OpenAI' },
-  { value: 'anthropic', label: 'Anthropic' },
-  { value: 'gemini', label: 'Google Gemini' },
-  { value: 'custom', label: 'Custom (OpenAI-compatible)' },
-]
-
 const DEFAULT_CONFIG: AISearchConfig = {
   enabled: false,
   provider: 'openai',
@@ -33,6 +26,12 @@ export function AISearchSettings({
   portalContainer,
 }: AISearchSettingsProps) {
   const { t } = useTranslation('settings')
+  const PROVIDERS = [
+    { value: 'openai', label: 'OpenAI' },
+    { value: 'anthropic', label: 'Anthropic' },
+    { value: 'gemini', label: 'Google Gemini' },
+    { value: 'custom', label: t('aiProvider.custom') },
+  ]
   const { config, isLoading, updateConfig, isUpdating } =
     useAISearchSettings(configKey)
   const [showApiKey, setShowApiKey] = useState(false)

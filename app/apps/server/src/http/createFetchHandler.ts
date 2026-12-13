@@ -347,6 +347,7 @@ import { peerAddress } from '../utils/peerAddress'
 // PostHog client (errors + events) — initialised on import.
 import { logRequest, logResponse } from '../utils/request-logger'
 import { setRequestPeer } from '../utils/request-peer'
+import { t } from '../utils/signInText'
 import { proxyToVite, serveStaticFile } from '../utils/static-server'
 import { toErrorMessage } from '../utils/toErrorMessage'
 import {
@@ -1947,7 +1948,14 @@ export function createFetchHandler(): (
       const expiresAt = Number(url.searchParams.get('expiresAt'))
       const email = url.searchParams.get('email') ?? undefined
 
-      const renderPage = (title: string, message: string) =>
+      const language = req.headers
+        .get('accept-language')
+        ?.toLowerCase()
+        .startsWith('ro')
+        ? 'ro'
+        : 'en'
+      const title = escapeHtml(t(language, 'driveTitle'))
+      const renderPage = (message: string) =>
         handleCors(
           req,
           new Response(
@@ -1957,10 +1965,10 @@ export function createFetchHandler(): (
         )
 
       if (oauthError) {
-        return renderPage('Backup', `Authorization failed: ${oauthError}`)
+        return renderPage(t(language, 'driveFailed', { reason: oauthError }))
       }
       if (!accessToken || !refreshToken) {
-        return renderPage('Backup', 'Missing tokens in callback.')
+        return renderPage(t(language, 'driveIncomplete'))
       }
 
       const result = await completeDriveAuth(url.searchParams.get('state'), {
@@ -1970,12 +1978,11 @@ export function createFetchHandler(): (
         email,
       })
       if (!result.success) {
-        return renderPage('Backup', `Authorization failed: ${result.error}`)
+        return renderPage(
+          t(language, 'driveFailed', { reason: String(result.error) }),
+        )
       }
-      return renderPage(
-        'Backup',
-        'Google Drive connected. You can close this window and return to Church Hub.',
-      )
+      return renderPage(t(language, 'driveConnected'))
     }
 
     // POST /api/backup/google/disconnect - Disconnect Google Drive
