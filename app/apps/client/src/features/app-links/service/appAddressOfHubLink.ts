@@ -1,28 +1,16 @@
 import { APP_ROUTE_SEGMENTS } from '~/features/public-app/service/appRouteSegments'
 import { safeAppPath } from '~/features/public-app/service/churchAddress'
 import { churchSlugOfPath } from '~/features/public-app/service/churchPage'
-import {
-  CURRENT_BACKEND_URL,
-  HUB_BACKEND_URL,
-} from '~/features/public-app/service/currentBackendUrl'
+import { CURRENT_BACKEND_URL } from '~/features/public-app/service/currentBackendUrl'
 import { DEFAULT_SYNC_SERVICE_URL } from '~/features/public-app/service/defaultSyncServiceUrl'
 import { sharedSongLink } from '~/features/public-app/service/sharedSong'
 import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
 import { parseWatchUrl } from '~/features/shared-screens/viewer/parseWatchUrl'
+import { hubUrlOf } from './hubUrlOf'
 import { trustedBackendUrl } from './trustedBackendUrl'
-
-const HUB_ORIGIN = new URL(HUB_BACKEND_URL).origin
 
 /** The web app's own pages: never one of the app's, under a church's address or not. */
 const WEB_APP_PAGES = new Set(['join', 'login', 's', 'song', 'watch'])
-
-function parsedUrl(link: string): URL | null {
-  try {
-    return new URL(link)
-  } catch {
-    return null
-  }
-}
 
 /**
  * A song's link as the app's page of it, naming the sync service it
@@ -53,7 +41,8 @@ function appPageAddress({ pathname, search }: URL): string | null {
 }
 
 /**
- * The app's address of a hub link (`https://hub.radiocrestin.ro/…`), the
+ * The app's address of a hub link (`https://hub.radiocrestin.ro/…`, or
+ * the web app banner's `churchhub://hub.radiocrestin.ro/…`), the
  * page the web app opens for it: a page of the app (`/<slug>/songs/12` →
  * `/songs/12`), a shared song (`/song/<id>?s=<service>`), a shared screen
  * (`/watch#c=…`), or a screen link's screen (`/screen/<id>`, shown with
@@ -61,8 +50,8 @@ function appPageAddress({ pathname, search }: URL): string | null {
  * another site, the landing page, the API, a church's public pages.
  */
 export function appAddressOfHubLink(link: string): string | null {
-  const url = parsedUrl(link)
-  if (!url || url.origin !== HUB_ORIGIN) return null
+  const url = hubUrlOf(link)
+  if (!url) return null
   if (parseWatchUrl(url)) return `/watch${url.hash}`
   const song = sharedSongAddress(url)
   if (song) return song

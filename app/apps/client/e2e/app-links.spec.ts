@@ -133,11 +133,21 @@ test.describe('Hub links open in the phone app', () => {
       `${HUB}/en`,
       `${CHURCH}/s/library-1`,
       'https://example.com/biserica-test/songs/1',
+      'churchhub://example.com/biserica-test/songs/1',
+      'churchhub://hub.radiocrestin.ro//example.com/biserica-test/songs/1',
     ]) {
       await tapAppLink(app, other)
     }
     await app.waitForTimeout(500)
     expect(pageOf(app)).toBe('/songs')
+
+    // The web app's Android banner opens the app with its own scheme.
+    await tapAppLink(
+      app,
+      `churchhub://hub.radiocrestin.ro/biserica-test/songs/${songId}`,
+    )
+    await expect.poll(() => pathOf(app)).toBe(`/songs/${songId}`)
+    expect(await isSameLoad(app)).toBe(true)
 
     // A screen link: that screen, shown with the phone's own account.
     await tapAppLink(app, `${CHURCH}/screen/1#g=screen-token`)

@@ -122,6 +122,11 @@
             "/.*/custom-page/.*"
           ],
           "appLink": true
+        },
+        {
+          "scheme": ["churchhub"],
+          "host": "hub.radiocrestin.ro",
+          "appLink": false
         }
       ]
     },
