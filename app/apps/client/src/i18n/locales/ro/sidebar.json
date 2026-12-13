@@ -94,6 +94,8 @@
     "signInTitle": "Conectează-te ca să-ți vezi bisericile",
     "signInHint": "Folosește contul pe care biserica l-a adăugat pentru tine.",
     "signInFailed": "Nu te-ai putut conecta. Încearcă din nou.",
+    "accountDeleted": "Contul tău a fost șters. Bisericile își păstrează toate datele.",
+    "accountDeletedAppleKept": "Contul tău a fost șters. Ca să închizi și accesul Church Hub la contul tău Apple, scoate-l de la „Conectare cu Apple” din setările contului Apple.",
     "signedInAs": "Contul conectat",
     "signOut": "Deconectează-te",
     "churches": "Bisericile tale",

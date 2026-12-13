@@ -5,9 +5,25 @@ import { SignInButtons } from '../sign-in/SignInButtons'
 
 export type SignInFor = Extract<ChurchMenuRequest, { kind: 'signInFor' }>
 
+/** What the sign-in says first: the last one failed, or the account was deleted (Apple's access ended, or not confirmed). */
+export type SignInNotice =
+  | 'signInFailed'
+  | 'accountDeleted'
+  | 'accountDeletedAppleKept'
+
+/** The notice a request to open the menu brings, if any. */
+export function signInNoticeOf(
+  request: ChurchMenuRequest | null,
+): SignInNotice | null {
+  if (request?.kind === 'failed') return 'signInFailed'
+  if (request?.kind !== 'deleted') return null
+  return request.appleRevokeFailed
+    ? 'accountDeletedAppleKept'
+    : 'accountDeleted'
+}
+
 interface ChurchMenuSignInProps {
-  /** The last sign-in came back failed. */
-  failed: boolean
+  notice: SignInNotice | null
   /** A church's page someone shared, to sign in for: back on it after the sign-in. */
   signInFor: SignInFor | null
 }
@@ -17,7 +33,7 @@ interface ChurchMenuSignInProps {
  * church of the account is here), and why; for a shared page, which church it is
  * and that only its people see it.
  */
-export function ChurchMenuSignIn({ failed, signInFor }: ChurchMenuSignInProps) {
+export function ChurchMenuSignIn({ notice, signInFor }: ChurchMenuSignInProps) {
   const { t } = useTranslation('sidebar')
   const church = signInFor?.church
   return (
@@ -38,9 +54,13 @@ export function ChurchMenuSignIn({ failed, signInFor }: ChurchMenuSignInProps) {
         </p>
       </div>
       <SignInButtons start={signInFor?.target} testId="church-menu-sign-in" />
-      {failed && (
-        <p role="alert" className="text-sm font-medium text-fg">
-          {t('churchMenu.signInFailed')}
+      {notice && (
+        <p
+          role={notice === 'signInFailed' ? 'alert' : 'status'}
+          className="text-sm font-medium text-fg"
+          data-testid="church-menu-notice"
+        >
+          {t(`churchMenu.${notice}`)}
         </p>
       )}
     </div>

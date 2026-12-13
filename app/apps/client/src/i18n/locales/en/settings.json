@@ -1180,7 +1180,19 @@
         "guestMessage": "Songs, presentations, and settings stay on this computer, and sync stops. You can’t recover the church from the cloud because it has no owner."
       },
       "syncTitle": "Cloud sync",
-      "backupsTitle": "Cloud backups"
+      "backupsTitle": "Cloud backups",
+      "deleteAccount": {
+        "title": "Delete account",
+        "description": "Delete your Church Hub account, {{email}}. Your churches keep all their data.",
+        "button": "Delete account",
+        "cancel": "Cancel",
+        "confirmTitle": "Delete your account?",
+        "confirmMessage": "You’ll be signed out everywhere, and this browser forgets the churches you opened with this account. To confirm, you’ll sign in to this account again.",
+        "confirmOwner_one": "You own {{count}} church: it stays as it is, with all its data, but without an owner.",
+        "confirmOwner_other": "You own {{count}} churches: they stay as they are, with all their data, but without an owner.",
+        "wrongAccount": "That was another account, so nothing was deleted. Try again and sign in with {{email}}.",
+        "failed": "Your account wasn’t deleted. Try again."
+      }
     },
     "cloudDetails": {
       "title": "Details",

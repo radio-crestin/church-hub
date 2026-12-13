@@ -5,6 +5,7 @@ import { pageChurch } from '~/features/public-app/service/pageChurch'
 import { useSyncStatus } from '~/features/sync'
 import { usePermissions } from '~/provider/permissions-provider'
 import { CloudOverview } from './CloudOverview'
+import { DeleteAccountSection } from './DeleteAccountSection'
 import { WebAccountAction } from './WebAccountAction'
 import { useThisCloudDevice } from '../hooks/useThisCloudDevice'
 import { useWebAccount } from '../hooks/useWebAccount'
@@ -12,8 +13,8 @@ import { useWebAccount } from '../hooks/useWebAccount'
 /**
  * Settings › Church Hub Cloud on the web app: the church this browser
  * opens on Church Hub Cloud, the account signed in from the church menu,
- * their details, and leaving the church on this device. Setting the cloud
- * up is the church computer's.
+ * their details, leaving the church on this device, and deleting the
+ * account. Setting the cloud up is the church computer's.
  */
 export function WebCloudPage() {
   const { t } = useTranslation('settings')
@@ -44,6 +45,7 @@ export function WebCloudPage() {
         accountAction={<WebAccountAction signedIn={Boolean(account.data)} />}
       />
       <LeaveChurchSection />
+      {account.data && <DeleteAccountSection account={account.data} />}
     </div>
   )
 }

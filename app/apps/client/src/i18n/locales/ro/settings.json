@@ -1188,7 +1188,20 @@
         "guestMessage": "Cântările, prezentările și setările rămân pe acest calculator, iar sincronizarea se oprește. Biserica nu poate fi recuperată din cloud pentru că nu are proprietar."
       },
       "syncTitle": "Sincronizarea în cloud",
-      "backupsTitle": "Copii de rezervă în cloud"
+      "backupsTitle": "Copii de rezervă în cloud",
+      "deleteAccount": {
+        "title": "Șterge contul",
+        "description": "Șterge contul tău Church Hub, {{email}}. Bisericile tale își păstrează toate datele.",
+        "button": "Șterge contul",
+        "cancel": "Anulează",
+        "confirmTitle": "Ștergi contul?",
+        "confirmMessage": "Te deconectăm peste tot, iar acest browser uită bisericile deschise cu acest cont. Ca să confirmi, te conectezi din nou cu acest cont.",
+        "confirmOwner_one": "Deții {{count}} biserică: rămâne așa cum e, cu toate datele, dar fără proprietar.",
+        "confirmOwner_few": "Deții {{count}} biserici: rămân așa cum sunt, cu toate datele, dar fără proprietar.",
+        "confirmOwner_other": "Deții {{count}} de biserici: rămân așa cum sunt, cu toate datele, dar fără proprietar.",
+        "wrongAccount": "Te-ai conectat cu alt cont, așa că nu s-a șters nimic. Încearcă din nou cu {{email}}.",
+        "failed": "Contul nu a fost șters. Încearcă din nou."
+      }
     },
     "cloudDetails": {
       "title": "Detalii",

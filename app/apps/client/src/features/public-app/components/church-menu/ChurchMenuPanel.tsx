@@ -7,7 +7,11 @@ import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { ChurchMenuAccount } from './ChurchMenuAccount'
 import { ChurchMenuCurrent } from './ChurchMenuCurrent'
 import { ChurchMenuRow } from './ChurchMenuRow'
-import { ChurchMenuSignIn, type SignInFor } from './ChurchMenuSignIn'
+import {
+  ChurchMenuSignIn,
+  type SignInFor,
+  type SignInNotice,
+} from './ChurchMenuSignIn'
 import {
   menuIconClass,
   menuIconSlotClass,
@@ -28,7 +32,8 @@ const divider = <div className="-mx-1 my-1 h-px shrink-0 bg-line" />
 const lineClass = 'py-2 pl-12 pr-1.5 text-sm'
 
 interface ChurchMenuPanelProps {
-  signInFailed: boolean
+  /** What the sign-in says first: the last one failed, or the account was deleted. */
+  notice: SignInNotice | null
   signInFor: SignInFor | null
   /** Opens joining or starting a church (JoinOrStartDialog). */
   onJoin: () => void
@@ -42,7 +47,7 @@ interface ChurchMenuPanelProps {
  * Church Hub Cloud (LeaveChurchSection).
  */
 export function ChurchMenuPanel({
-  signInFailed,
+  notice,
   signInFor,
   onJoin,
 }: ChurchMenuPanelProps) {
@@ -87,7 +92,7 @@ export function ChurchMenuPanel({
         <div className="min-h-12" aria-busy="true" />
       )}
       {signInShown && (
-        <ChurchMenuSignIn failed={signInFailed} signInFor={signInFor} />
+        <ChurchMenuSignIn notice={notice} signInFor={signInFor} />
       )}
       {signInShown && current && divider}
       {current && (

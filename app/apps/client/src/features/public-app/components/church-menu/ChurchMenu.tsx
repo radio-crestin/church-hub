@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { ChurchMenuPanel } from './ChurchMenuPanel'
+import { signInNoticeOf } from './ChurchMenuSignIn'
 import { ChurchMenuSurface } from './ChurchMenuSurface'
 import { ChurchMenuTrigger } from './ChurchMenuTrigger'
 import { useSwitcherChurches } from '../../hooks/useSwitcherChurches'
@@ -78,7 +79,7 @@ export function ChurchMenu({ isCollapsed }: { isCollapsed: boolean }) {
           onClose={close}
         >
           <ChurchMenuPanel
-            signInFailed={request?.kind === 'failed'}
+            notice={signInNoticeOf(request)}
             signInFor={request?.kind === 'signInFor' ? request : null}
             onJoin={() => {
               setOpen(false)

@@ -1,6 +1,7 @@
 import { updateLoadingMessage } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
 import { createLogger } from '~/utils/logger'
+import { finishAccountDeletion } from './accountDeletion'
 import { requestChurchMenu } from './churchMenuRequest'
 import { isChurchSlug } from './churchPage'
 import { openSignedInChurch } from './openSignedInChurch'
@@ -34,8 +35,14 @@ async function carryOn({ slug, add, rest }: SignInStart): Promise<boolean> {
   return false
 }
 
-/** The provider's answer: the sign-in kept (an HttpOnly cookie), then carried on. */
+/**
+ * The provider's answer: the sign-in kept (an HttpOnly cookie), then
+ * carried on; or the deletion it confirmed (finishAccountDeletion).
+ */
 async function keepAnswer(answer: SignInReturn): Promise<boolean> {
+  if (answer.kind === 'deleted' || answer.kind === 'deletionFailed') {
+    return finishAccountDeletion(answer)
+  }
   if (answer.kind === 'failed') {
     logger.warn(`The web sign-in failed: ${answer.error}`)
     requestChurchMenu({ kind: 'failed' })

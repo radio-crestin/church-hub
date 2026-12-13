@@ -1,3 +1,4 @@
+import { type DeletionReturn, deletionReturn } from './accountDeletion'
 import { appHomeOf } from './appHome'
 import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
 import { churchAddressOf, safeRest } from './churchAddress'
@@ -5,11 +6,10 @@ import { activateChurch, saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { memberRequest } from './memberRequest'
 import { SIGN_IN_RETURN_PATH } from './signInPaths'
+import { savePendingSignIn, takePendingSignIn } from './signInPending'
 import type { SignInProvider } from './signInProviders'
 import { rememberSuperAdmin } from './superAdminHint'
 import { markStep } from '../utils/markStep'
-
-const PENDING_KEY = 'church-hub-web-sign-in'
 
 /** A church the signed-in account may open, and as whom. */
 export interface MemberChurch {
@@ -48,6 +48,7 @@ export type SignInReturn =
       ticket: string
     } & SignInStart)
   | ({ kind: 'failed'; error: string } & SignInStart)
+  | DeletionReturn
 
 /** What a sign-in was started for, carried through Google or Apple. */
 export interface SignInStart {
@@ -70,7 +71,7 @@ export function startWebSignIn(
 ): void {
   const nonce = crypto.randomUUID()
   const start: SignInStart = { slug, add, rest }
-  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nonce, ...start }))
+  savePendingSignIn({ nonce, ...start })
   const url = new URL(`${CURRENT_BACKEND_URL}/sync/owner/sign-in`)
   url.searchParams.set(
     'returnUrl',
@@ -95,16 +96,14 @@ function signInParams(): URLSearchParams {
 
 /**
  * The sign-in's answer, checked against the nonce this browser started it
- * with; null when the page wasn't opened by a sign-in. The caller takes
- * the answer (its ticket) off the address at once.
+ * with (for a deletion's confirming sign-in, whether it deleted the
+ * account); null when the page wasn't opened by a sign-in. The caller
+ * takes the answer (its ticket) off the address at once.
  */
 export function readSignInReturn(): SignInReturn | null {
   const params = signInParams()
   if (!params.has('nonce')) return null
-  const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? 'null') as
-    | ({ nonce: string } & SignInStart)
-    | null
-  sessionStorage.removeItem(PENDING_KEY)
+  const pending = takePendingSignIn()
   if (!pending || pending.nonce !== params.get('nonce')) {
     return {
       kind: 'failed',
@@ -114,6 +113,7 @@ export function readSignInReturn(): SignInReturn | null {
       rest: null,
     }
   }
+  if (pending.deletion) return deletionReturn(params, pending.deletion)
   const start: SignInStart = {
     slug: pending.slug,
     add: pending.add === true,
