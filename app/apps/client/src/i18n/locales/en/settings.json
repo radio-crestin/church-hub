@@ -44,10 +44,10 @@
       "addTranslation": "Add translation",
       "primary": "Primary",
       "secondary": "Secondary",
-      "tertiary": "Tertiary",
+      "tertiary": "Third",
       "noTranslations": "No translations selected",
       "noTranslationsDescription": "Add a Bible translation to get started.",
-      "maxReached": "Maximum 3 translations",
+      "maxReached": "Up to 3 translations",
       "translationsSelected": "translations selected",
       "modals": {
         "add": {
@@ -72,7 +72,7 @@
       "selectPrimary": "Choose the primary translation…",
       "primaryDescription": "This is the main Bible translation shown in the app.",
       "secondaryVersion": "Second translation",
-      "selectSecondary": "None (optional)",
+      "selectSecondary": "None",
       "secondaryDescription": "Appears on screen alongside the primary translation."
     },
     "application": {
@@ -106,7 +106,7 @@
       },
       "analyzeResults": {
         "label": "Rank results with AI",
-        "description": "AI scores and sorts results by how closely they match. This takes longer but is more accurate."
+        "description": "AI puts the closest matches first. This can take longer."
       },
       "provider": {
         "label": "AI provider",
@@ -142,7 +142,7 @@
       },
       "analyzeResults": {
         "label": "Rank results with AI",
-        "description": "AI scores and sorts results by how closely they match. This takes longer but is more accurate."
+        "description": "AI puts the closest matches first. This can take longer."
       },
       "provider": {
         "label": "AI provider",
@@ -167,7 +167,7 @@
     },
     "midi": {
       "title": "MIDI controller",
-      "description": "Use MIDI controllers for shortcuts with LED indicators."
+      "description": "Use MIDI buttons for shortcuts and their lights to show which ones are active."
     },
     "sidebarItem": {
       "title": "{{itemName}} settings",
@@ -176,7 +176,7 @@
         "switchDescription": "Shortcut that opens this page.",
         "focusSearchTitle": "Go to search",
         "focusSearchDescription": "Opens the page and puts the cursor in the search box.",
-        "sameShortcutHint": "You can use the same shortcut for switching to the page and focusing search.",
+        "sameShortcutHint": "Use the same shortcut to open the page and go straight to search.",
         "duplicateError": "Shortcut already in use",
         "conflictGlobal": "Already used by “{{action}}” across the app",
         "conflictScene": "Already used by scene “{{scene}}”",
@@ -234,7 +234,7 @@
       },
       "customPage": {
         "title": "Page settings",
-        "dangerZone": "Danger zone",
+        "dangerZone": "Delete custom page",
         "deleteDescription": "Permanently delete this custom page."
       },
       "nativeWindow": {
@@ -298,8 +298,8 @@
       "noShortcuts": "Add a shortcut for this action.",
       "enabled": "Enabled",
       "disabled": "Disabled",
-      "clickToRecord": "Click to record",
-      "recording": "Recording…",
+      "clickToRecord": "Set shortcut",
+      "recording": "Waiting for input…",
       "recordShortcut": "Press keys…",
       "recordShortcutOrMidi": "Press key or MIDI button…",
       "removeShortcut": "Remove",
@@ -310,7 +310,7 @@
       },
       "midi": {
         "title": "MIDI controller",
-        "description": "Use MIDI controllers for shortcuts with LED indicators.",
+        "description": "Use MIDI buttons for shortcuts and their lights to show which ones are active.",
         "notSupported": "This browser can’t use MIDI controllers. Open Church Hub in a browser that supports Web MIDI.",
         "inputDevice": "Input device",
         "outputDevice": "Output device (LEDs)",
@@ -333,7 +333,7 @@
       "addUser": "Add user",
       "searchPlaceholder": "Search users…",
       "noResults": "No users match your search.",
-      "noUsers": "No users yet",
+      "noUsers": "No users yet.",
       "noUsersDescription": "Add a user to give them access to Church Hub from another device.",
       "userName": "User name",
       "userNamePlaceholder": "e.g., John’s tablet",
@@ -392,7 +392,7 @@
         "programs.create": "Create presentations",
         "programs.edit": "Edit presentations",
         "programs.delete": "Delete presentations",
-        "programs.import_to_queue": "Import presentations to the queue",
+        "programs.import_to_queue": "Add presentations to the queue",
         "queue.view": "View the queue",
         "queue.add": "Add items to the queue",
         "queue.remove": "Remove items from the queue",
@@ -442,7 +442,7 @@
           "title": "Scan QR code",
           "userName": "User",
           "description": "Scan this QR code with the device you want to give access to.",
-          "networkInterface": "Network interface",
+          "networkInterface": "Network connection",
           "warning": "This access code appears only once. Save it if you need it.",
           "manualUrl": "Or open this link",
           "done": "Done"
@@ -457,8 +457,8 @@
           "message": "“{{name}}” will no longer be able to sign in.",
           "confirm": "Deactivate"
         },
-        "devicesSignedOut_one": "Their device will be signed out. To join again, it has to be added again.",
-        "devicesSignedOut_other": "Their {{count}} devices will be signed out. To join again, they have to be added again."
+        "devicesSignedOut_one": "This device will be signed out. Add it again to reconnect.",
+        "devicesSignedOut_other": "All {{count}} devices will be signed out. Add them again to reconnect."
       },
       "toast": {
         "created": "User created",
@@ -470,13 +470,13 @@
       },
       "email": "Sign-in email (optional)",
       "emailPlaceholder": "name@example.com",
-      "emailHint": "The email of their Google or Apple account. With it, they can open Church Hub with this user’s permissions even when this computer is off, signing in to the web app from the church’s page or through “Sign in.” If their Apple account hides their email, they see the address to give you in the church menu after signing in."
+      "emailHint": "Enter the email address for this user’s Google or Apple account. They can sign in from the church page or the web app with the permissions you choose, even when this computer is off. If they use Apple’s Hide My Email, ask for the address shown in their church menu after sign-in."
     },
     "categories": {
       "title": "Song categories",
-      "description": "Organize your song library by category. Songs in categories higher on this list appear earlier in search.",
+      "description": "Songs from categories higher on this list appear first in search results.",
       "addCategory": "Add category",
-      "noCategories": "No categories yet",
+      "noCategories": "No categories yet.",
       "noCategoriesDescription": "Add a category to organize your songs.",
       "categoryName": "Category name",
       "categoryNamePlaceholder": "e.g., worship, hymns, Christmas",
@@ -529,8 +529,8 @@
           },
           "deleteAll": {
             "title": "Delete all uncategorized songs",
-            "message": "Delete all {{count}} uncategorized songs? You can’t undo this.",
-            "confirm": "Delete {{count}} songs",
+            "message": "Delete all uncategorized songs ({{count}})? You can’t undo this.",
+            "confirm": "Delete songs ({{count}})",
             "deleting": "Deleting…"
           }
         },
@@ -542,12 +542,12 @@
     },
     "tags": {
       "title": "Song tags",
-      "description": "Tags show who a song is for, such as youth, men, sisters, or children. A song can have more than one tag as well as a category.",
+      "description": "Use tags to show who sings a song, such as youth, men, women, or children. Each song can have one category and several tags.",
       "addTag": "Add tag",
-      "noTags": "No tags yet",
-      "noTagsDescription": "Add a tag to mark who a song is for, such as youth or sisters.",
+      "noTags": "No tags yet.",
+      "noTagsDescription": "Add a tag for a group, such as youth or women.",
       "tagName": "Tag name",
-      "tagNamePlaceholder": "e.g., youth, men, sisters, children",
+      "tagNamePlaceholder": "e.g., youth, men, women, children",
       "songCount_one": "{{count}} song",
       "songCount_other": "{{count}} songs",
       "actions": {
@@ -580,7 +580,7 @@
       "title": "Search synonyms",
       "description": "Add synonyms so a search also finds results with similar words.",
       "addSynonym": "Add synonym",
-      "noSynonyms": "No synonyms yet",
+      "noSynonyms": "No synonyms yet.",
       "noSynonymsDescription": "Add synonyms to find songs with other spellings.",
       "primaryTerm": "Main term",
       "primaryTermPlaceholder": "e.g., Cristos",
@@ -618,11 +618,11 @@
       "description": "Import songs from files or export your song library.",
       "import": {
         "title": "Import songs",
-        "description": "Import songs from OpenSong XML, PPTX, or ZIP files.",
+        "description": "Import songs from OpenSong XML files, PowerPoint files, or ZIP archives.",
         "button": "Choose files",
         "supportedFormats": "Supported: OpenSong XML, PPTX, PPT, ZIP",
         "noSongsTitle": "No songs found",
-        "noSongsMessage": "None of the chosen files contained valid songs."
+        "noSongsMessage": "Couldn’t find songs in these files. Choose different files and try again."
       },
       "export": {
         "title": "Export songs",
@@ -635,12 +635,12 @@
           "opensong": "OpenSong",
           "opensongDescription": "XML format for OpenSong.",
           "pptx": "PowerPoint",
-          "pptxDescription": "PowerPoint slides (PPTX)."
+          "pptxDescription": "PowerPoint file (.pptx)."
         },
         "destinationLabel": "Save to",
         "destinations": {
           "folder": "Folder",
-          "folderDescription": "Export files straight to a folder for a faster export.",
+          "folderDescription": "Save files directly to a folder to speed up the export.",
           "folderUnavailable": "Desktop app only",
           "zip": "ZIP archive",
           "zipDescription": "One compressed file."
@@ -667,13 +667,13 @@
     },
     "systemToken": {
       "title": "System API token",
-      "description": "Use this token to give other apps superuser access to the API. This section is only visible on localhost.",
+      "description": "This token gives other apps full access to the API. Only share it with apps you trust. This section is only visible on localhost.",
       "token": "Token",
       "showToken": "Show token",
       "loading": "Loading…",
       "show": "Show token",
       "hide": "Hide token",
-      "copy": "Copy to clipboard",
+      "copy": "Copy token",
       "regenerate": "Regenerate token",
       "regenerating": "Regenerating…",
       "regenerateWarning": "The current token will stop working when you generate a new one.",
@@ -709,17 +709,17 @@
         "titlePlaceholder": "e.g., church calendar",
         "url": "Web address",
         "urlPlaceholder": "https://example.com/calendar",
-        "urlHint": "The page opens in a frame inside Church Hub.",
+        "urlHint": "This page opens inside Church Hub.",
         "icon": "Icon",
         "selectIcon": "Choose a sidebar icon",
         "iconSourceDescription": "Use the website’s icon or choose your own.",
         "useFavicon": "Site icon",
         "useCustomIcon": "Custom icon",
         "fetchFavicon": "Get site icon",
-        "refetchFavicon": "Refetch",
+        "refetchFavicon": "Refresh icon",
         "faviconHint": "Enter the web address above to get the site icon automatically.",
-        "useIframeEmbedding": "Use an embedded frame",
-        "useIframeEmbeddingHint": "Open the page inside the current view instead of using a separate browser view. Choose this for sites like YouTube that support embedding."
+        "useIframeEmbedding": "Embed page",
+        "useIframeEmbeddingHint": "Show the page in the current tab. Use this for sites that allow embedding, such as YouTube."
       },
       "validation": {
         "titleRequired": "Enter a title.",
@@ -1566,7 +1566,7 @@
         "serverUrl": {
           "label": "Server connection",
           "localhost": "Localhost",
-          "networkInterface": "Network interface",
+          "networkInterface": "Network connection",
           "custom": "Custom address",
           "result": "Server address"
         },

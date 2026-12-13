@@ -113,7 +113,7 @@ test.describe('Settings and Music on a phone', () => {
       expect((await label.boundingBox())?.width ?? 0).toBeGreaterThan(30)
     }
     await expect(
-      page.getByRole('button', { name: 'Adaugă Pagină Personalizată' }),
+      page.getByRole('button', { name: 'Adaugă pagină personalizată' }),
     ).toBeInViewport({ ratio: 1 })
   })
 

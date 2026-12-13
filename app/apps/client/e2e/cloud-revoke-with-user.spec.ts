@@ -162,7 +162,7 @@ test.describe
       await page.getByRole('button', { name: 'Delete', exact: true }).click()
       const confirm = page.getByTestId('user-delete-confirm')
       await expect(confirm.getByTestId('user-devices-signed-out')).toHaveText(
-        'Their device will be signed out. To join again, it has to be added again.',
+        'This device will be signed out. Add it again to reconnect.',
       )
       await confirm.getByRole('button', { name: 'Delete', exact: true }).click()
       await expect(

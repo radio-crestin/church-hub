@@ -6,7 +6,7 @@
       "account": "Cont",
       "content": "Conținut",
       "presentation": "Prezentare",
-      "controls": "Controale",
+      "controls": "Comenzi",
       "advanced": "Avansat"
     },
     "items": {
@@ -47,7 +47,7 @@
       "tertiary": "A treia",
       "noTranslations": "Nicio traducere selectată",
       "noTranslationsDescription": "Adaugă o traducere a Bibliei ca să începi.",
-      "maxReached": "Maximum 3 traduceri",
+      "maxReached": "Cel mult 3 traduceri",
       "translationsSelected": "traduceri selectate",
       "modals": {
         "add": {
@@ -72,7 +72,7 @@
       "selectPrimary": "Alege traducerea principală…",
       "primaryDescription": "Aceasta este traducerea principală a Bibliei în aplicație.",
       "secondaryVersion": "A doua traducere",
-      "selectSecondary": "Niciuna (opțional)",
+      "selectSecondary": "Niciuna",
       "secondaryDescription": "Apare pe ecran alături de traducerea principală."
     },
     "application": {
@@ -106,7 +106,7 @@
       },
       "analyzeResults": {
         "label": "Ordonează rezultatele cu AI",
-        "description": "AI-ul notează și ordonează rezultatele după cât de bine se potrivesc. Căutarea durează mai mult, dar e mai precisă."
+        "description": "Rezultatele care se potrivesc cel mai bine apar primele. Căutarea cu AI poate dura mai mult."
       },
       "provider": {
         "label": "Furnizor AI",
@@ -122,7 +122,7 @@
         "placeholder": "sk-..."
       },
       "baseUrl": {
-        "label": "Adresă server personalizat",
+        "label": "Adresă de server personalizată",
         "description": "Folosește această adresă pentru serverul tău sau pentru alt serviciu compatibil cu OpenAI.",
         "placeholder": "https://api.example.com/v1"
       },
@@ -142,7 +142,7 @@
       },
       "analyzeResults": {
         "label": "Ordonează rezultatele cu AI",
-        "description": "AI-ul notează și ordonează rezultatele după cât de bine se potrivesc. Căutarea durează mai mult, dar e mai precisă."
+        "description": "Rezultatele care se potrivesc cel mai bine apar primele. Căutarea cu AI poate dura mai mult."
       },
       "provider": {
         "label": "Furnizor AI",
@@ -158,7 +158,7 @@
         "placeholder": "sk-..."
       },
       "baseUrl": {
-        "label": "Adresă server personalizat",
+        "label": "Adresă de server personalizată",
         "description": "Folosește această adresă pentru serverul tău sau pentru alt serviciu compatibil cu OpenAI.",
         "placeholder": "https://api.example.com/v1"
       },
@@ -166,8 +166,8 @@
       "saving": "Se salvează…"
     },
     "midi": {
-      "title": "Controller MIDI",
-      "description": "Folosește controlere MIDI pentru scurtături cu semnalizare LED."
+      "title": "Controler MIDI",
+      "description": "Folosește butoanele MIDI pentru scurtături. LED-urile arată ce comenzi sunt active."
     },
     "sidebarItem": {
       "title": "Setări pentru {{itemName}}",
@@ -176,25 +176,25 @@
         "switchDescription": "Scurtătura deschide această pagină.",
         "focusSearchTitle": "Mergi la căutare",
         "focusSearchDescription": "Deschide pagina și pune cursorul în câmpul de căutare.",
-        "sameShortcutHint": "Poți folosi aceeași scurtătură ca să deschizi pagina și să pui cursorul în căutare.",
+        "sameShortcutHint": "Cu aceeași scurtătură poți deschide pagina și trece direct la căutare.",
         "duplicateError": "Scurtătură deja folosită",
-        "conflictGlobal": "Folosită deja de „{{action}}” în toată aplicația",
-        "conflictScene": "Folosită deja de scena „{{scene}}”",
-        "conflictSidebar": "Folosită deja de „{{item}}”",
+        "conflictGlobal": "Folosită deja pentru „{{action}}” în toată aplicația",
+        "conflictScene": "Folosită deja pentru scena „{{scene}}”",
+        "conflictSidebar": "Folosită deja pentru „{{item}}”",
         "page": {
           "title": "Doar pe această pagină",
-          "description": "Aceste scurtături merg doar pe pagina deschisă, așa că poți refolosi tastele pe alte pagini. Butoanele MIDI merg în toată aplicația.",
+          "description": "Aceste scurtături funcționează doar pe această pagină. Poți folosi aceleași taste pe alte pagini. Butoanele MIDI funcționează în toată aplicația.",
           "default": {
             "showSlide": {
               "title": "Afișează elementul selectat",
               "description": "Afișează pe ecran elementul selectat."
             },
             "nextSlide": {
-              "title": "Următorul",
+              "title": "Următor",
               "description": "Treci la următorul element de pe ecran."
             },
             "prevSlide": {
-              "title": "Anteriorul",
+              "title": "Anterior",
               "description": "Treci la elementul anterior de pe ecran."
             }
           },
@@ -234,7 +234,7 @@
       },
       "customPage": {
         "title": "Setările paginii",
-        "dangerZone": "Acțiuni ireversibile",
+        "dangerZone": "Ștergerea paginii",
         "deleteDescription": "Șterge definitiv această pagină personalizată."
       },
       "nativeWindow": {
@@ -255,7 +255,7 @@
     },
     "shortcuts": {
       "title": "Scurtături de tastatură",
-      "description": "Alege scurtături care merg oriunde în Church Hub.",
+      "description": "Alege scurtături care funcționează oriunde în Church Hub.",
       "groups": {
         "presentation": "Comenzi pentru slide-uri",
         "presentationDescription": "Controlează slide-urile de oriunde din aplicație.",
@@ -298,25 +298,25 @@
       "noShortcuts": "Adaugă o scurtătură pentru această acțiune.",
       "enabled": "Activat",
       "disabled": "Dezactivat",
-      "clickToRecord": "Dă clic ca să înregistrezi",
-      "recording": "Se înregistrează…",
+      "clickToRecord": "Setează scurtătura",
+      "recording": "Se așteaptă o comandă…",
       "recordShortcut": "Apasă tastele…",
       "recordShortcutOrMidi": "Apasă o tastă sau un buton MIDI…",
       "removeShortcut": "Scoate",
       "conflicts": {
-        "global": "Folosită deja de „{{action}}”",
-        "scene": "Folosită deja de scena „{{scene}}”",
-        "sidebar": "Folosită deja de „{{item}}”"
+        "global": "Folosită deja pentru „{{action}}”",
+        "scene": "Folosită deja pentru scena „{{scene}}”",
+        "sidebar": "Folosită deja pentru „{{item}}”"
       },
       "midi": {
-        "title": "Controller MIDI",
-        "description": "Folosește controlere MIDI pentru scurtături cu semnalizare LED.",
+        "title": "Controler MIDI",
+        "description": "Folosește butoanele MIDI pentru scurtături. LED-urile arată ce comenzi sunt active.",
         "notSupported": "Acest browser nu poate folosi controlere MIDI. Deschide Church Hub într-un browser compatibil cu Web MIDI.",
         "inputDevice": "Dispozitiv de intrare",
         "outputDevice": "Dispozitiv de ieșire (LED-uri)",
         "selectDevice": "Alege dispozitivul…",
-        "noInputDevices": "Niciun dispozitiv MIDI de intrare găsit",
-        "noOutputDevices": "Niciun dispozitiv MIDI de ieșire găsit",
+        "noInputDevices": "Nu s-a găsit niciun dispozitiv MIDI de intrare",
+        "noOutputDevices": "Nu s-a găsit niciun dispozitiv MIDI de ieșire",
         "refresh": "Caută din nou",
         "requestPermission": "Permite accesul MIDI",
         "permissionError": "Accesul MIDI nu a fost permis ({{error}}). Verifică permisiunile din browser.",
@@ -333,10 +333,10 @@
       "addUser": "Adaugă utilizator",
       "searchPlaceholder": "Caută utilizatori…",
       "noResults": "Niciun utilizator nu se potrivește cu ce ai căutat.",
-      "noUsers": "Niciun utilizator adăugat",
+      "noUsers": "Nu ai adăugat încă niciun utilizator.",
       "noUsersDescription": "Adaugă un utilizator ca să îi dai acces la Church Hub de pe alt dispozitiv.",
       "userName": "Numele utilizatorului",
-      "userNamePlaceholder": "De ex., tableta lui Ion",
+      "userNamePlaceholder": "De exemplu, tableta lui Ion",
       "permissions": "Permisiuni",
       "permissionCount_one": "{{count}} permisiune",
       "permissionCount_few": "{{count}} permisiuni",
@@ -356,7 +356,7 @@
         "admin": "Administrator",
         "presenter": "Prezentator",
         "viewer": "Doar vizualizare",
-        "queue_manager": "Responsabil listă de redare",
+        "queue_manager": "Responsabil cu lista de redare",
         "song_key_only": "Doar gamele cântărilor"
       },
       "groups": {
@@ -394,7 +394,7 @@
         "programs.create": "Creare prezentări",
         "programs.edit": "Editare prezentări",
         "programs.delete": "Ștergere prezentări",
-        "programs.import_to_queue": "Importare prezentări în lista de redare",
+        "programs.import_to_queue": "Adăugare de prezentări în lista de redare",
         "queue.view": "Vizualizare listă de redare",
         "queue.add": "Adăugare în lista de redare",
         "queue.remove": "Scoatere din lista de redare",
@@ -420,7 +420,7 @@
         "edit": "Editează",
         "delete": "Șterge",
         "regenerateToken": "Schimbă codul de acces",
-        "showQRCode": "Afișează cod QR",
+        "showQRCode": "Afișează codul QR",
         "deactivate": "Dezactivează",
         "activate": "Activează",
         "copyUrl": "Copiază linkul"
@@ -444,7 +444,7 @@
           "title": "Scanează codul QR",
           "userName": "Utilizator",
           "description": "Scanează codul QR cu dispozitivul căruia vrei să îi dai acces.",
-          "networkInterface": "Interfață de rețea",
+          "networkInterface": "Conexiune de rețea",
           "warning": "Codul de acces apare o singură dată. Salvează-l dacă ai nevoie de el.",
           "manualUrl": "Sau deschide acest link",
           "done": "Gata"
@@ -459,9 +459,9 @@
           "message": "„{{name}}” nu se va mai putea conecta.",
           "confirm": "Dezactivează"
         },
-        "devicesSignedOut_one": "Dispozitivul va fi deconectat. Pentru reconectare, trebuie adăugat din nou.",
-        "devicesSignedOut_few": "{{count}} dispozitive vor fi deconectate. Pentru reconectare, trebuie adăugate din nou.",
-        "devicesSignedOut_other": "{{count}} de dispozitive vor fi deconectate. Pentru reconectare, trebuie adăugate din nou."
+        "devicesSignedOut_one": "Dispozitivul va fi deconectat. Adaugă-l din nou ca să-l reconectezi.",
+        "devicesSignedOut_few": "Toate cele {{count}} dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi.",
+        "devicesSignedOut_other": "Toate cele {{count}} de dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi."
       },
       "toast": {
         "created": "Utilizator creat",
@@ -473,13 +473,13 @@
       },
       "email": "Email de conectare (opțional)",
       "emailPlaceholder": "nume@exemplu.ro",
-      "emailHint": "Adresa contului său Google sau Apple. Cu ea, utilizatorul poate deschide Church Hub cu aceste permisiuni chiar dacă acest calculator e oprit, conectându-se în aplicația web din pagina bisericii sau din „Conectează-te”. Dacă își ascunde emailul în contul Apple, vede în meniul bisericii, după ce se conectează, adresa pe care trebuie să ți-o dea."
+      "emailHint": "Introdu adresa de email a contului Google sau Apple. Utilizatorul se poate conecta de pe pagina bisericii sau din aplicația web, cu permisiunile alese aici, chiar dacă acest calculator e oprit. Dacă își ascunde adresa de email la conectarea cu Apple, cere-i adresa care apare în meniul bisericii după conectare."
     },
     "categories": {
       "title": "Categorii de cântări",
-      "description": "Organizează biblioteca de cântări pe categorii. Cântările din categoriile aflate mai sus aici apar mai devreme în căutare.",
+      "description": "Cântările din categoriile de la începutul listei apar primele în rezultatele căutării.",
       "addCategory": "Adaugă categorie",
-      "noCategories": "Nicio categorie adăugată",
+      "noCategories": "Nu ai adăugat încă nicio categorie.",
       "noCategoriesDescription": "Adaugă o categorie ca să-ți organizezi cântările.",
       "categoryName": "Numele categoriei",
       "categoryNamePlaceholder": "De ex., închinare, imnuri, Crăciun",
@@ -535,7 +535,7 @@
           "deleteAll": {
             "title": "Șterge toate cântările fără categorie",
             "message": "Ștergi toate cântările fără categorie ({{count}})? Ștergerea nu poate fi anulată.",
-            "confirm": "Șterge toate ({{count}})",
+            "confirm": "Șterge cântările ({{count}})",
             "deleting": "Se șterg…"
           }
         },
@@ -547,12 +547,12 @@
     },
     "tags": {
       "title": "Etichete pentru cântări",
-      "description": "Etichetele arată cui i se potrivește o cântare, de exemplu tinerilor, bărbaților, surorilor sau copiilor. O cântare poate avea mai multe etichete și o categorie.",
+      "description": "Etichetele arată cine cântă, de exemplu tinerii, frații, surorile sau copiii. O cântare poate avea o categorie și mai multe etichete.",
       "addTag": "Adaugă etichetă",
-      "noTags": "Nicio etichetă adăugată",
-      "noTagsDescription": "Adaugă o etichetă ca să arăți cui i se adresează o cântare, de exemplu tinerilor sau surorilor.",
+      "noTags": "Nu ai adăugat încă nicio etichetă.",
+      "noTagsDescription": "Adaugă o etichetă pentru un grup, de exemplu tineri sau surori.",
       "tagName": "Numele etichetei",
-      "tagNamePlaceholder": "De ex., tineret, bărbați, surori, copii",
+      "tagNamePlaceholder": "De exemplu, tineri, frați, surori, copii",
       "songCount_one": "{{count}} cântare",
       "songCount_few": "{{count}} cântări",
       "songCount_other": "{{count}} de cântări",
@@ -586,7 +586,7 @@
       "title": "Sinonime pentru căutare",
       "description": "Adaugă sinonime ca să găsești și rezultate cu cuvinte asemănătoare.",
       "addSynonym": "Adaugă sinonim",
-      "noSynonyms": "Niciun sinonim adăugat",
+      "noSynonyms": "Nu ai adăugat încă niciun sinonim.",
       "noSynonymsDescription": "Adaugă sinonime ca să găsești cântări cu alte variante de scriere.",
       "primaryTerm": "Termen principal",
       "primaryTermPlaceholder": "De ex., Cristos",
@@ -624,11 +624,11 @@
       "description": "Importă cântări din fișiere sau exportă biblioteca de cântări.",
       "import": {
         "title": "Importă cântări",
-        "description": "Importă cântări din fișiere OpenSong XML, PPTX sau ZIP.",
+        "description": "Importă cântări din fișiere OpenSong XML, fișiere PowerPoint sau arhive ZIP.",
         "button": "Alege fișiere",
         "supportedFormats": "Formate acceptate: OpenSong XML, PPTX, PPT, ZIP",
         "noSongsTitle": "Nu s-a găsit nicio cântare",
-        "noSongsMessage": "Fișierele alese nu conțin cântări care pot fi importate."
+        "noSongsMessage": "Nu s-au găsit cântări în aceste fișiere. Alege alte fișiere și încearcă din nou."
       },
       "export": {
         "title": "Exportă cântări",
@@ -641,12 +641,12 @@
           "opensong": "OpenSong",
           "opensongDescription": "Format XML pentru OpenSong.",
           "pptx": "PowerPoint",
-          "pptxDescription": "Slide-uri PowerPoint (PPTX)."
+          "pptxDescription": "Fișier PowerPoint (.pptx)."
         },
         "destinationLabel": "Salvează în",
         "destinations": {
           "folder": "Folder",
-          "folderDescription": "Fișierele se exportă mai repede direct într-un folder.",
+          "folderDescription": "Salvează fișierele direct într-un folder ca să le exporți mai repede.",
           "folderUnavailable": "Doar în aplicația desktop",
           "zip": "Arhivă ZIP",
           "zipDescription": "Un singur fișier comprimat."
@@ -673,13 +673,13 @@
     },
     "systemToken": {
       "title": "Token API de sistem",
-      "description": "Folosește acest token ca să dai altor aplicații acces la API ca superutilizator. Secțiunea e vizibilă doar pe localhost.",
+      "description": "Acest token oferă altor aplicații acces complet la API. Folosește-l doar în aplicații de încredere. Secțiunea e vizibilă doar pe localhost.",
       "token": "Token",
       "showToken": "Afișează tokenul",
       "loading": "Se încarcă…",
       "show": "Afișează tokenul",
       "hide": "Ascunde tokenul",
-      "copy": "Copiază",
+      "copy": "Copiază tokenul",
       "regenerate": "Regenerează tokenul",
       "regenerating": "Se regenerează…",
       "regenerateWarning": "Tokenul actual nu va mai funcționa după ce generezi unul nou.",
@@ -715,17 +715,17 @@
         "titlePlaceholder": "De ex., calendarul bisericii",
         "url": "Adresă web",
         "urlPlaceholder": "https://exemplu.com/calendar",
-        "urlHint": "Pagina se deschide într-un cadru în Church Hub.",
+        "urlHint": "Pagina se deschide în Church Hub.",
         "icon": "Pictogramă",
         "selectIcon": "Alege o pictogramă pentru bara laterală",
         "iconSourceDescription": "Folosește pictograma site-ului sau alege alta.",
         "useFavicon": "Pictograma site-ului",
         "useCustomIcon": "Personalizată",
         "fetchFavicon": "Preia pictograma",
-        "refetchFavicon": "Reîncarcă",
+        "refetchFavicon": "Actualizează pictograma",
         "faviconHint": "Scrie adresa web mai sus ca să preiei automat pictograma site-ului.",
-        "useIframeEmbedding": "Afișează într-un cadru",
-        "useIframeEmbeddingHint": "Afișează pagina într-un cadru din fila curentă. Alege opțiunea pentru site-uri care permit încorporarea, cum e YouTube."
+        "useIframeEmbedding": "Încorporează pagina",
+        "useIframeEmbeddingHint": "Afișează pagina în fila curentă. Folosește opțiunea pentru site-uri care permit încorporarea, cum e YouTube."
       },
       "validation": {
         "titleRequired": "Scrie un titlu.",
@@ -1590,7 +1590,7 @@
         "serverUrl": {
           "label": "Conexiune la server",
           "localhost": "Localhost",
-          "networkInterface": "Interfață de rețea",
+          "networkInterface": "Conexiune de rețea",
           "custom": "Adresă personalizată",
           "result": "Adresa serverului"
         },

@@ -218,7 +218,7 @@
     },
     "midi": {
       "title": "Schimbă scenele cu un dispozitiv MIDI",
-      "device": "Conectează un pad sau o claviatură MIDI și alege dispozitivul în Setări → Controller MIDI.",
+      "device": "Conectează un pad sau o claviatură MIDI și alege dispozitivul în Setări → Controler MIDI.",
       "sceneShortcut": "În Setări → Transmisiune live → Scene, deschide o scenă, apasă pe câmpul pentru scurtătură și apoi pe un buton de pe dispozitivul MIDI. Pentru butoanele de pornire și oprire a transmisiunii, mergi la Setări → Scurtături.",
       "openSettings": "Deschide setările MIDI"
     },
