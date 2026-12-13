@@ -394,7 +394,7 @@ test.describe('Right-click menus', () => {
       await page.keyboard.press('Shift+F10')
       await expect(panel).toBeVisible()
       await expect(
-        panel.getByTestId('sidebar-menu-open-elsewhere'),
+        panel.getByTestId('sidebar-menu-open-in-window'),
       ).toBeFocused()
       await page.keyboard.press('Escape')
       await expect(panel).toHaveCount(0)

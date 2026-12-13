@@ -4,7 +4,8 @@ import { pinShellServerPort } from './desktop-shell-port'
 
 /**
  * Stands in for the desktop shell in a browser, which has no webviews: it
- * records what the app asks of it, refuses (as its capabilities do) the JS
+ * records what the app asks of it, keeps the windows the app creates (so a
+ * second open finds the first), refuses (as its capabilities do) the JS
  * webview show/hide/focus calls, and can send the app an event as the shell
  * would (`emitShellEvent`).
  */
@@ -26,6 +27,7 @@ export async function fakeDesktopShell(page: Page): Promise<void> {
   await page.addInitScript((refused) => {
     const calls: Array<{ command: string; args: unknown }> = []
     const webviews = [{ windowLabel: 'main', label: 'main' }]
+    const windows = ['main']
     const callbacks = new Map<number, (payload: unknown) => void>()
     const listeners: Array<{ event: string; handler: number }> = []
     let nextCallback = 1
@@ -69,10 +71,16 @@ export async function fakeDesktopShell(page: Page): Promise<void> {
                 handler: Number(args?.handler),
               })
               return listeners.length
+            case 'plugin:webview|create_webview_window': {
+              const { label } = args?.options as { label: string }
+              windows.push(label)
+              webviews.push({ windowLabel: label, label })
+              return null
+            }
             case 'plugin:webview|get_all_webviews':
               return webviews
             case 'plugin:window|get_all_windows':
-              return ['main']
+              return windows
             default:
               return null
           }
