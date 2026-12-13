@@ -42,7 +42,8 @@
     "mobile:android:release": "bun scripts/mobile/releaseAndroid.ts",
     "mobile:ios:release": "bun scripts/mobile/releaseIos.ts",
     "mobile:ios:upload": "bun scripts/mobile/releaseIos.ts --upload",
-    "release:macos:build": "bun scripts/release/buildMacosSigned.ts"
+    "release:macos:build": "bun scripts/release/buildMacosSigned.ts",
+    "release:macos:publish": "bun scripts/release/publishMacosAssets.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.10",
