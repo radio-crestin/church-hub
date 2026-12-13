@@ -106,6 +106,7 @@ export function LivePreview({
     isVisible,
     leaving,
     share,
+    isDrawing,
   } = usePresentationContent({
     screen: ownScreen,
     includeNextSlide: false,
@@ -232,6 +233,7 @@ export function LivePreview({
         <div
           ref={previewContainerRef}
           data-testid="live-preview"
+          data-app-pending={isDrawing || undefined}
           className="absolute inset-0"
           onContextMenu={handleContextMenu}
         >
