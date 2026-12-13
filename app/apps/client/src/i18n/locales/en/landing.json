@@ -23,7 +23,7 @@
     "productItems": {
       "songs": {
         "title": "Songs",
-        "body": "Over 26,000 songs, each with its key."
+        "body": "Browse over 26,000 Romanian songs."
       },
       "bible": {
         "title": "Bible",
@@ -35,7 +35,7 @@
       },
       "live": {
         "title": "Livestream",
-        "body": "Go live on YouTube with OBS scenes in one click."
+        "body": "Start a YouTube livestream with OBS."
       },
       "phones": {
         "title": "Phone remote",
@@ -47,7 +47,7 @@
       },
       "translation": {
         "title": "Live translation",
-        "body": "The sermon in every listener’s language."
+        "body": "Listen to or read the sermon in translation."
       },
       "church": {
         "title": "Church page",
@@ -78,7 +78,7 @@
     "subtitle": "A free projection app for churches with over 26,000 songs, the Bible, service presentations, and livestreaming. It runs on macOS, Windows, and Linux.",
     "facts": [
       "Free, no subscription",
-      "Works without internet",
+      "Works offline",
       "Open source on GitHub"
     ],
     "openWebApp": "Open web app"
@@ -156,10 +156,10 @@
       "screen": "Church screen showing what the app projects",
       "openScreen": "Open the screen in a new tab",
       "loading": "Loading the app…",
-      "readyLead": "Try it, it’s the real app.",
-      "ready": "Pick a song, press “Next” and watch the church screen.",
-      "note": "Runs in your browser, nothing to install.",
-      "watch": "Watch a video demo",
+      "readyLead": "Try Church Hub in your browser",
+      "ready": "Choose a song and press “Next” to see the slide change on the church screen.",
+      "note": "No installation needed.",
+      "watch": "Watch the video tour",
       "preparing": "Getting the app ready…"
     },
     "steps": [
@@ -192,7 +192,7 @@
         "alt": "The Bible in Church Hub, with John 3:16 on screen"
       },
       {
-        "caption": "Start the YouTube livestream: people watch on their phones, and OBS scenes follow what’s on screen.",
+        "caption": "Start the YouTube livestream. Viewers can watch on their phones as OBS switches scenes to match what you show.",
         "alt": "The Livestream page in Church Hub, with OBS settings and scenes for the service"
       }
     ],
@@ -213,7 +213,7 @@
         "Fii lăudat, o, Miel Ceresc!"
       ],
       "verse2": [
-        "Vrednic ești să fi slăvit, Domnul meu minunat,",
+        "Vrednic ești să fii slăvit, Domnul meu minunat,",
         "Că din Ceruri ai venit, ca eu să fiu salvat."
       ]
     },
@@ -237,7 +237,7 @@
       "messages": [
         {
           "name": "Elena Rus",
-          "text": "Good morning from Cluj!"
+          "text": "Good morning from Cluj"
         },
         {
           "name": "Samuel",
@@ -249,11 +249,11 @@
         },
         {
           "name": "Maria Pop",
-          "text": "Amen! 🙏"
+          "text": "Amen 🙏"
         },
         {
           "name": "Daniel Ionescu",
-          "text": "Watching from Germany. God bless you all!"
+          "text": "Watching from Germany. God bless you all."
         },
         {
           "name": "Ana",
@@ -261,7 +261,7 @@
         },
         {
           "name": "Florin Moldovan",
-          "text": "Praise God for His Word!"
+          "text": "Praise God for His Word."
         },
         {
           "name": "Ruth M.",
@@ -272,7 +272,7 @@
   },
   "story": {
     "title": "One Sunday, from start to finish",
-    "body": "Nine moments of a church day, each on the screens where it happens.",
+    "body": "See what appears on each screen as you prepare and run a service.",
     "chapters": [
       {
         "time": "Saturday evening",
@@ -294,7 +294,7 @@
       {
         "time": "10:00",
         "title": "Start the presentation from Control room",
-        "body": "Control room shows the presentation beside what the room sees, and Next moves it along. The projector, the stage screen, and the livestream each have their own window and look.",
+        "body": "In Control room, you can see the presentation next to a preview of the church screen. Press “Next” to advance. The projector, stage screen, and livestream each have their own window and layout.",
         "screens": [
           "Control room in Church Hub, with the “Duminică dimineața” presentation and the first verse of “Cât de mare ești Isus” on screen",
           "The church screen, with the first verse and its key, Do major"
@@ -302,7 +302,7 @@
       },
       {
         "time": "10:05",
-        "title": "Find any song on the first try",
+        "title": "Find a song by title or lyrics",
         "body": "Someone asks for a song that isn’t in the presentation? The app includes over 26,000 Romanian songs. Search by title or by a line of the lyrics, with or without accents.",
         "screens": [
           "Songs in Church Hub: “izbavitorul vietii”, typed without accents, finds “Isus e Domnul E Salvatorul”, in Fa major, by a line of its lyrics"
@@ -327,7 +327,7 @@
       },
       {
         "time": "10:45",
-        "title": "The sermon, in every listener’s language",
+        "title": "Follow the sermon in translation",
         "body": "The sermon is translated as it’s preached. Guests open a link on their phone, choose their language, and listen or read along. It needs internet and an OpenAI or Gemini key.",
         "screens": [
           "The Live translation page in Church Hub, with the listeners’ link and Romanian translated into English, Hungarian, and Ukrainian",
@@ -340,13 +340,13 @@
         "body": "Connect OBS and YouTube once. Then start the livestream in one click, and OBS switches scenes on its own when you show a song, a Bible verse, or an announcement. The guide walks you through setting up OBS.",
         "screens": [
           "The church screen, with John 3:16",
-          "The service’s scenes on the Livestream page in Church Hub, with the Biblie scene current"
+          "The Livestream page in Church Hub, with “Biblie” selected in the scene list"
         ]
       },
       {
         "time": "After the service",
         "title": "See what was sung, and in which key",
-        "body": "Song keys lists the songs shown today, how many times, and in which key, on the computer or on a phone.",
+        "body": "Open Song keys on your computer or phone to see today’s songs, the key of each song, and how often it was shown.",
         "screens": [
           "Song keys in Church Hub on a phone, with the five songs shown today and the key of each"
         ]
@@ -365,8 +365,8 @@
         "body": "Export a song as a PDF or Word file, and save a presentation to a file or edit it as text."
       },
       "clicker": {
-        "title": "Presentation clicker",
-        "body": "Change slides with a clicker. Press its black-screen button to hide what’s on screen."
+        "title": "Presentation remote",
+        "body": "Use a remote to change slides. Press the black screen button to hide the slide."
       },
       "music": {
         "title": "Background music",
@@ -383,8 +383,8 @@
     }
   },
   "trust": {
-    "title": "Free, open and yours",
-    "body": "Church Hub is made for churches. You can use it for free without an account, and your church owns its data.",
+    "title": "Cost, privacy, and source code",
+    "body": "Use Church Hub for free without an account. Your church owns its data.",
     "points": [
       {
         "title": "Free",
@@ -392,7 +392,7 @@
       },
       {
         "title": "Works offline",
-        "body": "On the church computer, the song library, the Bible, and projection all work without internet."
+        "body": "You can browse songs, read the Bible, and project slides offline on the church computer."
       },
       {
         "title": "Privacy",
@@ -431,7 +431,7 @@
     ]
   },
   "download": {
-    "title": "Ready for Sunday?",
+    "title": "Download Church Hub",
     "body": "Download Church Hub for the church computer. It’s free, and you don’t need an account.",
     "listLabel": "All systems",
     "yourSystem": "Your system",
@@ -447,15 +447,15 @@
     "items": [
       {
         "question": "Does it cost anything?",
-        "answer": "Church Hub is free and open source, and its code is on GitHub. Only live translation uses your church’s OpenAI or Gemini key, and you pay the provider directly."
+        "answer": "Church Hub is free and open source. The code is on GitHub. For live translation, use your church’s OpenAI or Gemini key and pay the provider directly."
       },
       {
         "question": "Do I need an account?",
-        "answer": "You can install the app and show content on screen without an account. Church Hub Cloud works without one too; when you sign in, you become your church’s owner and get cloud backups."
+        "answer": "You can install Church Hub, project slides, and sync with Church Hub Cloud without an account. Sign in to claim your church and enable cloud backups."
       },
       {
         "question": "Does it work offline?",
-        "answer": "On the church computer, the song library, the Bible, and projection all work without internet. You need internet only for the livestream, live translation, and cloud sync."
+        "answer": "You can browse songs, read the Bible, and project slides offline on the church computer. Livestreaming, live translation, and cloud sync need an internet connection."
       },
       {
         "question": "Which systems does Church Hub run on?",
@@ -467,7 +467,7 @@
       },
       {
         "question": "What happens to the church’s data?",
-        "answer": "Your church’s data stays on the church computer, where passwords, API keys, and connected accounts are encrypted and never sent to the cloud. Optional cloud sync sends only the church’s songs, presentations, and settings."
+        "answer": "Your church’s data stays on its computer. Passwords, API keys, and connected accounts are encrypted there and excluded from cloud sync. You can turn on cloud sync to share songs, presentations, and settings across devices."
       },
       {
         "question": "Can I import my existing songs?",

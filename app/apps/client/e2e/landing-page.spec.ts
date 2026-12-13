@@ -668,7 +668,7 @@ test.describe('Landing page', () => {
   /** A wide screen opens on the real app: the video tour, from its start, held there. */
   async function watchTour(page: Page) {
     await scene(page)
-      .getByRole('button', { name: 'Urmărește un video demo' })
+      .getByRole('button', { name: 'Urmărește turul video' })
       .click()
     await expect(scene(page)).toHaveAttribute('data-mode', 'tour')
     await scene(page).locator('[data-tour-play]').click()
@@ -739,7 +739,7 @@ test.describe('Landing page', () => {
       },
       {
         caption: 'strofa a doua',
-        slide: 'Vrednic ești să fi slăvit',
+        slide: 'Vrednic ești să fii slăvit',
         screen: /strofa a doua pe ecran/,
       },
       {
@@ -794,7 +794,7 @@ test.describe('Landing page', () => {
     // A chapter of the progress bar jumps to its step.
     await scene(page)
       .getByRole('button', {
-        name: /^Pasul 4: Apasă „Următorul” ca să afișezi refrenul/,
+        name: /^Pasul 4: Apasă „Următor” ca să afișezi refrenul/,
       })
       .click()
     await expect(caption(page)).toContainText('4/8')
@@ -814,7 +814,7 @@ test.describe('Landing page', () => {
     await expect(scene(page)).toHaveAttribute('data-mode', 'app')
     await expect(scene(page)).toHaveAttribute('data-state', 'idle')
     await scene(page)
-      .getByRole('button', { name: 'Urmărește un video demo' })
+      .getByRole('button', { name: 'Urmărește turul video' })
       .click()
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
     await expect(play).toHaveText('Pauză')
@@ -906,7 +906,7 @@ test.describe('Landing page', () => {
         }),
     )
     await scene(page)
-      .getByRole('button', { name: 'Urmărește un video demo' })
+      .getByRole('button', { name: 'Urmărește turul video' })
       .click()
     // The caption first, then the reach and the click, then the screen.
     await expect(caption(page)).toContainText('1/8')
@@ -998,7 +998,7 @@ test.describe('Landing page', () => {
         },
         {
           screen: 'phone-songs',
-          ro: 'Church Hub pe telefon, cu refrenul și butoanele „Anteriorul” și „Următorul”',
+          ro: 'Church Hub pe telefon, cu refrenul și butoanele „Anterior” și „Următor”',
           en: 'Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons',
         },
       ],
@@ -1025,8 +1025,8 @@ test.describe('Landing page', () => {
     {
       id: 'story-songs',
       title: {
-        ro: 'Găsește orice cântare din prima',
-        en: 'Find any song on the first try',
+        ro: 'Caută o cântare după titlu sau versuri',
+        en: 'Find a song by title or lyrics',
       },
       screens: [
         {
@@ -1069,8 +1069,8 @@ test.describe('Landing page', () => {
     {
       id: 'story-translation',
       title: {
-        ro: 'Predica, pe limba fiecăruia',
-        en: 'The sermon, in every listener’s language',
+        ro: 'Urmărește predica în traducere',
+        en: 'Follow the sermon in translation',
       },
       screens: [
         {
@@ -1099,8 +1099,8 @@ test.describe('Landing page', () => {
         },
         {
           screen: 'livestream-scenes',
-          ro: 'Scenele slujbei în pagina Transmisiune live din Church Hub, cu scena Biblie activă',
-          en: 'The service’s scenes on the Livestream page in Church Hub, with the Biblie scene current',
+          ro: 'Pagina Transmisiune live din Church Hub, cu scena „Biblie” activă',
+          en: 'The Livestream page in Church Hub, with “Biblie” selected in the scene list',
         },
         {
           ro: 'Slujba transmisă live pe YouTube, pe un telefon: versetul Ioan 3:16 pe ecran și chatul live',
@@ -1220,7 +1220,7 @@ test.describe('Landing page', () => {
     await expect(more.locator('dt')).toHaveText([
       'Import de cântări',
       'Tipărește și distribuie',
-      'Clicker de prezentare',
+      'Telecomandă pentru prezentări',
       'Muzică de fundal',
       'Imagini și videoclipuri',
       'Church Hub Cloud',
@@ -1265,7 +1265,7 @@ test.describe('Landing page', () => {
 
     const questions = page.locator('#questions')
     await questions.getByText('Merge fără internet?').click()
-    await expect(questions.getByText('chiar și fără internet')).toBeVisible()
+    await expect(questions.getByText('ai nevoie de internet')).toBeVisible()
     await context.close()
   })
 
