@@ -117,6 +117,7 @@ import { getListenHost } from './utils/listenHost'
 import { getDatabasePath } from './utils/paths'
 import { registerStandInListener } from './utils/peerAddress'
 import { reportError } from './utils/reportError'
+import { reportRequestError } from './utils/reportRequestError'
 import { getServerPort } from './utils/serverPort'
 import { getTestLanPort, TEST_LAN_PEER } from './utils/testLanListener'
 import {
@@ -480,7 +481,7 @@ async function startRealServer(): Promise<void> {
       // biome-ignore lint/suspicious/noConsole: error logging
       console.error('[SERVER ERROR] Fetch handler error:', error)
 
-      reportError(error, 'fetch-error-handler')
+      reportRequestError(error, 500)
 
       return new Response(
         JSON.stringify({

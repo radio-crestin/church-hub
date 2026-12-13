@@ -5,8 +5,6 @@
  */
 
 import { createLogger } from './logger'
-import { reportError } from './reportError'
-import { routeOf } from '../service/analytics'
 
 const logger = createLogger('http')
 
@@ -69,29 +67,4 @@ export function logResponse(
       `Slow request: ${method} ${path} took ${duration.toFixed(0)}ms`,
     )
   }
-}
-
-/**
- * Capture and log an API error with full context.
- */
-export function logApiError(
-  req: Request,
-  error: unknown,
-  startTime: number,
-): void {
-  const url = new URL(req.url)
-  const duration = performance.now() - startTime
-  const method = req.method
-  const path = url.pathname
-
-  const err = error instanceof Error ? error : new Error(String(error))
-
-  logger.error(
-    `API Error: ${method} ${path} (${duration.toFixed(0)}ms) - ${err.message}`,
-  )
-
-  // reportError persists to the on-disk log AND PostHog (previously this was
-  // PostHog-only, so API errors never reached the log file users attach).
-  // The route, not the path: its ids and secrets stay in the line above.
-  reportError(err, 'api-handler', { method, route: routeOf(path), duration })
 }

@@ -183,14 +183,3 @@ export function scrubSecretsIn<T>(value: T, known: KnownSecrets = {}): T {
   }
   return value
 }
-
-/**
- * A request's path as its route (`/api/songs/12` → `/api/songs/:id`): ids
- * and anything not a plain word go, and the secrets above.
- */
-export function routeOf(path: string): string {
-  return scrubSecrets(path)
-    .split('/')
-    .map((part) => (/^[a-z][a-z_-]*$|^<\w+>$|^$/i.test(part) ? part : ':id'))
-    .join('/')
-}
