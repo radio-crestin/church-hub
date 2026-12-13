@@ -57,9 +57,18 @@ import {
 } from '../src/service/secret-store/data-key/osKeyStore'
 
 const PORT = Number(process.env.SMOKE_PORT) || 3098
-const APP_ARG = process.argv.indexOf('--app')
 /** The built bundle to check (`--app`), or null to compile a sidecar. */
-const BUILT_APP = APP_ARG > 0 ? resolve(process.argv[APP_ARG + 1] ?? '') : null
+function builtAppArg(): string | null {
+  const index = process.argv.indexOf('--app')
+  if (index < 0) return null
+  const app = process.argv[index + 1]
+  if (!app || app.startsWith('--'))
+    throw new Error('Usage: --app <church-hub.app>')
+  return resolve(app)
+}
+const BUILT_APP = builtAppArg()
+/** numberOfDFGCompiles' answer when JavaScriptCore runs without its JIT. */
+const JIT_OFF = 1_000_000
 /** Where `bun install` fetched this OS's FFmpeg (scripts/fetch-ffmpeg.ts). */
 const FETCHED_FFMPEG = resolve(
   import.meta.dir,
@@ -181,6 +190,37 @@ async function waitForServer(proc: Subprocess, url: string) {
     await Bun.sleep(500)
   }
   throw new Error('sidecar did not answer within 2 minutes')
+}
+
+/**
+ * Runs scripts/jitProbe.ts in the bundled sidecar acting as Bun
+ * (BUN_BE_BUN=1), so under its own signature and entitlements: the JIT must
+ * be on (a hardened binary without allow-jit falls back to the interpreter),
+ * WebAssembly must compute, a Worker must answer.
+ */
+async function jitProbe(binaryPath: string): Promise<boolean> {
+  const probe = spawn({
+    cmd: [binaryPath, resolve(import.meta.dir, 'jitProbe.ts')],
+    env: { PATH: process.env.PATH ?? '', BUN_BE_BUN: '1' },
+    stdout: 'pipe',
+    stderr: 'pipe',
+    timeout: 60_000,
+  })
+  const stdout = await new Response(probe.stdout).text()
+  if ((await probe.exited) !== 0)
+    throw new Error(await new Response(probe.stderr).text())
+  const result = JSON.parse(stdout) as {
+    dfgCompiles: number
+    wasmOk: boolean
+    workerOk: boolean
+  }
+  process.stdout.write(`  probe: ${stdout.trim()}\n`)
+  return (
+    result.dfgCompiles > 0 &&
+    result.dfgCompiles < JIT_OFF &&
+    result.wasmOk &&
+    result.workerOk
+  )
 }
 
 /** A cookie signed in as the fresh install's super admin. */
@@ -306,6 +346,10 @@ async function main() {
       await check(
         "the bundle's MIDI module loads (library validation lets it in)",
         () => output.stdout.includes('Loaded MIDI native module'),
+      )
+      await check(
+        "the bundle's signature lets JavaScriptCore JIT JavaScript and WebAssembly, and start a Worker",
+        () => jitProbe(binaryPath),
       )
     }
     await check(
