@@ -11,6 +11,14 @@ The phone app is the Church Hub client in Tauri's mobile shell. It has no server
 
 The QR code holds the account's sign-in link, `http://<computer>:<port>/api/auth/user/<token>`. With **Acces de oriunde** (remote access) on, the link also ends in `#remote=<room>&relay=<relay>`. The browser never sends that part to the server; only the app reads it.
 
+## Without a church computer
+
+With no computer paired, the app opens on a first screen (`app/apps/client/src/features/phone-start/`) with two choices:
+- **Use without an account** runs the web app's guest server inside the app (`startGuest`, features/public-app): the Church Hub library on sqlite-wasm in the webview, kept on the phone between launches. It starts in the first screen's language and theme.
+- **Connect to a church computer** is the pairing screen above. It also offers **Try the demo**, the landing page's demo church (features/demo) on `/demo`: storage in memory, nothing kept, a fresh start each time.
+
+Both modes lead back to the first screen: the sidebar's last row, Settings > Server connection and, in the demo, the bar above every page. A guest's data stays for the next time. Pairing a computer always takes precedence over the guest mode (`phoneServerMode` in `config.ts`).
+
 ## Remote access (away from the church Wi-Fi)
 
 When **Acces de oriunde** is on, the computer keeps a room open on the church's signaling relay. The relay is the `/signal` routes of `churchhub-backend`, the Cloudflare Worker that live translation also uses.
