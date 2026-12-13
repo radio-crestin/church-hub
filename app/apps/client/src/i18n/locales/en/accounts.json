@@ -30,5 +30,17 @@
   "alertEmail": {
     "subject": "Church Hub is nearing its daily limit of {{limit}} sign-in codes",
     "body": "Church Hub has sent {{codes}} sign-in codes today ({{day}}, UTC). Until midnight UTC, only church owners and people who’ve signed in before can receive codes. There are up to {{reserve}} codes left. Everyone else sees the usual message but won’t receive a code. Apple and Google sign-in still work."
+  },
+  "signInPage": {
+    "title": "Sign in to Church Hub",
+    "confirm": "Sign in on this device as {{name}}?",
+    "hint": "Continue only if you opened this sign-in link yourself.",
+    "signIn": "Sign in",
+    "cloudConnected": "Signed in to Church Hub Cloud as {{email}}. You can close this window.",
+    "cloudFailed": "Sign-in failed. Go back to Church Hub and try again.",
+    "driveTitle": "Google Drive backup",
+    "driveConnected": "Google Drive connected. You can close this window.",
+    "driveIncomplete": "Google Drive didn’t finish connecting. Go back to Church Hub and try again.",
+    "driveFailed": "Couldn’t connect to Google Drive ({{reason}}). Try again in Church Hub."
   }
 }

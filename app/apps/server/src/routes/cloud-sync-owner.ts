@@ -25,6 +25,7 @@ import {
 } from '../service/sync/cloud/ownerSession'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { createLogger } from '../utils/logger'
+import { t } from '../utils/signInText'
 import { toErrorMessage } from '../utils/toErrorMessage'
 
 const logger = createLogger('sync')
@@ -191,16 +192,13 @@ export async function handleCloudSyncOwnerRoutes(
         error: url.searchParams.get('error'),
       })
       return callbackPage(
-        `Signed in to Church Hub Cloud as ${email}. You can close this window and return to Church Hub.`,
-        `Te-ai conectat la Church Hub Cloud ca ${email}. Poți închide fereastra și reveni în Church Hub.`,
+        t('en', 'cloudConnected', { email }),
+        t('ro', 'cloudConnected', { email }),
       )
     } catch (error) {
       const message = toErrorMessage(error)
       logger.warning(`Owner sign-in refused: ${message}`)
-      return callbackPage(
-        `Sign-in failed: ${message}`,
-        `Conectarea nu a reușit: ${message}`,
-      )
+      return callbackPage(t('en', 'cloudFailed'), t('ro', 'cloudFailed'))
     }
   }
 

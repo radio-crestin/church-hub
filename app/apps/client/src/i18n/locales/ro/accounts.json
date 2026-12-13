@@ -30,5 +30,17 @@
   "alertEmail": {
     "subject": "Church Hub se apropie de limita zilnică de coduri de conectare ({{limit}})",
     "body": "Coduri de conectare trimise azi ({{day}}, UTC) de Church Hub: {{codes}}. Până la miezul nopții (UTC), doar cei care au adăugat o biserică sau s-au mai conectat pot primi coduri. Mai sunt disponibile cel mult {{reserve}}. Ceilalți văd mesajul obișnuit, dar nu primesc un cod. Conectarea prin Apple și Google funcționează în continuare."
+  },
+  "signInPage": {
+    "title": "Conectează-te la Church Hub",
+    "confirm": "Te conectezi pe acest dispozitiv ca {{name}}?",
+    "hint": "Continuă doar dacă ai deschis chiar tu acest link de conectare.",
+    "signIn": "Conectează-te",
+    "cloudConnected": "Te-ai conectat la Church Hub Cloud cu adresa {{email}}. Poți închide fereastra.",
+    "cloudFailed": "Conectarea nu a reușit. Revino în Church Hub și încearcă din nou.",
+    "driveTitle": "Copie de rezervă în Google Drive",
+    "driveConnected": "Te-ai conectat la Google Drive. Poți închide fereastra.",
+    "driveIncomplete": "Conectarea la Google Drive nu s-a încheiat. Revino în Church Hub și încearcă din nou.",
+    "driveFailed": "Nu s-a putut stabili conexiunea cu Google Drive ({{reason}}). Încearcă din nou în Church Hub."
   }
 }
