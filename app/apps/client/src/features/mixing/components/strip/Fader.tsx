@@ -19,8 +19,8 @@ const UNITY_POSITION = dbToPosition(0)
 /**
  * A console fader: drag it up or down from wherever it is touched (a tap
  * alone never moves it), arrow keys for 1 dB (Shift for 0.1), Page Up/Down
- * for 6 dB, Home for -∞, double-click for 0 dB. It follows the console
- * except while it is being dragged.
+ * for 6 dB, Home for -∞, double-click for 0 dB. A sideways swipe scrolls the
+ * strips. It follows the console except while it is being dragged.
  */
 export function Fader({
   level,
@@ -95,7 +95,7 @@ export function Fader({
       onPointerCancel={endDrag}
       onKeyDown={onKeyDown}
       onDoubleClick={() => !disabled && change(0)}
-      className={`group relative h-full min-h-28 w-11 touch-none rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-focus ${
+      className={`group relative h-full min-h-28 w-11 touch-pan-x rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-focus ${
         disabled ? 'cursor-not-allowed opacity-50' : 'cursor-ns-resize'
       }`}
     >

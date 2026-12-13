@@ -1,4 +1,4 @@
-import { Loader2, Unplug, WifiOff } from 'lucide-react'
+import { Cable, SlidersHorizontal, Unplug, WifiOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,11 +26,11 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
   const state = status?.state ?? 'disconnected'
 
   if (isLoading || (isConnected && !mix)) {
-    return <EmptyState icon={Loader2} title={t('empty.loading')} />
+    return <EmptyState icon={SlidersHorizontal} title={t('empty.loading')} />
   }
 
   if (state === 'connecting') {
-    return <EmptyState icon={Loader2} title={t('empty.connecting')} />
+    return <EmptyState icon={Cable} title={t('empty.connecting')} />
   }
 
   if (state === 'reconnecting' && !mix) {
