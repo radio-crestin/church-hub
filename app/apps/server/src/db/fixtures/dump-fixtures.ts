@@ -1,6 +1,6 @@
 /**
  * Script to dump database configurations to fixture files.
- * Run with: bun run fixtures
+ * Run with: bun run fixtures (`-- --out <dir>` writes them there instead)
  *
  * Dumps:
  * - Screens (their designs are the factory design of their type, never dumped)
@@ -10,16 +10,27 @@
  * - App settings (sidebar config, search synonyms, appearance, etc.)
  */
 
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import { sanitizeSettingValue } from './sanitize-setting-value'
+import type { FixtureScreenType, ScreenFixture } from './screen-fixture'
 import { writeFixture } from './write-fixture'
 import Database from 'bun:sqlite'
 import { getDatabasePath } from '../../utils/paths'
 
 // Use the same database path as the dev server
 const DB_PATH = getDatabasePath()
-const FIXTURES_DIR = join(import.meta.dir)
+
+/** Where the fixtures go: `--out <dir>`, else next to this script. */
+function outputDir(): string {
+  const at = process.argv.indexOf('--out')
+  if (at === -1) return import.meta.dir
+  const dir = process.argv[at + 1]
+  if (!dir) throw new Error('--out needs a directory')
+  return resolve(dir)
+}
+
+const FIXTURES_DIR = outputDir()
 
 // ============================================================================
 // Types
@@ -28,20 +39,15 @@ const FIXTURES_DIR = join(import.meta.dir)
 interface ScreenRow {
   id: number
   name: string
-  type: 'primary' | 'stage' | 'livestream' | 'kiosk'
+  type: FixtureScreenType
   is_active: number
   open_mode: string
   is_fullscreen: number
+  close_on_escape: number
+  always_on_top: number
+  is_preview_screen: number
+  open_on_startup: number
   sort_order: number
-}
-
-interface ScreenFixture {
-  name: string
-  type: 'primary' | 'stage' | 'livestream' | 'kiosk'
-  isActive: boolean
-  openMode: string
-  isFullscreen: boolean
-  sortOrder: number
 }
 
 interface SongCategoryRow {
@@ -168,12 +174,17 @@ function dumpScreens(db: Database): void {
     return
   }
 
-  const fixtures: ScreenFixture[] = screens.map((screen) => ({
+  // Every field seed-screens reads, so a dump never drops one.
+  const fixtures: Required<ScreenFixture>[] = screens.map((screen) => ({
     name: screen.name,
     type: screen.type,
     isActive: screen.is_active === 1,
     openMode: screen.open_mode,
     isFullscreen: screen.is_fullscreen === 1,
+    closeOnEscape: screen.close_on_escape === 1,
+    alwaysOnTop: screen.always_on_top === 1,
+    isPreviewScreen: screen.is_preview_screen === 1,
+    openOnStartup: screen.open_on_startup === 1,
     sortOrder: screen.sort_order,
   }))
 

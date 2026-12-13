@@ -5,6 +5,10 @@ import {
 } from '../../service/slide-templates/bundledTemplates'
 import type { TemplateDesign } from '../../service/slide-templates/types'
 import defaultScreens from '../fixtures/default-screens.json'
+import type {
+  FixtureScreenType,
+  ScreenFixture,
+} from '../fixtures/screen-fixture'
 
 const DEBUG = process.env.DEBUG === 'true'
 
@@ -14,22 +18,7 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
   console.log(`[seed-screens:${level}] ${message}`)
 }
 
-type ScreenType = 'primary' | 'stage' | 'livestream' | 'kiosk'
-
-interface ScreenFixture {
-  name: string
-  type: ScreenType
-  isActive: boolean
-  openMode: string
-  isFullscreen: boolean
-  closeOnEscape?: boolean
-  alwaysOnTop?: boolean
-  isPreviewScreen?: boolean
-  openOnStartup?: boolean
-  sortOrder: number
-}
-
-function bundledDesign(type: ScreenType): TemplateDesign {
+function bundledDesign(type: FixtureScreenType): TemplateDesign {
   const key = BUNDLED_KEY_FOR_SCREEN[type]
   const bundled = BUNDLED_TEMPLATES.find((template) => template.key === key)
   if (!bundled) throw new Error(`No bundled template "${key}"`)
