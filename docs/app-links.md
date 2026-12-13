@@ -29,7 +29,7 @@ They are all in one file: `app/apps/client/src/features/app-banner/storeIds.ts`.
 | `IOS_APP_ID` | `CKFK7S3569.ro.radiocrestin.churchhub` (team ID + bundle ID) | never, once published |
 | `APP_STORE_ID` | `6846588018`, the app's numeric Apple ID (App Store Connect › App Information) | never, once published. Safari's Smart App Banner names it; empty, iPhones would get no banner. |
 | `ANDROID_PACKAGE`, `PLAY_STORE_URL` | `ro.radiocrestin.churchhub` | never, once published |
-| `ANDROID_CERT_FINGERPRINTS` | the upload key's SHA-256 | Add Google Play's app-signing key: it is one more line in the array. Copy its SHA-256 from Play Console › App integrity › App signing. Play re-signs the app with that key, so phones that install the app from Play only verify links once its fingerprint is listed. |
+| `ANDROID_CERT_FINGERPRINTS` | Google Play's app-signing key `1E:84:…:2E:71`, which Play re-signs every Play Store install with, and the upload key `AB:57:…:0A:58`, for the builds we sign ourselves | when a key changes: a new key is one more line in the array. Both SHA-256s are in Play Console › App integrity › App signing. A phone verifies the hub's links only for an app signed with a listed key. |
 
 After a change, rebuild and deploy the web app (`bun run build:public`, `deploy/Dockerfile.public`). How the store builds are signed: [mobile-apps.md](mobile-apps.md#releasing-to-the-stores).
 

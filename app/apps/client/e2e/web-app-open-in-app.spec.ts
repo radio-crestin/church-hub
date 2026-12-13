@@ -25,6 +25,8 @@ const SONG_PAGE = `/song/${'a'.repeat(32)}?from=e2e#v=1`
 const BANNER_CODE = 'src/features/app-banner/mountAndroidAppBanner.tsx'
 const UPLOAD_KEY =
   'AB:57:5B:CD:94:42:A9:1C:D0:4C:60:0C:F2:A8:87:E4:6B:25:76:51:2C:5A:16:04:52:AE:10:35:73:5C:0A:58'
+const PLAY_SIGNING_KEY =
+  '1E:84:82:FE:23:50:D9:4D:94:10:4F:01:72:1A:95:A7:5F:65:3D:90:59:99:E7:50:ED:EE:1F:0B:EF:C8:2E:71'
 const PLAY_STORE_FALLBACK =
   'S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dro.radiocrestin.churchhub'
 const intentTo = (page: string) =>
@@ -122,7 +124,7 @@ test.describe
           target: {
             namespace: 'android_app',
             package_name: 'ro.radiocrestin.churchhub',
-            sha256_cert_fingerprints: expect.arrayContaining([UPLOAD_KEY]),
+            sha256_cert_fingerprints: [PLAY_SIGNING_KEY, UPLOAD_KEY],
           },
         },
       ])
