@@ -77,10 +77,10 @@ Cântările, prezentările și setările stau pe calculatorul bisericii. Camera 
 Ai nevoie de un calculator cu Church Hub. Îl descarci gratuit de pe hub.radiocrestin.ro.
 ```
 
-Once phone-start and phone-demo land, the last paragraph becomes these two: the demo, and read-only browsing with no church connected. „Încearcă demo-ul” is the app's own button (`sections.apiUrl.demo.try`); take the browsing wording, and the English Bible's name, from phone-start's branch once it reports.
+Once phone-start and phone-demo land, the last paragraph becomes these two: the demo, and read-only browsing with no church connected. „Încearcă demo-ul” and „Răsfoiește cântările și Biblia” are the app's own buttons, on the first screen („Church Hub pe telefon”).
 
 ```text
-Nu ai calculatorul bisericii la îndemână? Apasă „Încearcă demo-ul” și vezi cum merge, într-o biserică demo. Fără o biserică conectată, poți răsfoi câteva cântări de probă și Biblia, în traducerea Cornilescu din 1928.
+Nu ai calculatorul bisericii la îndemână? Apasă „Încearcă demo-ul” și vezi cum merge, într-o biserică demo. Sau apasă „Răsfoiește cântările și Biblia” ca să citești câteva cântări de probă și Biblia în traducerea Cornilescu din 1928.
 
 Aplicația pentru calculator o descarci gratuit de pe hub.radiocrestin.ro.
 ```
@@ -91,7 +91,7 @@ With sign-in on the phone (Google, Sign in with Apple, a code by email), this li
 Sau te conectezi cu Google, cu Apple sau cu un cod primit pe e-mail și îți deschizi bisericile.
 ```
 
-With both, the description is 2049 / 4000.
+With both, the description is 2066 / 4000.
 
 ## English
 
@@ -155,7 +155,7 @@ You need a computer with Church Hub. Download it for free at hub.radiocrestin.ro
 Once phone-start and phone-demo land, the last paragraph becomes:
 
 ```text
-No church computer at hand? Tap "Try the demo" and see how it works in a demo church. With no church connected, you can browse a few sample songs and a public-domain Bible.
+No church computer at hand? Tap "Try the demo" and see how it works in a demo church. Or tap "Browse songs and the Bible" to read a few sample songs and the King James Version.
 
 Download the computer app for free at hub.radiocrestin.ro.
 ```
@@ -166,7 +166,7 @@ With sign-in on the phone, after the second paragraph:
 Or sign in with Google, Apple or a code sent to your email, and open your churches.
 ```
 
-With both, the description is 1928 / 4000.
+With both, the description is 1932 / 4000.
 
 ## Graphics
 
@@ -213,7 +213,7 @@ Choose "All or some functionality is restricted", and give these instructions:
 
 > Church Hub on the phone works together with the Church Hub desktop app on the church computer (free, https://hub.radiocrestin.ro). It connects by scanning a QR code the computer shows; connected, the phone shows the desktop app's content: the church's songs, presentations and Bible, and what is on the screen now.
 > The app ships no song library of its own. Each church imports its own songs into Church Hub on its computer, from OpenSong files ("Import songs", in the Songs settings), and adds its own Bibles there.
-> Without a church computer, the app browses read-only content from the public Church Hub instance. For now that is a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian, and <the KJV or the World English Bible, as phone-start confirms> in English.
+> Without a church computer, tap "Browse songs and the Bible" on the first screen: it shows read-only content from the public Church Hub instance. For now that is a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian, the King James Version in English.
 > "Try the demo" on the first screen shows the same sample content in a demo church, so you can try putting songs on the screen without a church computer. Nothing you change there is kept.
 > Neither needs an account.
 
@@ -323,7 +323,7 @@ Every content question: None. Messaging, user-generated content, advertising, ga
 
 > Church Hub on the phone works together with the Church Hub desktop app on the church computer (free for macOS, Windows and Linux: https://hub.radiocrestin.ro). A church operator scans the QR code the computer shows in Settings > Phones; connected, the phone shows the desktop app's content (the church's songs, presentations and Bible, and what is on the screen now) and puts songs and Bible verses on the church's screen.
 > The app ships no song library of its own. Each church imports its own songs into Church Hub on its computer, from OpenSong files ("Import songs", in the Songs settings), and adds its own Bibles there.
-> Without a church computer, the app browses read-only content from the public Church Hub instance. For now that is a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian, and <the KJV or the World English Bible, as phone-start confirms> in English.
+> Without a church computer, tap "Browse songs and the Bible" on the first screen: it shows read-only content from the public Church Hub instance. For now that is a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian, the King James Version in English.
 > "Try the demo" on the first screen shows the same sample content in a demo church, so you can try putting songs on the screen without a church computer. Nothing you change there is kept.
 > Neither needs an account.
 > The camera is used only to scan that QR code.
@@ -345,7 +345,7 @@ The same caveat as Play's App access: this needs the demo on the first screen. W
 - Does the app contain, show or access third-party content? Yes, it accesses content; it contains none. The apps ship no lyrics or Bible texts; the demo shows what the public instance serves.
 - What it accesses:
   - each church's own songs (imported from OpenSong files), Bibles, presentations and media, on the church's computer;
-  - from the public Church Hub instance (Radio Crestin's backend): a few sample songs, there only to try the app, and one public-domain Bible (Cornilescu 1928 in Romanian; in English, the KJV or the World English Bible, as phone-start confirms).
+  - from the public Church Hub instance (Radio Crestin's backend): a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian and the King James Version in English, from Radio Crestin's Holy-Bible-XML-Format (v1.0.1), which marks both "Public Domain".
 - Do you have the necessary rights? Yes: each church answers for what it imports, the Bible is in the public domain, and the sample songs are Radio Crestin's to show.
 
 ## Before you submit
