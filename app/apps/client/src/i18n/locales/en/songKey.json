@@ -4,18 +4,18 @@
     "today": "Today",
     "yesterday": "Yesterday"
   },
-  "songCount": "{{count}} songs shown",
+  "songCount": "Songs shown: {{count}}",
   "songCount_one": "{{count}} song shown",
   "songCount_other": "{{count}} songs shown",
-  "presentedCount": "Shown {{count}} times",
-  "presentedCount_one": "Shown {{count}} time",
-  "presentedCount_other": "Shown {{count}} times",
+  "presentedCount": "Times shown: {{count}}",
+  "presentedCount_one": "Times shown: {{count}}",
+  "presentedCount_other": "Times shown: {{count}}",
   "noKeyLine": "No key set",
   "actions": {
     "refresh": "Refresh list"
   },
   "emptyState": {
-    "title": "No songs shown",
+    "title": "No songs shown yet.",
     "description": "Show a song on screen to see it here."
   },
   "dialog": {

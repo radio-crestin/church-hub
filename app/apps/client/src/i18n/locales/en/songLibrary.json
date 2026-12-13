@@ -3,7 +3,7 @@
     "menuLabel": "Send to library",
     "menuDescription": "After approval, any church can add this song from the Church Hub Library.",
     "title": "Songs for the Church Hub Library",
-    "message": "The Church Hub team will review the selected songs, and any church can add them to its library once they’re approved. You can also choose more songs or whole categories.",
+    "message": "The Church Hub team reviews the songs you send. Once approved, they’re available to any church. You can add more songs or entire categories before sending.",
     "noteLabel": "Note for the team (optional)",
     "notePlaceholder": "For example, the author or what you corrected",
     "rateLimited": "Too many recent submissions. Try again in a minute.",
@@ -21,7 +21,7 @@
     "menuLabel": "Share link",
     "menuDescription": "Anyone can open the song’s web page.",
     "title": "Share this song",
-    "message": "Anyone with the link can see the lyrics and chords on a web page. For people in your church, the link opens the song in the app on a phone or browser they already use for Church Hub.",
+    "message": "Anyone with the link can see the lyrics and chords online. For people in your church, the song opens in the app if they already use Church Hub on that phone or browser.",
     "creating": "Creating the link…",
     "copy": "Copy link",
     "copied": "Link copied",
@@ -31,6 +31,6 @@
     "stopped": "The link no longer opens this song.",
     "retry": "Try again",
     "failed": "There was a problem with the song link. Check your internet connection and try again.",
-    "cloudSyncOff": "Turn on sync in Settings > Church Hub Cloud to share this song by link."
+    "cloudSyncOff": "Turn on sync in Settings › Church Hub Cloud to share this song by link."
   }
 }

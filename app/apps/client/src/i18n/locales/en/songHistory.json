@@ -27,13 +27,13 @@
     "title": "Title",
     "slide": "Slide {{number}}",
     "noSlide": "(No text)",
-    "unavailable": "Couldn’t load the details. Try opening them again."
+    "unavailable": "Couldn’t load the details. Try again."
   },
   "restore": {
     "before": "Restore previous version",
     "after": "Restore this version",
     "confirmTitle": "Restore this version?",
-    "confirmMessage": "The song will return to this version. You can restore the current version from the history.",
+    "confirmMessage": "This version will replace the current one. You can restore either version from the song history.",
     "confirm": "Restore",
     "success": "Version restored",
     "error": "Couldn’t restore this version. Try again."

@@ -31,13 +31,13 @@
     "title": "Titlu",
     "slide": "Slide {{number}}",
     "noSlide": "(Fără text)",
-    "unavailable": "Nu s-au putut încărca detaliile. Încearcă să le deschizi din nou."
+    "unavailable": "Nu s-au putut încărca detaliile. Încearcă din nou."
   },
   "restore": {
     "before": "Restaurează versiunea anterioară",
     "after": "Restaurează această versiune",
     "confirmTitle": "Restaurezi această versiune?",
-    "confirmMessage": "Cântarea va reveni la această versiune. Poți restaura versiunea de acum din istoric.",
+    "confirmMessage": "Această versiune o va înlocui pe cea actuală. Poți restaura oricare dintre ele din istoricul cântării.",
     "confirm": "Restaurează",
     "success": "Versiune restaurată",
     "error": "Nu s-a putut restaura această versiune. Încearcă din nou."
