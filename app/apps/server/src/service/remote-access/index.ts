@@ -1,4 +1,4 @@
-export { applyRemoteAccess } from './remoteAccess'
+export { applyRemoteAccess, closeRemoteAccess } from './remoteAccess'
 export { registerRemoteAccessListener } from './remoteAccessListener'
 export {
   getRemoteAccessSettings,

@@ -1,4 +1,5 @@
 import { SyncError } from '../SyncError'
+import { findMediaType } from './mediaTypes'
 
 /** One file the church's synced data shows: its id on the PC and content. */
 export interface MediaItem {
@@ -9,16 +10,6 @@ export interface MediaItem {
   size: number
   type: string
 }
-
-/** The media types the app stores (background-media's own list). */
-export const MEDIA_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-  'video/mp4',
-  'video/webm',
-])
 
 const MAX_ITEMS = 10_000
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
@@ -43,7 +34,7 @@ export function parseMediaItems(body: unknown): MediaItem[] {
     if (!Number.isSafeInteger(item.size) || (item.size as number) <= 0) {
       invalid('Invalid size')
     }
-    if (typeof item.type !== 'string' || !MEDIA_TYPES.has(item.type)) {
+    if (typeof item.type !== 'string' || !findMediaType(item.type)) {
       invalid(`Unsupported media type ${String(item.type)}`)
     }
     return { id: item.id, hash: item.hash, size: item.size as number, type: item.type }

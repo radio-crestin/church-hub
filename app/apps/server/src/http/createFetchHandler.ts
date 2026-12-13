@@ -18,6 +18,7 @@ import {
 import { isTrustedOrigin, refuseUntrustedRequest } from '../middleware/origins'
 import { checkRoutePermission } from '../middleware/route-permissions'
 import { getOpenApiSpec, getScalarDocs } from '../openapi'
+import { handleAccessLinkRoutes } from '../routes/access-links'
 import {
   handleAnalyticsConsentRead,
   handleAnalyticsRoutes,
@@ -33,6 +34,7 @@ import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
+import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
 import { handleMIDIRoutes } from '../routes/midi'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
@@ -56,6 +58,7 @@ import { handleSongLibraryRoutes } from '../routes/song-library'
 import { handleSongLinkRoutes } from '../routes/song-links'
 import { handleSongSourceRoutes } from '../routes/song-sources'
 import { handleThemeBackgroundRoutes } from '../routes/theme-backgrounds'
+import { handleWebhookRoutes } from '../routes/webhooks'
 import {
   ALL_PERMISSIONS,
   type CreateUserInput,
@@ -219,6 +222,7 @@ import {
   type AddToScheduleInput,
   addItemToSchedule,
   deleteSchedule,
+  findScheduleByUuid,
   getQueueSchedule,
   getScheduleById,
   getSchedules,
@@ -341,7 +345,6 @@ import { createLogger } from '../utils/logger'
 import { getLogsDir } from '../utils/paths'
 import { peerAddress } from '../utils/peerAddress'
 // PostHog client (errors + events) — initialised on import.
-import { captureMessage as captureMessageServer } from '../utils/posthog'
 import { logRequest, logResponse } from '../utils/request-logger'
 import { setRequestPeer } from '../utils/request-peer'
 import { proxyToVite, serveStaticFile } from '../utils/static-server'
@@ -724,10 +727,10 @@ export function createFetchHandler(): (
     // POST /api/client-errors (PUBLIC) — ingest browser/client errors so they
     // land in the SAME on-disk log as the server + Tauri (the client can't
     // write to disk itself). Public + pre-auth on purpose: client errors can
-    // happen before login or when auth itself is broken. The browser already
-    // sends $exception to PostHog directly; here we also emit a lightweight
-    // `client_error` event as redundancy (PostHog may be blocked/offline in
-    // the webview, and it's disabled on /screen/* routes).
+    // happen before login or when auth itself is broken. Never forwarded to
+    // PostHog: a device's errors go there only from the device itself, once
+    // its own user said yes (docs/privacy-policy.md), never under the
+    // computer's answer.
     if (req.method === 'POST' && url.pathname === '/api/client-errors') {
       try {
         const body = (await req.json()) as {
@@ -753,11 +756,6 @@ export function createFetchHandler(): (
             ...(e?.context ?? {}),
           }
           logToFile('client', level, message, data)
-          captureMessageServer(
-            message,
-            level === 'warn' ? 'warning' : 'error',
-            { source: 'client', ...data },
-          )
         }
         return handleCors(
           req,
@@ -2846,6 +2844,22 @@ export function createFetchHandler(): (
         new Response(JSON.stringify({ data: schedules }), {
           headers: { 'Content-Type': 'application/json' },
         }),
+      )
+    }
+
+    // GET /api/schedules/by-uuid/:uuid - this device's copy of a program
+    const scheduleByUuid = url.pathname.match(
+      /^\/api\/schedules\/by-uuid\/([0-9A-Za-z-]{1,64})$/,
+    )
+    if (req.method === 'GET' && scheduleByUuid?.[1]) {
+      const permError = checkPermission('programs.view')
+      if (permError) return permError
+      const found = findScheduleByUuid(scheduleByUuid[1])
+      return handleCors(
+        req,
+        found
+          ? Response.json({ data: found })
+          : Response.json({ error: 'schedule_not_found' }, { status: 404 }),
       )
     }
 
@@ -7774,6 +7788,15 @@ export function createFetchHandler(): (
       )
     }
 
+    // HLS & S3: each livestream's bucket and its upload
+    const hlsResponse = await handleLivestreamHlsRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+    )
+    if (hlsResponse) return hlsResponse
+
     // Livestream routes (YouTube, OBS integration)
     const livestreamResponse = await handleLivestreamRoutes(
       req,
@@ -7824,6 +7847,15 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (sharedScreenResponse) return handleCors(req, sharedScreenResponse)
+
+    // Access links: a link that signs whoever opens it in as one of the users
+    const accessLinkResponse = await handleAccessLinkRoutes(
+      req,
+      url,
+      checkPermission,
+      _context,
+    )
+    if (accessLinkResponse) return handleCors(req, accessLinkResponse)
 
     // Remote access (phones reaching this computer over WebRTC)
     if (url.pathname.startsWith('/api/remote-access')) {
@@ -7944,6 +7976,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (themeBackgroundResponse) return themeBackgroundResponse
+
+    // Webhooks: live events POSTed to the URLs set up in Settings
+    const webhookResponse = await handleWebhookRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (webhookResponse) return webhookResponse
 
     // Usage data on/off (Settings > Privacy)
     const analyticsResponse = await handleAnalyticsRoutes(

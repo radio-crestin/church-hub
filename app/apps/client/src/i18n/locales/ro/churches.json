@@ -1,0 +1,89 @@
+{
+  "appName": "Church Hub",
+  "dialog": {
+    "title": "Alătură-te sau adaugă o biserică",
+    "body": "Alătură-te bisericii la care mergi sau adaug-o în Church Hub. Apoi poți folosi Church Hub chiar aici, în browser.",
+    "close": "Închide",
+    "tabs": {
+      "join": "Alătură-te",
+      "found": "Adaugă o biserică"
+    }
+  },
+  "signIn": {
+    "join": "Conectează-te ca să-ți cauți biserica și să ceri să te alături.",
+    "found": "Conectează-te ca să adaugi o biserică. Vei fi administratorul ei."
+  },
+  "join": {
+    "findLabel": "Caută-ți biserica",
+    "findPlaceholder": "Numele sau localitatea",
+    "noResults": "Nicio pagină de biserică nu corespunde căutării. Verifică dacă ai scris corect sau cere bisericii un link de alăturare.",
+    "searchFailed": "Căutarea nu a reușit. Încearcă din nou.",
+    "yourChurch": "biserica ta",
+    "howTitle": "Cum te alături · {{church}}",
+    "stepAsk": "Roagă un administrator de la {{church}} să te adauge ca utilizator cu adresa {{email}}.",
+    "stepAdd": "Pe calculatorul bisericii, administratorul deschide Church Hub și intră în Setări › Utilizatori › Adaugă utilizator. Îți trece adresa în câmpul „Email de conectare (opțional)”.",
+    "stepCheck": "Apoi apasă „Verifică din nou” ca să deschizi biserica aici.",
+    "messageLabel": "Un mesaj pe care i-l poți trimite",
+    "message": "Bună! Mă poți adăuga la {{church}} în Church Hub, din Setări › Utilizatori › Adaugă utilizator? Introdu {{email}} la „Email de conectare (opțional)” ca să mă pot conecta la {{link}}",
+    "copy": "Copiază mesajul",
+    "copied": "Copiat",
+    "checkAgain": "Verifică din nou",
+    "notYet": "Nicio biserică nu a adăugat încă adresa {{email}}. După ce te adaugă un administrator, verifică din nou.",
+    "checkFailed": "Nu s-a putut verifica accesul tău. Încearcă din nou.",
+    "linkLabel": "Ai un link de alăturare?",
+    "linkPlaceholder": "Lipește linkul de alăturare",
+    "linkOpen": "Alătură-te",
+    "linkHint": "Deschide linkul de alăturare sau scanează codul QR cu camera telefonului ca să te alături imediat.",
+    "linkInvalid": "Acesta nu e un link de alăturare Church Hub. Verifică linkul și încearcă din nou."
+  },
+  "found": {
+    "name": "Numele bisericii",
+    "namePlaceholder": "Biserica Emanuel",
+    "city": "Localitatea",
+    "country": "Țara",
+    "userName": "Numele tău",
+    "userHint": "Te vei conecta cu acest cont ca administrator al bisericii, cu toate permisiunile.",
+    "later": "Totul se păstrează în Church Hub Cloud. Ca să folosești Church Hub mai târziu pe calculatorul bisericii, instalează aplicația acolo, conectează-te cu acest cont în Setări › Church Hub Cloud și alege „Folosește pe acest calculator”.",
+    "submit": "Adaugă biserica",
+    "failed": "Nu s-a putut adăuga biserica. Încearcă din nou.",
+    "rateLimited": "S-au adăugat prea multe biserici de aici într-un timp scurt. Așteaptă un minut și încearcă din nou.",
+    "tooMany": "Ai atins limita de biserici pe care le poți adăuga cu acest cont."
+  },
+  "admin": {
+    "title": "Administrare Church Hub",
+    "description": "Poți intra în orice biserică pentru 12 ore, ca superadministrator. Fiecare sesiune apare în jurnalul de audit și în lista de dispozitive a bisericii.",
+    "panel": "Deschide panoul",
+    "tabs": {
+      "churches": "Biserici",
+      "libraries": "Biblioteci partajate"
+    },
+    "search": "Caută după nume, oraș sau email",
+    "yours": "Biserica ta",
+    "noSuperAdmin": "Fără superadministrator activ",
+    "users_one": "{{count}} utilizator",
+    "users_few": "{{count}} utilizatori",
+    "users_other": "{{count}} de utilizatori",
+    "devices_one": "{{count}} dispozitiv",
+    "devices_few": "{{count}} dispozitive",
+    "devices_other": "{{count}} de dispozitive",
+    "showMore": "Arată mai multe",
+    "searchMore": "Caută în alte biserici",
+    "noMatch": "Nu am găsit nicio biserică după criteriile tale.",
+    "noMatchYet": "Nicio biserică dintre cele verificate până acum nu corespunde căutării.",
+    "noChurches": "Încă nu există nicio biserică.",
+    "failed": "Lista nu s-a putut încărca. Încearcă din nou.",
+    "libraries": {
+      "listed": "Publică",
+      "unlisted": "Doar cu link",
+      "songs_one": "{{count}} cântare",
+      "songs_few": "{{count}} cântări",
+      "songs_other": "{{count}} de cântări",
+      "updated": "actualizată {{date}}",
+      "none": "Nicio biserică nu a distribuit încă o bibliotecă."
+    },
+    "signedInAs": "Conectat cu {{email}}",
+    "only": "Pagina aceasta e doar pentru administratorii Church Hub",
+    "onlyHint": "Conectează-te cu contul Google al unui administrator Church Hub ca să vezi toate bisericile și bibliotecile partajate."
+  },
+  "asUser": "ca {{name}}"
+}

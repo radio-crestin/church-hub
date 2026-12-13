@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
+import { joinedDevice } from '~/features/phone-join/service/joinedDevice'
 import { getStoredApiUrl, setApiUrl } from '~/service/api-url'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { useToast } from '~/ui/toast'
+import { JoinedByInviteLine } from './JoinedByInviteLine'
 import { ScanPairingCodeButton } from './ScanPairingCodeButton'
 import { useConnectionTest } from '../hooks/useConnectionTest'
 
@@ -17,6 +19,8 @@ export function ApiUrlSettings() {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
 
+  // Connected by an invite, the address is the tunnel's own: not shown.
+  const [joined, setJoined] = useState(() => joinedDevice(getStoredApiUrl()))
   const [url, setUrl] = useState('')
   const [originalUrl, setOriginalUrl] = useState('')
   const {
@@ -30,7 +34,7 @@ export function ApiUrlSettings() {
 
   useEffect(() => {
     const storedUrl = getStoredApiUrl()
-    if (storedUrl) {
+    if (storedUrl && !joinedDevice(storedUrl)) {
       setUrl(storedUrl)
       setOriginalUrl(storedUrl)
     }
@@ -48,6 +52,7 @@ export function ApiUrlSettings() {
 
   const save = (target: string) => {
     setApiUrl(target)
+    setJoined(joinedDevice(getStoredApiUrl()))
     setOriginalUrl(target)
     showToast(t('sections.apiUrl.saved'), 'success')
   }
@@ -75,6 +80,8 @@ export function ApiUrlSettings() {
       </p>
 
       <div className="space-y-3">
+        {joined && <JoinedByInviteLine device={joined} />}
+
         {isMobile() && (
           <ScanPairingCodeButton
             onScanned={handleScanned}

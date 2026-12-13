@@ -7,6 +7,7 @@ import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { useOBSConfig } from '../../hooks'
 import { generateSecurePassword } from '../../utils'
+import { CopyValue } from '../settings-page/CopyValue'
 import { SettingField } from '../settings-page/SettingField'
 import { SettingFieldRow } from '../settings-page/SettingFieldRow'
 
@@ -17,7 +18,6 @@ export function OBSAccessSection() {
   const generatedPassword = useMemo(() => generateSecurePassword(), [])
   const [host, setHost] = useState('localhost')
   const [port, setPort] = useState(4455)
-  const [copied, setCopied] = useState(false)
   const password = config?.password || generatedPassword
 
   useEffect(() => {
@@ -31,12 +31,6 @@ export function OBSAccessSection() {
     (host !== config.host ||
       port !== config.port ||
       !(config.password || config.passwordSet))
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(password)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
 
   return (
     <SettingsSection
@@ -79,16 +73,7 @@ export function OBSAccessSection() {
         label={t('obs.password')}
         description={t('obs.setup.step3Description')}
       >
-        {() => (
-          <div className="flex items-center gap-2">
-            <code className="flex-1 break-all rounded-lg bg-field px-3 py-2 font-mono text-xs text-fg">
-              {password}
-            </code>
-            <Button variant="secondary" size="sm" onClick={handleCopy}>
-              {copied ? t('obs.setup.copied') : t('obs.setup.copy')}
-            </Button>
-          </div>
-        )}
+        {() => <CopyValue value={password} />}
       </SettingField>
       <div className="flex justify-end pt-2">
         <Button

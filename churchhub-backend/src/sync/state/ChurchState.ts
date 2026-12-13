@@ -31,9 +31,9 @@ export interface DeviceRecord {
   expiresAt?: number | null
 }
 
-/** The Google account that owns a church (T-172). */
+/** The account that owns a church (T-172). */
 export interface ChurchOwner {
-  /** Google's stable account id (`sub`). */
+  /** The account's subject (accountSubject): Google's `sub`, or `apple:<sub>`; named for the first. */
   googleSub: string
   email: string
   claimedAt: number
@@ -76,6 +76,12 @@ export interface ChurchState {
   id: string
   /** The secret half of the public read prefix (churchPrefix). */
   pathSecret: string
+  /**
+   * Prefixes the church moved away from whose objects are still being
+   * deleted (clearStalePrefixes): a revoked device's URLs stop working
+   * once they are gone. Absent: none.
+   */
+  stalePrefixes?: string[]
   /** The last accepted write's seq: every row's version is one of these. */
   seq: number
   /** The latest snapshot, under the current prefix. */

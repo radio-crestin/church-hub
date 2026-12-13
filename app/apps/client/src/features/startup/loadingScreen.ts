@@ -155,20 +155,12 @@ function ensureChild(id: string, tag: string, style: string): HTMLElement {
 }
 
 /**
- * Replaces the spinner with what went wrong, an optional technical detail and
- * one button that moves forward (retry, or restart the server). `reported`:
- * false for a notice that is no failure (a revoked screen link).
+ * Replaces the spinner with a message and its hint, nothing to press: why
+ * the page waits (a projection whose demo closed). A projection hides the
+ * loading page's content (index.html) so it starts plain black; this shows
+ * there too.
  */
-export function setLoadingError(
-  message: string,
-  hint: string,
-  action: LoadingAction,
-  detail?: string,
-  reported = true,
-): void {
-  if (!byId('loading-screen')) return
-  // A projection hides the loading page's content (index.html) so it starts
-  // plain black; a failed start shows there too, never as a black screen (T-138).
+export function showLoadingNotice(message: string, hint: string): void {
   const content = byId('loading-content')
   if (content) {
     content.style.display = 'flex'
@@ -180,6 +172,28 @@ export function setLoadingError(
   renderProgress(null)
   updateLoadingMessage(message)
   updateLoadingHint(hint)
+}
+
+/**
+ * Replaces the spinner with what went wrong, an optional technical detail and
+ * one button that moves forward (retry, or restart the server), with an
+ * optional quieter one under it (a way out: the phone's demo goes back to
+ * its first screen). `reported`: false for a notice that is no failure (a
+ * revoked screen link).
+ */
+export function setLoadingError(
+  message: string,
+  hint: string,
+  action: LoadingAction,
+  detail?: string,
+  reported = true,
+  secondary?: LoadingAction,
+): void {
+  if (!byId('loading-screen')) return
+  // A failed start shows on a projection too, never as a black screen (T-138).
+  showLoadingNotice(message, hint)
+  const content = byId('loading-content')
+  const spinner = byId('loading-spinner')
 
   const detailEl = ensureChild(
     'loading-detail',
@@ -197,6 +211,15 @@ export function setLoadingError(
   button.disabled = false
   button.style.opacity = ''
   button.style.cursor = 'pointer'
+
+  const second = ensureChild(
+    'loading-secondary',
+    'button',
+    'margin-top:4px;padding:10px 20px;border:none;border-radius:8px;background:transparent;color:inherit;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;',
+  ) as HTMLButtonElement
+  second.style.display = secondary ? '' : 'none'
+  second.textContent = secondary?.label ?? ''
+  second.onclick = () => secondary?.onClick()
 
   // Startup failures are always reported, so the operator has nothing else to do.
   const reportedEl = ensureChild(
@@ -223,7 +246,19 @@ const FADE_MS = 200
 /** Never longer than this over an app that still waits on something. */
 const MAX_WAIT_FOR_APP_MS = 10_000
 
+let fades = true
+
+/**
+ * The loading page leaves at once, unfaded: for an app framed in a page
+ * that shows it only once it is ready (the landing's demo), where nobody
+ * sees the fade and it would only hold that moment back.
+ */
+export function skipLoadingScreenFade(): void {
+  fades = false
+}
+
 function fadeOut(loadingEl: HTMLElement) {
+  if (!fades) return loadingEl.remove()
   // The app is live under it while it fades: let clicks and drags through.
   loadingEl.style.pointerEvents = 'none'
   loadingEl.style.transition = `opacity ${FADE_MS}ms ease-out`

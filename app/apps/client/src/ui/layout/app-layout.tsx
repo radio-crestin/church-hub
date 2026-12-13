@@ -1,6 +1,7 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { PhoneDemoBar } from '~/features/phone-start'
 import {
   MobileLiveStrip,
   useAutoClearHighlights,
@@ -79,6 +80,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       />
       <main className="flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-right safe-area-bottom overflow-hidden">
         <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto flex flex-col bg-app safe-area-top">
+          <PhoneDemoBar />
           {/* The top padding is deliberately tighter than the sides: in the
               desktop window the OS title bar already sits above this, so a
               full p-6 up top reads as dead space before the page title.

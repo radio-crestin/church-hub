@@ -4,9 +4,7 @@ import type { Bindings } from '../types'
 const CALLBACKS = {
   YOUTUBE_REDIRECT_URI: '/auth/youtube/callback',
   DRIVE_REDIRECT_URI: '/auth/drive/callback',
-  OWNER_REDIRECT_URI: '/sync/owner/callback',
   BACKUP_REDIRECT_URI: '/backup/callback',
-  ADMIN_REDIRECT_URI: '/admin/callback',
 } as const
 
 /**
@@ -25,8 +23,6 @@ export function bindingsForBase(env: Bindings, base: string): Bindings {
     PUBLIC_BASE_URL: base,
     YOUTUBE_REDIRECT_URI: onBase('YOUTUBE_REDIRECT_URI'),
     DRIVE_REDIRECT_URI: onBase('DRIVE_REDIRECT_URI'),
-    OWNER_REDIRECT_URI: onBase('OWNER_REDIRECT_URI'),
     BACKUP_REDIRECT_URI: onBase('BACKUP_REDIRECT_URI'),
-    ADMIN_REDIRECT_URI: onBase('ADMIN_REDIRECT_URI'),
   }
 }

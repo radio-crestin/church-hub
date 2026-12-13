@@ -1,0 +1,137 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { FakeS3 } from './helpers/fake-s3'
+import { SyncService } from './helpers/sync-service'
+
+/**
+ * Access links through Church Hub Cloud, the default: each is a device of
+ * the church on the sync service, joined with the web app's link, so it
+ * works from anywhere. Deleting one revokes its device; one revoked
+ * elsewhere (Settings › Phones) leaves the list.
+ */
+
+const s3 = new FakeS3()
+const service = new SyncService()
+
+interface AccessLink {
+  id: string
+  kind: 'cloud' | 'network'
+  userId: number
+  name: string
+  url: string
+}
+
+interface CloudDevice {
+  id: string
+  name: string
+  userId: number | null
+  revokedAt: number | null
+}
+
+const tokenOf = (link: AccessLink) =>
+  new URLSearchParams(new URL(link.url).hash.slice(1)).get('t') ?? ''
+
+/** What a device token gets from the sync service: 200, or 401 once revoked. */
+async function askPath(churchId: string, token: string) {
+  const response = await fetch(
+    `${service.url}/sync/churches/${churchId}/path`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
+  return response.status
+}
+
+async function listLinks(request: APIRequestContext) {
+  return (await (await request.get('/api/access-links')).json())
+    .data as AccessLink[]
+}
+
+async function devices(request: APIRequestContext) {
+  return (await (await request.get('/api/sync/cloud/devices')).json())
+    .data as CloudDevice[]
+}
+
+test.describe
+  .serial('Access links through Church Hub Cloud', () => {
+    test.setTimeout(120_000)
+
+    let churchId = ''
+    let userId = 0
+
+    test.beforeAll(async ({ request }) => {
+      await s3.start()
+      await service.start(s3.endpoint)
+      const user = await request.post('/api/users', {
+        data: {
+          name: `E2E Cloud Access ${Date.now()}`,
+          permissions: ['songs.view'],
+        },
+      })
+      userId = (await user.json()).data.user.id
+      const connected = await request.post('/api/sync/cloud', {
+        data: { serviceUrl: service.url },
+      })
+      expect(connected.status()).toBe(200)
+      churchId = (await connected.json()).data.churchId
+    })
+
+    test.afterAll(async ({ request }) => {
+      await request.delete(`/api/users/${userId}`)
+      await request.delete('/api/sync/cloud')
+      await service.dispose()
+      await s3.stop()
+    })
+
+    test('a cloud link is a device of the user, its join link copied again, revoked when deleted', async ({
+      request,
+    }) => {
+      const made = await request.post('/api/access-links', {
+        data: { userId, name: 'Ana’s phone' },
+      })
+      expect(made.status()).toBe(201)
+      const link = (await made.json()).data as AccessLink
+      expect(link).toMatchObject({ kind: 'cloud', userId, name: 'Ana’s phone' })
+      expect(link.url).toMatch(/\/join#/)
+      expect(await askPath(churchId, tokenOf(link))).toBe(200)
+
+      // The device is the user's, named for whom it is.
+      const device = (await devices(request)).find(
+        (one) => one.name === 'Ana’s phone' && one.revokedAt === null,
+      )
+      expect(device?.userId).toBe(userId)
+
+      // Listed, with the same token to copy again.
+      const listed = (await listLinks(request)).find(
+        (one) => one.id === link.id,
+      )
+      expect(tokenOf(listed as AccessLink)).toBe(tokenOf(link))
+
+      const deleted = await request.delete(`/api/access-links/${link.id}`)
+      expect(deleted.ok()).toBe(true)
+      await expect
+        .poll(() => askPath(churchId, tokenOf(link)), { timeout: 60_000 })
+        .toBe(401)
+      expect((await listLinks(request)).some((one) => one.id === link.id)).toBe(
+        false,
+      )
+    })
+
+    test('a link whose device is revoked in Settings › Phones leaves the list', async ({
+      request,
+    }) => {
+      const made = await request.post('/api/access-links', {
+        data: { userId, name: 'Revoked elsewhere' },
+      })
+      const link = (await made.json()).data as AccessLink
+      const device = (await devices(request)).find(
+        (one) => one.name === 'Revoked elsewhere' && one.revokedAt === null,
+      )
+      expect(device).toBeTruthy()
+      const revoked = await request.delete(
+        `/api/sync/cloud/devices/${device?.id}`,
+      )
+      expect(revoked.ok()).toBe(true)
+      expect((await listLinks(request)).some((one) => one.id === link.id)).toBe(
+        false,
+      )
+    })
+  })

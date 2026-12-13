@@ -1,4 +1,3 @@
-import { AccountLinks } from './AccountLinks'
 import { NavEntryLink } from './NavEntryLink'
 import type { NavGroup } from './navGroups'
 import { LanguageSwitch } from '../LanguageSwitch'
@@ -8,7 +7,8 @@ export const MOBILE_MENU_ID = 'site-menu'
 
 /**
  * The header's menu on narrow screens: a sheet under the bar with both
- * groups, the language, sign-in and Download (src/client/navigation.ts).
+ * groups and the language; the account button stays in the bar
+ * (src/client/navigation.ts).
  */
 export function MobileMenu({ groups }: { groups: NavGroup[] }) {
   const { nav } = usePage().strings
@@ -32,13 +32,6 @@ export function MobileMenu({ groups }: { groups: NavGroup[] }) {
       </nav>
       <div className="site-menu-actions">
         <LanguageSwitch />
-        <AccountLinks className="button-secondary focus-ring h-11 w-full text-[0.9375rem]" />
-        <a
-          href="#download"
-          className="button-primary focus-ring h-11 w-full text-[0.9375rem]"
-        >
-          {nav.download}
-        </a>
       </div>
     </div>
   )

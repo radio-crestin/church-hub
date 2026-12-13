@@ -11,7 +11,7 @@ test('the document names the super admin routes and the admin panel', async () =
   const doc = (await (await app.request('https://backend.test/sync/openapi.json', {}, {})).json()) as {
     paths: Record<string, unknown>
   }
-  for (const path of ['/sync/member/churches', '/sync/member/churches/{churchId}/devices', '/sync/member/libraries', '/admin', '/admin/callback', '/admin/api/audit']) {
+  for (const path of ['/sync/member/churches', '/sync/member/churches/{churchId}/devices', '/sync/member/libraries', '/admin', '/admin/finish', '/admin/api/audit']) {
     expect(doc.paths[path]).toBeDefined()
   }
 })

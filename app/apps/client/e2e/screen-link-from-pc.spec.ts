@@ -143,12 +143,12 @@ test.describe
         tvPage.getByText(lyrics, { exact: true }).last(),
       ).toBeVisible({ timeout: 20_000 })
 
-      await page.getByRole('button', { name: 'Revoke link' }).click()
+      await page.getByRole('button', { name: 'Disable link' }).click()
       await expect(page.getByTestId('screen-link-modal')).toHaveCount(0)
       expect(await status('/api/screen-links/session')).toBe(401)
       await tvPage.reload()
       await expect(
-        tvPage.getByText('This screen link no longer works.'),
+        tvPage.getByText('This screen link no longer works'),
       ).toBeVisible({ timeout: 30_000 })
       await request.post('/api/presentation/clear-temporary')
       await tv.close()

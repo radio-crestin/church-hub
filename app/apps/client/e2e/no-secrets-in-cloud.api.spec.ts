@@ -8,6 +8,7 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeDrive } from './helpers/fake-drive'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import {
   SECRETS,
   toPlainTextShape,
@@ -115,7 +116,7 @@ test.afterAll(async () => {
 test('a Church Hub Cloud backup holds no saved sign-in, key or password', async () => {
   const started = await api.post('/api/backup/cloud/sign-in', { data: {} })
   expect(started.status()).toBe(200)
-  await fetch((await started.json()).data.authUrl)
+  await followSignIn((await started.json()).data.authUrl)
 
   const backup = await api.post('/api/backup/cloud/backups', {
     data: {},
@@ -184,9 +185,12 @@ test('restoring a cloud backup keeps this computer signed in and lists what to s
       'google-drive',
       'live-translation',
       'listener-link',
+      'livestream-hls',
       'obs',
+      'stream-source',
       'remote-access',
       'song-sources',
+      'webhooks',
       'youtube',
     ]),
   )
@@ -208,5 +212,13 @@ test('restoring a cloud backup keeps this computer signed in and lists what to s
         password: string
       },
     ).toEqual({ password: '' })
+    // HLS & S3 came back without its key, so off.
+    expect(
+      db
+        .prepare(
+          'SELECT secret_access_key AS secret, is_enabled AS enabled FROM livestream_hls_storage',
+        )
+        .get(),
+    ).toEqual({ secret: '', enabled: 0 })
   })
 })

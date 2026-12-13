@@ -43,10 +43,12 @@ export function detectBibleFormat(
 }
 
 /**
- * Parses Bible XML content (supports OSIS and Holy-Bible-XML-Format)
+ * Parses Bible XML content (supports OSIS and Holy-Bible-XML-Format), in
+ * the Bible's `language` (its book names, its letters).
  */
 export function parseBibleXml(
   xmlContent: string,
+  language?: string,
 ): { format: string; parsed: ParsedBible } | { error: string } {
   const format = detectBibleFormat(xmlContent)
 
@@ -57,7 +59,10 @@ export function parseBibleXml(
   }
 
   if (format === 'holy-bible-xml') {
-    return { format: 'Holy-Bible-XML', parsed: parseHolyBibleXml(xmlContent) }
+    return {
+      format: 'Holy-Bible-XML',
+      parsed: parseHolyBibleXml(xmlContent, language),
+    }
   }
 
   return {
@@ -83,7 +88,7 @@ export function importBibleTranslation(
     )
 
     // Detect and parse the XML content
-    const parseResult = parseBibleXml(input.xmlContent)
+    const parseResult = parseBibleXml(input.xmlContent, input.language)
 
     if ('error' in parseResult) {
       return {

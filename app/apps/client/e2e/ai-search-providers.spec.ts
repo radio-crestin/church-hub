@@ -100,7 +100,7 @@ test.describe('AI search providers', () => {
       .getByPlaceholder(/search|caut/i)
       .first()
       .fill(USER_QUERY)
-    const aiButton = page.getByTitle(/AI Search|Căutare AI/)
+    const aiButton = page.getByTitle(/with AI|cu AI/)
     const aiResponse = page.waitForResponse((r) =>
       r.url().includes('/api/songs/ai-search'),
     )

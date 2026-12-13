@@ -36,7 +36,6 @@ const SOURCES = [
     appName: null,
     width: 1920,
     height: 1080,
-    thumbnail: null,
   },
   {
     id: 'window:42',
@@ -45,22 +44,33 @@ const SOURCES = [
     appName: 'PowerPoint',
     width: 1600,
     height: 900,
-    thumbnail: null,
   },
 ]
+
+/** A 1×1 picture, standing in for a captured preview. */
+const TINY_IMAGE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
 
 /**
  * Makes the page believe it runs in the desktop shell as window `label`; the
  * screen-capture commands answer as Rust would, `gpu` saying whether the GPU
- * can draw on the projector windows.
+ * can draw on the projector windows. The picker's previews are sent by the
+ * test, with `sendThumbnail`, on the channel of the latest listing.
  */
 async function fakeDesktopShell(page: Page, label: string, gpu = true) {
   await pinShellServerPort(page)
   await page.addInitScript(
     ({ label, sources, gpu }) => {
       const calls: Array<{ command: string; args: unknown }> = []
+      const callbacks = new Map<number, (message: unknown) => void>()
+      let thumbnails = { channel: -1, sent: 0 }
       Object.assign(window, {
         __shellCalls: calls,
+        __sendThumbnail: (id: string, url: string | null) =>
+          callbacks.get(thumbnails.channel)?.({
+            index: thumbnails.sent++,
+            message: { id, url },
+          }),
         __TAURI_EVENT_PLUGIN_INTERNALS__: {
           unregisterListener: () => undefined,
         },
@@ -69,8 +79,12 @@ async function fakeDesktopShell(page: Page, label: string, gpu = true) {
             currentWindow: { label },
             currentWebview: { windowLabel: label, label },
           },
-          transformCallback: () => 0,
-          unregisterCallback: () => undefined,
+          transformCallback: (callback: (message: unknown) => void) => {
+            const id = callbacks.size + 1
+            callbacks.set(id, callback)
+            return id
+          },
+          unregisterCallback: (id: number) => callbacks.delete(id),
           convertFileSrc: (path: string) => path,
           invoke: async (command: string, args?: unknown) => {
             calls.push({
@@ -82,8 +96,11 @@ async function fakeDesktopShell(page: Page, label: string, gpu = true) {
                 return { serverPort: Number(window.location.port) }
               case 'plugin:window|get_all_windows':
                 return [label]
-              case 'screen_capture_sources':
+              case 'screen_capture_sources': {
+                const { onThumbnail } = args as { onThumbnail: { id: number } }
+                thumbnails = { channel: onThumbnail.id, sent: 0 }
                 return sources
+              }
               case 'screen_share_surface_show':
                 return gpu
               default:
@@ -94,6 +111,19 @@ async function fakeDesktopShell(page: Page, label: string, gpu = true) {
       })
     },
     { label, sources: SOURCES, gpu },
+  )
+}
+
+/** Rust's preview of source `id` arriving in the picker. */
+async function sendThumbnail(page: Page, id: string, url: string | null) {
+  await page.evaluate(
+    ([id, url]) =>
+      (
+        window as unknown as {
+          __sendThumbnail: (id: string, url: string | null) => void
+        }
+      ).__sendThumbnail(id as string, url),
+    [id, url] as const,
   )
 }
 
@@ -253,6 +283,42 @@ test('a browser operator shares with getDisplayMedia into the same stream', asyn
   }
 })
 
+test('the picker lists every source at once and shows each preview as it arrives', async ({
+  page,
+}) => {
+  await fakeDesktopShell(page, 'main')
+  await setAppLanguage(page, 'en')
+  await page.goto('/present')
+  await page.getByRole('button', { name: 'Project my screen' }).click()
+
+  // Every source is listed before any preview is captured; each preview
+  // shimmers until it arrives.
+  const picker = page.getByRole('dialog', { name: 'Choose a screen or window' })
+  const screenSource = picker.locator('[data-source-id="monitor:1"]')
+  const windowSource = picker.locator('[data-source-id="window:42"]')
+  await expect(screenSource).toContainText('Main display')
+  await expect(windowSource).toContainText('Sermon.pptx - PowerPoint')
+  const loading = picker.getByTestId('source-thumbnail-loading')
+  await expect(loading).toHaveCount(2)
+
+  await sendThumbnail(page, 'monitor:1', TINY_IMAGE)
+  await expect(screenSource.locator('img')).toHaveAttribute('src', TINY_IMAGE)
+  await expect(loading).toHaveCount(1)
+
+  await sendThumbnail(page, 'window:42', null)
+  await expect(windowSource).toContainText('No preview')
+  await expect(loading).toHaveCount(0)
+  await expect(picker.getByText(/if previews are blank/)).toBeHidden()
+
+  // A refresh lists again; when no preview can be taken, the picker says why.
+  await picker.getByRole('button', { name: 'Refresh' }).click()
+  await expect(loading).toHaveCount(2)
+  await sendThumbnail(page, 'monitor:1', null)
+  await sendThumbnail(page, 'window:42', null)
+  await expect(loading).toHaveCount(0)
+  await expect(picker.getByText(/if previews are blank/)).toBeVisible()
+})
+
 test('the desktop app picks a window and captures it natively', async ({
   page,
   request,
@@ -262,7 +328,7 @@ test('the desktop app picks a window and captures it natively', async ({
   await page.goto('/present')
   await page.getByRole('button', { name: 'Project my screen' }).click()
 
-  const picker = page.getByRole('dialog', { name: 'Share a screen or window' })
+  const picker = page.getByRole('dialog', { name: 'Choose a screen or window' })
   await expect(picker).toBeVisible()
   await expect(picker.getByRole('heading', { name: 'Screens' })).toBeVisible()
   await expect(picker.getByRole('heading', { name: 'Windows' })).toBeVisible()

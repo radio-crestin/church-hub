@@ -9,6 +9,13 @@ export interface SharedScreen {
    * kept on this PC only, never synced; the link holds the channel id.
    */
   publishKey: string
+  /**
+   * 2: its channel id is the short one (sharedScreenChannel), given when
+   * the relay took it (relayTakesShortChannel). Absent on a link made before
+   * short ones or on a relay before them: it keeps its v1 channel, and so
+   * its long link.
+   */
+  channelVersion?: 2
   /** Epoch ms. */
   createdAt: number
   /** Epoch ms, or null: until revoked. */
@@ -60,6 +67,12 @@ export interface SharedScreenSnapshot {
   media: string[]
   /** Blobs this snapshot is the first to use, carried along (small ones). */
   inline?: Record<string, string>
+  /**
+   * The PC's room on the relay (shareRoom), where a viewer near the church
+   * watches it directly: read from the first snapshot, as short links don't
+   * carry it. Absent from PCs before them, whose links do (`p`).
+   */
+  room?: string
 }
 
 /** What the PC sends a viewer connected to it directly (WebRTC). */

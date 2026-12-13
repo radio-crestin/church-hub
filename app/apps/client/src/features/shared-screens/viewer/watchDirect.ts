@@ -4,9 +4,9 @@ import {
   sendFramed,
 } from '~/features/remote-access/tunnel/framing'
 import { iceGathered } from '~/features/remote-access/tunnel/iceGathered'
+import { relayFetch } from '~/features/remote-access/tunnel/relayFetch'
 import { createLogger } from '~/utils/logger'
 import { backoff, wakeableSleep } from './backoff'
-import type { WatchTarget } from './parseWatchUrl'
 import type { Transport, TransportEvents } from './transport'
 import type { DirectMessage, WatchRequest } from '../types'
 
@@ -37,7 +37,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 async function answerFor(relay: string, room: string, sessionId: string) {
   const deadline = Date.now() + ANSWER_MS
   while (Date.now() < deadline) {
-    const res = await fetch(`${relay}/signal/${room}/answer/${sessionId}`)
+    const res = await relayFetch(`${relay}/signal/${room}/answer/${sessionId}`)
     const data = (await res.json()) as { answer?: string }
     if (data.answer) return data.answer
     await sleep(ANSWER_POLL_MS)
@@ -47,7 +47,7 @@ async function answerFor(relay: string, room: string, sessionId: string) {
 
 /** A data channel to the PC through its share room, open. */
 async function connect(relay: string, room: string) {
-  const check = await fetch(`${relay}/signal/${room}/check`)
+  const check = await relayFetch(`${relay}/signal/${room}/check`)
   if (!((await check.json()) as { active?: boolean }).active) {
     throw new Error('The church computer is not sharing directly')
   }
@@ -58,7 +58,7 @@ async function connect(relay: string, room: string) {
   try {
     await pc.setLocalDescription(await pc.createOffer())
     await iceGathered(pc)
-    const res = await fetch(`${relay}/signal/${room}/offer`, {
+    const res = await relayFetch(`${relay}/signal/${room}/offer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ offer: pc.localDescription?.sdp }),
@@ -79,15 +79,22 @@ async function connect(relay: string, room: string) {
   return { pc, channel }
 }
 
+/** The PC's room on the relay, and the shared screen to ask it for. */
+interface DirectTarget {
+  relay: string
+  room: string
+  channel: string
+}
+
 /**
- * Watches the church PC directly over WebRTC, through the room in the
- * link: the lowest latency near the church, and no relay in between. The
- * PC sends each blob this viewer lacks, then each snapshot. The PC takes a
- * few such viewers (`busy` past them), so this gives way to the relay; it
- * is tried again after any drop.
+ * Watches the church PC directly over WebRTC, through its room (from the
+ * first snapshot, or an older link): the lowest latency near the church,
+ * and no relay in between. The PC sends each blob this viewer lacks, then
+ * each snapshot. The PC takes a few such viewers (`busy` past them), so
+ * this gives way to the relay; it is tried again after any drop.
  */
 export function watchDirect(
-  { relay, room, channel: shared }: WatchTarget,
+  { relay, room, channel: shared }: DirectTarget,
   events: TransportEvents & { onBlob: (hash: string, text: string) => void },
   held: () => string[],
 ): DirectTransport {
@@ -146,7 +153,6 @@ export function watchDirect(
   }
 
   const run = async () => {
-    if (!room) return
     for (let attempt = 0; !stopped; attempt++) {
       try {
         await session(room)

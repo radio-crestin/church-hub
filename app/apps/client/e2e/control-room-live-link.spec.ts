@@ -1,13 +1,19 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { PUBLIC_APP_URL } from '../playwright.config'
 
 /**
- * The Control Room's "Share": a link to any screen, of any type, not only
- * the one the preview mirrors, that anyone can watch with; every link opens
- * in a new tab, the panel pops out into a window of its own, and the newest
- * link can take the screen's place as a QR code.
+ * The Control Room's "Share", step by step: a screen to watch live (any
+ * screen, of any type, picked by its picture, not only the one the preview
+ * mirrors), then its link, which opens in a new tab and can take the
+ * screen's place as a QR code; the dialog pops out into a window of its own
+ * where it was.
  */
 
 interface Share {
@@ -36,6 +42,20 @@ async function presentSong(request: APIRequestContext, line: string) {
     data: { songId, slideIndex: 0 },
   })
   expect(shown.ok()).toBeTruthy()
+}
+
+/** The share dialog, from the Control Room, on its screen step with `screenId` picked. */
+async function shareScreenStep(page: Page, screenId: number) {
+  await page.goto('/present')
+  await page.getByTestId('control-room-share-live').click()
+  const modal = page.getByTestId('share-dialog')
+  await modal.getByTestId('share-kind-screen').click()
+  const option = modal.locator(
+    `[data-testid="share-screen-option"][data-screen-id="${screenId}"]`,
+  )
+  await option.click()
+  await expect(option.getByRole('radio')).toBeChecked()
+  return modal
 }
 
 test.describe('Control Room live link', () => {
@@ -67,7 +87,7 @@ test.describe('Control Room live link', () => {
     await request.post('/api/presentation/clear-temporary')
   })
 
-  test('reads "Share", and "Distribuie" in Romanian, apart from projecting this screen', async ({
+  test('reads "Share", and "Invită" in Romanian, apart from projecting this screen', async ({
     page,
   }) => {
     await setAppLanguage(page, 'en')
@@ -82,14 +102,14 @@ test.describe('Control Room live link', () => {
     await setAppLanguage(page, 'ro')
     await page.goto('/present')
     await expect(page.getByTestId('control-room-share-live')).toHaveText(
-      'Distribuie',
+      'Invită',
     )
     await expect(
       page.getByRole('button', { name: 'Proiectează ecranul meu' }),
     ).toBeVisible()
   })
 
-  test('shares any screen type, until revoked by default, and opens its link in a new tab', async ({
+  test('shares any screen type, picked by its picture, until deleted by default, and opens its link in a new tab', async ({
     page,
     context,
     request,
@@ -101,32 +121,60 @@ test.describe('Control Room live link', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/present')
     await page.getByTestId('control-room-share-live').click()
-    const modal = page.getByTestId('share-screen-modal')
+    const modal = page.getByTestId('share-dialog')
     await expect(modal).toBeVisible()
 
-    // Every screen is offered, each named with its type.
-    const choice = modal.getByTestId('share-screen-choice')
+    // First what to share: a screen, or access to the app.
+    await expect(modal.getByRole('heading', { level: 2 })).toHaveText('Share')
+    await expect(modal.getByTestId('share-kind-access')).toBeVisible()
+    await modal.getByTestId('share-kind-screen').click()
+
+    // Every screen is offered, each with its picture, name and type.
     const screens = (await (await request.get('/api/screens')).json()).data as {
       id: number
     }[]
-    await expect(choice.locator('option')).toHaveCount(screens.length)
-    await expect(choice.locator(`option[value="${stage.id}"]`)).toHaveText(
-      `${stage.name} · Stage Monitor`,
+    await expect(modal.getByTestId('share-screen-option')).toHaveCount(
+      screens.length,
     )
+    const option = modal.locator(
+      `[data-testid="share-screen-option"][data-screen-id="${stage.id}"]`,
+    )
+    await expect(option).toContainText(stage.name)
+    await expect(option).toContainText('Stage screen')
+    await expect(option.locator('.aspect-video')).toBeVisible()
 
-    await choice.selectOption(String(stage.id))
+    await option.click()
+    await expect(option.getByRole('radio')).toBeChecked()
+    await expect(modal.getByTestId('share-screen-expiry')).toHaveValue('never')
+    await modal.getByTestId('share-screen-create').click()
     await expect(modal.getByRole('heading', { level: 2 })).toContainText(
       stage.name,
     )
-    await expect(modal.getByTestId('share-screen-expiry')).toHaveValue('never')
-    await modal.getByTestId('share-screen-create').click()
     const url = await modal.getByTestId('share-screen-url').inputValue()
 
     const [link] = await linksOf(request, stage.id)
     expect(link?.url).toBe(url)
     expect(link?.expiresAt).toBeNull()
-    await expect(modal.getByTestId('share-screen-link')).toContainText(
-      'No expiry',
+
+    // Copy turns into a check that says "Copied", quietly, then comes back;
+    // with less motion asked for, the icons swap without a transition.
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const copy = modal.getByTestId('share-screen-url-copy')
+    await expect(copy).toHaveText('Copy')
+    await copy.click()
+    await expect(copy).toHaveText('Copied')
+    await expect(copy).toHaveAttribute('data-copied', 'true')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
+    await expect(copy.locator('svg').first()).toHaveCSS(
+      'transition-property',
+      'none',
+    )
+    await expect(copy).toHaveText('Copy')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(copy.locator('svg').first()).not.toHaveCSS(
+      'transition-property',
+      'none',
     )
 
     const [tab] = await Promise.all([
@@ -136,43 +184,50 @@ test.describe('Control Room live link', () => {
     await tab.waitForLoadState()
     expect(tab.url()).toBe(url)
     await tab.close()
+
+    // Back goes to the screens, with this one still picked.
+    await modal.getByTestId('share-back').click()
+    await expect(option.getByRole('radio')).toBeChecked()
   })
 
-  test('pops out into a window of its own, for the screen picked', async ({
+  test('pops out into a window of its own, where it was', async ({
     page,
     context,
   }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/present')
-    await page.getByTestId('control-room-share-live').click()
-    const modal = page.getByTestId('share-screen-modal')
-    await modal
-      .getByTestId('share-screen-choice')
-      .selectOption(String(stage.id))
+    const modal = await shareScreenStep(page, stage.id)
 
     const [popup] = await Promise.all([
       context.waitForEvent('page'),
-      modal.getByTestId('share-screen-pop-out').click(),
+      modal.getByTestId('share-pop-out').click(),
     ])
     await expect(modal).toBeHidden()
     await popup.waitForLoadState()
-    expect(new URL(popup.url()).pathname).toMatch(
-      new RegExp(`/share-screen/${stage.id}$`),
-    )
-    const panel = popup.getByTestId('share-screen-window')
-    await expect(panel.getByRole('heading', { level: 2 })).toContainText(
-      stage.name,
-    )
-    // The window has the panel alone: no sidebar.
+    const opened = new URL(popup.url())
+    expect(opened.pathname).toBe('/share-screen')
+    expect(opened.searchParams.get('kind')).toBe('screen')
+    expect(opened.searchParams.get('screen')).toBe(String(stage.id))
+    const panel = popup.getByTestId('share-window')
+    await expect(
+      panel
+        .locator(
+          `[data-testid="share-screen-option"][data-screen-id="${stage.id}"]`,
+        )
+        .getByRole('radio'),
+    ).toBeChecked()
+    // The window has the dialog alone: no sidebar.
     await expect(popup.getByRole('navigation')).toHaveCount(0)
 
     // It shares from there like the dialog does.
     await panel.getByTestId('share-screen-create').click()
+    await expect(panel.getByRole('heading', { level: 2 })).toContainText(
+      stage.name,
+    )
     await expect(panel.getByTestId('share-screen-url')).toHaveValue(/\/watch#/)
     await popup.close()
   })
 
-  test('puts the QR code of the newest link on the screen, hidden or not, until turned off', async ({
+  test('puts the QR code of the newest link on the screen, hidden or not, until turned off, from the screen step too', async ({
     page,
     context,
     request,
@@ -185,12 +240,7 @@ test.describe('Control Room live link', () => {
     await expect(screen.getByText(line).last()).toBeVisible()
 
     await setAppLanguage(page, 'en')
-    await page.goto('/present')
-    await page.getByTestId('control-room-share-live').click()
-    const modal = page.getByTestId('share-screen-modal')
-    await modal
-      .getByTestId('share-screen-choice')
-      .selectOption(String(stage.id))
+    const modal = await shareScreenStep(page, stage.id)
     await modal.getByTestId('share-screen-create').click()
     const url = await modal.getByTestId('share-screen-url').inputValue()
 
@@ -210,8 +260,15 @@ test.describe('Control Room live link', () => {
     await expect(qr).toBeVisible()
     await request.post('/api/presentation/show')
 
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    // Done, and later: picking the screen again offers to take it off.
+    await modal.getByTestId('share-done').click()
+    await expect(modal).toBeHidden()
+    await expect(qr).toBeVisible()
+    const again = await shareScreenStep(page, stage.id)
+    const stepToggle = again.getByTestId('share-screen-qr-toggle')
+    await expect(stepToggle).toHaveAttribute('aria-checked', 'true')
+    await stepToggle.click()
+    await expect(stepToggle).toHaveAttribute('aria-checked', 'false')
     await expect(screen.getByTestId('screen-share-qr')).toHaveCount(0)
     await expect(screen.getByText(line).last()).toBeVisible()
     await screen.close()

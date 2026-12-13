@@ -86,7 +86,7 @@ test.describe
       for (const section of [
         'Prezentare generală',
         'Biserici',
-        'Biblioteci partajate',
+        'Biblioteci distribuite',
         'Verificarea bibliotecii',
         'Copii de rezervă în cloud',
         'Jurnal de audit',
@@ -110,7 +110,7 @@ test.describe
         page.getByRole('columnheader', { name: 'Ultima modificare' }),
       ).toBeVisible()
       await expect(
-        page.getByText('Alege o biserică pentru a-i vedea detaliile.'),
+        page.getByText('Alege o biserică ca să-i vezi detaliile.'),
       ).toBeVisible()
 
       await nav.getByRole('link', { name: 'Verificarea bibliotecii' }).click()
@@ -127,7 +127,7 @@ test.describe
       ).toBeVisible()
       await expect(
         page.getByText(
-          'Încă nu s-a conectat nimeni pentru copii de rezervă în cloud.',
+          'Conturile pentru copii de rezervă în cloud apar aici după prima conectare.',
         ),
       ).toBeVisible()
       await expect(page.locator('#pageInfo')).toHaveText(
@@ -144,7 +144,7 @@ test.describe
       await nav.getByRole('link', { name: 'Jurnal de audit' }).click()
       const audit = page.locator('#audit')
       await expect(audit).toContainText(
-        'Jurnalul de audit nu s-a putut încărca: Prea multe cereri. Așteaptă puțin și încearcă din nou.',
+        'Nu s-a putut încărca jurnalul de audit. Prea multe cereri. Așteaptă puțin și încearcă din nou.',
       )
       await page.unroute('**/admin/api/audit?*')
       await audit.getByRole('button', { name: 'Încearcă din nou' }).click()

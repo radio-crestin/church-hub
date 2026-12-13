@@ -5,7 +5,7 @@ import { SettingsSection } from '../../settings'
 
 const linkClass = 'text-focus hover:underline'
 
-/** The data the app bundles from others, with its licence and attribution. */
+/** What the app bundles from others, with its licence and attribution. */
 export function CreditsSection() {
   const { t } = useTranslation('settings')
 
@@ -38,6 +38,38 @@ export function CreditsSection() {
               licence: (
                 <a
                   href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+            }}
+          />
+        </p>
+      </div>
+      <div
+        data-testid="credits-ffmpeg"
+        className="mt-3 p-4 border border-line rounded-xl"
+      >
+        <p className="text-sm font-medium text-fg">
+          {t('sections.credits.ffmpeg.title')}
+        </p>
+        <p className="text-sm text-fg-label mt-1">
+          <Trans
+            t={t}
+            i18nKey="sections.credits.ffmpeg.attribution"
+            components={{
+              source: (
+                <a
+                  href="https://ffmpeg.org/download.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+              licence: (
+                <a
+                  href="https://www.gnu.org/licenses/gpl-3.0.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={linkClass}

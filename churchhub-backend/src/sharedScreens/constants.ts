@@ -1,8 +1,10 @@
 /**
- * A shared screen's channel id: "v1" + base64url(SHA-256(publish key)). The
- * id is what a viewer's link holds; only the PC holds the key it comes from.
+ * A shared screen's channel id, from base64url(SHA-256(publish key)): "v2"
+ * + its first 22 characters (128 bits, the short links), or "v1" + all 43
+ * (the links made before them). The id is what a viewer's link holds; only
+ * the PC holds the key it comes from (sharedScreenChannel).
  */
-export const CHANNEL_PATTERN = /^v1[A-Za-z0-9_-]{43}$/
+export const CHANNEL_PATTERN = /^(?:v1[A-Za-z0-9_-]{43}|v2[A-Za-z0-9_-]{22})$/
 /** Publish keys: base64url, at least 128 bits (the PC sends 256). */
 export const PUBLISH_KEY_PATTERN = /^[A-Za-z0-9_-]{22,128}$/
 /** A blob's id: the first 32 base64url characters of SHA-256 of its text. */

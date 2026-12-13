@@ -7,6 +7,24 @@
   z-index: 30;
 }
 
+/* The download and, in the hero, the web app beside it. */
+.cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* The hero's web app: a quiet button as tall as the download, its edge
+   strong enough to read as a button at that size. */
+.cta-web-app {
+  height: 3.25rem;
+  padding-inline: 1.5rem;
+  border-radius: 0.75rem;
+  font-size: 1rem;
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+}
+
 .download-split {
   position: relative;
   display: inline-flex;
@@ -134,8 +152,25 @@
   color: var(--color-fg);
 }
 
-/* On phones the split button takes the width, and its menu the button's. */
+/* On phones the split button takes the width, and its menu the button's;
+   the web app goes under all the download says about itself (its version
+   line and a note, a phone's saying the installer is for the computer), as
+   wide, so the note never reads as the web app's. */
 @media (width < 40rem) {
+  .cta {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cta-actions {
+    display: contents;
+  }
+
+  .cta-web-app {
+    order: 1;
+    margin-top: 1rem;
+  }
+
   .download-split {
     display: flex;
     width: 100%;

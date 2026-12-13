@@ -48,7 +48,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/livestream')
     await expect(page.locator('html')).toHaveClass(new RegExp(theme))
 
-    const badge = page.getByText(/^(Current|Curentă)$/)
+    const badge = page.getByText(/^(Active|Activă)$/)
     // Retrying checks: the scene list may re-render (refetch) while it is read
     await expect(badge, 'a solid fill').toHaveCSS('background-color', FILL)
     await expect(badge, 'white text').toHaveCSS('color', TEXT)

@@ -80,7 +80,7 @@ export const backgroundMediaPaths = {
       tags: ['Background Media'],
       summary: 'List uploaded screen backgrounds',
       description:
-        'Returns every uploaded background image/video, newest first. Requires `displays.view`.',
+        "Returns the church's gallery, newest first: this computer's files and, when the church syncs, those in its storage (uploaded from any device), each with where it is kept (`cloud`). Files deleted elsewhere are left out. Requires `displays.view`.",
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       responses: {
         '200': {
@@ -107,7 +107,7 @@ export const backgroundMediaPaths = {
       tags: ['Background Media'],
       summary: 'Upload a screen background image or video',
       description:
-        'The request body is the raw file (not multipart) and `Content-Type` is its MIME type. Accepted: image/jpeg, image/png, image/webp, image/gif (max 50 MiB) and video/mp4, video/webm (max 1 GiB). The body is streamed to disk; an upload that exceeds the limit is aborted and discarded. Store the returned `url` in a screen config background (`imageUrl` / `videoUrl`). Requires `displays.edit`.',
+        'The request body is the raw file (not multipart) and `Content-Type` is its MIME type. Accepted: image/jpeg, image/png, image/webp, image/gif (max 50 MiB) and video/mp4, video/webm (max 1 GiB); its first bytes must be of that type. The body is streamed to disk; an upload that exceeds the limit is aborted and discarded. When the church syncs, the media sync then puts the file in its storage. Store the returned `url` in a screen config background (`imageUrl` / `videoUrl`). Requires `displays.edit`.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {
@@ -149,7 +149,104 @@ export const backgroundMediaPaths = {
         '413': errorResponse(
           'File larger than the limit for its kind (50 MiB images, 1 GiB videos)',
         ),
-        '415': errorResponse('Missing or unsupported `Content-Type`'),
+        '409': errorResponse(
+          'This server keeps no files (the browser): upload with POST /api/media/backgrounds/uploads (code `cloud_upload_required`)',
+        ),
+        '415': errorResponse(
+          'Missing or unsupported `Content-Type`, or bytes that are not that type',
+        ),
+      },
+    },
+  },
+  '/api/media/backgrounds/uploads': {
+    post: {
+      tags: ['Background Media'],
+      summary: "Upload a gallery file straight to the church's storage",
+      description:
+        "For a device without the church PC (the web app's own server): send the file's sha256, size and type. The answer is the file listed (`media`: the church had its content) or a presigned PUT (`upload`: send the file to `url` with exactly `headers`, valid 15 minutes), after which the same request lists it. The church's storage checks the stored bytes (length, type, magic bytes) before listing. Requires `displays.edit`, checked again by the church's storage.",
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['hash', 'size', 'type'],
+              properties: {
+                hash: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+                size: { type: 'integer', minimum: 1 },
+                type: {
+                  type: 'string',
+                  enum: [
+                    'image/jpeg',
+                    'image/png',
+                    'image/webp',
+                    'image/gif',
+                    'video/mp4',
+                    'video/webm',
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Listed, or to upload first',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    oneOf: [
+                      {
+                        type: 'object',
+                        required: ['media'],
+                        properties: {
+                          media: {
+                            $ref: '#/components/schemas/BackgroundMedia',
+                          },
+                        },
+                      },
+                      {
+                        type: 'object',
+                        required: ['upload'],
+                        properties: {
+                          upload: {
+                            type: 'object',
+                            properties: {
+                              hash: { type: 'string' },
+                              url: { type: 'string' },
+                              headers: {
+                                type: 'object',
+                                additionalProperties: { type: 'string' },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': errorResponse('Invalid hash or size'),
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': errorResponse('Missing `displays.edit` permission'),
+        '409': errorResponse('The church does not sync to the cloud'),
+        '503': errorResponse(
+          'The sync service keeps no uploads yet (`code` needs_church_pc): upload on the church PC',
+        ),
+        '413': errorResponse(
+          "Too large for the church's storage (`code` file_too_large, with `maxBytes`) or the storage is full (`code` quota_exceeded, with `usedBytes` and `quotaBytes`)",
+        ),
+        '415': errorResponse(
+          'Unsupported type, or the stored bytes are not that type (`code` unsupported_type)',
+        ),
       },
     },
   },
@@ -158,7 +255,7 @@ export const backgroundMediaPaths = {
       tags: ['Background Media'],
       summary: 'Download a screen background',
       description:
-        'Serves the file bytes with HTTP Range support (needed by WebKit to play mp4). Loaded directly by `<img>` / `<video>` elements, so it relies on the session cookie or, for cookie-less localhost display windows, the view-only localhost access. Requires `displays.view`.',
+        "Serves this computer's copy with HTTP Range support (needed by WebKit to play mp4), or the church's copy, read from its bucket and passed on from this route (Range forwarded; on the PC a copy is kept as it passes): never a redirect, since the bucket's address holds the church's secret path. `404 media_unavailable` when neither has it. Loaded directly by `<img>` / `<video>` elements, so it relies on the session cookie or, for cookie-less localhost display windows, the view-only localhost access. Requires `displays.view`.",
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [idParameter, rangeParameter],
       responses: fileResponses,
@@ -176,7 +273,7 @@ export const backgroundMediaPaths = {
       tags: ['Background Media'],
       summary: 'Delete a screen background',
       description:
-        'Removes the file. Screen configs that still reference its URL are not changed. Requires `displays.edit`.',
+        "Removes the file from this computer and from the church's storage (every device then deletes its copy; a PC offline deletes the church's copy on its next sync). Screen configs that still reference its URL are not changed. Requires `displays.edit`.",
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [idParameter],
       responses: {

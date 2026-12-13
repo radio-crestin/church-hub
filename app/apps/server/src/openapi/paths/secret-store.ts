@@ -23,6 +23,9 @@ const features = {
       'ai-search',
       'live-translation',
       'users',
+      'livestream-hls',
+      'webhooks',
+      'stream-source',
     ],
   },
 }

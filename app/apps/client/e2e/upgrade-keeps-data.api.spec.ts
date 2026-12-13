@@ -125,6 +125,9 @@ test('what a user saved survives a restart', async () => {
   const translation = await (
     await api.get('/api/live-translation/settings')
   ).json()
+  // Saved before there was a choice of engine, with Gemini's key: still
+  // Gemini, in its voice.
+  expect(translation.engine).toBe('gemini')
   expect(translation.targets).toHaveLength(1)
   expect(translation.targets[0].targetLanguage).toBe('hu')
   expect(translation.targets[0].voiceName).toBe('Kore')

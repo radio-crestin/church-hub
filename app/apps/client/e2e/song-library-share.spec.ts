@@ -236,7 +236,7 @@ test.describe
       await page.goto('/settings/songs/share-songs')
       const section = page.getByTestId('share-my-songs')
       await expect(section.getByText('Nothing shared yet.')).toBeVisible()
-      await section.getByRole('button', { name: 'New share' }).click()
+      await section.getByRole('button', { name: 'Create a link' }).click()
       const form = section.getByTestId('share-form')
       await form.getByLabel('Name').fill(shareName)
       // Nothing picked yet: there is nothing to share.
@@ -254,7 +254,7 @@ test.describe
       await expect(
         section
           .getByTestId('library-share')
-          .getByText('unlisted', { exact: true }),
+          .getByText('Link only', { exact: true }),
       ).toBeVisible()
 
       // The library's folder is random and names nothing of this church;
@@ -322,12 +322,12 @@ test.describe
       await expect(
         form.getByTestId('share-selection-categories').getByLabel(ourCategory),
       ).toBeChecked()
-      await form.getByLabel('List it in the public catalog').check()
+      await form.getByLabel('Show in the public catalog').check()
       await form.getByRole('button', { name: 'Save', exact: true }).click()
       await expect(
         section
           .getByTestId('library-share')
-          .getByText('in the catalog', { exact: true }),
+          .getByText('In catalog', { exact: true }),
       ).toBeVisible()
       const shared = await share(request)
       expect(bucketCatalog()).toContain(shareName)
@@ -340,7 +340,7 @@ test.describe
       await expect(
         page
           .getByTestId('library-catalog')
-          .getByText('No church has listed a library yet.'),
+          .getByText('No libraries in the public catalog yet.'),
       ).toBeVisible()
 
       // Without the church's token, the service refuses to write it.
@@ -374,7 +374,7 @@ test.describe
 
       await page.goto('/settings/songs/share-songs')
       const section = page.getByTestId('share-my-songs')
-      await section.getByRole('button', { name: 'New share' }).click()
+      await section.getByRole('button', { name: 'Create a link' }).click()
       const form = section.getByTestId('share-form')
       await form.getByLabel('Name').fill(picksName)
       for (const title of picks.slice(0, 2)) {
@@ -491,7 +491,7 @@ test.describe
       )
       // Never picked for "apply" by default: taking it is a choice.
       await expect(
-        updates.getByRole('checkbox', { name: `Select ${fresh}` }),
+        updates.getByRole('checkbox', { name: `Select “${fresh}”` }),
       ).not.toBeChecked()
       await updates.getByRole('button', { name: new RegExp(fresh) }).click()
       await expect(page.getByText(`${tag} versurile noastre`)).toBeVisible()

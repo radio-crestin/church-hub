@@ -94,7 +94,7 @@ export async function openMemberDevice(
           {
             userId: user.id,
             name,
-            admin: { account, expiresAt },
+            admin: { account: { googleSub: account.subject, email: account.email }, expiresAt },
             audit,
             action: 'open_church',
             after: { userName: user.name },

@@ -3,16 +3,25 @@ import ReactDOM from 'react-dom/client'
 
 import './styles.css'
 
+import { offerStoreApp } from './features/app-banner/offerStoreApp'
 import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
+import { appPathAsked } from './features/public-app/service/churchAddress'
 import { bindingOfSlug } from './features/public-app/service/churchBinding'
-import { churchSlugOfPath } from './features/public-app/service/churchPage'
-import { LOGIN_PATH } from './features/public-app/service/loginPath'
+import { takeSignInParam } from './features/public-app/service/churchMenuRequest'
+import {
+  churchSlugOfPath,
+  type PublicChurch,
+} from './features/public-app/service/churchPage'
 import { openChurchPage } from './features/public-app/service/openChurchPage'
 import { openSharedSong } from './features/public-app/service/openSharedSong'
 import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
 import { sharedSongLink } from './features/public-app/service/sharedSong'
+import {
+  ACCOUNT_PATH,
+  SIGN_IN_RETURN_PATH,
+} from './features/public-app/service/signInPaths'
 import { followSystemTheme } from './features/public-app/utils/followSystemTheme'
 import { isShortLink } from './features/public-app/utils/isShortLink'
 import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
@@ -26,16 +35,24 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * background. A song's link opens its public page (or the song, on a
  * device of its church); a shared screen's
  * link, that screen live; a church's address (`/<slug>`) opens the
- * church's page, and `/login` the sign-in of a church's users. `/demo` is
- * the landing page's embedded app, apart from all of that (features/demo).
+ * church's page. Signing in and choosing a church happen in the app's
+ * church menu; `?signin` signs in (Google, when signed out) and opens it;
+ * `/login`, where Google sends the sign-in back, draws nothing and goes on
+ * to the app (finishSignIn).
+ * `/demo` is the landing page's embedded app, apart from all of that
+ * (features/demo).
  *
  * This file only picks the page from the address (and the churches this
  * browser keeps): each page's code loads when it is the one shown, beside
  * its data, so a song's link downloads that page alone, not the app.
  * docs/web-app-boot-measurements.md measures it.
  */
+const BASE = import.meta.env.BASE_URL
+
 // The demo installs nothing: it is a page inside another.
 if (!isDemoPage()) void registerServiceWorkerWhenIdle()
+// On a phone, the store app (not on the demo, a page of the landing's).
+offerStoreApp()
 
 /** Shows a page of the web app's own: no church server behind it. */
 async function renderPage(page: React.ReactNode) {
@@ -64,19 +81,19 @@ async function startDemoPage(): Promise<void> {
   return startDemo()
 }
 
-/** The web sign-in: Google, then the churches this account is a user of. */
-async function showLoginPage(): Promise<void> {
-  const [{ LoginPage }, signIn] = await Promise.all([
-    import('./features/public-app/components/LoginPage'),
-    import('./features/public-app/service/webSignIn'),
-  ])
-  return renderPage(
-    <LoginPage
-      signIn={signIn.readSignInReturn()}
-      church={signIn.churchAskedFor()}
-      adding={signIn.addingChurch()}
-    />,
+/** Google's answer (or an old link): the church it opens, else the app with its church menu. */
+async function finishSignIn(): Promise<void> {
+  const flow = await import('./features/public-app/service/finishSignIn')
+  if (await flow.finishSignIn()) return
+  return startApp()
+}
+
+/** The account page: signing in, then the account and deleting it. */
+async function showAccountPage(): Promise<void> {
+  const { AccountPage } = await import(
+    './features/public-app/components/account/AccountPage'
   )
+  return renderPage(<AccountPage />)
 }
 
 /** A song's link: its page, straight from the shared copy. */
@@ -95,14 +112,47 @@ const loadChurchPage = () =>
   import('./features/public-app/components/ChurchPage')
 
 /**
+ * A page of a church this browser doesn't keep, from its address (a link
+ * someone shared): its user gets the page, anyone signed out the app
+ * asking to sign in (false: the app starts), anyone else no access.
+ */
+async function openSharedChurch(
+  church: PublicChurch,
+  rest: string,
+): Promise<boolean> {
+  const { openSharedAddress } = await import(
+    './features/public-app/service/openSharedAddress'
+  )
+  const outcome = await openSharedAddress(church, rest)
+  if (outcome.kind === 'signIn') return false
+  if (outcome.kind === 'opening') return true
+  // The address it was asked at: a reload asks again.
+  window.history.replaceState(null, '', `${BASE}${church.slug}${rest}`)
+  const { NoAccessPage } = await import(
+    './features/public-app/components/NoAccessPage'
+  )
+  await renderPage(
+    <NoAccessPage church={church} email={outcome.email} rest={rest} />,
+  )
+  return true
+}
+
+/**
  * A church's page, when the address is one (null: the app opens). Its code
  * loads beside the church, but on a browser keeping that church, where
- * most of its addresses open the app.
+ * most of its addresses open the app. An app page of a church it doesn't
+ * keep goes by the account (openSharedChurch): the address picks the
+ * church.
  */
 async function showChurchPage(slug: string): Promise<boolean> {
   const code = bindingOfSlug(slug) ? null : loadChurchPage()
+  // Read before openChurchPage moves the address to the church's page.
+  const asked = appPathAsked(slug)
   const church = await openChurchPage()
   if (!church) return false
+  if (asked && church.kind === 'found') {
+    return openSharedChurch(church.church, asked)
+  }
   const { ChurchPage } = await (code ?? loadChurchPage())
   await renderPage(<ChurchPage result={church} />)
   return true
@@ -110,6 +160,11 @@ async function showChurchPage(slug: string): Promise<boolean> {
 
 /** The app (startWebApp), or what keeps it from starting. */
 async function startApp(): Promise<void> {
+  const asked = takeSignInParam()
+  if (asked) {
+    const flow = await import('./features/public-app/service/finishSignIn')
+    if (await flow.signInAsked(asked === 'add')) return
+  }
   const { startWebApp } = await import(
     './features/public-app/service/startWebApp'
   )
@@ -131,10 +186,11 @@ void (async () => {
     )
     return renderPage(<SharedScreenViewer target={watch} />)
   }
-  if (window.location.pathname === LOGIN_PATH) return showLoginPage()
-  if (sharedSongLink()) return showSharedSong()
   // A short join or screen link, under the church's address: the app's.
   if (isShortLink(new URL(window.location.href))) return startApp()
+  if (window.location.pathname === SIGN_IN_RETURN_PATH) return finishSignIn()
+  if (window.location.pathname === ACCOUNT_PATH) return showAccountPage()
+  if (sharedSongLink()) return showSharedSong()
   const slug = churchSlugOfPath()
   if (slug && (await showChurchPage(slug))) return
   return startApp()

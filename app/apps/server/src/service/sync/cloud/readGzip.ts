@@ -10,26 +10,29 @@ export class ObjectGoneError extends Error {}
 
 /**
  * A gzipped JSON object of the church's bucket (a snapshot, a segment),
- * read and parsed as it streams in.
+ * read and parsed as it streams in. Errors name the object's key, never the
+ * read URL: its path holds the church's secret.
  */
-export async function readGzip<T>(url: string): Promise<T> {
+export async function readGzip<T>(readUrl: string, key: string): Promise<T> {
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   const stillArriving = () => {
     clearTimeout(timer)
     timer = setTimeout(
-      () => controller.abort(new Error(`GET ${url} stalled`)),
+      () => controller.abort(new Error(`GET ${key} stalled`)),
       STALLED_AFTER_MS,
     )
   }
   stillArriving()
   try {
-    const response = await fetch(url, { signal: controller.signal })
+    const response = await fetch(`${readUrl}/${key}`, {
+      signal: controller.signal,
+    })
     if (response.status === 404 || response.status === 403) {
-      throw new ObjectGoneError(`GET ${url}: ${response.status}`)
+      throw new ObjectGoneError(`GET ${key}: ${response.status}`)
     }
-    if (!response.ok) throw new Error(`GET ${url} failed: ${response.status}`)
-    if (!response.body) throw new Error(`GET ${url} returned no body`)
+    if (!response.ok) throw new Error(`GET ${key} failed: ${response.status}`)
+    if (!response.body) throw new Error(`GET ${key} returned no body`)
     const watched = new TransformStream<
       Uint8Array<ArrayBuffer>,
       Uint8Array<ArrayBuffer>

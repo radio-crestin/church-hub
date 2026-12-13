@@ -74,10 +74,10 @@ test.describe('The web app’s control room: Show after Hide', () => {
     await expect(panel().getByRole('button', { name: SHOW })).toBeDisabled()
   })
 
-  test('Escape in the account menu closes the menu and keeps the song on', async () => {
+  test('Escape in the church menu closes the menu and keeps the song on', async () => {
     await presentSong()
-    await page.getByRole('button', { name: /^(account|cont)$/i }).click()
-    const menu = page.getByRole('menu')
+    await page.getByTestId('church-menu').click()
+    const menu = page.getByTestId('church-menu-panel')
     await expect(menu).toBeVisible()
 
     await page.keyboard.press('Escape')

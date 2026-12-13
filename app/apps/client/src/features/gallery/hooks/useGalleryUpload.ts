@@ -5,7 +5,7 @@ import {
   useConfirmHeavyGifUpload,
   useUploadBackgroundMedia,
 } from '~/features/background-media/hooks'
-import { BackgroundMediaUploadError } from '~/features/background-media/service'
+import { uploadErrorValues } from '~/features/background-media/utils/uploadErrorValues'
 import { validateBackgroundMediaFile } from '~/features/background-media/utils/validateBackgroundMediaFile'
 import { useToast } from '~/ui/toast'
 import { createLogger } from '~/utils/logger'
@@ -22,9 +22,9 @@ const logger = createLogger('app:gallery')
  * upload through the upload hook's invalidation.
  */
 export function useGalleryUpload() {
-  const { t } = useTranslation('gallery')
+  const { t, i18n } = useTranslation('gallery')
   const { showToast } = useToast()
-  const { mutateAsync: upload } = useUploadBackgroundMedia()
+  const { mutateAsync: upload, progress: sent } = useUploadBackgroundMedia()
   const { confirmUpload, modal: heavyGifWarning } = useConfirmHeavyGifUpload()
   const [progress, setProgress] = useState<GalleryUploadProgress | null>(null)
 
@@ -48,11 +48,11 @@ export function useGalleryUpload() {
       } catch (error) {
         // Report this file and move on to the next one.
         logger.error(`Upload of ${file.name} failed`, error)
-        const code =
-          error instanceof BackgroundMediaUploadError
-            ? error.code
-            : 'uploadFailed'
-        showToast(t(`upload.errors.${code}`, { name: file.name }), 'error')
+        const { code, values } = uploadErrorValues(error, i18n.language)
+        showToast(
+          t(`upload.errors.${code}`, { name: file.name, ...values }),
+          'error',
+        )
       }
     }
 
@@ -62,5 +62,9 @@ export function useGalleryUpload() {
     }
   }
 
-  return { uploadFiles, progress, heavyGifWarning }
+  return {
+    uploadFiles,
+    progress: progress && { ...progress, sent },
+    heavyGifWarning,
+  }
 }

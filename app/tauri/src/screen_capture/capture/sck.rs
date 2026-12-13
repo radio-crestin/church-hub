@@ -53,7 +53,7 @@ pub fn available() -> bool {
 
 /// An Objective-C object that may cross threads: ScreenCaptureKit's objects
 /// are used from its queues and ours, as Apple's own samples do.
-struct Shared<T: ?Sized>(Retained<T>);
+pub(crate) struct Shared<T: ?Sized>(pub(crate) Retained<T>);
 unsafe impl<T: ?Sized> Send for Shared<T> {}
 unsafe impl<T: ?Sized> Sync for Shared<T> {}
 
@@ -319,7 +319,7 @@ fn wait<T: Send + 'static>(start: impl FnOnce(mpsc::Sender<T>)) -> Result<T, Str
         .map_err(|_| "ScreenCaptureKit did not answer".to_string())
 }
 
-fn shareable_content() -> Result<Shared<SCShareableContent>, String> {
+pub(crate) fn shareable_content() -> Result<Shared<SCShareableContent>, String> {
     wait(|tx| {
         let block = RcBlock::new(
             move |content: *mut SCShareableContent, error: *mut NSError| {
@@ -351,7 +351,7 @@ fn start_capture(stream: &SCStream) -> Result<(), String> {
 
 /// A whole display (without Church Hub's own windows: a projector window on
 /// the shared display would mirror itself forever), or one window.
-fn content_filter(
+pub(crate) fn content_filter(
     content: &SCShareableContent,
     source: SourceId,
 ) -> Result<Retained<SCContentFilter>, String> {

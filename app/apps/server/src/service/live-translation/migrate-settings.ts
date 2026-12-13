@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import { defaultVoiceForEngine } from './engines'
+import { defaultVoiceForEngine, GEMINI_VOICES, OPENAI_VOICES } from './engines'
 import type {
   OutputModality,
   TranslationEngine,
@@ -18,6 +18,32 @@ export interface PersistedSettings {
   inputDeviceId?: number | null
   outputDeviceId?: number | null
   outputMode?: 'device' | 'webrtc' | 'both'
+}
+
+const ENGINE_VOICES: Record<TranslationEngine, readonly string[]> = {
+  gemini: GEMINI_VOICES,
+  openai: OPENAI_VOICES,
+}
+
+/**
+ * The engine the settings run on. Those saved before there was a choice
+ * (no `engine`) ran on Gemini: they stay on it when they hold its key; the
+ * shipped settings, never set up, take the default engine.
+ */
+function savedEngine(obj: Record<string, unknown>): TranslationEngine {
+  if (obj.engine === 'gemini' || obj.engine === 'openai') return obj.engine
+  const geminiKey = typeof obj.geminiApiKey === 'string' && obj.geminiApiKey
+  return geminiKey ? 'gemini' : defaultSettings().engine
+}
+
+/**
+ * A voice the engine has: the saved one, else the engine's default. The
+ * shipped settings name Gemini's "Kore" while OpenAI is the default engine.
+ */
+function engineVoice(engine: TranslationEngine, saved: unknown): string {
+  return typeof saved === 'string' && ENGINE_VOICES[engine].includes(saved)
+    ? saved
+    : defaultVoiceForEngine(engine)
 }
 
 export function generateTargetId(): string {
@@ -53,11 +79,7 @@ export function defaultSettings(): PersistedSettings {
 export function migrateSettings(raw: unknown): PersistedSettings {
   const obj = (raw as Record<string, unknown>) || {}
   const defaults = defaultSettings()
-
-  const engine: TranslationEngine =
-    obj.engine === 'gemini' || obj.engine === 'openai'
-      ? obj.engine
-      : defaults.engine
+  const engine = savedEngine(obj)
 
   let targets: TranslationTarget[]
   if (Array.isArray(obj.targets) && obj.targets.length > 0) {
@@ -65,10 +87,7 @@ export function migrateSettings(raw: unknown): PersistedSettings {
       id: typeof t.id === 'string' ? t.id : generateTargetId(),
       targetLanguage:
         typeof t.targetLanguage === 'string' ? t.targetLanguage : 'en',
-      voiceName:
-        typeof t.voiceName === 'string'
-          ? t.voiceName
-          : defaultVoiceForEngine(engine),
+      voiceName: engineVoice(engine, t.voiceName),
     }))
   } else {
     targets = [
@@ -76,10 +95,7 @@ export function migrateSettings(raw: unknown): PersistedSettings {
         id: generateTargetId(),
         targetLanguage:
           typeof obj.targetLanguage === 'string' ? obj.targetLanguage : 'en',
-        voiceName:
-          typeof obj.voiceName === 'string'
-            ? obj.voiceName
-            : defaultVoiceForEngine(engine),
+        voiceName: engineVoice(engine, obj.voiceName),
       },
     ]
   }

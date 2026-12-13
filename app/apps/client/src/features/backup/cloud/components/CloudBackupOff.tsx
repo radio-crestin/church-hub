@@ -8,8 +8,9 @@ import { useCloudBackupSignIn } from '../hooks'
 
 /**
  * Signed in to Church Hub Cloud, but cloud backups are off on this PC: a
- * church that joined cloud sync on another backend, or a sign-in made
- * before both came together. Turning them on signs in to cloud backup with
+ * church that joined cloud sync on another backend, a sign-in made before
+ * both came together, or one with Apple or an email code (cloud backups
+ * stay Google accounts). Turning them on signs in to cloud backup with
  * Google; the card then shows the backups.
  */
 export function CloudBackupOff() {

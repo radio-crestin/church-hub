@@ -4,6 +4,7 @@
 
 import { responses, securitySchemes } from './components'
 import {
+  accessLinkPaths,
   analyticsPaths,
   authPaths,
   backgroundMediaPaths,
@@ -17,6 +18,9 @@ import {
   databasePaths,
   devicesPaths,
   healthPaths,
+  liveEventWebhooks,
+  livestreamHlsPaths,
+  livestreamSourcePaths,
   livestreamYouTubePaths,
   liveTranslationPaths,
   logsPaths,
@@ -45,12 +49,14 @@ import {
   syncOwnerPaths,
   syncPaths,
   usersPaths,
+  webhooksPaths,
 } from './paths'
 import {
   backgroundMediaSchemas,
   bibleSchemas,
   commonSchemas,
   deviceSchemas,
+  liveEventSchemas,
   musicSchemas,
   presentationSchemas,
   scheduleSchemas,
@@ -60,6 +66,7 @@ import {
   songSchemas,
   songSourceSchemas,
   userSchemas,
+  webhookSchemas,
 } from './schemas'
 
 export const openApiSpec = {
@@ -135,6 +142,11 @@ export const openApiSpec = {
         "Another device showing one of the church's screens over WebRTC, through the phone or PC that made the link",
     },
     {
+      name: 'Access Links',
+      description:
+        'A link that signs whoever opens it in as one of the users, with their permissions, until deleted: through Church Hub Cloud, or on the church network only',
+    },
+    {
       name: 'Shared Screens',
       description:
         "A link anyone watches one of the church's screens live with, through the relay (or this PC, for a few)",
@@ -161,7 +173,8 @@ export const openApiSpec = {
     { name: 'Logs', description: 'Application logs access' },
     {
       name: 'Livestream',
-      description: 'YouTube broadcasts and the settings they are created with',
+      description:
+        'YouTube broadcasts and the settings they are created with; where the stream comes from (OBS, OBS through Church Hub, a camera)',
     },
     {
       name: 'Bible Topics',
@@ -177,11 +190,18 @@ export const openApiSpec = {
       description:
         'Saved passwords, API keys and tokens are sealed with a key kept outside the database',
     },
+    {
+      name: 'Webhooks',
+      description:
+        'URLs that receive live events (the stream, what the screens show, OBS) as signed JSON POSTs; the payload is under Webhooks › live-event',
+    },
   ],
   paths: {
     ...healthPaths,
     ...logsPaths,
     ...livestreamYouTubePaths,
+    ...livestreamHlsPaths,
+    ...livestreamSourcePaths,
     ...settingsPaths,
     ...databasePaths,
     ...backupPaths,
@@ -196,6 +216,7 @@ export const openApiSpec = {
     ...remoteAccessPaths,
     ...screenLinkPaths,
     ...sharedScreenPaths,
+    ...accessLinkPaths,
     ...liveTranslationPaths,
     ...usersPaths,
     ...songsPaths,
@@ -220,7 +241,9 @@ export const openApiSpec = {
     ...analyticsPaths,
     ...notificationsPaths,
     ...secretStorePaths,
+    ...webhooksPaths,
   },
+  webhooks: liveEventWebhooks,
   components: {
     securitySchemes,
     schemas: {
@@ -237,6 +260,8 @@ export const openApiSpec = {
       ...presentationSchemas,
       ...musicSchemas,
       ...userSchemas,
+      ...liveEventSchemas,
+      ...webhookSchemas,
     },
     responses,
   },

@@ -13,7 +13,7 @@ import type { CloudRole } from '../utils/cloudRoleOf'
 
 interface CloudDetailsSectionProps {
   title: string
-  /** The signed-in Google account; null: none. */
+  /** The signed-in account (Google or Apple); null: none. */
   accountEmail: string | null
   church: CloudChurchFacts | null
   role: CloudRole | null
@@ -28,7 +28,7 @@ interface CloudDetailsSectionProps {
 
 /**
  * What Church Hub Cloud knows here, each fact only when it applies: the
- * Google account, the church and its page, this app's role, and the
+ * account, the church and its page, this app's role, and the
  * church's sync; then Sync now and the way to the web app.
  */
 export function CloudDetailsSection({

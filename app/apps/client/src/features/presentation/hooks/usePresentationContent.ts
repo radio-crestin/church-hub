@@ -133,6 +133,11 @@ interface UsePresentationContentResult {
    * over the content, which stays until the share's first frame is drawn.
    */
   share: ShareOnScreen | null
+  /**
+   * Until it drew what the presentation state shows: the state still on
+   * its way, or its content not drawn yet (an app's first page waits).
+   */
+  isDrawing: boolean
   presentationState: ReturnType<typeof usePresentationState>['data']
 }
 
@@ -248,7 +253,8 @@ export function usePresentationContent({
   getBookName,
   previewContent = null,
 }: UsePresentationContentOptions): UsePresentationContentResult {
-  const { data: presentationState } = usePresentationState()
+  const { data: presentationState, isLoading: stateLoading } =
+    usePresentationState()
   // A presentation's (or its item's, or a topic passage's) template, carried
   // by what is shown
   const shownTemplateId = getShownTemplateId(
@@ -272,6 +278,7 @@ export function usePresentationContent({
   const [contentType, setContentType] = useState<ContentType>('empty')
   const [contentData, setContentData] = useState<ContentData>({})
   const [contentKey, setContentKey] = useState('empty')
+  const [stateDrawn, setStateDrawn] = useState(false)
   const [nextSlideData, setNextSlideData] = useState<
     NextSlideData | undefined
   >()
@@ -667,7 +674,9 @@ export function usePresentationContent({
       setNextSlideData(undefined)
     }
 
-    fetchContent()
+    fetchContent().finally(() => {
+      if (!isCancelled && presentationState) setStateDrawn(true)
+    })
 
     // Cleanup: mark this effect as cancelled so stale async ops don't set state
     return () => {
@@ -729,5 +738,6 @@ export function usePresentationContent({
     isExitAnimating,
     share,
     presentationState,
+    isDrawing: stateLoading || (presentationState !== undefined && !stateDrawn),
   }
 }

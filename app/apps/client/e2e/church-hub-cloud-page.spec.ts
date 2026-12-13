@@ -77,7 +77,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     // Signed out, nothing of an account: recovering or a guest church.
     await expect(cloudPage.getByTestId('cloud-account')).toHaveCount(0)
     await expect(cloudPage.getByTestId('cloud-backup-panel')).toHaveCount(0)
-    await expect(cloudPage.getByTestId('cloud-recover-google')).toBeVisible()
+    await expect(cloudPage.getByTestId('cloud-recover')).toBeVisible()
     await expect(cloudPage.getByTestId('cloud-continue-guest')).toBeVisible()
   })
 
@@ -91,7 +91,9 @@ test.describe('Settings › Church Hub Cloud', () => {
     const popup = page.waitForEvent('popup')
     await choice.click()
     expect((await popup).url()).toBe(FAKE_GOOGLE_URL)
-    expect(cloud.signInBodies).toEqual([{ intent: 'connect' }])
+    expect(cloud.signInBodies).toEqual([
+      { intent: 'connect', provider: 'google' },
+    ])
     // While the browser sign-in is open, the choice is in progress.
     await expect(choice).toHaveAttribute('aria-busy', 'true')
     await expect(cloudPage.getByRole('status')).toBeVisible()
@@ -161,7 +163,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     const picker = cloudPage.getByTestId('data-location')
     await expect(picker).toHaveAttribute('data-setup', 'guest')
     await expect(cloudPage.getByTestId('data-location-cloud')).toContainText(
-      /(Guest church|Biserică de invitat)/,
+      /(Church without an owner|Biserică fără proprietar)/,
     )
     await expect(cloudPage.getByTestId('cloud-claim')).toBeVisible()
 
@@ -184,7 +186,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     const choice = cloudPage.getByTestId('data-location-cloud')
     await expect(picker).toHaveAttribute('data-setup', 'syncOnly')
     await expect(choice).toContainText(
-      /(without cloud backups|fără copii de rezervă în cloud)/,
+      /(cloud backups off|copii de rezervă în cloud oprite)/,
     )
     await expect(cloudPage.getByTestId('cloud-backup-sign-in')).toBeVisible()
 
@@ -192,7 +194,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     cloud.backupOn = true
     await page.reload()
     await expect(picker).toHaveAttribute('data-setup', 'backupOnly')
-    await expect(choice).toContainText(/(not synced|fără sincronizare)/)
+    await expect(choice).toContainText(/(sync off|sincronizare oprită)/)
     await expect(cloudPage.getByTestId('cloud-sync-turn-on')).toBeVisible()
   })
 

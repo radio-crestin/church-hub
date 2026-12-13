@@ -3,6 +3,7 @@ import type { SyncStore } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
 import { listOwnerMarkers, removeOwnerMarker } from './ownerIndex'
 import type { OwnerIdentity } from './OwnerIdentity'
+import { isOwnedBy } from './isOwnedBy'
 
 export interface OwnedChurch {
   churchId: string
@@ -34,7 +35,7 @@ export async function listOwnedChurches(
     const church = await readChurch(store, churchId)
     const state = church?.state
     const role =
-      state?.owner?.googleSub === owner.googleSub
+      isOwnedBy(state?.owner, owner)
         ? 'owner'
         : state?.pendingOwnerEmail === owner.email
           ? 'pending'

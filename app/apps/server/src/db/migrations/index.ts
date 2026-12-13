@@ -7,6 +7,7 @@ import { addCategoryHiddenFlag } from './add-category-hidden-flag'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addLastPresentedAt } from './add-last-presented-at'
+import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
@@ -28,10 +29,12 @@ import { addSongSources } from './add-song-sources'
 import { addSongVersionsPermissions } from './add-song-versions-permissions'
 import { addSync } from './add-sync'
 import { addUserAuthFields } from './add-user-auth-fields'
+import { addWebhooks } from './add-webhooks'
 import { addYouTubeBroadcastSettings } from './add-youtube-broadcast-settings'
 import { alignFactorySongSlides } from './align-factory-song-slides'
 import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
 import { assignDefaultPageKeys } from './assign-default-page-keys'
+import { commaBelowBibleLetters } from './comma-below-bible-letters'
 import { convertBibleBookmarkStylesToMarkdown } from './convert-bible-bookmark-styles-to-markdown'
 import { dropSongKeyColumn } from './drop-song-key-column'
 import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
@@ -330,6 +333,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     seedBibleTranslations(rawDb),
   )
 
+  // Romanian's ș ț in the Bibles seeded with the cedilla ş ţ (not synced).
+  runStep(
+    'comma_below_bible_letters',
+    'Running comma-below Bible letters migration',
+    () => commaBelowBibleLetters(rawDb),
+  )
+
   // Seed app settings (sidebar config, search synonyms, appearance, etc.)
   runStep('seed_app_settings', 'Seeding app settings', () =>
     seedAppSettings(rawDb),
@@ -579,6 +589,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Song typos are found through the songs_fts vocabulary now (T-128).
   runStep('drop_songs_trigram_index', 'Dropping the songs trigram index', () =>
     dropSongsTrigramIndex(rawDb),
+  )
+
+  // Each livestream's HLS, subtitles and events, uploaded to an S3 bucket.
+  runStep('add_livestream_hls', 'Running add livestream HLS migration', () =>
+    addLivestreamHls(rawDb),
+  )
+
+  // Webhooks: live events POSTed to the URLs the user sets up.
+  runStep('add_webhooks', 'Running add webhooks migration', () =>
+    addWebhooks(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

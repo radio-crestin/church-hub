@@ -1,40 +1,10 @@
+import { bindingOfJoinLink } from './bindingOfJoinLink'
 import {
   activateChurch,
   type ChurchBinding,
   saveChurchBinding,
 } from './churchBinding'
-import { fetchDevice } from './fetchDevice'
-import { fetchDeviceByAddress } from './fetchDeviceByAddress'
-import { fetchReadUrl } from './fetchReadUrl'
-import {
-  isShortJoinLink,
-  type JoinLink,
-  type ShortJoinLink,
-} from './parseJoinLink'
-
-/**
- * What the service says of the church in the link: by its id and the PC's
- * room in a long link, by its address alone in a short one.
- */
-async function bindingOf(
-  link: JoinLink | ShortJoinLink,
-): Promise<Omit<ChurchBinding, 'verifiedAt'>> {
-  if (isShortJoinLink(link)) {
-    const found = await fetchDeviceByAddress(link)
-    return {
-      pcSignalId: null,
-      relayUrl: link.serviceUrl,
-      ...found,
-      serviceUrl: link.serviceUrl,
-      token: link.token,
-    }
-  }
-  const [readUrl, device] = await Promise.all([
-    fetchReadUrl(link),
-    fetchDevice(link),
-  ])
-  return { ...link, readUrl, ...device }
-}
+import type { JoinLink, ShortJoinLink } from './parseJoinLink'
 
 /**
  * Binds this browser or phone to the church in the link, and opens it
@@ -45,7 +15,10 @@ async function bindingOf(
 export async function joinChurch(
   link: JoinLink | ShortJoinLink,
 ): Promise<ChurchBinding> {
-  const binding = { ...(await bindingOf(link)), verifiedAt: Date.now() }
+  const binding = {
+    ...(await bindingOfJoinLink(link)),
+    verifiedAt: Date.now(),
+  }
   saveChurchBinding(binding)
   activateChurch(binding.churchId)
   return binding

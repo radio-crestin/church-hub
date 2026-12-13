@@ -10,6 +10,7 @@ import {
 
 import { ExtraServer } from './helpers/extra-server'
 import {
+  CANARY_WEBHOOK_ID,
   SECRETS,
   sha256,
   toPlainTextShape,
@@ -102,6 +103,24 @@ test('the first start seals every secret and leaves no plain copy', async () => 
   ).toBe(SECRETS.liveHostKey)
   expect(
     openStored(
+      "SELECT value FROM server_secrets WHERE key = 'livestream_ingest_key'",
+      'server_secrets.value:livestream_ingest_key',
+    ),
+  ).toBe(SECRETS.ingestKey)
+  expect(
+    openStored(
+      "SELECT value FROM server_secrets WHERE key = 'livestream_obs_previous_service'",
+      'server_secrets.value:livestream_obs_previous_service',
+    ),
+  ).toContain(SECRETS.obsOwnStreamKey)
+  expect(
+    openStored(
+      "SELECT value FROM server_secrets WHERE key = 'livestream_ingest_past_keys'",
+      'server_secrets.value:livestream_ingest_past_keys',
+    ),
+  ).toContain(SECRETS.ingestPastKey)
+  expect(
+    openStored(
       'SELECT refresh_token AS value FROM youtube_auth',
       'youtube_auth.refresh_token',
     ),
@@ -132,6 +151,12 @@ test('the first start seals every secret and leaves no plain copy', async () => 
   ).toBe(SECRETS.s3Secret)
   expect(
     openStored(
+      'SELECT secret_access_key AS value FROM livestream_hls_storage',
+      'livestream_hls_storage.secret_access_key',
+    ),
+  ).toBe(SECRETS.hlsSecret)
+  expect(
+    openStored(
       'SELECT session_token AS value FROM app_sessions',
       'app_sessions.session_token:System API Token',
     ),
@@ -142,6 +167,19 @@ test('the first start seals every secret and leaves no plain copy', async () => 
       `users.token:${sha256(SECRETS.adminToken)}`,
     ),
   ).toBe(SECRETS.adminToken)
+
+  expect(
+    openStored(
+      `SELECT url AS value FROM webhooks WHERE id = '${CANARY_WEBHOOK_ID}'`,
+      `webhooks.url:${CANARY_WEBHOOK_ID}`,
+    ),
+  ).toBe(SECRETS.webhookUrl)
+  expect(
+    openStored(
+      `SELECT secret AS value FROM webhooks WHERE id = '${CANARY_WEBHOOK_ID}'`,
+      `webhooks.secret:${CANARY_WEBHOOK_ID}`,
+    ),
+  ).toBe(SECRETS.webhookSecret)
 
   // A value moved to another row no longer opens.
   const remote = storedValue(
@@ -184,6 +222,35 @@ test('after the restart every feature still uses its secret', async () => {
   const storage = await json(apiA.get('/api/song-sources/storage'))
   expect(storage.data).toMatchObject({ hasSecret: true })
   expect(JSON.stringify(storage)).not.toContain(SECRETS.s3Secret)
+  const hls = await json(apiA.get('/api/livestream/hls/config'))
+  expect(hls.data).toMatchObject({ hasSecret: true, isEnabled: true })
+  expect(JSON.stringify(hls)).not.toContain(SECRETS.hlsSecret)
+
+  const webhooks = await apiA.get('/api/webhooks')
+  const webhooksText = await webhooks.text()
+  expect(webhooksText).not.toContain(SECRETS.webhookUrl)
+  expect(webhooksText).not.toContain(SECRETS.webhookSecret)
+  expect(
+    JSON.parse(webhooksText).data.find(
+      (w: { id: string }) => w.id === CANARY_WEBHOOK_ID,
+    ),
+  ).toMatchObject({
+    maskedUrl: 'https://hooks.example.com/…',
+    hasUrl: true,
+    hasSecret: true,
+  })
+
+  // OBS → Church Hub: the key opens, only in the URLs to copy into OBS;
+  // OBS's own stream settings, kept to give back, never leave the server.
+  await apiA.put('/api/livestream/source/config', {
+    data: { source: 'obs-relay' },
+  })
+  const source = await json(apiA.get('/api/livestream/source/config'))
+  expect(source.data.ingest.local).toContain(`passphrase=${SECRETS.ingestKey}&`)
+  const obsSetup = await apiA.get('/api/livestream/source/obs')
+  const obsSetupText = await obsSetup.text()
+  expect(JSON.parse(obsSetupText).data).toMatchObject({ canRestore: true })
+  expect(obsSetupText).not.toContain(SECRETS.obsOwnStreamKey)
 
   const status = await json(apiA.get('/api/secret-store'))
   expect(status.data).toEqual({
@@ -337,12 +404,26 @@ test('a backup restored on another computer asks to set its features up again', 
     'google-drive',
     'listener-link',
     'live-translation',
+    'livestream-hls',
     'obs',
     'remote-access',
     'song-sources',
+    'stream-source',
     'users',
+    'webhooks',
     'youtube',
   ])
+  const webhook = (await json(apiB.get('/api/webhooks'))).data.find(
+    (w: { id: string }) => w.id === CANARY_WEBHOOK_ID,
+  )
+  expect(webhook).toMatchObject({
+    name: 'E2E canary webhook',
+    events: ['song.shown'],
+    maskedUrl: null,
+    hasUrl: false,
+    hasSecret: false,
+    isEnabled: false,
+  })
 
   const listener = await json(apiB.get('/api/live-translation/stream-secret'))
   expect(listener.secret).toMatch(/^h1[A-Za-z0-9_-]{43}$/)
@@ -353,10 +434,23 @@ test('a backup restored on another computer asks to set its features up again', 
 
   const obs = await json(apiB.get('/api/livestream/obs/config'))
   expect(obs.data.password).toBe('')
+  // A new ingest key; OBS's own stream settings are gone, nothing to give back.
+  const source = await json(apiB.get('/api/livestream/source/config'))
+  expect(source.data.ingest.local).toMatch(/passphrase=[\w-]{20}&/)
+  expect(source.data.ingest.local).not.toContain(SECRETS.ingestKey)
+  const obsSetup = await json(apiB.get('/api/livestream/source/obs'))
+  expect(obsSetup.data).toMatchObject({ canRestore: false })
   const youtube = await json(apiB.get('/api/livestream/youtube/status'))
   expect(youtube.data.isAuthenticated).toBe(false)
   const storage = await json(apiB.get('/api/song-sources/storage'))
   expect(storage.data).toMatchObject({ bucket: 'e2e-bucket', hasSecret: false })
+  // No key, so off: no stream tries to upload with none.
+  const hls = await json(apiB.get('/api/livestream/hls/config'))
+  expect(hls.data).toMatchObject({
+    bucket: 'e2e-hls',
+    hasSecret: false,
+    isEnabled: false,
+  })
   const translation = await json(apiB.get('/api/live-translation/settings'))
   expect(translation).toMatchObject({ geminiApiKey: '', openaiApiKey: '' })
 

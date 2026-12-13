@@ -22,6 +22,6 @@ export async function rotatePath(
       return { next: church, result: church.pathSecret, undo: move.undo }
     }
   )
-  await finishPathMove(store, state, etag, oldPrefix)
+  await finishPathMove(store, state, etag)
   return state
 }

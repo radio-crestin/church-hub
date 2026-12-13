@@ -3,6 +3,7 @@ import { type APIRequestContext, devices, expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { postHogRequests, scriptsLoaded } from './helpers/page-scripts'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
@@ -42,7 +43,7 @@ async function connectNamed(request: APIRequestContext) {
     data: { intent: 'connect', profile: CHURCH },
   })
   expect(started.status()).toBe(200)
-  await fetch((await started.json()).data.authUrl)
+  await followSignIn((await started.json()).data.authUrl)
   await expect
     .poll(
       async () => {
@@ -156,13 +157,14 @@ test.describe
       await expect(page.getByTestId('church-place')).toContainText(
         'Cluj-Napoca, Romania',
       )
-      // The page's own code: not the app, the sign-in or PostHog.
+      // The page's own code: not the app, the sign-in's or PostHog.
       const notNeeded = await Promise.all(
         [
           'router',
           'src/features/public-app/service/startWebApp.ts',
-          'src/features/public-app/components/LoginPage.tsx',
-          'posthog-js/dist/module.full.no-external.js',
+          'src/features/public-app/service/signInFromChurchPage.ts',
+          // PostHog, by the one module that loads it, whatever its files are called
+          'src/features/analytics/services/postHogModule.ts',
         ].map((chunk) => publicApp.chunkPath(chunk)),
       )
       const { paths } = await scriptsLoaded(page)
@@ -188,7 +190,7 @@ test.describe
         `${publicApp.url}/${SLUG}`,
       )
       await expect(card.getByTestId('public-user-summary')).toContainText(
-        'nothing is public yet',
+        'Nothing published yet',
       )
       await card.getByTestId('public-user-edit').click()
       const editor = card.getByTestId('public-access-editor')
@@ -198,7 +200,7 @@ test.describe
       await editor.getByText(PROGRAM).click()
       await editor.getByTestId('public-access-save').click()
       await expect(card.getByTestId('public-user-summary')).toContainText(
-        'Songs in 1 category · 1 program',
+        'Songs in 1 category · 1 presentation',
       )
       // The songs go out as a share, in the background.
       await expect
@@ -367,12 +369,16 @@ test.describe
         locale: 'en-US',
       })
       const nobody = await stranger.newPage()
-      await nobody.goto(`${publicApp.url}/login`)
-      await nobody.getByTestId('web-sign-in').click()
-      await expect(nobody.getByTestId('web-sign-in-no-church')).toContainText(
+      await nobody.goto(`${publicApp.url}/${SLUG}`)
+      await nobody.getByTestId('church-sign-in').click()
+      // Back in the app, its church menu says the account is in no church.
+      await expect(nobody.getByTestId('church-menu-empty')).toBeVisible({
+        timeout: 150_000,
+      })
+      await expect(nobody.getByTestId('church-menu-email')).toHaveText(
         STRANGER.email,
       )
-      expect(nobody.url()).not.toContain('nonce')
+      expect(nobody.url()).not.toMatch(/nonce|ticket/)
       await stranger.close()
 
       google.account = MEMBER

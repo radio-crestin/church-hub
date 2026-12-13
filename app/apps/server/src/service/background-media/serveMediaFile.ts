@@ -43,8 +43,11 @@ export async function serveMediaFile(
     })
   }
 
+  // Shown as what it is, never sniffed into something a browser runs.
   const headers = new Headers({
     'Content-Type': mimeType,
+    'Content-Disposition': 'inline',
+    'X-Content-Type-Options': 'nosniff',
     'Accept-Ranges': 'bytes',
     'Cache-Control': CACHE_CONTROL,
   })

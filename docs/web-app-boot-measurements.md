@@ -5,9 +5,9 @@ Open it before and after a change to the web app's start, its bundle or its serv
 ## The marks
 The app marks its start in the Performance timeline (`church-hub:<step>`, `markStep` in `app/apps/client/src/features/public-app/utils/`); a trace shows them too.
 - **FCP** (the browser's first contentful paint): the loading screen of `index.html`, before any script.
-- **`shell-painted`**: React's first paint, a page of the web app's own (a song's link, a church's page, the sign-in) or the app's shell (`router.tsx`).
+- **`shell-painted`**: React's first paint, a page of the web app's own (a song's link, a church's page) or the app's shell (`router.tsx`).
 - **`content`**: the page's content on screen: a song's link or a church's page at their first paint (drawn from data fetched before they render), the app at its first route rendered.
-- The app's own steps (`app-start`, `server-ready`, `app-loaded`, …): `startWebApp.ts`.
+- The app's own steps (`startWebApp.ts`): `app-start`; `app-requested`, the app's code (router and first page) starting to download, beside the PC's connection since P3; `pc-tried`, the PC reached or given up; `server-ready` (the browser's own server); `app-loaded`. The table's `web-app-boot.json` keeps every step of each visit (`steps`).
 
 ## Measure the pages
 `app/apps/client/e2e/web-app-boot-scenarios.spec.ts`, opt-in (it takes about ten minutes). From `app/apps/client`, with the client built for your port:
@@ -18,7 +18,7 @@ CI=1 E2E_WORKERS=1 TEST_PORT=<port> E2E_BOOT_TIMELINE=1 \
   bunx playwright test e2e/web-app-boot-scenarios.spec.ts --reporter=line --retries=0 --output=<dir>
 ```
 
-- Scenarios: a guest's first visit (`/present`), a song's link anonymous and on a device of its church, a church member with the PC reachable and on the browser's own server.
+- Scenarios: a guest's first visit (`/present`), a song's link anonymous and on a device of its church, a church member with the PC reachable, on the browser's own server (remote access off: the PC's room closed), and with the PC gone without closing its room (its calls to the relay fail; the room stays registered), measured once the relay stops seeing it or after 150 s.
 - Runs: **cold** (service worker blocked, HTTP cache emptied; a member keeps the church in the browser), **first** (a visitor's first visit, the service worker installing), **warm** (a second visit).
 - The link is DevTools' Slow 4G for the page and its workers (`e2e/helpers/slow-network.ts`), with the public app served gzipped as nginx serves it. The PC's answers over WebRTC skip the link: they are neither slowed nor counted.
 - Over HTTP/1.1 by default (six connections, each request waiting 563 ms on its own). `E2E_BOOT_HTTP2=1` serves the public app over https with HTTP/2, as the hub does (`e2e/helpers/public-app.ts`, a throwaway self-signed certificate); the link then tunnels each connection, each request still a round trip but all at once. Over HTTP/2 the link sees connections, not files: `req` counts connections and the heavy files column stays empty; `files` counts the page's own requests in both. Its warm runs are unreliable: a service worker over a self-signed certificate may never become ready (the guest's warm run hung on P2).
@@ -66,3 +66,5 @@ P2 and P4 measured in one session (2026-12-09, P2 = main's app code with this ha
 | Guest (cold) | 85.7 → 84.0 | 86.3 → 83.2 | 13,411 → 12,767 |
 
 Over HTTP/2 the members start 2–3 s sooner; over HTTP/1.1 the two are level, P4 downloading 40% less in 56–63 requests (P2 40–48). The song link pays https's handshakes over HTTP/2 (3.5 s against 2.5) on both. Warm runs are the same on both over HTTP/1.1 (0.6 s, 1.9 s, 4.8 s: the PC's answer over WebRTC).
+
+**Staged start** (2026-12-13, `perf/staged-app-start`): a guest and the demo open on the songs their first screens show (15 KB); the rest of the song library streams in once the page is on screen, then the Bibles. Measured once each, cold, over this link (`slow-network.ts`, gzipped as nginx serves) in a scratch harness, not this spec: a guest's content 84.3 → 13.5 s (about 1.5 MB before it); the demo framed by a landing page, ready (its song drawn, slide live) 81.1 → 14.2 s (1.5 MB; median of 3, 15.5 s before its loading page stopped fading, sqlite-wasm came beside the worker's script and the first songs inside it); the whole song library searchable 84 → 63 s (guest) and 78 → 63 s (demo), the Bibles in about 80 s both before and after. Streamed from the server's start instead, the library took the link from the demo's own code, loaded after its server is up: its song drew at 34 s, with 5.7 MB in.

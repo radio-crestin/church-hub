@@ -1,3 +1,4 @@
+import { relayFetch } from '~/features/remote-access/tunnel/relayFetch'
 import { createLogger } from '~/utils/logger'
 import { backoff, wakeableSleep } from './backoff'
 import type { WatchTarget } from './parseWatchUrl'
@@ -30,7 +31,7 @@ export function watchRelay(
     for (let attempt = 0; !stopped; ) {
       controller = new AbortController()
       try {
-        const response = await fetch(url, {
+        const response = await relayFetch(url, {
           signal: controller.signal,
           cache: 'no-store',
         })

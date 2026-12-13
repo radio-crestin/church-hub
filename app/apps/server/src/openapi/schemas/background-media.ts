@@ -39,6 +39,18 @@ export const backgroundMediaSchemas = {
         type: 'integer',
         description: 'Upload time (file mtime), milliseconds since epoch',
       },
+      cloud: {
+        type: 'string',
+        enum: [
+          'stored',
+          'pending',
+          'built_in',
+          'file_too_large',
+          'quota_exceeded',
+        ],
+        description:
+          "Where the church keeps it, when it syncs: in its storage (served through this server, never by its bucket's address), waiting to be uploaded from the church PC, shipped with every app (`built_in`: never uploaded nor counted in the church's storage), or only on the PC (too large for the church's storage, or the storage full). Absent without cloud sync.",
+      },
     },
   },
 }

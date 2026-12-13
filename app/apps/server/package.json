@@ -15,7 +15,8 @@
     "bundle:song-libraries": "node ../../scripts/run-bun.js ./scripts/bundle-song-libraries.ts",
     "publish:library": "node ../../scripts/run-bun.js ./scripts/publish-library.ts",
     "smoke:sidecar": "bun scripts/smoke-compiled-sidecar.ts",
-    "test": "bun test src/service/sync"
+    "fetch:ffmpeg": "bun scripts/fetch-ffmpeg.ts",
+    "test": "bun test src/service/sync src/service/cloud-media"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.84",
@@ -34,7 +35,6 @@
     "googleapis": "^169.0.0",
     "jszip": "^3.10.1",
     "music-metadata": "^11.12.3",
-    "obs-websocket-js": "^5.0.8",
     "posthog-node": "^4.5.0",
     "ppt-to-text": "^1.0.1",
     "spessasynth_core": "^4.4.12",

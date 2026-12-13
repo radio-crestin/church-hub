@@ -12,8 +12,12 @@ import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
 import { screenLinksOpenApiPaths } from '../screenLinks/screenLinksOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
+import { signInOpenApiPaths } from '../accounts/signInOpenApi'
+import { accountOpenApiPaths } from './account/accountOpenApi'
+import { appleOpenApiPaths } from './apple/appleOpenApi'
 import { deviceAccountSchema } from './deviceAccount'
 import { sharedScreenMediaOpenApiPaths } from '../sharedScreens/sharedScreenMediaOpenApi'
+import { mediaOpenApiPaths } from './media/mediaOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
 import { ENTITY_TYPES } from './types'
@@ -98,16 +102,16 @@ export const syncOpenApi = {
       webSession: {
         type: 'apiKey',
         in: 'cookie',
-        name: '__Secure-chweb',
+        name: '__Secure-church-hub.session_token',
         description:
-          'The web app’s kept sign-in (POST /sync/member/session): HttpOnly, Secure, SameSite=Strict, sent only to the member routes’ path; 30 days for a member, 12 hours for a super admin, from the Google sign-in, never extended; it ends on sign-out, in every browser. It only mints member tickets (POST /sync/member/session/refresh), sent with an Origin of an allowed web app or this service.',
+          'The sign-in better-auth keeps in this browser (with its encrypted __Secure-church-hub.session_data): HttpOnly, Secure, SameSite=Lax, sent only to this base’s routes (`/api` on the hub); 30 days from the sign-in, 12 hours for a super admin (a Google sign-in on the allowlist), never extended; it ends on sign-out or the account’s deletion, in every browser. On the member routes it only mints member tickets (POST /sync/member/session/refresh), sent with an Origin of an allowed web app or this service.',
       },
       adminSession: {
         type: 'apiKey',
         in: 'cookie',
         name: '__Secure-chadmin',
         description:
-          'The admin panel’s session (GET /admin/sign-in): an hour, HttpOnly, Secure, SameSite=Strict, sent only to the panel’s path. Changing calls also send its CSRF token (X-CSRF-Token, from GET /admin/api/session) from the panel’s own pages (Sec-Fetch-Site same-origin, a Referer under the panel).',
+          'The admin panel’s session (GET /admin/sign-in, then /admin/finish): an hour, HttpOnly, Secure, SameSite=Strict, sent only to the panel’s path. Changing calls also send its CSRF token (X-CSRF-Token, from GET /admin/api/session) from the panel’s own pages (Sec-Fetch-Site same-origin, a Referer under the panel).',
       },
       adminTicket: {
         type: 'http',
@@ -373,7 +377,7 @@ export const syncOpenApi = {
       put: {
         summary: 'Where the church PC answers',
         description:
-          'The church PC’s remote access room and its signaling relay (room null: remote access off), kept for its devices to read on every start (GET …/device) instead of from the join link they opened. Written only when it changed. The church PC’s token only (403 otherwise).',
+          'The church PC’s remote access room and its signaling relay (room null: remote access off), kept for its devices to read on every start (GET …/device) instead of from the join link they opened. Written only when it changed. Answers with the church’s address too (given now if it had none), which the PC puts in the links it makes (`/<slug>/watch`). The church PC’s token only (403 otherwise).',
         security: [{ deviceToken: [] }],
         parameters: [churchId],
         requestBody: {
@@ -393,10 +397,13 @@ export const syncOpenApi = {
         },
         responses: {
           '200': {
-            description: 'As kept',
+            description: 'As kept, and the church’s address',
             content: {
               'application/json': {
-                schema: { type: 'object', properties: { pc: pcRoom } },
+                schema: {
+                  type: 'object',
+                  properties: { pc: pcRoom, slug: { type: 'string' } },
+                },
               },
             },
           },
@@ -549,7 +556,7 @@ export const syncOpenApi = {
       post: {
         summary: 'Publish the church’s media',
         description:
-          'The church server only: every media file its synced data references (song backgrounds, slides, videos), each time in full and in priority order. Files are content-addressed under the church’s secret prefix (media/<sha256>); those already there are listed in media/index.json ({ media: { <id>: { hash, size, type } } }), which readers fetch with the rest of the church; each missing one gets a presigned PUT (valid 15 minutes, its headers signed), after which the server publishes again; files no longer referenced are deleted. Limits: SYNC_MEDIA_MAX_FILE_BYTES per file (default 512 MiB) and SYNC_MEDIA_MAX_BYTES per church (default 2 GiB); what doesn’t fit is skipped with its reason. A path rotation leaves the media behind with the old prefix, and the server publishes it again.',
+          'The church server only (apps from before uploads were kept in the bucket; newer ones use media/items): every media file its synced data references, in priority order. Files are content-addressed under the church’s secret prefix (media/<sha256>); those already there are listed in media/index.json, which readers fetch with the rest of the church; each missing one gets a presigned PUT (valid 15 minutes, its headers signed), after which the server publishes again. It only adds: files uploaded from other devices and ids deleted from the gallery stay as they are. Limits: SYNC_MEDIA_MAX_FILE_BYTES per file (default 512 MiB) and SYNC_MEDIA_MAX_BYTES per church (default 2 GiB), counted with what the church keeps already; what doesn’t fit is skipped with its reason.',
         security: [{ deviceToken: [] }],
         parameters: [churchId],
         requestBody: {
@@ -750,7 +757,11 @@ export const syncOpenApi = {
       },
     },
     ...sharedScreenMediaOpenApiPaths,
+    ...mediaOpenApiPaths,
     ...ownerOpenApiPaths,
+    ...appleOpenApiPaths,
+    ...signInOpenApiPaths,
+    ...accountOpenApiPaths,
     ...libraryOpenApiPaths,
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,

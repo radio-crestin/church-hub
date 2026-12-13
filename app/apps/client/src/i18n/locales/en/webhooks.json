@@ -1,0 +1,130 @@
+{
+  "page": {
+    "description": "Webhooks notify other systems about live events. Each sends the events you choose in POST requests and signs them if you add a signing secret.",
+    "add": "Add webhook",
+    "empty": "Add a webhook to tell the church’s website or another system what’s live.",
+    "loadFailed": "Couldn't load the webhooks.",
+    "retry": "Try again"
+  },
+  "row": {
+    "events_one": "{{count}} event",
+    "events_other": "{{count}} events",
+    "notSent": "Nothing sent yet",
+    "toggle": "Send events to {{name}}",
+    "toggleFailed": "Couldn’t turn {{name}} on or off. {{error}}",
+    "off": "Off",
+    "setUpAgain": "Off: set up again"
+  },
+  "groups": {
+    "livestream": "Livestream",
+    "presentation": "Screens",
+    "obs": "OBS"
+  },
+  "events": {
+    "stream.started": "Livestream started",
+    "stream.stopped": "Livestream stopped",
+    "stream.failed": "Livestream failed",
+    "song.shown": "Song shown",
+    "song.slide_changed": "Song slide changed",
+    "song.hidden": "Song hidden",
+    "bible.shown": "Verse shown",
+    "bible.verse_changed": "Verse changed",
+    "bible.hidden": "Verse hidden",
+    "announcement.shown": "Announcement shown",
+    "announcement.hidden": "Announcement hidden",
+    "media.shown": "Media shown",
+    "media.hidden": "Media hidden",
+    "screen.blanked": "Screens blanked",
+    "screen.unblanked": "Screens shown again",
+    "presentation.cleared": "Presentation stopped",
+    "obs.scene_changed": "OBS scene changed",
+    "webhook.test": "Test"
+  },
+  "form": {
+    "newTitle": "New webhook",
+    "description": "Choose where to send events and which events to send.",
+    "notFound": "This webhook no longer exists.",
+    "destination": {
+      "title": "Destination"
+    },
+    "name": {
+      "label": "Name",
+      "hint": "Choose a name you’ll recognize in the list.",
+      "placeholder": "Church website"
+    },
+    "url": {
+      "label": "URL",
+      "hint": "Paste the URL with its token. Church Hub sends each event here in a POST request, even to addresses on the church’s network, and stores the URL encrypted on this computer.",
+      "placeholder": "https://example.org/church-hub",
+      "hintSaved": "This URL is stored encrypted on this computer. Leave the field blank to keep it or paste a new one."
+    },
+    "secret": {
+      "label": "Signing secret",
+      "hint": "Use a signing secret so the receiver can verify that the requests come from this Church Hub. Leave the field blank to send requests without a signature.",
+      "optional": "Optional",
+      "saved": "Leave blank to keep it",
+      "again": "Enter it again if the URL changes",
+      "generate": "Generate",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyNow": "Copy it now. You won’t see it again after you save.",
+      "hintSaved": "A saved secret signs each request. Type a new one to replace it."
+    },
+    "events": {
+      "title": "Events",
+      "description": "Choose which events to send.",
+      "all": "All events",
+      "allInGroup": "All",
+      "allInGroupLabel": "Select all events in {{group}}"
+    },
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "added": "Webhook added",
+    "saved": "Webhook saved",
+    "saveFailed": "Couldn’t save the webhook. {{error}}",
+    "delete": "Delete",
+    "deleteTitle": "Delete this webhook?",
+    "deleteMessage": "{{name}} will stop receiving events, and its recent delivery history will be deleted.",
+    "deleted": "Webhook deleted",
+    "enabled": "Sends events",
+    "missing": {
+      "name": "Enter a name.",
+      "url": "Enter the URL.",
+      "events": "Choose at least one event.",
+      "secret": "Enter the secret again if the URL changes."
+    },
+    "deleteFailed": "Couldn’t delete the webhook. {{error}}"
+  },
+  "deliveries": {
+    "title": "Recent deliveries",
+    "description": "The last 20 events sent, newest first.",
+    "empty": "Send a test to check the URL and see the result here.",
+    "status": "HTTP {{code}}",
+    "noAnswer": "No response",
+    "attempts_one": "{{count}} attempt",
+    "attempts_other": "{{count}} attempts",
+    "test": "Send test",
+    "testing": "Sending…",
+    "testOk": "Test delivered (HTTP {{code}} in {{ms}} ms)",
+    "testFailed": "Couldn’t deliver the test. {{reason}}",
+    "failed": "Error (HTTP {{code}})",
+    "saveFirst": "Save to test your changes.",
+    "failure": {
+      "timeout": "No response within 5 s",
+      "connection_refused": "Connection refused",
+      "dns_not_found": "Address not found",
+      "tls_error": "HTTPS certificate problem",
+      "unreachable": "Can't reach the address",
+      "blocked_address": "Link-local address blocked"
+    },
+    "needsUrl": "Enter the URL and save, then send a test."
+  },
+  "signature": {
+    "body": "If you set a signing secret, each request includes the X-ChurchHub-Signature header with sha256= followed by the HMAC-SHA256 of the request body. Use the same secret to compute the HMAC on the raw body before parsing it, then compare the signatures in constant time. X-ChurchHub-Event gives the event name. X-ChurchHub-Delivery gives the event ID, which stays the same on every retry.",
+    "retries": "Respond with 2xx within 5 seconds. Church Hub retries after 1, 5 and 25 seconds if it gets no response or receives 429 or 5xx.",
+    "docs": "Payload format",
+    "description": "For developers building a system that receives webhooks.",
+    "howTo": "Verify a request"
+  }
+}

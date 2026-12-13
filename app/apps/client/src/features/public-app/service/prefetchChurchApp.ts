@@ -6,7 +6,7 @@ const logger = createLogger('public-app')
 let started = false
 
 /**
- * While the account picks a church on the sign-in page, the app's start
+ * Right after a sign-in, while its churches are listed, the app's start
  * that follows gets ready: the browser server's code and what its first
  * start downloads land in the browser's cache. Once per page.
  */

@@ -3,7 +3,9 @@ import { Copy, ExternalLink, Globe, Loader2, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { OwnerSignInButtons, useOwnerProviderChoice } from '~/features/sync'
 import { Button } from '~/ui/button'
+import type { SignInProvider } from '~/ui/sign-in'
 import { useToast } from '~/ui/toast'
 import { ChurchProfileFields } from './ChurchProfileFields'
 import {
@@ -18,8 +20,8 @@ interface ChurchProfileCardProps {
   profile: ChurchProfile | null
   /** The owner is signed in on this PC: the profile saves at once. */
   ownerSignedIn: boolean
-  /** Signs the owner in; with a profile, the church is named once signed in. */
-  signIn: (profile?: ChurchProfileInput) => void
+  /** Signs the owner in with `provider`; with a profile, the church is named once signed in. */
+  signIn: (provider: SignInProvider, profile?: ChurchProfileInput) => void
   signingIn: boolean
   /** Refreshes the sync status once the profile changed. */
   statusQueryKey: readonly unknown[]
@@ -40,7 +42,9 @@ function hostOf(pageUrl: string, slug: string): string {
  * The church's name, city, country and its page on the web
  * (`<web app>/<slug>`). Not named yet: asks for them, once and without
  * blocking anything else. Named: shows the page's address, to copy or
- * open, and lets the signed-in owner change any of it.
+ * open, and lets the signed-in owner change any of it. Signed out, editing
+ * or saving signs the owner in first: with the only provider, else with
+ * the one chosen from their buttons, shown under the card's own.
  */
 export function ChurchProfileCard({
   profile,
@@ -54,6 +58,16 @@ export function ChurchProfileCard({
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<ChurchProfileInput>(profile ?? EMPTY)
+  const signInChoice = useOwnerProviderChoice()
+  const choices = signInChoice.choosing && (
+    <div className="mt-3">
+      <OwnerSignInButtons
+        onSignIn={signInChoice.choose}
+        waiting={false}
+        testId="church-profile-sign-in"
+      />
+    </div>
+  )
   const save = useMutation({
     mutationFn: saveChurchProfile,
     onSuccess: () => {
@@ -65,7 +79,9 @@ export function ChurchProfileCard({
   const taken = save.error instanceof SlugTakenError ? save.error : null
 
   const submit = () => {
-    if (!ownerSignedIn) return signIn(draft)
+    if (!ownerSignedIn) {
+      return signInChoice.start((provider) => signIn(provider, draft))
+    }
     save.mutate(draft)
   }
 
@@ -124,7 +140,9 @@ export function ChurchProfileCard({
                 className="max-md:min-h-11"
                 disabled={signingIn}
                 onClick={() => {
-                  if (!ownerSignedIn) return signIn()
+                  if (!ownerSignedIn) {
+                    return signInChoice.start((provider) => signIn(provider))
+                  }
                   setDraft({ ...profile })
                   setEditing(true)
                 }}
@@ -135,6 +153,7 @@ export function ChurchProfileCard({
                   : t('sections.churchProfile.signInToEdit')}
               </Button>
             </div>
+            {choices}
           </div>
         </div>
       </div>
@@ -225,6 +244,7 @@ export function ChurchProfileCard({
           </Button>
         )}
       </div>
+      {choices}
     </div>
   )
 }

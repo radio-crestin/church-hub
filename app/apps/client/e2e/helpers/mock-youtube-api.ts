@@ -7,7 +7,8 @@ import type { AddressInfo } from 'node:net'
  * `YOUTUBE_API_ORIGIN`): a channel with two past broadcasts, two stream keys
  * and two playlists. It records every request, so a spec can check what the
  * server sent when it created a broadcast. The broadcast it creates is a
- * video too: listed and updated (its description) like YouTube's.
+ * video too: listed and updated (its description) like YouTube's. Given an
+ * `ingestion`, its stream keys send the video there.
  */
 export interface YouTubeRequest {
   method: string
@@ -72,7 +73,19 @@ function json(res: import('node:http').ServerResponse, body: unknown) {
   res.end(JSON.stringify(body))
 }
 
-export async function startMockYouTubeApi(): Promise<MockYouTubeApi> {
+interface MockYouTubeOptions {
+  /**
+   * Where each stream key's video goes (liveStreams.list part=cdn): a local
+   * RTMP receiver standing in for YouTube's RTMPS address (rtmp-receiver.ts;
+   * no TLS here). The plain RTMP address leads nowhere: Church Hub must not
+   * use it.
+   */
+  ingestion?: { rtmpsIngestionAddress: string; streamName: string }
+}
+
+export async function startMockYouTubeApi({
+  ingestion,
+}: MockYouTubeOptions = {}): Promise<MockYouTubeApi> {
   const requests: YouTubeRequest[] = []
   let origin = ''
   let created: { title: string; description: string } | null = null
@@ -174,10 +187,20 @@ export async function startMockYouTubeApi(): Promise<MockYouTubeApi> {
         })
       }
       if (path === '/youtube/v3/liveStreams') {
+        const withCdn = url.searchParams.get('part')?.includes('cdn')
         return json(res, {
-          items: STREAM_KEYS.map((k) => ({
+          items: STREAM_KEYS.filter((k) => !id || k.id === id).map((k) => ({
             id: k.id,
             snippet: { title: k.title },
+            ...(withCdn &&
+              ingestion && {
+                cdn: {
+                  ingestionInfo: {
+                    ingestionAddress: 'rtmp://127.0.0.1:9/plain-rtmp-unused',
+                    ...ingestion,
+                  },
+                },
+              }),
           })),
         })
       }

@@ -1,3 +1,5 @@
+import { useNavigate } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -56,6 +58,12 @@ function CheckIcon({ className }: { className?: string }) {
   )
 }
 
+/** A refused start: what it says, OBS sending somewhere the source does not. */
+const REFUSED = {
+  'obs-not-on-church-hub': 'stream.refused.notOnChurchHub',
+  'obs-still-on-church-hub': 'stream.refused.stillOnChurchHub',
+} as const
+
 function StreamStartProgressUI({
   progress,
   t,
@@ -63,22 +71,32 @@ function StreamStartProgressUI({
   onDismiss,
 }: {
   progress: StreamStartProgress
-  t: (key: string) => string
+  t: TFunction
   onRetry?: () => void
   onDismiss?: () => void
 }) {
   if (progress.step === 'error') {
+    const refused = progress.errorCode && REFUSED[progress.errorCode]
     return (
-      <div className="rounded-xl border border-line bg-panel p-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-red-600 dark:text-red-400">
-            {progress.error || t('errors.startStreamFailed')}
+      <div
+        className="rounded-xl border border-line bg-panel p-4"
+        data-testid="stream-start-error"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span role="alert" className="text-sm font-medium text-fg">
+            {refused
+              ? t(refused)
+              : progress.error || t('errors.startStreamFailed')}
           </span>
           <div className="flex gap-2 shrink-0">
-            {onRetry && (
-              <Button variant="outline" size="sm" onClick={onRetry}>
-                {t('errors.retry')}
-              </Button>
+            {refused ? (
+              <OpenStreamSourceButton label={t('stream.refused.open')} />
+            ) : (
+              onRetry && (
+                <Button variant="outline" size="sm" onClick={onRetry}>
+                  {t('errors.retry')}
+                </Button>
+              )
             )}
             {onDismiss && (
               <Button variant="ghost" size="sm" onClick={onDismiss}>
@@ -112,9 +130,30 @@ function StreamStartProgressUI({
             style={{ width: `${progress.progress}%` }}
           />
         </div>
-        <p className="text-xs text-fg-hint">{progress.message}</p>
+        {progress.secondsLeft !== undefined && (
+          <p
+            className="text-xs text-fg-hint tabular-nums"
+            data-testid="stream-start-countdown"
+          >
+            {t('stream.progress.startsIn', { seconds: progress.secondsLeft })}
+          </p>
+        )}
       </div>
     </div>
+  )
+}
+
+/** To the Stream source page, where OBS is set up or given back its own. */
+function OpenStreamSourceButton({ label }: { label: string }) {
+  const navigate = useNavigate()
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => navigate({ to: '/settings/livestream/source' })}
+    >
+      {label}
+    </Button>
   )
 }
 

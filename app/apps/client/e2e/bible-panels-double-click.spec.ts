@@ -155,7 +155,7 @@ test.describe('Bible History and Bookmarks double-click', () => {
     await expect(show).toBeVisible()
     await expect(show).toHaveAttribute(
       'title',
-      'Trimite pe proiector și pe celelalte ecrane ceea ce vezi în previzualizare',
+      'Afișează previzualizarea pe proiector și pe celelalte ecrane.',
     )
   })
 })

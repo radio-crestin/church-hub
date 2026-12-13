@@ -2,21 +2,35 @@
   "appName": "Church Hub",
   "retry": "Try again",
   "removed": {
-    "title": "This device was removed",
-    "body": "The church took back this device's access. Ask for a new link to join again."
+    "title": "The church removed this device's access",
+    "body": "Ask the church for a new link to reconnect this device."
   },
   "joinFailed": {
     "invalid": {
       "title": "This is not a Church Hub link",
-      "body": "Check that the whole link was copied, or scan the code again."
+      "body": "Check that you copied the whole link, or scan the code again."
     },
     "refused": {
       "title": "This link no longer works",
-      "body": "It was revoked. Ask for a new link."
+      "body": "Ask the church for a new link."
     },
     "offline": {
-      "title": "Could not reach Church Hub Cloud",
+      "title": "Couldn't reach Church Hub Cloud",
       "body": "Check the internet connection and try again."
+    },
+    "unreachable": {
+      "title": "Couldn't reach the church computer",
+      "body": "It needs to be on, with Church Hub open and “Access from anywhere” turned on in Settings › Phones. Then try again."
+    }
+  },
+  "appJoin": {
+    "connecting": "Connecting to the church computer…",
+    "switch": {
+      "title": "Connect to {{church}}?",
+      "titleUnnamed": "Connect to this church?",
+      "body": "This phone will stop using the church computer it's connected to now.",
+      "confirm": "Connect",
+      "cancel": "Not now"
     }
   },
   "guest": {
@@ -29,10 +43,10 @@
     "openInApp": "Open in Church Hub",
     "notFound": {
       "title": "This song is no longer shared",
-      "body": "The church stopped sharing it, or the link is incomplete."
+      "body": "The church stopped sharing it, or the link is incomplete. Check the link or ask the church for a new one."
     },
     "offline": {
-      "title": "Could not load the song",
+      "title": "Couldn't load the song",
       "body": "Check the internet connection and try again."
     }
   },
@@ -44,33 +58,33 @@
     "revokedHint": "The church stopped sharing this screen.",
     "expiredHint": "The link has expired. Ask for a new one.",
     "invalid": "This link is incomplete",
-    "invalidHint": "Open it again, whole, from the message you got.",
+    "invalidHint": "Open the full link from the original message.",
     "video": {
-      "notDirect": "The shared video plays only on a direct connection to the church computer, which this device doesn't have right now.",
-      "full": "Too many people are watching the shared video right now. It starts as soon as there is room."
+      "notDirect": "The shared video needs a direct connection to the church computer. This device doesn't have one right now.",
+      "full": "Too many people are watching the shared video. It will play when there's room."
     },
     "layout": {
       "label": "Layout",
       "fit": "Fit to phone",
       "shared": "As shared"
     },
-    "fullscreen": "Full screen",
+    "fullscreen": "Enter full screen",
     "exitFullscreen": "Exit full screen"
   },
   "church": {
-    "description": "{{name}}, {{place}}: songs and programs on Church Hub.",
+    "description": "See songs and presentations from {{name}} ({{place}}) on Church Hub.",
     "openApp": "Open Church Hub",
     "tabs": {
       "songs": "Songs",
-      "programs": "Programs"
+      "programs": "Presentations"
     },
     "searchSongs_one": "Search {{count}} song",
     "searchSongs_other": "Search {{count}} songs",
-    "noSongs": "No song matches.",
-    "moreSongs_one": "{{count}} more song: search to find it.",
-    "moreSongs_other": "{{count}} more songs: search to find them.",
+    "noSongs": "No songs match your search.",
+    "moreSongs_one": "Search by title to find {{count}} more song.",
+    "moreSongs_other": "Search by title to find {{count}} more songs.",
     "songsUnavailable": "The songs aren't available right now. Try again in a few minutes.",
-    "allSongs": "All songs",
+    "allSongs": "See all songs",
     "songGone": "This song is no longer public.",
     "verse": {
       "V": "Verse",
@@ -83,123 +97,54 @@
     },
     "notFound": {
       "title": "No church at this address",
-      "body": "Check the address, or ask the church for its link."
+      "body": "Check the address or ask the church for a link to its page."
     },
     "offline": {
-      "title": "Could not load the church's page",
+      "title": "Couldn't load the church's page",
       "body": "Check the internet connection and try again."
     },
     "nothingPublic": {
       "title": "Nothing public yet",
-      "body": "This church hasn't shared any songs or programs here yet."
+      "body": "This church hasn't published any songs or presentations here yet."
     },
     "sharedSet": "Songs the church shared with you.",
-    "seePage": "See the church's page",
+    "seePage": "Visit church page",
     "setGone": {
       "title": "These songs are no longer shared",
-      "body": "The church stopped sharing them, or the link is incomplete."
+      "body": "The church stopped sharing them, or the link is incomplete. Check the link or ask the church for a new one."
     },
     "signIn": "Sign in"
   },
-  "login": {
-    "title": "Sign in to your church",
-    "description": "Sign in with the Google account your church added to your user in Church Hub. You get the songs and programs with your permissions, even when the church computer is off.",
+  "homePage": "Church Hub home page",
+  "signInWith": {
+    "apple": "Sign in with Apple",
     "google": "Sign in with Google",
-    "checking": "Checking your sign-in…",
-    "opening": "Opening {{church}}…",
-    "failed": "Signing in didn't work. Try again.",
-    "asUser": "as {{name}}",
-    "noChurch": {
-      "title": "{{email}} isn't in a church yet",
-      "body": "Join the church you go to, or start one for your church. Church Hub then runs right here in your browser.",
-      "tabs": {
-        "join": "Join a church",
-        "found": "Start a church"
-      }
-    },
-    "admin": {
-      "title": "Church Hub admin",
-      "description": "Signed in as {{email}}. You can open any church as its super admin: each opening is written to the audit log, shows in the church's devices and lasts 12 hours.",
-      "panel": "Admin panel",
-      "tabs": {
-        "churches": "Churches",
-        "libraries": "Shared libraries"
-      },
-      "search": "Search by name, city or email",
-      "yours": "Your church",
-      "noSuperAdmin": "No active super admin",
-      "users_one": "{{count}} user",
-      "users_other": "{{count}} users",
-      "devices_one": "{{count}} device",
-      "devices_other": "{{count}} devices",
-      "showMore": "Show more",
-      "searchMore": "Search more churches",
-      "noMatch": "No church matches your search.",
-      "noMatchYet": "No match among the churches searched so far.",
-      "noChurches": "There are no churches yet.",
-      "failed": "Couldn't load this list. Try again.",
-      "libraries": {
-        "listed": "Public",
-        "unlisted": "Link only",
-        "songs_one": "{{count}} song",
-        "songs_other": "{{count}} songs",
-        "updated": "updated {{date}}",
-        "none": "No church has shared a library yet."
-      }
-    },
-    "join": {
-      "findLabel": "Find your church",
-      "findPlaceholder": "Its name or city",
-      "noResults": "No church with a page matches. Check the spelling, or ask your church for its join link.",
-      "searchFailed": "The search didn't work. Try again.",
-      "yourChurch": "your church",
-      "howTitle": "How to join {{church}}",
-      "stepAsk": "Ask an administrator of {{church}} to add {{email}} as a user.",
-      "stepAdd": "They do it in Church Hub on the church's computer: Settings › Users › Add User, with your address in “Google email (optional)”.",
-      "stepCheck": "Then tap Check again: the church opens here.",
-      "messageLabel": "A message you can send them",
-      "message": "Hello! Please add me to {{church}} in Church Hub: Settings › Users › Add User, with {{email}} in “Google email (optional)”. Then I can sign in at {{link}}",
-      "copy": "Copy message",
-      "copied": "Copied",
-      "checkAgain": "Check again",
-      "notYet": "{{email}} isn't in a church yet. Once they've added it, check again.",
-      "checkFailed": "Checking didn't work. Try again.",
-      "linkLabel": "Got a join link?",
-      "linkPlaceholder": "Paste the join link",
-      "linkOpen": "Join",
-      "linkHint": "A join link (or its QR code, scanned with your phone's camera) joins the church right away.",
-      "linkInvalid": "That isn't a Church Hub join link."
-    },
-    "found": {
-      "name": "Church name",
-      "namePlaceholder": "Biserica Emanuel",
-      "city": "City",
-      "country": "Country",
-      "userName": "Your name",
-      "userHint": "You'll be the church's administrator, with every permission, signed in with this Google account.",
-      "later": "Everything is kept in Church Hub Cloud. Later, install the app on the church's computer, sign in with this Google account in Settings › Church Hub Cloud and choose “Use on this PC” to bring the church there.",
-      "submit": "Start the church",
-      "failed": "Starting the church didn't work. Try again.",
-      "rateLimited": "Too many churches were started from here just now. Wait a minute and try again.",
-      "tooMany": "This account has already started as many churches as it can."
-    },
-    "signedInAs": "Signed in as {{email}}",
-    "signOut": "Sign out",
-    "bound": {
-      "title": "Your church on this browser",
-      "description": "This browser already has {{church}}. Open it, or switch to another church you belong to.",
-      "descriptionUnnamed": "This browser already has your church. Open it, or switch to another church you belong to.",
-      "open": "Open {{church}}",
-      "openUnnamed": "Open your church",
-      "switch": "Switch church"
-    },
-    "churches": {
-      "title": "Your churches",
-      "description": "Open Church Hub as your user in one of them."
-    },
-    "addChurch": {
-      "title": "Add a church",
-      "body": "Join another church you go to, or start a new one. It opens in this browser beside the ones you have."
-    }
+    "email": "Sign in with email"
+  },
+  "noAccess": {
+    "title": "You don’t have access to {{church}}",
+    "body": "This account isn't on the user list for {{church}}. Ask a church administrator to add it or sign in with another account.",
+    "otherAccount": "Use another account",
+    "churchPage": "Visit church page"
+  },
+  "appBanner": {
+    "label": "Church Hub app",
+    "text": "Open this page in the app",
+    "open": "Open",
+    "dismiss": "Close"
+  },
+  "deletion": {
+    "wrongAccount": "That was another account, so nothing was deleted. Sign in with {{email}} and try again.",
+    "failed": "Your account wasn’t deleted. Try again."
+  },
+  "account": {
+    "title": "Your Church Hub account",
+    "signInPrompt": "Sign in to see your account or delete it.",
+    "deleteHint": "Deleting your account signs you out everywhere. Your churches keep all their data; the ones you own stay, without an owner. To confirm, you’ll sign in to this account again.",
+    "delete": "Delete account",
+    "confirmTitle": "Delete your account?",
+    "confirmMessage": "This can’t be undone. You’ll sign in to this account once more to confirm.",
+    "cancel": "Cancel",
+    "signOut": "Sign out"
   }
 }

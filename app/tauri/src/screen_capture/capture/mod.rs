@@ -15,7 +15,7 @@ mod poll;
 #[cfg(target_os = "linux")]
 mod portal;
 #[cfg(target_os = "macos")]
-mod sck;
+pub(crate) mod sck;
 #[cfg(windows)]
 mod wgc;
 

@@ -3,10 +3,12 @@ import { fetcher } from '~/utils/fetcher'
 /**
  * What the app's database still fills in behind its pages (the server's
  * libraryLoading.ts): the church's library on a browser's first sync, the
- * Bible on its seed.
+ * Church Hub song library past its first songs on a guest's or the demo's
+ * start, the Bible on its seed.
  */
 export interface LibraryLoading {
   church: boolean
+  songs: boolean
   bible: boolean
 }
 

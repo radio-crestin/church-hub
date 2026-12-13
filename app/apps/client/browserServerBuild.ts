@@ -4,6 +4,16 @@ import { gzipSync } from 'node:zlib'
 import { normalizePath, type Plugin } from 'vite'
 
 import {
+  DEFAULT_BACKGROUNDS_MODULE,
+  defaultBackgroundsModule,
+} from './defaultBackgroundsBuild'
+import { servedPart, splitSongLibrary } from './songLibraryBuild'
+import {
+  FIRST_SONGS,
+  LATER_SONGS,
+} from './src/features/browser-server/worker/songLibraryParts'
+import {
+  type BuiltInMedia,
   THEME_BACKGROUNDS_MODULE,
   themeBackgroundsModule,
 } from './themeBackgroundsBuild'
@@ -52,6 +62,21 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   ),
   'service/secret-store/sealSecret.ts': shim('sealSecret.ts'),
   'service/secret-store/openSecret.ts': shim('openSecret.ts'),
+  'service/background-media/listLocalBackgroundMedia.ts': shim(
+    'localBackgroundMedia.ts',
+  ),
+  'service/background-media/findLocalBackgroundMedia.ts': shim(
+    'localBackgroundMedia.ts',
+  ),
+  'service/background-media/deleteLocalBackgroundMedia.ts': shim(
+    'localBackgroundMedia.ts',
+  ),
+  'service/background-media/saveBackgroundMedia.ts': shim(
+    'saveBackgroundMedia.ts',
+  ),
+  'service/cloud-media/pendingMediaDeletes.ts': shim('pendingMediaDeletes.ts'),
+  'service/cloud-media/keepCloudMediaCopy.ts': shim('keepCloudMediaCopy.ts'),
+  'service/background-media/serveMediaFile.ts': shim('serveMediaFile.ts'),
 }
 
 /**
@@ -69,7 +94,6 @@ const SERVER_ONLY_PACKAGES = [
   'google-auth-library',
   'googleapis',
   'music-metadata',
-  'obs-websocket-js',
   'posthog-node',
   'ppt-to-text',
   'spessasynth_core',
@@ -103,6 +127,7 @@ const NODE_BUILTINS = new Set([
 
 const STUB_PREFIX = '\0server-stub:'
 const THEME_BACKGROUNDS = '\0theme-backgrounds'
+const DEFAULT_BACKGROUNDS = '\0default-backgrounds'
 const FIXTURE_PREFIX = '\0fixture-url:'
 
 function isStubbed(id: string): boolean {
@@ -133,8 +158,24 @@ const stub = (path) => new Proxy(function () {}, {
 })
 export default stub(${JSON.stringify(name)})`
 
-/** `shipThemeBackgrounds`: the public build, whose worker serves them. */
-export function serverInBrowser({ shipThemeBackgrounds = false } = {}): Plugin {
+/** The seed fixtures holding lyrics and Bible text: the library a new PC starts with. */
+const LIBRARY_FIXTURES = new Set([FIRST_SONGS, 'default-bibles.json'])
+
+/**
+ * `builtInMedia`: how the build's worker reaches the themes' backgrounds
+ * and the built-in gallery files (BuiltInMedia); the dev server serves
+ * them from the checkout. `shipLibrary`: false leaves the songs and the
+ * Bibles out (the desktop and phone builds: only the phone's demo runs a
+ * server there, reading them from the internet), registered without a
+ * URL, so the seeds skip them.
+ */
+export function serverInBrowser({
+  builtInMedia = 'none',
+  shipLibrary = true,
+}: {
+  builtInMedia?: Exclude<BuiltInMedia, 'serve'>
+  shipLibrary?: boolean
+} = {}): Plugin {
   let serving = false
   return {
     name: 'church-hub-server-in-browser',
@@ -145,6 +186,7 @@ export function serverInBrowser({ shipThemeBackgrounds = false } = {}): Plugin {
     async resolveId(id, importer, options) {
       if (SHIMS[id]) return SHIMS[id]
       if (id === THEME_BACKGROUNDS_MODULE) return THEME_BACKGROUNDS
+      if (id === DEFAULT_BACKGROUNDS_MODULE) return DEFAULT_BACKGROUNDS
       if (PACKAGE_SHIMS[id]) {
         return this.resolve(
           PACKAGE_SHIMS[id],
@@ -169,12 +211,12 @@ export function serverInBrowser({ shipThemeBackgrounds = false } = {}): Plugin {
       return SERVER_FILE_SWAPS[serverPath(resolved.id) ?? ''] ?? null
     },
     load(id) {
-      if (id === THEME_BACKGROUNDS) {
-        const mode = serving ? 'serve' : shipThemeBackgrounds ? 'ship' : 'none'
-        return themeBackgroundsModule(mode, (fileName, source) =>
-          this.emitFile({ type: 'asset', fileName, source }),
-        )
-      }
+      const mode = serving ? 'serve' : builtInMedia
+      const emit = (fileName: string, source: Buffer) =>
+        this.emitFile({ type: 'asset', fileName, source })
+      if (id === THEME_BACKGROUNDS) return themeBackgroundsModule(mode, emit)
+      if (id === DEFAULT_BACKGROUNDS)
+        return defaultBackgroundsModule(mode, emit)
       if (id.startsWith(STUB_PREFIX)) {
         return {
           code: stubModule(id.slice(STUB_PREFIX.length)),
@@ -186,15 +228,35 @@ export function serverInBrowser({ shipThemeBackgrounds = false } = {}): Plugin {
       const path = id.slice(FIXTURE_PREFIX.length, -'.js'.length)
       if (!path.endsWith('.json')) return 'export default null'
       const name = path.split('/').pop() as string
-      const url = serving
-        ? JSON.stringify(`/@fs${path}`)
-        : `import.meta.ROLLUP_FILE_URL_${this.emitFile({
-            type: 'asset',
-            name: `${name}.gz`,
-            source: gzipSync(readFileSync(path), { level: 9 }),
-          })}`
-      return `import { registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}
-export default registerFixture(${JSON.stringify(name)}, ${url})`
+      const imports = `import { registerCarriedFixture, registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}\n`
+      const register = (fileName: string, url: string) =>
+        `registerFixture(${JSON.stringify(fileName)}, ${url})`
+      if (!shipLibrary && LIBRARY_FIXTURES.has(name)) {
+        // The song library's later part is left out with it.
+        const later =
+          name === FIRST_SONGS ? `${register(LATER_SONGS, 'null')}\n` : ''
+        return `${imports}${later}export default ${register(name, 'null')}`
+      }
+      const shipped = (fileName: string, source: string | Buffer) =>
+        `import.meta.ROLLUP_FILE_URL_${this.emitFile({
+          type: 'asset',
+          name: `${fileName}.gz`,
+          source: gzipSync(source, { level: 9 }),
+        })}`
+      if (name !== FIRST_SONGS) {
+        const url = serving
+          ? JSON.stringify(`/@fs${path}`)
+          : shipped(name, readFileSync(path))
+        return `${imports}export default ${register(name, url)}`
+      }
+      // The song library, in its two parts: the first is what seedSongs
+      // reads, carried in the script (a start needs it at once).
+      const [first, later] = splitSongLibrary(path)
+      const laterUrl = serving
+        ? JSON.stringify(`/@fs${servedPart(later)}`)
+        : shipped(later.name, later.text)
+      const carried = `registerCarriedFixture(${JSON.stringify(first.name)}, ${JSON.stringify(first.text)})`
+      return `${imports}${register(later.name, laterUrl)}\nexport default ${carried}`
     },
   }
 }

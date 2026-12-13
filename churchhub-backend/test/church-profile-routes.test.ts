@@ -12,7 +12,7 @@ import { backupEnv, BackupHarness } from './support/backupHarness'
  * never cached. Run with `bun test` from churchhub-backend/.
  */
 const SYNC_SECRET = 'test-sync-secret'
-const ALICE = { googleSub: 'sub-alice', email: 'alice@example.com' }
+const ALICE = { subject: 'sub-alice', email: 'alice@example.com' }
 
 let budget = Number.POSITIVE_INFINITY
 const env = backupEnv({

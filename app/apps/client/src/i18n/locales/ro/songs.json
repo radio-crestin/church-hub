@@ -7,103 +7,103 @@
     "versionsTab": "Versiuni"
   },
   "actions": {
-    "create": "Cântare nouă",
+    "create": "Adaugă cântare",
     "discover": "Descoperă",
     "save": "Salvează",
     "delete": "Șterge",
     "addToSchedule": "Adaugă în prezentare",
-    "saveToFile": "Salvează în fișier",
+    "saveToFile": "Exportă cântarea",
     "exportPdf": "Exportă ca PDF",
     "exportDocx": "Exportă ca Word",
     "setKeyLine": "Setează gama",
     "addSlide": "Adaugă slide"
   },
   "editor": {
-    "titlePlaceholder": "Introdu titlul cântării...",
-    "categoryPlaceholder": "Selectează categoria...",
+    "titlePlaceholder": "Titlul cântării",
+    "categoryPlaceholder": "Alege categoria",
     "background": {
       "title": "Fundal",
-      "helper": "Apare în spatele versurilor acestei cântări pe ecranele din sală și pe Kiosk. Monitoarele de scenă și transmisiunea live își păstrează fundalul lor."
+      "helper": "Fundalul apare în spatele versurilor, pe ecranele din sală și pe ecranele Kiosk. Ecranele de scenă și transmisiunea live își păstrează fundalurile."
     }
   },
   "stageEditor": {
-    "emptySlidePlaceholder": "Apasă pentru a adăuga versuri",
-    "dragToReorder": "Trage pentru a reordona",
+    "emptySlidePlaceholder": "Apasă ca să adaugi versuri",
+    "dragToReorder": "Trage ca să schimbi ordinea",
     "cloneSlide": "Duplică slide-ul",
     "deleteSlide": "Șterge slide-ul",
     "saving": "Se salvează…",
-    "saveFailed": "Modificările nu s-au salvat",
-    "present": "Prezintă de la început",
+    "saveFailed": "Nu s-au putut salva modificările",
+    "present": "Afișează de la început",
     "hide": "Ascunde",
-    "elapsed": "Timp de prezentare",
+    "elapsed": "Timp pe ecran",
     "editModeOn": "Editare",
     "editModeOff": "Navigare",
     "projectSlide": "Afișează acest slide pe ecran",
-    "toggleLayout": "Comută la aspectul PowerPoint",
+    "toggleLayout": "Schimbă aspectul editorului",
     "style": {
       "increaseFontSize": "Mărește textul",
       "decreaseFontSize": "Micșorează textul",
       "fontSize": "Dimensiunea textului",
-      "fontSizePresets": "Alege o dimensiune",
+      "fontSizePresets": "Alege dimensiunea",
       "bold": "Îngroșat",
-      "italic": "Cursiv",
+      "italic": "Italic",
       "underline": "Subliniat",
-      "changeCase": "Schimbă majusculele",
+      "changeCase": "Schimbă literele mari și mici",
       "case": {
-        "lower": "toate literele mici",
-        "upper": "TOATE LITERELE MARI",
-        "sentence": "Doar prima literă mare",
-        "lineStart": "Literă mare la începutul fiecărui rând"
+        "lower": "Litere mici",
+        "upper": "Majuscule",
+        "sentence": "Majusculă la început de propoziție",
+        "lineStart": "Majusculă la început de rând"
       },
-      "correct": "Corectează automat versurile selectate",
-      "correctNothingToDo": "Nu a fost nimic de corectat",
-      "correctFailed": "Corectarea a eșuat",
-      "alignLeft": "Aliniază la început",
-      "alignCenter": "Aliniază la mijloc",
-      "alignRight": "Aliniază la sfârșit",
+      "correct": "Corectează automat versurile alese",
+      "correctNothingToDo": "Nimic de corectat",
+      "correctFailed": "Nu s-au putut corecta versurile. Încearcă din nou.",
+      "alignLeft": "Aliniază la stânga",
+      "alignCenter": "Centrează textul",
+      "alignRight": "Aliniază la dreapta",
       "restoreDefault": "Revino la stilul implicit al ecranului"
     },
     "notes": {
-      "title": "Notițe",
-      "placeholder": "Notițe pentru acest slide…",
-      "resize": "Trage pentru redimensionare"
+      "title": "Note",
+      "placeholder": "Note pentru acest slide…",
+      "resize": "Trage ca să schimbi dimensiunea"
     }
   },
   "editorLayout": {
     "title": "Aspectul editorului",
     "description": "Alege cum editezi cântările pe acest dispozitiv.",
-    "normal": "Aspect normal",
-    "normalDesc": "Editezi slide-urile în panoul cântării, ca acum.",
+    "normal": "Aspect cu panou",
+    "normalDesc": "Editezi slide-urile în panoul cântării.",
     "powerpoint": "Aspect PowerPoint",
-    "powerpointDesc": "Editezi slide-urile direct pe pagina cântării, stil PowerPoint."
+    "powerpointDesc": "Editezi slide-urile pe pagina cântării, ca în PowerPoint."
   },
   "search": {
-    "placeholder": "Caută cântări...",
-    "noResults": "Nu s-au găsit cântări pentru „{{query}}”",
+    "placeholder": "Caută cântări…",
+    "noResults": "Nicio cântare nu se potrivește cu „{{query}}”.",
     "resultsCount": "Cântări găsite: {{count}}",
     "showingCount": "Cântări afișate: {{showing}} din {{total}}",
-    "moreResults": "Încă {{count}} cântări nu sunt afișate. Folosește căutarea ca să găsești ce cauți.",
+    "moreResults": "Mai sunt {{count}} rezultate. Folosește căutarea ca să găsești cântarea dorită.",
     "allCategories": "Toate categoriile",
-    "aiSearchTooltip": "Căutare AI – găsește cântări după temă",
-    "aiProcessing": "AI-ul analizează...",
-    "presentedOnly": "Cântări prezentate",
+    "aiSearchTooltip": "Caută cântări după temă cu AI",
+    "aiProcessing": "Se caută cu AI…",
+    "presentedOnly": "Afișate pe ecran",
     "inSchedulesOnly": "În prezentări",
     "hasKeyLine": "Cu gamă",
     "bookmarkedOnly": "Marcate",
     "filters": "Filtre",
-    "clearFiltersForMore": "Șterge toate filtrele pentru mai multe rezultate",
+    "clearFiltersForMore": "Șterge filtrele pentru mai multe rezultate",
     "sortBy": "Sortare",
-    "sortLastPlayed": "Cântate recent",
+    "sortLastPlayed": "Afișate recent",
     "sortMostPlayed": "Cele mai cântate",
-    "sortTitle": "Titlu (A-Z)"
+    "sortTitle": "Titlu (A–Z)"
   },
   "alphabetScroll": {
-    "label": "Sari la literă",
-    "jumpTo": "Sari la cântările care încep cu {{letter}}"
+    "label": "Mergi la literă",
+    "jumpTo": "Mergi la cântările care încep cu {{letter}}"
   },
-  "dragToPanel": "Trage în Marcaje sau Prezentări",
+  "dragToPanel": "Trage în marcaje sau prezentări",
   "picker": {
-    "selectSong": "Selectează cântarea",
+    "selectSong": "Alege o cântare",
     "searchResults": "Rezultate afișate: {{shown}} din {{total}}",
     "loadedCount_one": "{{count}} cântare încărcată",
     "loadedCount_few": "{{count}} cântări încărcate",
@@ -112,8 +112,8 @@
   },
   "import": {
     "title": "Importă din text",
-    "description": "Lipește mai jos textul cântării. Fiecare paragraf devine un slide separat.",
-    "placeholder": "Lipește versurile aici...",
+    "description": "Lipește versurile mai jos. Fiecare paragraf devine un slide.",
+    "placeholder": "Lipește versurile…",
     "preview": "Slide-uri în previzualizare: {{count}}",
     "confirm": "Importă",
     "cancel": "Anulează"
@@ -125,44 +125,44 @@
   },
   "tags": {
     "name": "Etichete",
-    "helper": "Etichete pentru public (ex.: tineret, bărbați, surori, copii). O cântare poate avea mai multe.",
+    "helper": "Folosește etichete pentru grupuri ca tinerii, bărbații, surorile sau copiii. O cântare poate avea mai multe etichete.",
     "add": "Adaugă etichetă",
     "addFirst": "Adaugă etichetă",
-    "removeTag": "Elimină {{name}}",
-    "searchPlaceholder": "Caută sau creează...",
-    "empty": "Încă nu ai etichete — scrie un nume ca să creezi una.",
+    "removeTag": "Scoate {{name}}",
+    "searchPlaceholder": "Caută sau creează…",
+    "empty": "Scrie un nume ca să creezi prima etichetă.",
     "createNamed": "Creează „{{name}}”",
     "filterPlaceholder": "Toate etichetele",
     "filterAll": "Toate etichetele"
   },
   "loadError": {
-    "title": "Nu am putut încărca această cântare",
-    "description": "De obicei, problema e temporară. Încearcă din nou sau revino la lista de cântări.",
+    "title": "Nu s-a putut încărca cântarea",
+    "description": "Problema e de obicei temporară. Încearcă din nou sau revino la lista de cântări.",
     "retry": "Încearcă din nou",
     "backToSongs": "Înapoi la cântări"
   },
   "messages": {
-    "saving": "Se salvează cântarea...",
-    "saved": "Cântarea a fost salvată",
-    "deleted": "Cântarea a fost ștearsă",
-    "error": "A apărut o eroare",
+    "saving": "Se salvează cântarea…",
+    "saved": "Cântare salvată",
+    "deleted": "Cântare ștearsă",
+    "error": "Ceva nu a mers. Încearcă din nou.",
     "notFound": "Cântarea nu mai există. Poate a fost ștearsă.",
     "slideSaved": "Slide salvat",
     "slideDeleted": "Slide șters",
     "slideCloned": "Slide duplicat",
-    "reorderFailed": "Nu s-au putut reordona slide-urile",
-    "categoryCreated": "Categoria a fost creată",
-    "savedToFile": "Cântarea a fost salvată în fișier",
-    "presentationCountReset": "Contorul de prezentări a fost resetat",
-    "titleRequired": "Scrie întâi titlul cântării"
+    "reorderFailed": "Nu s-a putut schimba ordinea slide-urilor. Încearcă din nou.",
+    "categoryCreated": "Categorie creată",
+    "savedToFile": "Cântare salvată în fișier",
+    "presentationCountReset": "Contor de afișări resetat",
+    "titleRequired": "Scrie un titlu."
   },
   "modal": {
     "deleteTitle": "Șterge cântarea",
-    "deleteMessage": "Ești sigur că vrei să ștergi această cântare? Nu mai poate fi recuperată.",
+    "deleteMessage": "Ștergi această cântare? Ștergerea nu poate fi anulată.",
     "deleteSlideTitle": "Șterge slide-ul",
-    "deleteSlideMessage": "Ești sigur că vrei să ștergi acest slide?",
+    "deleteSlideMessage": "Ștergi acest slide?",
     "unsavedChangesTitle": "Modificări nesalvate",
-    "unsavedChangesMessage": "Ai modificări nesalvate. Ești sigur că vrei să părăsești pagina?",
+    "unsavedChangesMessage": "Ieși fără să salvezi? Modificările se vor pierde.",
     "unsavedBeforeActionMessage": "Ai modificări nesalvate. Ce vrei să faci?",
     "discardChanges": "Renunță la modificări",
     "saveAndContinue": "Salvează și continuă",
@@ -171,40 +171,40 @@
   },
   "bookmarks": {
     "add": "Marchează",
-    "remove": "Șterge marcajul",
+    "remove": "Scoate marcajul",
     "editSong": "Editează cântarea",
     "present": "Afișează pe ecran",
     "title": "Marcaje",
-    "searchPlaceholder": "Caută în marcaje...",
+    "searchPlaceholder": "Caută în marcaje…",
     "noResults": "Nu s-a găsit niciun marcaj",
-    "clear": "Șterge toate marcajele",
-    "empty": "Nu ai cântări marcate",
-    "emptyDescription": "Marchează cântări din pagina cântării ca să le vezi aici",
+    "clear": "Șterge marcajele",
+    "empty": "Nicio cântare marcată",
+    "emptyDescription": "Marchează o cântare din pagina ei ca s-o vezi aici.",
     "addNote": "Adaugă notă",
-    "notePlaceholder": "Scrie o notă...",
+    "notePlaceholder": "Scrie o notă…",
     "editNote": "Editează nota",
     "deleteNote": "Șterge nota",
     "exportAsMarkdown": "Exportă în Markdown",
-    "exportCopied": "Marcajele au fost copiate în clipboard",
+    "exportCopied": "Marcaje copiate în clipboard",
     "exportEmpty": "Nimic de exportat",
     "focusPresentedSong": "Mergi la cântarea afișată",
     "expand": "Extinde",
     "collapse": "Restrânge",
     "markSung": "Marchează drept cântată",
-    "markNotSung": "Marchează drept necântată",
+    "markNotSung": "Marchează ca necântată",
     "dragToProgram": "Trage peste o prezentare ca s-o adaugi",
     "filterAll": "Toate",
     "filterPending": "Rămase",
     "filterSung": "Cântate",
     "textEdit": {
       "open": "Editează ca text",
-      "title": "Editează Marcajele ca text",
-      "description": "Câte o cântare pe rând, în formatul Markdown al Marcajelor: „## Titlu {#song-12}” alege exact acea cântare, iar un titlu simplu o caută după nume. Începe o notă cu „>”. La salvare, lista va conține doar ce ai scris aici, în aceeași ordine. Poți încărca și un fișier exportat din Marcaje: versurile sunt ignorate.",
+      "title": "Marcaje ca text",
+      "description": "Scrie câte o cântare pe rând, în format Markdown. Folosește „## Titlu {#song-12}” ca să alegi exact cântarea sau scrie doar titlul ca s-o cauți după nume. Începe o notă cu „>”. La salvare, lista va conține doar ce ai scris aici, în aceeași ordine. Poți deschide și un fișier exportat din marcaje. Aplicația trece peste versurile din fișier.",
       "placeholder": "## Cât de mare ești {#song-12}\n> Final\nHar minunat",
-      "chooseFile": "Încarcă un fișier Markdown sau text",
+      "chooseFile": "Deschide fișier Markdown sau text",
       "cancel": "Anulează",
       "save": "Salvează",
-      "notSaved": "Nu s-a salvat nimic. Aceste cântări nu au fost găsite:",
+      "notSaved": "Lista nu s-a putut salva. Verifică titlurile sau ID-urile de mai jos.",
       "line": "Rândul {{line}}:",
       "errors": {
         "song_not_found": "nu există nicio cântare cu acest titlu sau ID"
@@ -212,44 +212,46 @@
     }
   },
   "libraryLoading": {
-    "title": "Cântările bisericii sunt pe drum",
-    "hint": "Apar aici imediat ce sosesc. Restul aplicației merge între timp.",
-    "more": "mai sosesc și altele"
+    "title": "Se sincronizează cântările bisericii…",
+    "hint": "Cântările apar aici pe măsură ce se sincronizează. Poți folosi aplicația între timp.",
+    "more": "Sincronizare în curs…",
+    "moreSongs": "Se mai încarcă cântări…",
+    "searchHint": "Cântările încă se încarcă. Încearcă din nou în câteva clipe."
   },
   "noSongs": "Încă nu ai cântări",
-  "noSongsDescription": "Creează prima cântare ca să începi",
+  "noSongsDescription": "Adaugă prima cântare ca să începi.",
   "pptxImport": {
     "title": "Importă PowerPoint",
     "description": "Slide-uri găsite: {{count}}. Le imporți ca o cântare nouă?",
     "songTitle": "Titlul cântării",
     "createSong": "Creează cântare",
-    "dropHint": "Lasă aici fișierul PPTX ca să-l imporți ca o cântare",
-    "dropHintPresentation": "Lasă fișierul aici ca să imporți PowerPoint-ul",
+    "dropHint": "Lasă fișierul PPTX aici ca să imporți o cântare",
+    "dropHintPresentation": "Lasă fișierul PowerPoint aici pentru import",
     "slideNumber": "Slide {{number}}",
-    "duplicateIdentical": "Există deja o cântare „{{title}}” cu același conținut. Importul a fost omis.",
-    "duplicateDifferent": "Există deja o cântare „{{title}}”, dar cu alt conținut. O imporți ca o cântare nouă, cu titlu numerotat automat?",
+    "duplicateIdentical": "Există deja o cântare cu titlul „{{title}}” și același conținut. Fișierul nu a fost importat.",
+    "duplicateDifferent": "Există deja o cântare cu titlul „{{title}}”, dar cu alt conținut. O imporți ca o cântare nouă, cu un număr adăugat la titlu?",
     "importAsNew": "Importă ca nouă"
   },
   "batchImport": {
     "title": "Importă cântări",
     "description": "Cântări pregătite pentru import: {{count}}",
     "categoryLabel": "Categorie (opțional)",
-    "songsList": "Cântări de importat:",
+    "songsList": "Cântări de importat",
     "confirmButton": "Importă cântările ({{count}})",
-    "importing": "Se importă...",
+    "importing": "Se importă…",
     "noSongsFound": "Nu s-au găsit fișiere de cântări",
-    "noSongsFoundDescription": "Fișierele selectate nu au putut fi citite ca cântări. Verifică dacă sunt fișiere de cântări valide (OpenSong XML sau PowerPoint).",
+    "noSongsFoundDescription": "Fișierele alese nu au putut fi citite ca fișiere de cântări. Alege fișiere OpenSong XML sau PowerPoint valide.",
     "successMessage": "Cântări importate: {{count}}",
-    "processing": "Se procesează fișierele...",
-    "processingProgress": "Procesare: {{current}} din {{total}} fișiere",
-    "downloading": "Se descarcă...",
-    "extracting": "Se extrage arhiva...",
-    "converting": "Se convertesc fișierele PPT...",
-    "convertingProgress": "Conversie: {{current}} din {{total}} fișiere PPT",
-    "parsing": "Se citesc cântările...",
-    "saving": "Se salvează în baza de date...",
+    "processing": "Se pregătesc fișierele…",
+    "processingProgress": "Fișiere: {{current}} din {{total}}",
+    "downloading": "Se descarcă…",
+    "extracting": "Se dezarhivează…",
+    "converting": "Se convertesc fișierele PPT…",
+    "convertingProgress": "Fișiere PPT convertite: {{current}} din {{total}}",
+    "parsing": "Se citesc cântările…",
+    "saving": "Se salvează cântările…",
     "useFirstVerseAsTitle": "Folosește primul vers ca titlu",
-    "overwriteDuplicates": "Suprascrie cântările existente cu același titlu",
+    "overwriteDuplicates": "Înlocuiește cântările cu același titlu",
     "skipManuallyEdited": "Sari peste cântările editate manual"
   },
   "settings": {
@@ -261,46 +263,46 @@
     "noSlides": "Fără slide-uri",
     "slideNumber": "Slide {{number}}",
     "slideCounter": "Slide-ul {{current}} din {{total}}",
-    "chorusRepeat": "Refren inserat automat",
+    "chorusRepeat": "Refren adăugat automat",
     "previewMode": "Previzualizare",
-    "previewModeHint": "Previzualizare: pregătește strofa aici, pentru cântăreți, înainte de a o afișa",
+    "previewModeHint": "În Previzualizare, alege un slide ca să-l pregătești pentru cântăreți înainte să-l afișezi.",
     "project": "Afișează",
-    "projectHint": "Afișează slide-ul pregătit",
+    "projectHint": "Afișează pe ecran slide-ul pregătit",
     "hideBackground": "Ascunde fundalul în previzualizare",
-    "liveMode": "Direct",
-    "liveModeHint": "Direct: un clic pe strofă o afișează pe ecran",
-    "modeLabel": "Ce face un clic pe strofă"
+    "liveMode": "Live",
+    "liveModeHint": "În modul Live, slide-ul ales apare pe ecran.",
+    "modeLabel": "Ce se întâmplă când alegi un slide"
   },
   "metadata": {
     "detailsSection": "Detalii",
     "author": "Autor",
     "copyright": "Drepturi de autor",
     "ccli": "Număr CCLI",
-    "hymnNumber": "Număr imn",
+    "hymnNumber": "Numărul imnului",
     "tempo": "Tempo",
     "timeSignature": "Măsură",
     "theme": "Temă",
     "altTheme": "Temă alternativă",
     "keyLine": "Gamă",
     "keyLinePlaceholder": "Do major",
-    "presentationOrder": "Ordinea prezentării",
+    "presentationOrder": "Ordinea slide-urilor",
     "sourceFilename": "Fișier sursă",
-    "presentationCount": "Număr prezentări",
+    "presentationCount": "Număr de afișări",
     "lastManualEdit": "Ultima editare manuală",
     "neverEdited": "Nu a fost editată"
   },
   "export": {
     "formatTitle": "Format de export",
-    "formatDescription": "Alege formatul în care vrei să exporți această cântare.",
+    "formatDescription": "Alege un format pentru această cântare.",
     "confirmButton": "Exportă",
     "formats": {
       "opensong": {
         "name": "OpenSong",
-        "description": "Format XML compatibil cu OpenSong și alte programe pentru biserici. Bun pentru a muta cântările în alt program."
+        "description": "Fișier XML pentru OpenSong și alte aplicații pentru biserici. Alege-l ca să muți cântările dintr-o aplicație în alta."
       },
       "pptx": {
         "name": "PowerPoint",
-        "description": "Prezentare PPTX cu fundal negru și text alb centrat. Gata pentru proiecție."
+        "description": "Fișier PPTX cu text alb centrat pe fundal negru. Gata de afișat pe ecran."
       }
     }
   },
@@ -308,15 +310,15 @@
     "title": "Cântarea există deja",
     "foundMessage": "O cântare cu acest titlu există deja în bibliotecă:",
     "clickToPreview": "Apasă pe titlul de mai sus ca să vezi cântarea existentă într-o fereastră nouă.",
-    "replaceExisting": "Înlocuiește cântarea existentă",
-    "replaceExistingDescription": "Șterge cântarea existentă și salvează-o pe aceasta în locul ei. Toate referințele din prezentări și din coadă vor folosi automat această cântare.",
-    "description": "În bibliotecă există deja o cântare cu titlul „{{title}}”. Ce vrei să faci?",
-    "openExisting": "Deschide cântarea existentă",
-    "openExistingDescription": "Biblioteca rămâne neschimbată și se deschide cântarea care există deja.",
-    "overwrite": "Înlocuiește cântarea existentă",
-    "overwriteDescription": "Cântarea existentă primește versurile din acest fișier.",
-    "createNew": "Adaug-o ca o cântare nouă",
-    "createNewDescription": "Ambele cântări rămân în bibliotecă; cea nouă primește alt titlu."
+    "replaceExisting": "Înlocuiește cântarea",
+    "replaceExistingDescription": "Cântarea existentă va fi ștearsă, iar aceasta va fi salvată în locul ei. Prezentările și lista de redare vor folosi automat cântarea nouă.",
+    "description": "În biblioteca de cântări există deja o cântare cu titlul „{{title}}”. Ce vrei să faci?",
+    "openExisting": "Deschide cântarea salvată",
+    "openExistingDescription": "Deschizi cântarea din bibliotecă și sari peste import.",
+    "overwrite": "Înlocuiește cântarea",
+    "overwriteDescription": "Cântarea din bibliotecă va prelua versurile din acest fișier.",
+    "createNew": "Adaugă cântare nouă",
+    "createNewDescription": "Ambele cântări rămân în bibliotecă. Cea nouă primește alt titlu."
   },
   "categoryDialog": {
     "title": "Setează categoria",
@@ -324,12 +326,12 @@
     "category": "Categorie",
     "cancel": "Anulează",
     "save": "Salvează",
-    "saving": "Se salvează..."
+    "saving": "Se salvează…"
   },
   "chords": {
-    "setLabel": "Setează tipul slide-ului",
-    "searchChord": "Caută acord...",
-    "removeChord": "Apasă ca să elimini acordul",
+    "setLabel": "Alege eticheta slide-ului",
+    "searchChord": "Caută acord…",
+    "removeChord": "Scoate acordul",
     "clearAll": "Șterge toate acordurile",
     "useCustom": "Folosește „{{chord}}”",
     "guitar": "Chitară",
@@ -337,13 +339,13 @@
     "noChordData": "Nu există diagramă"
   },
   "resetCountDialog": {
-    "title": "Resetează contorul de prezentări",
-    "message": "Ești sigur că vrei să resetezi contorul de prezentări la 0?",
+    "title": "Resetează numărul de afișări",
+    "message": "Resetezi la 0 numărul de afișări pentru această cântare?",
     "confirm": "Resetează"
   },
   "sameTheme": {
     "title": "Pe aceeași temă",
-    "menuDescription": "Alte cântări pe aceeași temă cu aceasta",
+    "menuDescription": "Găsește alte cântări pe aceeași temă.",
     "close": "Închide",
     "empty": "Nu s-au găsit alte cântări pe această temă.",
     "sharedWords": "Cuvinte comune: {{words}}",
@@ -363,7 +365,7 @@
       "prayer": "Rugăciune",
       "mother": "Mama",
       "repentance": "Pocăință",
-      "mission": "Evanghelizare",
+      "mission": "Misiune",
       "scripture": "Cuvântul lui Dumnezeu"
     }
   },
@@ -372,73 +374,73 @@
     "count_one": "{{count}} versiune",
     "count_few": "{{count}} versiuni",
     "count_other": "{{count}} de versiuni",
-    "badge": "{{count}} versiuni",
+    "badge": "Versiuni: {{count}}",
     "primary": "Principală",
-    "setAsPrimary": "Setează ca principală",
+    "setAsPrimary": "Alege ca principală",
     "open": "Deschide",
-    "unlink": "Nu e aceeași cântare",
-    "unlinkConfirm": "Scoți această cântare din grupul de versiuni?",
+    "unlink": "Scoate din versiuni",
+    "unlinkConfirm": "Scoți cântarea din grupul de versiuni? Cântarea rămâne în bibliotecă.",
     "addButton": "Adaugă o versiune",
-    "linkModalTitle": "Marchează ca aceeași cântare",
-    "linkModalDescription": "Alege o altă cântare care e o versiune a cântării „{{title}}”. Vor fi legate ca versiuni ale aceleiași cântări — nu se șterge nimic, poți reveni oricând.",
-    "linkSearchPlaceholder": "Scrie numele cântării pe care vrei s-o marchezi ca versiune…",
-    "linkSubmit": "Leagă",
+    "linkModalTitle": "Adaugă o versiune",
+    "linkModalDescription": "Alege o altă versiune a cântării „{{title}}”. Ambele cântări rămân în bibliotecă și poți desface legătura oricând.",
+    "linkSearchPlaceholder": "Caută după titlu…",
+    "linkSubmit": "Leagă versiunea",
     "linkCancel": "Anulează",
-    "linkSuccess": "„{{title}}” a fost legată ca versiune",
-    "linkError": "Nu s-au putut lega cântările: {{error}}",
+    "linkSuccess": "„{{title}}” a fost adăugată ca versiune",
+    "linkError": "Nu s-au putut lega cântările. {{error}}",
     "expand": "Extinde",
     "collapse": "Restrânge",
-    "unlinkSuccess": "Scoasă din versiuni",
-    "unlinkError": "Nu s-a putut dezlega: {{error}}",
-    "setPrimarySuccess": "Versiunea principală a fost actualizată",
-    "setPrimaryError": "Nu s-a putut seta versiunea principală: {{error}}",
+    "unlinkSuccess": "Cântare scoasă din versiuni",
+    "unlinkError": "Nu s-a putut scoate cântarea din grupul de versiuni. {{error}}",
+    "setPrimarySuccess": "Versiune principală aleasă",
+    "setPrimaryError": "Nu s-a putut alege versiunea principală. {{error}}",
     "emptyPicker": "Nu s-a găsit nicio altă cântare",
-    "selfPickerHint": "Nu poți lega o cântare cu ea însăși.",
-    "suggestionsTitle": "Posibile potriviri",
-    "suggestionAccept": "Aceeași cântare — leagă-le",
-    "suggestionDismiss": "Nu e aceeași — ascunde sugestia",
+    "selfPickerHint": "Nu poți lega o cântare de ea însăși.",
+    "suggestionsTitle": "Posibile versiuni",
+    "suggestionAccept": "Leagă ca versiune",
+    "suggestionDismiss": "Ascunde sugestia",
     "percentSimilar": "Asemănare {{percent}}%",
-    "currentBadge": "Curentă",
+    "currentBadge": "Deschisă",
     "noSuggestions": "Nu s-au găsit alte versiuni ale acestei cântări."
   },
   "actionsMenu": {
     "trigger": "Mai multe",
-    "saveToFileDescription": "Exportă cântarea într-un fișier pe calculator",
-    "exportPdfDescription": "Pagină A4 gata de tipărit, cu titlul și versurile",
-    "exportDocxDescription": "Document Word A4 editabil, cu titlul și versurile",
-    "hideBackgroundDescription": "Negru simplu în spatele versurilor aici; ecranele păstrează fundalul",
-    "toggleLayoutDescription": "Comută între editorul clasic și cel PowerPoint",
-    "editDescription": "Deschide editorul pentru versuri și slide-uri"
+    "saveToFileDescription": "Salvează cântarea ca fișier pe calculator.",
+    "exportPdfDescription": "Obții o pagină A4 gata de tipărit, cu titlul și versurile.",
+    "exportDocxDescription": "Obții un document Word A4 editabil, cu titlul și versurile.",
+    "hideBackgroundDescription": "Folosește negru în previzualizare. Ecranele își păstrează fundalul.",
+    "toggleLayoutDescription": "Treci de la aspectul cu panou la cel PowerPoint sau invers.",
+    "editDescription": "Deschide editorul ca să schimbi versurile și slide-urile"
   },
   "selection": {
     "categories": "Categorii întregi",
-    "songs": "Cântări alese una câte una",
+    "songs": "Cântări individuale",
     "search": "Caută cântări de adăugat",
-    "noResults": "Nicio cântare găsită.",
+    "noResults": "Nu s-au găsit cântări.",
     "remove": "Scoate {{title}}"
   },
   "songEditor": {
     "details": "Detaliile cântării",
     "noLabel": "Fără etichetă",
     "mode": {
-      "label": "Editează cântarea ca",
+      "label": "Mod de editare a cântării",
       "slides": "Slide-uri",
       "text": "Text"
     },
     "chords": {
       "title": "Acorduri",
-      "empty": "Scrie întâi versurile, apoi pune acordurile pe cuvinte."
+      "empty": "Adaugă versuri, apoi alege un cuvânt deasupra căruia să pui acordul."
     }
   },
   "textEditor": {
-    "placeholder": "#V1\n[G]Primul vers din primul slide\nAl doilea vers\n\n#C1\nAici începe refrenul",
+    "placeholder": "#V1\n[G]Primul vers de pe primul slide\nAl doilea vers\n\n#C1\nAici începe refrenul",
     "slideCount_one": "{{count}} slide",
     "slideCount_few": "{{count}} slide-uri",
     "slideCount_other": "{{count}} de slide-uri",
     "help": {
       "newSlide": "Rând gol: slide nou",
-      "chord": "acord înaintea cuvântului",
-      "label": "eticheta slide-ului",
+      "chord": "Acord înainte de cuvânt",
+      "label": "Etichetă slide",
       "bold": "îngroșat"
     }
   },
@@ -449,40 +451,40 @@
   "settingsGroups": {
     "yours": {
       "title": "Cântările tale",
-      "description": "Cum editezi și ordonezi cântările: categorii, etichete, import și export."
+      "description": "Editează și organizează cântările cu categorii și etichete sau importă și exportă fișiere."
     },
     "receive": {
       "title": "Primește cântări",
-      "description": "Adaugă cântările pe care le partajează alte biserici. Cântările noi și corecturile vin apoi singure."
+      "description": "Adaugă cântări distribuite de alte biserici. Cântările noi și corecturile se sincronizează automat."
     },
     "share": {
-      "title": "Trimite cântări",
-      "description": "Dă cântările tale altor biserici sau trimite-le în Biblioteca Church Hub, pentru toți."
+      "title": "Distribuie cântări",
+      "description": "Distribuie cântările tale altor biserici sau trimite-le la Biblioteca Church Hub, ca să le poată folosi oricine."
     },
     "search": {
       "title": "Căutare",
-      "description": "Ajută căutarea să găsească mai ușor cântarea potrivită."
+      "description": "Folosește sinonime și AI ca să găsești mai ușor cântarea potrivită."
     }
   },
   "slideMenu": {
-    "present": "Prezintă",
+    "present": "Afișează pe ecran",
     "edit": "Editează",
-    "label": "Slide-ul {{number}}"
+    "label": "Slide {{number}}"
   },
   "slideEditor": {
     "title": "Editează slide-ul",
     "done": "Gata",
     "retry": "Încearcă din nou",
     "discard": "Închide fără salvare",
-    "saveFailed": "Slide-ul nu s-a salvat. Textul tău a rămas aici.",
+    "saveFailed": "Nu s-a putut salva slide-ul. Textul tău e încă aici.",
     "notFound": "Slide-ul nu mai există."
   },
   "settingsPages": {
     "overview": {
-      "description": "Cântările tale, de unde vin cele noi, cum le dai altora și cum le găsește căutarea.",
-      "yours": "Editorul, categoriile, etichetele, importul și exportul",
-      "receive": "Bibliotecile altor biserici, linkuri și actualizări de cântări",
-      "share": "Partajări, Biblioteca Church Hub și fișiere cu cântări",
+      "description": "Organizează cântările, găsește altele noi, distribuie cântări și alege cum funcționează căutarea.",
+      "yours": "Editor, categorii, etichete, import și export",
+      "receive": "Bibliotecile altor biserici, linkuri și actualizări ale cântărilor",
+      "share": "Distribuire, Biblioteca Church Hub și fișiere cu cântări",
       "search": "Sinonime și căutare cu AI"
     },
     "status": {
@@ -490,10 +492,10 @@
       "sources_one": "{{count}} sursă",
       "sources_few": "{{count}} surse",
       "sources_other": "{{count}} de surse",
-      "shares_zero": "Nepartajate",
-      "shares_one": "{{count}} partajare",
-      "shares_few": "{{count}} partajări",
-      "shares_other": "{{count}} de partajări"
+      "shares_zero": "Nicio distribuire",
+      "shares_one": "{{count}} distribuire",
+      "shares_few": "{{count}} distribuiri",
+      "shares_other": "{{count}} de distribuiri"
     }
   }
 }

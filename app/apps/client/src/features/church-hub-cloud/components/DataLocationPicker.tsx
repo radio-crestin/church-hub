@@ -1,12 +1,12 @@
 import { Cloud, HardDrive } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { DataLocationOption } from './DataLocationOption'
+import { RadioCard } from '~/ui/radio-card'
 import type { CloudSetup } from '../cloudSetup'
 
 interface DataLocationPickerProps {
   setup: CloudSetup
-  /** The Google account this PC is signed in to Church Hub Cloud with. */
+  /** The account this PC is signed in to Church Hub Cloud with. */
   email: string | null
   signingIn: boolean
   disabled: boolean
@@ -46,7 +46,7 @@ export function DataLocationPicker({
         data-testid="data-location"
         data-setup={setup}
       >
-        <DataLocationOption
+        <RadioCard
           icon={HardDrive}
           title={t('sections.churchHubCloud.picker.local.title')}
           caption={t('sections.churchHubCloud.picker.local.caption')}
@@ -55,7 +55,7 @@ export function DataLocationPicker({
           onSelect={onChooseLocal}
           testId="data-location-local"
         />
-        <DataLocationOption
+        <RadioCard
           icon={Cloud}
           title={t('sections.churchHubCloud.title')}
           caption={cloudCaption}

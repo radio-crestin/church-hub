@@ -12,9 +12,11 @@ import { SettingsSection } from '~/features/settings'
 import {
   CloudGuestOption,
   CloudRecoverCard,
+  OwnerSignInButtons,
   ownerSessionElsewhere,
   syncStatusQueryKey,
   useCloudSyncSignIn,
+  useOwnerProviderChoice,
   yourOwnerSession,
 } from '~/features/sync'
 import { CloudBenefits } from './CloudBenefits'
@@ -26,8 +28,9 @@ import { DesktopCloudOverview } from '../details/components/DesktopCloudOverview
 
 /**
  * Settings › Church Hub Cloud: where the church's data lives (this computer
- * only, or Church Hub Cloud with one Google sign-in), what the cloud gives
- * and what it never keeps. Once in the cloud: its details (DesktopCloudOverview),
+ * only, or Church Hub Cloud with one sign-in, with Google or Apple), what
+ * the cloud gives and what it never keeps. Choosing the cloud goes
+ * straight to the only provider, else shows their buttons under the choice. Once in the cloud: its details (DesktopCloudOverview),
  * the account, cloud sync and
  * cloud backups, the half not set up yet first, with what finishes it, and
  * the benefits after them.
@@ -35,6 +38,7 @@ import { DesktopCloudOverview } from '../details/components/DesktopCloudOverview
 export function ChurchHubCloudPage() {
   const { t } = useTranslation('settings')
   const { status, isLoading, signIn, waitingFor, error } = useCloudSyncSignIn()
+  const cloudChoice = useOwnerProviderChoice()
   const backup = useCloudBackupStatus()
   const [confirmingLocal, setConfirmingLocal] = useState(false)
 
@@ -99,9 +103,18 @@ export function ChurchHubCloudPage() {
               email={email}
               signingIn={waitingFor === 'connect'}
               disabled={busy}
-              onChooseCloud={() => signIn('connect')}
+              onChooseCloud={() =>
+                cloudChoice.start((provider) => signIn('connect', { provider }))
+              }
               onChooseLocal={() => setConfirmingLocal(true)}
             />
+            {cloudChoice.choosing && (
+              <OwnerSignInButtons
+                onSignIn={cloudChoice.choose}
+                waiting={false}
+                testId="data-location-sign-in"
+              />
+            )}
             {waitingFor && (
               <p className="text-xs text-fg-hint" role="status">
                 {t('sections.cloudSync.signIn.waiting')}
@@ -139,7 +152,9 @@ export function ChurchHubCloudPage() {
           ownerSignedIn={
             yourOwnerSession(status)?.email === status.cloud.ownerEmail
           }
-          signIn={(profile) => signIn('manage', profile)}
+          signIn={(provider, profile) =>
+            signIn('manage', { provider, profile })
+          }
           signingIn={waitingFor === 'manage'}
           statusQueryKey={syncStatusQueryKey}
         />

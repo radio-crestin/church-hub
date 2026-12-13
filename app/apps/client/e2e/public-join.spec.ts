@@ -183,15 +183,21 @@ test.describe
         .getByTestId('cloud-device')
         .filter({ hasText: 'E2E phone' })
         .first()
-      await device.getByRole('button', { name: 'Revoke' }).click()
+      await device.getByRole('button', { name: 'Remove access' }).click()
       await page
         .getByTestId('cloud-device-revoke-confirm')
-        .getByRole('button', { name: 'Revoke' })
+        .getByRole('button', { name: 'Remove access' })
         .click()
-      await expect(device).toContainText('Revoked')
+      await expect(device).toContainText('Access removed')
 
       // Still open: the next call its sync makes to the service finds it
-      // out, and it leaves the church at once.
+      // out, and it leaves the church at once. It starts again where it
+      // was, at the church's app address: the notice, not the church's
+      // page (nor an offer to sign in for it).
+      const slug = new URL(joinUrl).pathname.split('/')[1]
+      await expect(phonePage).toHaveURL(
+        new RegExp(`^${escapeRegExp(`${publicApp.url}/${slug}/`)}`),
+      )
       await pageApi(phonePage, 'POST', '/api/schedules', {
         title: `E2E after the revoke ${Date.now()}`,
       })
@@ -201,6 +207,24 @@ test.describe
         'removed',
         { timeout: 30_000 },
       )
+      await expect(phonePage).toHaveURL(
+        new RegExp(`^${escapeRegExp(`${publicApp.url}/${slug}/`)}`),
+      )
+      await expect(
+        phonePage.getByTestId('church-menu-sign-in-block'),
+      ).toHaveCount(0)
+
+      // Later, at the church's app address too (the browser keeps it until
+      // it joins again): the notice, never a silent way back in.
+      await phonePage.goto(`${publicApp.url}/${slug}/songs`)
+      await expect(phonePage.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'removed',
+        { timeout: 60_000 },
+      )
+      await expect(
+        phonePage.getByTestId('church-menu-sign-in-block'),
+      ).toHaveCount(0)
 
       // The same link no longer lets anyone in.
       await phonePage.goto(joinUrl)

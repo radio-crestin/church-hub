@@ -215,6 +215,42 @@ export const schedulesPaths = {
       },
     },
   },
+  '/api/schedules/by-uuid/{uuid}': {
+    get: {
+      tags: ['Schedules'],
+      summary: 'This device’s copy of a program',
+      description:
+        'The local id of the church’s program with this uuid, which a link to it names.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [
+        {
+          name: 'uuid',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Found',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'object',
+                    properties: { scheduleId: { type: 'integer' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '404': { description: 'Not on this device (schedule_not_found)' },
+      },
+    },
+  },
   '/api/schedules/{id}': {
     get: {
       tags: ['Schedules'],

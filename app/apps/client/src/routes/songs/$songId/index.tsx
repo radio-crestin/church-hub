@@ -43,6 +43,12 @@ import {
   useSelectedScheduleId,
 } from '~/features/schedules'
 import {
+  LinkedItemGate,
+  useAddressByUuid,
+  useCopyAppLinkAction,
+  useLocalId,
+} from '~/features/shared-links'
+import {
   type ExportFormat,
   ExportFormatModal,
   type SaveFormat,
@@ -85,7 +91,7 @@ import {
 } from '~/features/songs/hooks'
 import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
-import { useMarkEntitySeen } from '~/features/sync'
+import { useLibraryLoadingKnown, useMarkEntitySeen } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
   useDefaultLayoutMigration,
@@ -167,22 +173,48 @@ export const Route = createFileRoute('/songs/$songId/')({
   }),
 })
 
-/** The song page, or its editor while one is open (always, for a new song). */
+/**
+ * The song page, or its editor while one is open (always, for a new song).
+ * The address names it by this database's id or by the church's uuid
+ * (a link from another device): the uuid is looked up first.
+ */
 function SongPage() {
   const { songId } = Route.useParams()
-  const { edit } = Route.useSearch()
-  return songId === 'new' || edit ? (
-    <SongEditorPage mode={edit ?? 'slides'} />
-  ) : (
-    <SongPreviewPage />
+  const { edit, q } = Route.useSearch()
+  const navigate = useNavigate()
+  const local = useLocalId('songs', songId)
+  if (songId === 'new') {
+    return <SongEditorPage songId={null} mode={edit ?? 'slides'} />
+  }
+  return (
+    <LinkedItemGate
+      kind="songs"
+      local={local}
+      onBack={() => navigate({ to: '/songs', search: { q } })}
+    >
+      {(id) =>
+        edit ? (
+          <SongEditorPage songId={id} mode={edit} />
+        ) : (
+          <SongPreviewPage numericId={id} />
+        )
+      }
+    </LinkedItemGate>
   )
 }
 
-function SongEditorPage({ mode }: { mode: SongEditorMode }) {
+function SongEditorPage({
+  songId: id,
+  mode,
+}: {
+  /** Null for a new song. */
+  songId: number | null
+  mode: SongEditorMode
+}) {
   const navigate = useNavigate()
   const { songId } = Route.useParams()
   const { q, reset } = Route.useSearch()
-  const isNew = songId === 'new'
+  const isNew = id === null
 
   // The app's reset shortcut goes back to the song list from here too.
   useEffect(() => {
@@ -197,7 +229,7 @@ function SongEditorPage({ mode }: { mode: SongEditorMode }) {
   return (
     <PagePermissionGuard permission={isNew ? 'songs.create' : 'songs.edit'}>
       <SongEditor
-        songId={isNew ? null : Number(songId)}
+        songId={id}
         initialMode={mode}
         onClose={
           isNew
@@ -223,7 +255,7 @@ function SongEditorPage({ mode }: { mode: SongEditorMode }) {
   )
 }
 
-function SongPreviewPage() {
+function SongPreviewPage({ numericId }: { numericId: number }) {
   const { t } = useTranslation('songs')
   const { t: tSchedules } = useTranslation('schedules')
   const { t: tSidebar } = useTranslation('sidebar')
@@ -263,17 +295,37 @@ function SongPreviewPage() {
       })
     }
   }, [reset, navigate])
-  const numericId = parseInt(songId, 10)
-  const isValidSongId = Number.isInteger(numericId) && numericId > 0
+  const isValidSongId = numericId > 0
 
   // Opening a song reviews its "updated elsewhere" sync badge.
   useMarkEntitySeen('song', Number.isNaN(numericId) ? null : numericId)
 
   const songQuery = useSong(isValidSongId ? numericId : null)
   const { data: song, isLoading, isError } = songQuery
+  useAddressByUuid(
+    'songs',
+    songId,
+    song,
+    useCallback(
+      (uuid: string) =>
+        navigate({
+          to: '/songs/$songId',
+          params: { songId: uuid },
+          search: true,
+          replace: true,
+        }),
+      [navigate],
+    ),
+  )
+  const copyAppLink = useCopyAppLinkAction('songs', song?.uuid)
   // Only the server saying "no such song" (null) means missing. A failed or
-  // slow load is not: it gets a retry instead (T-096).
-  const isSongMissing = !isValidSongId || song === null
+  // slow load is not: it gets a retry instead (T-096). Nor is a song asked
+  // for while the church's library still arrives (a link opened on a new
+  // browser): it waits, and loads again once the library is in.
+  const libraryLoading = useLibraryLoadingKnown()
+  const isSongMissing =
+    !isValidSongId ||
+    (song === null && libraryLoading !== null && !libraryLoading.church)
   const queryClient = useQueryClient()
   const presentTemporarySong = usePresentTemporarySong()
   const navigateTemporary = useNavigateTemporary()
@@ -782,7 +834,7 @@ function SongPreviewPage() {
       )
     }
     return (
-      <div className="flex items-center justify-center h-full">
+      <div className="flex items-center justify-center h-full" data-app-pending>
         <Loader2 className="w-6 h-6 animate-spin text-fg-hint" />
       </div>
     )
@@ -1063,6 +1115,7 @@ function SongPreviewPage() {
     },
     ...(songHistory.menuItem ? [songHistory.menuItem] : []),
     ...(song ? [shareLink.menuItem] : []),
+    ...(copyAppLink ? [copyAppLink] : []),
     ...(submitToLibrary.menuItem ? [submitToLibrary.menuItem] : []),
     // Panels only form movable columns on a large screen; on a phone they are
     // a plain stack, so there is nothing to rearrange.

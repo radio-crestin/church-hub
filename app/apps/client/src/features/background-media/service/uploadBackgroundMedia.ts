@@ -1,67 +1,27 @@
-import { getApiUrl } from '~/config'
-import { apiFetch } from '~/utils/apiFetch'
-import { getAuthHeaders } from '~/utils/getAuthHeaders'
-import { createLogger } from '~/utils/logger'
+import { isWebApp } from '~/config'
+import { hasChurchPc } from '~/features/app-runtime/service/appRuntime'
 import { BackgroundMediaUploadError } from './BackgroundMediaUploadError'
-import type { BackgroundMedia, BackgroundMediaErrorCode } from './types'
-import { getBackgroundMediaMimeType } from '../utils/getBackgroundMediaMimeType'
-
-const logger = createLogger('app:background-media')
-
-const STATUS_ERROR_CODES: Record<number, BackgroundMediaErrorCode> = {
-  413: 'fileTooLarge',
-  415: 'unsupportedType',
-}
+import type { BackgroundMedia } from './types'
+import { uploadToChurchPc } from './uploadToChurchPc'
+import { uploadToChurchStorage } from './uploadToChurchStorage'
 
 /**
- * Uploads an image or video as the raw request body.
- *
- * Not routed through `fetcher`: its 15 s timeout would abort a large video
- * mid-upload, and the refusal reason has to come from the response status.
+ * Uploads an image or video to the gallery: to the church PC when it
+ * serves this app (it keeps a copy to present offline), else, in the web
+ * app, straight to the church's storage. The phone's demo has neither: it
+ * says an upload needs the church computer. `onProgress` gets the share
+ * sent (0–1) where it can be counted.
  */
-export async function uploadBackgroundMedia(
+export function uploadBackgroundMedia(
   file: File,
+  onProgress?: (fraction: number) => void,
 ): Promise<BackgroundMedia> {
-  const apiUrl = getApiUrl()
-  if (!apiUrl) {
-    throw new BackgroundMediaUploadError(
-      'uploadFailed',
-      'API URL is not configured',
-    )
-  }
-
-  logger.debug(`Uploading ${file.name} (${file.size} bytes)`)
-
-  const response = await apiFetch(
-    `${apiUrl}/api/media/backgrounds?name=${encodeURIComponent(file.name)}`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        ...getAuthHeaders(),
-        'Content-Type': getBackgroundMediaMimeType(file),
-      },
-      body: file,
-    },
+  if (hasChurchPc()) return uploadToChurchPc(file, onProgress)
+  if (isWebApp) return uploadToChurchStorage(file, onProgress)
+  return Promise.reject(
+    new BackgroundMediaUploadError(
+      'needsChurchPc',
+      'Uploads need the church computer',
+    ),
   )
-
-  if (!response.ok) {
-    const detail = await response.text()
-    logger.error(
-      `Upload of ${file.name} failed (${response.status}): ${detail}`,
-    )
-    throw new BackgroundMediaUploadError(
-      STATUS_ERROR_CODES[response.status] ?? 'uploadFailed',
-      `Upload failed with status ${response.status}`,
-    )
-  }
-
-  const result: { data?: BackgroundMedia } = await response.json()
-  if (!result.data) {
-    throw new BackgroundMediaUploadError(
-      'uploadFailed',
-      'Upload response has no data',
-    )
-  }
-  return result.data
 }

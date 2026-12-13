@@ -15,7 +15,6 @@ import { SyncService } from './helpers/sync-service'
 import {
   findSong,
   pageApi,
-  WEB_APP_API,
   waitForApp,
   waitForLibrary,
 } from './helpers/web-app'
@@ -41,11 +40,6 @@ const PC_ONLY: [method: string, path: string][] = [
   ['POST', '/api/songs/correct-lyrics'],
   ['GET', '/api/bible/available'],
   ['GET', '/api/bible/download?url=x'],
-  ['GET', '/api/media/backgrounds'],
-  ['POST', '/api/media/backgrounds'],
-  ['DELETE', '/api/media/backgrounds/x.jpg'],
-  ['POST', '/api/presentation/temporary-image'],
-  ['POST', '/api/presentation/temporary-video'],
   ['PUT', '/api/schedules/1/items/1/midi'],
   ['PUT', '/api/users/1/password'],
 ]
@@ -157,9 +151,9 @@ test.describe
       const submit = page.getByTestId('submit-to-library-dialog')
       await submit.getByTestId('submit-to-library-note').fill('From a phone')
       await submit
-        .getByRole('button', { name: 'Submit 1 song', exact: true })
+        .getByRole('button', { name: 'Send 1 song', exact: true })
         .click()
-      await expect(page.getByText('1 song sent. Thank you!')).toBeVisible()
+      await expect(page.getByText('1 song sent', { exact: true })).toBeVisible()
     })
 
     test('a song saved on the phone reaches the church: its sync sends it', async () => {
@@ -192,7 +186,9 @@ test.describe
         await selectAction(page, 'song-actions-menu', 'song-share-link')
         await expect(
           page.getByTestId('song-link-dialog').getByRole('alert'),
-        ).toHaveText("The service isn't responding. Try again later.")
+        ).toHaveText(
+          'Church Hub’s online service isn’t responding. Try again later.',
+        )
         await page
           .getByTestId('song-link-dialog')
           .getByRole('button', { name: 'Close' })
@@ -201,7 +197,7 @@ test.describe
         await phone.unroute(`${hub.url}/api/sync/**`)
       }
     })
-    test('what only the PC has answers needs_church_pc; the gallery and Bible downloads say so', async () => {
+    test('what only the PC has answers needs_church_pc; Bible downloads say so', async () => {
       for (const [method, path] of PC_ONLY) {
         const answer = await pageApi(
           page,
@@ -212,24 +208,15 @@ test.describe
         expect(answer.status, `${method} ${path}`).toBe(503)
         expect(answer.json).toMatchObject({ code: 'needs_church_pc' })
       }
-      // A gallery file itself is still read from the church's bucket.
-      const file = await page.evaluate(
-        async (api) =>
-          (await fetch(`${api}/api/media/backgrounds/missing.jpg`)).status,
-        WEB_APP_API,
-      )
-      expect(file).not.toBe(503)
-
-      await page.goto(`${hub.url}/gallery`)
-      await waitForApp(page)
-      await expect(page.getByTestId('church-pc-page-state')).toContainText(
-        'The gallery’s pictures and videos are kept on the church computer.',
-      )
+      // The gallery works without the PC: its files are in the church's
+      // storage (web-app-gallery-storage.spec.ts).
+      const gallery = await pageApi(page, 'GET', '/api/media/backgrounds')
+      expect(gallery.status).toBe(200)
       await page.goto(`${hub.url}/settings/bible/translations`)
       await waitForApp(page)
       await expect(
         page.getByTestId('bible-download-needs-church-pc'),
-      ).toHaveText('Bibles are downloaded on the church computer.')
+      ).toHaveText('Bible translations are downloaded on the church computer.')
     })
 
     test('turning usage data off on the phone holds after a reload', async () => {
@@ -242,5 +229,10 @@ test.describe
       await waitForApp(page)
       const after = await pageApi(page, 'GET', '/api/analytics')
       expect(after.json?.data).toEqual({ enabled: false, installId })
+      // No church computer here: no computer's answer or device id to read or give.
+      const asComputer = await pageApi(page, 'PUT', '/api/analytics/computer', {
+        accepted: true,
+      })
+      expect(asComputer.status).toBe(403)
     })
   })

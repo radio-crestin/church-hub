@@ -169,7 +169,7 @@ test.describe('A user’s Google email', () => {
     await expect(card.getByTestId('user-email')).toHaveText(linked.email)
     await expect(card.getByTestId('user-email')).toHaveAttribute(
       'title',
-      `Google account: ${linked.email}`,
+      `Sign-in email: ${linked.email}`,
     )
 
     const menu = await openAccountMenu(page)

@@ -8,9 +8,11 @@ import {
   BackgroundMediaError,
   deleteBackgroundMedia,
   listBackgroundMedia,
+  requestCloudMediaUpload,
   saveBackgroundMedia,
   serveBackgroundMedia,
 } from '../service/background-media'
+import { syncCloudMedia } from '../service/cloud-media/syncCloudMedia'
 import type { Permission } from '../service/users'
 import { createLogger } from '../utils/logger'
 
@@ -30,9 +32,13 @@ const MEDIA_ITEM_PATH_REGEX = /^\/api\/media\/backgrounds\/([^/]+)$/
 /**
  * Screen background uploads (images/videos shown behind presentation content).
  *
- * - POST   /api/media/backgrounds      raw file body → 201 BackgroundMedia
- * - GET    /api/media/backgrounds      list, newest first
- * - GET    /api/media/backgrounds/:id  file bytes (Range/HEAD supported)
+ * - POST   /api/media/backgrounds          raw file body → 201 BackgroundMedia
+ *   (kept here, then put in the church's storage by the media sync)
+ * - POST   /api/media/backgrounds/uploads  { hash, size, type } → { media } or
+ *   { upload } (presigned PUT to the church's bucket; ask again after it)
+ * - GET    /api/media/backgrounds          list, newest first
+ * - GET    /api/media/backgrounds/:id      file bytes (Range/HEAD supported),
+ *   or a 307 to the church's copy
  * - DELETE /api/media/backgrounds/:id
  *
  * The list needs `displays.view` — the same permission `GET /api/screens/:id`
@@ -88,7 +94,20 @@ export async function handleBackgroundMediaRoutes(
         contentLength: req.headers.get('Content-Length'),
         originalName: url.searchParams.get('name'),
       })
+      void syncCloudMedia()
       return respond(201, { data: media })
+    }
+
+    // POST /api/media/backgrounds/uploads - Upload straight to the church's storage
+    if (
+      req.method === 'POST' &&
+      pathname === `${BACKGROUND_MEDIA_URL_PREFIX}/uploads`
+    ) {
+      const permError = checkPermission('displays.edit')
+      if (permError) return permError
+
+      const body = await req.json().catch(() => null)
+      return respond(200, { data: await requestCloudMediaUpload(body) })
     }
 
     // GET /api/media/backgrounds - List uploaded backgrounds
@@ -123,7 +142,7 @@ export async function handleBackgroundMediaRoutes(
     }
   } catch (error) {
     if (error instanceof BackgroundMediaError) {
-      return respond(error.status, { error: error.message })
+      return respond(error.status, { error: error.message, ...error.details })
     }
     logger.error(`${req.method} ${pathname} failed: ${error}`)
     return respond(500, { error: 'Background media request failed' })

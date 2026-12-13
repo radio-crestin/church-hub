@@ -93,6 +93,11 @@ test.describe('Landing page', () => {
       },
       { hints: visitor.hints, languages: visitor.languages ?? ['ro-RO'] },
     )
+    // No web app behind this landing (landing-demo.spec.ts has one): the
+    // demo a wide screen preloads answers nothing.
+    await context.route(/\/demo(\/screen)?(\?.*)?$/, (route) =>
+      route.fulfill({ status: 204 }),
+    )
     await context.route('https://api.github.com/**', (route) => {
       const url = route.request().url()
       if (url.endsWith('/releases/latest') && visitor.latestRelease) {
@@ -173,7 +178,7 @@ test.describe('Landing page', () => {
     const { context, page } = await open(browser, WINDOWS_X64)
     await expect(page.locator('html')).toHaveAttribute('lang', 'ro')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Cântările și Biblia, pe ecranul bisericii.',
+      'Cântările și Biblia pe ecranul bisericii',
     )
     await expect(page).toHaveTitle(/Church Hub/)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -193,17 +198,17 @@ test.describe('Landing page', () => {
     const banner = page.getByRole('banner')
     await expect(
       banner.getByRole('link', { name: 'Conectează-te' }),
-    ).toHaveAttribute('href', '/login')
+    ).toHaveAttribute('href', '/present?signin')
 
     await banner.getByRole('link', { name: 'EN', exact: true }).click()
     await expect(page).toHaveURL(`${landing.url}/en/`)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Songs and the Bible, on your church’s screen.',
+      'Songs and the Bible on your church’s screen',
     )
     await expect(
       page.getByRole('banner').getByRole('link', { name: 'Sign in' }),
-    ).toHaveAttribute('href', '/login')
+    ).toHaveAttribute('href', '/present?signin')
     await context.close()
   })
 
@@ -278,13 +283,18 @@ test.describe('Landing page', () => {
     // No release builds for Windows on ARM: no row for it.
     await expect(page.locator('[data-platform="windows-arm64"]')).toBeHidden()
     await expect(
-      page.locator('#download').getByText('Publicată pe 2 martie 2026.'),
+      page.locator('#download').getByText('Publicată la 2 martie 2026.'),
     ).toBeVisible()
     await expect(
       page.locator('#download').getByRole('link', {
-        name: 'Toate versiunile, pe GitHub',
+        name: 'Toate versiunile pe GitHub',
       }),
     ).toHaveAttribute('href', RELEASES)
+    // The Mac installers are signed and notarized: no Terminal step to open
+    // them. Linux still needs its file made executable.
+    await expect(page.locator('#download code')).toHaveCount(0)
+    await expect(page.locator('#download')).not.toContainText('xattr')
+    await expect(page.locator('.download-panel')).toContainText('chmod +x')
     await context.close()
   })
 
@@ -317,7 +327,7 @@ test.describe('Landing page', () => {
         label: 'Descarcă pentru Windows (64 de biți)',
         href: download('v9.9.1', 'church-hub-windows-x64-v-9.9.1.exe'),
         meta: 'Versiunea 9.9.1 · 53 MB · .exe',
-        note: 'Windows 11 pe ARM rulează această versiune de 64 de biți prin emulare.',
+        note: 'Nu există încă o versiune pentru ARM. Windows 11 pe ARM poate rula această versiune de 64 de biți prin emulare.',
         current: 'windows-x64',
       },
       {
@@ -496,12 +506,20 @@ test.describe('Landing page', () => {
         hints: null,
         viewport: { width, height: 800 },
       })
-      await expect(
-        hero(page).getByText(
-          'Church Hub se instalează pe calculatorul bisericii.',
-        ),
-      ).toBeVisible()
+      const note = hero(page).getByText(
+        'Deschide pagina pe calculatorul bisericii ca să descarci și să instalezi Church Hub.',
+      )
+      await expect(note).toBeVisible()
       await expect(heroLink(page)).toHaveAttribute('href', '#download')
+      // The note stays with the download; the web app, a phone's way in, follows it.
+      const webApp = hero(page).getByRole('link', {
+        name: 'Deschide aplicația web',
+      })
+      const noteBox = await note.boundingBox()
+      const webAppBox = await webApp.boundingBox()
+      expect(webAppBox?.y).toBeGreaterThan(
+        (noteBox?.y ?? Number.POSITIVE_INFINITY) + (noteBox?.height ?? 0),
+      )
       await expect(page.locator('#download [data-current]')).toHaveCount(0)
       await context.close()
     }
@@ -523,19 +541,18 @@ test.describe('Landing page', () => {
         },
         path,
       )
-      // The top bar keeps Download on a phone; sign-in is in the footer.
+      // The top bar keeps sign-in on a phone; Download is the hero's.
       const isRo = path === '/'
       await expect(
         page.getByRole('banner').getByRole('link', {
-          name: isRo ? 'Descarcă' : 'Download',
-          exact: true,
+          name: isRo ? 'Conectează-te' : 'Sign in',
         }),
       ).toBeVisible()
       await expect(
         page
           .getByRole('contentinfo')
           .getByRole('link', { name: isRo ? 'Conectează-te' : 'Sign in' }),
-      ).toHaveAttribute('href', '/login')
+      ).toHaveAttribute('href', '/present?signin')
       // The phone's button names the system; the chip goes to the line below.
       await expect(hero(page).locator('[data-cta-label-short]')).toHaveText(
         path === '/' ? 'Descarcă pentru Windows' : 'Download for Windows',
@@ -551,10 +568,11 @@ test.describe('Landing page', () => {
             (element) =>
               element.getBoundingClientRect().right > window.innerWidth + 0.5,
           )
-          // Not the hidden, the scrolling code, nor a screen zoomed inside its clipping window.
+          // Not the hidden, the scrolling code, nor a device in a church-day
+          // room, which crops it at its edge.
           .filter(
             (element) =>
-              !element.closest('[hidden], .hidden, code, .story-window'),
+              !element.closest('[hidden], .hidden, code, .story-room > *'),
           )
           .map((element) => element.outerHTML.slice(0, 80)),
       )
@@ -647,18 +665,33 @@ test.describe('Landing page', () => {
   const caption = (page: Page) => activeStep(page, '.tour-caption-row')
   const projected = (page: Page) => activeStep(page, '.stage [data-step]')
   const appScreen = (page: Page) => activeStep(page, '.app-state')
+  /** A wide screen opens on the real app: the video tour, from its start, held there. */
+  async function watchTour(page: Page) {
+    await scene(page)
+      .getByRole('button', { name: 'Urmărește un video demo' })
+      .click()
+    await expect(scene(page)).toHaveAttribute('data-mode', 'tour')
+    await scene(page).locator('[data-tour-play]').click()
+    await expect(scene(page)).toHaveAttribute('data-state', 'paused')
+  }
 
-  test('the hero shows the whole app window, its sidebar included, on a laptop', async ({
+  test('the hero shows the whole app window, large, its scene as tall as the screen under the header', async ({
     browser,
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
-    const screen = scene(page).locator('.laptop-screen')
+    const screen = scene(page).locator('.app-screen')
     const box = await screen.boundingBox()
-    expect(box?.width).toBeGreaterThan(560)
+    expect(box?.width).toBeGreaterThan(800)
+    // All of it, controls included, fits the 900px screen under the header.
+    const sceneBox = await scene(page).boundingBox()
+    expect(sceneBox?.height).toBeGreaterThan(780)
+    expect(sceneBox?.height).toBeLessThanOrEqual(900 - 56 - 32)
     // The window at its normal 16:10 shape, nothing cropped off its edges.
     expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(1.6, 1)
+    // Until the real app is up, the view it opens on stands in for it.
+    await expect(scene(page)).toHaveAttribute('data-mode', 'app')
     const image = appScreen(page).getByRole('img')
-    await expect(image).toHaveAttribute('alt', /Church Hub: pagina Cântări/)
+    await expect(image).toHaveAttribute('alt', /prima strofă pe ecran/)
     await expect
       .poll(() =>
         image.evaluate((img: HTMLImageElement) => [
@@ -682,20 +715,25 @@ test.describe('Landing page', () => {
     await context.close()
   })
 
-  test("the church's screen shows the app's live slide, step by step", async ({
+  test("the video tour: the church's screen shows the app's live slide, step by step", async ({
     browser,
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
+    await watchTour(page)
     const steps = [
-      { caption: 'Deschizi Cântări', slide: '', screen: /pagina Cântări/ },
-      { caption: 'Cauți „Cât de mare”', slide: '', screen: /căutarea/ },
+      { caption: 'Deschide Cântări', slide: '', screen: /Pagina Cântări/ },
+      {
+        caption: 'Caută „Cât de mare”',
+        slide: '',
+        screen: /Rezultatele căutării/,
+      },
       {
         caption: 'prima strofă',
         slide: 'Cât de mare ești Isus, cât ești Tu de frumos!',
         screen: /prima strofă pe ecran/,
       },
       {
-        caption: 'refrenul trece pe ecran',
+        caption: 'ca să afișezi refrenul',
         slide: 'Serafimii laude Îți cântă-n cor,',
         screen: /refrenul pe ecran/,
       },
@@ -705,16 +743,20 @@ test.describe('Landing page', () => {
         screen: /strofa a doua pe ecran/,
       },
       {
-        caption: 'de pe telefon',
+        caption: 'pe telefon',
         slide: 'Serafimii laude Îți cântă-n cor,',
-        screen: /trimis de pe telefon/,
+        screen: /de pe telefonul folosit ca telecomandă/,
       },
       {
         caption: 'Ioan 3:16',
         slide: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
-        screen: /Biblia, cu Ioan 3:16/,
+        screen: /Biblia în Church Hub, cu Ioan 3:16/,
       },
-      { caption: 'Live pe YouTube', slide: 'Ioan 3:16', screen: /Live Stream/ },
+      {
+        caption: 'transmisiunea live pe YouTube',
+        slide: 'Ioan 3:16',
+        screen: /Pagina Transmisiune live/,
+      },
     ]
     for (const [index, step] of steps.entries()) {
       await expect(caption(page)).toContainText(`${index + 1}/8`)
@@ -732,24 +774,34 @@ test.describe('Landing page', () => {
         await scene(page).getByRole('button', { name: 'Pasul următor' }).click()
       }
     }
-    await expect(activeStep(page, '.tour-phone').getByRole('img')).toHaveCount(
-      0,
-    )
+    // Live: the service on YouTube, on people's phones.
+    await expect(
+      activeStep(page, '.tour-phone').getByRole('img', { name: /YouTube/ }),
+    ).toBeVisible()
     await page.keyboard.press('ArrowLeft')
+    await expect(caption(page)).toContainText('7/8')
+    await expect(activeStep(page, '.tour-phone')).toHaveCount(0)
     await page.keyboard.press('ArrowLeft')
     await expect(caption(page)).toContainText('6/8')
-    await expect(activeStep(page, '.tour-phone')).toBeVisible()
+    // The operator's phone as a remote.
+    await expect(
+      activeStep(page, '.tour-phone').getByRole('img', {
+        name: /^Church Hub pe telefon/,
+      }),
+    ).toBeVisible()
     await page.keyboard.press('ArrowRight')
     await expect(caption(page)).toContainText('7/8')
     // A chapter of the progress bar jumps to its step.
     await scene(page)
-      .getByRole('button', { name: /^Pasul 4: Următorul: refrenul/ })
+      .getByRole('button', {
+        name: /^Pasul 4: Apasă „Următorul” ca să afișezi refrenul/,
+      })
       .click()
     await expect(caption(page)).toContainText('4/8')
     await context.close()
   })
 
-  test('the tour plays on its own, like a video: pause, Space, take over, resume', async ({
+  test('the video tour plays when asked, like a video: pause, Space, take over, resume', async ({
     browser,
   }) => {
     const { context, page } = await open(browser, {
@@ -758,10 +810,16 @@ test.describe('Landing page', () => {
     })
     const play = scene(page).locator('[data-tour-play]')
     await scene(page).locator('.tour-bar').scrollIntoViewIfNeeded()
+    // A wide screen opens on the real app: the tour waits to be asked.
+    await expect(scene(page)).toHaveAttribute('data-mode', 'app')
+    await expect(scene(page)).toHaveAttribute('data-state', 'idle')
+    await scene(page)
+      .getByRole('button', { name: 'Urmărește un video demo' })
+      .click()
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
     await expect(play).toHaveText('Pauză')
     await expect(caption(page)).toContainText('1/8')
-    // Each step stays about five seconds.
+    // Each step stays three to five seconds, for its click and its caption.
     await expect(caption(page)).toContainText('2/8', { timeout: 9_000 })
 
     await play.click()
@@ -784,32 +842,96 @@ test.describe('Landing page', () => {
     await expect(scene(page)).toHaveAttribute('data-state', 'paused')
     await page.keyboard.press('Space')
 
-    // Clicking into the app hands control to the visitor.
-    await scene(page).locator('.laptop-screen').click()
+    // Clicking into the app hands control to the visitor (off the
+    // "Try the app" button its middle shows under the pointer).
+    await scene(page)
+      .locator('.app-screen')
+      .click({ position: { x: 40, y: 40 } })
     await expect(scene(page)).toHaveAttribute('data-state', 'paused')
     await play.click()
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
 
     // Restart goes back to the first step and plays.
-    await scene(page).getByRole('button', { name: 'De la început' }).click()
+    await scene(page).getByRole('button', { name: 'Repornește turul' }).click()
     await expect(caption(page)).toContainText('1/8')
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
     await context.close()
   })
 
-  test('the tour waits for the visitor under reduced motion and off screen', async ({
+  test('the video tour clicks like a person: the pointer reaches its target, then the window changes', async ({
     browser,
   }) => {
-    const { context, page } = await open(browser, WINDOWS_X64)
+    const { context, page } = await open(browser, {
+      ...WINDOWS_X64,
+      motion: 'no-preference',
+    })
+    await scene(page).locator('.tour-bar').scrollIntoViewIfNeeded()
+    await expect(scene(page)).toHaveAttribute('data-mode', 'app')
+    // Where the pointer is, and how long it took, when the first step's
+    // screen shows.
+    const atChange = page.evaluate(
+      () =>
+        new Promise<{
+          x: number
+          y: number
+          tx: number
+          ty: number
+          ms: number
+        }>((resolve) => {
+          const screen = document.querySelector<HTMLElement>('.app-screen')
+          const shot = screen?.querySelector<HTMLElement>(
+            '.app-state[data-step="0"]',
+          )
+          const pointer = screen?.querySelector<HTMLElement>(
+            '[data-tour-pointer]',
+          )
+          if (!screen || !shot || !pointer) throw new Error('no tour')
+          const start = performance.now()
+          new MutationObserver((_, observer) => {
+            if (!shot.hasAttribute('data-active')) return
+            observer.disconnect()
+            const box = screen.getBoundingClientRect()
+            const tip = pointer.getBoundingClientRect()
+            resolve({
+              x: tip.left - box.left,
+              y: tip.top - box.top,
+              tx: Number(shot.dataset.pointerX) * box.width,
+              ty: Number(shot.dataset.pointerY) * box.height,
+              ms: performance.now() - start,
+            })
+          }).observe(shot, {
+            attributes: true,
+            attributeFilter: ['data-active'],
+          })
+        }),
+    )
+    await scene(page)
+      .getByRole('button', { name: 'Urmărește un video demo' })
+      .click()
+    // The caption first, then the reach and the click, then the screen.
+    await expect(caption(page)).toContainText('1/8')
+    const { x, y, tx, ty, ms } = await atChange
+    expect(Math.abs(x - tx)).toBeLessThan(3)
+    expect(Math.abs(y - ty)).toBeLessThan(3)
+    expect(ms).toBeGreaterThan(300)
+    await context.close()
+  })
+
+  test('on a phone the tour plays by itself, but waits under reduced motion and off screen', async ({
+    browser,
+  }) => {
+    const PHONE: Visitor = {
+      ...WINDOWS_X64,
+      viewport: { width: 390, height: 844 },
+    }
+    const { context, page } = await open(browser, PHONE)
+    await expect(scene(page)).toHaveAttribute('data-mode', 'tour')
     await expect(scene(page)).toHaveAttribute('data-state', 'idle')
     await expect(scene(page).locator('[data-tour-play]')).toHaveText('Redă')
     await expect(caption(page)).toContainText('1/8')
     await context.close()
 
-    const moving = await open(browser, {
-      ...WINDOWS_X64,
-      motion: 'no-preference',
-    })
+    const moving = await open(browser, { ...PHONE, motion: 'no-preference' })
     // It starts once its captions are on screen, so no step passes unread.
     await expect(scene(moving.page)).toHaveAttribute('data-state', 'idle')
     await scene(moving.page).locator('.tour-bar').scrollIntoViewIfNeeded()
@@ -820,29 +942,293 @@ test.describe('Landing page', () => {
     await moving.context.close()
   })
 
-  test('the Sunday story shows the screen of the chapter being read', async ({
+  test('on Save-Data a wide screen plays the video tour and loads nothing of the app', async ({
+    browser,
+  }) => {
+    const context = await newVisitor(browser, WINDOWS_X64)
+    await context.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, 'connection', {
+        get: () => ({ saveData: true, effectiveType: '4g' }),
+      }),
+    )
+    const page = await context.newPage()
+    const demo: string[] = []
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/demo')) {
+        demo.push(request.url())
+      }
+    })
+    await page.goto(`${landing.url}/`)
+    await page.waitForLoadState('networkidle')
+    await expect(scene(page)).toHaveAttribute('data-mode', 'tour')
+    await expect(caption(page)).toContainText('1/8')
+    expect(demo).toEqual([])
+    await context.close()
+  })
+
+  /**
+   * The church day, in order: each chapter's anchor, its title and the
+   * devices beside it, each showing a real screen (src/screenshots.ts) or,
+   * on the church's screen, the slide the app projects, described in each
+   * language, back to front.
+   */
+  const CHURCH_DAY = [
+    {
+      id: 'story-programs',
+      title: { ro: 'Pregătește prezentarea', en: 'Prepare the presentation' },
+      screens: [
+        {
+          screen: 'program',
+          ro: 'Prezentarea „Duminică dimineața” în Church Hub, cu cântările și gamele lor și Ioan 3:16-18',
+          en: 'The “Duminică dimineața” presentation in Church Hub, with its songs and their keys, and John 3:16-18',
+        },
+      ],
+    },
+    {
+      id: 'story-phones',
+      title: {
+        ro: 'Telefonul devine telecomandă',
+        en: 'Turn your phone into a remote',
+      },
+      projected: 'Serafimii laude Îți cântă-n cor,',
+      screens: [
+        {
+          ro: 'Ecranul din sală, cu refrenul din „Cât de mare ești Isus”',
+          en: 'The church screen, showing the chorus of “Cât de mare ești Isus”',
+        },
+        {
+          screen: 'phone-songs',
+          ro: 'Church Hub pe telefon, cu refrenul și butoanele „Anteriorul” și „Următorul”',
+          en: 'Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons',
+        },
+      ],
+    },
+    {
+      id: 'story-screens',
+      title: {
+        ro: 'Pornește prezentarea din Proiecție',
+        en: 'Start the presentation from Control room',
+      },
+      projected: 'Cât de mare ești Isus, cât ești Tu de frumos!',
+      screens: [
+        {
+          screen: 'control-room-live',
+          ro: 'Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran',
+          en: 'Control room in Church Hub, with the “Duminică dimineața” presentation and the first verse of “Cât de mare ești Isus” on screen',
+        },
+        {
+          ro: 'Ecranul din sală, cu prima strofă și gama Do major',
+          en: 'The church screen, with the first verse and its key, Do major',
+        },
+      ],
+    },
+    {
+      id: 'story-songs',
+      title: {
+        ro: 'Găsește orice cântare din prima',
+        en: 'Find any song on the first try',
+      },
+      screens: [
+        {
+          screen: 'songs-search',
+          ro: 'Cântările din Church Hub: „izbavitorul vietii”, scris fără diacritice, găsește „Isus e Domnul E Salvatorul”, în Fa major, după un vers',
+          en: 'Songs in Church Hub: “izbavitorul vietii”, typed without accents, finds “Isus e Domnul E Salvatorul”, in Fa major, by a line of its lyrics',
+        },
+      ],
+    },
+    {
+      id: 'story-stage',
+      title: {
+        ro: 'Muzicienii văd gama pe scenă',
+        en: 'Musicians read the key on stage',
+      },
+      screens: [
+        {
+          screen: 'stage-screen',
+          ro: 'Ecranul de scenă din Church Hub, cu prima strofă din „Doamne sfinte Te mărim”, gama Re major, ora 10:10 și slide-ul următor dedesubt',
+          en: 'The stage screen in Church Hub, with the first verse of “Doamne sfinte Te mărim”, its key, Re major, the time, 10:10, and the next slide below',
+        },
+      ],
+    },
+    {
+      id: 'story-bible',
+      title: { ro: 'Caută în Biblie', en: 'Search the Bible' },
+      projected: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
+      screens: [
+        {
+          screen: 'bible-search',
+          ro: 'Biblia în Church Hub, cu Ioan 3:16 căutat și afișat pe ecran',
+          en: 'The Bible in Church Hub, with John 3:16 searched and on screen',
+        },
+        {
+          ro: 'Ecranul din sală, cu Ioan 3:16',
+          en: 'The church screen, with John 3:16',
+        },
+      ],
+    },
+    {
+      id: 'story-translation',
+      title: {
+        ro: 'Predica, pe limba fiecăruia',
+        en: 'The sermon, in every listener’s language',
+      },
+      screens: [
+        {
+          screen: 'live-translation',
+          ro: 'Pagina Traducere live din Church Hub, cu linkul pentru ascultători și traducerea din română în engleză, maghiară și ucraineană',
+          en: 'The Live translation page in Church Hub, with the listeners’ link and Romanian translated into English, Hungarian, and Ukrainian',
+        },
+        {
+          screen: 'listener',
+          ro: 'Pagina ascultătorilor din Church Hub pe telefonul unui oaspete, cu predica tradusă în engleză',
+          en: 'The Church Hub listeners’ page on a guest’s phone, with the sermon in English',
+        },
+      ],
+    },
+    {
+      id: 'story-live',
+      title: {
+        ro: 'Transmisiune live pe YouTube cu OBS',
+        en: 'Livestream on YouTube with OBS',
+      },
+      projected: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
+      screens: [
+        {
+          ro: 'Ecranul din sală, cu Ioan 3:16',
+          en: 'The church screen, with John 3:16',
+        },
+        {
+          screen: 'livestream-scenes',
+          ro: 'Scenele slujbei în pagina Transmisiune live din Church Hub, cu scena Biblie activă',
+          en: 'The service’s scenes on the Livestream page in Church Hub, with the Biblie scene current',
+        },
+        {
+          ro: 'Slujba transmisă live pe YouTube, pe un telefon: versetul Ioan 3:16 pe ecran și chatul live',
+          en: 'The service streaming live on YouTube on a phone, with John 3:16 on screen and the live chat',
+        },
+      ],
+    },
+    {
+      id: 'story-history',
+      title: {
+        ro: 'Vezi ce s-a cântat și în ce gamă',
+        en: 'See what was sung, and in which key',
+      },
+      screens: [
+        {
+          screen: 'songs-sung',
+          ro: 'Pagina Gamele cântărilor din Church Hub pe telefon, cu cele cinci cântări afișate azi și gama fiecăreia',
+          en: 'Song keys in Church Hub on a phone, with the five songs shown today and the key of each',
+        },
+      ],
+    },
+  ]
+
+  for (const locale of ['ro', 'en'] as const) {
+    test(`the church day goes in order, each chapter on the devices it happens on (${locale})`, async ({
+      browser,
+    }) => {
+      const { context, page } = await open(
+        browser,
+        { ...WINDOWS_X64, languages: [locale] },
+        locale === 'ro' ? '/' : '/en/',
+      )
+      await expect(page.locator('[data-chapter]')).toHaveCount(
+        CHURCH_DAY.length,
+      )
+      await expect(page.locator('[data-story]')).toHaveAttribute(
+        'data-enhanced',
+        '',
+      )
+      for (const [index, chapter] of CHURCH_DAY.entries()) {
+        const item = page.locator(`#${chapter.id}`)
+        await expect(item).toHaveAttribute('data-chapter', String(index))
+        await expect(item.getByRole('heading')).toContainText(
+          chapter.title[locale],
+        )
+        // Read: the chapter across the middle of the window lights up, and
+        // the sticky room beside it shows its devices.
+        await item.evaluate((element) => {
+          const top = element.getBoundingClientRect().top
+          window.scrollBy(0, top - window.innerHeight / 2 + 20)
+        })
+        await expect(item).toHaveAttribute('data-active', '')
+        const figure = page.locator(`[data-chapter-figure="${index}"]`)
+        await expect(figure).toHaveAttribute('data-active', '')
+        await expect(
+          page.locator('[data-chapter-figure][data-active]'),
+        ).toHaveCount(1)
+        // Screen readers meet each device's screen after its chapter, back
+        // to front; the sticky copy beside the rail is for the eyes only.
+        const described = item.getByRole('img')
+        await expect(described).toHaveCount(chapter.screens.length)
+        for (const [nth, screen] of chapter.screens.entries())
+          await expect(described.nth(nth)).toHaveAccessibleName(screen[locale])
+        await expect(figure.getByRole('img')).toHaveCount(0)
+        // The church's screen shows what the app projects.
+        if (chapter.projected)
+          await expect(figure.locator('.projection-screen')).toContainText(
+            chapter.projected,
+          )
+        for (const { screen, ...alt } of chapter.screens) {
+          if (!screen) continue
+          const shot = figure.locator(`img[alt="${alt[locale]}"]`)
+          await expect(shot).toHaveAttribute(
+            'src',
+            new RegExp(
+              `/screenshots/${locale}/${screen}-light-\\d+-[0-9a-f]{10}\\.webp$`,
+            ),
+          )
+          await expect
+            .poll(() =>
+              shot.evaluate((img: HTMLImageElement) => img.naturalWidth),
+            )
+            .toBeGreaterThan(0)
+        }
+      }
+      await context.close()
+    })
+  }
+
+  test('without its script, each chapter of the day keeps its own room', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 1440, height: 900 },
+    })
+    const page = await context.newPage()
+    await page.goto(`${landing.url}/`)
+    const day = page.locator('[data-story]')
+    await expect(day).not.toHaveAttribute('data-enhanced')
+    // No sticky room left on the first chapter beside all nine.
+    await expect(day.locator('[data-chapter-figure="0"]')).toBeHidden()
+    const rooms = day.locator('[data-chapter] .story-room')
+    await expect(rooms).toHaveCount(9)
+    for (const room of await rooms.all()) {
+      await room.scrollIntoViewIfNeeded()
+      expect((await room.boundingBox())?.width).toBeGreaterThan(600)
+    }
+    await context.close()
+  })
+
+  test('the features the day leaves out are a spec sheet of names and lines', async ({
     browser,
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
-    const bible = page.locator('[data-chapter="3"]')
-    await bible.evaluate((chapter) => {
-      const top = chapter.getBoundingClientRect().top
-      window.scrollBy(0, top - window.innerHeight / 2 + 20)
-    })
-    await expect(bible).toHaveAttribute('data-active', '')
-    await expect(page.locator('[data-chapter-figure="3"]')).toHaveAttribute(
-      'data-active',
-      '',
-    )
-    await expect(
-      page.locator('[data-chapter-figure][data-active]'),
-    ).toHaveCount(1)
-    await expect(
-      page.locator('[data-chapter-figure="3"]').getByRole('img'),
-    ).toHaveAttribute(
-      'alt',
-      'Biblia în Church Hub, cu Ioan 3:16 afișat pe ecran',
-    )
+    const more = page.locator('section[aria-labelledby="more-title"]')
+    await expect(more.locator('dt')).toHaveText([
+      'Import de cântări',
+      'Tipărește și distribuie',
+      'Clicker de prezentare',
+      'Muzică de fundal',
+      'Imagini și videoclipuri',
+      'Church Hub Cloud',
+    ])
+    await expect(more.locator('dd')).toHaveCount(6)
+    // Told by the day already: not repeated here.
+    await expect(more).not.toContainText('Traducere live')
+    await expect(more.locator('svg')).toHaveCount(0)
     await context.close()
   })
 
@@ -850,36 +1236,36 @@ test.describe('Landing page', () => {
     browser,
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
-    const images = page.locator('main img')
+    // Described screenshots; a decorative backdrop (alt="") is not one.
+    const images = page.locator('main img:not([alt=""])')
     expect(await images.count()).toBeGreaterThanOrEqual(6)
     for (const image of await images.all()) {
-      await expect(image).toHaveAttribute('alt', /Church Hub.{10,}/)
+      await expect(image).toHaveAttribute('alt', /^(?=.*Church Hub).{20,}$/)
       await expect(image).toHaveAttribute('width', /^\d+$/)
       await expect(image).toHaveAttribute('height', /^\d+$/)
     }
     await expect(
-      page.locator('main picture source[media="(prefers-color-scheme: dark)"]'),
+      page.locator(
+        'main picture:has(img:not([alt=""])) source[media="(prefers-color-scheme: dark)"]',
+      ),
     ).toHaveCount(2 * (await images.count()))
 
     // The hero's first screen is fetched at once; the rest wait their turn.
-    const operator = page.getByRole('img', { name: /pagina Cântări/ })
+    // (By its words: the tour's other steps are hidden from the tree.)
+    const operator = page.locator('img[alt^="Pagina Cântări"]')
     await expect(operator).toHaveAttribute('loading', 'eager')
     await expect
       .poll(() =>
         operator.evaluate((img: HTMLImageElement) => img.naturalWidth),
       )
       .toBeGreaterThan(0)
-    await expect(page.locator('main img[loading="lazy"]')).toHaveCount(
-      (await images.count()) - 1,
-    )
+    await expect(
+      page.locator('main img[loading="lazy"]:not([alt=""])'),
+    ).toHaveCount((await images.count()) - 1)
 
     const questions = page.locator('#questions')
     await questions.getByText('Merge fără internet?').click()
-    await expect(
-      questions.getByText(
-        'Cântările, Biblia și proiecția merg pe calculatorul',
-      ),
-    ).toBeVisible()
+    await expect(questions.getByText('chiar și fără internet')).toBeVisible()
     await context.close()
   })
 

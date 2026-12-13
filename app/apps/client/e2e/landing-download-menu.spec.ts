@@ -164,7 +164,7 @@ test.describe('Landing page download menu', () => {
       await expect(menu.locator('[data-current]')).toHaveCount(1)
 
       await expect(
-        menu.getByRole('menuitem', { name: 'Toate versiunile, pe GitHub' }),
+        menu.getByRole('menuitem', { name: 'Toate versiunile pe GitHub' }),
       ).toHaveAttribute('href', RELEASES)
       await expect(menu.getByRole('menuitem')).toHaveCount(5)
 
@@ -186,7 +186,7 @@ test.describe('Landing page download menu', () => {
     const item = (platform: string) =>
       menu.locator(`[data-cta-menu-item="${platform}"]`)
     const allReleases = menu.getByRole('menuitem', {
-      name: 'Toate versiunile, pe GitHub',
+      name: 'Toate versiunile pe GitHub',
     })
 
     await caret.focus()
@@ -268,10 +268,10 @@ test.describe('Landing page download menu', () => {
             (element) =>
               element.getBoundingClientRect().right > window.innerWidth + 0.5,
           )
-          // Not the hidden, the scrolling code, nor a screen zoomed inside its clipping window.
+          // Not the hidden, the scrolling code, nor a device a story room crops.
           .filter(
             (element) =>
-              !element.closest('[hidden], .hidden, code, .story-window'),
+              !element.closest('[hidden], .hidden, code, .story-room > *'),
           )
           .map((element) => element.outerHTML.slice(0, 80)),
       )

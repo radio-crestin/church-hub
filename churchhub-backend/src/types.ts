@@ -1,3 +1,4 @@
+import type { AccountsFactory } from './accounts/Accounts'
 import type { LiveRegistry } from './live/types'
 import type { SharedScreenHub } from './sharedScreens/types'
 
@@ -96,14 +97,58 @@ export interface Bindings {
   /** The largest media file a church may upload, in bytes (default 512 MiB). */
   SYNC_MEDIA_MAX_FILE_BYTES?: string
   /**
-   * Owner sign-in (T-172) through the same Google client (YOUTUBE_CLIENT_*):
-   * the callback URI registered on it (default: <this service>/sync/owner/callback).
+   * Signing in to Church Hub accounts (src/accounts): better-auth, on the
+   * Node runtime only (the Worker has none). BETTER_AUTH_SECRET encrypts
+   * its session, state and account cookies (32+ random bytes; optional:
+   * unset, one is derived from SYNC_SECRET); Google signs in through the
+   * YouTube client (YOUTUBE_CLIENT_*), its callback
+   * <base>/sync/owner/callback registered on it.
+   */
+  BETTER_AUTH_SECRET?: string
+  /**
+   * The Google callbacks registered on that client, kept from before
+   * better-auth (googleRedirectUri): the owner sign-in's (default
+   * <base>/sync/owner/callback) and the admin listener's (e.g.
+   * http://localhost:8788/admin/callback), each used on its own base.
    */
   OWNER_REDIRECT_URI?: string
+  ADMIN_REDIRECT_URI?: string
+  /** Set by the Node runtime, never configured: better-auth for a public base. */
+  ACCOUNTS?: AccountsFactory
+  /**
+   * Email sign-in codes (src/accounts/email), sent through Telnyx's Email
+   * API: its key, the sender (a domain verified in Telnyx, e.g.
+   * no-reply@radiocrestin.ro), at most EMAIL_DAILY_LIMIT emails a day
+   * (default 100, the last kept for the one alert to ADMIN_ALERT_EMAIL, an
+   * address only the deployment's environment holds). Unset key or sender:
+   * no email sign-in. TELNYX_API_URL: a test's stand-in.
+   */
+  TELNYX_API_KEY?: string
+  TELNYX_API_URL?: string
+  EMAIL_FROM?: string
+  EMAIL_DAILY_LIMIT?: string
+  ADMIN_ALERT_EMAIL?: string
   /** Google's endpoints, for a self-hosted test's stand-in (default: Google). */
   GOOGLE_AUTH_URL?: string
   GOOGLE_TOKEN_URL?: string
   GOOGLE_USERINFO_URL?: string
+  /**
+   * Sign in with Apple, beside Google, for the same sign-ins (better-auth,
+   * its callback <base>/accounts/callback/apple registered on the Services
+   * ID), and its notifications. The team, the Services ID (the web flow's client id),
+   * the app's bundle id (its native sign-in and Apple's server-to-server
+   * notifications), and the Sign in with Apple key: its id and its .p8
+   * (PEM; `\n` escapes are read as newlines). Unset = Apple answers 503.
+   */
+  APPLE_TEAM_ID?: string
+  APPLE_SERVICES_ID?: string
+  APPLE_BUNDLE_ID?: string
+  APPLE_KEY_ID?: string
+  APPLE_PRIVATE_KEY?: string
+  /** Apple's endpoints, for a test's stand-in (default: appleid.apple.com). */
+  APPLE_AUTH_URL?: string
+  APPLE_KEYS_URL?: string
+  APPLE_REVOKE_URL?: string
   /** Abuse guard for registering a church (optional binding). */
   SYNC_RATE_LIMITER?: RateLimit
   /** Abuse guard for churches' public pages, per IP (optional binding). */
@@ -163,8 +208,6 @@ export interface Bindings {
    * admin listener.
    */
   ADMIN_PANEL_PATH?: string
-  /** The admin sign-in's callback (default: <the request's base>/admin/callback). */
-  ADMIN_REDIRECT_URI?: string
   /**
    * The web app's sign-in page the panel links to ("Open web app"),
    * default: /login on the panel's own host (the hub's web app).

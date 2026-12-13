@@ -78,21 +78,14 @@ async function songTotal(page: Page): Promise<number | undefined> {
   return (answer.json?.data as { total?: number } | undefined)?.total
 }
 
-/** Signed in on /login as the member, the church listed to pick. */
-async function atChurchPicker(browser: Browser) {
+/** A desktop page for the member, signing in next (Google stood in for). */
+async function memberPage(browser: Browser) {
   google.account = MEMBER
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     locale: 'en-US',
   })
-  const page = await context.newPage()
-  await page.goto(`${publicApp.url}/login`)
-  await page.getByTestId('web-sign-in').click()
-  const church = page
-    .getByTestId('web-sign-in-church')
-    .filter({ hasText: CHURCH })
-  await church.waitFor()
-  return { context, page, church }
+  return { context, page: await context.newPage() }
 }
 
 test.describe
@@ -148,11 +141,10 @@ test.describe
     test('the church opens at once; its songs fill in once they arrive', async ({
       browser,
     }) => {
-      const picker = await atChurchPicker(browser)
-      ;({ context, page } = picker)
-      const { church } = picker
+      ;({ context, page } = await memberPage(browser))
       s3.holdBack = LIBRARY_FILES
-      await church.click()
+      // Signed in, the member's only church opens by itself.
+      await page.goto(`${publicApp.url}/present?signin`)
 
       // Open, signed in as the member with the role's permissions.
       await expect(page.getByTestId('control-room-panel')).toBeVisible({

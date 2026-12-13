@@ -1,4 +1,5 @@
 import { getApiUrl } from '~/config'
+import type { S3Storage, S3StorageInput } from '~/features/s3-storage'
 import { fetcher } from '~/utils/fetcher'
 import { getAuthHeaders } from '~/utils/getAuthHeaders'
 import type {
@@ -6,8 +7,6 @@ import type {
   LibraryShareInput,
   LibraryShareState,
   Publication,
-  S3Storage,
-  S3StorageInput,
 } from '../types'
 
 interface ApiResponse<T> {

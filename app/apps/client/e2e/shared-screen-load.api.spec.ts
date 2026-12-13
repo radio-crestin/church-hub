@@ -5,6 +5,7 @@ import {
   directViewer,
   type LoadViewer,
   relayViewer,
+  sharedScreenRoom,
 } from './helpers/shared-screen-viewers'
 import { startSignalingRelay } from './helpers/signaling-relay'
 import { SERVER_BASE_URL, SIGNALING_RELAY_URL } from '../playwright.config'
@@ -140,8 +141,6 @@ async function measure(
 
 const channelOf = (url: string) =>
   new URLSearchParams(url.split('#')[1]).get('c') as string
-const roomOf = (url: string) =>
-  new URLSearchParams(url.split('#')[1]).get('p') as string
 
 test('shared screens under load', async ({ request }) => {
   test.setTimeout(600_000)
@@ -169,14 +168,10 @@ test('shared screens under load', async ({ request }) => {
         way: 'direct',
         ...(await measure(request, pid, async (url) => {
           const viewers: LoadViewer[] = []
+          const channel = channelOf(url)
+          const room = await sharedScreenRoom(SIGNALING_RELAY_URL, channel)
           for (let i = 0; i < count; i++) {
-            viewers.push(
-              await directViewer(
-                SIGNALING_RELAY_URL,
-                roomOf(url),
-                channelOf(url),
-              ),
-            )
+            viewers.push(await directViewer(SIGNALING_RELAY_URL, room, channel))
             await sleep(300)
           }
           return viewers

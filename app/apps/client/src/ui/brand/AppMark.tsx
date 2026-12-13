@@ -1,35 +1,35 @@
+import { useId } from 'react'
+
 interface AppMarkProps {
   size?: number
   className?: string
 }
 
-/** The Church Hub mark: a white open book on the primary blue (DESIGN.md, Logo). */
+/** The arch's top pane and its two lower panes; the gaps between them, on the pixel grid, form the cross. */
+const WINDOW_PANES =
+  'M6.84 11C6.84 8.6 9.11 6.07 12 4.83c2.89 1.24 5.16 3.77 5.16 6.17h-4.66V7.5h-1V11zM6.84 12h4.66v6.91H6.84zm5.66 0h4.66v6.91h-4.66z'
+
+/** The Church Hub mark, Ember Arch: a white church window parted by a cross, on the ember gradient (DESIGN.md, Logo). */
 export function AppMark({ size = 24, className = '' }: AppMarkProps) {
+  const gradientId = `app-mark-${useId().replace(/[^\w-]/g, '')}`
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       aria-hidden="true"
+      data-testid="app-mark"
       className={`flex-shrink-0 ${className}`}
     >
-      <rect width="24" height="24" rx="6" fill="var(--color-primary)" />
-      <path
-        d="M11.4 7.4C9.9 6.3 7.9 5.8 5.4 5.9v9.9c2.4-.1 4.4.4 6 1.4z"
-        fill="white"
-      />
-      <path
-        d="M12.6 7.4c1.5-1.1 3.5-1.6 6-1.5v9.9c-2.4-.1-4.4.4-6 1.4z"
-        fill="white"
-      />
-      <path
-        d="M3.9 8.2v9.3c3.1-.3 5.9.3 8.1 1.7 2.2-1.4 5-2 8.1-1.7V8.2"
-        fill="none"
-        stroke="white"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="var(--ch-mark-from)" />
+          <stop offset="0.5" stopColor="var(--ch-mark-via)" />
+          <stop offset="1" stopColor="var(--ch-mark-to)" />
+        </linearGradient>
+      </defs>
+      <rect width="24" height="24" rx="5.4" fill={`url(#${gradientId})`} />
+      <path d={WINDOW_PANES} fill="white" />
     </svg>
   )
 }

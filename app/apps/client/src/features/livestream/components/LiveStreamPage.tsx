@@ -5,13 +5,18 @@ import { BroadcastInfo } from './BroadcastInfo'
 import { LivestreamGuideButton } from './guide/LivestreamGuideButton'
 import { SceneGrid } from './SceneGrid'
 import { StreamControls } from './StreamControls'
+import { StreamSourceStatus } from './StreamSourceStatus'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
-import { useLivestreamWebSocket } from '../hooks'
+import { HlsLivePanel } from '../hls'
+import { useLivestreamWebSocket, useStreamSourceConfig } from '../hooks'
 
 export function LiveStreamPage() {
   const { t } = useTranslation('livestream')
 
   useLivestreamWebSocket()
+  // A camera stream has no OBS, so no scenes to switch.
+  const { config } = useStreamSourceConfig()
+  const showScenes = config?.source !== 'camera'
 
   return (
     <div className="flex flex-col gap-4 h-full lg:overflow-hidden overflow-auto scrollbar-thin">
@@ -27,12 +32,17 @@ export function LiveStreamPage() {
 
       <LivestreamSettingsLinks />
 
+      <StreamSourceStatus />
+
       <div className="space-y-4 lg:space-y-6 flex-1 lg:overflow-auto">
         <BroadcastInfo />
+        <HlsLivePanel />
 
-        <div className="rounded-xl border border-line bg-panel p-4">
-          <SceneGrid />
-        </div>
+        {showScenes && (
+          <div className="rounded-xl border border-line bg-panel p-4">
+            <SceneGrid />
+          </div>
+        )}
       </div>
     </div>
   )

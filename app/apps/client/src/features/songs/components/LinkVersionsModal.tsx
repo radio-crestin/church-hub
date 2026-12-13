@@ -41,10 +41,13 @@ export function LinkVersionsModal({
   const { data: results = [], isLoading } = useSearchSongs(query)
   const candidates = results.filter((r) => r.id !== currentSongId)
 
-  // Mount/unmount the native dialog; reset state on close.
+  // Mount/unmount the native dialog; reset state on close. The search takes
+  // the keyboard as the dialog opens: the dialog stays mounted while closed,
+  // so an autoFocus would only fire then, at the page's start, for nothing.
   useEffect(() => {
     if (isOpen) {
       dialogRef.current?.showModal()
+      searchInputRef.current?.focus()
     } else {
       dialogRef.current?.close()
       setQuery('')
@@ -117,7 +120,6 @@ export function LinkVersionsModal({
             />
             <input
               ref={searchInputRef}
-              autoFocus
               type="text"
               value={query}
               onChange={(e) => {

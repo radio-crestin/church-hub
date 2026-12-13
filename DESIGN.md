@@ -17,7 +17,7 @@ This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, bui
 
   Everything else is grey.
 - **No decoration:**
-  - no gradients, glows or fades
+  - no gradients, glows or fades (the app mark's ember tile is the one gradient)
   - no coloured icon tiles
   - no pulsing dots
   - no entrance animations
@@ -54,6 +54,8 @@ Both themes use the same names. The light values are darker so that every text r
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |
 | `scrollbar` | `#333333`, hover `#4a4a4a` | `#c4c4c4`, hover `#a8a8a8` | Thin scrollbar thumb |
 | `slide` | `#000000` | `#000000` | Projector preview, the same in both themes |
+| `mark-from`, `mark-via`, `mark-to` | `#feb361`, `#ec5a5a`, `#c81f69` | the same | The app mark's ember gradient, from top-left to bottom-right. Only the mark uses it |
+| `apple`, `on-apple` | `#ffffff`, `#000000` | `#000000`, `#ffffff` | The Sign in with Apple button's fill and its logo and title (Apple's black or white button). Only that button uses them |
 | `shadow-popover` | `0 12px 32px rgba(0,0,0,0.55)` | `0 12px 32px rgba(0,0,0,0.12)` | Popovers, menus, modals, tooltips |
 
 Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a component. Add or reuse a token instead.
@@ -85,12 +87,14 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 
 ## Components
 
-- **Logo:** the app mark (a blue `#0070dd` rounded square, radius 6/24, with a white open book) followed by "Church Hub" in Inter 600 14px. It is not a dropdown.
+- **Logo:** the app mark, Ember Arch (a white pointed-arch church window whose four panes are parted by a cross, on a square of radius 5.4/24 filled with the ember gradient), followed by "Church Hub" in Inter 600 14px. It is not a dropdown.
 - **Sidebar:**
   - 248px wide, on `bg-panel`.
   - Pages are grouped under white 13px titles: Live / În desfășurare (Control Room), Library / Resurse (Songs, Bible, Presentations, Music, Gallery) and Tools / Instrumente (everything else, custom pages too), with a hairline between groups. Settings > Sidebar moves any page to another group.
   - Rows are 36px tall, with an 18px line icon, a 14px label and the F-key keycap. The selected row is `bg-selected`.
   - The footer holds the Settings row, then the user row: a 32px avatar with the name above the role.
+  - On the web app the user row is the church menu: the church's initials (a quiet `bg-field` square) with its name above who you are in it. It opens upward as a popover (a bottom sheet on a phone, 44px rows): the church open here once (its name over its city), "Switch to" with the others only when there are any (a search past five, and always for a super admin, whose list is "All churches"), "Join or start a church", then the signed-in account's email once as quiet text and Sign out. No label appears twice, and leaving the church lives in Settings › Church Hub Cloud ("This device"), behind a confirmation, as does deleting the account ("Delete account", last, signed in only), whose confirming sign-in brings the app back signed out with the church menu saying the account is deleted. The account page (`/account`, the stores' deletion link) stands alone, like the no-access page: the app's mark on top, then a narrow centred column: the sign-in buttons when signed out; the account's email, an outlined "Delete account" behind the same confirmation, and a quiet Sign out when signed in. A guest's reads "Choose your church · Sign in", outlined with `border-strong` so the way in stands out. A super admin also gets an Admin row above Settings. The sidebar's mark and name link to the site's home page (`/`).
+- **Sign-in buttons:** one per provider the backend offers, Apple first, each the same size (44px on a phone, 36px in a menu or dialog, full width; 32px in an action row), radius 8px, its provider's mark at 16px before an Inter 14px/500 title: "Sign in with Apple" on `apple` with `on-apple` (Apple's black button in light, its white one in dark), "Sign in with Google" outlined with `border-strong` around Google's colour "G". Those two marks and the Apple button's fill are the one exception to the five hues besides the app mark, as the providers' guidelines require. With one provider there is one button; a sign-in started from no button goes straight to it. The PC's Church Hub Cloud sign-in (onboarding, Settings › Church Hub Cloud) uses the same buttons in its cards; a control that only asks for a sign-in (choosing the cloud, editing the church's page) shows them under itself when there are two.
 - **Live card:**
   - Sits in the sidebar footer, above Settings.
   - Shows the live slide at full sidebar width with the `live` outline, then the title and "Chorus 2 / 6", then two equal buttons: gray Previous and blue Next.
@@ -113,8 +117,8 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **Preview panel:** the panel keeps the height its row gives it, whatever slide is on screen. Previous / Next sit at its bottom, and the screen fills the room above them (a size container, `PreviewStage`), as large as its proportions allow and centred both ways. The buttons never dim while a slide change is in flight; extra presses are ignored instead.
 - **Column toggle:** the hide/show button on a column divider sits at the top, level with the panel headers.
 - **Start-up screen:** a static skeleton of the page being opened, in the theme's colours (three columns for Songs, Bible and Presentations; a stage for Control Room; a nav and panel for Settings). The status sits in a small card at the bottom. No full-screen spinner.
-- **Web app start:** from the church picked on the sign-in page to its pages, one status card in the sign-in page's column (384px, the logo row above it), drawn in the same place by the sign-in page and by the loading page: a one-line status with a small spinner, and a 4px `primary` bar that fills by step. Only its words change, so nothing moves; it stays until the app has drawn its page. No skeleton here: the sign-in page has none.
-- **App icons:** the favicon, Apple touch icon and PWA icons are the app mark. The theme colour is `#0070dd`.
+- **Web app start:** from the sign-in coming back (or a church picked) to its pages, one status card in a 384px column (the logo row above it), drawn in the same place on every page load: a one-line status with a small spinner, and a 4px `primary` bar that fills by step. Only its words change, so nothing moves; it stays until the app has drawn its page. No skeleton here. There is no sign-in page: signing in and choosing a church happen in the church menu.
+- **App icons:** the app icon on every platform, the favicon, the Apple touch icon and the PWA icons are the app mark, rendered from `app/tauri/app-icon.svg`: full-bleed for Windows, Linux and the web, on Apple's 824px grid with a soft shadow for macOS (`app-icon-macos.png`), square and opaque for iOS (`app-icon-ios.png`), and an adaptive foreground and background for Android (`app-icon.json`). The theme colour stays `#0070dd`.
 - **Scrollbars:** thin (10px track, 3px transparent border, radius 8) in the `scrollbar` token.
 - **Focus:** a visible 1px inset `focus` ring on inputs. Keyboard focus on controls uses the same colour.
 

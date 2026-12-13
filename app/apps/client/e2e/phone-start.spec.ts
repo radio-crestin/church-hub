@@ -1,0 +1,543 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { type Browser, expect, type Page, test } from '@playwright/test'
+
+import { PhoneAppServer } from './helpers/phone-app'
+import {
+  BIBLE_VERSES,
+  BROKEN_SONG,
+  cutPublicLibrary,
+  EMPTY_BIBLE_XML,
+  JOHN_3_16,
+  PUBLIC_SONGS,
+  ROMANIAN_BIBLE_XML,
+  routeEmptyPublicLibrary,
+  routeMalformedPublicLibrary,
+  routePublicLibrary,
+  routeRadioCrestinBibles,
+} from './helpers/public-library'
+import { findSong, pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
+
+/**
+ * The phone app's first screen (features/phone-start), with no church
+ * computer set: what an App Store reviewer or a new user without one
+ * sees. "Connect to your church computer" is the pairing screen, after
+ * which the phone is the usual app. Without one, it browses Church
+ * Hub's public library and a Bible, read only (features/phone-browse), or
+ * tries the demo church, keeping nothing; each leads back to the first
+ * screen. It runs the phone build (`build:phone`), which ships no lyrics
+ * or Bible text: what it reads comes from the hub and GitHub, and the
+ * demo's built-in backgrounds from the public web app on the hub, all
+ * intercepted here (the public library empty, unless a test fills it).
+ */
+
+const PHONE = { width: 390, height: 844 }
+const IPHONE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+const [FIRST_SONG, SECOND_SONG] = PUBLIC_SONGS.map((song) => song.title)
+
+const phoneApp = new PhoneAppServer()
+
+/** Where the public web app publishes the built-in media (themeBackgroundsBuild.ts). */
+const HUB_ASSETS = 'https://hub.radiocrestin.ro/assets/'
+const THEME_BACKGROUNDS = fileURLToPath(
+  new URL('../../../tauri/resources/theme-backgrounds/', import.meta.url),
+)
+
+/** A file's name as the public build publishes it: its content's hash before its extension. */
+function publishedName(name: string): string {
+  const source = readFileSync(`${THEME_BACKGROUNDS}${name}`)
+  const hash = createHash('sha256').update(source).digest('hex').slice(0, 8)
+  return name.replace(/(\.\w+)$/, `-${hash}$1`)
+}
+
+interface Template {
+  id: number
+  bundledKey: string | null
+  layouts: Record<string, { background?: { imageUrl?: string } }>
+}
+
+interface PhoneOptions {
+  /** The hub link the app was opened with. */
+  openedWith?: string
+  /** The phone's appearance. */
+  colorScheme?: 'light' | 'dark'
+  /** The phone's language. */
+  locale?: string
+}
+
+/**
+ * The Church Hub app on an iPhone, never paired: Tauri's bridge, answering
+ * nothing but the hub link it was opened with, if any.
+ */
+async function openPhoneApp(
+  browser: Browser,
+  { openedWith, colorScheme = 'dark', locale = 'en-US' }: PhoneOptions = {},
+) {
+  const phone = await browser.newContext({
+    baseURL: phoneApp.url,
+    storageState: { cookies: [], origins: [] },
+    viewport: PHONE,
+    userAgent: IPHONE_UA,
+    colorScheme,
+    locale,
+  })
+  await phone.addInitScript((link) => {
+    Object.assign(window, {
+      __TAURI_INTERNALS__: {
+        metadata: {
+          currentWindow: { label: 'main' },
+          currentWebview: { windowLabel: 'main', label: 'main' },
+        },
+        transformCallback: () => 0,
+        unregisterCallback: () => undefined,
+        convertFileSrc: (path: string) => path,
+        invoke: async (command: string) =>
+          command === 'plugin:deep-link|get_current' && link ? [link] : null,
+      },
+    })
+  }, openedWith ?? null)
+  await routeEmptyPublicLibrary(phone)
+  const app = await phone.newPage()
+  await app.goto('/')
+  return { phone, app }
+}
+
+const firstScreen = (app: Page) => app.getByTestId('phone-start')
+
+/** What the phone keeps for itself (the demo must leave it as it was). */
+const phoneStorage = (app: Page) =>
+  app.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
+
+/**
+ * The preview screen swapped for one in the sunrise theme, and a slide
+ * shown on it. Deleting the old screen tells the app to read its screens
+ * again, so the control room's preview takes the new one.
+ */
+async function showSunriseSlide(app: Page, templateId: number) {
+  const screens = (await pageApi(app, 'GET', '/api/screens')).json?.data as {
+    id: number
+    isPreviewScreen: boolean
+  }[]
+  const previous = screens.find((screen) => screen.isPreviewScreen)
+  const screen = await pageApi(app, 'POST', '/api/screens', {
+    name: `Phone sunrise ${Date.now()}`,
+    type: 'primary',
+    templateId,
+    isPreviewScreen: true,
+  })
+  expect(screen.status, JSON.stringify(screen.json)).toBeLessThan(300)
+  if (previous) await pageApi(app, 'DELETE', `/api/screens/${previous.id}`)
+  const song = await pageApi(app, 'POST', '/api/songs', {
+    title: `Phone theme song ${Date.now()}`,
+    slides: [{ content: '<p>Glory to God</p>', sortOrder: 0 }],
+  })
+  const songId = (song.json?.data as { id: number }).id
+  const shown = await pageApi(app, 'POST', '/api/presentation/temporary-song', {
+    songId,
+    slideIndex: 0,
+  })
+  expect(shown.status).toBe(200)
+}
+
+test.describe('The phone app with no church computer', () => {
+  test.describe.configure({ timeout: 240_000 })
+
+  test.beforeAll(async () => {
+    // The phone build takes a while.
+    test.setTimeout(300_000)
+    await phoneApp.start()
+  })
+
+  test.afterAll(() => phoneApp.stop())
+
+  test('without a church computer, it browses the public songs and the Bible, read only, and leads back to the first screen', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await routePublicLibrary(phone)
+    await routeRadioCrestinBibles(phone)
+    await expect(
+      app.getByRole('heading', { name: 'Church Hub on your phone' }),
+    ).toBeVisible()
+    // The phone app ships no songs and no Bible.
+    expect(
+      phoneApp
+        .assets()
+        .filter((name) => /^default-(songs|bibles)\./.test(name)),
+    ).toEqual([])
+    const keptBefore = await phoneStorage(app)
+
+    await app.getByTestId('phone-start-browse').click()
+    const browse = app.getByTestId('phone-browse')
+    await expect(browse.getByTestId('church-song')).toHaveText([
+      FIRST_SONG,
+      SECOND_SONG,
+    ])
+    await browse.getByTestId('church-song-search').fill('morning')
+    await expect(browse.getByTestId('church-song')).toHaveText([SECOND_SONG])
+    await browse.getByTestId('church-song').click()
+    await expect(browse.getByTestId('church-song-view')).toContainText(
+      PUBLIC_SONGS[1].line,
+    )
+    // Nothing to edit, present or save.
+    await expect(
+      browse.getByRole('button', { name: /edit|save|present/i }),
+    ).toHaveCount(0)
+    // The phone's Back: the list, then the first screen.
+    await app.goBack()
+    await expect(browse.getByTestId('church-song-search')).toBeVisible()
+
+    await browse.getByTestId('browse-tab-bible').click()
+    const bible = browse.getByTestId('browse-bible')
+    await expect(bible).toContainText(BIBLE_VERSES.genesis1)
+    await expect(bible.getByTestId('browse-bible-book')).toHaveValue('0')
+    await bible.getByTestId('browse-bible-next').click()
+    await expect(bible).toContainText(BIBLE_VERSES.genesis2)
+    await bible.getByTestId('browse-bible-next').click()
+    await expect(bible).toContainText(BIBLE_VERSES.exodus1)
+    await expect(bible.getByTestId('browse-bible-next')).toBeDisabled()
+    await bible.getByTestId('browse-bible-book').selectOption('0')
+    await expect(bible).toContainText(BIBLE_VERSES.genesis1)
+
+    // Offline, it says it needs the internet.
+    await phone.setOffline(true)
+    await expect(browse).toContainText('Browsing needs the internet')
+    await phone.setOffline(false)
+    await expect(bible).toContainText(BIBLE_VERSES.genesis1)
+
+    await app.goBack()
+    await expect(firstScreen(app)).toBeVisible()
+    expect(await phoneStorage(app)).toBe(keptBefore)
+    await phone.close()
+  })
+
+  test('while the public library is empty, browsing says its songs aren’t available, and a Bible with no book that it can’t be read', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await routeRadioCrestinBibles(phone, EMPTY_BIBLE_XML)
+    await app.getByTestId('phone-start-browse').click()
+    await app.getByTestId('browse-tab-bible').click()
+    await expect(app.getByTestId('phone-browse')).toContainText(
+      'The Bible can’t be read right now.',
+    )
+    await app.getByTestId('browse-tab-songs').click()
+    await expect(app.getByTestId('phone-browse')).toContainText(
+      // The web app's church pages' own text.
+      "The songs aren't available right now.",
+      { timeout: 30_000 },
+    )
+    await app.getByTestId('phone-start-back').click()
+    await expect(firstScreen(app)).toBeVisible()
+    await phone.close()
+  })
+
+  test('the pairing screen leads back to the first screen', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await app.getByTestId('phone-start-connect').click()
+    await expect(
+      app.getByRole('heading', { name: 'Connect to server' }),
+    ).toBeVisible()
+    await app.getByTestId('phone-start-back').click()
+    await expect(firstScreen(app)).toBeVisible()
+    await phone.close()
+  })
+
+  test('the demo’s built-in backgrounds come from the public web app on the hub, and offline a slide goes plain', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await routePublicLibrary(phone)
+    await routeRadioCrestinBibles(phone)
+    const asked: string[] = []
+    let online = true
+    // The hub's copy, with the CORS the phone app's server needs to read it.
+    await phone.route(`${HUB_ASSETS}**`, (route) => {
+      const url = route.request().url()
+      asked.push(url)
+      if (!online) return route.abort('internetdisconnected')
+      const name = url
+        .split('/')
+        .pop()
+        ?.replace(/-[0-9a-f]{8}(\.\w+)$/, '$1')
+      return route.fulfill({
+        body: readFileSync(`${THEME_BACKGROUNDS}${name}`),
+        contentType: 'image/jpeg',
+        // no-store: so that offline below is offline (the hub caches for good).
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-store',
+        },
+      })
+    })
+    await app.getByTestId('phone-try-demo').click()
+    await waitForApp(app)
+
+    const templates = (await pageApi(app, 'GET', '/api/slide-templates')).json
+      ?.data as Template[]
+    const sunrise = templates.find(
+      (template) => template.bundledKey === 'photo_mountain_sunrise',
+    ) as Template
+    const photoUrl = sunrise.layouts.song?.background?.imageUrl ?? ''
+    const photoName = decodeURIComponent(photoUrl.split('/').pop() ?? '')
+    const photo = await app.evaluate(
+      async ({ api, photoUrl }) => {
+        const answer = await fetch(`${api}${photoUrl}`)
+        return {
+          status: answer.status,
+          type: answer.headers.get('content-type'),
+          bytes: (await answer.arrayBuffer()).byteLength,
+        }
+      },
+      { api: WEB_APP_API, photoUrl },
+    )
+    expect(photo).toEqual({
+      status: 200,
+      type: 'image/jpeg',
+      bytes: readFileSync(`${THEME_BACKGROUNDS}${photoName}`).length,
+    })
+    // At the very address the public build publishes it.
+    expect(asked).toContain(
+      `${HUB_ASSETS}theme-backgrounds/${publishedName(photoName)}`,
+    )
+
+    // A slide with that theme draws it in the control room's preview. A
+    // reload starts a fresh demo, so each part sets its slide up again.
+    const background = app
+      .getByTestId('live-preview')
+      .getByTestId('screen-background')
+    await showSunriseSlide(app, sunrise.id)
+    await expect(background.getByTestId('screen-background-image')).toHaveCount(
+      1,
+      { timeout: 30_000 },
+    )
+
+    // Offline: the slide shows on the plain background, asked for once.
+    online = false
+    await app.reload()
+    await waitForApp(app)
+    const askedBefore = asked.length
+    await showSunriseSlide(app, sunrise.id)
+    await expect(background.getByTestId('media-unavailable')).toBeVisible()
+    await expect(background.getByTestId('screen-background-image')).toHaveCount(
+      0,
+    )
+    await app.waitForTimeout(3000)
+    expect(asked.length - askedBefore).toBeLessThanOrEqual(2)
+    await phone.close()
+  })
+
+  test('the demo church reads its songs and Bible from the internet, keeps nothing and leads back to the first screen', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await routePublicLibrary(phone, { withBrokenSong: true })
+    await routeRadioCrestinBibles(phone)
+    const keptBefore = await phoneStorage(app)
+
+    await app.getByTestId('phone-try-demo').click()
+    await app.waitForURL(/\/demo\?lang=en&theme=dark$/)
+    await waitForApp(app)
+    await expect(app.getByTestId('phone-demo-bar')).toContainText(
+      'Nothing you change is kept.',
+    )
+    // It opens on the control room, the public library's first song live;
+    // a song that won't go in is skipped.
+    await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
+    expect(await findSong(app, SECOND_SONG)).toBeDefined()
+    expect(await findSong(app, BROKEN_SONG)).toBeUndefined()
+
+    // The phone's Back moves between the demo's pages, and leaves it only
+    // from its first page.
+    await app.getByTestId('mobile-tab-bible').click()
+    await expect(app.getByTestId('mobile-tab-bible')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await app.goBack()
+    await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
+    expect(new URL(app.url()).pathname).toBe('/demo')
+    await app.goBack()
+    await expect(firstScreen(app)).toBeVisible()
+    await app.goForward()
+    await waitForApp(app)
+    // Its Bible, in its language, is Radio Crestin's, read from GitHub.
+    const translations = await pageApi(app, 'GET', '/api/bible/translations')
+    expect(translations.json?.data).toEqual([
+      expect.objectContaining({ name: 'King James Version' }),
+    ])
+
+    // Settings › Server connection says it's the demo.
+    await app.getByTestId('mobile-tab-more').click()
+    await app.getByTestId('sidebar-link-settings').click()
+    await app.getByRole('link', { name: 'Server connection' }).click()
+    await expect(app.getByTestId('phone-mode-settings')).toContainText(
+      'You’re in the demo church.',
+    )
+    // A page the church computer runs says it needs one.
+    await app.getByTestId('mobile-tab-more').click()
+    await app.getByTestId('sidebar-link-music').click()
+    await expect(app.getByTestId('church-pc-page-state')).toBeVisible()
+    // The church computer's song sources aren't in the demo.
+    await app.getByTestId('mobile-tab-songs').click()
+    await expect(
+      app.getByRole('button', { name: 'Download songs' }),
+    ).toHaveCount(0)
+
+    await app
+      .getByTestId('phone-demo-bar')
+      .getByRole('button', { name: 'Leave the demo' })
+      .click()
+    await expect(firstScreen(app)).toBeVisible()
+    expect(new URL(app.url()).pathname).toBe('/')
+    expect(await phoneStorage(app)).toBe(keptBefore)
+    // One first screen: the phone's Back from it leaves the app.
+    await app.goBack()
+    expect(app.url()).toBe('about:blank')
+    await phone.close()
+  })
+
+  test('opened by a hub link, the demo still starts on its own first page', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser, {
+      openedWith: 'https://hub.radiocrestin.ro/some-church/bible',
+    })
+    await routePublicLibrary(phone)
+    await routeRadioCrestinBibles(phone)
+    await expect(firstScreen(app)).toBeVisible()
+
+    await app.getByTestId('phone-try-demo').click()
+    await app.waitForURL(/\/demo\?lang=en&theme=dark$/)
+    await waitForApp(app)
+    // The control room, the first song live: not the link's Bible page.
+    await expect(app.getByTestId('mobile-tab-bible')).not.toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
+    expect(new URL(app.url()).pathname).toBe('/demo')
+    await phone.close()
+  })
+
+  test('the demo says it needs the internet offline, and that it isn’t available while the public library is empty, with a way back', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    // Its own files loaded first (a real phone has them on board).
+    await expect(firstScreen(app)).toContainText('Try the demo')
+
+    // Offline: the first screen says so and stays.
+    await phone.setOffline(true)
+    await app.getByTestId('phone-try-demo').click()
+    await expect(app.getByTestId('phone-demo-note')).toHaveText(
+      'The demo needs the internet. Connect this phone, then try again.',
+    )
+    expect(new URL(app.url()).pathname).toBe('/')
+
+    // Online, nothing uploaded yet: its loading page says so.
+    await phone.setOffline(false)
+    await app.getByTestId('phone-try-demo').click()
+    const card = app.getByTestId('startup-card')
+    await expect(card).toContainText('The demo isn’t available yet', {
+      timeout: 60_000,
+    })
+    await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+    // The hub out of reach once the demo opened: it needs the internet.
+    await cutPublicLibrary(phone)
+    await card.getByRole('button', { name: 'Try again' }).click()
+    await expect(card).toContainText('The demo needs the internet', {
+      timeout: 60_000,
+    })
+    // iOS has no Back: the loading page leads to the first screen.
+    await card.getByRole('button', { name: 'Back to start' }).click()
+    await expect(firstScreen(app)).toBeVisible()
+    await app.goBack()
+    expect(app.url()).toBe('about:blank')
+    await phone.close()
+  })
+
+  test('a demo that fails says so, not that it needs the internet, and leads back', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await routeMalformedPublicLibrary(phone)
+    await app.getByTestId('phone-try-demo').click()
+    const card = app.getByTestId('startup-card')
+    await expect(card).toContainText('The demo couldn’t start', {
+      timeout: 60_000,
+    })
+    await expect(card).toContainText('Not a library manifest')
+    await expect(card).not.toContainText('needs the internet')
+    await card.getByRole('button', { name: 'Back to start' }).click()
+    await expect(firstScreen(app)).toBeVisible()
+    await phone.close()
+  })
+
+  test('in Romanian, its Bible names the books in Romanian and writes ș ț, in browsing and in the demo', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser, { locale: 'ro-RO' })
+    await routePublicLibrary(phone)
+    // Radio Crestin's Cornilescu 1928: no book names, cedilla letters.
+    await routeRadioCrestinBibles(phone, ROMANIAN_BIBLE_XML)
+
+    await app.getByTestId('phone-start-browse').click()
+    await app.getByTestId('browse-tab-bible').click()
+    const bible = app.getByTestId('browse-bible')
+    await expect(bible.getByTestId('browse-bible-book')).toContainText('Ioan')
+    await expect(bible).toContainText(JOHN_3_16)
+    await app.goBack()
+
+    await app.getByTestId('phone-try-demo').click()
+    await app.waitForURL(/\/demo\?lang=ro&theme=dark$/)
+    await waitForApp(app)
+    const found = await pageApi(app, 'GET', '/api/bible/search?q=Ioan%203%3A16')
+    // "Ioan 3:16" finds the verse, under its Romanian name (a slide's label).
+    const search = found.json?.data as { type: string; results: unknown[] }
+    expect(search.type).toBe('reference')
+    expect(search.results).toContainEqual(
+      expect.objectContaining({
+        bookName: 'Ioan',
+        chapter: 3,
+        verse: 16,
+        text: JOHN_3_16,
+      }),
+    )
+    await phone.close()
+  })
+
+  test('until a theme is chosen, the first screen takes the phone’s appearance and follows it', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser, { colorScheme: 'light' })
+    const root = app.locator('html')
+    await expect(firstScreen(app)).toBeVisible()
+    await expect(root).toHaveClass(/\blight\b/)
+    await app.emulateMedia({ colorScheme: 'dark' })
+    await expect(root).toHaveClass(/\bdark\b/)
+    await expect(root).not.toHaveClass(/\blight\b/)
+    await app.emulateMedia({ colorScheme: 'light' })
+    await expect(root).toHaveClass(/\blight\b/)
+
+    // A theme chosen (the app's own, once it ran on a church computer) stays.
+    await app.evaluate(() => localStorage.setItem('church-hub-theme', 'dark'))
+    await app.reload()
+    await expect(firstScreen(app)).toBeVisible()
+    await expect(root).toHaveClass(/\bdark\b/)
+    await app.emulateMedia({ colorScheme: 'dark' })
+    await app.emulateMedia({ colorScheme: 'light' })
+    await expect(root).toHaveClass(/\bdark\b/)
+    await phone.close()
+
+    const dark = await openPhoneApp(browser, { colorScheme: 'dark' })
+    await expect(firstScreen(dark.app)).toBeVisible()
+    await expect(dark.app.locator('html')).toHaveClass(/\bdark\b/)
+    await dark.phone.close()
+  })
+})

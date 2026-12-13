@@ -1,7 +1,7 @@
 {
   "title": "Galerie",
-  "description": "Toate imaginile și videoclipurile încărcate, într-un singur loc.",
-  "usageNote": "Fă dublu clic pe un fișier pentru a-l prezenta. Fișierele pot fi folosite și ca fundal pentru ecrane (Setări › Ecrane) și pentru cântări (editorul de cântări).",
+  "description": "Aici găsești toate imaginile și videoclipurile încărcate.",
+  "usageNote": "Dă dublu clic pe un fișier ca să-l afișezi pe ecran. Îl poți folosi și ca fundal în Setări › Ecrane sau în editorul de cântări.",
   "filters": {
     "label": "Filtrează după tip",
     "all": "Toate",
@@ -10,45 +10,54 @@
   },
   "kinds": {
     "image": "Imagine",
-    "video": "Video"
+    "video": "Videoclip"
   },
   "upload": {
     "button": "Încarcă fișiere",
     "progress": "Se încarcă {{current}} din {{total}}…",
+    "progressPercent": "Se încarcă {{current}} din {{total}}… {{percent}}%",
     "success_one": "{{count}} fișier încărcat",
     "success_few": "{{count}} fișiere încărcate",
     "success_other": "{{count}} de fișiere încărcate",
     "errors": {
-      "unsupportedType": "{{name}}: acest tip de fișier nu este acceptat. Folosește o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
-      "fileTooLarge": "Fișierul {{name}} este prea mare. Imaginile pot avea până la 50 MB, iar videoclipurile până la 1 GB.",
-      "uploadFailed": "Fișierul {{name}} nu a putut fi încărcat. Încearcă din nou."
+      "unsupportedType": "Formatul fișierului „{{name}}” nu e acceptat. Alege o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
+      "fileTooLarge": "Fișierul „{{name}}” e prea mare. Alege o imagine de cel mult 50 MB sau un videoclip de cel mult 1 GB.",
+      "fileTooLargeForStorage": "Fișierul „{{name}}” e prea mare pentru spațiul bisericii. Alege un fișier de cel mult {{max}}.",
+      "storageFull": "Nu s-a putut încărca fișierul „{{name}}” pentru că spațiul bisericii e plin ({{used}} ocupați din {{total}}). Șterge fișierele de care nu mai ai nevoie și încearcă din nou.",
+      "needsChurchPc": "Deocamdată, poți încărca fișierul „{{name}}” doar de pe calculatorul bisericii.",
+      "uploadFailed": "Nu s-a putut încărca fișierul „{{name}}”. Încearcă din nou."
     }
   },
   "item": {
     "preview": "Previzualizează",
     "delete": "Șterge",
-    "present": "Prezintă pe ecrane"
+    "present": "Afișează pe ecran",
+    "localOnly": "Doar pe acest calculator",
+    "localOnlyReason": {
+      "file_too_large": "Fișierul e prea mare pentru spațiul bisericii, așa că nu-l poți afișa pe telefon sau în aplicația web.",
+      "quota_exceeded": "Spațiul bisericii e plin, așa că nu poți afișa fișierul pe telefon sau în aplicația web."
+    }
   },
   "preview": {
     "close": "Închide",
-    "present": "Prezintă"
+    "present": "Afișează"
   },
   "present": {
     "failed": "Fișierul nu a putut fi afișat pe ecrane. Încearcă din nou."
   },
   "delete": {
     "confirmTitle": "Ștergi acest fișier?",
-    "confirmMessage": "Fișierul este eliminat din aplicație. Ecranele și cântările care îl folosesc ca fundal nu îl vor mai afișa.",
+    "confirmMessage": "Fișierul va fi șters din aplicație. Nu va mai apărea ca fundal pe ecrane sau la cântări.",
     "confirm": "Șterge",
     "failed": "Fișierul nu a putut fi șters. Încearcă din nou."
   },
   "empty": {
-    "all": "Nu ai încărcat încă niciun fișier",
-    "image": "Nu ai încărcat încă nicio imagine",
-    "video": "Nu ai încărcat încă niciun videoclip",
-    "hint": "Videoclipurile MP4 (H.264) sau WebM merg pe orice platformă; imaginile pot fi JPG, PNG, WebP sau GIF."
+    "all": "Niciun fișier încărcat",
+    "image": "Nicio imagine încărcată",
+    "video": "Niciun videoclip încărcat",
+    "hint": "Poți încărca imagini JPG, PNG, WebP sau GIF. Pentru videoclipuri care se redau pe orice platformă, folosește MP4 (H.264) sau WebM."
   },
   "errors": {
-    "loadFailed": "Fișierele încărcate nu au putut fi afișate."
+    "loadFailed": "Nu s-a putut încărca lista de fișiere."
   }
 }

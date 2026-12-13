@@ -197,7 +197,6 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     labelKey: 'sidebar:navigation.gallery',
     to: '/gallery',
     permission: 'displays.view',
-    pcOnly: true,
   },
   livestream: {
     id: 'livestream',

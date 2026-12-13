@@ -10,6 +10,7 @@ import {
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { openSealed, SEALED } from './helpers/sealed-secrets'
 import { SyncService } from './helpers/sync-service'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
@@ -68,8 +69,7 @@ async function signInByRedirects(
     data: { intent },
   })
   expect(started.status()).toBe(200)
-  const page = await fetch((await started.json()).data.authUrl)
-  return page.text()
+  return followSignIn((await started.json()).data.authUrl)
 }
 
 /**
@@ -287,7 +287,9 @@ test.describe
       const tools = page.getByTestId('cloud-owner-tools')
       await tools.getByTestId('cloud-revoke-all').click()
       const confirm = page.getByTestId('cloud-revoke-confirm')
-      await confirm.getByRole('button', { name: /revo/i }).click()
+      await confirm
+        .getByRole('button', { name: /remove all access|retrage accesul/i })
+        .click()
       await expect(confirm).toBeHidden({ timeout: 20_000 })
 
       expect(
@@ -317,7 +319,7 @@ test.describe
       await page.goto('/settings/cloud')
       const section = page.getByTestId('church-hub-cloud')
       google.account = OWNER
-      await signInFromPage(page, 'cloud-recover-google')
+      await signInFromPage(page, 'cloud-recover')
       const church = section.getByTestId(`owner-church-${churchId}`)
       await church.getByTestId('owner-church-recover').click(SLOW)
       await expect(section.getByTestId('cloud-owner-email')).toContainText(
@@ -428,7 +430,7 @@ test.describe
         '/sync/churches/{churchId}/owner',
         '/sync/churches/{churchId}/takeover',
         '/sync/owner/sign-in',
-        '/sync/owner/callback',
+        '/sync/auth/finish',
         '/sync/owner/churches',
         '/sync/owner/churches/{churchId}/recover',
         '/sync/owner/churches/{churchId}/reset',

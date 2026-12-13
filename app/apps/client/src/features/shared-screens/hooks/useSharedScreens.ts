@@ -10,21 +10,21 @@ import {
 /** While the list is open, its viewer counts follow this closely. */
 const REFRESH_MS = 5000
 
-const sharedScreensKey = (screenId: number) => ['shared-screens', screenId]
+const sharedScreensKey = ['shared-screens']
 
-/** A screen's live links, with their viewers, and making and revoking them. */
-export function useSharedScreens(screenId: number) {
+/** The live links (every screen's), with their viewers, and making and deleting them. */
+export function useSharedScreens({ enabled = true } = {}) {
   const queryClient = useQueryClient()
-  const key = sharedScreensKey(screenId)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: key })
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: sharedScreensKey })
   const links = useQuery({
-    queryKey: key,
-    queryFn: () => listSharedScreens(screenId),
+    queryKey: sharedScreensKey,
+    queryFn: () => listSharedScreens(),
     refetchInterval: REFRESH_MS,
+    enabled,
   })
   const share = useMutation({
-    mutationFn: (input: Omit<ShareScreenInput, 'screenId'>) =>
-      shareScreen({ ...input, screenId }),
+    mutationFn: (input: ShareScreenInput) => shareScreen(input),
     onSuccess: refresh,
   })
   const unshare = useMutation({ mutationFn: unshareScreen, onSuccess: refresh })

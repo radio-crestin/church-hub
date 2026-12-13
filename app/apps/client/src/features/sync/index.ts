@@ -3,10 +3,12 @@ export {
   CloudRecoverCard,
   CloudSyncOff,
   CloudSyncOn,
+  OwnerSignInButtons,
 } from './cloud/components'
-export { useCloudSyncSignIn } from './cloud/hooks'
+export { useCloudSyncSignIn, useOwnerProviderChoice } from './cloud/hooks'
 export {
   disconnectCloud,
+  type OwnerSignIn,
   type OwnerSignInIntent,
   signOutOfChurchHubCloud,
 } from './cloud/service'
@@ -20,6 +22,7 @@ export {
   syncStatusQueryKey,
   syncUpdatesQueryKey,
   useLibraryLoading,
+  useLibraryLoadingKnown,
   useMarkEntitySeen,
   useMarkSyncUpdatesSeen,
   useSyncConfig,

@@ -136,17 +136,39 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  '/api/sync/cloud/owner/providers': {
+    get: {
+      tags: ['Sync'],
+      summary: 'Who the owner can sign in with',
+      description:
+        'The providers the sync service signs owners in with (its /sync/owner/providers), Apple first, a code by email last: `["apple", "google", "email"]` once Sign in with Apple and email codes are set up there. A service from before Apple, or one that does not answer within 3 seconds, gives `["google"]`. Only accessible from localhost.',
+      responses: {
+        '200': json('The providers', {
+          providers: {
+            type: 'array',
+            items: { type: 'string', enum: ['apple', 'google', 'email'] },
+          },
+        }),
+        '403': error('Not from localhost'),
+      },
+    },
+  },
   '/api/sync/cloud/owner/sign-in': {
     post: {
       tags: ['Sync'],
-      summary: 'Start the owner’s Google sign-in',
+      summary: 'Start the owner’s sign-in (Google or Apple)',
       description:
-        'The Church Hub Cloud sign-in. Returns the sync service’s sign-in URL to open in the browser. A nonce only this PC knows rides along; the sign-in returns to /api/sync/cloud/owner/callback with a one-hour owner ticket, kept in memory (never in the database or backups). `connect` then turns cloud sync on owned by that account, `claim` makes this guest church theirs, `manage` only signs in. For a super admin, when this PC is not signed in to cloud backup and the sync service is the backend cloud backup lives on, the hash of a verifier this server keeps rides along as `backupChallenge`, and the same sign-in signs this PC in to cloud backup too.',
+        'The Church Hub Cloud sign-in, with Google or, when `provider` is `apple` or `email`, with Apple or a code sent by email (the sync service’s own code page). Returns the sync service’s sign-in URL to open in the browser. A nonce only this PC knows rides along; the sign-in returns to /api/sync/cloud/owner/callback with a one-hour owner ticket, kept in memory (never in the database or backups). `connect` then turns cloud sync on owned by that account, `claim` makes this guest church theirs, `manage` only signs in. For a super admin, when this PC is not signed in to cloud backup and the sync service is the backend cloud backup lives on, the hash of a verifier this server keeps rides along as `backupChallenge`, and the same sign-in signs this PC in to cloud backup too.',
       requestBody: body(
         {
           intent: {
             type: 'string',
             enum: ['connect', 'claim', 'manage'],
+          },
+          provider: {
+            type: 'string',
+            enum: ['google', 'apple', 'email'],
+            description: 'Who signs the owner in; Google when left out.',
           },
           profile: {
             type: 'object',
@@ -164,7 +186,7 @@ export const syncOwnerPaths: Record<string, Record<string, unknown>> = {
       ),
       responses: {
         '200': json('The URL to open', { authUrl: { type: 'string' } }),
-        '400': error('No valid intent'),
+        '400': error('No valid intent or provider'),
         '403': error('Not from localhost'),
       },
     },

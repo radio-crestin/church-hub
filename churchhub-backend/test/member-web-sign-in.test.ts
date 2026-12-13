@@ -18,9 +18,9 @@ import { backupEnv, BackupHarness } from './support/backupHarness'
  * the church from the list. Run with `bun test` from churchhub-backend/.
  */
 const SYNC_SECRET = 'test-sync-secret'
-const OWNER = { googleSub: 'sub-owner', email: 'owner@example.com' }
-const MEMBER = { googleSub: 'sub-member', email: 'singer@example.com' }
-const STRANGER = { googleSub: 'sub-stranger', email: 'stranger@example.com' }
+const OWNER = { subject: 'sub-owner', email: 'owner@example.com' }
+const MEMBER = { subject: 'sub-member', email: 'singer@example.com' }
+const STRANGER = { subject: 'sub-stranger', email: 'stranger@example.com' }
 const WEB = 'https://hub.test'
 
 const env = backupEnv({
@@ -83,13 +83,13 @@ async function churchWithUsers() {
 }
 
 test('a web page gets the sign-in in its fragment; the PC still in its query', async () => {
-  const web = await harness.ownerSignIn({ sub: MEMBER.googleSub, email: MEMBER.email }, undefined, `${WEB}/login`)
+  const web = await harness.ownerSignIn({ sub: MEMBER.subject, email: MEMBER.email }, undefined, `${WEB}/login`)
   expect(web.back?.search).toBe('')
   const fragment = new URLSearchParams(web.back?.hash.slice(1))
   expect(fragment.get('ticket')).toMatch(/^cho_/)
   expect(fragment.get('nonce')).toBeTruthy()
 
-  const pc = await harness.ownerSignIn({ sub: OWNER.googleSub, email: OWNER.email })
+  const pc = await harness.ownerSignIn({ sub: OWNER.subject, email: OWNER.email })
   expect(pc.back?.searchParams.get('ticket')).toMatch(/^cho_/)
   expect(pc.back?.hash).toBe('')
 })

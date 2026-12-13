@@ -252,6 +252,7 @@ export function getSchedules(): Schedule[] {
     const results = db
       .select({
         id: schedules.id,
+        uuid: schedules.uuid,
         title: schedules.title,
         description: schedules.description,
         autoplaySeconds: schedules.autoplaySeconds,
@@ -277,6 +278,7 @@ export function getSchedules(): Schedule[] {
 
     return results.map((record) => ({
       id: record.id,
+      uuid: record.uuid,
       title: record.title,
       description: record.description,
       automation: toScheduleAutomation(record),
@@ -451,6 +453,7 @@ export function getScheduleById(
 
     return {
       id: schedule.id,
+      uuid: schedule.uuid,
       title: schedule.title,
       description: schedule.description,
       automation: toScheduleAutomation(schedule),

@@ -1,6 +1,7 @@
 import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
+import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import {
   getPresentationState,
   setOnSongPresentedCallback,
@@ -213,6 +214,21 @@ export function setOBSStatusProvider(
   getOBSStatusCallback = callback
 }
 
+// The running stream, for new clients (null: none started by Church Hub)
+let getLivestreamStatusCallback:
+  | (() => LivestreamStatusMessage['payload'] | null)
+  | null = null
+
+/**
+ * Register a callback that gives a new WebSocket client the stream Church
+ * Hub runs, so a page opened mid-stream shows it live, YouTube or not.
+ */
+export function setLivestreamStatusProvider(
+  callback: () => LivestreamStatusMessage['payload'] | null,
+) {
+  getLivestreamStatusCallback = callback
+}
+
 // Callback to get initial music player state for new clients
 let getMusicStateCallback:
   | (() => MusicPlayerStateMessage['payload'] | null)
@@ -315,6 +331,16 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
         `Failed to send initial OBS status to ${clientId}: ${error}`,
       )
     }
+  }
+
+  const livestreamStatus = getLivestreamStatusCallback?.()
+  if (livestreamStatus) {
+    ws.send(
+      JSON.stringify({
+        type: 'livestream_status',
+        payload: livestreamStatus,
+      } satisfies LivestreamStatusMessage),
+    )
   }
 
   // Send initial music player state to the new client
@@ -802,8 +828,10 @@ export type StreamStartStep =
   | 'creating_broadcast'
   | 'waiting_for_ready'
   | 'delay_before_stream'
+  | 'starting_engine'
   | 'starting_obs'
   | 'completed'
+  | 'cancelled'
   | 'error'
 
 export type StreamStartProgressMessage = {
@@ -811,9 +839,12 @@ export type StreamStartProgressMessage = {
   payload: {
     step: StreamStartStep
     progress: number
-    message: string
+    /** While waiting for YouTube: the seconds before the video starts. */
+    secondsLeft?: number
     broadcastId?: string
     error?: string
+    /** A refused start: what the pages explain and offer to fix. */
+    errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
     updatedAt: number
   }
 }
@@ -866,11 +897,31 @@ export function broadcastOBSStreamingStatus(
   }
 }
 
+type OBSSceneListener = (sceneName: string) => void
+const obsSceneListeners = new Set<OBSSceneListener>()
+
+/**
+ * Calls `listener` with every OBS scene sent to the clients (the same scene
+ * may come twice: when Church Hub switches it and when OBS confirms).
+ * Returns the function that stops it.
+ */
+export function onOBSSceneBroadcast(listener: OBSSceneListener): () => void {
+  obsSceneListeners.add(listener)
+  return () => obsSceneListeners.delete(listener)
+}
+
 /**
  * Broadcasts current OBS scene to all connected clients
  */
 export function broadcastOBSCurrentScene(sceneName: string) {
   notifyDisplayChange()
+  for (const listener of obsSceneListeners) {
+    try {
+      listener(sceneName)
+    } catch (error) {
+      wsLogger.error(`OBS scene listener failed: ${error}`)
+    }
+  }
   const message = JSON.stringify({
     type: 'obs_current_scene',
     payload: {
@@ -953,6 +1004,31 @@ export function broadcastStreamStartProgress(
   wsLogger.debug(
     `Broadcasting stream start progress (${status.step}) to ${clients.size} clients`,
   )
+
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+export type HlsStatusMessage = {
+  type: 'hls_status'
+  payload: HlsUploadStatus
+}
+
+/**
+ * Broadcasts the livestream's HLS upload (segments up, how far behind, the
+ * last error) to all connected clients
+ */
+export function broadcastHlsStatus(status: HlsUploadStatus) {
+  const message = JSON.stringify({
+    type: 'hls_status',
+    payload: status,
+  } satisfies HlsStatusMessage)
 
   for (const [clientId, conn] of clients) {
     try {

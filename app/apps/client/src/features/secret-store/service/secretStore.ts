@@ -13,6 +13,9 @@ export type SecretFeature =
   | 'ai-search'
   | 'live-translation'
   | 'users'
+  | 'livestream-hls'
+  | 'webhooks'
+  | 'stream-source'
 
 export interface SecretStoreStatus {
   /** Where the key sealing saved secrets is kept; null while locked. */

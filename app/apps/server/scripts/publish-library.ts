@@ -8,11 +8,15 @@
  * tab, or it stays as it is when already listed.
  *
  *   LIBRARY_PUBLISH_TOKEN=… bun scripts/publish-library.ts <song file> <sourceId> [name] [category]
+ *   bun scripts/publish-library.ts --out <dir> <song file> <sourceId> [name] [category]
  *
  * <song file>: a .chsongs bundle (or any ZIP of OpenSong files); name and
  * category default to the bundle's. The service is CHURCH_HUB_SYNC_URL,
  * else the default backend. Run by resurse-crestine-archive.yml after it
  * builds resurse-crestine.chsongs (docs/managed-song-sources.md).
+ * `--out <dir>` sends nothing and needs no token: it writes the library's
+ * files into <dir> at the public bucket's keys, for an admin to upload by
+ * hand (the phone app's sample songs, docs/mobile-apps.md).
  */
 import { readFileSync } from 'node:fs'
 import {
@@ -22,15 +26,21 @@ import {
   readSongBundleZip,
 } from '@church-hub/song-formats'
 
+import { writeLibraryFiles } from './writeLibraryFiles'
 import { getSyncServiceUrl } from '../src/service/sync/cloud/getSyncServiceUrl'
 
 const TIMEOUT_MS = 120_000
 
-const [file, sourceId, nameArg, categoryArg] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const outAt = args.indexOf('--out')
+const outDir = outAt === -1 ? undefined : args[outAt + 1]
+const [file, sourceId, nameArg, categoryArg] =
+  outAt === -1 ? args : args.toSpliced(outAt, 2)
 const token = process.env.LIBRARY_PUBLISH_TOKEN
-if (!file || !sourceId || !token) {
+if (!file || !sourceId || (outAt !== -1 && !outDir) || (!outDir && !token)) {
   process.stderr.write(
-    'Usage: LIBRARY_PUBLISH_TOKEN=… bun scripts/publish-library.ts <song file> <sourceId> [name] [category]\n',
+    'Usage: LIBRARY_PUBLISH_TOKEN=… bun scripts/publish-library.ts <song file> <sourceId> [name] [category]\n' +
+      '       bun scripts/publish-library.ts --out <dir> <song file> <sourceId> [name] [category]\n',
   )
   process.exit(1)
 }
@@ -93,6 +103,16 @@ const { manifest, shards } = await buildLibrary(
   },
   songs,
 )
+
+if (outDir) {
+  for (const key of writeLibraryFiles(outDir, { manifest, shards })) {
+    process.stdout.write(`${outDir}/${key}\n`)
+  }
+  process.stdout.write(
+    `${sourceId}: ${manifest.songCount} songs written under ${outDir}, nothing sent\n`,
+  )
+  process.exit(0)
+}
 
 const published = await readPublished()
 if (published?.checksum === manifest.checksum) {

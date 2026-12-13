@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 
 import { type BackendProcess, startBackendProcess } from './backend-process'
 import { SYNC_SERVICE_PORT } from '../../playwright.config'
@@ -21,6 +22,10 @@ export const SYNC_BUCKET = 'church-hub-sync'
  */
 /** The service's SYNC_SECRET in every spec. */
 const SYNC_SECRET = 'e2e-sync-secret'
+/** Sends better-auth's calls to Google's and Apple's fixed addresses to the stand-ins. */
+const FETCH_SHIM = fileURLToPath(
+  new URL('./backend-fetch-shim.ts', import.meta.url),
+)
 
 /**
  * An owner ticket for a Google account, signed as the service signs them
@@ -53,6 +58,7 @@ export class SyncService {
       {
         PORT: String(SYNC_SERVICE_PORT),
         HOST: '127.0.0.1',
+        // No BETTER_AUTH_SECRET, as production: better-auth's is derived from SYNC_SECRET.
         SYNC_SECRET,
         S3_ENDPOINT: s3Endpoint,
         S3_BUCKET: SYNC_BUCKET,
@@ -64,7 +70,11 @@ export class SyncService {
         SYNC_RATE_LIMIT_PER_MINUTE: '1000',
         ...env,
       },
-      { ready: [READY_LINE, SYNC_READY_LINE], failed: SYNC_DISABLED_LINE },
+      {
+        ready: [READY_LINE, SYNC_READY_LINE],
+        failed: SYNC_DISABLED_LINE,
+        preload: FETCH_SHIM,
+      },
     )
   }
 

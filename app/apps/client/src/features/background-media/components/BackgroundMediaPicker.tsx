@@ -2,8 +2,6 @@ import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
-import { hasChurchPc } from '~/features/app-runtime'
 import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
@@ -16,12 +14,12 @@ import {
   useDeleteBackgroundMedia,
   useUploadBackgroundMedia,
 } from '../hooks'
-import {
-  type BackgroundMedia,
-  type BackgroundMediaKind,
-  type BackgroundMediaSelection,
-  BackgroundMediaUploadError,
+import type {
+  BackgroundMedia,
+  BackgroundMediaKind,
+  BackgroundMediaSelection,
 } from '../service'
+import { uploadErrorValues } from '../utils/uploadErrorValues'
 import { validateBackgroundMediaFile } from '../utils/validateBackgroundMediaFile'
 
 const logger = createLogger('app:background-media')
@@ -49,18 +47,16 @@ export function BackgroundMediaPicker({
   value,
   onChange,
 }: BackgroundMediaPickerProps) {
-  const { t } = useTranslation('presentation')
+  const { t, i18n } = useTranslation('presentation')
   const { showToast } = useToast()
   const { hasPermission } = usePermissions()
   const canView = hasPermission('displays.view')
   const canEdit = hasPermission('displays.edit')
-  // The gallery's files are on the church computer.
-  const galleryHere = !isWebApp || hasChurchPc()
   const {
     data: media = [],
     isLoading,
     isError,
-  } = useBackgroundMediaList({ enabled: canView && galleryHere })
+  } = useBackgroundMediaList({ enabled: canView })
   const uploadMutation = useUploadBackgroundMedia()
   const deleteMutation = useDeleteBackgroundMedia()
   const { confirmUpload, modal: heavyGifWarning } = useConfirmHeavyGifUpload()
@@ -89,11 +85,8 @@ export function BackgroundMediaPicker({
       onSuccess: (uploaded) => onChangeRef.current(uploaded),
       onError: (error) => {
         logger.error(`Upload of ${file.name} failed`, error)
-        const code =
-          error instanceof BackgroundMediaUploadError
-            ? error.code
-            : 'uploadFailed'
-        showToast(t(`screens.background.errors.${code}`), 'error')
+        const { code, values } = uploadErrorValues(error, i18n.language)
+        showToast(t(`screens.background.errors.${code}`, values), 'error')
       },
     })
   }
@@ -128,22 +121,12 @@ export function BackgroundMediaPicker({
     )
   }
 
-  if (!galleryHere) {
-    return (
-      <p
-        data-testid="background-media-needs-church-pc"
-        className="text-xs text-fg-hint"
-      >
-        {t('common:churchPc.reasons.gallery')}
-      </p>
-    )
-  }
-
   return (
     <div data-testid="background-media-picker" className="space-y-2">
       {canEdit && (
         <BackgroundMediaUploadButton
           isUploading={uploadMutation.isPending}
+          progress={uploadMutation.progress}
           onFileSelected={(file) => void handleFileSelected(file)}
         />
       )}

@@ -200,7 +200,7 @@ test.describe('Song Discovery — staging UI', () => {
     await page.goto(`/songs/discover?source=${sourceId}`)
     await expect(
       page.getByRole('heading', {
-        name: /Download the latest songs|Descarcă ultimele cântări/,
+        name: /^(Download songs|Descarcă cântări)$/,
       }),
     ).toBeVisible()
     const newBox = page.getByRole('checkbox', { name: new RegExp(newTitle) })

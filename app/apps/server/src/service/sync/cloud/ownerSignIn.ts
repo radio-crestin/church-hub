@@ -3,10 +3,10 @@ import { randomBytes } from 'node:crypto'
 import { saveChurchProfile } from './church-profile/saveChurchProfile'
 import type { ChurchProfileInput } from './church-profile/types'
 import { claimCloudChurch } from './claimCloudChurch'
-import { getCloudIdentity } from './cloudIdentityStore'
 import { connectCloudSync } from './connectCloudSync'
-import { getSyncServiceUrl } from './getSyncServiceUrl'
+import { ownerServiceUrl } from './ownerServiceUrl'
 import { readTicketEmail, setOwnerSession } from './ownerSession'
+import type { SignInProvider } from './ownerSignInProviders'
 import { createLogger } from '../../../utils/logger'
 import { getServerPort } from '../../../utils/serverPort'
 import { toErrorMessage } from '../../../utils/toErrorMessage'
@@ -43,8 +43,8 @@ interface PendingSignIn {
 const pending = new Map<string, PendingSignIn>()
 
 /**
- * Starts the Church Hub Cloud sign-in (the owner's Google sign-in) through
- * the sync service: a nonce only this PC knows rides along and must come
+ * Starts the Church Hub Cloud sign-in (the owner's sign-in with Google, or
+ * with Apple) through the sync service: a nonce only this PC knows rides along and must come
  * back, so a ticket arriving at the local callback from a sign-in someone
  * else started is refused. When `linkCloudBackup` allows it and this PC
  * isn't signed in to cloud backup yet, the hash of a verifier kept here
@@ -57,14 +57,15 @@ export async function startOwnerSignIn(
     linkCloudBackup = false,
     profile = null,
     startedBy = null,
+    provider = 'google',
   }: {
     linkCloudBackup?: boolean
     profile?: ChurchProfileInput | null
     startedBy?: number | null
+    provider?: SignInProvider
   } = {},
 ): Promise<{ authUrl: string }> {
-  const identity = await getCloudIdentity()
-  const base = identity?.serviceUrl ?? serviceUrl ?? getSyncServiceUrl()
+  const base = await ownerServiceUrl(serviceUrl)
   const nonce = randomBytes(24).toString('base64url')
   const now = Date.now()
   for (const [key, entry] of pending) {
@@ -88,6 +89,8 @@ export async function startOwnerSignIn(
   )
   url.searchParams.set('nonce', nonce)
   if (backup) url.searchParams.set('backupChallenge', backup.challenge)
+  // Released services know Google only, and take it when none is named.
+  if (provider !== 'google') url.searchParams.set('provider', provider)
   return { authUrl: url.toString() }
 }
 

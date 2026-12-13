@@ -23,7 +23,7 @@ import { SyncService } from './helpers/sync-service'
  */
 
 const OWNER = { sub: 'google-hub-owner', email: 'hub.owner@example.com' }
-const NEXT = /^(Next|Continuă)$/
+const NEXT = /^(Continue|Continuă)$/
 const SIGN_IN = /^(Sign in with Google|Conectează-te cu Google)$/
 const SIDEBAR_KEY = 'sidebar_configuration'
 /**

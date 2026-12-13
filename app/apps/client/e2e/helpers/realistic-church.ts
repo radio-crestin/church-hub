@@ -68,9 +68,21 @@ export const churchUser = (name: string, data: Record<string, unknown>) =>
     ...data,
   })
 
+/**
+ * What a PC sends for a song it never presented, keyed or edited by hand
+ * (serializeLibrary.ts): the fixture keeps none of that (1f59998cf).
+ */
+const UNUSED_SONG = {
+  keyLine: null,
+  presentationCount: 0,
+  lastPresentedAt: null,
+  lastManualEdit: null,
+}
+
 function songChanges(songs: FixtureSong[], categories: Map<string, string>) {
   return songs.map(({ categoryName, slides, ...song }) =>
     change('song', {
+      ...UNUSED_SONG,
       ...song,
       categoryUuid: categoryName
         ? (categories.get(categoryName) ?? null)

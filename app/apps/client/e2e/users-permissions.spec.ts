@@ -192,7 +192,7 @@ test.describe('Users & permissions', () => {
       page.getByText(/full access|acces complet/i).first(),
     ).toBeVisible({ timeout: 10000 })
     await expect(
-      page.getByRole('button', { name: /log out|deconectare/i }),
+      page.getByRole('button', { name: /sign out|deconectează-te/i }),
     ).toBeVisible()
   })
 

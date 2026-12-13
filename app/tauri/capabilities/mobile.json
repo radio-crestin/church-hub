@@ -22,6 +22,7 @@
     "websocket:default",
     "keep-screen-on:default",
     "screen-brightness:default",
-    "barcode-scanner:default"
+    "barcode-scanner:default",
+    "deep-link:default"
   ]
 }

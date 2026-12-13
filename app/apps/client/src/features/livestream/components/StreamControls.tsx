@@ -6,7 +6,12 @@ import { isMIDIShortcut, useAppShortcuts } from '~/features/keyboard-shortcuts'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { ConfirmModal } from '../../../ui/modal'
 import { Tooltip } from '../../../ui/tooltip'
-import { useOBSConnection, useStreaming, useYouTubeAuth } from '../hooks'
+import {
+  useOBSConnection,
+  useStreaming,
+  useStreamSourceConfig,
+  useYouTubeAuth,
+} from '../hooks'
 
 export function StreamControls() {
   const { t } = useTranslation('livestream')
@@ -31,7 +36,13 @@ export function StreamControls() {
     return keyboardShortcut
   }, [shortcuts])
 
-  const hasConnection = isAuthenticated || isConnected
+  // Through Church Hub (OBS → Church Hub, Camera) the web stream needs
+  // neither YouTube nor a connected OBS.
+  const { config } = useStreamSourceConfig()
+  const hasConnection =
+    isAuthenticated ||
+    isConnected ||
+    (!!config && config.source !== 'obs-direct')
   const canStart = hasConnection && !isLive
 
   const isStartingStream =
@@ -52,7 +63,8 @@ export function StreamControls() {
     stop()
   }
 
-  const isButtonDisabled = !hasConnection || isStarting
+  // Once the start reports its steps, the button offers to cancel it.
+  const isButtonDisabled = !hasConnection || (isStarting && !isStartingStream)
 
   const startButton = (
     <button
@@ -120,6 +132,7 @@ export function StreamControls() {
         onConfirm={handleCancelConfirm}
         onCancel={() => setShowCancelConfirm(false)}
         variant="danger"
+        testId="cancel-start-dialog"
       />
     </>
   )

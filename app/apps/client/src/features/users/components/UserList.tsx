@@ -1,5 +1,5 @@
-import { Plus, Search, Users, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Plus, Search, Users } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
@@ -7,14 +7,15 @@ import { useUserDeviceCounts } from '~/features/cloud-devices'
 import { PublicUserCard } from '~/features/public-access'
 import { usePermissions } from '~/provider/permissions-provider'
 import { SectionHeader } from '~/ui/page'
+import { NewUserDialog } from './NewUserDialog'
 import { UserCard } from './UserCard'
-import { UserForm, type UserFormData } from './UserForm'
+import type { UserFormData } from './UserForm'
+import { UserFormDialog } from './UserFormDialog'
 import { UserQRModal } from './UserQRModal'
 import { ConfirmModal } from '../../../ui/modal/ConfirmModal'
 import { ClearSearchButton } from '../../../ui/search'
 import { useToast } from '../../../ui/toast'
 import {
-  useCreateUser,
   useDeleteUser,
   useRegenerateToken,
   useSetUserPassword,
@@ -37,7 +38,6 @@ export function UserList() {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const { data: users, isLoading, error } = useUsers()
-  const createUser = useCreateUser()
   const updateUser = useUpdateUser()
   const deleteUser = useDeleteUser()
   const updatePermissions = useUpdatePermissions()
@@ -62,34 +62,6 @@ export function UserList() {
         return a.name.localeCompare(b.name)
       })
   }, [users, search])
-  const formDialogRef = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const dialog = formDialogRef.current
-    if (!dialog) return
-
-    if (modal.type === 'create' || modal.type === 'edit') {
-      dialog.showModal()
-    } else {
-      dialog.close()
-    }
-  }, [modal.type])
-
-  const handleCreate = async (data: UserFormData) => {
-    try {
-      const result = await createUser.mutateAsync({
-        name: data.name,
-        email: data.email || null,
-        permissions: data.permissions,
-        password: data.password || undefined,
-      })
-      setModal({ type: 'qr', user: result.user })
-      showToast(t('sections.users.toast.created'), 'success')
-    } catch {
-      showToast(t('sections.users.toast.error'), 'error')
-    }
-  }
-
   const handleEdit = async (data: UserFormData) => {
     if (modal.type !== 'edit') return
 
@@ -276,47 +248,18 @@ export function UserList() {
         </div>
       )}
 
-      {/* Create/Edit Dialog — fixed header (title + close) and a sticky footer
-          (provided by UserForm), with only the form body scrolling between.
-          The flex layout lives on an INNER wrapper, never on the <dialog>
-          itself: a `display:flex` on the element overrides the user-agent
-          `display:none` of a closed dialog, which would leave it visible (and
-          tiny) all the time. */}
-      <dialog
-        ref={formDialogRef}
-        className="fixed inset-0 m-auto p-0 rounded-xl border border-line shadow-popover backdrop:bg-black/50 bg-panel max-w-2xl w-[calc(100%-2rem)] max-h-[90vh] overflow-hidden"
+      <NewUserDialog
+        open={modal.type === 'create'}
         onClose={() => setModal({ type: 'none' })}
-        onClick={(e) => {
-          if (e.target === formDialogRef.current) {
-            setModal({ type: 'none' })
-          }
-        }}
-      >
-        <div className="flex max-h-[90vh] flex-col overflow-hidden">
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
-            <h2 className="text-base font-semibold text-fg">
-              {modal.type === 'create'
-                ? t('sections.users.modals.create.title')
-                : t('sections.users.modals.edit.title')}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'none' })}
-              aria-label={t('sections.users.modals.cancel')}
-              className="-mr-1.5 shrink-0 rounded-lg p-1.5 text-fg-hint transition-colors hover:bg-hover hover:text-fg-body"
-            >
-              <X strokeWidth={1.5} size={16} />
-            </button>
-          </div>
-          <UserForm
-            key={modal.type === 'edit' ? modal.user.id : 'create'}
-            user={modal.type === 'edit' ? modal.user : undefined}
-            onSubmit={modal.type === 'create' ? handleCreate : handleEdit}
-            onCancel={() => setModal({ type: 'none' })}
-            isLoading={createUser.isPending || updateUser.isPending}
-          />
-        </div>
-      </dialog>
+        onCreated={(user) => setModal({ type: 'qr', user })}
+      />
+      <UserFormDialog
+        open={modal.type === 'edit'}
+        user={modal.type === 'edit' ? modal.user : undefined}
+        onSubmit={handleEdit}
+        onClose={() => setModal({ type: 'none' })}
+        isLoading={updateUser.isPending}
+      />
 
       {/* QR Code Modal */}
       {modal.type === 'qr' && (

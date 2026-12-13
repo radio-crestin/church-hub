@@ -9,6 +9,7 @@ import {
 } from '@playwright/test'
 
 import { PublicAppServer } from './helpers/public-app'
+import { relayOnly } from './helpers/shared-screen-viewers'
 import { startSignalingRelay } from './helpers/signaling-relay'
 import { SERVER_BASE_URL, SIGNALING_RELAY_URL } from '../playwright.config'
 
@@ -48,7 +49,7 @@ async function presentSong(request: APIRequestContext, line: string) {
   })
 }
 
-/** A link to the first screen, watched through the relay only. */
+/** A link to the first screen. */
 async function shareLink(request: APIRequestContext) {
   const res = await request.post('/api/shared-screens', {
     data: {
@@ -58,16 +59,18 @@ async function shareLink(request: APIRequestContext) {
     },
   })
   expect(res.status()).toBe(201)
-  const { id, url } = (await res.json()).data as { id: string; url: string }
-  return { id, url: url.replace(/&p=[^&]*/, '') }
+  return (await res.json()).data as { id: string; url: string }
 }
 
+/** A viewer page of `url`, through the relay only (relayOnly). */
 async function openViewer(
   browser: Browser,
   url: string,
   options: BrowserContextOptions,
 ) {
-  const page = await (await browser.newContext(options)).newPage()
+  const context = await browser.newContext(options)
+  await relayOnly(context)
+  const page = await context.newPage()
   await page.goto(url)
   return page
 }
@@ -198,7 +201,7 @@ test.describe
         await expect(viewer.getByTestId('shared-screen-layout')).toHaveCount(0)
 
         await viewer.mouse.move(640, 400)
-        const enter = viewer.getByRole('button', { name: 'Full screen' })
+        const enter = viewer.getByRole('button', { name: 'Enter full screen' })
         await expect(enter).toBeVisible()
         const controls = await viewer
           .getByTestId('shared-screen-controls')

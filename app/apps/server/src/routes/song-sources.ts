@@ -2,6 +2,7 @@ import { sanitizeFilename } from '@church-hub/song-formats'
 
 import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
+import { type S3StorageInput, toS3StorageView } from '../service/s3-storage'
 import {
   buildBundleFiles,
   cancelSongUpdates,
@@ -25,7 +26,6 @@ import {
   recountSourceSongs,
   resolveChangedSongs,
   runSongUpdatesInWorker,
-  type S3StorageInput,
   SONG_BUNDLE_EXTENSION,
   saveShare,
   setAutoUpdateSongs,
@@ -33,7 +33,6 @@ import {
   startShareSync,
   syncPendingSongs,
   toPublicationView,
-  toS3StorageView,
   upsertLinkSource,
   upsertPublication,
   upsertS3Storage,

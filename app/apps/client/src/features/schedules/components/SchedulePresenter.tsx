@@ -35,6 +35,7 @@ import {
   useLoadScheduleFromFile,
   useSaveScheduleToFile,
 } from '~/features/schedule-export'
+import { useCopyAppLinkAction } from '~/features/shared-links'
 import { PresentationThemeEditor } from '~/features/slide-templates/components/PresentationThemeEditor'
 import { TemplatePicker } from '~/features/slide-templates/components/TemplatePicker'
 import { TemplatePickerDialog } from '~/features/slide-templates/components/TemplatePickerDialog'
@@ -135,6 +136,7 @@ export function SchedulePresenter({
     refetch,
   } = useSchedule(scheduleId)
   const runToggle = useScheduleRunToggle(scheduleId)
+  const copyAppLink = useCopyAppLinkAction('schedules', schedule?.uuid)
 
   // Handle schedule not found - redirect to list with toast
   useEffect(() => {
@@ -975,6 +977,7 @@ export function SchedulePresenter({
             : []),
         ]
       : []),
+    ...(copyAppLink ? [copyAppLink] : []),
     {
       id: 'load-from-file',
       label: t('actions.loadFromFile'),

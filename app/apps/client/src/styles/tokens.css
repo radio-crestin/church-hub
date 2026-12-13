@@ -20,6 +20,9 @@
   --ch-fg-hint: #5e5e5e;
   --ch-primary: #0070dd;
   --ch-focus: #0070dd;
+  --ch-mark-from: #feb361;
+  --ch-mark-via: #ec5a5a;
+  --ch-mark-to: #c81f69;
   --ch-live: #ce2c31;
   --ch-live-tint: rgba(206, 44, 49, 0.05);
   --ch-live-fill: #ce2c31;
@@ -31,6 +34,8 @@
   --ch-scrollbar: #c4c4c4;
   --ch-scrollbar-hover: #a8a8a8;
   --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --ch-apple: #000000;
+  --ch-on-apple: #ffffff;
 }
 
 .dark {
@@ -59,6 +64,8 @@
   --ch-scrollbar: #333333;
   --ch-scrollbar-hover: #4a4a4a;
   --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --ch-apple: #ffffff;
+  --ch-on-apple: #000000;
 }
 
 @theme inline {
@@ -85,4 +92,6 @@
   --color-keycap: var(--ch-keycap);
   --color-keycap-ring: var(--ch-keycap-ring);
   --shadow-popover: var(--ch-shadow-popover);
+  --color-apple: var(--ch-apple);
+  --color-on-apple: var(--ch-on-apple);
 }

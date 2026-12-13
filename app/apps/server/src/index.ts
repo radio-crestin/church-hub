@@ -39,13 +39,17 @@ import {
   warmupSearchIndex as warmupBibleSearchIndex,
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
-import { publishCloudMedia } from './service/cloud-media/publishCloudMedia'
+import { syncCloudMedia } from './service/cloud-media/syncCloudMedia'
+import { startLiveEvents } from './service/live-events'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
 import { startLiveSync, stopLiveSync } from './service/live-sync'
+import { startHlsUploader } from './service/livestream/hls'
 import {
   initializeOBSAutoConnect,
   initializeOBSCallbacks,
 } from './service/livestream/obs'
+import { endEngineStreamBeforeExit } from './service/livestream/stream-control'
+import { killOrphanedFfmpeg } from './service/livestream/stream-engine'
 import {
   initializeMIDI,
   setAllLEDs,
@@ -81,6 +85,7 @@ import {
 import { startVerseLoop } from './service/presentation/verse-loop'
 import {
   applyRemoteAccess,
+  closeRemoteAccess,
   registerRemoteAccessListener,
 } from './service/remote-access'
 import {
@@ -97,6 +102,7 @@ import {
 import { warmupSearchIndex as warmupSongsSearchIndex } from './service/songs'
 import { startSyncScheduler } from './service/sync'
 import { setCloudSyncFollowUp } from './service/sync/cloud/runCloudSyncCycle'
+import { startWebhooks } from './service/webhooks'
 import { startBootServer } from './utils/bootServer'
 import {
   type BootPhase,
@@ -112,6 +118,7 @@ import { getListenHost } from './utils/listenHost'
 import { getDatabasePath } from './utils/paths'
 import { registerStandInListener } from './utils/peerAddress'
 import { reportError } from './utils/reportError'
+import { reportRequestError } from './utils/reportRequestError'
 import { getServerPort } from './utils/serverPort'
 import { getTestLanPort, TEST_LAN_PEER } from './utils/testLanListener'
 import {
@@ -337,15 +344,23 @@ async function main() {
 
   // Start the Drive library sync scheduler (no-op unless sync is enabled).
   // Also performs the on-startup "import changes made elsewhere" sync.
-  // After each cloud sync, phones find the media the church's data shows
-  // in its bucket.
-  setCloudSyncFollowUp(publishCloudMedia)
+  // After each cloud sync, the gallery and the church's storage are made
+  // the same (uploads both ways, deletes).
+  setCloudSyncFollowUp(syncCloudMedia)
   startSyncScheduler()
 
   // Phones and browsers follow the PC's slides through the backend, and the
   // PC holds the live state while it is on (T-3044); over WebRTC too, the
   // PC the hub of its church's devices online.
   startLiveSync({ openMesh: openPcMesh })
+
+  // Webhooks and each livestream's metadata/events.jsonl hear what the
+  // screens show, and when the stream and OBS's scene change.
+  startLiveEvents()
+  // Each livestream's HLS, subtitles and events go to the S3 bucket while
+  // HLS & S3 is on.
+  startHlsUploader()
+  startWebhooks()
 
   // Pages learn at once when the sync service or the relay goes down or
   // comes back (the quiet "not synced" indicator).
@@ -424,6 +439,9 @@ async function runFinalizeBoot(): Promise<void> {
   t = performance.now()
   initializeOBSCallbacks()
   logTiming('init_obs_callbacks', t)
+
+  // A stream FFmpeg the last run left (a force quit) stops streaming now.
+  killOrphanedFfmpeg()
 }
 
 /**
@@ -464,7 +482,7 @@ async function startRealServer(): Promise<void> {
       // biome-ignore lint/suspicious/noConsole: error logging
       console.error('[SERVER ERROR] Fetch handler error:', error)
 
-      reportError(error, 'fetch-error-handler')
+      reportRequestError(error, 500)
 
       return new Response(
         JSON.stringify({
@@ -707,9 +725,20 @@ async function startRealServer(): Promise<void> {
  * port) alive: closeDatabase throws "database is locked" while prepared
  * statements are alive, which left the server running (T-149).
  */
+const STREAM_STOP_ON_EXIT_MS = 10_000
+let shuttingDown = false
 async function shutdown() {
-  // The PC lets the live state go, so a browser can present at once.
-  await stopLiveSync()
+  if (shuttingDown) return
+  shuttingDown = true
+  // At once: a relay or camera stream ends properly (its playlist closed, its
+  // YouTube broadcast ended; the shell waits for it, src/server.rs), the PC
+  // lets the live state go, so a browser can present, and closes its room,
+  // so phones run the church themselves.
+  await Promise.all([
+    endEngineStreamBeforeExit(STREAM_STOP_ON_EXIT_MS),
+    stopLiveSync(),
+    closeRemoteAccess(),
+  ])
   try {
     clearHistory()
     shutdownMusicPlayer()

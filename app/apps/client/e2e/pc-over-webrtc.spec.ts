@@ -8,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { escapeRegExp } from './helpers/escape-reg-exp'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
@@ -20,6 +21,7 @@ import {
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
+  onThePc,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -47,22 +49,19 @@ const s3 = new FakeS3()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
 
-/** Only the PC serves music: the phone's own server answers 503. */
-async function onThePc(page: Page): Promise<boolean> {
-  return (await pageApi(page, 'GET', '/api/music/folders')).status !== 503
-}
-
 async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
   const res = await request.put('/api/remote-access', { data: { enabled } })
   expect(res.ok()).toBe(true)
 }
 
-/** The PC's own pages, that the web app shows connected to it. */
+/**
+ * The PC's own pages, that the web app shows connected to it. Not the
+ * gallery: its files are in the church's storage, so it works without the PC.
+ */
 const PC_PAGES = [
   { id: 'livestream', path: '/livestream' },
   { id: 'music', path: '/music' },
   { id: 'live_translation', path: '/live-translation' },
-  { id: 'gallery', path: '/gallery' },
 ]
 const WHATSAPP_ID = 'custom_e2e_web_whatsapp'
 
@@ -274,8 +273,44 @@ test.describe
       expect(
         (await pageApi(tvPage, 'GET', '/api/screen-links/session')).status,
       ).toBe(200)
-      await page.getByRole('button', { name: 'Revoke link' }).click()
+      await page.getByRole('button', { name: 'Disable link' }).click()
       await tv.close()
+    })
+
+    test('a shared screen’s link is under the church’s address; a viewer reads the PC’s room from the screen and watches the PC directly', async ({
+      browser,
+      request,
+    }) => {
+      const screens = (await (await request.get('/api/screens')).json())
+        .data as { id: number }[]
+      const shared = await request.post('/api/shared-screens', {
+        data: {
+          screenId: screens[0].id,
+          expiresInHours: 1,
+          followHidden: true,
+        },
+      })
+      expect(shared.status()).toBe(201)
+      const link = (await shared.json()).data as { id: string; url: string }
+      try {
+        // The join link's address, the channel (128 bits) and the relay (not
+        // the hub's here); no room: the snapshots carry it.
+        const slug = new URL(joinUrl).pathname.split('/')[1]
+        expect(link.url).toMatch(
+          new RegExp(
+            `^${escapeRegExp(publicApp.url)}/${slug}/watch#c=v2[\\w-]{22}&r=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}$`,
+          ),
+        )
+        const viewer = await (await browser.newContext()).newPage()
+        await viewer.goto(link.url)
+        await expect(
+          viewer.getByTestId('shared-screen-viewer'),
+        ).toHaveAttribute('data-via', 'direct', { timeout: 45_000 })
+        await expect(viewer.getByTestId('shared-screen-stage')).toBeVisible()
+        await viewer.context().close()
+      } finally {
+        await request.delete(`/api/shared-screens/${link.id}`)
+      }
     })
 
     test('with the PC out of reach the phone runs the church’s server itself', async ({
@@ -327,6 +362,7 @@ test.describe
         const nav = page.getByTestId('main-sidebar')
         for (const id of [
           ...PC_PAGES.map((pcPage) => pcPage.id),
+          'gallery',
           'song_key',
           WHATSAPP_ID,
         ]) {

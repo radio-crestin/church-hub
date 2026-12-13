@@ -1,9 +1,9 @@
 {
   "actions": {
-    "presentNow": "Prezintă acum"
+    "presentNow": "Afișează acum"
   },
   "messages": {
-    "presenting": "Se prezintă cântarea",
-    "error": "Nu s-a putut prezenta cântarea"
+    "presenting": "Se afișează cântarea…",
+    "error": "Nu s-a putut afișa cântarea pe ecran."
   }
 }

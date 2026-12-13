@@ -10,10 +10,12 @@ import {
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { forgetPulledSuperAdmins } from './helpers/forget-pulled-super-admins'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
+import { signInAndOpen } from './helpers/web-sign-in'
 import { PUBLIC_APP_URL } from '../playwright.config'
 
 /**
@@ -120,12 +122,11 @@ async function church(profile: typeof HOME, adminName: string) {
   return { churchId: registered.churchId as string, slug: named.slug as string }
 }
 
-/** Signs in on the web app and opens the church named `name` in this browser. */
+/** Signs in on the web app and opens the church named `name` in this browser (from the church menu). */
 async function openOnWeb(
   browser: Browser,
   account: typeof OWNER,
   name: string,
-  testId: 'web-sign-in-church' | 'admin-church',
 ) {
   google.account = account
   const context = await browser.newContext({
@@ -133,10 +134,7 @@ async function openOnWeb(
     locale: 'en-US',
   })
   const page = await context.newPage()
-  await page.goto(`${publicApp.url}/login`)
-  await page.getByTestId('web-sign-in').click()
-  await page.getByTestId(testId).filter({ hasText: name }).click()
-  await waitForApp(page)
+  await signInAndOpen(page, publicApp.url, name)
   return { context, page }
 }
 
@@ -158,7 +156,7 @@ async function signInOnPc(request: APIRequestContext) {
     data: { intent: 'manage' },
   })
   expect(started.status()).toBe(200)
-  await fetch((await started.json()).data.authUrl)
+  await followSignIn((await started.json()).data.authUrl)
 }
 
 test.describe
@@ -212,12 +210,7 @@ test.describe
     test('a user on the web: account, church, page, role and other churches; no devices to revoke', async ({
       browser,
     }) => {
-      const { context, page } = await openOnWeb(
-        browser,
-        MEMBER,
-        HOME.name,
-        'web-sign-in-church',
-      )
+      const { context, page } = await openOnWeb(browser, MEMBER, HOME.name)
       const cloud = await openWebCloudPage(page)
       await expect(cloud.getByTestId('cloud-details-account')).toHaveText(
         MEMBER.email,
@@ -237,7 +230,7 @@ test.describe
       )
       await expect(cloud.getByTestId('cloud-details-manage')).toHaveAttribute(
         'href',
-        `${publicApp.url}/login`,
+        `${publicApp.url}/present?signin`,
       )
       // A user who may not manage users or change settings: the sync is
       // shown, but no Sync now and no devices.
@@ -266,15 +259,10 @@ test.describe
     test('a Church Hub admin on the web: their access, and until when', async ({
       browser,
     }) => {
-      const { context, page } = await openOnWeb(
-        browser,
-        ADMIN,
-        HOME.name,
-        'admin-church',
-      )
+      const { context, page } = await openOnWeb(browser, ADMIN, HOME.name)
       const cloud = await openWebCloudPage(page)
       await expect(cloud.getByTestId('cloud-details-role')).toHaveText(
-        /^(Church Hub admin access, until|Acces de administrator Church Hub, până la) .+/,
+        /^(Church Hub admin access until|Acces de administrator Church Hub până la) .+/,
       )
       const self = cloud
         .getByTestId('cloud-device')
@@ -290,12 +278,7 @@ test.describe
     test('the owner on the web: their role, the sync, every device and Revoke for the others', async ({
       browser,
     }) => {
-      const { context, page } = await openOnWeb(
-        browser,
-        OWNER,
-        HOME.name,
-        'web-sign-in-church',
-      )
+      const { context, page } = await openOnWeb(browser, OWNER, HOME.name)
       const cloud = await openWebCloudPage(page)
       await expect(cloud.getByTestId('cloud-details-account')).toHaveText(
         OWNER.email,
@@ -325,7 +308,7 @@ test.describe
       await member.getByTestId('cloud-device-revoke').click()
       await page
         .getByTestId('cloud-device-revoke-confirm')
-        .getByRole('button', { name: /^(Revoke|Revocă)$/ })
+        .getByRole('button', { name: /^(Remove access|Retrage accesul)$/ })
         .click()
       await expect(member).toHaveCount(0, SLOW)
 
@@ -373,7 +356,7 @@ test.describe
       )
       await expect(details.getByTestId('cloud-details-manage')).toHaveAttribute(
         'href',
-        `${PUBLIC_APP_URL}/login`,
+        `${PUBLIC_APP_URL}/present?signin`,
       )
       await details.getByTestId('cloud-details-sync-now').click()
       await expect(details.getByTestId('cloud-details-pending')).toBeVisible()

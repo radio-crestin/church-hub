@@ -364,7 +364,7 @@ test.describe('Right-click menus', () => {
         : null
     const sidebar = page.getByTestId('main-sidebar')
     const tools = sidebar.getByRole('region', { name: 'Tools' })
-    const library = sidebar.getByRole('region', { name: 'Library' })
+    const library = sidebar.getByRole('region', { name: 'Resources' })
 
     try {
       await page.goto('/songs')

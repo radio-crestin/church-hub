@@ -252,11 +252,11 @@ test.describe('Song updates: review each change', () => {
       )
       await page.goto(`/songs/discover?source=${sourceId}`)
       await expect(page.getByTestId(`source-error-${sourceId}`)).toHaveText(
-        'Download failed: 403 Forbidden',
+        "Couldn't download the songs (403 Forbidden).",
       )
       await page.goto('/settings/songs/get-songs')
       await expect(page.getByTestId(`source-error-${sourceId}`)).toContainText(
-        'Download failed: 403 Forbidden',
+        "Couldn't download the songs (403 Forbidden).",
       )
     } finally {
       s3.statuses.clear()
@@ -269,7 +269,7 @@ test.describe('Song updates: review each change', () => {
     page,
   }) => {
     await page.goto('/settings/songs/get-songs')
-    await expect(page.getByText('Recover the original titles')).toBeVisible()
+    await expect(page.getByText('Recover original titles')).toBeVisible()
     await expect(page.getByText('Import from Resurse Crestine')).toHaveCount(0)
     // The recovery sits in the song updates card, under Get songs.
     const card = page

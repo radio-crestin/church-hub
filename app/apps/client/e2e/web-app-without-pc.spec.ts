@@ -11,7 +11,14 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { findSchedule, findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSchedule,
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
+import { leaveChurch, openChurchMenu } from './helpers/web-sign-in'
 
 /**
  * The web app runs the church server itself when no church PC answers
@@ -257,24 +264,20 @@ test.describe
 
     test('the phone leaves its church: it opens as a guest, the church gone from it', async () => {
       const page = phonePage
-      // Bound to its device's user: the account menu has no other account.
+      // Bound to its device's user: the church menu leaves the church.
       await pageApi(page, 'POST', '/api/settings/app_settings', {
         key: 'language',
         value: 'en',
       })
       await page.reload()
       await waitForApp(page)
-      // On a phone the account is under More.
-      await page.getByRole('button', { name: 'More' }).click()
-      await page.getByRole('button', { name: 'Account' }).click()
-      await expect(page.getByText('Log out')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Leave this church' }).click()
-      await page
-        .getByRole('dialog')
-        .getByRole('button', { name: 'Leave this church' })
-        .click()
+      // On a phone the church menu is under More; no "Log out" in it, and
+      // leaving is in Settings › Church Hub Cloud.
+      const menu = await openChurchMenu(page)
+      await expect(menu.getByText('Sign out')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await leaveChurch(page)
 
-      await waitForApp(page)
       expect(await findSong(page, songTitleFromPhone)).toBeUndefined()
       const library = await pageApi(page, 'GET', '/api/songs/search?q=isus')
       expect((library.json?.data as unknown[]).length).toBeGreaterThan(0)
@@ -292,6 +295,8 @@ test.describe
       expect(me.json?.data).toMatchObject({ name: 'Super Admin' })
       const found = await pageApi(page, 'GET', '/api/songs/search?q=isus')
       expect((found.json?.data as unknown[]).length).toBeGreaterThan(0)
+      // The rest of the library, and the Bible, fill in after it opened.
+      await waitForLibrary(page)
       const bibles = await pageApi(page, 'GET', '/api/bible/translations')
       expect((bibles.json?.data as unknown[]).length).toBeGreaterThan(0)
 

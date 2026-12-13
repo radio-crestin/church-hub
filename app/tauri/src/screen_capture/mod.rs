@@ -13,6 +13,7 @@ pub mod list_sources;
 pub mod log;
 pub mod source_id;
 pub mod stream;
+pub mod thumbnails;
 
 use capture::Capture;
 use frame_hub::FrameHub;

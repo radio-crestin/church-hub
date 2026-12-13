@@ -10,12 +10,12 @@ import {
   readRevokedShares,
   readSharedScreens,
 } from './sharedScreenStore'
-import { syncShareRoom } from './shareRoom'
+import { shareRoomId, syncShareRoom } from './shareRoom'
 import { refreshShareQr } from './showShareQr'
 import type { SharedScreen } from './types'
 import { log } from '../../utils/fileLogger'
 import { onDisplayChange, onPresentationStateBroadcast } from '../../websocket'
-import { obsConnection } from '../livestream/obs/connection'
+import { obsConnection } from '../livestream/obs/websocket-client'
 import { getPresentationState } from '../presentation'
 import type { PresentationState } from '../presentation/types'
 
@@ -188,10 +188,11 @@ async function publishShare(
   presentation: PresentationState,
   obsScene: string | null,
 ): Promise<boolean> {
-  const channel = sharedScreenChannel(share.publishKey)
+  const channel = sharedScreenChannel(share)
   const state = channelState(channel)
   const frame = await buildSnapshot({
     channel,
+    room: shareRoomId(),
     screenId: share.screenId,
     expiresAt: share.expiresAt,
     state: shownState(share, state, presentation),
@@ -223,7 +224,7 @@ function dropEnded(standing: Set<string>) {
 /** Revokes the relay hasn't taken yet (it was away): tried again each time. */
 async function sendRevokes() {
   for (const share of readRevokedShares()) {
-    const channel = sharedScreenChannel(share.publishKey)
+    const channel = sharedScreenChannel(share)
     endDirectViewers(channel, 'revoked')
     forgetFrame(channel)
     channels.delete(channel)
@@ -241,9 +242,7 @@ async function publishAll() {
   await refreshShareQr()
   const shares = readSharedScreens()
   syncShareRoom(shares.length > 0)
-  dropEnded(
-    new Set(shares.map((share) => sharedScreenChannel(share.publishKey))),
-  )
+  dropEnded(new Set(shares.map(sharedScreenChannel)))
   if (shares.length === 0) return
   seq += 1
   const presentation = getPresentationState()

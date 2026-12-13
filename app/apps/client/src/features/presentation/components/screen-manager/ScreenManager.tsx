@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { ScreenLinkModal } from '~/features/screen-links'
-import { ShareScreenModal } from '~/features/shared-screens'
+import { ShareDialog } from '~/features/shared-links'
 import { useSlideTemplate } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { templateDisplayName } from '~/features/slide-templates/utils/templateDisplayName'
 import { Button } from '~/ui/button/Button'
@@ -404,8 +404,8 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
       )}
 
       {shareScreen && (
-        <ShareScreenModal
-          screenId={shareScreen.id}
+        <ShareDialog
+          start={{ kind: 'screen', screenId: shareScreen.id }}
           onClose={() => setShareScreen(null)}
         />
       )}

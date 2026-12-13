@@ -2,7 +2,7 @@ import type { Context } from 'hono'
 import { readHostKey } from '../signal/readHostKey'
 import { constantTimeEqual } from '../utils/constantTimeEqual'
 import { PUBLISH_KEY_PATTERN } from './constants'
-import { sharedScreenChannel } from './sharedScreenChannel'
+import { type ChannelForm, sharedScreenChannel } from './sharedScreenChannel'
 
 /**
  * Null when the request carries the key `channel` comes from (the church PC
@@ -13,10 +13,11 @@ export async function authorizePublisher(
   channel: string
 ): Promise<Response | null> {
   const key = readHostKey(c)
+  const form = channel.slice(0, 2) as ChannelForm
   if (
     key &&
     PUBLISH_KEY_PATTERN.test(key) &&
-    constantTimeEqual(await sharedScreenChannel(key), channel)
+    constantTimeEqual(await sharedScreenChannel(key, form), channel)
   ) {
     return null
   }

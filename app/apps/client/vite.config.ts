@@ -9,6 +9,7 @@ import viteTsConfigPaths from 'vite-tsconfig-paths'
 
 import { appChunks } from './appChunks'
 import { serverInBrowser } from './browserServerBuild'
+import { isPhoneAppBuild } from './phoneAppBuild'
 import {
   isPublicAppBuild,
   publicAppBase,
@@ -101,12 +102,28 @@ function socketErrorHandler(): Plugin {
   }
 }
 
-const config = defineConfig(({ mode }) => {
+/** How this build's browser server reaches the built-in media (BuiltInMedia). */
+function builtInMediaOfBuild() {
+  if (isPublicAppBuild) return 'ship'
+  return isPhoneAppBuild ? 'link' : 'none'
+}
+
+/**
+ * Whether the browser server carries the songs and Bibles: in the public
+ * build and on the dev server, not in the desktop and phone builds.
+ */
+function shipsLibrary(command: 'build' | 'serve') {
+  return isPublicAppBuild || (command === 'serve' && !isPhoneAppBuild)
+}
+
+const config = defineConfig(({ command, mode }) => {
   // Load env from app/ directory (two levels up from apps/client)
   const env = loadEnv(mode, '../../', ['VITE_'])
 
   // Merge with process.env so VITE_ vars are available
   Object.assign(process.env, env)
+  // index.html reads it (%VITE_PHONE_APP%): defined in every build.
+  process.env.VITE_PHONE_APP = isPhoneAppBuild ? '1' : ''
 
   return {
     plugins: [
@@ -169,7 +186,10 @@ const config = defineConfig(({ mode }) => {
     worker: {
       format: 'es',
       plugins: () => [
-        serverInBrowser({ shipThemeBackgrounds: isPublicAppBuild }),
+        serverInBrowser({
+          builtInMedia: builtInMediaOfBuild(),
+          shipLibrary: shipsLibrary(command),
+        }),
         ...(isPublicAppBuild ? [securityPolicyInHashes()] : []),
       ],
     },
@@ -204,11 +224,12 @@ const config = defineConfig(({ mode }) => {
         'zod',
         'jszip',
         'qrcode',
-        // PostHog ships rrweb (session recording) as a dep; if we don't
-        // pre-bundle it Vite discovers it on first import and triggers a
-        // mid-boot reload that ends up loading React twice — which crashes
-        // TanStackRouterDevtools with "dispatcher.useContext is null".
-        'posthog-js',
+        // PostHog (postHogModule.ts): if we don't pre-bundle it Vite
+        // discovers it on first import and triggers a mid-boot reload that
+        // ends up loading React twice — which crashes TanStackRouterDevtools
+        // with "dispatcher.useContext is null".
+        'posthog-js/dist/module.slim.js',
+        'posthog-js/dist/extension-bundles.js',
       ],
     },
     // See `src/router.tsx` file to assign these defined values to window.

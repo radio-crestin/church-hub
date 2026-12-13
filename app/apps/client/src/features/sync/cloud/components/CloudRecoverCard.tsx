@@ -1,13 +1,12 @@
-import { Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
 import { OwnerChurchList } from './OwnerChurchList'
 import { OwnerSessionElsewhere } from './OwnerSessionElsewhere'
-import type { OwnerSignInIntent } from '../service'
+import { OwnerSignInButtons } from './OwnerSignInButtons'
+import type { OwnerSignIn, OwnerSignInIntent } from '../service'
 
 interface CloudRecoverCardProps {
-  signIn: (intent: OwnerSignInIntent) => void
+  signIn: OwnerSignIn
   waitingFor: OwnerSignInIntent | null
   /** The owner signed in to recover, in this app: their churches are listed. */
   ownerEmail: string | null
@@ -17,7 +16,7 @@ interface CloudRecoverCardProps {
 }
 
 /**
- * A church set up on another PC: sign in with the Google account that owns
+ * A church set up on another PC: sign in with the account that owns
  * it, then pick it from that account's churches to use it here.
  */
 export function CloudRecoverCard({
@@ -47,19 +46,12 @@ export function CloudRecoverCard({
       ) : (
         <>
           {elsewhere && <OwnerSessionElsewhere />}
-          <Button
-            size="sm"
-            className="max-md:min-h-11"
-            variant="outline"
+          <OwnerSignInButtons
+            onSignIn={(provider) => signIn('manage', { provider })}
+            waiting={waitingFor === 'manage'}
             disabled={disabled || waitingFor !== null}
-            onClick={() => signIn('manage')}
-            data-testid="cloud-recover-google"
-          >
-            {waitingFor === 'manage' && (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            )}
-            {t('sections.cloudSync.recover.signIn')}
-          </Button>
+            testId="cloud-recover"
+          />
         </>
       )}
     </div>

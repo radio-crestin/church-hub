@@ -4,15 +4,21 @@ import ReactDOM from 'react-dom/client'
 import './styles.css'
 import './features/presentation/utils/bundledFonts'
 
+import { isStandalonePage } from './features/app-links/service/isStandalonePage'
+import { listenForAppLinks } from './features/app-links/service/listenForAppLinks'
+import { startAppOn } from './features/app-links/service/startAppOn'
+import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
 import { demoHistory } from './features/demo'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
-// Initialize PostHog early for error tracking
+import { appStartAllowed } from './features/startup/appStartGate'
 import { initPostHog } from './posthog'
 import { apiFetch } from './utils/apiFetch'
 import { appBasepath } from './utils/appBasepath'
 
-initPostHog()
+// PostHog as early as the app starts, for error tracking; it asks the server
+// for consent, so not before the web app reached its server (appStartGate).
+void appStartAllowed().then(initPostHog)
 
 // Initialize global error handlers for unhandled errors and rejections
 import { captureError, initGlobalErrorHandlers } from './utils/error-handler'
@@ -23,10 +29,17 @@ try {
   // Silently fail if error handlers can't be initialized (e.g., SSR)
 }
 
-import { getApiUrl, isMobile, needsApiUrlConfiguration } from './config'
+import {
+  getApiUrl,
+  isMobile,
+  isPhoneDemo,
+  needsApiUrlConfiguration,
+} from './config'
 import { trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
-import { ApiUrlSetup } from './features/api-url-config'
+import { joinedDevice } from './features/phone-join/service/joinedDevice'
+import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
+import { PhoneStart } from './features/phone-start'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
   hideLoadingScreen,
@@ -160,18 +173,23 @@ function reportStartupFailure(
 
 // App wrapper that handles mobile API URL configuration
 function App() {
-  const [needsSetup, setNeedsSetup] = React.useState(needsApiUrlConfiguration())
+  const [needsSetup, setNeedsSetup] = React.useState(
+    // A shared song or screen opens without the computer, paired or not.
+    needsApiUrlConfiguration() && !isStandalonePage(window.location.pathname),
+  )
   React.useEffect(() => markAfterPaint('shell-painted'), [])
 
   if (needsSetup) {
     return (
-      <ApiUrlSetup
-        onComplete={() => {
-          setNeedsSetup(false)
-          // Reload to reinitialize with the new API URL
-          window.location.reload()
-        }}
-      />
+      <ErrorBoundary>
+        <PhoneStart
+          onComplete={() => {
+            setNeedsSetup(false)
+            // Reload to reinitialize with the new API URL
+            window.location.reload()
+          }}
+        />
+      </ErrorBoundary>
     )
   }
 
@@ -212,8 +230,8 @@ function firstPageCode(): (Promise<void> | undefined)[] {
  * beside them; the loading screen until then. A page's code that failed
  * here fails again in the router's own load, which shows its error.
  */
-async function showApp() {
-  await Promise.all([i18nReady, Promise.allSettled(firstPageCode())])
+async function showApp(pageCode = Promise.allSettled(firstPageCode())) {
+  await Promise.all([i18nReady, pageCode])
   hideLoadingScreen()
   mountReact()
 }
@@ -310,6 +328,14 @@ let phoneFailureReported = false
  */
 async function runMobileStartup(): Promise<void> {
   logClientTiming('mobile_mode')
+  // The demo church: the app on a server of its own (features/phone-start).
+  if (isPhoneDemo()) {
+    const { startPhoneDemo } = await import(
+      './features/phone-start/service/startPhoneDemo'
+    )
+    if (await startPhoneDemo(router.history)) await showApp()
+    return
+  }
   if (needsApiUrlConfiguration()) {
     await showApp()
     return
@@ -323,7 +349,10 @@ async function runMobileStartup(): Promise<void> {
 
   updateLoadingMessage(startupText('connecting'))
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
-  await reachComputer(apiUrl)
+  const joinedByInvite = joinedDevice(apiUrl) !== null
+  await reachComputer(apiUrl, { startOverOnClose: joinedByInvite })
+  // Joined by an invite: signed in as its device's user, as the web app is.
+  await signInJoinedPhone(apiUrl)
   const result = await pollServerHealth(apiUrl, {
     fetchFn: apiFetch,
     retryDelayMs,
@@ -365,6 +394,51 @@ async function runMobileStartup(): Promise<void> {
   )
 }
 
+/**
+ * A hub link tapped while the phone app runs (features/app-links): its
+ * page in place when the app shows one of the church's (not the demo
+ * church's); else the app starts over on it, which opens a shared song
+ * or screen without the computer, and any page on a phone not paired yet
+ * once it is.
+ */
+function goToAppAddress(address: string): void {
+  const { pathname } = new URL(address, window.location.origin)
+  const inPlace =
+    reactMounted &&
+    !needsApiUrlConfiguration() &&
+    !isPhoneDemo() &&
+    !isStandalonePage(window.location.pathname) &&
+    !isStandalonePage(pathname)
+  if (inPlace) void router.navigate({ href: address })
+  else startAppOn(address)
+}
+
+/** The launch link's page, or none when the phone can't say (logged). */
+function launchAddress(): Promise<string | null> {
+  return takeLaunchAddress().catch((error) => {
+    captureError(error, { source: 'startup', component: 'app-links' })
+    return null
+  })
+}
+
+/**
+ * The phone app's start, on the page a hub link opened it for: a shared
+ * song or screen at once, any other page once connected to the computer.
+ */
+async function runPhoneApp(): Promise<void> {
+  // Listening first: a link tapped meanwhile isn't missed (opened once).
+  listenForAppLinks(goToAppAddress).catch((error) =>
+    captureError(error, { source: 'startup', component: 'app-links' }),
+  )
+  // The demo keeps nothing of the phone's, nor the link it was opened
+  // with (opened before it, though the demo can't tell: its storage is
+  // its own): it starts on its own first page.
+  const address = isPhoneDemo() ? null : await launchAddress()
+  if (address) router.history.replace(address)
+  if (isStandalonePage(window.location.pathname)) return showApp()
+  return runMobileStartup()
+}
+
 // See vite-env.d.ts to set type
 if (typeof window !== 'undefined') {
   // See `vite.config.ts` for all defined values.
@@ -378,7 +452,7 @@ if (typeof window !== 'undefined') {
     mountReact()
   } else if (isTauri) {
     logClientTiming('tauri_block_start')
-    const startup = isMobile() ? runMobileStartup() : runDesktopStartup()
+    const startup = isMobile() ? runPhoneApp() : runDesktopStartup()
     startup.catch((error) => {
       // biome-ignore lint/suspicious/noConsole: error logging for startup
       console.error('[router] Unexpected startup error:', error)
@@ -395,11 +469,15 @@ if (typeof window !== 'undefined') {
     })
   } else {
     // Not in Tauri (web/dev) — the server is already up: mount at once, once
-    // a direct screen link (T-214) has signed the device in.
-    signInWithScreenLink()
+    // a direct screen link (T-214) has signed the device in. The web app may
+    // hold the start until it reached its server: the first page's code
+    // downloads meanwhile.
+    const pageCode = Promise.allSettled(firstPageCode())
+    appStartAllowed()
+      .then(signInWithScreenLink)
       .then((signedIn) => {
         if (!signedIn) return
-        return showApp()
+        return showApp(pageCode)
       })
       .catch((error) => {
         captureError(error, { source: 'startup', component: 'screen-links' })

@@ -103,12 +103,31 @@ export const ownerOpenApiPaths = {
       },
     },
   },
+  '/sync/owner/providers': {
+    get: {
+      summary: 'Who this backend signs accounts in with',
+      description:
+        'The providers /sync/owner/sign-in takes here, Apple first: a client shows a button for each and no other. None where better-auth doesn’t run (the Worker, or no SYNC_SECRET).',
+      responses: {
+        '200': ok('The providers', {
+          providers: { type: 'array', items: { type: 'string', enum: ['apple', 'google', 'email'] } },
+        }),
+      },
+    },
+  },
   '/sync/owner/sign-in': {
     get: {
-      summary: 'Start the owner’s Google sign-in',
+      summary: 'Start a sign-in with Google, Apple or an email code',
       description:
-        'Redirects to Google’s account chooser (scopes openid email). The PKCE verifier, the return URL and the PC’s nonce travel sealed in the OAuth state (AES-GCM, a key derived from SYNC_SECRET).',
+        'Seals the return URL, the client’s nonce and the backupChallenge into a sign-in flow (AES-GCM, a key derived from SYNC_SECRET), then redirects through better-auth to Google’s account chooser (scopes openid email) or to Sign in with Apple (scope email, answered by a form post to /accounts/callback/apple), with better-auth’s state in an encrypted cookie. Both come back to /sync/auth/finish, which answers the returnUrl; an Apple account’s ticket names it `apple:<sub>`.',
       parameters: [
+        {
+          name: 'provider',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', enum: ['google', 'apple', 'email'], default: 'google' },
+          description: 'Who signs the account in: Google, Apple, or a code sent by email (the backend’s page /sync/auth/email). Released apps omit it: Google.',
+        },
         {
           name: 'returnUrl',
           in: 'query',
@@ -130,24 +149,13 @@ export const ownerOpenApiPaths = {
           required: false,
           schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' },
           description:
-            'Optional: base64url SHA-256 of a verifier the PC keeps. With it, the callback also hands back a cloud backup `grant` for the same account (one Church Hub Cloud sign-in), which POST /backup/session opens only with that verifier. Released apps omit it.',
+            'Optional: base64url SHA-256 of a verifier the PC keeps. With it, the finished sign-in also hands back a cloud backup `grant` for the same account (one Church Hub Cloud sign-in), which POST /backup/session opens only with that verifier. Released apps omit it.',
         },
       ],
       responses: {
-        '302': { description: 'To Google' },
-        '400': error('returnUrl not allowed, no nonce, or a malformed backupChallenge'),
-        '503': error('Google sign-in is not configured'),
-      },
-    },
-  },
-  '/sync/owner/callback': {
-    get: {
-      summary: 'Google’s answer',
-      description:
-        'Exchanges the code, reads the account’s verified id (sub) and email, and redirects to the returnUrl with `nonce`, `ticket` (cho_…, signed, valid one hour) and `expiresAt`, or with `error`. When the sign-in carried a backupChallenge and this backend runs cloud backup, it adds `grant` (chbg_…, five minutes, bound to that challenge) for POST /backup/session. When the returnUrl is the web app’s sign-in page (its path ends in /login) and the account is on the admin allowlist, it adds `adminTicket` (cha_…, one hour): the only credential that gives a Church Hub super admin’s powers on /sync/member/*.',
-      responses: {
-        '302': { description: 'Back to the church PC' },
-        '400': error('Invalid or expired sign-in'),
+        '302': { description: 'To Google or Apple, with better-auth’s state cookie' },
+        '400': error('returnUrl not allowed, no nonce, an unknown provider or a malformed backupChallenge'),
+        '503': error('That provider’s sign-in is not configured here'),
       },
     },
   },

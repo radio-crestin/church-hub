@@ -1,12 +1,14 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
+  Cable,
   Clapperboard,
   Cloud,
   CloudUpload,
   DownloadCloud,
   Info,
   Keyboard,
+  Link2,
   Monitor,
   Music,
   Palette,
@@ -21,6 +23,7 @@ import {
   Tv,
   User,
   Users,
+  Webhook,
   Wifi,
   Wrench,
   Youtube,
@@ -30,10 +33,12 @@ import { isWebApp } from '~/config'
 import { hasChurchPc } from '~/features/app-runtime/service/appRuntime'
 import { BIBLE_SETTINGS_SUBPAGES } from '~/features/bible/components/settings-pages/bibleSettingsSubpages'
 import { DEVELOPER_SETTINGS_SUBPAGES } from '~/features/developer-tools/components/developerSettingsSubpages'
+import { useHlsSettingsStatus } from '~/features/livestream/hls'
 import {
   useMixerSettingsStatus,
   useOBSSettingsStatus,
   useScenesSettingsStatus,
+  useStreamSourceSettingsStatus,
   useYouTubeSettingsStatus,
 } from '~/features/livestream/hooks/useSettingsStatus'
 import { SONGS_SETTINGS_SUBPAGES } from '~/features/songs/components/settings-pages/songsSettingsSubpages'
@@ -252,6 +257,20 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         ],
       },
       {
+        id: 'shared-links',
+        labelKey: 'sections.sharing.page.title',
+        icon: Link2,
+        to: '/settings/shared-links',
+        // The church PC's: it holds the links and the screens they show.
+        desktopOnly: true,
+        visible: (ctx) =>
+          ctx.hasPermission('displays.edit') || ctx.hasPermission('users.edit'),
+        settings: [
+          'settings:sections.sharing.page.screens',
+          'settings:sections.sharing.page.access',
+        ],
+      },
+      {
         id: 'themes',
         labelKey: 'sections.themes.title',
         icon: SwatchBook,
@@ -278,6 +297,19 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         pcOnly: true,
         visible: canEdit,
         subpages: [
+          {
+            id: 'source',
+            labelKey: 'livestream:settingsPages.rail.source',
+            descriptionKey: 'livestream:settingsPages.overview.source',
+            icon: Cable,
+            to: '/settings/livestream/source',
+            useStatus: useStreamSourceSettingsStatus,
+            settings: [
+              'livestream:sourceSettings.source.title',
+              'livestream:sourceSettings.relay.title',
+              'livestream:sourceSettings.camera.title',
+            ],
+          },
           {
             id: 'youtube',
             labelKey: 'livestream:settingsPages.rail.youtube',
@@ -329,7 +361,29 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
             useStatus: useScenesSettingsStatus,
             settings: ['livestream:scenes.title'],
           },
+          {
+            id: 'hls',
+            labelKey: 'livestream:settingsPages.rail.hls',
+            descriptionKey: 'livestream:settingsPages.overview.hls',
+            icon: CloudUpload,
+            to: '/settings/livestream/hls',
+            useStatus: useHlsSettingsStatus,
+            settings: [
+              'livestream:hls.storage.title',
+              'livestream:hls.lastStream.title',
+            ],
+          },
         ],
+      },
+      {
+        // The church PC's server sends them.
+        id: 'webhooks',
+        labelKey: 'nav.items.webhooks',
+        icon: Webhook,
+        to: '/settings/webhooks',
+        pcOnly: true,
+        visible: canEdit,
+        settings: ['settings:sections.webhooks.signature'],
       },
     ],
   },

@@ -4,18 +4,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
+import { SidebarAccountRow } from './sidebar-account-row'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
 import { useSidebarPageMenu } from './useSidebarPageMenu'
-import { CurrentUserButton } from '../../features/auth'
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
-import { ChurchSwitcher } from '../../features/public-app/components/church-switcher/ChurchSwitcher'
-import { GuestSignInButton } from '../../features/public-app/components/GuestSignInButton'
+import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
 import {
   usePageUnreadCounts,
   useSidebarConfig,
@@ -188,8 +187,6 @@ export function Sidebar({
           }
         />
 
-        {isWebApp && <ChurchSwitcher isCollapsed={isCollapsed} />}
-
         <nav className="flex-1 flex flex-col p-2 overflow-y-auto scrollbar-thin">
           {groupSidebarItems(menuItems).map((group, index) => (
             <section
@@ -271,6 +268,15 @@ export function Sidebar({
             {/* Only while the database still fills in (a browser's first sync) */}
             <LibraryLoadingIndicator isCollapsed={isCollapsed} />
 
+            {/* Church Hub's admin page: the web app's super admins only */}
+            {isWebApp && (
+              <AdminSidebarItem
+                isCollapsed={isCollapsed}
+                isActive={location.pathname.startsWith('/admin')}
+                onClick={(e) => handleSidebarItemClick('/admin', e)}
+              />
+            )}
+
             {/* Settings */}
             {canViewSettings && (
               <SidebarItem
@@ -289,10 +295,7 @@ export function Sidebar({
               />
             )}
 
-            {/* Current user — opens the account page (profile, permissions,
-                switch user, log out), replacing the current page content. */}
-            <CurrentUserButton isCollapsed={isCollapsed} />
-            {isWebApp && <GuestSignInButton isCollapsed={isCollapsed} />}
+            <SidebarAccountRow isCollapsed={isCollapsed} />
           </div>
         </nav>
 

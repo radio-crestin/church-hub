@@ -7,8 +7,10 @@ import {
   listAccountChurches,
   listOwnerChurches,
   type OwnerSignInIntent,
+  ownerSignInProviders,
   recoverCloudChurch,
   resetCloudChurch,
+  type SignInProvider,
   setOwnerSession,
   startOwnerSignIn,
   transferCloudChurch,
@@ -28,6 +30,7 @@ import { toErrorMessage } from '../utils/toErrorMessage'
 const logger = createLogger('sync')
 
 const INTENTS: OwnerSignInIntent[] = ['connect', 'claim', 'manage']
+const PROVIDERS: SignInProvider[] = ['google', 'apple', 'email']
 const CHURCH_PATH =
   /^\/api\/sync\/cloud\/owner\/churches\/([A-Za-z0-9_-]{1,64})\/(recover|transfer|accept)$/
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -63,8 +66,9 @@ async function answer(work: () => Promise<unknown>): Promise<Response> {
   }
 }
 
-/** Owner routes open to anyone allowed here: signing in or out, and the sign-in's return. */
+/** Owner routes open to anyone allowed here: signing in or out (and with whom), and the sign-in's return. */
 const SESSION_PATHS = new Set([
+  '/api/sync/cloud/owner/providers',
   '/api/sync/cloud/owner/sign-in',
   '/api/sync/cloud/owner/callback',
   '/api/sync/cloud/owner/sign-out',
@@ -90,7 +94,8 @@ function callbackPage(english: string, romanian: string): Response {
  * Every route but the sign-in's own acts with the owner's session, for
  * whoever signed in for it here only (403 owner_only for anyone else, and
  * for everyone while no owner is signed in).
- * POST /api/sync/cloud/owner/sign-in              { intent, serviceUrl?, profile? } → { authUrl }
+ * GET  /api/sync/cloud/owner/providers            → who the sync service signs owners in with
+ * POST /api/sync/cloud/owner/sign-in              { intent, provider?, serviceUrl?, profile? } → { authUrl }
  * PUT  /api/sync/cloud/profile                    { name, city, country, slug? } → the church's profile
  * GET  /api/sync/cloud/owner/callback             the sign-in's return (HTML)
  * POST /api/sync/cloud/owner/sign-out
@@ -120,15 +125,27 @@ export async function handleCloudSyncOwnerRoutes(
     return Response.json({ error: 'owner_only' }, { status: 403 })
   }
 
+  if (pathname === '/api/sync/cloud/owner/providers' && req.method === 'GET') {
+    return answer(async () => ({ providers: await ownerSignInProviders() }))
+  }
+
   if (pathname === '/api/sync/cloud/owner/sign-in' && post) {
     const body = (await req.json().catch(() => ({}))) as {
       intent?: unknown
+      provider?: unknown
       serviceUrl?: unknown
       profile?: unknown
     }
     const intent = body.intent as OwnerSignInIntent
     if (!INTENTS.includes(intent)) {
       return Response.json({ error: 'intent is required' }, { status: 400 })
+    }
+    const provider = (body.provider ?? 'google') as SignInProvider
+    if (!PROVIDERS.includes(provider)) {
+      return Response.json(
+        { error: 'provider must be google or apple' },
+        { status: 400 },
+      )
     }
     const serviceUrl =
       typeof body.serviceUrl === 'string' && body.serviceUrl
@@ -146,6 +163,7 @@ export async function handleCloudSyncOwnerRoutes(
         linkCloudBackup: isAdmin,
         profile,
         startedBy: context?.userId ?? null,
+        provider,
       }),
     )
   }
