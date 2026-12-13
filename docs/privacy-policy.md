@@ -1,6 +1,6 @@
 # Church Hub privacy policy
 
-*English below, then Romanian. In the app: Settings > Privacy (same text, with its list of events drawn from the code).*
+*English below, then Romanian. In the app: Settings > Privacy (the usage data part, with its list of events drawn from the code).*
 
 The list of events and properties lives in one place in the code,
 `app/apps/client/src/features/analytics/analyticsEvents.ts`; the client cannot send anything else (`sanitizeEvent.ts` drops any other event or property). Keep this file in step with it.
@@ -82,6 +82,17 @@ The text of buttons and pages, song lyrics, Bible verses, programs and their ite
 - **The installation's switch:** Settings > Privacy > **Allow anonymous usage data** (on by default, yet each device still asks its user first and sends nothing before its user accepts; needs the right to edit settings). When it is off, no device of this installation sends anything, whatever it answered, and none asks.
 - So a device sends only when its own user said yes **and** the switch is on.
 
+### The phone apps (Android and iOS)
+
+The phone app is Church Hub's app window inside a phone app. It has no server of its own: it connects to your church's computer and works with the data there.
+
+- **Camera:** used only to scan the pairing QR code the church computer shows (Settings > Phones). The picture is read on the phone and only the code's text is kept: nothing is recorded, saved or uploaded. You can paste the sign-in link instead.
+- **Kept on the phone:** the church computer's address, the sign-in key from the QR code, the details for Access from anywhere, and your preferences (theme, language, layout), in the app's own storage. Uninstalling the app deletes them.
+- **Sent to the church computer:** what you do in the app (songs, the Bible, presentations, what is on the screens, the pictures you add to the Gallery), as from any device connected to it. On the church Wi-Fi it goes straight to the computer.
+- **From outside the church's network (Access from anywhere):** the phone and the computer first swap their connection details, which include their network addresses, through our signaling relay (`churchhub-backend`, on Cloudflare), which deletes them after 60 seconds. Public STUN servers (Google's and Cloudflare's) tell the phone its internet address. Then the phone talks to the computer over an encrypted WebRTC connection; the relay never sees what goes through it.
+- **Usage data:** as in [Asking first, and how to stop](#asking-first-and-how-to-stop): the phone asks you once, and sends the app window's anonymous usage data only if you say yes and the installation's switch is on. The app's native part (the shell around the app window) sends nothing from a phone.
+- No ads, no tracking and no account with us: the phone signs in with an account the church computer gives it.
+
 ## Română
 
 Church Hub poate trimite date anonime de utilizare, ca să vedem cum este folosită aplicația, să găsim problemele și s-o îmbunătățim. Fiecare dispozitiv te întreabă întâi și nu trimite nimic până nu spui da. Din ele nu se poate afla cine ești sau ce biserică ești.
@@ -130,3 +141,14 @@ Textul butoanelor și al paginilor, versurile cântărilor, versetele biblice, p
 - **Schimbi răspunsul** în Setări > Confidențialitate > **Trimite date de utilizare de pe acest dispozitiv**.
 - **Comutatorul instalării:** Setări > Confidențialitate > **Permite date anonime de utilizare** (pornit implicit, dar fiecare dispozitiv tot își întreabă întâi utilizatorul și nu trimite nimic până nu acceptă; trebuie dreptul de a modifica setările). Când e oprit, niciun dispozitiv al instalării nu trimite nimic, orice ar fi răspuns, și niciunul nu mai întreabă.
 - Așadar un dispozitiv trimite doar dacă utilizatorul lui a spus da **și** comutatorul e pornit.
+
+### Aplicațiile pentru telefon (Android și iOS)
+
+Aplicația pentru telefon este fereastra Church Hub într-o aplicație de telefon. Nu are server propriu: se conectează la calculatorul bisericii și lucrează cu datele de acolo.
+
+- **Camera:** e folosită doar ca să scanezi codul QR de conectare afișat de calculatorul bisericii (Setări > Telefoane). Imaginea e citită pe telefon și se păstrează doar textul codului: nimic nu e înregistrat, salvat sau trimis. Poți lipi în schimb linkul de conectare.
+- **Pe telefon rămân:** adresa calculatorului bisericii, cheia de conectare din codul QR, datele pentru Acces de oriunde și preferințele tale (tema, limba, aranjarea paginilor), în spațiul aplicației. Când dezinstalezi aplicația, se șterg.
+- **Ajunge la calculatorul bisericii:** ce faci în aplicație (cântările, Biblia, prezentările, ce e pe ecrane, pozele pe care le adaugi în Galerie), ca de pe orice dispozitiv conectat la el. În rețeaua Wi-Fi a bisericii ajunge direct la calculator.
+- **Din afara rețelei bisericii (Acces de oriunde):** telefonul și calculatorul își schimbă întâi datele de conectare, care includ adresele lor din rețea, prin serverul nostru de semnalizare (`churchhub-backend`, pe Cloudflare), care le șterge după 60 de secunde. Serverele STUN publice (ale Google și Cloudflare) îi spun telefonului adresa lui de internet. Apoi telefonul vorbește cu calculatorul printr-o conexiune WebRTC criptată; serverul de semnalizare nu vede ce trece prin ea.
+- **Date de utilizare:** ca mai sus, la „Întâi te întrebăm”: telefonul te întreabă o singură dată și trimite datele anonime de utilizare ale ferestrei aplicației doar dacă spui da și comutatorul instalării e pornit. Partea nativă a aplicației (cea din jurul ferestrei) nu trimite nimic de pe telefon.
+- Fără reclame, fără urmărire și fără cont la noi: telefonul se conectează cu un cont primit de la calculatorul bisericii.
