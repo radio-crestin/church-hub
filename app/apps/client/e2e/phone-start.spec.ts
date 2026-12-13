@@ -6,9 +6,12 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 import { PhoneAppServer } from './helpers/phone-app'
 import {
   BIBLE_VERSES,
+  BROKEN_SONG,
   cutPublicLibrary,
+  EMPTY_BIBLE_XML,
   PUBLIC_SONGS,
   routeEmptyPublicLibrary,
+  routeMalformedPublicLibrary,
   routePublicLibrary,
   routeRadioCrestinBibles,
 } from './helpers/public-library'
@@ -190,11 +193,17 @@ test.describe('The phone app with no church computer', () => {
     await phone.close()
   })
 
-  test('while the public library is empty, browsing says its songs aren’t available', async ({
+  test('while the public library is empty, browsing says its songs aren’t available, and a Bible with no book that it can’t be read', async ({
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
+    await routeRadioCrestinBibles(phone, EMPTY_BIBLE_XML)
     await app.getByTestId('phone-start-browse').click()
+    await app.getByTestId('browse-tab-bible').click()
+    await expect(app.getByTestId('phone-browse')).toContainText(
+      'The Bible can’t be read right now.',
+    )
+    await app.getByTestId('browse-tab-songs').click()
     await expect(app.getByTestId('phone-browse')).toContainText(
       // The web app's church pages' own text.
       "The songs aren't available right now.",
@@ -306,7 +315,7 @@ test.describe('The phone app with no church computer', () => {
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
-    await routePublicLibrary(phone)
+    await routePublicLibrary(phone, { withBrokenSong: true })
     await routeRadioCrestinBibles(phone)
     const keptBefore = await phoneStorage(app)
 
@@ -316,9 +325,26 @@ test.describe('The phone app with no church computer', () => {
     await expect(app.getByTestId('phone-demo-bar')).toContainText(
       'Nothing you change is kept.',
     )
-    // It opens on the control room, the public library's first song live.
+    // It opens on the control room, the public library's first song live;
+    // a song that won't go in is skipped.
     await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
     expect(await findSong(app, SECOND_SONG)).toBeDefined()
+    expect(await findSong(app, BROKEN_SONG)).toBeUndefined()
+
+    // The phone's Back moves between the demo's pages, and leaves it only
+    // from its first page.
+    await app.getByTestId('mobile-tab-bible').click()
+    await expect(app.getByTestId('mobile-tab-bible')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await app.goBack()
+    await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
+    expect(new URL(app.url()).pathname).toBe('/demo')
+    await app.goBack()
+    await expect(firstScreen(app)).toBeVisible()
+    await app.goForward()
+    await waitForApp(app)
     // Its Bible, in its language, is Radio Crestin's, read from GitHub.
     const translations = await pageApi(app, 'GET', '/api/bible/translations')
     expect(translations.json?.data).toEqual([
@@ -349,10 +375,13 @@ test.describe('The phone app with no church computer', () => {
     await expect(firstScreen(app)).toBeVisible()
     expect(new URL(app.url()).pathname).toBe('/')
     expect(await phoneStorage(app)).toBe(keptBefore)
+    // One first screen: the phone's Back from it leaves the app.
+    await app.goBack()
+    expect(app.url()).toBe('about:blank')
     await phone.close()
   })
 
-  test('the demo says it needs the internet offline, and that it isn’t available while the public library is empty', async ({
+  test('the demo says it needs the internet offline, and that it isn’t available while the public library is empty, with a way back', async ({
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
@@ -382,6 +411,28 @@ test.describe('The phone app with no church computer', () => {
     await expect(card).toContainText('The demo needs the internet', {
       timeout: 60_000,
     })
+    // iOS has no Back: the loading page leads to the first screen.
+    await card.getByRole('button', { name: 'Back to start' }).click()
+    await expect(firstScreen(app)).toBeVisible()
+    await app.goBack()
+    expect(app.url()).toBe('about:blank')
+    await phone.close()
+  })
+
+  test('a demo that fails says so, not that it needs the internet, and leads back', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await routeMalformedPublicLibrary(phone)
+    await app.getByTestId('phone-try-demo').click()
+    const card = app.getByTestId('startup-card')
+    await expect(card).toContainText('The demo couldn’t start', {
+      timeout: 60_000,
+    })
+    await expect(card).toContainText('Not a library manifest')
+    await expect(card).not.toContainText('needs the internet')
+    await card.getByRole('button', { name: 'Back to start' }).click()
+    await expect(firstScreen(app)).toBeVisible()
     await phone.close()
   })
 })

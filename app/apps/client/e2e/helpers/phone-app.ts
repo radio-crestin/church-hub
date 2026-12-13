@@ -55,7 +55,8 @@ function buildPhoneApp(): string {
 /**
  * The phone app's client (`bun run build:phone`) as its webview loads it:
  * static files, and index.html for any other path (Tauri's fallback). Its
- * guest and demo modes need nothing else: their server runs in the page.
+ * first screen, browse and demo need nothing else: the demo's server runs
+ * in the page, and what they read online the specs intercept.
  */
 export class PhoneAppServer {
   url = ''
