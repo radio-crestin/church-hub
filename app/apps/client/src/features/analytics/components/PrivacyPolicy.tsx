@@ -7,6 +7,7 @@ import {
   CLIENT_EVENTS,
   COMMON_PROPERTIES,
   SERVER_EVENTS,
+  SHELL_EVENTS,
 } from '../analyticsEvents'
 
 /**
@@ -38,6 +39,11 @@ export function PrivacyPolicy() {
         title={t('policy.serverEventsTitle')}
         namespace="serverEvents"
         events={SERVER_EVENTS}
+      />
+      <EventList
+        title={t('policy.shellEventsTitle')}
+        namespace="shellEvents"
+        events={SHELL_EVENTS}
       />
       <PolicyParagraph
         title={t('policy.commonTitle')}

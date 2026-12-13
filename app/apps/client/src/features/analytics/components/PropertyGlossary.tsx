@@ -4,6 +4,7 @@ import {
   CLIENT_EVENTS,
   COMMON_PROPERTIES,
   SERVER_EVENTS,
+  SHELL_EVENTS,
 } from '../analyticsEvents'
 
 const ALL_PROPERTIES = [
@@ -11,6 +12,7 @@ const ALL_PROPERTIES = [
     ...COMMON_PROPERTIES,
     ...Object.values(CLIENT_EVENTS).flat(),
     ...Object.values(SERVER_EVENTS).flat(),
+    ...Object.values(SHELL_EVENTS).flat(),
   ]),
 ]
 

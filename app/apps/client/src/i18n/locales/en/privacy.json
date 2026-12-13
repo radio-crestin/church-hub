@@ -1,19 +1,30 @@
 {
   "title": "Privacy",
-  "description": "See what data Church Hub sends to help us improve the app and how to stop sharing it.",
+  "description": "Choose whether this device shares anonymous usage data to help us improve the app, and see exactly what is sent.",
   "toggle": {
-    "label": "Share anonymous usage data",
-    "description": "Shares data about button and page use and errors from every device connected to the app. It never shares your songs, text, names, or files.",
+    "label": "Allow anonymous usage data",
+    "description": "For every device connected to the app. When it’s off, no device sends anything, whatever it answered.",
     "saved": "Saved",
     "saveFailed": "Couldn’t save the setting. Try again.",
     "needsPermission": "You need permission to edit settings."
   },
+  "deviceToggle": {
+    "label": "Share usage data from this device",
+    "description": "Your answer for this device. Nothing is sent from it until you say yes."
+  },
+  "prompt": {
+    "title": "Help improve Church Hub?",
+    "body": "Share anonymous usage data from this device, without names, texts, or files. You can change this anytime in Settings › Privacy.",
+    "accept": "Yes",
+    "decline": "No"
+  },
   "policy": {
     "title": "Privacy policy",
-    "intro": "Church Hub sends anonymous usage data so we can see how people use the app, find problems, and improve it. The data doesn’t identify you or your church.",
+    "intro": "Church Hub can send anonymous usage data so we can see how people use the app, find problems, and improve it. Each device asks first and sends nothing until you say yes. The data doesn’t identify you or your church.",
     "whatTitle": "What we collect",
     "clientEventsTitle": "From the app window",
     "serverEventsTitle": "From the app's server",
+    "shellEventsTitle": "From the desktop app itself",
     "propertiesLabel": "Also sent",
     "noProperties": "nothing else",
     "propertiesTitle": "What each detail means",
@@ -21,7 +32,7 @@
     "deviceTitle": "Device and app",
     "device": "The operating system, browser engine, app, and PostHog library, each with its version, plus the screen and window sizes.",
     "replayTitle": "Screen recording",
-    "replay": "We record the app window to understand problems (session replay), with gray blocks covering all text and fields. Recordings leave out images and videos and never include projection screens (/screen/…).",
+    "replay": "We record the app window to understand problems (session replay), with gray blocks covering all text and fields, and tooltips, labels and links hidden too. Recordings leave out your account, images and videos, and never include projection screens (/screen/…).",
     "whyTitle": "Why",
     "why": "We use this data to see which features people use or skip, spot buttons that don’t work when pressed, and fix errors before anyone reports them.",
     "whereTitle": "Where it goes",
@@ -29,11 +40,11 @@
     "retentionTitle": "How long it is kept",
     "retention": "PostHog keeps the data for as long as the project’s plan allows. Events and errors are deleted after about a year, and screen recordings after 30 days.",
     "anonymousTitle": "How it stays anonymous",
-    "anonymous": "Each device and each installation gets its own random ID. These IDs aren’t linked to your name, email address, computer name, or account, and we don’t create personal profiles. We don’t store your IP address or use it to find your location. We remove all web and IP addresses, including local ones, from the data we send.",
+    "anonymous": "A device gets a random ID once you say yes and loses it as soon as you say no; a later yes gives it a new one. Each installation has another ID. These IDs aren’t linked to your name, email address, computer name, or account, and we don’t create personal profiles. We don’t store your IP address or use it to find your location. We remove names, emails, passwords, keys, sign-in links, tokens, folder paths, and all web and IP addresses, including local ones, from the data we send.",
     "neverTitle": "What is never collected",
     "never": "Button and page text, song lyrics, Bible verses, presentations and the items in them, anything you type, file and folder names, names, email addresses, passwords, your IP address, or addresses on your network.",
-    "offTitle": "How to turn it off",
-    "off": "Turn off “Share anonymous usage data” above. App windows and the server will stop sending events, errors, and screen recordings for every device connected to the app."
+    "offTitle": "How to stop it",
+    "off": "Each device sends only after its user said yes, and you can change this device’s answer above. On the church computer, the main window asks for the whole computer: its projection windows, its server, and the desktop app follow that answer. When “Allow anonymous usage data” is off, no device sends anything. A change reaches every open window and device at once."
   },
   "clientEvents": {
     "button_pressed": "Someone clicked or pressed a button, link, menu item, tab, or switch.",
@@ -50,6 +61,10 @@
     "app_started": "The server started.",
     "server_message": "A problem the server noticed.",
     "$exception": "An error occurred on the server. We send its message, type, and location in the code."
+  },
+  "shellEvents": {
+    "app_started": "The desktop app started.",
+    "$exception": "The desktop app crashed or hit an error, such as its server stopping unexpectedly. We send its message, type, and location in the code."
   },
   "properties": {
     "element": "The button’s name in the code (test id). The button’s text is never sent.",
@@ -70,7 +85,7 @@
     "user_agent": "Text that identifies the browser engine",
     "message": "The error or warning message (addresses removed)",
     "source": "Which part of the code reported it",
-    "component": "App window (client) or server",
+    "component": "App window (client), server, or desktop app (tauri)",
     "level": "How serious the problem is",
     "distinct_id": "This device’s random ID",
     "install_id": "This installation’s random ID",

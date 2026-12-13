@@ -1,19 +1,30 @@
 {
   "title": "Confidențialitate",
-  "description": "Vezi ce date trimite Church Hub ca să îmbunătățim aplicația și cum oprești trimiterea lor.",
+  "description": "Alege dacă acest dispozitiv trimite date anonime de utilizare ca să îmbunătățim aplicația și vezi exact ce se trimite.",
   "toggle": {
-    "label": "Trimite date anonime de utilizare",
-    "description": "Trimite date despre butoanele și paginile folosite și despre erorile apărute pe fiecare dispozitiv conectat la aplicație. Nu trimite niciodată cântările, textele, numele sau fișierele tale.",
+    "label": "Permite date anonime de utilizare",
+    "description": "Pentru toate dispozitivele conectate la aplicație. Când e oprit, niciun dispozitiv nu trimite nimic, orice ar fi răspuns.",
     "saved": "Salvat",
     "saveFailed": "Nu s-a putut salva setarea. Încearcă din nou.",
     "needsPermission": "Ai nevoie de permisiunea de a edita setările."
   },
+  "deviceToggle": {
+    "label": "Trimite date de utilizare de pe acest dispozitiv",
+    "description": "Răspunsul tău pentru acest dispozitiv. Nu se trimite nimic de pe el până nu spui da."
+  },
+  "prompt": {
+    "title": "Ne ajuți să îmbunătățim Church Hub?",
+    "body": "Trimitem date anonime de utilizare de pe acest dispozitiv, fără nume, texte sau fișiere. Poți schimba oricând în Setări › Confidențialitate.",
+    "accept": "Da",
+    "decline": "Nu"
+  },
   "policy": {
     "title": "Politica de confidențialitate",
-    "intro": "Church Hub trimite date anonime de utilizare ca să vedem cum e folosită aplicația, să găsim probleme și s-o îmbunătățim. Din aceste date nu se poate afla cine ești sau de ce biserică aparții.",
+    "intro": "Church Hub poate trimite date anonime de utilizare ca să vedem cum e folosită aplicația, să găsim probleme și s-o îmbunătățim. Fiecare dispozitiv te întreabă întâi și nu trimite nimic până nu spui da. Din aceste date nu se poate afla cine ești sau de ce biserică aparții.",
     "whatTitle": "Ce colectăm",
     "clientEventsTitle": "Din fereastra aplicației",
     "serverEventsTitle": "De la serverul aplicației",
+    "shellEventsTitle": "De la aplicația desktop",
     "propertiesLabel": "Se mai trimite",
     "noProperties": "nimic altceva",
     "propertiesTitle": "Ce înseamnă fiecare detaliu",
@@ -21,7 +32,7 @@
     "deviceTitle": "Dispozitivul și aplicația",
     "device": "Sistemul de operare, motorul browserului, aplicația și biblioteca PostHog, fiecare cu versiunea sa, plus dimensiunile ecranului și ale ferestrei.",
     "replayTitle": "Înregistrarea ecranului",
-    "replay": "Înregistrăm fereastra aplicației ca să înțelegem problemele (session replay), cu toate textele și câmpurile acoperite de blocuri gri. Înregistrările nu includ niciodată imagini, videoclipuri sau ecrane de proiecție (/screen/…).",
+    "replay": "Înregistrăm fereastra aplicației ca să înțelegem problemele (session replay), cu toate textele și câmpurile acoperite de blocuri gri; sugestiile, etichetele și linkurile sunt și ele ascunse. Înregistrările nu includ niciodată contul tău, imagini, videoclipuri sau ecrane de proiecție (/screen/…).",
     "whyTitle": "De ce",
     "why": "Folosim datele ca să aflăm ce funcții se folosesc și care rămân nefolosite, să găsim butoanele care nu răspund la apăsare și să reparăm erorile înainte să ne fie semnalate.",
     "whereTitle": "Unde ajung",
@@ -29,11 +40,11 @@
     "retentionTitle": "Cât timp sunt păstrate",
     "retention": "PostHog păstrează datele atât cât permite planul proiectului. Evenimentele și erorile se șterg după aproximativ un an, iar înregistrările ecranului după 30 de zile.",
     "anonymousTitle": "Cum rămân anonime",
-    "anonymous": "Fiecare dispozitiv și fiecare instalare primește câte un ID aleatoriu. Aceste ID-uri nu sunt legate de numele tău, adresa ta de email, numele calculatorului sau contul tău și nu creăm profiluri personale. Nu păstrăm adresa ta IP și nu o folosim ca să aflăm unde te afli. Eliminăm din datele trimise toate adresele web și IP, inclusiv pe cele din rețeaua locală.",
+    "anonymous": "Un dispozitiv primește un ID aleatoriu după ce spui da și îl pierde imediat ce spui nu; un „da” de mai târziu îi dă unul nou. Fiecare instalare are alt ID. Aceste ID-uri nu sunt legate de numele tău, adresa ta de email, numele calculatorului sau contul tău și nu creăm profiluri personale. Nu păstrăm adresa ta IP și nu o folosim ca să aflăm unde te afli. Eliminăm din datele trimise numele, adresele de email, parolele, cheile, linkurile de conectare, tokenurile, căile folderelor și toate adresele web și IP, inclusiv pe cele din rețeaua locală.",
     "neverTitle": "Ce nu colectăm niciodată",
     "never": "Textul butoanelor și al paginilor, versurile cântărilor, versetele biblice, prezentările și elementele din ele, nimic din ce scrii, nume de fișiere și foldere, nume, adrese de email, parole, adresa ta IP sau adresele din rețeaua ta.",
     "offTitle": "Cum oprești trimiterea",
-    "off": "Oprește opțiunea „Trimite date anonime de utilizare” de mai sus. Nici ferestrele aplicației, nici serverul nu vor mai trimite evenimente, erori sau înregistrări ale ecranului pentru vreun dispozitiv conectat la aplicație."
+    "off": "Fiecare dispozitiv trimite doar după ce utilizatorul lui a spus da, iar răspunsul pentru acest dispozitiv îl poți schimba mai sus. Pe calculatorul bisericii, fereastra principală întreabă pentru tot calculatorul: ferestrele de proiecție, serverul și aplicația desktop urmează acel răspuns. Când „Permite date anonime de utilizare” e oprit, niciun dispozitiv nu trimite nimic. O schimbare ajunge imediat în toate ferestrele și dispozitivele deschise."
   },
   "clientEvents": {
     "button_pressed": "Cineva a folosit un buton, un link, o opțiune din meniu, o filă sau un comutator.",
@@ -50,6 +61,10 @@
     "app_started": "Serverul a pornit.",
     "server_message": "O problemă observată de server.",
     "$exception": "A apărut o eroare pe server. Trimitem mesajul, tipul erorii și locul din cod unde a apărut."
+  },
+  "shellEvents": {
+    "app_started": "Aplicația desktop a pornit.",
+    "$exception": "A apărut o eroare în aplicația desktop sau aceasta s-a închis brusc, de exemplu când serverul ei s-a oprit pe neașteptate. Trimitem mesajul, tipul erorii și locul din cod unde a apărut."
   },
   "properties": {
     "element": "Numele butonului în cod (test id). Textul de pe buton nu este trimis.",
@@ -70,7 +85,7 @@
     "user_agent": "Textul care identifică motorul browserului",
     "message": "Mesajul erorii sau al avertismentului (fără adrese)",
     "source": "Partea din cod care a raportat problema",
-    "component": "Fereastra aplicației (client) sau serverul",
+    "component": "Fereastra aplicației (client), serverul sau aplicația desktop (tauri)",
     "level": "Cât de gravă este problema",
     "distinct_id": "ID-ul aleatoriu al acestui dispozitiv",
     "install_id": "ID-ul aleatoriu al acestei instalări",

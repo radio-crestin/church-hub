@@ -191,7 +191,13 @@ test.describe
       await expect(device).toContainText('Access removed')
 
       // Still open: the next call its sync makes to the service finds it
-      // out, and it leaves the church at once.
+      // out, and it leaves the church at once. It starts again where it
+      // was, at the church's app address: the notice, not the church's
+      // page (nor an offer to sign in for it).
+      const slug = new URL(joinUrl).pathname.split('/')[1]
+      await expect(phonePage).toHaveURL(
+        new RegExp(`^${escapeRegExp(`${publicApp.url}/${slug}/`)}`),
+      )
       await pageApi(phonePage, 'POST', '/api/schedules', {
         title: `E2E after the revoke ${Date.now()}`,
       })
@@ -201,14 +207,19 @@ test.describe
         'removed',
         { timeout: 30_000 },
       )
+      await expect(phonePage).toHaveURL(
+        new RegExp(`^${escapeRegExp(`${publicApp.url}/${slug}/`)}`),
+      )
+      await expect(
+        phonePage.getByTestId('church-menu-sign-in-block'),
+      ).toHaveCount(0)
 
-      // At the church's app address too: the notice, never a silent way
-      // back in (nor an offer to sign in for it).
-      const slug = new URL(joinUrl).pathname.split('/')[1]
+      // Said once. Later, its address (unlisted, from the PC's name) leads
+      // nowhere: no silent way back in.
       await phonePage.goto(`${publicApp.url}/${slug}/songs`)
       await expect(phonePage.getByTestId('session-notice')).toHaveAttribute(
         'data-notice',
-        'removed',
+        'church.notFound',
         { timeout: 60_000 },
       )
       await expect(

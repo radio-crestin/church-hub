@@ -23,7 +23,8 @@ function save(config: AnalyticsConfig) {
 export function getAnalyticsConfig(): AnalyticsConfig {
   const saved = getSetting('app_settings', KEY)?.value
   if (saved) return JSON.parse(saved) as AnalyticsConfig
-  // On by default, as on the PC; the id is random, tied to nothing.
+  // The switch is on by default, as on the PC (each device still asks its
+  // own user first); the id is random, tied to nothing.
   const fresh = { enabled: true, installId: crypto.randomUUID() }
   save(fresh)
   return fresh
@@ -36,4 +37,9 @@ export function upsertAnalyticsEnabled(enabled: boolean): AnalyticsConfig {
     throw new Error(`The usage data choice was not saved: ${saved.error}`)
   }
   return config
+}
+
+/** No church computer runs here: its answer is refused before this (a request from no machine). */
+export function upsertComputerAnswer(): AnalyticsConfig {
+  throw new Error('The browser server has no church computer to answer for')
 }

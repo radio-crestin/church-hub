@@ -7,7 +7,8 @@ interface UserEmailProps {
 
 /**
  * A user's sign-in email (Google or Apple) as quiet secondary text: truncated when long,
- * the full address in the tooltip.
+ * the full address in the tooltip. Left out of the screen recording
+ * (`ph-no-capture`), tooltip and all.
  */
 export function UserEmail({ email, className = 'text-xs' }: UserEmailProps) {
   const { t } = useTranslation('users')
@@ -15,7 +16,7 @@ export function UserEmail({ email, className = 'text-xs' }: UserEmailProps) {
     <span
       data-testid="user-email"
       title={t('signInEmail', { email })}
-      className={`block min-w-0 truncate text-fg-hint ${className}`}
+      className={`ph-no-capture block min-w-0 truncate text-fg-hint ${className}`}
     >
       {email}
     </span>

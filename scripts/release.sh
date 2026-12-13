@@ -8,7 +8,10 @@
 #   2. `tag`: makes the release a pre-release draft, then tags the merged
 #      commit on origin/main with the version main now carries and pushes the
 #      tag.
-#   3. `promote`: once the pre-release's installers were tested by hand, marks
+#   3. On the release Mac, before promoting: replace CI's unsigned macOS
+#      files with signed, notarized ones (`bun run release:macos:build`, then
+#      `bun run release:macos:publish -- vX.Y.Z`, docs/macos-signing.md).
+#   4. `promote`: once the pre-release's installers were tested by hand, marks
 #      it Latest, which is what the in-app updater offers (docs/auto-update.md).
 #
 # Before the bump it runs scripts/security-check.sh (gitleaks since the last
@@ -102,6 +105,8 @@ if [[ "$ARG" == "tag" ]]; then
   echo "only if it is green, it builds every platform and publishes v$VERSION as a pre-release."
   echo "Watch: https://github.com/$REPO/actions"
   echo "Test its installers: https://github.com/$REPO/releases/tag/v$VERSION"
+  echo "On the release Mac, sign the macOS build (docs/macos-signing.md):"
+  echo "  cd app && bun run release:macos:build && bun run release:macos:publish -- v$VERSION"
   echo "Then ship it to churches: ./scripts/release.sh promote"
   exit 0
 fi
