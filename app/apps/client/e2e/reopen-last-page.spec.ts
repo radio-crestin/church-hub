@@ -234,6 +234,7 @@ test.describe('Songs and Bible reopen the last page', () => {
     await page.reload()
     await nav(page, 'bible').click()
     await expect(page).toHaveURL(/chapter=2(&|$)/)
+    await expect(page.locator('[data-verse]').first()).toBeVisible()
   })
 
   test('on a phone, the tabs reopen the last pages and the buttons fit', async ({
