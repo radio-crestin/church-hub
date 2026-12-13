@@ -4,9 +4,9 @@
     "description": "Alege unde și cum se afișează conținutul. Fiecare tip de ecran are propriul aspect și propriile setări.",
     "addScreen": "Adaugă ecran",
     "addFirstScreen": "Adaugă primul ecran",
-    "noScreens": "Niciun ecran",
+    "noScreens": "Nu ai adăugat încă niciun ecran.",
     "noScreensDescription": "Adaugă un ecran ca să alegi cum se afișează conținutul pe el.",
-    "screenName": "Nume ecran",
+    "screenName": "Numele ecranului",
     "screenNamePlaceholder": "Ex.: Proiector principal",
     "screenType": "Tip de ecran",
     "screenTypes": {
@@ -34,8 +34,8 @@
       "resetPreviewText": "Resetează textul",
       "noScene": "Implicit (fără scenă)",
       "loading": "Se încarcă…",
-      "nextSlidePreview": "Previzualizare slide următor",
-      "screenSharePreview": "Previzualizarea ecranului partajat",
+      "nextSlidePreview": "Previzualizarea slide-ului următor",
+      "screenSharePreview": "Previzualizarea ecranului proiectat",
       "slideType": "Tip de slide",
       "zoomIn": "Mărește",
       "zoomOut": "Micșorează",
@@ -58,7 +58,7 @@
       "announcement": "Anunț",
       "versete_tineri": "Versete biblice",
       "empty": "Gol / ceas",
-      "screen_share": "Partajarea ecranului"
+      "screen_share": "Proiectarea ecranului"
     },
     "panels": {
       "position": "Poziție și dimensiune",
@@ -91,7 +91,7 @@
       "unit": "Unitate",
       "pixels": "Pixeli",
       "percent": "Procent",
-      "constraints": "Distanțe față de margini",
+      "constraints": "Margini",
       "element": "Element",
       "top": "Sus",
       "bottom": "Jos",
@@ -145,14 +145,14 @@
     "animation": {
       "animationIn": "Animație la intrare",
       "animationOut": "Animație la ieșire",
-      "slideTransitionOut": "Tranziție între slide-uri (ieșire)",
+      "slideTransitionOut": "Tranziție la ieșirea slide-ului",
       "slideTransitionOutDescription": "Cum dispare conținutul vechi când schimbi slide-ul.",
-      "slideTransitionIn": "Tranziție între slide-uri (intrare)",
+      "slideTransitionIn": "Tranziție la intrarea slide-ului",
       "slideTransitionInDescription": "Cum apare conținutul nou când schimbi slide-ul.",
       "type": "Tip",
       "duration": "Durată",
       "delay": "Întârziere",
-      "easing": "Curbă de viteză",
+      "easing": "Viteza animației",
       "types": {
         "none": "Fără",
         "fade": "Estompare",
@@ -211,9 +211,9 @@
         "title_one": "GIF animat mare",
         "title_few": "GIF-uri animate mari",
         "title_other": "GIF-uri animate mari",
-        "message_one": "GIF-urile animate lungi pot rula sacadat sau se pot bloca pe ecrane. Pentru o redare mai cursivă, convertește acest GIF în MP4 (H.264) sau WebM, de exemplu cu un convertor GIF în MP4, și încarcă videoclipul.",
-        "message_few": "GIF-urile animate lungi pot rula sacadat sau se pot bloca pe ecrane. Pentru o redare mai cursivă, convertește aceste GIF-uri în MP4 (H.264) sau WebM, de exemplu cu un convertor GIF în MP4, și încarcă videoclipurile.",
-        "message_other": "GIF-urile animate lungi pot rula sacadat sau se pot bloca pe ecrane. Pentru o redare mai cursivă, convertește aceste GIF-uri în MP4 (H.264) sau WebM, de exemplu cu un convertor GIF în MP4, și încarcă videoclipurile.",
+        "message_one": "GIF-urile mari se pot reda sacadat sau se pot bloca. Pentru o redare mai cursivă, convertește fișierul în MP4 (H.264) sau WebM și încarcă videoclipul.",
+        "message_few": "GIF-urile mari se pot reda sacadat sau se pot bloca. Pentru o redare mai cursivă, convertește fișierele în MP4 (H.264) sau WebM și încarcă videoclipurile.",
+        "message_other": "GIF-urile mari se pot reda sacadat sau se pot bloca. Pentru o redare mai cursivă, convertește fișierele în MP4 (H.264) sau WebM și încarcă videoclipurile.",
         "details_one": "{{size}} · {{count}} cadru",
         "details_few": "{{size}} · {{count}} cadre",
         "details_other": "{{size}} · {{count}} de cadre",
@@ -222,8 +222,8 @@
       "errors": {
         "unsupportedType": "Acest tip de fișier nu este acceptat. Folosește o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
         "fileTooLarge": "Fișierul este prea mare. Imaginile pot avea până la 50 MB, iar videoclipurile până la 1 GB.",
-        "fileTooLargeForStorage": "Fișierul e prea mare pentru spațiul bisericii. Alege un fișier de cel mult {{max}}.",
-        "storageFull": "Spațiul bisericii e plin ({{used}} ocupați din {{total}}). Șterge din galerie fișierele de care nu mai ai nevoie, apoi încearcă din nou.",
+        "fileTooLargeForStorage": "Fișierul depășește limita de stocare a bisericii. Alege un fișier de cel mult {{max}}.",
+        "storageFull": "Spațiul de stocare al bisericii e plin ({{used}} din {{total}}). Șterge din Galerie fișierele de care nu mai ai nevoie, apoi încearcă din nou.",
         "needsChurchPc": "Deocamdată, poți încărca acest fișier doar de pe calculatorul bisericii.",
         "uploadFailed": "Nu s-a putut încărca fișierul. Încearcă din nou.",
         "deleteFailed": "Nu s-a putut șterge fișierul. Încearcă din nou.",
@@ -246,7 +246,7 @@
       "screenSizeDescription": "Introdu rezoluția proiectorului sau a televizorului. Editorul o folosește ca să așeze textele."
     },
     "screenShare": {
-      "title": "Partajarea ecranului",
+      "title": "Proiectarea ecranului",
       "videoSettings": "Afișarea videoclipului",
       "videoPosition": "Poziție și dimensiune",
       "objectFit": "Încadrare video",
@@ -288,7 +288,7 @@
     },
     "clock": {
       "enableForSlideType": "Afișează ceasul pe acest tip de slide",
-      "enableDescription": "Arată ora pe acest tip de slide. Aspectul și locul ceasului sunt aceleași pe toate tipurile de slide.",
+      "enableDescription": "Afișează ora pe acest tip de slide. Ceasul are același stil și aceeași poziție pe toate slide-urile.",
       "sharedSettings": "Setări de ceas pentru toate tipurile de slide",
       "format": "Format",
       "showSeconds": "Afișează secundele",
@@ -336,7 +336,7 @@
     "add": "Adaugă ecran",
     "addFirst": "Adaugă primul ecran",
     "edit": "Editează",
-    "empty": "Niciun ecran",
+    "empty": "Nu ai adăugat încă niciun ecran.",
     "emptyDescription": "Adaugă un ecran ca să afișezi prezentările pe alt monitor sau într-o fereastră.",
     "name": "Numele ecranului",
     "namePlaceholder": "Ex.: Ecran principal, Ecran de scenă",
@@ -433,8 +433,8 @@
       "start": "Proiectează ecranul meu",
       "stop": "Oprește proiectarea",
       "error": {
-        "notSupported": "Browserul acesta nu poate partaja ecranul. Încearcă alt browser.",
-        "failed": "Partajarea ecranului nu a funcționat. Încearcă din nou.",
+        "notSupported": "Nu poți proiecta ecranul din acest browser. Încearcă alt browser.",
+        "failed": "Nu s-a putut proiecta ecranul. Încearcă din nou.",
         "permission": "Church Hub are nevoie de permisiune să înregistreze ecranul. Acordă acces în Setări sistem → Confidențialitate și securitate → Înregistrare ecran, apoi redeschide Church Hub."
       },
       "picker": {
@@ -529,7 +529,7 @@
     },
     "toast": {
       "saved": "Temă salvată",
-      "savedAsCopy": "Temele incluse nu pot fi modificate. Modificări salvate ca „{{name}}”",
+      "savedAsCopy": "Modificările s-au salvat în tema „{{name}}”. Tema inclusă a rămas neschimbată.",
       "duplicated": "Tema „{{name}}” a fost creată",
       "renamed": "Temă redenumită",
       "deleted": "Temă ștearsă",
@@ -558,7 +558,7 @@
       "editDescription": "Schimbă culorile, fonturile, fundalul și slide-urile doar pentru această prezentare."
     },
     "design": {
-      "title": "Design (toate slide-urile)",
+      "title": "Aspect (toate slide-urile)",
       "description": "Schimbă culorile, fonturile, fundalul și tranzițiile pentru toate slide-urile temei.",
       "colors": "Culori",
       "textColor": "Text",
@@ -567,7 +567,7 @@
       "shadowDescription": "Textul rămâne lizibil pe imagini și videoclipuri.",
       "fonts": "Fonturi",
       "textFont": "Fontul textului",
-      "accentFont": "Fontul accentului",
+      "accentFont": "Font de accent",
       "background": "Fundal pentru toate slide-urile",
       "transition": "Tranziție între slide-uri",
       "duration": "Durată",
@@ -575,7 +575,7 @@
       "typewriterDescription": "Versetele și anunțurile apar literă cu literă. Cântările își păstrează tranziția obișnuită, ca toți să poată începe să cânte împreună."
     },
     "editor": {
-      "design": "Design",
+      "design": "Aspect",
       "slide": "Acest slide",
       "slides": "Slide-uri"
     }
