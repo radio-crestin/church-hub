@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '~/ui/toast'
 import { useSidebarConfig } from './useSidebarConfig'
 import type { SidebarGroupId, SidebarMenuItem } from '../types'
+import { withAlwaysInWindow } from '../utils/withAlwaysInWindow'
 
 /**
  * The per-page changes Settings > Sidebar makes, shared with the sidebar's own
@@ -68,5 +69,20 @@ export function useSidebarItemChanges() {
     [config, save],
   )
 
-  return { toggleVisibility, changeGroup, moveNextTo }
+  /**
+   * Makes a click on the page open (or focus) its own window, or follow the
+   * link again. Turning it on also allows the page a window of its own.
+   */
+  const setAlwaysInWindow = useCallback(
+    (itemId: string, on: boolean) =>
+      config &&
+      save(
+        config.items.map((item) =>
+          item.id === itemId ? withAlwaysInWindow(item, on) : item,
+        ),
+      ),
+    [config, save],
+  )
+
+  return { toggleVisibility, changeGroup, moveNextTo, setAlwaysInWindow }
 }

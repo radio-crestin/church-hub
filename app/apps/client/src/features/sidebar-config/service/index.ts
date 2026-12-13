@@ -1,3 +1,4 @@
+export { openPageInBrowserWindow } from './pageBrowserWindow'
 export {
   closePageWindow,
   focusPageWindow,

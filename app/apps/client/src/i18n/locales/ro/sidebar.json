@@ -54,6 +54,9 @@
     "label": "Grup din bara laterală"
   },
   "contextMenu": {
+    "openInNewWindow": "Deschide într-o fereastră nouă",
+    "alwaysInNewWindow": "Deschide mereu într-o fereastră nouă",
+    "windowBlocked": "Browserul a blocat fereastra nouă. Permite ferestrele pop-up pentru acest site și încearcă din nou.",
     "pageSettings": "Deschide setările · {{section}}",
     "moveToGroup": "Mută în",
     "moveUp": "Mută mai sus",

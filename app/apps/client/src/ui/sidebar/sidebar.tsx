@@ -285,6 +285,16 @@ export function Sidebar({
             {canViewSettings && (
               <SidebarItem
                 pageId="settings"
+                menuTriggerProps={pageMenu.triggerProps(() =>
+                  getPageMenu(
+                    {
+                      pageId: 'settings',
+                      label: t('sidebar:navigation.settings'),
+                      to: '/settings',
+                    },
+                    [],
+                  ),
+                )}
                 icon={Settings}
                 label={t('sidebar:navigation.settings')}
                 to="/settings"

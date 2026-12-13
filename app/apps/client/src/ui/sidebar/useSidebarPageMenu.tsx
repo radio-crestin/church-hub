@@ -1,17 +1,20 @@
 import { useNavigate } from '@tanstack/react-router'
 import {
+  AppWindow,
   ArrowDown,
   ArrowUp,
   EyeOff,
   FolderInput,
   PanelLeft,
   Settings,
-  SquareArrowOutUpRight,
 } from 'lucide-react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useSidebarItemChanges } from '~/features/sidebar-config'
+import {
+  useSidebarConfig,
+  useSidebarItemChanges,
+} from '~/features/sidebar-config'
 import type { SidebarGroupId } from '~/features/sidebar-config/types'
 import {
   groupOf,
@@ -20,11 +23,9 @@ import {
 } from '~/features/sidebar-config/utils/sidebarGroups'
 import { usePermissions } from '~/provider/permissions-provider'
 import type { ContextMenuContent, ContextMenuItem } from '~/ui/menu'
-import {
-  openPageElsewhere,
-  opensInNativeWindow,
-  type SidebarPageTarget,
-} from './openPageElsewhere'
+import { canOpenPageWindows } from './canOpenPageWindows'
+import type { SidebarPageTarget } from './openPageElsewhere'
+import { useOpenPageInWindow } from './useOpenPageInWindow'
 
 /** The settings page a sidebar page has its own section on. */
 const PAGE_SETTINGS: Record<string, { to: string; labelKey: string }> = {
@@ -39,16 +40,49 @@ export interface SidebarMenuPage extends SidebarPageTarget {
 }
 
 /**
- * A sidebar page's right-click menu: open it beside this one, its settings,
- * and what Settings > Sidebar does to it (section, order, hide). Changing the
- * sidebar needs permission to edit settings.
+ * A sidebar page's right-click menu: open it in a new window (now, or on
+ * every click), its settings, and what Settings > Sidebar does to it
+ * (section, order, hide). Changing the sidebar needs permission to edit
+ * settings; a page the sidebar can't arrange (Settings) only opens. A phone
+ * has no windows, so it gets no window rows.
  */
 export function useSidebarPageMenu() {
   const { t } = useTranslation(['sidebar', 'settings'])
   const navigate = useNavigate()
   const { hasPermission } = usePermissions()
-  const { toggleVisibility, changeGroup, moveNextTo } = useSidebarItemChanges()
+  const { config } = useSidebarConfig()
+  const { toggleVisibility, changeGroup, moveNextTo, setAlwaysInWindow } =
+    useSidebarItemChanges()
+  const openInWindow = useOpenPageInWindow()
   const canEdit = hasPermission('settings.edit')
+
+  const windowItems = useCallback(
+    (page: SidebarMenuPage, arrangeable: boolean): ContextMenuItem[] => {
+      if (!canOpenPageWindows()) return []
+      const alwaysInWindow = !!page.nativeWindowSettings?.forceNativeWindow
+      const items: ContextMenuItem[] = [
+        {
+          id: 'open-in-window',
+          label: t('sidebar:contextMenu.openInNewWindow'),
+          icon: <AppWindow strokeWidth={1.5} />,
+          onSelect: () => void openInWindow(page),
+          testId: 'sidebar-menu-open-in-window',
+        },
+      ]
+      if (canEdit && arrangeable) {
+        items.push({
+          id: 'always-in-window',
+          label: t('sidebar:contextMenu.alwaysInNewWindow'),
+          checked: alwaysInWindow,
+          toggle: true,
+          onSelect: () => setAlwaysInWindow(page.pageId, !alwaysInWindow),
+          testId: 'sidebar-menu-always-in-window',
+        })
+      }
+      return items
+    },
+    [t, canEdit, openInWindow, setAlwaysInWindow],
+  )
 
   return useCallback(
     (page: SidebarMenuPage, siblings: { id: string }[]): ContextMenuContent => {
@@ -58,18 +92,9 @@ export function useSidebarPageMenu() {
       const currentGroup = groupOf({ id: page.pageId, group: page.group })
       const pageSettings = PAGE_SETTINGS[page.pageId]
 
-      const items: ContextMenuItem[] = [
-        {
-          id: 'open-elsewhere',
-          label: opensInNativeWindow(page)
-            ? t('settings:sections.sidebar.openInWindow')
-            : t('settings:sections.sidebar.openInNewTab'),
-          icon: <SquareArrowOutUpRight strokeWidth={1.5} />,
-          onSelect: () => openPageElsewhere(page),
-          testId: 'sidebar-menu-open-elsewhere',
-        },
-      ]
-      if (!canEdit) return { label: page.label, items }
+      const arrangeable = !!config?.items.some((i) => i.id === page.pageId)
+      const items = windowItems(page, arrangeable)
+      if (!canEdit || !arrangeable) return { label: page.label, items }
 
       if (pageSettings) {
         items.push({
@@ -79,6 +104,7 @@ export function useSidebarPageMenu() {
           }),
           icon: <Settings strokeWidth={1.5} />,
           onSelect: () => navigate({ to: pageSettings.to }),
+          separatorBefore: items.length > 0,
           testId: 'sidebar-menu-page-settings',
         })
       }
@@ -87,7 +113,7 @@ export function useSidebarPageMenu() {
           id: 'move-to-group',
           label: t('sidebar:contextMenu.moveToGroup'),
           icon: <FolderInput strokeWidth={1.5} />,
-          separatorBefore: true,
+          separatorBefore: items.length > 0,
           submenu: SIDEBAR_GROUPS.map((group) => ({
             id: `group-${group}`,
             label: t(`sidebar:groups.${group}`),
@@ -105,7 +131,7 @@ export function useSidebarPageMenu() {
           icon: <ArrowUp strokeWidth={1.5} />,
           disabled: !above,
           onSelect: () => above && moveNextTo(page.pageId, above.id, 'before'),
-          separatorBefore: !isGroupable(page.pageId),
+          separatorBefore: !isGroupable(page.pageId) && items.length > 0,
           testId: 'sidebar-menu-move-up',
         },
         {
@@ -134,6 +160,15 @@ export function useSidebarPageMenu() {
       )
       return { label: page.label, items }
     },
-    [t, navigate, canEdit, toggleVisibility, changeGroup, moveNextTo],
+    [
+      t,
+      navigate,
+      canEdit,
+      config,
+      windowItems,
+      toggleVisibility,
+      changeGroup,
+      moveNextTo,
+    ],
   )
 }

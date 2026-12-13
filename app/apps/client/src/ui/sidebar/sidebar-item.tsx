@@ -1,15 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 
-import { openPageInNativeWindow } from '~/features/sidebar-config/service'
 import type { NativeWindowSettings } from '~/features/sidebar-config/types'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
-import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
-import { openPageElsewhere } from './openPageElsewhere'
+import { canOpenPageWindows } from './canOpenPageWindows'
+import { openPageElsewhere, type SidebarPageTarget } from './openPageElsewhere'
 import { UnreadBadge } from './unread-badge'
 import { UnreadDot } from './unread-dot'
 import { useUnreadLabel } from './use-unread-label'
+import { useOpenPageInWindow } from './useOpenPageInWindow'
 
 const logger = createLogger('app:sidebar')
 
@@ -58,6 +58,16 @@ export function SidebarItem({
   unreadCount,
 }: SidebarItemProps) {
   const unreadLabel = useUnreadLabel(unreadCount)
+  const openInWindow = useOpenPageInWindow()
+  const target: SidebarPageTarget = {
+    pageId,
+    label,
+    to,
+    nativeWindowSettings,
+    iconName,
+    externalUrl,
+    customIconUrl,
+  }
   /**
    * Handle middle-click to open page in native window or new tab
    * Prevents default behavior and stops propagation to avoid navigation
@@ -69,15 +79,7 @@ export function SidebarItem({
     logger.debug(`Middle-click on ${pageId}, preventing navigation`)
     e.preventDefault()
     e.stopPropagation()
-    openPageElsewhere({
-      pageId,
-      label,
-      to,
-      nativeWindowSettings,
-      iconName,
-      externalUrl,
-      customIconUrl,
-    })
+    openPageElsewhere(target)
   }
 
   /**
@@ -105,8 +107,8 @@ export function SidebarItem({
   }
 
   /**
-   * Handle click - only process left-click, ignore middle-click
-   * If forceNativeWindow is enabled, open in native window instead of navigating
+   * Handle click - only process left-click, ignore middle-click. A page set
+   * to always open in a new window opens (or focuses) it instead of navigating.
    */
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     // Middle-click should not trigger onClick navigation
@@ -117,21 +119,11 @@ export function SidebarItem({
       return
     }
 
-    // If force native window is enabled, intercept left-click and open in native window
-    if (isTauri() && nativeWindowSettings?.forceNativeWindow) {
-      logger.debug(
-        `Force native window enabled for ${pageId}, opening in native window`,
-      )
+    if (nativeWindowSettings?.forceNativeWindow && canOpenPageWindows()) {
+      logger.debug(`${pageId} always opens in a new window`)
       e.preventDefault()
       e.stopPropagation()
-      void openPageInNativeWindow(
-        pageId,
-        label,
-        to,
-        iconName,
-        externalUrl,
-        customIconUrl,
-      )
+      void openInWindow(target)
       return
     }
 

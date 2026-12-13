@@ -704,8 +704,6 @@
       "visible": "Vizibil",
       "hidden": "Ascuns",
       "pageNotFound": "Pagina nu a fost găsită.",
-      "openInNewTab": "Deschide în filă nouă",
-      "openInWindow": "Deschide în fereastră",
       "openInBrowser": "Deschide în browser",
       "loadingPage": "Se încarcă pagina…",
       "loadError": "Pagina nu se poate afișa aici.",
