@@ -95,6 +95,7 @@ export function useResolvedSidebarItems(
           permission: definition.permission,
           isCustom: false,
           group: item.group,
+          hiddenOnPhone: definition.hiddenOnPhone,
         })
       } else {
         // Custom page
