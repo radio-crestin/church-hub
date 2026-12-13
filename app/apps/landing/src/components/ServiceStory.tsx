@@ -33,6 +33,9 @@ interface Zoom {
   ratio: number
 }
 
+/** Screens taken on a phone: shown narrow, with the phone's rounding. */
+const PHONE_SCREENS: ScreenshotName[] = ['phone-songs', 'songs-sung']
+
 const ZOOMS: Partial<Record<ScreenshotName, Zoom>> = {
   // The search field and the first songs.
   'songs-list': { zoom: 1.645, x: -0.122, y: 0, ratio: 16 / 11 },
@@ -43,16 +46,17 @@ const ZOOMS: Partial<Record<ScreenshotName, Zoom>> = {
 function ChapterScreen({ name, alt }: { name: ScreenshotName; alt: string }) {
   const zoom = ZOOMS[name]
   if (!zoom) {
+    const isPhone = PHONE_SCREENS.includes(name)
     return (
       <Screenshot
         name={name}
         alt={alt}
         sizes={
-          name === 'phone-songs'
+          isPhone
             ? '(min-width: 768px) 280px, 60vw'
             : '(min-width: 1248px) 620px, (min-width: 768px) 52vw, calc(100vw - 64px)'
         }
-        className={`story-shot story-shot-${name}`}
+        className={`story-shot${isPhone ? ' story-shot-phone' : ''}`}
       />
     )
   }

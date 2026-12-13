@@ -27,6 +27,9 @@ const LAPTOP: ScreenshotSpec = {
   widths: [960, 1440, 2160],
 }
 
+/** A 390 × 844 phone screen taken at 3x. */
+const PHONE: ScreenshotSpec = { width: 1170, height: 2532, widths: [585, 1170] }
+
 /**
  * The part of a laptop screen a story chapter is about, in the capture's
  * pixels (1440 × 900 at 2x), from the sidebar's edge.
@@ -58,14 +61,20 @@ export const SCREENSHOTS = {
   // The stage screen itself, 1920 × 1080.
   'stage-screen': DESKTOP,
   bible: DESKTOP,
-  // The listeners' link and languages over the waiting transcript.
-  'live-translation': laptopPart(480, 0, 2400, 1240),
+  // The listeners' link and languages over the waiting transcript, in a
+  // 1100 × 620 window at 2x, from the sidebar's edge.
+  'live-translation': {
+    width: 1736,
+    height: 1240,
+    widths: [640, 1280],
+    crop: { x: 464, y: 0, width: 1736, height: 1240 },
+  },
   // YouTube, OBS and the mixer over the scenes, the current one in red.
   'livestream-scenes': laptopPart(1080, 0, 1800, 744),
-  // The songs shown today, each with its key.
-  'songs-sung': laptopPart(480, 0, 2400, 1090),
   // Taken at 3x on a 390 × 844 phone.
-  'phone-songs': { width: 1170, height: 2532, widths: [585, 1170] },
+  'phone-songs': PHONE,
+  // The songs shown today, each with its key, on a musician's phone.
+  'songs-sung': PHONE,
 } satisfies Record<string, ScreenshotSpec>
 
 export type ScreenshotName = keyof typeof SCREENSHOTS

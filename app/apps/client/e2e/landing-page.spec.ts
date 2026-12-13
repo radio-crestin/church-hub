@@ -940,8 +940,8 @@ test.describe('Landing page', () => {
         en: 'See what was sung, and in which key',
       },
       alt: {
-        ro: 'Pagina Gamele cântărilor din Church Hub, cu cele cinci cântări afișate azi și gama fiecăreia',
-        en: 'Song keys in Church Hub, with the five songs shown today and the key of each',
+        ro: 'Pagina Gamele cântărilor din Church Hub pe telefon, cu cele cinci cântări afișate azi și gama fiecăreia',
+        en: 'Song keys in Church Hub on a phone, with the five songs shown today and the key of each',
       },
     },
   ]

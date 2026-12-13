@@ -53,7 +53,7 @@ interface Shot {
   name: string
   take: (page: Page, demo: Demo) => Promise<void>
   /** The screen it is taken on; the desktop window by default. */
-  device?: 'phone' | 'laptop'
+  device?: 'phone' | 'laptop' | 'window'
   /**
    * Where the operator clicks on it: its centre is saved, as a share of the
    * screen, in targets.json beside the shots (the landing's tour cursor).
@@ -392,8 +392,8 @@ const SHOTS: Shot[] = [
     target: (p) => p.getByPlaceholder(/search|caută/i).first(),
   },
   { name: 'app-live', device: 'laptop', take: (p) => open(p, '/livestream') },
-  // The landing's church day (app/apps/landing, ServiceStory.tsx), on the
-  // laptop, each clock at its chapter's hour.
+  // The landing's church day (app/apps/landing, ServiceStory.tsx), each
+  // clock at its chapter's hour.
   {
     name: 'program',
     device: 'laptop',
@@ -422,9 +422,10 @@ const SHOTS: Shot[] = [
       await open(p, `/screen/${await screenId(p.request, 'stage')}`)
     },
   },
+  // A smaller window: the page's bars and its waiting transcript, closer.
   {
     name: 'live-translation',
-    device: 'laptop',
+    device: 'window',
     take: async (p) => {
       await setUpLiveTranslation(p.request)
       await open(p, '/live-translation')
@@ -435,12 +436,14 @@ const SHOTS: Shot[] = [
     device: 'laptop',
     take: (p) => open(p, '/livestream'),
   },
-  { name: 'songs-sung', device: 'laptop', take: (p) => open(p, '/song-key') },
+  // As a musician sees it on a phone.
+  { name: 'songs-sung', device: 'phone', take: (p) => open(p, '/song-key') },
 ]
 
 const DEVICES = {
   desktop: { viewport: VIEWPORT },
   laptop: { viewport: LAPTOP_VIEWPORT, deviceScaleFactor: 2 },
+  window: { viewport: { width: 1100, height: 620 }, deviceScaleFactor: 2 },
   phone: { viewport: PHONE_VIEWPORT, deviceScaleFactor: 3, isMobile: true },
 }
 

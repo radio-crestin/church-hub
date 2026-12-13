@@ -273,8 +273,8 @@
       {
         "time": "After the service",
         "title": "See what was sung, and in which key",
-        "body": "Song keys lists the songs shown today, how many times, and the key of each. You can export a song as a PDF or Word file and save the presentation to a file.",
-        "alt": "Song keys in Church Hub, with the five songs shown today and the key of each"
+        "body": "Song keys lists the songs shown today, how many times, and in which key, on the computer or on a phone. You can export a song as a PDF or Word file and save the presentation to a file.",
+        "alt": "Song keys in Church Hub on a phone, with the five songs shown today and the key of each"
       }
     ]
   },
