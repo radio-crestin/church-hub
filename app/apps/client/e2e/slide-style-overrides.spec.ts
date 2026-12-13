@@ -131,8 +131,22 @@ test.describe('Per-slide text styling', () => {
 
       const editable = page.getByTestId('slide-canvas-editable')
       await expect(editable).toBeVisible()
-      // Select one word, then shrink it and make it bold.
-      await editable.dblclick()
+      // Select one word, then shrink it and make it bold. Double-clicked on
+      // the word itself: where the box's middle falls in the text depends on
+      // the font's metrics, which differ between systems.
+      const word = await editable.evaluate((el) => {
+        const text = el.firstChild as Text
+        const range = document.createRange()
+        const start = (text.textContent ?? '').indexOf('Tie')
+        range.setStart(text, start)
+        range.setEnd(text, start + 'Tie'.length)
+        const box = range.getBoundingClientRect()
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      })
+      await page.mouse.dblclick(word.x, word.y)
+      await expect
+        .poll(() => page.evaluate(() => String(window.getSelection())))
+        .toBe('Tie')
       await page.getByTestId('slide-style-font-decrease').click()
       await page.getByTestId('slide-style-bold').click()
 
