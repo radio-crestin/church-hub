@@ -2,16 +2,6 @@ import { demoApi } from './demoApi'
 import { DEMO_KEYS, DEMO_SONGS } from '../demoSongs'
 import type { DemoOptions } from '../utils/readDemoOptions'
 
-interface Slide {
-  content: string
-  sortOrder: number
-  label: string | null
-}
-
-/** Romanian's comma-below letters, where the library has cedillas. */
-const commaBelow = (text: string) =>
-  text.replaceAll('ş', 'ș').replaceAll('ţ', 'ț').replaceAll('Ţ', 'Ț')
-
 async function findSong(title: string): Promise<number> {
   const hits = await demoApi<{ id: number; title: string }[]>(
     `/api/songs/search?q=${encodeURIComponent(title)}`,
@@ -21,21 +11,10 @@ async function findSong(title: string): Promise<number> {
   return song.id
 }
 
-/** A song with its key; its text with comma-below letters. */
+/** Gives a song its key; its title and text stay as they are. */
 async function tidySong(id: number, keyLine: string): Promise<void> {
-  const song = await demoApi<{ title: string; slides: Slide[] }>(
-    `/api/songs/${id}`,
-  )
-  await demoApi('/api/songs', {
-    id,
-    title: commaBelow(song.title),
-    keyLine,
-    slides: song.slides.map(({ content, sortOrder, label }) => ({
-      content: commaBelow(content),
-      sortOrder,
-      label,
-    })),
-  })
+  const { title } = await demoApi<{ title: string }>(`/api/songs/${id}`)
+  await demoApi('/api/songs', { id, title, keyLine })
 }
 
 /**
