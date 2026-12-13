@@ -1064,7 +1064,7 @@
         "on": "Copiile de rezervă în cloud sunt pornite",
         "off": {
           "title": "Copiile de rezervă în cloud sunt oprite",
-          "description": "Pornește-le ca să faci gratuit copii de rezervă ale bisericii cu contul tău Church Hub Cloud. Fiecare copie este criptată pe acest calculator înainte să fie trimisă.",
+          "description": "Copiile de rezervă folosesc un cont Google: pornește-le și conectează-te cu Google ca să faci gratuit copii de rezervă ale bisericii. Fiecare copie este criptată pe acest calculator înainte să fie trimisă.",
           "turnOn": "Activează copiile",
           "cancel": "Anulează",
           "waiting": "Termină conectarea în browser, apoi revino aici.",

@@ -38,7 +38,7 @@ export async function finishSignIn(
   if (isExpired(flow)) return failed('expired')
   const session = await readSignedIn(env, request)
   if (!session || session.createdAt < flow.createdAt) return failed('not_signed_in')
-  const account = { subject: session.subject, email: session.email }
+  const account = { subject: session.subject, email: session.email, provider: session.provider }
   const revoke = flow.deleteSubject ? await appleRevoker(env, store, session) : undefined
   return {
     url: await answerSignIn(env, flow, account, store.secret, revoke),

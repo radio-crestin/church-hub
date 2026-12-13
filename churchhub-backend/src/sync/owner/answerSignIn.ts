@@ -1,6 +1,6 @@
 import { deletionAnswer } from '../account/deletionAnswer'
 import type { Bindings } from '../../types'
-import type { OwnerIdentity } from './OwnerIdentity'
+import type { SignedInAccount } from './OwnerIdentity'
 import type { SignInFlow } from '../../accounts/signInFlow'
 import { signedInAnswer } from './signInAnswer'
 
@@ -12,7 +12,7 @@ import { signedInAnswer } from './signInAnswer'
 export function answerSignIn(
   env: Bindings,
   state: SignInFlow,
-  account: OwnerIdentity,
+  account: SignedInAccount,
   secret: string,
   revoke?: () => Promise<boolean>
 ): Promise<string> {

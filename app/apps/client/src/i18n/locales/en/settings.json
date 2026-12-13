@@ -1056,7 +1056,7 @@
         "on": "Cloud backups are on",
         "off": {
           "title": "Cloud backups are off",
-          "description": "Turn them on to back up this church for free with your Church Hub Cloud account. Each backup is encrypted on this computer before it is sent.",
+          "description": "Backups use a Google account: turn them on and sign in with Google to back up this church for free. Each backup is encrypted on this computer before it is sent.",
           "turnOn": "Turn on backups",
           "cancel": "Cancel",
           "waiting": "Finish signing in in your browser, then come back here.",
