@@ -29,11 +29,11 @@ function save(config: AnalyticsConfig): void {
 const isAnswer = (value: unknown): value is UsageDataAnswer =>
   value === 'accepted' || value === 'declined'
 
-/** The computer's answer as saved, and its device id only while it accepted. */
+/** The computer's answer as saved, with its device id once it has one. */
 function computerChoice(saved: Partial<AnalyticsConfig>) {
   if (!isAnswer(saved.computerAnswer)) return {}
   const { computerAnswer, computerDeviceId } = saved
-  return computerAnswer === 'accepted' && typeof computerDeviceId === 'string'
+  return typeof computerDeviceId === 'string' && computerDeviceId
     ? { computerAnswer, computerDeviceId }
     : { computerAnswer }
 }
@@ -71,19 +71,18 @@ export function upsertAnalyticsEnabled(enabled: boolean): AnalyticsConfig {
 }
 
 /**
- * The church computer's own answer, given in its main window: accepting makes
- * its random device id (kept while it stays accepted), declining drops it.
+ * The church computer's own answer, given in its main window. Its random
+ * device id is made the first time it accepts and kept after, so a yes
+ * given again reports under the same id; nothing uses it while declined.
  */
 export function upsertComputerAnswer(answer: UsageDataAnswer): AnalyticsConfig {
-  const { computerDeviceId, ...config } = getAnalyticsConfig()
-  cached =
-    answer === 'accepted'
-      ? {
-          ...config,
-          computerAnswer: answer,
-          computerDeviceId: computerDeviceId ?? randomUUID(),
-        }
-      : { ...config, computerAnswer: answer }
+  const config = getAnalyticsConfig()
+  const computerDeviceId =
+    config.computerDeviceId ??
+    (answer === 'accepted' ? randomUUID() : undefined)
+  cached = computerDeviceId
+    ? { ...config, computerAnswer: answer, computerDeviceId }
+    : { ...config, computerAnswer: answer }
   save(cached)
   return cached
 }
