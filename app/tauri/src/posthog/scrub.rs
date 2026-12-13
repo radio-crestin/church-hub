@@ -122,17 +122,36 @@ static WHOLE_LINE: LazyLock<Regex> =
 static PERCENT_ENCODED: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("(?:%[0-9A-Fa-f]{2})+").unwrap());
 
-/// One run of `%XX` as text; None when its bytes are not UTF-8.
+/// Where the rules end a value: decoded, these would cut it short and let its rest through.
+fn ends_a_value(c: char) -> bool {
+    c.is_whitespace() || "&#\"'<>,;".contains(c)
+}
+
+/// One run of `%XX` decoded, except what ends a value (`%26`, `%23`, `%20`, …),
+/// which stays escaped; None when its bytes are not UTF-8.
 fn decode_run(run: &str) -> Option<String> {
     let bytes = run
         .as_bytes()
         .chunks(3)
         .map(|chunk| u8::from_str_radix(std::str::from_utf8(&chunk[1..]).ok()?, 16).ok())
         .collect::<Option<Vec<u8>>>()?;
-    String::from_utf8(bytes).ok()
+    let decoded = String::from_utf8(bytes).ok()?;
+    Some(decoded.chars().fold(String::new(), |mut kept, c| {
+        if ends_a_value(c) {
+            let mut utf8 = [0; 4];
+            for byte in c.encode_utf8(&mut utf8).bytes() {
+                kept.push_str(&format!("%{byte:02X}"));
+            }
+        } else {
+            kept.push(c);
+        }
+        kept
+    }))
 }
 
-/// Percent-encoded text decoded (twice encoded too), so the rules see `password=…` and encoded links.
+/// Percent-encoded text decoded (twice encoded too), so the rules see
+/// `password=…` and encoded links, with every value ending where it did:
+/// `?token=abc%26def` stays one value.
 fn decode_percents(text: &str) -> String {
     let mut decoded = text.to_string();
     for _ in 0..3 {
@@ -569,6 +588,21 @@ mod tests {
         assert_eq!(
             scrub("100%25 done, bad %E2%82 kept"),
             "100% done, bad %E2%82 kept"
+        );
+    }
+
+    #[test]
+    fn keeps_every_value_whole_when_decoding() {
+        assert_eq!(scrub("?token=abc%26def"), "?token=<redacted>");
+        assert_eq!(scrub("password%3Dab%23cd"), "password=<redacted>");
+        assert_eq!(
+            scrub("open https%3A%2F%2Frelay.example%2Flisten%2Fh1abc%26defgh"),
+            "open <address>/listen/<redacted>"
+        );
+        assert_eq!(scrub("?token=abc%C2%A0def"), "?token=<redacted>");
+        assert_eq!(
+            scrub("?s=a%20b%22c%27d%3Ce%3Ef%2Cg%3Bh%0Ai%0Dj"),
+            "?s=<redacted>"
         );
     }
 

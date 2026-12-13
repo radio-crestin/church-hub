@@ -150,18 +150,34 @@ function redactRandomRuns(text: string): string {
 }
 
 const PERCENT_ENCODED = /(?:%[0-9A-Fa-f]{2})+/g
+/** Where the rules end a value: decoded, these would cut it short and let its rest through. */
+const VALUE_END = /[\s&#"'<>,;]/g
+const UTF8 = new TextEncoder()
 
-/** Percent-encoded text decoded (twice encoded too), so the rules see `password=…` and encoded links. */
+/** A character as percent escapes again: `&` → `%26`. */
+const escaped = (character: string) =>
+  [...UTF8.encode(character)]
+    .map((byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`)
+    .join('')
+
+/** One run of escapes decoded, except what ends a value (`%26`, `%23`, `%20`, …), which stays escaped. */
+function decodeRun(run: string): string {
+  try {
+    return decodeURIComponent(run).replace(VALUE_END, escaped)
+  } catch {
+    return run
+  }
+}
+
+/**
+ * Percent-encoded text decoded (twice encoded too), so the rules see
+ * `password=…` and encoded links, with every value ending where it did:
+ * `?token=abc%26def` stays one value.
+ */
 function decodePercents(text: string): string {
   let decoded = text
   for (let pass = 0; pass < 3; pass++) {
-    const next = decoded.replace(PERCENT_ENCODED, (run) => {
-      try {
-        return decodeURIComponent(run)
-      } catch {
-        return run
-      }
-    })
+    const next = decoded.replace(PERCENT_ENCODED, decodeRun)
     if (next === decoded) break
     decoded = next
   }

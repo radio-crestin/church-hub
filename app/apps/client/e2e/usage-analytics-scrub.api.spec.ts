@@ -107,6 +107,18 @@ test('percent-encoded secrets and links are decoded, then scrubbed', () => {
   )
 })
 
+test('decoding keeps every value whole: an escaped &, #, space or quote does not end it', () => {
+  expect(scrubSecrets('?token=abc%26def')).toBe('?token=<redacted>')
+  expect(scrubSecrets('password%3Dab%23cd')).toBe('password=<redacted>')
+  expect(
+    scrubSecrets('open https%3A%2F%2Frelay.example%2Flisten%2Fh1abc%26defgh'),
+  ).toBe('open <address>/listen/<redacted>')
+  expect(scrubSecrets('?token=abc%C2%A0def')).toBe('?token=<redacted>')
+  expect(scrubSecrets('?s=a%20b%22c%27d%3Ce%3Ef%2Cg%3Bh%0Ai%0Dj')).toBe(
+    '?s=<redacted>',
+  )
+})
+
 test("a join link's bare t=…&g=… and its t, g, c token keys are redacted", () => {
   expect(scrubSecrets('t=tokabc123def456&g=grp987654321zz')).toBe(
     't=<redacted>&g=<redacted>',
