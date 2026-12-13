@@ -3,15 +3,17 @@
 # (buildMacosSigned.ts). Tauri signs every externalBin with the app's
 # entitlements and cannot give one its own (tauri#16211), so this adds
 # app/tauri/entitlements/<name>.plist when it signs
-# Contents/MacOS/church-hub-<name> (the sidecar, FFmpeg). Every other call
-# goes to codesign as it is.
+# Contents/MacOS/church-hub-<name> (the sidecar, FFmpeg), and app.plist when
+# it signs the .app itself (its main executable). Every other call goes to
+# codesign as it is.
 for path; do :; done
-name=${path##*/Contents/MacOS/church-hub-}
-entitlements="$(dirname "$0")/../../../tauri/entitlements/$name.plist"
+dir="$(dirname "$0")/../../../tauri/entitlements"
 case "$path" in
-  */Contents/MacOS/church-hub-*) [ -f "$entitlements" ] || exec /usr/bin/codesign "$@" ;;
+  *.app) entitlements="$dir/app.plist" ;;
+  */Contents/MacOS/church-hub-*) entitlements="$dir/${path##*/Contents/MacOS/church-hub-}.plist" ;;
   *) exec /usr/bin/codesign "$@" ;;
 esac
+[ -f "$entitlements" ] || exec /usr/bin/codesign "$@"
 count=$#
 index=0
 for arg; do
