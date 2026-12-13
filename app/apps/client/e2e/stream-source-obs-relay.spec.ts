@@ -320,7 +320,7 @@ test('OBS is known by its key wherever it points, and its own settings are kept'
   const page = await context.newPage()
   await page.goto('/livestream')
   await page
-    .getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ })
+    .getByRole('button', { name: /^(Start livestream|Pornește transmisiunea)/ })
     .click()
   const refused = page.getByTestId('stream-start-error')
   await expect(refused).toContainText(
