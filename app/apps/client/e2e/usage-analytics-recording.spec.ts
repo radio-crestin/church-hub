@@ -57,6 +57,8 @@ test('the screen recording keeps no name, email, address or link secret', async 
       `<div class="rec-probe" title="${email}" aria-label="${name}" data-value="${name}">
         <img alt="${name}" src="/api/media/1?token=${secret}">
         <a href="/listen/${secret}" title="${name}">${name} ${email}</a>
+        <a href="#t=${secret}&g=${secret}">join</a>
+        <span data-church-id="${secret}" data-link-id="${secret}">x</span>
         <input placeholder="${email}" value="${name}">
       </div>`,
     )

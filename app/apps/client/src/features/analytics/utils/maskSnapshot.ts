@@ -8,8 +8,9 @@ import {
  * The screen recording (rrweb events, posthog-js sends them uncompressed so
  * they reach before_send) with nothing that could point at a person, a church
  * or a way in. Its text and inputs come masked (postHogOptions.ts); rrweb
- * masks no attribute, so this does: what people read (a title, a label) is
- * starred, addresses are emptied, the page's address becomes its route. And
+ * masks no attribute, so this does: what people read (a title, a label) and
+ * record ids (`data-church-id`) are starred, addresses are emptied, the
+ * page's address becomes its route. And
  * whatever PostHog's project settings ask for, no network request or console
  * message goes: every rrweb plugin event is dropped.
  */
@@ -34,6 +35,9 @@ const TEXT_ATTRIBUTES = new Set([
   'aria-braillelabel',
   'aria-brailleroledescription',
 ])
+
+/** A record's id in a data attribute (`data-church-id`, `data-link-id`): it points at a church or a person's record. */
+const DATA_ID = /^data-(?:[\w-]+-)?id$/
 
 /** Addresses: their path or query could carry an id, a church or a token. */
 const URL_ATTRIBUTES = new Set([
@@ -93,9 +97,14 @@ function scrubCss(css: string, known: KnownSecrets): string {
 function maskAttribute(name: string, value: unknown, known: KnownSecrets) {
   if (typeof value !== 'string') return scrubSecretsIn(value, known)
   const key = name.toLowerCase()
-  if (TEXT_ATTRIBUTES.has(key)) return '*'.repeat(value.length)
-  // An in-page reference (an SVG icon's `#id`) points at nothing outside.
-  if (URL_ATTRIBUTES.has(key)) return value.startsWith('#') ? value : ''
+  if (TEXT_ATTRIBUTES.has(key) || DATA_ID.test(key)) {
+    return '*'.repeat(value.length)
+  }
+  // An in-page reference (an SVG icon's `#id`) stays for the replay, scrubbed
+  // like any text (a `#t=…&g=…` fragment carries a link's secrets).
+  if (URL_ATTRIBUTES.has(key)) {
+    return value.startsWith('#') ? scrubSecrets(value, known) : ''
+  }
   if (key === '_csstext') return scrubCss(value, known)
   return scrubSecrets(value, known)
 }
@@ -122,6 +131,18 @@ function maskNode(node: SerializedNode, known: KnownSecrets): SerializedNode {
         ? scrubCss(textContent, known)
         : scrubSecrets(textContent, known),
     }),
+  }
+}
+
+/** Addresses in custom events (`href`, `$recording_started`'s `matchedUrl`): the page's route instead. */
+const PAGE_KEYS = ['href', 'matchedUrl']
+
+function withPage(payload: unknown, page: string): unknown {
+  if (!payload || typeof payload !== 'object') return payload
+  const addresses = PAGE_KEYS.filter((key) => key in payload)
+  return {
+    ...payload,
+    ...Object.fromEntries(addresses.map((key) => [key, page])),
   }
 }
 
@@ -160,12 +181,8 @@ function maskEvent(
     case EVENT_META:
       return { ...event, data: { ...data, href: page } }
     case EVENT_CUSTOM: {
-      const payload = scrubSecretsIn(data.payload, known)
-      const withPage =
-        payload && typeof payload === 'object' && 'href' in payload
-          ? { ...payload, href: page }
-          : payload
-      return { ...event, data: { ...data, payload: withPage } }
+      const payload = withPage(scrubSecretsIn(data.payload, known), page)
+      return { ...event, data: { ...data, payload } }
     }
     default:
       return scrubSecretsIn(event, known)
