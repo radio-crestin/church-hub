@@ -102,30 +102,15 @@ pub fn run() {
     logging::init();
     logging::log_line("info", "=== Tauri Starting ===");
 
-    // PostHog observability — token + host fall back to defaults so the app
-    // still reports without an .env file present.
-    let posthog_token = std::env::var("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN")
-        .unwrap_or_else(|_| "phc_x4iC8SNTkLtxooGYmbz6v3nFjYE2v6wXaNgZVHNaxatK".to_string());
-    let posthog_host = std::env::var("VITE_PUBLIC_POSTHOG_HOST")
-        .unwrap_or_else(|_| "https://eu.i.posthog.com".to_string());
-    let distinct_id = format!(
-        "tauri-{}-{}",
-        std::env::consts::OS,
-        std::env::var("USER")
-            .or_else(|_| std::env::var("USERNAME"))
-            .unwrap_or_else(|_| "unknown".to_string())
-    );
-    posthog::init(posthog_token, posthog_host, distinct_id);
+    let mut context = tauri::generate_context!();
+    review::apply(&mut context);
+
+    // PostHog, while the user shares anonymous usage data (posthog/mod.rs).
+    posthog::start(&context.package_info().version.to_string());
 
     // Boot heartbeat — filter `app_started` + `component:"tauri"` in the
     // PostHog dashboard to confirm the Rust shell's capture path works.
-    posthog::capture_event(
-        "app_started",
-        serde_json::json!({
-            "platform": std::env::consts::OS,
-            "arch": std::env::consts::ARCH,
-        }),
-    );
+    posthog::capture_event("app_started", serde_json::json!({}));
 
     // Panic hook: log to stderr (preserves existing console output) and ship
     // a blocking PostHog event so it flushes before the process aborts.
@@ -147,7 +132,7 @@ pub fn run() {
         eprintln!("[PANIC] {} at {}", msg, location);
         logging::log_line("fatal", &format!("PANIC {} at {}", msg, location));
 
-        posthog::capture_panic_blocking(&msg, &location);
+        posthog::capture_panic_blocking(&format!("{msg} at {location}"));
 
         default_panic(info);
     }));
@@ -345,7 +330,7 @@ pub fn run() {
         let t = Instant::now();
         if let Err(err) = main_window::open_main_window(app.handle(), window_state_flags()) {
             println!("[window] Failed to open the main window: {err}");
-            report::error("main-window-open", &err.to_string(), serde_json::json!({}));
+            report::error("main-window-open", &err.to_string());
         }
         println!("[startup] main_window_open: {:?}", t.elapsed());
 
@@ -416,7 +401,6 @@ pub fn run() {
                 report::error(
                     "port-cleanup",
                     &format!("port {} auto-cleanup failed: {}", server_port, e),
-                    serde_json::json!({ "port": server_port }),
                 );
                 use tauri_plugin_dialog::DialogExt;
                 app.dialog()
@@ -438,7 +422,6 @@ pub fn run() {
                 report::error(
                     "sidecar-spawn",
                     &format!("sidecar spawn failed: {}", err),
-                    serde_json::json!({ "port": server_port }),
                 );
             }
             println!("[startup] sidecar_spawn: {:?}", t.elapsed());
@@ -456,7 +439,6 @@ pub fn run() {
                         report::error(
                             "server-ready-timeout",
                             &format!("server not ready: {}", err),
-                            serde_json::json!({ "port": server_port }),
                         );
                     }
                 }
@@ -605,8 +587,6 @@ pub fn run() {
     println!("[startup] builder_chain_setup: {:?}", builder_start.elapsed());
     let build_start = Instant::now();
 
-    let mut context = tauri::generate_context!();
-    review::apply(&mut context);
     #[cfg(desktop)]
     main_window::start_main_window_hidden(&mut context);
     let app = builder

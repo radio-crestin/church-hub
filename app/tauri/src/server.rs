@@ -422,12 +422,8 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
 
     // Pass PostHog config through to the sidecar so the server reports
     // to the same project as the Tauri shell and client.
-    let posthog_token = std::env::var("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN")
-        .unwrap_or_else(|_| "phc_x4iC8SNTkLtxooGYmbz6v3nFjYE2v6wXaNgZVHNaxatK".to_string());
-    let posthog_host = std::env::var("VITE_PUBLIC_POSTHOG_HOST")
-        .unwrap_or_else(|_| "https://eu.i.posthog.com".to_string());
-    sidecar = sidecar.env("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN", posthog_token);
-    sidecar = sidecar.env("VITE_PUBLIC_POSTHOG_HOST", posthog_host);
+    sidecar = sidecar.env("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN", crate::posthog::project_token());
+    sidecar = sidecar.env("VITE_PUBLIC_POSTHOG_HOST", crate::posthog::host());
 
     // Pass app version for database versioned backups
     let app_version = app_handle.config().version.clone().unwrap_or_default();
@@ -497,7 +493,6 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                     crate::report::error(
                         "sidecar-process",
                         &format!("Sidecar process error: {err}"),
-                        serde_json::json!({}),
                     );
                 }
                 CommandEvent::Terminated(payload) => {
@@ -523,11 +518,10 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                         // depends on it, so this is a hard error.
                         crate::report::error(
                             "sidecar-terminated",
-                            "Sidecar process exited unexpectedly",
-                            serde_json::json!({
-                                "code": payload.code,
-                                "signal": payload.signal,
-                            }),
+                            &format!(
+                                "Sidecar process exited unexpectedly (code {:?}, signal {:?})",
+                                payload.code, payload.signal
+                            ),
                         );
                     }
                 }
@@ -587,7 +581,7 @@ pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
                 Err(err) => {
                     let msg = format!("Failed to terminate sidecar: {err}");
                     println!("[sidecar] {msg}");
-                    crate::report::error("sidecar-shutdown", &msg, serde_json::json!({}));
+                    crate::report::error("sidecar-shutdown", &msg);
                     return Err(err.to_string());
                 }
             }
