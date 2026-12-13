@@ -35,10 +35,7 @@ export function NewUserOption({
       <NewUserDialog
         open={open}
         onClose={() => setOpen(false)}
-        onCreated={(user) => {
-          setOpen(false)
-          onCreated(user)
-        }}
+        onCreated={onCreated}
       />
     </>
   )

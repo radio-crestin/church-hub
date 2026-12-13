@@ -15,7 +15,7 @@ interface NewUserDialogProps {
   onCreated: (user: UserWithPermissions) => void
 }
 
-/** "Add user": the user form in a dialog, which makes the user. */
+/** "Add user": the user form in a dialog; it closes on the user made. */
 export function NewUserDialog({
   open,
   onClose,
@@ -34,6 +34,7 @@ export function NewUserDialog({
         password: data.password || undefined,
       })
       showToast(t('sections.users.toast.created'), 'success')
+      onClose()
       onCreated(result.user)
     } catch (error) {
       logger.error('User not created', error)
