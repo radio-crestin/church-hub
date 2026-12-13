@@ -22,8 +22,6 @@ export const SYNC_BUCKET = 'church-hub-sync'
  */
 /** The service's SYNC_SECRET in every spec. */
 const SYNC_SECRET = 'e2e-sync-secret'
-/** Its better-auth secret (BETTER_AUTH_SECRET): 32+ characters. */
-const BETTER_AUTH_SECRET = 'e2e-better-auth-secret-0123456789abcdef'
 /** Sends better-auth's calls to Google's and Apple's fixed addresses to the stand-ins. */
 const FETCH_SHIM = fileURLToPath(
   new URL('./backend-fetch-shim.ts', import.meta.url),
@@ -60,8 +58,8 @@ export class SyncService {
       {
         PORT: String(SYNC_SERVICE_PORT),
         HOST: '127.0.0.1',
+        // No BETTER_AUTH_SECRET, as production: better-auth's is derived from SYNC_SECRET.
         SYNC_SECRET,
-        BETTER_AUTH_SECRET,
         S3_ENDPOINT: s3Endpoint,
         S3_BUCKET: SYNC_BUCKET,
         S3_REGION: 'us-east-1',

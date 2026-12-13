@@ -15,10 +15,8 @@ export interface GoogleSettings {
 export const isGoogleConfigured = (env: Bindings): boolean =>
   Boolean(env.YOUTUBE_CLIENT_ID && env.YOUTUBE_CLIENT_SECRET)
 
-/** What better-auth runs with on this backend. */
+/** What better-auth runs with on this backend, beside its secret (accountsSecret). */
 export interface AccountsSettings {
-  /** BETTER_AUTH_SECRET: encrypts the session, state and account cookies. */
-  secret: string
   google: GoogleSettings | null
   apple: AppleSettings | null
   /** Email sign-in codes, sent through Telnyx. */
@@ -27,7 +25,7 @@ export interface AccountsSettings {
   trustedOrigins: string[]
 }
 
-/** The settings, or 503 not_configured without BETTER_AUTH_SECRET or any provider. */
+/** The settings, or 503 not_configured without any provider. */
 export function readAccountsSettings(env: Bindings): AccountsSettings {
   const google = isGoogleConfigured(env)
     ? {
@@ -38,12 +36,11 @@ export function readAccountsSettings(env: Bindings): AccountsSettings {
     : null
   const apple = isAppleConfigured(env) ? appleSettings(env) : null
   const email = isEmailConfigured(env) ? emailSettings(env) : null
-  if (!env.BETTER_AUTH_SECRET || (!google && !apple && !email)) {
+  if (!google && !apple && !email) {
     throw new SyncError(503, 'not_configured', 'Sign-in is not configured')
   }
   const webApps = (env.ALLOWED_ORIGINS ?? '').split(',').map((origin) => origin.trim())
   return {
-    secret: env.BETTER_AUTH_SECRET,
     google,
     apple,
     email,

@@ -107,7 +107,7 @@ export const ownerOpenApiPaths = {
     get: {
       summary: 'Who this backend signs accounts in with',
       description:
-        'The providers /sync/owner/sign-in takes here, Apple first: a client shows a button for each and no other. None where better-auth doesn’t run (BETTER_AUTH_SECRET unset).',
+        'The providers /sync/owner/sign-in takes here, Apple first: a client shows a button for each and no other. None where better-auth doesn’t run (the Worker, or no SYNC_SECRET).',
       responses: {
         '200': ok('The providers', {
           providers: { type: 'array', items: { type: 'string', enum: ['apple', 'google', 'email'] } },

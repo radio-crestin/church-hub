@@ -9,7 +9,7 @@ import { isGoogleConfigured } from '../../accounts/readAccountsSettings'
  * put it first), a code by email last; none where better-auth doesn't run.
  */
 export function signInProviders(env: Bindings): AccountProvider[] {
-  if (!env.ACCOUNTS || !env.BETTER_AUTH_SECRET) return []
+  if (!env.ACCOUNTS || !env.SYNC_SECRET) return []
   return [
     ...(isAppleConfigured(env) ? (['apple'] as const) : []),
     ...(isGoogleConfigured(env) ? (['google'] as const) : []),

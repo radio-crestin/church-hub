@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { accountsOf } from '../accounts/accountsOf'
 import { finishSignIn } from '../accounts/finishSignIn'
+import { asGoogleCallback, GOOGLE_CALLBACK_PATH } from '../accounts/googleCallback'
 import { showCodePage } from '../accounts/showCodePage'
 import { startSignIn } from '../accounts/startSignIn'
 import { handleSyncError } from '../sync/handleSyncError'
@@ -18,6 +19,9 @@ signIn.onError(handleSyncError)
 
 /** /accounts/*: better-auth (Google's and Apple's callbacks, its error page). */
 signIn.all('/accounts/*', (c) => accountsOf(c.env, c.req.url).handle(c.req.raw))
+
+/** GET /sync/owner/callback: Google's answer at its registered address, to better-auth's callback. */
+signIn.get(GOOGLE_CALLBACK_PATH, (c) => accountsOf(c.env, c.req.url).handle(asGoogleCallback(c.req.raw)))
 
 /** GET /sync/auth/start?flow: a sealed sign-in (a deletion's confirmation), to its provider. */
 signIn.get('/sync/auth/start', (c) => startSignIn(c.env, c.req.url, c.req.query('flow')))

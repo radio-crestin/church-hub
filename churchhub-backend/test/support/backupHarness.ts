@@ -12,12 +12,12 @@ export const RETURN_URL = 'http://localhost:4100/api/backup/cloud/callback'
 export const OWNER_RETURN_URL = 'http://localhost:4100/api/sync/cloud/owner/callback'
 const allow = { limit: async () => ({ success: true }) }
 /**
- * What signing in needs besides Google: better-auth (its secret, 32+
- * characters) and the private store it stamps sessions from (the
- * in-memory S3, sealed with SYNC_SECRET).
+ * What signing in needs besides Google, as production has it: better-auth
+ * (its secret derived from SYNC_SECRET, no BETTER_AUTH_SECRET) and the
+ * private store it stamps sessions from (the in-memory S3, sealed with
+ * SYNC_SECRET).
  */
 export const SIGN_IN_ENV = {
-  BETTER_AUTH_SECRET: 'test-better-auth-secret-0123456789abcdef',
   SYNC_SECRET: 'test-sync-secret',
   ACCOUNTS: createAccounts,
   S3_ENDPOINT: 'https://s3.test',

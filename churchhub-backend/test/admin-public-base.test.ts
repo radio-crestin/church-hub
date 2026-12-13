@@ -65,7 +65,7 @@ test('the panel opens on the one base it is configured on, nowhere else', async 
 
 test('its sign-in comes back to its base; its cookies are for the panel’s path only', async () => {
   const signedIn = await harness.adminSignIn(ADMIN)
-  expect(signedIn.redirectUri).toBe(`${HUB}/accounts/callback/google`)
+  expect(signedIn.redirectUri).toBe(`${HUB}/sync/owner/callback`)
   expect(signedIn.status).toBe(200)
   expect(signedIn.page).toContain('url=../admin')
   const session = signedIn.setCookie.split('\n').find((line) => line.startsWith('__Secure-chadmin='))

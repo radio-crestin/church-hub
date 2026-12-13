@@ -99,11 +99,19 @@ export const signInOpenApiPaths = {
       },
     },
   },
+  '/sync/owner/callback': {
+    get: {
+      summary: 'Google’s answer',
+      description:
+        'The URI registered on the Google client (since before better-auth): handed on, as it came, to better-auth’s /accounts/callback/google.',
+      responses: { '302': { description: 'To /sync/auth/finish' } },
+    },
+  },
   '/accounts/callback/{provider}': {
     get: {
-      summary: 'Google’s answer (better-auth)',
+      summary: 'A provider’s answer (better-auth)',
       description:
-        'better-auth swaps the code, refuses an email the provider hasn’t verified, sets the session cookie and redirects to /sync/auth/finish. The URI registered on the Google client.',
+        'better-auth swaps the code, refuses an email the provider hasn’t verified, sets the session cookie and redirects to /sync/auth/finish. Google reaches it through /sync/owner/callback.',
       parameters: [
         { name: 'provider', in: 'path', required: true, schema: { type: 'string', enum: ['google', 'apple'] } },
       ],

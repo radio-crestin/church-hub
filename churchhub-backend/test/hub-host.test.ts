@@ -133,6 +133,6 @@ describe('Google callbacks follow the host the sign-in started on', () => {
     )
     expect(response.status).toBe(302)
     const location = new URL(response.headers.get('Location') ?? '')
-    expect(location.searchParams.get('redirect_uri')).toBe(`${base}/accounts/callback/google`)
+    expect(location.searchParams.get('redirect_uri')).toBe(`${base}/sync/owner/callback`)
   })
 })

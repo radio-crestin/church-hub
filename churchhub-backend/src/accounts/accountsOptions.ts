@@ -5,6 +5,7 @@ import { appleClientSecret } from '../sync/apple/appleClientSecret'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { createCodeStorage } from './createCodeStorage'
 import { createMemoryTtlStore } from './createMemoryTtlStore'
+import { GOOGLE_CALLBACK_PATH } from './googleCallback'
 import { CODE_RATE_LIMITS, CODE_SECONDS, CODE_SIGN_IN_PATH, CODE_TRIES, SEND_CODE_PATH } from './email/codeRules'
 import { guardCodeRequest } from './email/guardCodeRequest'
 import { guardCodeTry } from './email/guardCodeTry'
@@ -34,6 +35,7 @@ export const APPLE_CLIENT_SECRET_LIFETIME = '180d'
  */
 export function accountsOptions(
   settings: AccountsSettings,
+  secret: string,
   store: SyncStore,
   base: string
 ): BetterAuthOptions {
@@ -44,7 +46,7 @@ export function accountsOptions(
     // A base with a path (`…/api`) would make better-auth drop basePath: name it in full.
     baseURL: `${base}/accounts`,
     basePath: '/accounts',
-    secret: settings.secret,
+    secret,
     trustedOrigins: settings.trustedOrigins,
     secondaryStorage: createCodeStorage(store, createMemoryTtlStore()),
     session: {
@@ -75,6 +77,7 @@ export function accountsOptions(
         google: {
           clientId: google.clientId,
           clientSecret: google.clientSecret,
+          redirectURI: `${base}${GOOGLE_CALLBACK_PATH}`,
           authorizationEndpoint: google.authUrl,
           disableDefaultScope: true,
           scope: ['openid', 'email'],

@@ -139,8 +139,8 @@ so the rest of the Worker deploys without them.
 | `SYNC_COMPACT_AFTER` | Segments between snapshots (default 40) |
 | `LOG_LEVEL` | Optional: `debug` logs each step's time of the web sign-in's slow calls (the church list, opening a church) as `[timing]` lines (`src/utils/debugTimer.ts`) |
 | `SYNC_RATE_LIMITER` | Rate-limit binding on registration and on founding a church from the web app (bound in `wrangler.toml`: 3/min per IP; optional when self-hosted) |
-| `BETTER_AUTH_SECRET` | Node only: better-auth's secret, which encrypts its session, state and account cookies (secret; 32+ random bytes, `openssl rand -hex 32`). Unset = no sign-in |
-| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Google OAuth client sign-ins use (the one YouTube and Drive share); register `<this service>/accounts/callback/google` on it |
+| `BETTER_AUTH_SECRET` | Optional, Node only: better-auth's secret, which encrypts its session, state and account cookies (secret; 32+ random bytes, `openssl rand -hex 32`). Unset = one derived from `SYNC_SECRET` for better-auth alone; setting it later signs everyone out once |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Google OAuth client sign-ins use (the one YouTube and Drive share); register `<this service>/sync/owner/callback` on it (the address registered before better-auth, handed on to its Google callback) |
 | `APPLE_TEAM_ID`, `APPLE_SERVICES_ID`, `APPLE_BUNDLE_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Optional: Sign in with Apple (the key's .p8 as PEM, `\n` escapes read as newlines); register `<this service>/accounts/callback/apple` as the Services ID's return URL and `<this service>/sync/apple/notifications` for its notifications |
 | `TELNYX_API_KEY`, `EMAIL_FROM` | Optional: sign-in by a 6-digit code sent by email, through Telnyx's Email API (secret key), from an address on a domain verified in Telnyx. Unset = no email sign-in |
 | `EMAIL_DAILY_LIMIT` | Optional: emails a day at most (default 100, at least 3), the last one kept for the alert and a fifth for addresses a church already knows (an owner or a user), so a flood of unknown addresses can't lock them out; the alert goes when the rest is used up. 20 codes a day per IP, then 5 per address in 15 minutes, a minute apart, counted by HMAC in a sealed ledger kept only for its day (`src/accounts/email/emailLedger.ts`); the day's first code also deletes the codes nobody used. Each code has 5 tries, counted in the bucket before better-auth checks one (`reserveCodeTry.ts`), and better-auth limits each IP to 10 codes asked and 30 tried in 10 minutes |
@@ -230,8 +230,9 @@ runs it (`bun src/node/server.ts`) against an S3 stand-in, and
 `cloud-owner.spec.ts` with a Google stand-in too.
 
 For the owner sign-in in production, register
-`<PUBLIC_BASE_URL>/accounts/callback/google` as an authorized redirect URI
-on the Google OAuth client.
+`<PUBLIC_BASE_URL>/sync/owner/callback` (and each alias base's) as an
+authorized redirect URI on the Google OAuth client: better-auth sends Google
+there, and the route hands the answer on to its own callback.
 
 ## Shared screens (`/shared-screens/*`)
 
@@ -516,9 +517,9 @@ for released apps that have the old curator page.
   uses relative links, so it works under a base's path prefix, beside a web
   app served on the same host.
 - **Identity**: a Google sign-in through better-auth on the panel's base
-  (`/admin/sign-in`, Google's answer at `<base>/accounts/callback/google`,
+  (`/admin/sign-in`, Google's answer at `<base>/sync/owner/callback`,
   then `/admin/finish`; on the admin listener the base is its own address,
-  e.g. register `http://localhost:8788/accounts/callback/google` for a
+  e.g. register `http://localhost:8788/sync/owner/callback` for a
   port-forward), then the allowlist: `ADMIN_GOOGLE_SUBS` and/or
   `ADMIN_EMAILS` (Google-verified; Apple and email-code sign-ins are never
   admins), checked again on every call. Nobody is an admin while both are

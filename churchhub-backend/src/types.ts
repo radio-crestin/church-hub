@@ -99,9 +99,10 @@ export interface Bindings {
   /**
    * Signing in to Church Hub accounts (src/accounts): better-auth, on the
    * Node runtime only (the Worker has none). BETTER_AUTH_SECRET encrypts
-   * its session, state and account cookies (32+ random bytes); Google signs
-   * in through the YouTube client (YOUTUBE_CLIENT_*), its callback
-   * <base>/accounts/callback/google registered on it.
+   * its session, state and account cookies (32+ random bytes; optional:
+   * unset, one is derived from SYNC_SECRET); Google signs in through the
+   * YouTube client (YOUTUBE_CLIENT_*), its callback
+   * <base>/sync/owner/callback registered on it.
    */
   BETTER_AUTH_SECRET?: string
   /** Set by the Node runtime, never configured: better-auth for a public base. */

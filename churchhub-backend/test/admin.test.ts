@@ -95,7 +95,7 @@ test('the Worker has no admin routes', async () => {
 test('the admin session cookie is HttpOnly, Secure, SameSite=Strict and short-lived', async () => {
   // The sign-in runs through better-auth on the listener's own address.
   const { setCookie, redirectUri } = await harness.adminSignIn(ADMIN)
-  expect(redirectUri).toBe('https://admin.test/accounts/callback/google')
+  expect(redirectUri).toBe('https://admin.test/sync/owner/callback')
   const session = setCookie.split('\n').find((line) => line.startsWith('__Secure-chadmin='))
   expect(session).toMatch(/Max-Age=3600/)
   // Only the panel's own pages are ever sent it.
