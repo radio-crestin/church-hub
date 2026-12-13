@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WatchRouteImport } from './routes/watch'
 import { Route as ShareScreenRouteImport } from './routes/share-screen'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
@@ -26,6 +27,7 @@ import { Route as BibleIndexRouteImport } from './routes/bible/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as rootIndexRouteImport } from './routes/(root)/index'
 import { Route as SongsDiscoverRouteImport } from './routes/songs/discover'
+import { Route as SongLinkIdRouteImport } from './routes/song/$linkId'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings/updates'
 import { Route as SettingsThemesRouteImport } from './routes/settings/themes'
@@ -81,6 +83,11 @@ import { Route as SettingsLivestreamScenesIndexRouteImport } from './routes/sett
 import { Route as SettingsLivestreamScenesSceneIdRouteImport } from './routes/settings/livestream/scenes/$sceneId'
 import { Route as SchedulesScheduleIdSlidesItemIdRouteImport } from './routes/schedules/$scheduleId_.slides.$itemId'
 
+const WatchRoute = WatchRouteImport.update({
+  id: '/watch',
+  path: '/watch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShareScreenRoute = ShareScreenRouteImport.update({
   id: '/share-screen',
   path: '/share-screen',
@@ -164,6 +171,11 @@ const rootIndexRoute = rootIndexRouteImport.update({
 const SongsDiscoverRoute = SongsDiscoverRouteImport.update({
   id: '/songs/discover',
   path: '/songs/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SongLinkIdRoute = SongLinkIdRouteImport.update({
+  id: '/song/$linkId',
+  path: '/song/$linkId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsUsersRoute = SettingsUsersRouteImport.update({
@@ -450,6 +462,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/share-screen': typeof ShareScreenRoute
+  '/watch': typeof WatchRoute
   '/settings/bible': typeof SettingsBibleRouteRouteWithChildren
   '/settings/developer': typeof SettingsDeveloperRouteRouteWithChildren
   '/settings/livestream': typeof SettingsLivestreamRouteRouteWithChildren
@@ -477,6 +490,7 @@ export interface FileRoutesByFullPath {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -522,6 +536,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/share-screen': typeof ShareScreenRoute
+  '/watch': typeof WatchRoute
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
@@ -544,6 +559,7 @@ export interface FileRoutesByTo {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -591,6 +607,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/share-screen': typeof ShareScreenRoute
+  '/watch': typeof WatchRoute
   '/settings/bible': typeof SettingsBibleRouteRouteWithChildren
   '/settings/developer': typeof SettingsDeveloperRouteRouteWithChildren
   '/settings/livestream': typeof SettingsLivestreamRouteRouteWithChildren
@@ -618,6 +635,7 @@ export interface FileRoutesById {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/(root)/': typeof rootIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -666,6 +684,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/notifications'
     | '/share-screen'
+    | '/watch'
     | '/settings/bible'
     | '/settings/developer'
     | '/settings/livestream'
@@ -693,6 +712,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/song/$linkId'
     | '/songs/discover'
     | '/'
     | '/admin/'
@@ -738,6 +758,7 @@ export interface FileRouteTypes {
   to:
     | '/notifications'
     | '/share-screen'
+    | '/watch'
     | '/custom-page/$pageId'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
@@ -760,6 +781,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/song/$linkId'
     | '/songs/discover'
     | '/'
     | '/admin'
@@ -806,6 +828,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/notifications'
     | '/share-screen'
+    | '/watch'
     | '/settings/bible'
     | '/settings/developer'
     | '/settings/livestream'
@@ -833,6 +856,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/song/$linkId'
     | '/songs/discover'
     | '/(root)/'
     | '/admin/'
@@ -880,10 +904,12 @@ export interface RootRouteChildren {
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
   ShareScreenRoute: typeof ShareScreenRoute
+  WatchRoute: typeof WatchRoute
   CustomPagePageIdRoute: typeof CustomPagePageIdRoute
   MonitorBadgeNumberRoute: typeof MonitorBadgeNumberRoute
   SchedulesScheduleIdRoute: typeof SchedulesScheduleIdRoute
   ScreenScreenIdRoute: typeof ScreenScreenIdRoute
+  SongLinkIdRoute: typeof SongLinkIdRoute
   SongsDiscoverRoute: typeof SongsDiscoverRoute
   rootIndexRoute: typeof rootIndexRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -905,6 +931,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/watch': {
+      id: '/watch'
+      path: '/watch'
+      fullPath: '/watch'
+      preLoaderRoute: typeof WatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/share-screen': {
       id: '/share-screen'
       path: '/share-screen'
@@ -1022,6 +1055,13 @@ declare module '@tanstack/react-router' {
       path: '/songs/discover'
       fullPath: '/songs/discover'
       preLoaderRoute: typeof SongsDiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/song/$linkId': {
+      id: '/song/$linkId'
+      path: '/song/$linkId'
+      fullPath: '/song/$linkId'
+      preLoaderRoute: typeof SongLinkIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/users': {
@@ -1566,10 +1606,12 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
   NotificationsRoute: NotificationsRoute,
   ShareScreenRoute: ShareScreenRoute,
+  WatchRoute: WatchRoute,
   CustomPagePageIdRoute: CustomPagePageIdRoute,
   MonitorBadgeNumberRoute: MonitorBadgeNumberRoute,
   SchedulesScheduleIdRoute: SchedulesScheduleIdRoute,
   ScreenScreenIdRoute: ScreenScreenIdRoute,
+  SongLinkIdRoute: SongLinkIdRoute,
   SongsDiscoverRoute: SongsDiscoverRoute,
   rootIndexRoute: rootIndexRoute,
   AdminIndexRoute: AdminIndexRoute,
