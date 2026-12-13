@@ -31,11 +31,7 @@ interface SongFixture {
   theme: string | null
   altTheme: string | null
   hymnNumber: string | null
-  keyLine: string | null
   presentationOrder: string | null
-  presentationCount: number
-  lastPresentedAt: number | null
-  lastManualEdit: number | null
   slides: SongSlideFixture[]
 }
 
@@ -85,9 +81,9 @@ export function seedSongs(db: Database): void {
     const insertSong = db.prepare(
       `INSERT INTO songs
         (title, category_id, source_filename, author, copyright, ccli, tempo,
-         time_signature, theme, alt_theme, hymn_number, key_line, presentation_order,
-         presentation_count, last_presented_at, last_manual_edit, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, unixepoch(), unixepoch())`,
+         time_signature, theme, alt_theme, hymn_number, presentation_order,
+         created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, unixepoch(), unixepoch())`,
     )
     const insertSlide = db.prepare(
       `INSERT INTO song_slides
@@ -126,14 +122,8 @@ export function seedSongs(db: Database): void {
           ? (categoryMap.get(song.categoryName) ?? null)
           : null
 
-        // Fresh-install hygiene: the shipped fixture carries `keyLine`
-        // (tonality) and `presentationCount`/`lastPresentedAt` from the
-        // maintainer's own DB at fixture-dump time. A new church
-        // starting from scratch should see zero plays + no preset
-        // tonality on these songs — they pick their own key and the
-        // usage counters reflect THEIR usage. Existing installs aren't
-        // touched: this branch only runs for songs not yet in the table
-        // (the findSongByTitle guard above).
+        // The fixture holds the songs only, nothing of an install: a new
+        // church starts with no keys, no plays and no songs edited by hand.
         const result = insertSong.run(
           song.title,
           categoryId,
@@ -146,11 +136,7 @@ export function seedSongs(db: Database): void {
           song.theme,
           song.altTheme,
           song.hymnNumber,
-          null, // keyLine — fresh installs start blank
           song.presentationOrder,
-          0, // presentationCount — fresh installs start at zero
-          null, // lastPresentedAt — fresh installs have no history
-          song.lastManualEdit,
         )
 
         const songId = Number(result.lastInsertRowid)

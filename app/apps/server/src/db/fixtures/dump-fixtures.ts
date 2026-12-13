@@ -4,7 +4,8 @@
  *
  * Dumps:
  * - Screens (their designs are the factory design of their type, never dumped)
- * - Songs (with slides), with Romanian's comma-below letters (fixSongLetters)
+ * - Songs (with slides), with Romanian's own letters (fixSongLetters) and
+ *   nothing of this machine: no folder paths, keys, play counts or edit marks
  * - Song categories
  * - Bible translations, a Romanian one with comma-below letters
  * - App settings (sidebar config, search synonyms, appearance, etc.)
@@ -13,6 +14,7 @@
 import { join } from 'node:path'
 import { fixSongLetters, toCommaBelow } from '@church-hub/song-formats'
 
+import { fileNameOnly } from './file-name-only'
 import { sanitizeSettingValue } from './sanitize-setting-value'
 import { writeFixture } from './write-fixture'
 import Database from 'bun:sqlite'
@@ -69,11 +71,7 @@ interface SongRow {
   theme: string | null
   alt_theme: string | null
   hymn_number: string | null
-  key_line: string | null
   presentation_order: string | null
-  presentation_count: number
-  last_presented_at: number | null
-  last_manual_edit: number | null
 }
 
 interface SongFixture {
@@ -88,11 +86,7 @@ interface SongFixture {
   theme: string | null
   altTheme: string | null
   hymnNumber: string | null
-  keyLine: string | null
   presentationOrder: string | null
-  presentationCount: number
-  lastPresentedAt: number | null
-  lastManualEdit: number | null
   slides: Array<{
     content: string
     label: string | null
@@ -246,7 +240,8 @@ function dumpSongs(db: Database): void {
       categoryName: song.category_id
         ? (categoryMap.get(song.category_id) ?? null)
         : null,
-      sourceFilename: song.source_filename,
+      sourceFilename:
+        song.source_filename && fileNameOnly(song.source_filename),
       author: song.author,
       copyright: song.copyright,
       ccli: song.ccli,
@@ -255,11 +250,7 @@ function dumpSongs(db: Database): void {
       theme: song.theme,
       altTheme: song.alt_theme,
       hymnNumber: song.hymn_number,
-      keyLine: song.key_line,
       presentationOrder: song.presentation_order,
-      presentationCount: song.presentation_count,
-      lastPresentedAt: song.last_presented_at,
-      lastManualEdit: song.last_manual_edit,
       slides: slides.map((s) => ({
         content: s.content,
         label: s.label,
