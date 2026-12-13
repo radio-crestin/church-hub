@@ -58,7 +58,7 @@ describe('reserveCode', () => {
     expect(await ask(NOON)).toEqual({ refused: 'address_daily_limit' })
   })
 
-  test('a fifth of the day is kept for addresses a church knows; the alert goes when the rest is used up', async () => {
+  test('a fifth of the day is kept for addresses a church knows; the alert goes when the rest is used up; past it, answered as sent, none sent', async () => {
     const store = memoryStore()
     const limit = 10
     const { anyone, known } = codeAllowance(limit)
@@ -71,10 +71,32 @@ describe('reserveCode', () => {
       ...Array(anyone - 1).fill(false),
       true,
     ])
-    expect(await ask('one-more-stranger', false)).toEqual({ refused: 'daily_limit' })
-    expect(await ask('member', true)).toEqual({ refused: null, alert: false })
-    expect(await ask('owner', true)).toEqual({ refused: null, alert: false })
-    expect(await ask('third-known', true)).toEqual({ refused: 'daily_limit' })
+    const unsent = { refused: null, send: false, alert: false }
+    expect(await ask('one-more-stranger', false)).toEqual(unsent)
+    expect(await ask('member', true)).toEqual({ refused: null, send: true, alert: false })
+    expect(await ask('owner', true)).toEqual({ refused: null, send: true, alert: false })
+    expect(await ask('third-known', true)).toEqual(unsent)
+  })
+
+  test('past the allowance a known and an unknown address get the same answers, request after request', async () => {
+    const store = memoryStore()
+    const limit = 10
+    for (let index = 0; index < codeAllowance(limit).anyone; index++) {
+      await reserveCode(store, limit, { email: `filler${index}@example.com`, ip: `filler${index}`, known: false }, NOON)
+    }
+    // As the person asking sees it: refused (why), or a code sent.
+    const answers = async (email: string, known: boolean) => {
+      const seen: string[] = []
+      const moments = [0, 1000, 60_000, 120_000, 180_000, 240_000, 300_000, 301_000]
+      for (const moment of moments) {
+        const slot = await reserveCode(store, limit, { email, ip: `${email}-${moment}`, known }, NOON + moment)
+        seen.push(slot.refused ?? 'sent')
+      }
+      return seen
+    }
+    const known = await answers('known@example.com', true)
+    expect(known).toEqual(['sent', 'too_soon', 'sent', 'sent', 'sent', 'sent', 'address_limit', 'address_limit'])
+    expect(await answers('stranger@example.com', false)).toEqual(known)
   })
 })
 

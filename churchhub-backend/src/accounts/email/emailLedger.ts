@@ -23,21 +23,26 @@ const PREFIX = 'email-ledger/'
  * only for that day: the next day's first code deletes it (forgetEarlierDays).
  */
 interface Ledger {
-  /** Codes sent. */
+  /** Codes sent (an answer past the allowance sends none, so isn't counted). */
   codes: number
   /** Whether the day's one alert went out (an email too). */
   alerted: boolean
-  /** By hmac(email): codes sent today, in the window that began `since`, and when the last one was. */
+  /** By hmac(email): codes answered today (sent or not), in the window that began `since`, and when the last one was. */
   addresses: Record<string, { today: number; count: number; since: number; lastAt: number }>
   /** By hmac(IP): codes asked. */
   ips: Record<string, number>
 }
 
-/** Why a code isn't sent. */
-export type CodeRefusal = 'daily_limit' | 'too_soon' | 'address_limit' | 'address_daily_limit' | 'ip_limit'
+/** Why a code request is refused. */
+export type CodeRefusal = 'too_soon' | 'address_limit' | 'address_daily_limit' | 'ip_limit'
 
-/** A code's slot: refused, or taken; `alert` when it filled what anyone may take, so the one alert goes out too. */
-export type CodeSlot = { refused: CodeRefusal } | { refused: null; alert: boolean }
+/**
+ * A code request's answer: refused, or answered as sent. `send`: a code
+ * goes out (false past the address's allowance of the day: answered the
+ * same, none sent). `alert`: it filled what anyone may take, so the one
+ * alert goes out too.
+ */
+export type CodeSlot = { refused: CodeRefusal } | { refused: null; send: boolean; alert: boolean }
 
 const EMPTY: Ledger = { codes: 0, alerted: false, addresses: {}, ips: {} }
 
@@ -93,7 +98,9 @@ export const ledgerDay = (now: number): string => new Date(now).toISOString().sl
  * ledger of the day `now` falls on (UTC), checking the network address
  * first: 20 codes a day per IP; 10 a day per address, 5 in 15 minutes, a
  * minute apart; then the day's allowance (codeAllowance), the reserve only
- * for a `known` address.
+ * for a `known` address. Past it the request is answered as sent and none
+ * is, yet the address and the IP are counted exactly as for a code sent,
+ * so the next answers are the same for a known and an unknown address.
  */
 export async function reserveCode(
   store: SyncStore,
@@ -114,14 +121,14 @@ export async function reserveCode(
     if (today >= CODES_PER_ADDRESS_DAY) return { refused: 'address_daily_limit' }
     const window = last && now - last.since < ADDRESS_WINDOW_MS ? last : { count: 0, since: now }
     if (window.count >= CODES_PER_ADDRESS) return { refused: 'address_limit' }
-    if (ledger.codes >= (request.known ? allowance.known : allowance.anyone)) {
-      return { refused: 'daily_limit' }
-    }
-    ledger.codes += 1
     ledger.addresses[address] = { today: today + 1, count: window.count + 1, since: window.since, lastAt: now }
     ledger.ips[ip] = (ledger.ips[ip] ?? 0) + 1
+    if (ledger.codes >= (request.known ? allowance.known : allowance.anyone)) {
+      return { refused: null, send: false, alert: false }
+    }
+    ledger.codes += 1
     const alert = ledger.codes >= allowance.anyone && !ledger.alerted
     if (alert) ledger.alerted = true
-    return { refused: null, alert }
+    return { refused: null, send: true, alert }
   })
 }

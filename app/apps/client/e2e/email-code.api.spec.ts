@@ -16,8 +16,9 @@ import { mintOwnerTicket, SyncService } from './helpers/sync-service'
  * day's ledger only for its day. With a daily limit of 3 emails, the 1st
  * code takes the last slot anyone may take and the one alert goes to
  * ADMIN_ALERT_EMAIL; a stranger past it is answered as if a code went out,
- * and none does, while an address a church knows (an owner) still gets the
- * slot kept for it. One network address gets 30 tries in 10 minutes,
+ * and none does (and is counted as if one did, so asking again is answered
+ * alike), while an address a church knows (an owner) still gets the slot
+ * kept for it. One network address gets 30 tries in 10 minutes,
  * whatever address its request claims.
  */
 
@@ -301,6 +302,12 @@ test('the daily limit: strangers fill their share and the one alert goes, then g
   expect(telnyx.to(owner)).toHaveLength(1)
   expect(telnyx.sent).toHaveLength(3)
   expect(alerts()).toHaveLength(1)
+  // Asking again at once: the same answer for the owner and the stranger.
+  for (const address of [owner, `limit.b.${RUN}@example.com`]) {
+    const again = await askCode(browser, address)
+    expect(again.status(), address).toBe(429)
+    expect((await again.json()).code, address).toBe('too_soon')
+  }
   await browser.dispose()
 })
 
