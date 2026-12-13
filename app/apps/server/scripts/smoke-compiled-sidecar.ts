@@ -383,6 +383,16 @@ async function main() {
         return res.status === 200 && !!data?.encoder
       },
     )
+    await check('the bundled FFmpeg speaks SRT and RTMPS', () => {
+      const protocols = Bun.spawnSync([
+        FETCHED_FFMPEG,
+        '-hide_banner',
+        '-protocols',
+      ])
+        .stdout.toString()
+        .split(/\s+/)
+      return ['srt', 'rtmps'].every((p) => protocols.includes(p))
+    })
     await check(
       'no ReferenceError on the way',
       () => !output.stderr.includes('ReferenceError'),

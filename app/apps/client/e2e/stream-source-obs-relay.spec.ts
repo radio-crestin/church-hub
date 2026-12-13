@@ -89,7 +89,7 @@ test.beforeAll(async () => {
   receiver = await startRtmpReceiver(server.dataDir, STREAM_NAME)
   youtube = await startMockYouTubeApi({
     ingestion: {
-      ingestionAddress: receiver.ingestionAddress,
+      rtmpsIngestionAddress: receiver.ingestionAddress,
       streamName: STREAM_NAME,
     },
   })

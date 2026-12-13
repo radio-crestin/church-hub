@@ -297,7 +297,7 @@ async function prepareYouTubeOutput(): Promise<YouTubeOutput> {
     if (ingestionUrl) return { broadcast, ingestionUrl }
     log(
       'warning',
-      'The YouTube settings bind no stream key: streaming to HLS only',
+      'No YouTube stream key bound, or no RTMPS address for it: streaming to HLS only',
     )
   } catch (error) {
     log(
