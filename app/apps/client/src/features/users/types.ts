@@ -207,6 +207,7 @@ export type RoleTemplate =
   | 'viewer'
   | 'queue_manager'
   | 'song_key_only'
+  | 'public'
 
 /**
  * Role templates with their default permissions
@@ -254,6 +255,8 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'control_room.view',
   ],
   song_key_only: ['song_key.view', 'song_key.edit'],
+  // The Public account's: songs and the Bible, read only.
+  public: ['songs.view', 'bible.view'],
 }
 
 /**

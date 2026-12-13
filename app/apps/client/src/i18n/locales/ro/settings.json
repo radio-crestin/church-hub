@@ -357,7 +357,8 @@
         "presenter": "Prezentator",
         "viewer": "Doar vizualizare",
         "queue_manager": "Responsabil cu lista de redare",
-        "song_key_only": "Doar gamele cântărilor"
+        "song_key_only": "Doar gamele cântărilor",
+        "public": "Public"
       },
       "groups": {
         "songs": "Cântări",

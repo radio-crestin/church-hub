@@ -355,7 +355,8 @@
         "presenter": "Presenter",
         "viewer": "Viewer",
         "queue_manager": "Queue manager",
-        "song_key_only": "Song keys only"
+        "song_key_only": "Song keys only",
+        "public": "Public"
       },
       "groups": {
         "songs": "Songs",
