@@ -75,3 +75,30 @@ interface MixLayer {
 - The effective mix is `default`, then the scene's layer, then the song's: merge by `(target, param)` (for example `channel:3:on`, `send:1:5:level`), last wins. Apply only what differs from the console (compare with `readMixState()` and a send read), as one `applyMix` call, and log the returned `applied` as one batch: undo writes each `before` back unless the console has since changed it (an `on`/`level` the operator moved, seen as a `strips` event from `onMixingEvent`).
 - The old OBS-scene rules (`mixerChannelActions`, `/ch/NN/mix/on` mute/unmute in `service/livestream/mixer/scene-handler.ts`) migrate as scene layers of `{ target: channel, param: 'on' }` values; then `service/livestream/mixer`, its routes and `mixer_config`/`mixer_channels` can go. The plan prefers stream-bus sends over main mutes; the layer shape takes either.
 - `applyMix` writes and reads back one value at a time (an X32 answers in milliseconds). Fades or many values per second would want a write without read-back, added to `applyMix` rather than beside it.
+
+## Changes: the one tracked write path (wave 2)
+
+Every write to the console goes through `applyTracked` (`changes/applyTracked.ts`), never `applyMix` directly: it is what logs the change, keeps the operator's locks and applies the safety limits.
+
+```ts
+type TrackedSource = 'operator' | 'automation' | 'undo' | 'ai'
+
+applyTracked({
+  changes: MixValue[],
+  source: TrackedSource,
+  reason: string | null,  // what it was for: "Amazing grace", "Scene: Predica"
+  groupId?: string,        // changes undone together (one override switch); made when omitted
+  userId?: number | null,  // the person who asked (operator, undo, an applied AI proposal)
+  userRule?: boolean,      // the user's own moved mute rules: no protected-strip or step checks
+}): Promise<{
+  groupId: string,
+  applied: MixChange[],    // logged: id, before → after, source, reason, time, user
+  skipped: MixChange[],    // logged too, with skipReason
+  failed: { change: MixValue; error: string } | null,
+}>
+```
+
+- It throws as `applyMix` does (`MixingNotConnectedError`, `MixingInputError`): nothing written, nothing logged.
+- Each applied and skipped change is a row of `mixing_changes`, and `mixing_changed` goes out with `what: 'changes'`.
+- `automation` and `ai` changes to a parameter the operator holds are skipped (`locked`), as are those the safety limits refuse (`protected`, `step_too_large`, `rate_limited`). `operator` and `undo` are never skipped.
+- A parameter's key, the same on every console: `mixValueKey(target, param)`, e.g. `channel:3:level`, `send:1:5:on`, `main:on`.
