@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
+import { useIsStuck } from '../hooks/useIsStuck'
 import type { WorkspacePanel } from '../types'
 
 interface WorkspaceTabsProps {
@@ -12,8 +13,9 @@ interface WorkspaceTabsProps {
 
 /**
  * A workspace on a phone: `pinned` panels (the preview) stay at the top of the
- * screen while the page scrolls, and every other panel is one tab under them,
- * so each one has the whole width instead of a long stack.
+ * screen while the page scrolls, under the page's header when it has one
+ * (`--page-header-height`, see PageHeader), and every other panel is one tab
+ * under them, so each one has the whole width instead of a long stack.
  *
  * Once the page scrolls past its top, the pinned area carries
  * `data-stuck="true"`: a pinned panel can shrink itself with the
@@ -34,25 +36,18 @@ export function WorkspaceTabs({
   const active = tabs.find((panel) => panel.id === activeId) ?? tabs[0]
 
   const sentinelRef = useRef<HTMLDivElement>(null)
-  const [stuck, setStuck] = useState(false)
-  useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!sentinel) return
-    const observer = new IntersectionObserver(([entry]) =>
-      setStuck(!entry.isIntersecting),
-    )
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [])
+  const pinnedRef = useRef<HTMLDivElement>(null)
+  const stuck = useIsStuck(sentinelRef, pinnedRef)
 
   return (
     <div className={`flex flex-col ${className}`}>
       <div ref={sentinelRef} aria-hidden="true" className="h-px -mb-px" />
       <div
+        ref={pinnedRef}
         data-stuck={stuck}
         data-sticky-header=""
         data-testid="workspace-pinned"
-        className="group/pinned sticky top-0 z-20 -mx-3 px-3 pb-2 bg-app flex flex-col gap-2"
+        className="group/pinned sticky top-(--page-header-height,0px) z-20 -mx-3 px-3 pb-2 bg-app flex flex-col gap-2"
       >
         {pinned.map((panel) => (
           <div
