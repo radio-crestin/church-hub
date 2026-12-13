@@ -3,22 +3,22 @@
     "title": "Sign in with email",
     "emailLabel": "Email",
     "sendCode": "Email me a code",
-    "sentTo": "If this address can get a code, we sent a 6-digit code to {{email}}.",
+    "sentTo": "If {{email}} can receive sign-in codes, we’ve sent a 6-digit code to that address.",
     "codeLabel": "Code",
     "signIn": "Sign in",
-    "otherEmail": "Use another email",
+    "otherEmail": "Use a different email address",
     "resend": "Send a new code",
     "errors": {
       "invalid_email": "Enter a valid email address.",
-      "invalid_otp": "That code isn’t right. Check it and try again.",
-      "otp_expired": "That code has expired. Ask for a new one.",
-      "too_many_attempts": "Too many wrong codes. Ask for a new one.",
+      "invalid_otp": "Incorrect code. Check it and try again.",
+      "otp_expired": "This code has expired. Request a new one.",
+      "too_many_attempts": "Too many failed attempts. Request a new code.",
       "too_soon": "Wait a minute before asking for another code.",
-      "address_limit": "This address got several codes in a few minutes. Try again in 15 minutes.",
-      "address_daily_limit": "This address got enough codes today. Try again tomorrow.",
-      "ip_limit": "Too many codes were asked from this network today. Try again tomorrow.",
-      "rate_limited": "Too many tries from this network. Wait a few minutes and try again.",
-      "failed": "Something went wrong. Try again."
+      "address_limit": "Too many codes were requested for this address. Try again in 15 minutes.",
+      "address_daily_limit": "You’ve reached the daily limit for this address. Try again tomorrow.",
+      "ip_limit": "Too many codes were requested from this network today. Try again tomorrow.",
+      "rate_limited": "Too many attempts from this network. Wait a few minutes and try again.",
+      "failed": "Couldn’t sign in. Try again."
     }
   },
   "codeEmail": {
@@ -28,7 +28,7 @@
     "ignore": "If you didn’t ask for it, you can ignore this email."
   },
   "alertEmail": {
-    "subject": "Church Hub: today’s sign-in codes are running out ({{limit}} a day)",
-    "body": "Church Hub has sent {{codes}} sign-in codes today ({{day}}, UTC). Until midnight UTC, new codes go only to addresses that own a church or have signed in before ({{reserve}} more at most); everyone else gets the same answer but no code, and signing in with Apple or Google still works."
+    "subject": "Church Hub is nearing its daily limit of {{limit}} sign-in codes",
+    "body": "Church Hub has sent {{codes}} sign-in codes today ({{day}}, UTC). Until midnight UTC, only church owners and people who’ve signed in before can receive codes. There are up to {{reserve}} codes left. Everyone else sees the usual message but won’t receive a code. Apple and Google sign-in still work."
   }
 }

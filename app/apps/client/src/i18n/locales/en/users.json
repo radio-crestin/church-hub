@@ -46,9 +46,9 @@
   },
   "pairing": {
     "title": "Sign-in from another device",
-    "description": "Someone at {{ip}} wants to sign in as {{name}}. Give them this code.",
+    "description": "Someone at {{ip}} wants to sign in as {{name}}.",
     "expires": "Expires in {{seconds}} s",
-    "warning": "Only share the code if you know who asked for it.",
+    "warning": "Share this code only if you know who requested it.",
     "dismiss": "Close"
   },
   "leaveChurch": {
@@ -57,7 +57,7 @@
     "message": "The app removes the church from this device, then opens another saved church or switches to guest mode. To reconnect, use a new link or an account with access.",
     "cancel": "Cancel",
     "sectionTitle": "This device",
-    "sectionBody": "Removing the church takes it and its data off this device. To come back, sign in again or use a join link.",
+    "sectionBody": "Removing this church also removes its data from this device. To reconnect, sign in again or use a join link.",
     "thisChurch": "this church"
   }
 }

@@ -20,7 +20,7 @@
   },
   "password": {
     "label": "Parolă",
-    "optional": "opțional",
+    "optional": "opțională",
     "setPlaceholder": "Setează o parolă",
     "changePlaceholder": "Lasă câmpul gol ca să păstrezi parola",
     "hint": "Dacă setezi o parolă, utilizatorul trebuie să o introducă la conectare.",
@@ -46,9 +46,9 @@
   },
   "pairing": {
     "title": "Conectare de pe alt dispozitiv",
-    "description": "Cineva de la adresa {{ip}} vrea să se conecteze la contul {{name}}. Dă-i codul.",
+    "description": "Cineva de la adresa {{ip}} vrea să se conecteze la contul {{name}}.",
     "expires": "Expiră în {{seconds}} s",
-    "warning": "Dă codul doar dacă știi cine l-a cerut.",
+    "warning": "Dă acest cod doar dacă știi cine l-a cerut.",
     "dismiss": "Închide"
   },
   "leaveChurch": {
@@ -57,7 +57,7 @@
     "message": "Aplicația scoate biserica de pe acest dispozitiv, apoi deschide altă biserică salvată sau trece în modul invitat. Ca să te reconectezi, folosește un link nou sau un cont cu acces.",
     "cancel": "Anulează",
     "sectionTitle": "Acest dispozitiv",
-    "sectionBody": "Dacă scoți biserica, ea și datele ei dispar de pe acest dispozitiv. Ca să revii, conectează-te din nou sau folosește un link de alăturare.",
+    "sectionBody": "Dacă scoți biserica de pe acest dispozitiv, se șterg și datele ei de aici. Ca să te reconectezi, folosește contul tău sau un link de alăturare.",
     "thisChurch": "această biserică"
   }
 }

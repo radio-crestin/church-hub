@@ -111,7 +111,7 @@ test.describe
       await window.getByRole('button', { name: 'Email me a code' }).click()
       await expect(window.getByTestId('email-code-form')).toBeVisible()
       await expect(
-        window.getByText(`a 6-digit code to ${OWNER_EMAIL}`),
+        window.getByText(`If ${OWNER_EMAIL} can receive sign-in codes`),
       ).toBeVisible()
       const code = telnyx.codeFor(OWNER_EMAIL)
 
@@ -120,7 +120,7 @@ test.describe
         .fill(code === '000000' ? '111111' : '000000')
       await window.getByRole('button', { name: 'Sign in', exact: true }).click()
       await expect(window.getByRole('alert')).toHaveText(
-        'That code isn’t right. Check it and try again.',
+        'Incorrect code. Check it and try again.',
       )
 
       await window.getByLabel('Code').fill(code)
