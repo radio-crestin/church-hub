@@ -1,5 +1,4 @@
-import { shareServer, startBrowserServer } from '~/features/browser-server'
-import { showBootStep } from '~/features/public-app/service/showBootStep'
+import { shareServer } from '~/features/browser-server'
 import {
   setLoadingError,
   skipLoadingScreenFade,
@@ -8,7 +7,6 @@ import {
 import { startupText } from '~/features/startup/startupText'
 import { whenLoadingScreenGone } from '~/features/startup/whenLoadingScreenGone'
 import { captureError } from '~/utils/error-handler'
-import { connectDemoApp } from './connectDemoApp'
 import {
   announceDemoReady,
   announceDemoStarted,
@@ -16,6 +14,7 @@ import {
 } from './demoMessages'
 import { openDemoAt } from './demoRoute'
 import { demoTabSharing } from './demoTabSharing'
+import { openDemoServer } from './openDemoServer'
 import { seedDemo } from './seedDemo'
 import { readDemoOptions } from '../utils/readDemoOptions'
 
@@ -33,12 +32,7 @@ export async function startDemo(): Promise<void> {
   if (isFramedDemo()) skipLoadingScreenFade()
   updateLoadingMessage(startupText('starting'))
   try {
-    const server = await startBrowserServer(
-      { type: 'start', mode: 'demo', tabs: demoTabSharing() },
-      showBootStep,
-      () => {},
-    )
-    connectDemoApp(server)
+    const server = await openDemoServer(demoTabSharing())
     openDemoAt(`/songs/${await seedDemo(readDemoOptions())}`)
     announceDemoStarted()
     shareServer(server)

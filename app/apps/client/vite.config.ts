@@ -9,6 +9,7 @@ import viteTsConfigPaths from 'vite-tsconfig-paths'
 
 import { appChunks } from './appChunks'
 import { serverInBrowser } from './browserServerBuild'
+import { isPhoneAppBuild } from './phoneAppBuild'
 import {
   isPublicAppBuild,
   publicAppBase,
@@ -101,7 +102,21 @@ function socketErrorHandler(): Plugin {
   }
 }
 
-const config = defineConfig(({ mode }) => {
+/** How this build's browser server reaches the built-in media (BuiltInMedia). */
+function builtInMediaOfBuild() {
+  if (isPublicAppBuild) return 'ship'
+  return isPhoneAppBuild ? 'link' : 'none'
+}
+
+/**
+ * Whether the browser server carries the songs and Bibles: in the public
+ * build and on the dev server, not in the desktop and phone builds.
+ */
+function shipsLibrary(command: 'build' | 'serve') {
+  return isPublicAppBuild || (command === 'serve' && !isPhoneAppBuild)
+}
+
+const config = defineConfig(({ command, mode }) => {
   // Load env from app/ directory (two levels up from apps/client)
   const env = loadEnv(mode, '../../', ['VITE_'])
 
@@ -169,7 +184,10 @@ const config = defineConfig(({ mode }) => {
     worker: {
       format: 'es',
       plugins: () => [
-        serverInBrowser({ shipBuiltInMedia: isPublicAppBuild }),
+        serverInBrowser({
+          builtInMedia: builtInMediaOfBuild(),
+          shipLibrary: shipsLibrary(command),
+        }),
         ...(isPublicAppBuild ? [securityPolicyInHashes()] : []),
       ],
     },

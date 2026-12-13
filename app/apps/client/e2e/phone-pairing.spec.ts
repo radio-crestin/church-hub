@@ -190,6 +190,8 @@ test.describe('Pairing a phone', () => {
       }, link)
 
       await app.goto('/')
+      // Its first screen: connect to a church computer, then scan.
+      await app.getByTestId('phone-start-connect').click()
       await app.getByTestId('scan-pairing-code').click()
       // Saved, the app reloads onto the computer: read across the reload.
       await expect

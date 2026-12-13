@@ -7,12 +7,16 @@ import {
   type LibraryShard,
 } from './types'
 
-/** A shard's songs from its gzipped bytes, refused unless its hash is the manifest's. */
+/**
+ * A shard's songs from its gzipped bytes, refused unless its hash is the
+ * manifest's, or past `maxBytes` unzipped when given.
+ */
 export async function readLibraryShard(
   bytes: Uint8Array,
   entry: Pick<LibraryManifestShard, 'path' | 'hash'>,
+  { maxBytes }: { maxBytes?: number } = {},
 ): Promise<LibraryShard> {
-  const json = await gunzip(bytes)
+  const json = await gunzip(bytes, maxBytes)
   if ((await sha256Hex(json)) !== entry.hash) {
     throw new Error(`Shard ${entry.path} does not match its hash`)
   }

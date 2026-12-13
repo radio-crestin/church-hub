@@ -15,11 +15,12 @@ import { dropReseededRows, markChurchRows } from './reseededRows'
 import { churchDatabaseFile, databaseKey, poolName } from './serverNames'
 import { sessionToken } from './sessionToken'
 import {
+  isFixtureShipped,
   loadFixtures,
   prefetchFixtures,
   unloadFixtures,
 } from './shims/readFixtureFile'
-import { FIRST_SONGS } from './songLibraryParts'
+import { FIRST_SONGS, LATER_SONGS } from './songLibraryParts'
 import { initializeDatabase } from '../../../../../server/src/db'
 import { rebuildStaleSearchIndexes } from '../../../../../server/src/db/rebuildStaleSearchIndexes'
 import { stopStalePresentation } from '../../../../../server/src/service/live-sync'
@@ -102,7 +103,10 @@ export async function bootBrowserServer(
         report('sync')
         await syncChurchDatabase()
       }
-    } else markSongLibraryPending()
+    } else if (isFixtureShipped(LATER_SONGS)) {
+      // The phone app ships no library: none to stream in.
+      markSongLibraryPending()
+    }
     report('search')
     rebuildStaleSearchIndexes()
     // Kept in this browser (OPFS); the demo's lives in memory only.

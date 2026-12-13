@@ -6,14 +6,19 @@
  * seed is skipped, as the server's seeds already do without one. The
  * library's first songs come inside the worker's script instead: a guest's
  * or the demo's start needs them at once, a download later on a slow link.
+ * A build may leave the library out (the phone app ships no lyrics or Bible
+ * text): its fixtures register without a URL and read as none.
  */
-const urls = new Map<string, string>()
+const urls = new Map<string, string | null>()
 const loaded = new Map<string, unknown>()
 /** The fixtures carried in the script: their key → their JSON text. */
 const carried = new Map<string, string>()
 
-/** Called by each fixture's module: its file name → its asset URL. */
-export function registerFixture(name: string, url: string): string {
+/** Called by each fixture's module: its file name → its asset URL, null when not shipped. */
+export function registerFixture(
+  name: string,
+  url: string | null,
+): string | null {
   urls.set(name, url)
   return url
 }
@@ -22,13 +27,25 @@ export function registerFixture(name: string, url: string): string {
 export function registerCarriedFixture(name: string, text: string): string {
   const key = `carried:${name}`
   carried.set(key, text)
-  return registerFixture(name, key)
+  registerFixture(name, key)
+  return key
 }
 
-function urlOf(name: string): string {
+/** A fixture's URL, null when the build left it out; throws on a name no module registered. */
+function urlOf(name: string): string | null {
   const url = urls.get(name)
-  if (!url) throw new Error(`No fixture named ${name}`)
+  if (url === undefined) throw new Error(`No fixture named ${name}`)
   return url
+}
+
+/** The URLs of the fixtures among `names` that the build ships. */
+function shippedUrls(names: string[]): string[] {
+  return names.flatMap((name) => urlOf(name) ?? [])
+}
+
+/** True when the build ships the named fixture. */
+export function isFixtureShipped(name: string): boolean {
+  return urlOf(name) !== null
 }
 
 /** A fixture's text as it downloads, unzipped. */
@@ -54,8 +71,7 @@ async function download(url: string): Promise<unknown> {
 /** Downloads the named fixtures (e.g. `default-songs.json`) for the seeds. */
 export async function loadFixtures(names: string[]): Promise<void> {
   await Promise.all(
-    names.map(async (name) => {
-      const url = urlOf(name)
+    shippedUrls(names).map(async (url) => {
       loaded.set(url, await download(url))
     }),
   )
@@ -71,7 +87,9 @@ export async function* readFixtureLines<T>(
   name: string,
   batch: number,
 ): AsyncGenerator<T[]> {
-  const body = await bodyOf(urlOf(name), { priority: 'low' })
+  const url = urlOf(name)
+  if (!url) return
+  const body = await bodyOf(url, { priority: 'low' })
   const reader = body.pipeThrough(new TextDecoderStream()).getReader()
   let rest = ''
   let values: T[] = []
@@ -98,8 +116,8 @@ export async function* readFixtureLines<T>(
  */
 export async function prefetchFixtures(names: string[]): Promise<void> {
   await Promise.all(
-    names.map(async (name) => {
-      const response = await fetch(urlOf(name))
+    shippedUrls(names).map(async (url) => {
+      const response = await fetch(url)
       await response.arrayBuffer()
     }),
   )

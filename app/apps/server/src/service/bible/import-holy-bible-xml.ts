@@ -6,7 +6,8 @@ import type {
 } from './types'
 import { BOOK_ORDER } from './types'
 
-const DEBUG = process.env.DEBUG === 'true'
+// The phone app's read-only Bible parses in the browser too (features/phone-browse).
+const DEBUG = typeof process !== 'undefined' && process.env.DEBUG === 'true'
 
 function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
   if (level === 'debug' && !DEBUG) return

@@ -788,7 +788,8 @@
       "reconnect": "Reconnect",
       "setup": {
         "title": "Connect to server",
-        "description": "Scan the QR code or paste the sign-in link from Church Hub."
+        "description": "Scan the QR code or paste the sign-in link from Church Hub.",
+        "back": "Back"
       },
       "modal": {
         "title": "Reconnect to server",
@@ -801,6 +802,51 @@
         "testFirst": "Test the connection before saving.",
         "cameraDenied": "Church Hub needs the camera to scan the code. Allow it in the phone settings.",
         "scanFailed": "The code could not be read. Try again, or type the link below."
+      },
+      "start": {
+        "title": "Church Hub on your phone",
+        "description": "Once connected, you see your church computer’s songs, presentations and projection here.",
+        "connect": {
+          "title": "Connect to your church computer",
+          "hint": "Scan the QR code in Church Hub on the computer."
+        },
+        "withoutComputer": "No church computer at hand?",
+        "browse": {
+          "title": "Browse songs and the Bible",
+          "hint": "Read only, from Church Hub’s public library."
+        },
+        "demo": {
+          "title": "Try the demo",
+          "hint": "A demo church, to try the app. Nothing is kept.",
+          "offline": "The demo needs the internet. Connect this phone, then try again."
+        }
+      },
+      "phoneMode": {
+        "demo": {
+          "title": "Demo church",
+          "leave": "Leave the demo",
+          "notice": "Demo church. Nothing you change is kept.",
+          "description": "You’re in the demo church. Nothing you change is kept."
+        }
+      },
+      "browse": {
+        "title": "Church Hub library",
+        "tabs": {
+          "songs": "Songs",
+          "bible": "Bible"
+        },
+        "offline": {
+          "title": "Browsing needs the internet",
+          "hint": "Connect this phone, then try again."
+        },
+        "retry": "Try again",
+        "bible": {
+          "book": "Book",
+          "chapter": "Chapter",
+          "previous": "Previous chapter",
+          "next": "Next chapter",
+          "unavailable": "The Bible can’t be read right now."
+        }
       }
     },
     "kiosk": {

@@ -176,8 +176,10 @@ export function showLoadingNotice(message: string, hint: string): void {
 
 /**
  * Replaces the spinner with what went wrong, an optional technical detail and
- * one button that moves forward (retry, or restart the server). `reported`:
- * false for a notice that is no failure (a revoked screen link).
+ * one button that moves forward (retry, or restart the server), with an
+ * optional quieter one under it (a way out: the phone's demo goes back to
+ * its first screen). `reported`: false for a notice that is no failure (a
+ * revoked screen link).
  */
 export function setLoadingError(
   message: string,
@@ -185,6 +187,7 @@ export function setLoadingError(
   action: LoadingAction,
   detail?: string,
   reported = true,
+  secondary?: LoadingAction,
 ): void {
   if (!byId('loading-screen')) return
   // A failed start shows on a projection too, never as a black screen (T-138).
@@ -208,6 +211,15 @@ export function setLoadingError(
   button.disabled = false
   button.style.opacity = ''
   button.style.cursor = 'pointer'
+
+  const second = ensureChild(
+    'loading-secondary',
+    'button',
+    'margin-top:4px;padding:10px 20px;border:none;border-radius:8px;background:transparent;color:inherit;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;',
+  ) as HTMLButtonElement
+  second.style.display = secondary ? '' : 'none'
+  second.textContent = secondary?.label ?? ''
+  second.onclick = () => secondary?.onClick()
 
   // Startup failures are always reported, so the operator has nothing else to do.
   const reportedEl = ensureChild(
