@@ -8,7 +8,7 @@
     "cardTitle": "Live translation",
     "cardDescription": "Share this link with listeners. They pick their language in the player.",
     "configuredLanguages": "Translation languages",
-    "noLanguages": "No languages added yet. Add them in Settings.",
+    "noLanguages": "No languages yet. Add a language in Settings.",
     "openSettings": "Open settings",
     "linkChanged": "This update replaced your listener link, so the old one no longer works. Share the new link below.",
     "dismissLinkChanged": "Dismiss"
@@ -21,7 +21,7 @@
     "outputModality": "Translation format",
     "outputModalityDescription": "Choose audio and text or text only. Text only is faster and costs less.",
     "outputModality_audio_text": "Audio + text",
-    "outputModality_audio_text_description": "Generates a spoken translation and shows it as text.",
+    "outputModality_audio_text_description": "Plays the translation aloud and shows the text.",
     "outputModality_text_only": "Text only",
     "outputModality_text_only_description": "Shows the translation as text. It costs less and appears sooner.",
     "apiKey": {
@@ -83,7 +83,7 @@
     "network": "Couldn't connect to the translation service. Check the internet connection and try again.",
     "no_target_language": "Choose at least one language to translate into.",
     "not_allowed": "You don't have permission to start the translation. Ask an administrator.",
-    "unknown": "Something went wrong with the translation. Try again, and check Settings if it keeps happening."
+    "unknown": "Translation failed. Try again. If the problem continues, check your translation settings."
   },
   "levels": {
     "input": "Original",
@@ -91,6 +91,6 @@
   },
   "transcription": {
     "waitingForSpeech": "Waiting for speech…",
-    "startSpeaking": "Start speaking and the translation begins."
+    "startSpeaking": "Translation starts when you speak."
   }
 }

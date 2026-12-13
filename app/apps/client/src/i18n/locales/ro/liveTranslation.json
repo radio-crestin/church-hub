@@ -2,13 +2,13 @@
   "title": "Traducere live",
   "status": {
     "live": "Live",
-    "inactive": "Inactiv"
+    "inactive": "Inactivă"
   },
   "dashboard": {
     "cardTitle": "Traducere live",
     "cardDescription": "Distribuie acest link ascultătorilor. Ei aleg limba din player.",
     "configuredLanguages": "Limbi de traducere",
-    "noLanguages": "Nu ai adăugat încă nicio limbă. Adaug-o din Setări.",
+    "noLanguages": "Nu ai ales încă nicio limbă. Adaugă una din Setări.",
     "openSettings": "Deschide setările",
     "linkChanged": "Linkul pentru ascultători s-a schimbat după actualizare, iar cel vechi nu mai funcționează. Distribuie noul link de mai jos.",
     "dismissLinkChanged": "Închide"
@@ -21,7 +21,7 @@
     "outputModality": "Formatul traducerii",
     "outputModalityDescription": "Alege audio și text sau doar text. Varianta doar cu text e mai rapidă și mai ieftină.",
     "outputModality_audio_text": "Audio + text",
-    "outputModality_audio_text_description": "Generează traducerea cu voce și afișează textul.",
+    "outputModality_audio_text_description": "Redă traducerea cu voce tare și afișează textul.",
     "outputModality_text_only": "Doar text",
     "outputModality_text_only_description": "Afișează traducerea ca text. Costă mai puțin și apare mai repede.",
     "apiKey": {
@@ -46,7 +46,7 @@
     "addTarget": "Adaugă o limbă",
     "removeTarget": "Scoate limba",
     "primary": "Principală",
-    "makePrimary": "Alege ca principală",
+    "makePrimary": "Setează ca limbă principală",
     "primaryTargetTooltip": "Difuzorul tău redă traducerea în limba principală.",
     "swapLanguages": "Inversează limbile",
     "voice": "Voce",
@@ -84,7 +84,7 @@
     "network": "Nu s-a putut stabili legătura cu serviciul de traducere. Verifică conexiunea la internet și încearcă din nou.",
     "no_target_language": "Alege cel puțin o limbă pentru traducere.",
     "not_allowed": "Nu ai permisiunea să pornești traducerea. Cere ajutorul unui administrator.",
-    "unknown": "Ceva n-a mers la traducere. Încearcă din nou și, dacă problema se repetă, verifică în Setări."
+    "unknown": "Traducerea nu a reușit. Încearcă din nou. Dacă problema se repetă, verifică setările traducerii."
   },
   "levels": {
     "input": "Original",
@@ -92,6 +92,6 @@
   },
   "transcription": {
     "waitingForSpeech": "Se așteaptă să vorbească cineva…",
-    "startSpeaking": "Începe să vorbești și traducerea pornește."
+    "startSpeaking": "Traducerea începe când vorbești."
   }
 }
