@@ -1,13 +1,17 @@
+import { isLocalhost } from '../middleware/auth'
 import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
 import {
+  type AnalyticsConfig,
   getAnalyticsConfig,
   upsertAnalyticsEnabled,
+  upsertComputerAnswer,
 } from '../service/analytics'
 
 type HandleCors = (req: Request, res: Response) => Response
 
 export const ANALYTICS_PATH = '/api/analytics'
+export const COMPUTER_ANSWER_PATH = '/api/analytics/computer'
 
 function respond(
   req: Request,
@@ -25,8 +29,26 @@ function respond(
 }
 
 /**
- * GET /api/analytics (PUBLIC) — whether anonymous usage data may be sent,
- * and the random install id. Public because the client decides before any
+ * The installation's switch and id for everyone; the church computer's own
+ * answer and device id only for its own windows (a request from this
+ * machine), which follow it instead of asking for themselves.
+ */
+function consentFor(req: Request, config: AnalyticsConfig) {
+  const { enabled, installId, computerAnswer, computerDeviceId } = config
+  if (!isLocalhost(req)) return { enabled, installId }
+  return {
+    enabled,
+    installId,
+    computer: {
+      answer: computerAnswer ?? null,
+      deviceId: computerDeviceId ?? null,
+    },
+  }
+}
+
+/**
+ * GET /api/analytics (PUBLIC) — whether the installation lets usage data be
+ * sent, and its random id. Public because the client decides before any
  * login whether to start PostHog at all.
  */
 export function handleAnalyticsConsentRead(
@@ -35,18 +57,50 @@ export function handleAnalyticsConsentRead(
   handleCors: HandleCors,
 ): Response | null {
   if (url.pathname !== ANALYTICS_PATH || req.method !== 'GET') return null
-  return respond(req, handleCors, 200, { data: getAnalyticsConfig() })
+  return respond(req, handleCors, 200, {
+    data: consentFor(req, getAnalyticsConfig()),
+  })
 }
 
-/** PUT /api/analytics `{ enabled }` — turns usage data on or off (settings.edit). */
+/** PUT /api/analytics/computer `{ accepted }` — the church computer's own answer, from this machine only. */
+async function handleComputerAnswer(
+  req: Request,
+  handleCors: HandleCors,
+): Promise<Response> {
+  if (!isLocalhost(req)) {
+    return respond(req, handleCors, 403, {
+      error: 'Only the church computer answers for itself',
+    })
+  }
+  const body = (await req.json().catch(() => null)) as {
+    accepted?: unknown
+  } | null
+  if (typeof body?.accepted !== 'boolean') {
+    return respond(req, handleCors, 400, {
+      error: '`accepted` must be a boolean',
+    })
+  }
+  const config = upsertComputerAnswer(body.accepted ? 'accepted' : 'declined')
+  return respond(req, handleCors, 200, { data: consentFor(req, config) })
+}
+
+/**
+ * PUT /api/analytics `{ enabled }` — the installation's switch, for every
+ * device (settings.edit); PUT /api/analytics/computer — see above.
+ */
 export async function handleAnalyticsRoutes(
   req: Request,
   url: URL,
   handleCors: HandleCors,
   context: RequestContext | null,
 ): Promise<Response | null> {
-  if (url.pathname !== ANALYTICS_PATH || req.method !== 'PUT') return null
+  if (req.method !== 'PUT') return null
+  if (url.pathname !== ANALYTICS_PATH && url.pathname !== COMPUTER_ANSWER_PATH)
+    return null
   if (!context) return respond(req, handleCors, 401, { error: 'Unauthorized' })
+  if (url.pathname === COMPUTER_ANSWER_PATH) {
+    return handleComputerAnswer(req, handleCors)
+  }
   const denied = requirePermission('settings.edit')(context)
   if (denied) return handleCors(req, denied)
 
@@ -59,6 +113,6 @@ export async function handleAnalyticsRoutes(
     })
   }
   return respond(req, handleCors, 200, {
-    data: upsertAnalyticsEnabled(body.enabled),
+    data: consentFor(req, upsertAnalyticsEnabled(body.enabled)),
   })
 }

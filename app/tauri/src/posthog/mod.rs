@@ -1,17 +1,22 @@
 //! The desktop shell's PostHog reports (`app_started`, crashes and errors),
 //! under the rules the client and server follow (docs/privacy-policy.md):
-//! nothing is sent while "Share anonymous usage data" is off or unknown; the
-//! installation's random id is the distinct id; no IP, no location lookup,
-//! no person profile; home folder and addresses scrubbed from every text.
+//! nothing is sent before the church computer's own user accepted, nor while
+//! the installation's switch is off; the computer's random device id is the
+//! distinct id; no IP, no location lookup, no person profile; secrets,
+//! addresses and this machine's names scrubbed from every text.
 
 mod consent;
 mod scrub;
+mod server_folder;
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Duration;
 
 use serde_json::{json, Value};
+
+use consent::Consent;
+use scrub::Known;
 
 const DEFAULT_PROJECT_TOKEN: &str = "phc_x4iC8SNTkLtxooGYmbz6v3nFjYE2v6wXaNgZVHNaxatK";
 const DEFAULT_HOST: &str = "https://eu.i.posthog.com";
@@ -31,43 +36,54 @@ struct Config {
     endpoint: String,
     consent_file: PathBuf,
     release: String,
-    home: Option<String>,
+    known: Known,
 }
 
 static CONFIG: OnceLock<Config> = OnceLock::new();
 
-/// Starts reporting on computers. The phone apps' shell never does: a phone
-/// has no local server or analytics.json to learn the user's choice from,
-/// and a new device sends nothing until it knows it. When the shell starts
-/// before the server ever has, it records the server's default choice.
+/// This machine's home folder (as the server sees it), computer and user name.
+fn machine_secrets() -> Known {
+    let home = server_folder::home().map(|home| home.to_string_lossy().into_owned());
+    let user = std::env::var("USER")
+        .or_else(|_| std::env::var("USERNAME"))
+        .ok();
+    Known {
+        paths: home.into_iter().collect(),
+        names: [Some(tauri_plugin_os::hostname()), user]
+            .into_iter()
+            .flatten()
+            .collect(),
+    }
+}
+
+/// Starts reporting when the shell runs its own sidecar. Not in the phone
+/// apps: a phone has no local server or analytics.json, and a device sends
+/// nothing until it knows its user's answer. Not under `tauri dev` either:
+/// the dev server keeps its answer in app/data, not in this computer's folder.
 pub fn start(version: &str) {
-    if cfg!(mobile) {
+    if cfg!(mobile) || cfg!(debug_assertions) {
         return;
     }
-    let Some(data_dir) = crate::logging::data_dir() else {
+    let Some(folder) = server_folder::server_folder() else {
         return;
     };
-    let consent_file = consent::consent_file(&data_dir);
-    if let Err(err) = consent::create_if_missing(&consent_file) {
-        crate::logging::log_line("WARN", &format!("[posthog] no usage-data choice: {err}"));
-    }
     let _ = CONFIG.set(Config {
         project_token: project_token(),
         endpoint: format!("{}/i/v0/e/", host().trim_end_matches('/')),
-        consent_file,
+        consent_file: folder.join(consent::FILE_NAME),
         release: format!("church-hub@{version}"),
-        home: dirs::home_dir().map(|home| home.to_string_lossy().into_owned()),
+        known: machine_secrets(),
     });
 }
 
 /// Sent with every shell event, as the server sends its own (posthog.ts).
-fn base_properties(cfg: &Config, install_id: &str) -> Value {
+fn base_properties(cfg: &Config, consent: &Consent) -> Value {
     json!({
-        "install_id": install_id,
+        "install_id": consent.install_id,
         "component": "tauri",
         "runtime": "tauri",
         "release": cfg.release,
-        "environment": if cfg!(debug_assertions) { "development" } else { "production" },
+        "environment": "production",
         "$os": std::env::consts::OS,
         "$process_person_profile": false,
         "$ip": null,
@@ -75,20 +91,20 @@ fn base_properties(cfg: &Config, install_id: &str) -> Value {
     })
 }
 
-fn build_payload(cfg: &Config, install_id: &str, event: &str, own: Value) -> Value {
-    let mut properties = scrub::scrub_value(own, cfg.home.as_deref());
+fn build_payload(cfg: &Config, consent: &Consent, event: &str, own: Value) -> Value {
+    let mut properties = scrub::scrub_value(own, &cfg.known);
     if !properties.is_object() {
         properties = json!({});
     }
     if let (Some(map), Value::Object(base)) =
-        (properties.as_object_mut(), base_properties(cfg, install_id))
+        (properties.as_object_mut(), base_properties(cfg, consent))
     {
         map.extend(base);
     }
     json!({
         "api_key": cfg.project_token,
         "event": event,
-        "distinct_id": install_id,
+        "distinct_id": consent.device_id,
         "properties": properties,
     })
 }
@@ -96,10 +112,10 @@ fn build_payload(cfg: &Config, install_id: &str, event: &str, own: Value) -> Val
 /// Where to send the event and what, or None while the user doesn't let us.
 fn consented(event: &str, own: Value) -> Option<(String, Value)> {
     let cfg = CONFIG.get()?;
-    let install_id = consent::consented_install_id(&cfg.consent_file)?;
+    let consent = consent::consent(&cfg.consent_file)?;
     Some((
         cfg.endpoint.clone(),
-        build_payload(cfg, &install_id, event, own),
+        build_payload(cfg, &consent, event, own),
     ))
 }
 
@@ -157,18 +173,30 @@ mod tests {
             endpoint: String::new(),
             consent_file: PathBuf::new(),
             release: "church-hub@1.2.3".into(),
-            home: Some("/Users/maria".into()),
+            known: Known {
+                paths: vec!["/srv/maria".into()],
+                names: vec!["MARIA-PC".into()],
+            },
         }
     }
 
     #[test]
     fn every_event_is_anonymous_and_scrubbed() {
-        let own =
-            json!({ "$exception_message": "no /Users/maria/x at 192.168.1.7", "$ip": "1.2.3.4" });
-        let payload = build_payload(&config(), "install-1", "$exception", own);
-        assert_eq!(payload["distinct_id"], "install-1");
+        let consent = Consent {
+            device_id: "device-1".into(),
+            install_id: Some("install-1".into()),
+        };
+        let own = json!({
+            "$exception_message": "no /srv/maria/x on MARIA-PC at 192.168.1.7 ?token=abc",
+            "$ip": "1.2.3.4",
+        });
+        let payload = build_payload(&config(), &consent, "$exception", own);
+        assert_eq!(payload["distinct_id"], "device-1");
         let properties = &payload["properties"];
-        assert_eq!(properties["$exception_message"], "no ~/x at <ip>");
+        assert_eq!(
+            properties["$exception_message"],
+            "no ~/x on <name> at <ip> ?token=<redacted>"
+        );
         assert_eq!(properties["$ip"], Value::Null);
         assert_eq!(properties["$geoip_disable"], true);
         assert_eq!(properties["$process_person_profile"], false);
