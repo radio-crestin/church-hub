@@ -14,7 +14,8 @@ import { AndroidAppBanner } from './components/AndroidAppBanner'
 export async function mountAndroidAppBanner(): Promise<void> {
   const i18n = await createPublicI18n()
   const host = document.createElement('div')
-  document.body.append(host)
+  // First in the page, as it shows: read and tabbed to before the page.
+  document.body.prepend(host)
   const root = createRoot(host)
   const dismiss = () => {
     dismissAppBanner()

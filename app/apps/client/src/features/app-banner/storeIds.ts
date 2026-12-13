@@ -22,8 +22,8 @@ export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${A
 
 /**
  * The SHA-256 fingerprints of the keys the Android app is signed with:
- * the upload key, and Google Play's app-signing key (Play Console › Test
- * and release › App integrity) once known, a line of its own here.
+ * the upload key, and Google Play's app-signing key (Play Console › App
+ * integrity › App signing) once known, a line of its own here.
  */
 export const ANDROID_CERT_FINGERPRINTS = [
   // Upload key.
