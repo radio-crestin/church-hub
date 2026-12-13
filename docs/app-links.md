@@ -15,11 +15,18 @@ Both must answer `200` with `Content-Type: application/json` straight away: no r
 The public build writes both files into `dist-public/.well-known/` (`deploy/appLinkFiles.ts`, added by `publicAppBuild.ts`). Its nginx (`deploy/nginx.conf`) serves them as JSON with no SPA fallback, and the service worker leaves them to the network. On the hub, `/.well-known/*` falls under "everything else", which goes to the web app ([backend-endpoint.md](backend-endpoint.md#one-host)). Routing and Cloudflare rules live in the private infrastructure repository: whatever fronts the hub must pass these two paths to the web app unchanged.
 
 ## Which paths open the app
-`NOT_APP_PATHS` (`app/apps/client/src/features/app-banner/appLinkPaths.ts`) lists the paths the app never opens: `/`, `/en`, `/en/*`, `/landing/*`, `/og/*`, `/robots.txt`, `/sitemap.xml` (the landing page), `/api/*`, `/cdn/*` (the backend and the bucket), `/demo`, `/demo/*` (the landing's demo) and `/login`, `/login/*` (Google's sign-in return). Every other path is a web-app page the app opens: a church's page, its join and screen links, song links, `/join`, `/admin`.
+`NOT_APP_PATHS` (`app/apps/client/src/features/app-banner/appLinkPaths.ts`) lists the paths the app never opens. iOS reads it from the AASA, and the web app's banner reads it too:
+- the landing page: `/`, `/en`, `/en/*`, `/landing/*`, `/og/*`, `/robots.txt`, `/sitemap.xml`
+- the backend and the bucket: `/api/*`, `/cdn/*`
+- the landing's demo: `/demo`, `/demo/*`
+- Google's sign-in return: `/login`, `/login/*`
+- web-app pages the app has none of: invites (`/join`, `/join/*`, `/*/join`; the app joins by the computer's code), a church's shared songs (`/*/s/*`) and the super admin's panel (`/admin`, `/admin/*`). Take the invite paths out once the app can join by an invite.
 
-They are whole path segments (`/en` and `/en/*`, not `/en*`), so a church whose address starts with those letters (`/english-church`) still opens in the app. A new top-level path that isn't a web-app page goes into this list, as well as into `RESERVED_SLUGS` ([backend-endpoint.md](backend-endpoint.md#one-host)).
+Every other path opens the app: a church's page (the app's home), its song, screen and watch links, and the app's pages. In the patterns, `*` matches any run of characters, `/` included. Words are whole (`/en` and `/en/*`, not `/en*`), so a church whose address starts with those letters (`/english-church`) still opens in the app. A new top-level path that isn't a web-app page goes into this list, as well as into `RESERVED_SLUGS` ([backend-endpoint.md](backend-endpoint.md#one-host)).
 
-The app itself must claim the same host: the associated domain `applinks:hub.radiocrestin.ro` on iOS, and on Android an `https` intent filter for `hub.radiocrestin.ro` with `android:autoVerify="true"` that accepts every path.
+The app claims the host itself (`plugins.deep-link.mobile` in `app/tauri/tauri.conf.json`):
+- **iOS:** the associated domain `applinks:hub.radiocrestin.ro`, filtered by the AASA.
+- **Android:** a verified App Links filter can't leave paths out, so it lists the paths the app opens: song, screen and watch links, custom pages and the app's pages. Without the list, the app would take `/login` (breaking web sign-in) and the backend's pages. Other links on the hub stay in the browser. The web app's banner reaches every page through the app's own `churchhub://` scheme instead (below).
 
 ## Store IDs and signing keys
 They are all in one file: `app/apps/client/src/features/app-banner/storeIds.ts`.
@@ -40,7 +47,7 @@ After a change, rebuild and deploy the web app (`bun run build:public`, `deploy/
 - **e2e:** `e2e/web-app-open-in-app.spec.ts` checks that the public build serves both files as JSON and that the service worker leaves them alone. `e2e/app-banner.api.spec.ts` checks the path list.
 
 ## "Open in the app" on the web app
-The public web app offers the store app on phones and tablets, on the paths the app opens (`features/app-banner`, started from `src/publicApp.tsx`):
-- **Android:** once the page shows, a banner at the top of the page; the page moves down below it (`--top-inset` in `styles.css`), so the page's own header and bottom bar stay clear. Its **Open** button is an intent link: `intent://hub.radiocrestin.ro<path?query#hash>#Intent;scheme=https;package=ro.radiocrestin.churchhub;S.browser_fallback_url=<Play Store page>;end`. It opens the same page in the app, or the Play Store page when the app isn't installed. Closing the banner is remembered in `localStorage` (`church-hub-app-banner-dismissed`). Its code loads only on Android.
+The public web app offers the store app on phones and tablets, on the paths the app opens (not in `NOT_APP_PATHS`; `features/app-banner`, started from `src/publicApp.tsx`):
+- **Android:** once the page shows, a banner at the top of the page; the page moves down below it (`--top-inset` in `styles.css`), so the page's own header and bottom bar stay clear. Its **Open** button is an intent link: `intent://hub.radiocrestin.ro<path?query#hash>#Intent;scheme=churchhub;package=ro.radiocrestin.churchhub;S.browser_fallback_url=<Play Store page>;end`. It opens the same page in the app, or the Play Store page when the app isn't installed. It uses the app's `churchhub://` scheme, not `https`, because the verified https filter covers only the app's listed paths. The scheme takes any page, and it takes no link from the browser because it isn't verified. The intent names the app's package, so no other app answers it. Closing the banner is remembered in `localStorage` (`church-hub-app-banner-dismissed`). Its code loads only on Android.
 - **iPhone and iPad:** Safari's own Smart App Banner, from an `apple-itunes-app` meta tag (`app-id=6846588018, app-argument=<the page's address>`). Its button opens the page in the app, or the App Store page when the app isn't installed.
 - Never on a computer, inside the app (Tauri), on the landing's paths or on the demo.

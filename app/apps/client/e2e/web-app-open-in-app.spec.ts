@@ -107,6 +107,10 @@ test.describe
           '/demo/*',
           '/login',
           '/login/*',
+          '/join',
+          '/*/join',
+          '/*/s/*',
+          '/admin',
         ]),
       )
       // Every other path, read last: the web app's pages.
@@ -159,14 +163,14 @@ test.describe
       expect(paths).toContain(await publicApp.chunkPath(BANNER_CODE))
 
       // The app moves the address without a reload: the button follows it,
-      // a join link's token (its hash) included. Kept from leaving the page.
-      const joinPage = '/grace-church/join#t=e2e-token'
+      // a screen link's key (its hash) included. Kept from leaving the page.
+      const screenPage = '/grace-church/screen/e2e-screen#g=e2e-key'
       await page.evaluate((path) => {
         window.addEventListener('click', (event) => event.preventDefault())
         window.history.pushState(null, '', path)
-      }, joinPage)
+      }, screenPage)
       await open.click()
-      await expect(open).toHaveAttribute('href', intentTo(joinPage))
+      await expect(open).toHaveAttribute('href', intentTo(screenPage))
       await page.context().close()
     })
 

@@ -37,16 +37,16 @@ test('phones and tablets get their store, computers and the app itself none', ()
   expect(store(IPHONE, 5, true)).toBeNull()
 })
 
-test('the store app opens the web app’s pages, not the landing’s, the backend’s or the demo', () => {
+test('the store app opens the web app’s pages it has, not the landing’s, the backend’s, the demo or invites', () => {
   for (const path of [
     '/grace-church',
-    '/grace-church/join',
     '/grace-church/songs',
+    '/grace-church/screen/abc',
+    '/grace-church/watch',
     '/english-church',
+    '/joyful-church',
     '/song/0123456789abcdef0123456789abcdef',
     '/songs',
-    '/join',
-    '/admin',
   ]) {
     expect(isAppLinkPath(path), path).toBe(true)
   }
@@ -60,6 +60,13 @@ test('the store app opens the web app’s pages, not the landing’s, the backen
     '/demo',
     '/demo/screen',
     '/login',
+    // Invites: the app joins by the computer's code, not by a link.
+    '/join',
+    '/grace-church/join',
+    // A church's shared songs and the super admin's panel: web-only.
+    '/grace-church/s/abc',
+    '/admin',
+    '/admin/churches',
   ]) {
     expect(isAppLinkPath(path), path).toBe(false)
   }
