@@ -22,7 +22,7 @@ import { TEST_DB_PATH } from '../playwright.config'
 
 const APP_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const NOT_FOUND_TOAST =
-  /Song not found|Cântarea nu a fost găsită|no longer exists|nu mai există/i
+  /Song not found|Cântarea nu a fost găsită|no longer available|nu mai e disponibilă/i
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {

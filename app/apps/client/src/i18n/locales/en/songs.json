@@ -14,7 +14,7 @@
     "addToSchedule": "Add to presentation",
     "saveToFile": "Export song",
     "exportPdf": "Export as PDF",
-    "exportDocx": "Export as Word",
+    "exportDocx": "Export to Word",
     "setKeyLine": "Set key",
     "addSlide": "Add slide"
   },
@@ -82,7 +82,7 @@
     "noResults": "No songs match “{{query}}”.",
     "resultsCount": "Songs found: {{count}}",
     "showingCount": "Showing {{showing}} of {{total}} songs",
-    "moreResults": "{{count}} more songs not shown. Use search to find specific songs.",
+    "moreResults": "More results: {{count}}. Search by title to narrow the list.",
     "allCategories": "All categories",
     "aiSearchTooltip": "Find songs by topic with AI",
     "aiProcessing": "Searching with AI…",
@@ -94,7 +94,7 @@
     "clearFiltersForMore": "Clear all filters for more results",
     "sortBy": "Sort by",
     "sortLastPlayed": "Last shown",
-    "sortMostPlayed": "Most played",
+    "sortMostPlayed": "Shown most often",
     "sortTitle": "Title (A–Z)"
   },
   "alphabetScroll": {
@@ -113,7 +113,7 @@
     "title": "Import from text",
     "description": "Paste the lyrics below. Each paragraph becomes a slide.",
     "placeholder": "Paste lyrics…",
-    "preview": "Preview: {{count}} slides",
+    "preview": "Slides in preview: {{count}}",
     "confirm": "Import",
     "cancel": "Cancel"
   },
@@ -124,7 +124,7 @@
   },
   "tags": {
     "name": "Tags",
-    "helper": "Use tags for groups like youth, men, sisters, or children. A song can have several tags.",
+    "helper": "Use tags for groups like youth, men, women, or children. A song can have several tags.",
     "add": "Add tag",
     "addFirst": "Add tag",
     "removeTag": "Remove {{name}}",
@@ -136,7 +136,7 @@
   },
   "loadError": {
     "title": "Couldn't load this song",
-    "description": "This is usually temporary. Try again or go back to the song list.",
+    "description": "Try again or go back to the song list.",
     "retry": "Try again",
     "backToSongs": "Back to songs"
   },
@@ -145,14 +145,14 @@
     "saved": "Song saved",
     "deleted": "Song deleted",
     "error": "Something went wrong. Try again.",
-    "notFound": "This song no longer exists. It may have been deleted.",
+    "notFound": "This song is no longer available. Go back to the song list.",
     "slideSaved": "Slide saved",
     "slideDeleted": "Slide deleted",
     "slideCloned": "Slide duplicated",
     "reorderFailed": "Couldn't reorder the slides. Try again.",
     "categoryCreated": "Category created",
     "savedToFile": "Song saved to file",
-    "presentationCountReset": "Show count reset",
+    "presentationCountReset": "Times shown reset to zero",
     "titleRequired": "Enter a title."
   },
   "modal": {
@@ -177,14 +177,14 @@
     "searchPlaceholder": "Search bookmarks…",
     "noResults": "No matching bookmarks",
     "clear": "Clear bookmarks",
-    "empty": "No bookmarked songs",
+    "empty": "No bookmarked songs yet.",
     "emptyDescription": "Bookmark a song from its page to see it here.",
     "addNote": "Add note",
     "notePlaceholder": "Write a note…",
     "editNote": "Edit note",
     "deleteNote": "Delete note",
     "exportAsMarkdown": "Export as Markdown",
-    "exportCopied": "Bookmarks copied to clipboard",
+    "exportCopied": "Bookmarks copied",
     "exportEmpty": "Nothing to export",
     "focusPresentedSong": "Go to song on screen",
     "expand": "Expand",
@@ -198,8 +198,8 @@
     "textEdit": {
       "open": "Edit as text",
       "title": "Bookmarks as text",
-      "description": "Write one song per line in Markdown. Use “## Title {#song-12}” to pick an exact song or type its title to search by name. Start a note with “>”. Saving replaces the list with these entries in this order. You can also open a file from bookmarks. The app skips its lyrics.",
-      "placeholder": "## Cât de mare ești {#song-12}\n> Final\nHar minunat",
+      "description": "Enter one song title per line. Use “## Title {#song-12}” to choose a song by ID. Start notes with “>”. Saving replaces all bookmarks in the order shown here. You can also open an exported bookmarks file. Church Hub skips the lyrics.",
+      "placeholder": "## How Great Thou Art {#song-12}\n> Closing song\nAmazing Grace",
       "chooseFile": "Open Markdown or text file",
       "cancel": "Cancel",
       "save": "Save",
@@ -217,14 +217,14 @@
     "moreSongs": "More songs loading…",
     "searchHint": "Songs are still loading. Try again in a moment."
   },
-  "noSongs": "No songs yet",
+  "noSongs": "No songs yet.",
   "noSongsDescription": "Add your first song to get started.",
   "pptxImport": {
-    "title": "Import PowerPoint",
+    "title": "Import PowerPoint file",
     "description": "Slides found: {{count}}. Import them as a new song?",
     "songTitle": "Song title",
     "createSong": "Create song",
-    "dropHint": "Drop the PPTX file to import a song",
+    "dropHint": "Drop the PowerPoint file here to import a song",
     "dropHintPresentation": "Drop to import the PowerPoint file",
     "slideNumber": "Slide {{number}}",
     "duplicateIdentical": "A song named “{{title}}” already has the same content. The file wasn’t imported.",
@@ -239,7 +239,7 @@
     "confirmButton": "Import songs ({{count}})",
     "importing": "Importing…",
     "noSongsFound": "No song files found",
-    "noSongsFoundDescription": "Couldn't read the selected files as songs. Choose valid OpenSong XML or PowerPoint files.",
+    "noSongsFoundDescription": "Couldn’t read the songs. Choose OpenSong XML or PowerPoint files.",
     "successMessage": "Songs imported: {{count}}",
     "processing": "Preparing files…",
     "processingProgress": "Files: {{current}} of {{total}}",
@@ -264,7 +264,7 @@
     "slideCounter": "Slide {{current}} of {{total}}",
     "chorusRepeat": "Chorus added automatically",
     "previewMode": "Preview",
-    "previewModeHint": "In Preview, choose a slide to prepare it for the singers before showing it.",
+    "previewModeHint": "In Preview mode, choose a slide to prepare it for the singers. Press “Show” when you’re ready.",
     "project": "Show",
     "projectHint": "Show the previewed slide on screen",
     "hideBackground": "Hide background in preview",
@@ -301,7 +301,7 @@
       },
       "pptx": {
         "name": "PowerPoint",
-        "description": "PPTX file with centered white text on a black background. Ready to show on screen."
+        "description": "PowerPoint file (.pptx) with centered white text on a black background."
       }
     }
   },
@@ -338,7 +338,7 @@
     "noChordData": "No diagram available"
   },
   "resetCountDialog": {
-    "title": "Reset show count",
+    "title": "Reset display count",
     "message": "Reset the number of times this song was shown to 0?",
     "confirm": "Reset"
   },
