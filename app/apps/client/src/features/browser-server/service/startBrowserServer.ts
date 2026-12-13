@@ -2,6 +2,7 @@ import {
   createTunnel,
   type Tunnel,
 } from '~/features/remote-access/tunnel/createTunnel'
+import { whenLoadingScreenGone } from '~/features/startup/whenLoadingScreenGone'
 import { createLogger } from '~/utils/logger'
 import { OtherTabError } from './otherTabError'
 import { requestLock, tabsCanShare } from './requestLock'
@@ -13,6 +14,7 @@ import type {
   MeshReceiveMessage,
   MeshSendMessage,
   PrefetchMessage,
+  ShownMessage,
   StartMessage,
   StopMessage,
 } from '../worker/protocol'
@@ -168,6 +170,9 @@ export function startBrowserServer(
         )
       }
       if (message.type === 'ready') {
+        void whenLoadingScreenGone().then(() =>
+          worker.postMessage({ type: 'shown' } satisfies ShownMessage),
+        )
         const tunnel = createTunnel(channel)
         resolve({
           tunnel,

@@ -133,9 +133,15 @@ async function seedBible(): Promise<void> {
  * demo's song library past its first songs, then the Bible. They go in
  * slices that let the page's requests first (requestPriority); the pages
  * hear what is still loading (library_loading) and refresh once it arrived.
+ * All but a church's library (the page's own content) download once the
+ * page is on screen (`pageShown`): on a slow link they would hold its code.
  */
-export async function fillLibrary(start: StartMessage): Promise<void> {
-  if (start.mode !== 'church') await fillSongLibrary(() => stopped)
+export async function fillLibrary(
+  start: StartMessage,
+  pageShown: Promise<void>,
+): Promise<void> {
+  if (start.mode !== 'church') await fillSongLibrary(() => stopped, pageShown)
   else if (!(await hasReadChurch())) await readChurchLibrary()
+  await pageShown
   if (!stopped && needsBible()) await seedBible()
 }

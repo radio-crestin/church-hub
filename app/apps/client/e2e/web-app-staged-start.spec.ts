@@ -15,8 +15,10 @@ import { pageApi, waitForApp, waitForLibrary } from './helpers/web-app'
  * first screens show (a songs list's first page, the demo's songs), then
  * streams in every other song, seeded and indexed for search as it
  * arrives, and the Bible after it. The later songs are held back here, so
- * what shows before they arrive is certain. The demo tells its landing
- * page it is ready only once its song is on screen, its first slide live.
+ * what shows before they arrive is certain. They are asked for only once
+ * the app's page is on screen, so on a slow link they never hold its code;
+ * the demo tells its landing page it is ready only once its song is on
+ * screen, its first slide live.
  */
 
 const publicApp = new PublicAppServer()
@@ -32,17 +34,33 @@ const LANDING_HTML = `<!doctype html><html><body style="margin:0">
   sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
 </body></html>`
 
-/** Holds the later songs' download until the returned release is called. */
-async function holdLaterSongs(context: BrowserContext): Promise<() => void> {
+/** True once the app's page is on screen, its loading page gone. */
+async function appOnScreen(where: Page | Frame | null | undefined) {
+  return Boolean(
+    await where?.evaluate(() => !document.getElementById('loading-screen')),
+  )
+}
+
+/**
+ * Holds the later songs' download until `release` is called; `askedOnScreen`
+ * records, for each time they were asked for, whether the app's page was
+ * on screen by then (`onScreen`).
+ */
+async function holdLaterSongs(
+  context: BrowserContext,
+  onScreen: () => Promise<boolean>,
+) {
   let release = () => {}
   const released = new Promise<void>((resolve) => {
     release = resolve
   })
+  const askedOnScreen: boolean[] = []
   await context.route('**/default-songs.later.ndjson*', async (route) => {
+    askedOnScreen.push(await onScreen())
     await released
     await route.continue()
   })
-  return release
+  return { release, askedOnScreen }
 }
 
 /**
@@ -110,8 +128,10 @@ test.describe
       const context = await browser.newContext({
         viewport: { width: 1500, height: 950 },
       })
-      const release = await holdLaterSongs(context)
       const page = await context.newPage()
+      const { release, askedOnScreen } = await holdLaterSongs(context, () =>
+        appOnScreen(page.frame({ url: (url) => url.pathname === '/demo' })),
+      )
       await page.route(`${publicApp.url}${LANDING_PATH}`, (route) =>
         route.fulfill({ contentType: 'text/html', body: LANDING_HTML }),
       )
@@ -159,6 +179,8 @@ test.describe
 
       release()
       await waitForLibrary(demo)
+      // Asked for once the demo was on screen, never ahead of its own code.
+      expect(askedOnScreen).toEqual([true])
       expect(await songTitles(demo, LATE_SONG)).toContain(LATE_SONG)
       expect(await songTitles(demo, FIRST_SLIDE)).toContain(DEMO_SONG)
       const bibles = await pageApi(demo, 'GET', '/api/bible/translations')
@@ -176,7 +198,9 @@ test.describe
       const context = await browser.newContext({
         viewport: { width: 1440, height: 900 },
       })
-      const release = await holdLaterSongs(context)
+      const { release, askedOnScreen } = await holdLaterSongs(context, () =>
+        appOnScreen(context.pages()[0]),
+      )
       const first = await context.newPage()
       await first.goto(`${publicApp.url}/songs`)
       await waitForApp(first)
@@ -206,6 +230,8 @@ test.describe
       await expect(next.getByTestId('songs-library-loading-more')).toHaveCount(
         0,
       )
+      expect(askedOnScreen.length).toBeGreaterThan(0)
+      expect(askedOnScreen).not.toContain(false)
       await context.close()
     })
   })

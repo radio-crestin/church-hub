@@ -58,16 +58,21 @@ async function streamLaterSongs(stopped: () => boolean): Promise<boolean> {
  * The Church Hub song library past its first songs, for a guest's or the
  * demo's database that still waits for it: downloaded, seeded and indexed
  * for search behind the pages, in title order, so a songs list and search
- * cover more of it with each slice. The pages hear it is loading (songs)
- * and read their first page again as it fills in. Offline, or stopped
+ * cover more of it with each slice, once the page is on screen (its own
+ * code first on a slow link). The pages hear it is loading (songs) and
+ * read their first page again as it fills in. Offline, or stopped
  * (another tab takes the server over), the next start goes on with it.
  */
-export async function fillSongLibrary(stopped: () => boolean): Promise<void> {
+export async function fillSongLibrary(
+  stopped: () => boolean,
+  pageShown: Promise<void>,
+): Promise<void> {
   if (!songLibraryPending()) return
   setLibraryLoading({ songs: true })
   const stopProgress = showLibraryProgress()
-  const start = performance.now()
   try {
+    await pageShown
+    const start = performance.now()
     if (await streamLaterSongs(stopped)) {
       getRawDatabase().run('DELETE FROM app_settings WHERE key = ?', [
         PENDING_KEY,

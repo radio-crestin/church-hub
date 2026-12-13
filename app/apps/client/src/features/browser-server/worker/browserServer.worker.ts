@@ -17,6 +17,7 @@ import type {
   MeshReceiveMessage,
   PrefetchMessage,
   ServerEvent,
+  ShownMessage,
   StartMessage,
   StopMessage,
 } from './protocol'
@@ -46,6 +47,11 @@ let target: ReturnType<typeof workerTarget> | null = null
 let storage: Storage | null = null
 /** What the database fills in behind the pages, until it is in (fillLibrary). */
 let filling: Promise<void> = Promise.resolve()
+/** The page that started this server said it is on screen (ShownMessage). */
+let pageIsShown = () => {}
+const pageShown = new Promise<void>((resolve) => {
+  pageIsShown = resolve
+})
 
 async function start(message: StartMessage): Promise<void> {
   // The browser's other tabs of this database hear what its page hears.
@@ -92,7 +98,7 @@ async function start(message: StartMessage): Promise<void> {
     return
   }
   // The pages show; what the database still lacks fills in behind them.
-  filling = fillLibrary(message).catch((error) =>
+  filling = fillLibrary(message, pageShown).catch((error) =>
     logger.error(
       `Filling the library failed: ${error instanceof Error ? error.stack : error}`,
     ),
@@ -153,6 +159,7 @@ self.onmessage = (
     | ForgetMessage
     | PrefetchMessage
     | MeshReceiveMessage
+    | ShownMessage
     | StopMessage
     | string
   >,
@@ -164,5 +171,6 @@ self.onmessage = (
   else if (event.data.type === 'connect') connect(event.ports[0])
   else if (event.data.type === 'forget') void forget(event.data)
   else if (event.data.type === 'prefetch') void prefetch()
+  else if (event.data.type === 'shown') pageIsShown()
   else if (event.data.type === 'stop') void stop()
 }
