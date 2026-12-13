@@ -39,6 +39,10 @@ const stallFile = () => join(server.dataDir, 'test-camera-stalled')
 /** The running stream's FFmpeg pid, kept next to the database. */
 const pidFile = () => join(server.dataDir, 'stream-engine.pid')
 
+/** The stream engine's status (GET /api/livestream/source/status). */
+const engine = async () =>
+  (await (await api.get('/api/livestream/source/status')).json()).data
+
 const isAlive = (pid: number) => {
   try {
     process.kill(pid, 0)
@@ -167,9 +171,7 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
 
   // The session is the YouTube broadcast's.
   expect(hlsDir()).toMatch(/\d{4}-\d\d-\d\d_\d\d-\d\d_[0-9a-f]{8}/)
-  const engine = (await (await api.get('/api/livestream/source/status')).json())
-    .data
-  expect(engine).toMatchObject({
+  expect(await engine()).toMatchObject({
     running: true,
     source: 'camera',
     youtube: true,
@@ -208,8 +210,6 @@ test('Stop during the countdown or the camera start leaves no FFmpeg, and Start 
   })
   const page = await context.newPage()
   await page.goto('/livestream')
-  const engine = async () =>
-    (await (await api.get('/api/livestream/source/status')).json()).data
   const start = () =>
     page
       .getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ })
@@ -296,6 +296,44 @@ test('with YouTube signed out, the camera streams to the HLS only', async () => 
   expect(stopped.ok(), await stopped.text()).toBe(true)
   expect(readFileSync(file, 'utf8')).toMatch(/#EXT-X-ENDLIST\n$/)
   expect(receiver.received()).toBe(received)
+})
+
+test('a crashed FFmpeg starts again and the playlist goes on, no segment name used twice', async () => {
+  const before = new Set(readdirSync(streamsDir()))
+  const started = await api.post('/api/livestream/obs/stream/start')
+  expect(started.ok(), await started.text()).toBe(true)
+  const folder = readdirSync(streamsDir()).find((f) => !before.has(f))
+  const file = join(streamsDir(), folder as string, 'hls', 'index.m3u8')
+  const playlistNow = () => (existsSync(file) ? readFileSync(file, 'utf8') : '')
+  const listed = () => playlistNow().match(/segment_\d{5}\.ts/g) ?? []
+  await expect
+    .poll(() => listed().length, { timeout: 60_000 })
+    .toBeGreaterThanOrEqual(2)
+
+  // FFmpeg dies mid-stream; the engine starts it again on the same playlist.
+  const pid = Number(readFileSync(pidFile(), 'utf8'))
+  process.kill(pid, 'SIGKILL')
+  const atCrash = listed().length
+  await expect
+    .poll(async () => (await engine()).restarts, { timeout: 30_000 })
+    .toBe(1)
+  await expect
+    .poll(() => listed().length, { timeout: 60_000 })
+    .toBeGreaterThanOrEqual(atCrash + 2)
+  expect(Number(readFileSync(pidFile(), 'utf8'))).not.toBe(pid)
+
+  // Numbering goes on: each name once, in order (the bucket's segments are
+  // never overwritten), and one DISCONTINUITY where it started again.
+  const names = listed()
+  expect(new Set(names).size).toBe(names.length)
+  const numbers = names.map((name) => Number(name.slice(8, 13)))
+  expect(numbers).toEqual(numbers.map((_, i) => i))
+  expect(playlistNow().match(/#EXT-X-DISCONTINUITY\n/g)).toHaveLength(1)
+  expect(playlistNow()).not.toContain('#EXT-X-ENDLIST')
+
+  const stopped = await api.post('/api/livestream/obs/stream/stop')
+  expect(stopped.ok(), await stopped.text()).toBe(true)
+  expect(playlistNow()).toMatch(/#EXT-X-ENDLIST\n$/)
 })
 
 test('the server exiting ends a camera stream properly: playlist and YouTube broadcast', async () => {
