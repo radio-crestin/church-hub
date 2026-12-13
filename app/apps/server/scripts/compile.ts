@@ -5,10 +5,12 @@
  * (app/tauri/bin/church-hub-sidecar-<triple>), with what the bundle needs for
  * the same target: its MIDI native module and its FFmpeg.
  *
- *   bun scripts/compile.ts [target triple]     (default: this machine's)
+ *   bun scripts/compile.ts [target triple]
  *
- * Another target is cross-compiled, e.g. x86_64-apple-darwin on an Apple
- * Silicon Mac (scripts/release/buildMacosSigned.ts builds both Macs).
+ * Without a triple it builds for the target `tauri build` is building
+ * (TAURI_ENV_TARGET_TRIPLE, set for its beforeBuildCommand, build:apps), else
+ * for this machine. Another target is cross-compiled, e.g. x86_64-apple-darwin
+ * on an Apple Silicon Mac (CI's Intel build, scripts/release/buildMacosSigned.ts).
  */
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -93,7 +95,7 @@ function copyMidiPrebuild(prebuildName: string): void {
 
 async function main() {
   const host = hostTargetTriple()
-  const triple = process.argv[2] ?? host
+  const triple = process.argv[2] ?? process.env.TAURI_ENV_TARGET_TRIPLE ?? host
   const target = TARGETS[triple]
   if (!target) {
     throw new Error(

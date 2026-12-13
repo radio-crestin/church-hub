@@ -135,23 +135,19 @@ jobs:
           PLATFORMS: |
             [
               { "target": "macos-arm64", "platform": "macos-latest",
-                "rust_target": "aarch64-apple-darwin", "bun_target": "bun-darwin-arm64",
-                "sidecar_suffix": "aarch64-apple-darwin",
+                "rust_target": "aarch64-apple-darwin",
                 "artifact_base": "church-hub-macos-arm64", "artifact_ext": "dmg",
                 "tauri_args": "", "smoke": true, "optional": false },
               { "target": "macos-x64", "platform": "macos-latest",
-                "rust_target": "x86_64-apple-darwin", "bun_target": "bun-darwin-x64",
-                "sidecar_suffix": "x86_64-apple-darwin",
+                "rust_target": "x86_64-apple-darwin",
                 "artifact_base": "church-hub-macos-x64", "artifact_ext": "dmg",
                 "tauri_args": "", "smoke": false, "optional": false },
               { "target": "windows-x64", "platform": "windows-latest",
-                "rust_target": "x86_64-pc-windows-msvc", "bun_target": "bun-windows-x64",
-                "sidecar_suffix": "x86_64-pc-windows-msvc.exe",
+                "rust_target": "x86_64-pc-windows-msvc",
                 "artifact_base": "church-hub-windows-x64", "artifact_ext": "exe",
                 "tauri_args": "", "smoke": true, "optional": false },
               { "target": "linux-x64", "platform": "ubuntu-22.04",
-                "rust_target": "x86_64-unknown-linux-gnu", "bun_target": "bun-linux-x64",
-                "sidecar_suffix": "x86_64-unknown-linux-gnu",
+                "rust_target": "x86_64-unknown-linux-gnu",
                 "artifact_base": "church-hub-linux-x64", "artifact_ext": "AppImage",
                 "tauri_args": "--bundles appimage", "smoke": true, "optional": true }
             ]
@@ -298,49 +294,6 @@ jobs:
         working-directory: app/apps/server
         timeout-minutes: 10
         run: bun run smoke:sidecar
-
-      # No separate client build: Tauri's beforeBuildCommand (build:apps)
-      # always rebuilds the client and the native sidecar anyway. The sidecar
-      # below is for the cross-compiled Intel Mac, which build:apps can't make.
-      - name: Ensure sidecar bin directory exists
-        shell: bash
-        run: mkdir -p app/tauri/bin
-
-      - name: Compile server sidecar
-        working-directory: app/apps/server
-        shell: bash
-        run: |
-          mkdir -p ../../tauri/bin
-          OUTFILE="../../tauri/bin/church-hub-sidecar-${{ matrix.sidecar_suffix }}"
-          echo "Compiling sidecar to: $OUTFILE"
-          bun build \
-            --compile \
-            --production \
-            --minify \
-            --minify-syntax \
-            --target ${{ matrix.bun_target }} \
-            --env='CHURCH_HUB_BUILD_*' \
-            --outfile "$OUTFILE" \
-            ./src/index.ts
-
-      # The bundled FFmpeg (externalBin bin/church-hub-ffmpeg) for the target,
-      # not the runner: the Intel Mac is cross-built on an ARM runner.
-      - name: Fetch FFmpeg for the target
-        working-directory: app/apps/server
-        shell: bash
-        run: bun scripts/fetch-ffmpeg.ts ${{ matrix.rust_target }} --strict
-
-      - name: Verify sidecar binary
-        shell: bash
-        run: |
-          echo "Contents of tauri/bin:"
-          ls -la app/tauri/bin/
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            test -f "app/tauri/bin/church-hub-sidecar-${{ matrix.sidecar_suffix }}" || exit 1
-          else
-            test -x "app/tauri/bin/church-hub-sidecar-${{ matrix.sidecar_suffix }}" || exit 1
-          fi
-          echo "Sidecar binary verified successfully"
 
       # linuxdeploy and its plugins, which the AppImage bundler downloads.
       - name: Restore Tauri bundler tools
