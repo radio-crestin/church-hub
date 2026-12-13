@@ -6,8 +6,9 @@
  * only, whose keys never reach the repo or CI (docs/macos-signing.md).
  *
  * Each Mac's build is checked before it is kept: Gatekeeper's verdict on the
- * .app and the DMG, the updater signature against the app's pubkey, and the
- * sidecar smoke run from the signed bundle (the Intel one through Rosetta).
+ * .app and the DMG, its native code all built for that Mac's CPU, the
+ * updater signature against the app's pubkey, and the sidecar smoke run
+ * from the signed bundle (the Intel one through Rosetta).
  * The files land in ~/Library/Caches/church-hub/macos-release/v<version>/,
  * named as CI names its macOS assets; `release:macos:publish` puts them on
  * the release.
@@ -38,6 +39,7 @@ import { releaseBuildEnv } from './releaseBuildEnv'
 import { signNestedCode } from './signNestedCode'
 import { verifyMacosArtifacts } from './verifyMacosArtifacts'
 import { verifyUpdaterSignature } from './verifyUpdaterSignature'
+import { bundleArchMismatches } from '../../apps/server/scripts/check-bundle-archs'
 import { APP_DIR, run } from '../mobile/run'
 
 const SERVER_DIR = join(APP_DIR, 'apps', 'server')
@@ -100,6 +102,9 @@ function buildTarget(target: MacosTarget, build: Build): void {
     readTauriConfig().plugins.updater.pubkey,
   )
   verifyMacosArtifacts(app, dmg)
+  const foreignCode = bundleArchMismatches(target.triple, [app])
+  if (foreignCode.length > 0)
+    throw new Error(`Not built for ${target.triple}: ${foreignCode.join('; ')}`)
   run(
     'bun',
     [`--cwd=${SERVER_DIR}`, 'scripts/smoke-compiled-sidecar.ts', '--app', app],

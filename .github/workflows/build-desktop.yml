@@ -334,6 +334,23 @@ jobs:
           # copy would have them overwrite each other.
           uploadUpdaterJson: false
 
+      # Tauri's beforeBuildCommand (build:apps) builds the client, and the
+      # sidecar, MIDI module and FFmpeg for the target it is given
+      # (TAURI_ENV_TARGET_TRIPLE, read by compile.ts), the Intel Mac's too,
+      # cross-built on an ARM runner. Native code for another CPU must not
+      # ship: the Intel app once bundled an arm64 midi.node.
+      - name: Check the bundle's native code matches the target
+        shell: bash
+        env:
+          RUST_TARGET: ${{ matrix.rust_target }}
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            BUNDLED=("app/tauri/target/$RUST_TARGET/release/bundle/macos/church-hub.app")
+          else
+            BUNDLED=(app/tauri/resources app/tauri/bin/*-"$RUST_TARGET"*)
+          fi
+          bun app/apps/server/scripts/check-bundle-archs.ts "$RUST_TARGET" "${BUNDLED[@]}"
+
       - name: Debug - List all bundle outputs
         shell: bash
         run: |
