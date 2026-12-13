@@ -2,7 +2,8 @@ import { Mic } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { LANGUAGES, type TranscriptionEntry } from '../hooks/useLiveTranslation'
+import { useLanguageName } from '../hooks/useLanguageName'
+import type { TranscriptionEntry } from '../hooks/useLiveTranslation'
 
 interface TranscriptionDisplayProps {
   entries: TranscriptionEntry[]
@@ -11,23 +12,20 @@ interface TranscriptionDisplayProps {
 
 interface Bucket {
   key: string
+  /** The language's name, in the app's language. */
   label: string
-  fullName: string
   variant: 'source' | 'translation'
   text: string
 }
 
 const IDLE_CLEAR_MS = 4000
 
-function fullLangName(code: string): string {
-  return LANGUAGES.find((l) => l.code === code)?.name || code.toUpperCase()
-}
-
 export function TranscriptionDisplay({
   entries,
   sourceLanguage,
 }: TranscriptionDisplayProps) {
   const { t } = useTranslation('liveTranslation')
+  const languageName = useLanguageName()
 
   // Collapse the entries log into the latest text per bucket (source + each
   // target). The rendered card then applies fill-then-clear locally.
@@ -42,8 +40,7 @@ export function TranscriptionDisplay({
 
     const sourceBucket: Bucket = {
       key: 'source',
-      label: sourceLanguage.toUpperCase(),
-      fullName: fullLangName(sourceLanguage),
+      label: languageName(sourceLanguage),
       variant: 'source',
       text: sourceText,
     }
@@ -51,20 +48,19 @@ export function TranscriptionDisplay({
     const seenTargets = new Map<string, Bucket>()
     for (let i = entries.length - 1; i >= 0; i--) {
       const e = entries[i]
-      if (!e || e.type !== 'translation') continue
-      const tid = e.targetId || e.targetLanguage || 'unknown'
+      if (!e || e.type !== 'translation' || !e.targetLanguage) continue
+      const tid = e.targetId || e.targetLanguage
       if (seenTargets.has(tid)) continue
       seenTargets.set(tid, {
         key: tid,
-        label: (e.targetLanguage || tid).toUpperCase(),
-        fullName: fullLangName(e.targetLanguage || tid),
+        label: languageName(e.targetLanguage),
         variant: 'translation',
         text: e.text,
       })
     }
 
     return [sourceBucket, ...Array.from(seenTargets.values())]
-  }, [entries, sourceLanguage])
+  }, [entries, sourceLanguage, languageName])
 
   const hasAny = buckets.some((b) => b.text)
 
@@ -139,11 +135,8 @@ function BucketCard({ bucket }: { bucket: Bucket }) {
 
   return (
     <div className="rounded-lg border border-line bg-app px-4 py-3">
-      <div className="flex items-baseline gap-2 mb-1.5">
-        <span className={`text-xs font-semibold ${labelColor}`}>
-          {bucket.label}
-        </span>
-        <span className="text-xs text-fg-hint">{bucket.fullName}</span>
+      <div className={`mb-1.5 text-xs font-semibold ${labelColor}`}>
+        {bucket.label}
       </div>
       <p
         ref={measureRef}
