@@ -5,8 +5,8 @@
  * name (`deviceToken`, `auth_token`, `newPassword`), API keys, emails, web
  * and IP addresses, home and user folders. Pure (no Node), so the client and
  * the server share it; the desktop shell has the same rules in Rust
- * (app/tauri/src/posthog/scrub.rs). Every repetition is bounded and texts
- * are cut at MAX_TEXT, so no input can make it slow.
+ * (app/tauri/src/posthog/scrub.rs). No rule backtracks badly and a long
+ * text is scrubbed over a window, then cut, so no input can make it slow.
  */
 
 /** What only the running machine knows: its home folder, computer and user name. */
@@ -18,58 +18,99 @@ export interface KnownSecrets {
 /** Path separators as texts print them: `/`, `\`, `\\` (JSON), in any run. */
 const SEPARATOR = String.raw`[\\/]+`
 
-/** Longer texts are cut here, with TRUNCATED at the end. */
+/** Longer texts are cut to this, after the scrub, with TRUNCATED at the end. */
 export const MAX_TEXT = 8 * 1024
 export const TRUNCATED = '…<truncated>'
+/** Scrubbed past the cut, so a secret or an email across it is seen whole. */
+const WINDOW = MAX_TEXT + 256
 
 /** A name that holds a secret, in any case or style: `deviceToken`, `auth_token`, `x-api-key`. */
-const SECRET_NAME =
-  'token|secret|password|passwd|pwd|api[_-]?key|authorization|cookie|credential|passphrase|private[_-]?key'
-const SECRET_KEY = new RegExp(SECRET_NAME, 'i')
+const SECRET_KEY =
+  /token|secret|password|passwd|pwd|api[_-]?key|authorization|cookie|credential|passphrase|private[_-]?key/i
 
-const RULES: [RegExp, string][] = [
+type Rule = (text: string) => string
+
+const replace =
+  (pattern: RegExp, replacement: string): Rule =>
+  (text) =>
+    text.replace(pattern, replacement)
+
+const NAME = /[\w-]+/g
+const AFTER_NAME = /["']?\s*[:=]\s*["']?/y
+const VALUE = /[^\s"',;&]+/y
+
+/**
+ * name: value and name=value secrets, as headers, JSON and settings print
+ * them, whatever the name's length: one pass over the names, each tested
+ * whole against SECRET_KEY, so nothing backtracks.
+ */
+function redactSecretValues(text: string): string {
+  let scrubbed = ''
+  let copied = 0
+  NAME.lastIndex = 0
+  for (let name = NAME.exec(text); name; name = NAME.exec(text)) {
+    if (!SECRET_KEY.test(name[0])) continue
+    AFTER_NAME.lastIndex = NAME.lastIndex
+    if (!AFTER_NAME.test(text)) continue
+    VALUE.lastIndex = AFTER_NAME.lastIndex
+    const value = VALUE.exec(text)
+    if (!value) continue
+    scrubbed += `${text.slice(copied, value.index)}<redacted>`
+    copied = NAME.lastIndex = value.index + value[0].length
+  }
+  return scrubbed + text.slice(copied)
+}
+
+// From each @ only, so the scan stays linear (a letter TLD, so `church-hub@0.1.108` stays a version)
+const EMAIL_DOMAIN = /@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g
+const EMAIL_LOCAL = /[^\s@"'<>(),;:]/
+
+/** Emails, any letters before the @: back from each domain to where the address starts. */
+function redactEmails(text: string): string {
+  let scrubbed = ''
+  let copied = 0
+  for (const domain of text.matchAll(EMAIL_DOMAIN)) {
+    let start = domain.index
+    while (start > copied && EMAIL_LOCAL.test(text.charAt(start - 1))) start--
+    if (start === domain.index) continue
+    scrubbed += `${text.slice(copied, start)}<email>`
+    copied = domain.index + domain[0].length
+  }
+  return scrubbed + text.slice(copied)
+}
+
+const RULES: Rule[] = [
   // Sign-in links: /api/auth/user/<token>
-  [/\/api\/auth\/user\/[^\s/?#"'<>]+/gi, '/api/auth/user/<redacted>'],
+  replace(/\/api\/auth\/user\/[^\s/?#"'<>]+/gi, '/api/auth/user/<redacted>'),
   // Relay rooms, listener and song links: /signal/<secret>/check, /listen/<secret>, /song/<link>
-  [/\/(signal|listen|song)\/[^\s/?#"'<>]+/gi, '/$1/<redacted>'],
+  replace(/\/(signal|listen|song)\/[^\s/?#"'<>]+/gi, '/$1/<redacted>'),
   // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
-  [/([?#&][\w.-]+=)[^&#\s"'<>]*/g, '$1<redacted>'],
-  [/\b(Bearer|Basic)\s{1,4}[\w.~+/=-]+/gi, '$1 <redacted>'],
-  // name: value and name=value secrets, as headers, JSON and settings print
-  // them; the name's parts around the secret word are bounded
-  [
-    new RegExp(
-      `\\b([\\w-]{0,40}?(?:${SECRET_NAME})[\\w-]{0,40})(["']?\\s{0,4}[:=]\\s{0,4}["']?)[^\\s"',;&]+`,
-      'gi',
-    ),
-    '$1$2<redacted>',
-  ],
+  replace(/([?#&][\w.-]+=)[^&#\s"'<>]*/g, '$1<redacted>'),
+  // `\s+` before a class without spaces: no backtracking blow-up
+  replace(/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, '$1 <redacted>'),
+  redactSecretValues,
   // API keys by their known shapes (OpenAI, Google, GitHub, Slack, AWS)
-  [
+  replace(
     /\b(?:sk|pk|rk)-[\w-]{16,}|\bAIza[\w-]{35}|\bgh[pousr]_[A-Za-z0-9]{36,}|\bxox[abprs]-[\w-]{10,}|\bAKIA[0-9A-Z]{16}\b/g,
     '<key>',
-  ],
-  [/\b(?:https?|wss?):\/\/[^\s/"'?#]+/g, '<address>'],
-  // Emails, any letters before the @ (a letter TLD, so `church-hub@0.1.108` stays a version)
-  [
-    /[^\s@"'<>(),;:]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}\.[A-Za-z]{2,24}\b/g,
-    '<email>',
-  ],
-  [
+  ),
+  replace(/\b(?:https?|wss?):\/\/[^\s/"'?#]+/g, '<address>'),
+  redactEmails,
+  replace(
     /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g,
     '<ip>',
-  ],
+  ),
   // IPv6, full or with one group before `::` (so `std::fmt` stays)
-  [
+  replace(
     /\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,6}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?/gi,
     '<ip>',
-  ],
+  ),
   // Home and user folders: C:\Users\<name> (any separator), /Users/<name>, /home/<name>
-  [
+  replace(
     new RegExp(`\\b[A-Za-z]:${SEPARATOR}Users${SEPARATOR}[^\\\\/\\s"']+`, 'gi'),
     '~',
-  ],
-  [/\/(?:Users|home)\/[^/\s"']+/g, '~'],
+  ),
+  replace(/\/(?:Users|home)\/[^/\s"']+/g, '~'),
 ]
 
 const escapeRegExp = (text: string) =>
@@ -97,23 +138,31 @@ function namePattern(name: string): RegExp | null {
 const texts = (values: unknown[] = []) =>
   values.filter((value): value is string => typeof value === 'string')
 
-function knownPatterns(known: KnownSecrets): [RegExp, string][] {
+function knownRules(known: KnownSecrets): Rule[] {
   const paths = texts(known.paths).map((path) => [pathPattern(path), '~'])
   const names = texts(known.names).map((name) => [namePattern(name), '<name>'])
-  return [...paths, ...names].filter(
-    (rule): rule is [RegExp, string] => rule[0] !== null,
-  )
+  return [...paths, ...names]
+    .filter((rule): rule is [RegExp, string] => rule[0] !== null)
+    .map(([pattern, replacement]) => replace(pattern, replacement))
 }
 
-const capped = (text: string) =>
-  text.length > MAX_TEXT ? text.slice(0, MAX_TEXT) + TRUNCATED : text
+/** A character a secret, an email or an address can hold: a cut through such a run drops it. */
+const TOKEN_CHAR = /[^\s"'<>()[\]{},;&]/
 
+/** Cut to MAX_TEXT, without the last word-like run, which the cut (or the window) may have split. */
+function cut(scrubbed: string): string {
+  let end = Math.min(scrubbed.length, MAX_TEXT)
+  while (end > 0 && TOKEN_CHAR.test(scrubbed.charAt(end - 1))) end--
+  return scrubbed.slice(0, end) + TRUNCATED
+}
+
+/** The text scrubbed; a longer one scrubbed over WINDOW, then cut. */
 export function scrubSecrets(text: string, known: KnownSecrets = {}): string {
-  return [...knownPatterns(known), ...RULES].reduce(
-    (scrubbed, [pattern, replacement]) =>
-      scrubbed.replace(pattern, replacement),
-    capped(text),
+  const scrubbed = [...knownRules(known), ...RULES].reduce(
+    (scrubbing, rule) => rule(scrubbing),
+    text.slice(0, WINDOW),
   )
+  return text.length > MAX_TEXT ? cut(scrubbed) : scrubbed
 }
 
 /** The same over every string in a JSON-like value; a text under a secret's name goes whole. */

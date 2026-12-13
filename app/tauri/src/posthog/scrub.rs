@@ -2,8 +2,8 @@
 //! a church or a way in: the same rules as the client's and server's
 //! scrubSecrets.ts (apps/server/src/service/analytics/scrubSecrets.ts), plus
 //! this machine's home folder, computer and user name. The regex crate runs
-//! in linear time; the repetitions are bounded and texts cut at MAX_TEXT all
-//! the same, like the TypeScript rules.
+//! in linear time, so the rules keep their unbounded forms; a long text is
+//! scrubbed over a window, then cut, as in the TypeScript rules.
 
 use std::sync::LazyLock;
 
@@ -13,9 +13,11 @@ use serde_json::Value;
 /// Path separators as messages print them: `/`, `\`, `\\` (JSON, `{:?}`), in any run.
 const SEPARATOR: &str = r"[\\/]+";
 
-/// Longer texts are cut here, with TRUNCATED at the end.
+/// Longer texts are cut to this, after the scrub, with TRUNCATED at the end.
 const MAX_TEXT: usize = 8 * 1024;
 const TRUNCATED: &str = "…<truncated>";
+/// Scrubbed past the cut, so a secret or an email across it is seen whole.
+const WINDOW: usize = MAX_TEXT + 256;
 
 /// A name that holds a secret, in any case or style: `deviceToken`, `auth_token`, `x-api-key`.
 const SECRET_NAME: &str = "token|secret|password|passwd|pwd|api[_-]?key|authorization|cookie|credential|passphrase|private[_-]?key";
@@ -31,9 +33,9 @@ static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
         (r#"(?i)/(signal|listen|song)/[^\s/?#"'<>]+"#, "/${1}/<redacted>"),
         // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
         (r#"([?#&][\w.-]+=)[^&#\s"'<>]*"#, "${1}<redacted>"),
-        (r"(?i)\b(Bearer|Basic)\s{1,4}[\w.~+/=-]+", "${1} <redacted>"),
+        (r"(?i)\b(Bearer|Basic)\s+[\w.~+/=-]+", "${1} <redacted>"),
         (
-            r#"(?i)\b([0-9A-Za-z_-]{0,40}?(?:SECRET_NAME)[0-9A-Za-z_-]{0,40})(["']?\s{0,4}[:=]\s{0,4}["']?)[^\s"',;&]+"#,
+            r#"(?i)\b([\w-]*?(?:SECRET_NAME)[\w-]*)(["']?\s*[:=]\s*["']?)[^\s"',;&]+"#,
             "${1}${2}<redacted>",
         ),
         (
@@ -42,7 +44,7 @@ static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
         ),
         (r#"\b(?:https?|wss?)://[^\s/"'?#]+"#, "<address>"),
         (
-            r#"[^\s@"'<>(),;:]{1,64}@[0-9A-Za-z_-]{1,63}(?:\.[0-9A-Za-z_-]{1,63}){0,8}\.[A-Za-z]{2,24}\b"#,
+            r#"[^\s@"'<>(),;:]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b"#,
             "<email>",
         ),
         (
@@ -108,25 +110,42 @@ fn known_rules(known: &Known) -> Vec<(Regex, &'static str)> {
     paths.chain(names).collect()
 }
 
-/// The text, cut at MAX_TEXT (on a character boundary) with TRUNCATED after it.
-fn capped(text: &str) -> String {
-    if text.len() <= MAX_TEXT {
-        return text.to_string();
+/// The longest start of `text` of at most `max` bytes, on a character boundary.
+fn head(text: &str, max: usize) -> &str {
+    if text.len() <= max {
+        return text;
     }
-    let end = (0..=MAX_TEXT)
+    let end = (0..=max)
         .rev()
         .find(|&i| text.is_char_boundary(i))
         .unwrap_or(0);
-    format!("{}{TRUNCATED}", &text[..end])
+    &text[..end]
 }
 
+/// A character a secret, an email or an address can hold: a cut through such a run drops it.
+fn is_token_char(c: char) -> bool {
+    !c.is_whitespace() && !"\"'<>()[]{},;&".contains(c)
+}
+
+/// Cut to MAX_TEXT, without the last word-like run, which the cut (or the window) may have split.
+fn cut(scrubbed: &str) -> String {
+    let kept = head(scrubbed, MAX_TEXT).trim_end_matches(is_token_char);
+    format!("{kept}{TRUNCATED}")
+}
+
+/// The text scrubbed; a longer one scrubbed over WINDOW, then cut.
 pub fn scrub_text(text: &str, known: &Known) -> String {
-    known_rules(known).iter().chain(RULES.iter()).fold(
-        capped(text),
+    let scrubbed = known_rules(known).iter().chain(RULES.iter()).fold(
+        head(text, WINDOW).to_string(),
         |scrubbed, (pattern, replacement)| {
             pattern.replace_all(&scrubbed, *replacement).into_owned()
         },
-    )
+    );
+    if text.len() > MAX_TEXT {
+        cut(&scrubbed)
+    } else {
+        scrubbed
+    }
 }
 
 /// The same scrub over every string in a JSON value; a text under a secret's name goes whole.
@@ -283,6 +302,34 @@ mod tests {
             scrub("peer 10.0.0.2 and fe80::1c2:3d and 2001:db8:0:0:0:0:2:1"),
             "peer <ip> and <ip> and <ip>"
         );
+    }
+
+    #[test]
+    fn redacts_after_any_name_length_and_any_spaces() {
+        let name = format!("{}Token", "a".repeat(195));
+        assert_eq!(
+            scrub(&format!("{name}: value123")),
+            format!("{name}: <redacted>")
+        );
+        assert_eq!(
+            scrub("password:          hunter2"),
+            "password:          <redacted>"
+        );
+        assert_eq!(
+            scrub("password          = hunter2"),
+            "password          = <redacted>"
+        );
+        assert_eq!(scrub("Bearer      tok.abc"), "Bearer <redacted>");
+    }
+
+    #[test]
+    fn scrubs_a_secret_or_an_email_across_the_cut() {
+        let pad = |before: usize| "a ".repeat((MAX_TEXT - before) / 2);
+        let key = scrub(&format!("{}sk-abcdefghijklmnopqrstu rest", pad(8)));
+        assert!(key.contains("<key>") && !key.contains("sk-ab"), "{key}");
+        let email = scrub(&format!("{}ion.pop@example.ro rest", pad(6)));
+        assert!(!email.contains("ion"), "{}", &email[MAX_TEXT - 20..]);
+        assert!(email.ends_with(TRUNCATED));
     }
 
     #[test]

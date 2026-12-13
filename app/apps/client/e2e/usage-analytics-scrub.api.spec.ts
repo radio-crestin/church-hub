@@ -38,6 +38,28 @@ test('a 100 KB worst-case text scrubs in well under 100 ms, cut at 8 KB', () => 
   }
 })
 
+test('a secret is redacted after any name length and any spaces', () => {
+  const name = `${'a'.repeat(195)}Token`
+  expect(scrubSecrets(`${name}: value123`)).toBe(`${name}: <redacted>`)
+  expect(scrubSecrets('password:          hunter2')).toBe(
+    'password:          <redacted>',
+  )
+  expect(scrubSecrets('password          = hunter2')).toBe(
+    'password          = <redacted>',
+  )
+  expect(scrubSecrets('Bearer      tok.abc')).toBe('Bearer <redacted>')
+})
+
+test('a secret or an email across the 8 KB cut is scrubbed before the cut', () => {
+  const pad = (before: number) => 'a '.repeat((MAX_TEXT - before) / 2)
+  const key = scrubSecrets(`${pad(8)}sk-${'test'.repeat(5)} rest`)
+  expect(key).toContain('<key>')
+  expect(key).not.toContain('sk-te')
+  const email = scrubSecrets(`${pad(6)}ion.pop@example.ro rest`)
+  expect(email).not.toContain('ion')
+  expect(email.endsWith(TRUNCATED)).toBe(true)
+})
+
 test('a text up to 8 KB is scrubbed whole', () => {
   const secret = 'deviceToken: dt9a8b7'
   const text = `${'x'.repeat(MAX_TEXT - secret.length - 1)} ${secret}`
