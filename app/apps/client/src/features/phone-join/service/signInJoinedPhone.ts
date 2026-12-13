@@ -1,7 +1,7 @@
 import { deviceLogin } from '~/features/public-app/service/deviceLogin'
 import { setStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
-import { joinedDeviceToken } from './joinedDeviceToken'
+import { joinedDevice } from './joinedDevice'
 
 const logger = createLogger('phone-join')
 
@@ -13,7 +13,7 @@ const logger = createLogger('phone-join')
  * signed out, which asks it to connect again.
  */
 export async function signInJoinedPhone(apiUrl: string): Promise<void> {
-  const token = joinedDeviceToken(apiUrl)
+  const token = joinedDevice(apiUrl)?.token
   if (!token) return
   try {
     const send = (request: Request) => window.fetch(request)

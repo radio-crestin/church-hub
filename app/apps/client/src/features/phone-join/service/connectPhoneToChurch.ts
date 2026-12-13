@@ -1,7 +1,7 @@
 import { WEB_APP_API_ORIGIN } from '~/config'
 import { connectToPc } from '~/features/public-app/service/connectToPc'
 import { setApiUrl } from '~/service/api-url'
-import { keepJoinedDeviceToken } from './joinedDeviceToken'
+import { keepJoinedDevice } from './joinedDevice'
 import type { Invite } from './lookUpInvite'
 
 /**
@@ -25,6 +25,6 @@ export async function connectPhoneToChurch(invite: Invite): Promise<boolean> {
     relay: invite.relayUrl,
   })
   setApiUrl(`${WEB_APP_API_ORIGIN}#${pairing}`)
-  keepJoinedDeviceToken(invite.token)
+  keepJoinedDevice({ token: invite.token, churchName: invite.churchName })
   return true
 }

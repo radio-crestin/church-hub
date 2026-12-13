@@ -33,7 +33,7 @@ import { getApiUrl, isMobile, needsApiUrlConfiguration } from './config'
 import { trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
 import { ApiUrlSetup } from './features/api-url-config'
-import { joinedDeviceToken } from './features/phone-join/service/joinedDeviceToken'
+import { joinedDevice } from './features/phone-join/service/joinedDevice'
 import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
@@ -334,7 +334,7 @@ async function runMobileStartup(): Promise<void> {
 
   updateLoadingMessage(startupText('connecting'))
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
-  const joinedByInvite = joinedDeviceToken(apiUrl) !== null
+  const joinedByInvite = joinedDevice(apiUrl) !== null
   await reachComputer(apiUrl, { startOverOnClose: joinedByInvite })
   // Joined by an invite: signed in as its device's user, as the web app is.
   await signInJoinedPhone(apiUrl)

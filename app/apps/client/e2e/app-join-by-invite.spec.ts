@@ -32,9 +32,13 @@ const HUB = 'https://hub.radiocrestin.ro'
 const s3 = new FakeS3()
 const service = new SyncService()
 
-async function createUser(request: APIRequestContext, name: string) {
+async function createUser(
+  request: APIRequestContext,
+  name: string,
+  permissions = ['songs.view', 'control_room.view'],
+) {
   const created = await request.post('/api/users', {
-    data: { name, permissions: ['songs.view', 'control_room.view'] },
+    data: { name, permissions },
   })
   expect(created.ok()).toBe(true)
   const { data } = await created.json()
@@ -92,7 +96,13 @@ test.describe
           await request.put('/api/remote-access', { data: { enabled: true } })
         ).ok(),
       ).toBe(true)
-      invitee = await createUser(request, inviteeName)
+      // Settings › Server connection is for those who change settings.
+      invitee = await createUser(request, inviteeName, [
+        'songs.view',
+        'control_room.view',
+        'settings.view',
+        'settings.edit',
+      ])
       paired = await createUser(request, pairedName)
       // As the web app hands it out, on the hub; its own service stays named.
       const joinUrl = new URL(
@@ -142,13 +152,19 @@ test.describe
         app.getByRole('heading', { name: 'Connect to server' }),
       ).toBeHidden()
 
-      // Every start signs in again with the invite's device.
-      await app.reload()
+      // Every start signs in again with the invite's device; Settings ›
+      // Server connection names the invite, not the tunnel's address.
+      await app.goto('/settings/connection')
       await expect
         .poll(() => signedInAs(app, 'http://church-pc.invalid'), {
           timeout: 60_000,
         })
         .toBe(inviteeName)
+      // In the computer's language (a spec before may have left it Romanian).
+      await expect(app.getByTestId('joined-by-invite')).toHaveText(
+        /^(Connected by invite|Conectat prin invitație)/,
+      )
+      await expect(app.locator('#settings-api-url')).toHaveValue('')
       await phone.close()
     })
 
