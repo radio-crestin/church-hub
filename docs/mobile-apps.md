@@ -38,13 +38,13 @@ A phone not paired yet asks to connect first, then opens the page. Invite links 
 
 The app reads the backend through Tauri's HTTP client (`relayFetch`): the backend's CORS list doesn't know the app's origin.
 
-Which links the app opens is listed twice, with the same paths. Change both together:
-- Android: `plugins.deep-link.mobile` in `app/tauri/tauri.conf.json` (the app's intent filter).
-- iOS: `app/apps/client/public/.well-known/apple-app-site-association`, served by the web app's nginx.
+The app reads a shared screen's relay and a song's sync service only on Church Hub's own backends (`trustedBackendUrl`): a link naming any other host gets the hub's instead, so a crafted link can't send the phone's HTTP client to its own network.
 
-For the stores:
-- **iOS:** the App ID `ro.radiocrestin.churchhub` (team `CKFK7S3569`) needs the Associated Domains capability. The build adds `applinks:hub.radiocrestin.ro` to the app's entitlements.
-- **Android:** the hub must serve `/.well-known/assetlinks.json` with the package `ro.radiocrestin.churchhub` and the SHA-256 fingerprint of the key Google Play signs the app with (Play Console > App integrity), plus the church key's for APKs installed by hand. Until it does, Android opens the links in the browser.
+Which links the phone hands to the app:
+- Android: `plugins.deep-link.mobile` in `app/tauri/tauri.conf.json`, the app's intent filter. It lists paths rather than taking every path: Android can't leave out `/login` (Google's sign-in return) or the backend's `/api/…` pages, which a verified catch-all would take from the browser.
+- iOS: the hub's `apple-app-site-association`, which the web app's build writes next to `assetlinks.json`. How the hub serves both: `docs/app-links.md`.
+
+The iOS App ID `ro.radiocrestin.churchhub` (team `CKFK7S3569`) needs the Associated Domains capability. The build adds `applinks:hub.radiocrestin.ro` to the app's entitlements.
 
 ## Building
 
