@@ -17,7 +17,10 @@ function rowRole(item: ContextMenuItem) {
   return item.toggle ? 'menuitemcheckbox' : 'menuitemradio'
 }
 
-/** One row: icon, label, then a tick, a keycap or a submenu chevron. */
+/**
+ * One row: icon, label, then a tick, a keycap or a submenu chevron. An on/off
+ * row ticks in the icon's place, so the menu keeps its width either way.
+ */
 export const ContextMenuRow = forwardRef<
   HTMLButtonElement,
   ContextMenuRowProps
@@ -43,10 +46,10 @@ export const ContextMenuRow = forwardRef<
       } ${item.disabled ? 'opacity-40 cursor-not-allowed' : ''}`}
     >
       <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-fg-label [&>svg]:h-4 [&>svg]:w-4">
-        {item.icon}
+        {item.toggle ? item.checked && <Check strokeWidth={1.5} /> : item.icon}
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      {item.checked && (
+      {item.checked && !item.toggle && (
         <Check strokeWidth={1.5} className="h-4 w-4 shrink-0 text-fg" />
       )}
       {item.shortcut && (

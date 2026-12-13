@@ -10,7 +10,7 @@ export interface ContextMenuItem {
   onSelect?: () => void
   /** A choice among several (a section, a program): ticked when it holds. */
   checked?: boolean
-  /** `checked` is an on/off setting of its own, not one choice among several. */
+  /** `checked` is an on/off setting of its own, not one choice among several; its tick takes the icon's place. */
   toggle?: boolean
   disabled?: boolean
   /** Rows shown beside this one; the row itself then only opens them. */
