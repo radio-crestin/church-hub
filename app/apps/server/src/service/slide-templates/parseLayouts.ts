@@ -1,6 +1,7 @@
 import { parseTemplateJson } from './parseTemplateJson'
 import type { TemplateLayouts } from './types'
 import { type contentTypes, contentTypes as slideKinds } from '../../db/schema'
+import { clockOfLayoutWithoutSwitch } from '../presentation/clockOfLayoutWithoutSwitch'
 import { getDefaultContentConfig } from '../presentation/default-design/getDefaultContentConfig'
 import { getMissingContentConfig } from '../presentation/getMissingContentConfig'
 import { readLegacyClockFlag } from '../presentation/readLegacyClockFlag'
@@ -20,7 +21,11 @@ export function parseLayouts(json: string): TemplateLayouts {
   const own = (kind: SlideKind) => {
     const layout = stored[kind]
     return layout
-      ? { ...getDefaultContentConfig(kind), ...readLegacyClockFlag(layout) }
+      ? {
+          ...getDefaultContentConfig(kind),
+          ...clockOfLayoutWithoutSwitch(kind),
+          ...readLegacyClockFlag(layout),
+        }
       : undefined
   }
   const song = own('song')

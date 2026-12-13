@@ -28,6 +28,8 @@ const CLIENT_DIR = fileURLToPath(new URL('../..', import.meta.url))
 const BUILD_TIMEOUT_MS = 300_000
 /** The landing page's demo, which the hub's pages may frame (nginx.conf). */
 const DEMO_PAGES = /^\/demo(\/screen)?\/?$/
+/** The app-link files: JSON, extensionless or not, never the app (nginx.conf). */
+const WELL_KNOWN = /^\/\.well-known\//
 
 /** Hashed build output, cached as nginx.conf has it served. */
 const IMMUTABLE = 'public, max-age=31536000, immutable'
@@ -167,8 +169,12 @@ export class PublicAppServer {
         decodeURIComponent(req.url ?? '/').split('?')[0],
       )
       const headers = DEMO_PAGES.test(path) ? demoHeaders : appHeaders
+      const wellKnown = WELL_KNOWN.test(path)
       // Any path that isn't a file is the app's (the SPA fallback).
-      const file = fileInside(dist, extname(path) ? path : 'index.html')
+      const file = fileInside(
+        dist,
+        extname(path) || wellKnown ? path : 'index.html',
+      )
       try {
         if (!file) throw new Error(`${path} is outside the build`)
         const moved = this.serverClockOffsetMs !== 0 && SERVER_WORKER.test(path)
@@ -178,7 +184,9 @@ export class PublicAppServer {
               await readFile(file),
             ])
           : await readFile(file)
-        const type = TYPES[extname(file)] ?? 'application/octet-stream'
+        const type = wellKnown
+          ? 'application/json'
+          : (TYPES[extname(file)] ?? 'application/octet-stream')
         const gzip =
           !moved &&
           this.gzip &&

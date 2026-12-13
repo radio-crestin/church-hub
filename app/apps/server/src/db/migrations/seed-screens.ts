@@ -27,8 +27,6 @@ interface ScreenFixture {
   isPreviewScreen?: boolean
   openOnStartup?: boolean
   sortOrder: number
-  /** Its own design: left out, the bundled design of its type applies. */
-  design?: TemplateDesign
 }
 
 function bundledDesign(type: ScreenType): TemplateDesign {
@@ -40,7 +38,7 @@ function bundledDesign(type: ScreenType): TemplateDesign {
 
 /** The screen's own template, named after it: its design to change. */
 function insertTemplate(db: Database, screen: ScreenFixture): number {
-  const design = screen.design ?? bundledDesign(screen.type)
+  const design = bundledDesign(screen.type)
   const row = db
     .query<{ id: number }, (string | number)[]>(
       `INSERT INTO slide_templates (name, width, height, layouts, global_settings, next_slide)
@@ -59,8 +57,8 @@ function insertTemplate(db: Database, screen: ScreenFixture): number {
 
 /**
  * Seeds the default screens (default-screens.json) on an install without
- * screens, each with a template of its own: the fixture's design when it has
- * one (`bun run fixtures` writes them), else the bundled one of its type.
+ * screens, each with a template of its own: a copy of the bundled design of
+ * its type, so a fresh install starts with today's factory design.
  * @throws Error if seeding fails
  */
 export function seedDefaultScreens(db: Database): void {

@@ -31,7 +31,7 @@ export function ViewerControls({ children }: { children: ReactNode }) {
     <div
       data-testid="shared-screen-controls"
       data-shown={shown}
-      className={`fixed right-0 top-0 z-10 m-3 mr-[max(0.75rem,env(safe-area-inset-right))] mt-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-1 rounded-[10px] border border-line bg-panel p-1 shadow-popover focus-within:opacity-100 focus-within:pointer-events-auto ${
+      className={`fixed right-0 top-0 z-10 m-3 mr-[max(0.75rem,env(safe-area-inset-right))] mt-[max(0.75rem,var(--top-inset))] flex items-center gap-1 rounded-[10px] border border-line bg-panel p-1 shadow-popover focus-within:opacity-100 focus-within:pointer-events-auto ${
         shown ? '' : 'pointer-events-none opacity-0'
       }`}
     >

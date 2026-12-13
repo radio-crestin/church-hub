@@ -1,3 +1,4 @@
+import { relayFetch } from '~/features/remote-access/tunnel/relayFetch'
 import { createLogger } from '~/utils/logger'
 
 const logger = createLogger('shared-screens:blobs')
@@ -38,7 +39,7 @@ export function createBlobStore(blobUrl: (hash: string) => string | null) {
     for (const wait of [0, ...RETRY_MS]) {
       await sleep(wait)
       if (memory.has(hash)) return memory.get(hash) as string
-      const response = await fetch(url).catch(() => null)
+      const response = await relayFetch(url).catch(() => null)
       if (response?.ok) return response.text()
     }
     throw new Error(`Blob ${hash} not found`)

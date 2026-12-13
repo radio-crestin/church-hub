@@ -4,5 +4,9 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Church Hub folosește camera ca să scaneze codul de conectare de pe calculator.</string>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
