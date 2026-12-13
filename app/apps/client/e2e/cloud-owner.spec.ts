@@ -287,7 +287,9 @@ test.describe
       const tools = page.getByTestId('cloud-owner-tools')
       await tools.getByTestId('cloud-revoke-all').click()
       const confirm = page.getByTestId('cloud-revoke-confirm')
-      await confirm.getByRole('button', { name: /revo/i }).click()
+      await confirm
+        .getByRole('button', { name: /remove all access|retrage accesul/i })
+        .click()
       await expect(confirm).toBeHidden({ timeout: 20_000 })
 
       expect(

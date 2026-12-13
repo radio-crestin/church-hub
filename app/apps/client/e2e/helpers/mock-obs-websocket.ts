@@ -18,6 +18,10 @@ export interface MockObs {
   setRecording: (active: boolean) => void
   /** Where OBS streams to (Settings › Stream), as Church Hub last set it. */
   streamService: () => StreamService
+  /** The operator changes OBS's Settings › Stream by hand. */
+  setStreamService: (service: StreamService) => void
+  /** Plays another OBS version (GetVersion). */
+  setObsVersion: (version: string) => void
 }
 
 export interface StreamService {
@@ -62,6 +66,7 @@ export async function startMockObs({
   let streamService: StreamService = structuredClone(OBS_YOUTUBE_SERVICE)
   let recording = false
   let scene = 'Live'
+  let obsVersion = '31.0.2'
   const server = new WebSocketServer({
     host: '127.0.0.1',
     port: 0,
@@ -90,6 +95,8 @@ export async function startMockObs({
         return { outputActive: streaming }
       case 'GetRecordStatus':
         return { outputActive: recording }
+      case 'GetVersion':
+        return { obsVersion, obsWebSocketVersion: '5.5.0', rpcVersion: 1 }
       case 'GetStreamServiceSettings':
         return structuredClone(streamService)
       case 'SetStreamServiceSettings':
@@ -166,6 +173,12 @@ export async function startMockObs({
       })
     },
     streamService: () => structuredClone(streamService),
+    setStreamService: (service) => {
+      streamService = structuredClone(service)
+    },
+    setObsVersion: (version) => {
+      obsVersion = version
+    },
     setRecording: (active) => {
       recording = active
       emit('RecordStateChanged', {

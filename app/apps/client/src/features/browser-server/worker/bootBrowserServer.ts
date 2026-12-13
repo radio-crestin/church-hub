@@ -7,6 +7,7 @@ import {
   useDatabaseFile,
 } from './database'
 import { BIBLE_FIXTURES } from './fillLibrary'
+import { markSongLibraryPending } from './fillSongLibrary'
 import { joinChurchDatabase, syncChurchDatabase } from './joinChurchDatabase'
 import { adoptLegacyDatabase } from './legacyPool'
 import type { BootStep, ChurchConnection, StartMessage } from './protocol'
@@ -14,10 +15,12 @@ import { dropReseededRows, markChurchRows } from './reseededRows'
 import { churchDatabaseFile, databaseKey, poolName } from './serverNames'
 import { sessionToken } from './sessionToken'
 import {
+  isFixtureShipped,
   loadFixtures,
   prefetchFixtures,
   unloadFixtures,
 } from './shims/readFixtureFile'
+import { FIRST_SONGS, LATER_SONGS } from './songLibraryParts'
 import { initializeDatabase } from '../../../../../server/src/db'
 import { rebuildStaleSearchIndexes } from '../../../../../server/src/db/rebuildStaleSearchIndexes'
 import { stopStalePresentation } from '../../../../../server/src/service/live-sync'
@@ -26,8 +29,12 @@ import { updateCloudIdentity } from '../../../../../server/src/service/sync/clou
 import { startSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
 import { setBootReady } from '../../../../../server/src/utils/bootState'
 
-/** A guest (and the demo) gets the dataset a new PC starts with, before it opens. */
-const GUEST_FIXTURES = [...BIBLE_FIXTURES, 'default-songs.json']
+/**
+ * A guest (and the demo) opens on the songs its first screens show, carried
+ * in this worker's script (no download); the rest of the library a new PC
+ * starts with, and the Bible, fill in after (fillLibrary).
+ */
+const GUEST_FIXTURES = [FIRST_SONGS]
 
 /** Downloads what a church's first start reads (its seed fixtures) ahead of it. */
 export const prefetchChurchStart = () => prefetchFixtures(BIBLE_FIXTURES)
@@ -52,10 +59,11 @@ const opensBeforeSync = (church: ChurchConnection) =>
  * Starts the server's database in this browser: opens it from OPFS (where
  * a church's reads got to is kept with its rows: it reads only what
  * changed since), or on a first start (or one whose file can't be read)
- * builds it in memory (its schema and seeds, a guest's library, the
+ * builds it in memory (its schema and seeds, a guest's first songs, the
  * church's identity) and saves it to OPFS in one go. What it still lacks
- * (a church's library, the Bible) fills in after the pages show
- * (fillLibrary); a church then syncs on the server's own schedule.
+ * (a church's library, the rest of a guest's songs, the Bible) fills in
+ * after the pages show (fillLibrary); a church then syncs on the server's
+ * own schedule.
  * Returns whom the page signs in as, and where the database lives.
  */
 export async function bootBrowserServer(
@@ -85,10 +93,7 @@ export async function bootBrowserServer(
     }
   } else {
     useDatabaseFile(storage, null)
-    if (start.mode !== 'church') {
-      report('download')
-      await loadFixtures(GUEST_FIXTURES)
-    }
+    if (start.mode !== 'church') await loadFixtures(GUEST_FIXTURES)
     report('seed')
     await initializeDatabase()
     unloadFixtures()
@@ -98,11 +103,17 @@ export async function bootBrowserServer(
         report('sync')
         await syncChurchDatabase()
       }
+    } else if (isFixtureShipped(LATER_SONGS)) {
+      // The phone app ships no library: none to stream in.
+      markSongLibraryPending()
     }
     report('search')
     rebuildStaleSearchIndexes()
-    report('save')
-    await saveToFile(storage, file)
+    // Kept in this browser (OPFS); the demo's lives in memory only.
+    if (storage.pool) {
+      report('save')
+      await saveToFile(storage, storage.pool, file)
+    }
   }
 
   rebuildStaleSearchIndexes()

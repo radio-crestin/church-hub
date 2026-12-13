@@ -959,12 +959,14 @@ export async function handleLivestreamRoutes(
         ),
       )
     } else {
+      // Refused (OBS sends elsewhere) or cancelled (Stop): no server fault.
+      const status = result.refused || result.cancelled ? 409 : 500
       return handleCors(
         req,
-        new Response(JSON.stringify({ error: result.error }), {
-          status: 500,
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({ error: result.error, refused: result.refused }),
+          { status, headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
   }

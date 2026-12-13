@@ -35,25 +35,41 @@ const baseProps = {
   $geoip_disable: true,
 }
 
-/** The random install id, while the user lets us send usage data; else null. */
-function consentedInstallId(): string | null {
-  const { enabled, installId } = getAnalyticsConfig()
-  return enabled ? installId : null
+interface Consented {
+  distinctId: string
+  properties: typeof baseProps & { install_id: string }
+}
+
+/**
+ * The church computer's random device id and the properties every event
+ * carries, while the computer's own user accepted and the installation's
+ * switch is on; else null, and nothing is sent.
+ */
+function consented(): Consented | null {
+  const { enabled, installId, computerAnswer, computerDeviceId } =
+    getAnalyticsConfig()
+  if (!enabled || computerAnswer !== 'accepted' || !computerDeviceId) {
+    return null
+  }
+  return {
+    distinctId: computerDeviceId,
+    properties: { ...baseProps, install_id: installId },
+  }
 }
 
 export function captureException(
   error: unknown,
   extra?: Record<string, unknown>,
 ): void {
-  const distinctId = consentedInstallId()
-  if (!distinctId) return
+  const sending = consented()
+  if (!sending) return
   const err = error instanceof Error ? error : new Error(String(error))
   const scrubbed = new Error(scrubForAnalytics(err.message))
   scrubbed.name = err.name
   scrubbed.stack = err.stack ? scrubForAnalytics(err.stack) : undefined
-  client.captureException(scrubbed, distinctId, {
-    ...baseProps,
+  client.captureException(scrubbed, sending.distinctId, {
     ...scrubValueForAnalytics(extra),
+    ...sending.properties,
   })
 }
 
@@ -62,16 +78,16 @@ export function captureMessage(
   level: 'info' | 'warning' | 'error' = 'info',
   extra?: Record<string, unknown>,
 ): void {
-  const distinctId = consentedInstallId()
-  if (!distinctId) return
+  const sending = consented()
+  if (!sending) return
   client.capture({
-    distinctId,
+    distinctId: sending.distinctId,
     event: 'server_message',
     properties: {
-      ...baseProps,
       level,
       message: scrubForAnalytics(message),
       ...scrubValueForAnalytics(extra),
+      ...sending.properties,
     },
   })
 }
@@ -82,12 +98,12 @@ export function captureMessage(
  * `app_started` event filter and look for `component:"server"` to confirm.
  */
 export function captureAppStarted(): void {
-  const distinctId = consentedInstallId()
-  if (!distinctId) return
+  const sending = consented()
+  if (!sending) return
   client.capture({
-    distinctId,
+    distinctId: sending.distinctId,
     event: 'app_started',
-    properties: { ...baseProps },
+    properties: sending.properties,
   })
 }
 

@@ -44,10 +44,8 @@ async function submitFromSongPage(page: Page, songId: number, note: string) {
   const dialog = page.getByTestId('submit-to-library-dialog')
   await expect(dialog).toBeVisible()
   await dialog.getByTestId('submit-to-library-note').fill(note)
-  await dialog
-    .getByRole('button', { name: 'Submit 1 song', exact: true })
-    .click()
-  await expect(page.getByText('1 song sent. Thank you!')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Send 1 song', exact: true }).click()
+  await expect(page.getByText('1 song sent', { exact: true })).toBeVisible()
 }
 
 test.describe
@@ -130,9 +128,11 @@ test.describe
         .check()
       await dialog.getByTestId('submit-to-library-note').fill('Our youth songs')
       await dialog
-        .getByRole('button', { name: 'Submit 3 songs', exact: true })
+        .getByRole('button', { name: 'Send 3 songs', exact: true })
         .click()
-      await expect(page.getByText('3 songs sent. Thank you!')).toBeVisible()
+      await expect(
+        page.getByText('3 songs sent', { exact: true }),
+      ).toBeVisible()
 
       const sent = readPendingSubmissions(s3).filter((submission) =>
         submission.title.endsWith(` ${uniq}`),

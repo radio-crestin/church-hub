@@ -57,44 +57,42 @@ export function RelaySourceSection({
       <p className="text-xs text-fg-hint">
         {t('sourceSettings.relay.keyframes')}
       </p>
-      <SettingField label={t('sourceSettings.relay.serverLocal')}>
-        {() => (
-          <CopyValue value={config.ingest.local} testId="ingest-server-local" />
-        )}
-      </SettingField>
-      {config.ingest.lan && (
-        <SettingField label={t('sourceSettings.relay.serverLan')}>
-          {() => (
-            <CopyValue
-              value={config.ingest.lan as string}
-              testId="ingest-server-lan"
-            />
-          )}
-        </SettingField>
-      )}
-      {config.ingest.key && (
-        <SettingField label={t('sourceSettings.relay.key')}>
-          {() => (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="min-w-0 flex-1">
+      {config.ingest && (
+        <>
+          <SettingField label={t('sourceSettings.relay.serverLocal')}>
+            {() => (
+              <CopyValue
+                value={config.ingest?.local ?? ''}
+                testId="ingest-server-local"
+              />
+            )}
+          </SettingField>
+          {config.ingest.lan && (
+            <SettingField label={t('sourceSettings.relay.serverLan')}>
+              {() => (
                 <CopyValue
-                  value={config.ingest.key as string}
-                  testId="ingest-key"
+                  value={config.ingest?.lan ?? ''}
+                  testId="ingest-server-lan"
                 />
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className={TOUCH_BUTTON}
-                disabled={locked || isRenewingKey}
-                onClick={() => setAskNewKey(true)}
-              >
-                {t('sourceSettings.relay.newKey')}
-              </Button>
-            </div>
+              )}
+            </SettingField>
           )}
-        </SettingField>
+        </>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+        <p className="min-w-0 flex-1 text-xs text-fg-hint">
+          {t('sourceSettings.relay.keyHint')}
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          className={TOUCH_BUTTON}
+          disabled={locked || isRenewingKey}
+          onClick={() => setAskNewKey(true)}
+        >
+          {t('sourceSettings.relay.newKey')}
+        </Button>
+      </div>
       <SettingField
         label={t('sourceSettings.relay.port')}
         description={t('sourceSettings.relay.portHint')}

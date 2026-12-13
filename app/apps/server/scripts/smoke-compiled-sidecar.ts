@@ -16,8 +16,15 @@
  *
  *   bun scripts/smoke-compiled-sidecar.ts      (from app/apps/server)
  *
+ * With `--app <church-hub.app>` (macOS) it checks the sidecar a built bundle
+ * ships instead of compiling one: a copy of the bundle, signatures kept, so a
+ * signed build runs under the hardened runtime as the installed app does
+ * (scripts/release/buildMacosSigned.ts runs it on every signed build).
+ * SMOKE_PORT moves it off port 3098.
+ *
  * Prints one line per check and exits 1 on the first failure.
  */
+import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
   cpSync,
@@ -33,6 +40,7 @@ import { join, resolve } from 'node:path'
 import { type Subprocess, spawn } from 'bun'
 
 import { setLinuxRunpath } from './setLinuxRunpath'
+import { signMacBinary } from './signMacBinary'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
@@ -49,7 +57,19 @@ import {
   osEntryName,
 } from '../src/service/secret-store/data-key/osKeyStore'
 
-const PORT = 3098
+const PORT = Number(process.env.SMOKE_PORT) || 3098
+/** The built bundle to check (`--app`), or null to compile a sidecar. */
+function builtAppArg(): string | null {
+  const index = process.argv.indexOf('--app')
+  if (index < 0) return null
+  const app = process.argv[index + 1]
+  if (!app || app.startsWith('--'))
+    throw new Error('Usage: --app <church-hub.app>')
+  return resolve(app)
+}
+const BUILT_APP = builtAppArg()
+/** numberOfDFGCompiles' answer when JavaScriptCore runs without its JIT. */
+const JIT_OFF = 1_000_000
 /** Where `bun install` fetched this OS's FFmpeg (scripts/fetch-ffmpeg.ts). */
 const FETCHED_FFMPEG = resolve(
   import.meta.dir,
@@ -139,6 +159,8 @@ async function compile(binaryPath: string) {
   if (!existsSync(binaryPath)) throw new Error(`no binary at ${binaryPath}`)
   // As compile.ts leaves it, so the check runs the sidecar the AppImage ships.
   if (process.platform === 'linux') await setLinuxRunpath(binaryPath)
+  // Signed with its own entitlements, as compile.ts signs the bundled one.
+  if (process.platform === 'darwin') signMacBinary(binaryPath, 'sidecar')
 }
 
 /**
@@ -173,6 +195,37 @@ async function waitForServer(proc: Subprocess, url: string) {
   throw new Error('sidecar did not answer within 2 minutes')
 }
 
+/**
+ * Runs scripts/jitProbe.ts in the bundled sidecar acting as Bun
+ * (BUN_BE_BUN=1), so under its own signature and entitlements: the JIT must
+ * be on (a hardened binary without allow-jit falls back to the interpreter),
+ * WebAssembly must compute, a Worker must answer.
+ */
+async function jitProbe(binaryPath: string): Promise<boolean> {
+  const probe = spawn({
+    cmd: [binaryPath, resolve(import.meta.dir, 'jitProbe.ts')],
+    env: { PATH: process.env.PATH ?? '', BUN_BE_BUN: '1' },
+    stdout: 'pipe',
+    stderr: 'pipe',
+    timeout: 60_000,
+  })
+  const stdout = await new Response(probe.stdout).text()
+  if ((await probe.exited) !== 0)
+    throw new Error(await new Response(probe.stderr).text())
+  const result = JSON.parse(stdout) as {
+    dfgCompiles: number
+    wasmOk: boolean
+    workerOk: boolean
+  }
+  process.stdout.write(`  probe: ${stdout.trim()}\n`)
+  return (
+    result.dfgCompiles > 0 &&
+    result.dfgCompiles < JIT_OFF &&
+    result.wasmOk &&
+    result.workerOk
+  )
+}
+
 /** A cookie signed in as the fresh install's super admin. */
 async function adminCookie(): Promise<string> {
   const users = (await (
@@ -195,8 +248,8 @@ async function removeOsKey(keyId: string): Promise<void> {
   })
 }
 
-async function main() {
-  const workDir = mkdtempSync(join(tmpdir(), 'church-hub-smoke-'))
+/** The bundle's resources and FFmpeg around the sidecar about to be compiled. */
+function layOutForCompile(workDir: string) {
   const { binDir, resourcesDir } = bundleLayout(workDir)
   mkdirSync(binDir, { recursive: true })
   cpSync(
@@ -204,24 +257,40 @@ async function main() {
     join(resourcesDir, DEFAULT_BACKGROUND_MEDIA_RESOURCE_DIR),
     { recursive: true },
   )
-  const binaryPath = join(
-    binDir,
-    process.platform === 'win32' ? 'sidecar.exe' : 'sidecar',
-  )
   // FFmpeg next to the sidecar, as Tauri's externalBin installs it.
   const exe = process.platform === 'win32' ? '.exe' : ''
   copyFileSync(FETCHED_FFMPEG, join(binDir, `${FFMPEG_BINARY}${exe}`))
+  return { binaryPath: join(binDir, `sidecar${exe}`), resourcesDir }
+}
+
+/** A copy of the built bundle; ditto keeps its signatures. */
+function copyBuiltApp(app: string, workDir: string) {
+  execFileSync('ditto', [app, join(workDir, 'church-hub.app')], {
+    stdio: 'pipe',
+    timeout: 120_000,
+  })
+  const { binDir, resourcesDir } = bundleLayout(workDir)
+  return { binaryPath: join(binDir, 'church-hub-sidecar'), resourcesDir }
+}
+
+async function main() {
+  const workDir = mkdtempSync(join(tmpdir(), 'church-hub-smoke-'))
+  const { binaryPath, resourcesDir } = BUILT_APP
+    ? copyBuiltApp(BUILT_APP, workDir)
+    : layOutForCompile(workDir)
   let proc: Subprocess<'ignore', 'pipe', 'pipe'> | undefined
   /** The run's throwaway key in the OS secret store, removed at the end. */
   let osKeyId: string | null = null
 
   try {
-    await check('bun build --compile makes the sidecar', () =>
-      compile(binaryPath),
-    )
-    await check('the build bakes in CHURCH_HUB_BUILD_BACKEND_URL', () =>
-      readFileSync(binaryPath).includes(Buffer.from(BAKED_BACKEND_URL)),
-    )
+    if (!BUILT_APP) {
+      await check('bun build --compile makes the sidecar', () =>
+        compile(binaryPath),
+      )
+      await check('the build bakes in CHURCH_HUB_BUILD_BACKEND_URL', () =>
+        readFileSync(binaryPath).includes(Buffer.from(BAKED_BACKEND_URL)),
+      )
+    }
 
     proc = spawn({
       cmd: [binaryPath],
@@ -276,6 +345,16 @@ async function main() {
         (await fetch(`${BASE_URL}/api/midi/status`)).status === 200 &&
         !output.stderr.includes('panic'),
     )
+    if (BUILT_APP) {
+      await check(
+        "the bundle's MIDI module loads (library validation lets it in)",
+        () => output.stdout.includes('Loaded MIDI native module'),
+      )
+      await check(
+        "the bundle's signature lets JavaScriptCore JIT JavaScript and WebAssembly, and start a Worker",
+        () => jitProbe(binaryPath),
+      )
+    }
     await check(
       'the bundled default backgrounds are in the gallery',
       async () => {
@@ -380,6 +459,16 @@ async function main() {
         return res.status === 200 && !!data?.encoder
       },
     )
+    await check('the bundled FFmpeg speaks SRT and RTMPS', () => {
+      const protocols = Bun.spawnSync([
+        FETCHED_FFMPEG,
+        '-hide_banner',
+        '-protocols',
+      ])
+        .stdout.toString()
+        .split(/\s+/)
+      return ['srt', 'rtmps'].every((p) => protocols.includes(p))
+    })
     await check(
       'no ReferenceError on the way',
       () => !output.stderr.includes('ReferenceError'),

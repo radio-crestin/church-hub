@@ -35,7 +35,7 @@ export function useLocalId(kind: LinkedKind, param: string): LocalId {
   const byUuid = isSyncUuid(param)
   const queryClient = useQueryClient()
   const loading = useLibraryLoadingKnown()
-  const settled = loading !== null && !loading.church
+  const settled = loading !== null && !loading.church && !loading.songs
   const queryKey = localIdQueryKey(kind, param)
   const lookup = useQuery({
     queryKey,

@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
+import { getCurrentRoute } from '~/features/analytics/utils/currentRoute'
 import { captureError } from '~/utils/error-handler'
 
 export default function DefaultCatchBoundary({ error }: ErrorComponentProps) {
@@ -25,7 +26,9 @@ export default function DefaultCatchBoundary({ error }: ErrorComponentProps) {
       captureError(error, {
         source: 'react-router-boundary',
         component: 'DefaultCatchBoundary',
-        route: router.state.location.pathname,
+        // Its pattern (`/songs/$songId`), never the address: ids, a
+        // church's name, a link's secret stay out.
+        route: getCurrentRoute(),
       })
     }
   }, [error, router.state.location.pathname])

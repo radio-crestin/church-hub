@@ -1,9 +1,10 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "ro.radiocrestin.churchhub",
   "build": {
     "beforeDevCommand": "",
     "devUrl": "http://localhost:3001",
-    "beforeBuildCommand": "bun run --filter client build"
+    "beforeBuildCommand": "bun run --filter client build:phone"
   },
   "bundle": {
     "externalBin": [],
@@ -16,7 +17,8 @@
       "resources/theme-backgrounds": null
     },
     "iOS": {
-      "minimumSystemVersion": "15.0"
+      "minimumSystemVersion": "15.0",
+      "developmentTeam": "CKFK7S3569"
     }
   }
 }

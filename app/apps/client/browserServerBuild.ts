@@ -7,7 +7,13 @@ import {
   DEFAULT_BACKGROUNDS_MODULE,
   defaultBackgroundsModule,
 } from './defaultBackgroundsBuild'
+import { servedPart, splitSongLibrary } from './songLibraryBuild'
 import {
+  FIRST_SONGS,
+  LATER_SONGS,
+} from './src/features/browser-server/worker/songLibraryParts'
+import {
+  type BuiltInMedia,
   THEME_BACKGROUNDS_MODULE,
   themeBackgroundsModule,
 } from './themeBackgroundsBuild'
@@ -152,11 +158,24 @@ const stub = (path) => new Proxy(function () {}, {
 })
 export default stub(${JSON.stringify(name)})`
 
+/** The seed fixtures holding lyrics and Bible text: the library a new PC starts with. */
+const LIBRARY_FIXTURES = new Set([FIRST_SONGS, 'default-bibles.json'])
+
 /**
- * `shipBuiltInMedia`: the public build, whose worker serves the themes'
- * backgrounds and the built-in gallery files.
+ * `builtInMedia`: how the build's worker reaches the themes' backgrounds
+ * and the built-in gallery files (BuiltInMedia); the dev server serves
+ * them from the checkout. `shipLibrary`: false leaves the songs and the
+ * Bibles out (the desktop and phone builds: only the phone's demo runs a
+ * server there, reading them from the internet), registered without a
+ * URL, so the seeds skip them.
  */
-export function serverInBrowser({ shipBuiltInMedia = false } = {}): Plugin {
+export function serverInBrowser({
+  builtInMedia = 'none',
+  shipLibrary = true,
+}: {
+  builtInMedia?: Exclude<BuiltInMedia, 'serve'>
+  shipLibrary?: boolean
+} = {}): Plugin {
   let serving = false
   return {
     name: 'church-hub-server-in-browser',
@@ -192,7 +211,7 @@ export function serverInBrowser({ shipBuiltInMedia = false } = {}): Plugin {
       return SERVER_FILE_SWAPS[serverPath(resolved.id) ?? ''] ?? null
     },
     load(id) {
-      const mode = serving ? 'serve' : shipBuiltInMedia ? 'ship' : 'none'
+      const mode = serving ? 'serve' : builtInMedia
       const emit = (fileName: string, source: Buffer) =>
         this.emitFile({ type: 'asset', fileName, source })
       if (id === THEME_BACKGROUNDS) return themeBackgroundsModule(mode, emit)
@@ -209,15 +228,35 @@ export function serverInBrowser({ shipBuiltInMedia = false } = {}): Plugin {
       const path = id.slice(FIXTURE_PREFIX.length, -'.js'.length)
       if (!path.endsWith('.json')) return 'export default null'
       const name = path.split('/').pop() as string
-      const url = serving
-        ? JSON.stringify(`/@fs${path}`)
-        : `import.meta.ROLLUP_FILE_URL_${this.emitFile({
-            type: 'asset',
-            name: `${name}.gz`,
-            source: gzipSync(readFileSync(path), { level: 9 }),
-          })}`
-      return `import { registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}
-export default registerFixture(${JSON.stringify(name)}, ${url})`
+      const imports = `import { registerCarriedFixture, registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}\n`
+      const register = (fileName: string, url: string) =>
+        `registerFixture(${JSON.stringify(fileName)}, ${url})`
+      if (!shipLibrary && LIBRARY_FIXTURES.has(name)) {
+        // The song library's later part is left out with it.
+        const later =
+          name === FIRST_SONGS ? `${register(LATER_SONGS, 'null')}\n` : ''
+        return `${imports}${later}export default ${register(name, 'null')}`
+      }
+      const shipped = (fileName: string, source: string | Buffer) =>
+        `import.meta.ROLLUP_FILE_URL_${this.emitFile({
+          type: 'asset',
+          name: `${fileName}.gz`,
+          source: gzipSync(source, { level: 9 }),
+        })}`
+      if (name !== FIRST_SONGS) {
+        const url = serving
+          ? JSON.stringify(`/@fs${path}`)
+          : shipped(name, readFileSync(path))
+        return `${imports}export default ${register(name, url)}`
+      }
+      // The song library, in its two parts: the first is what seedSongs
+      // reads, carried in the script (a start needs it at once).
+      const [first, later] = splitSongLibrary(path)
+      const laterUrl = serving
+        ? JSON.stringify(`/@fs${servedPart(later)}`)
+        : shipped(later.name, later.text)
+      const carried = `registerCarriedFixture(${JSON.stringify(first.name)}, ${JSON.stringify(first.text)})`
+      return `${imports}${register(later.name, laterUrl)}\nexport default ${carried}`
     },
   }
 }

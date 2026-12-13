@@ -29,12 +29,17 @@ try {
   // Silently fail if error handlers can't be initialized (e.g., SSR)
 }
 
-import { getApiUrl, isMobile, needsApiUrlConfiguration } from './config'
+import {
+  getApiUrl,
+  isMobile,
+  isPhoneDemo,
+  needsApiUrlConfiguration,
+} from './config'
 import { trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
-import { ApiUrlSetup } from './features/api-url-config'
 import { joinedDevice } from './features/phone-join/service/joinedDevice'
 import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
+import { PhoneStart } from './features/phone-start'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
   hideLoadingScreen,
@@ -176,13 +181,15 @@ function App() {
 
   if (needsSetup) {
     return (
-      <ApiUrlSetup
-        onComplete={() => {
-          setNeedsSetup(false)
-          // Reload to reinitialize with the new API URL
-          window.location.reload()
-        }}
-      />
+      <ErrorBoundary>
+        <PhoneStart
+          onComplete={() => {
+            setNeedsSetup(false)
+            // Reload to reinitialize with the new API URL
+            window.location.reload()
+          }}
+        />
+      </ErrorBoundary>
     )
   }
 
@@ -321,6 +328,14 @@ let phoneFailureReported = false
  */
 async function runMobileStartup(): Promise<void> {
   logClientTiming('mobile_mode')
+  // The demo church: the app on a server of its own (features/phone-start).
+  if (isPhoneDemo()) {
+    const { startPhoneDemo } = await import(
+      './features/phone-start/service/startPhoneDemo'
+    )
+    if (await startPhoneDemo(router.history)) await showApp()
+    return
+  }
   if (needsApiUrlConfiguration()) {
     await showApp()
     return
@@ -381,15 +396,17 @@ async function runMobileStartup(): Promise<void> {
 
 /**
  * A hub link tapped while the phone app runs (features/app-links): its
- * page in place when the app shows one of the church's; else the app
- * starts over on it, which opens a shared song or screen without the
- * computer, and any page on a phone not paired yet once it is.
+ * page in place when the app shows one of the church's (not the demo
+ * church's); else the app starts over on it, which opens a shared song
+ * or screen without the computer, and any page on a phone not paired yet
+ * once it is.
  */
 function goToAppAddress(address: string): void {
   const { pathname } = new URL(address, window.location.origin)
   const inPlace =
     reactMounted &&
     !needsApiUrlConfiguration() &&
+    !isPhoneDemo() &&
     !isStandalonePage(window.location.pathname) &&
     !isStandalonePage(pathname)
   if (inPlace) void router.navigate({ href: address })

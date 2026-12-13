@@ -83,12 +83,6 @@
         "role": "Editor"
       }
     ],
-    "iOS": {
-      "developmentTeam": "2KNY2RZVGC"
-    },
-    "macOS": {
-      "entitlements": "./Entitlements.plist"
-    },
     "windows": {
       "nsis": {
         "installerHooks": "./windows/hooks.nsh"

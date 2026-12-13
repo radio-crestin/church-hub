@@ -37,6 +37,8 @@ tauri-plugin-process = "2"
 tauri-plugin-os = "2"
 reqwest = { version = "0.12", default-features = false, features = ["json", "blocking", "rustls-tls"] }
 dirs = "5"
+# The shell's PostHog reports: scrubbing secrets and addresses out of them.
+regex = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 # Desktop only: the sidecar, projector windows, screen sharing, the audio

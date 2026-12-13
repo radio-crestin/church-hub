@@ -28,7 +28,7 @@ test('the card tells once that the listener link changed', async ({
 
   await page.goto('/dashboard')
   const notice = page.getByTestId('listener-link-changed')
-  await expect(notice).toContainText('Your listener link changed')
+  await expect(notice).toContainText('This update replaced your listener link')
   await expect(page.locator('input[value*="/listen/h1"]')).toBeVisible()
 
   await notice.getByRole('button', { name: 'Dismiss' }).click()

@@ -1,9 +1,10 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "ro.radiocrestin.churchhub",
   "build": {
     "beforeDevCommand": "",
     "devUrl": "http://localhost:3001",
-    "beforeBuildCommand": "bun run --filter client build"
+    "beforeBuildCommand": "bun run --filter client build:phone"
   },
   "bundle": {
     "externalBin": [],

@@ -22,8 +22,10 @@ import {
 } from '~/features/slide-templates/utils/applyTemplatePreview'
 import type { ChordMapping, SlideStyleOverride } from '~/features/songs/types'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
+import { refreshConsent } from '~/posthog'
 import { getStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
+import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
 import { presentationStateQueryKey } from '../hooks/usePresentationState'
 import { screensQueryKey } from '../hooks/useScreens'
@@ -369,6 +371,11 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (data.type === 'settings_updated') {
+          if (data.payload.key === USAGE_DATA_SETTING) {
+            void refreshConsent()
+            queryClient.invalidateQueries({ queryKey: ['analytics'] })
+          }
+
           // Force immediate refetch when settings are updated
           if (data.payload.key === 'selected_bible_translations') {
             queryClient.refetchQueries({

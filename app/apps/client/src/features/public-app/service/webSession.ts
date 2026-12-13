@@ -1,3 +1,4 @@
+import { isDemoPage } from '~/features/demo/demoPaths'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { rememberSuperAdmin } from './superAdminHint'
 
@@ -23,11 +24,16 @@ const SESSION_URL = `${CURRENT_BACKEND_URL}/sync/member/session`
  */
 let current: WebSession | null = null
 
+/**
+ * The session call, none on the demo: it has no account, and the hub's
+ * sign-in cookie is the visitor's own web app's, never the demo's.
+ */
 async function sessionCall(
   path: string,
   method: string,
   headers: HeadersInit = {},
 ): Promise<WebSession | null> {
+  if (isDemoPage()) return null
   const response = await fetch(`${SESSION_URL}${path}`, {
     method,
     headers,

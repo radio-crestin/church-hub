@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next'
 
 interface EventListProps {
   title: string
-  /** `clientEvents` or `serverEvents` in the privacy namespace. */
-  namespace: 'clientEvents' | 'serverEvents'
+  /** The event list's key in the privacy namespace. */
+  namespace: 'clientEvents' | 'serverEvents' | 'shellEvents'
   events: Record<string, readonly string[]>
 }
 

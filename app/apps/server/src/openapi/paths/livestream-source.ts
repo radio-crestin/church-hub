@@ -1,7 +1,7 @@
 /**
  * Livestream › Stream source: where the stream's video comes from. OBS
  * straight to YouTube (`obs-direct`, the default), OBS through Church Hub's
- * RTMP ingest (`obs-relay`) or a camera captured by Church Hub (`camera`).
+ * SRT ingest (`obs-relay`) or a camera captured by Church Hub (`camera`).
  * The last two run Church Hub's FFmpeg, which sends to YouTube and writes
  * the stream's HLS.
  */
@@ -56,24 +56,26 @@ const config = {
       type: 'integer',
       minimum: 1024,
       maximum: 65535,
-      description: 'The RTMP port OBS streams to (obs-relay); 1935 by default',
+      description:
+        'The UDP port of the SRT ingest OBS streams to (obs-relay); 1935 by default',
     },
     camera,
     ingest: {
       type: 'object',
-      description: 'What OBS is given to stream to Church Hub',
+      nullable: true,
+      description:
+        'With `obs-relay`: the SRT URLs OBS streams to (its Server, with an empty Stream Key), for OBS on this computer and on another. Their passphrase, the ingest key, only for `settings.edit`; without it, a caller is refused before any media. Null for the other sources.',
       properties: {
-        local: { type: 'string', example: 'rtmp://127.0.0.1:1935/live' },
+        local: {
+          type: 'string',
+          example:
+            'srt://127.0.0.1:1935?mode=caller&passphrase=…&pbkeylen=32&latency=200000',
+        },
         lan: {
           type: 'string',
           nullable: true,
-          example: 'rtmp://192.168.1.20:1935/live',
-        },
-        key: {
-          type: 'string',
-          nullable: true,
-          description:
-            'The stream key; only for `settings.edit` (to copy into OBS), else null',
+          example:
+            'srt://192.168.1.20:1935?mode=caller&passphrase=…&pbkeylen=32&latency=200000',
         },
       },
     },
@@ -92,15 +94,24 @@ const obsSetup = {
   type: 'object',
   properties: {
     connected: { type: 'boolean', description: 'Church Hub talks to OBS' },
+    obsVersion: {
+      type: 'string',
+      nullable: true,
+      description: 'OBS’s version, when connected',
+    },
+    obsTooOld: {
+      type: 'boolean',
+      description: 'OBS is older than 28: it cannot stream to Church Hub',
+    },
     usesChurchHub: {
       type: 'boolean',
       description:
-        'OBS streams to Church Hub’s ingest now, with its port and key',
+        'OBS streams to Church Hub’s ingest now: this computer’s address, the port and the key',
     },
     pointsToChurchHub: {
       type: 'boolean',
       description:
-        'OBS streams to a Church Hub ingest address, even with an older port or key',
+        'OBS streams to a Church Hub ingest (a key Church Hub gave out), even with an older key, port or address',
     },
     canRestore: {
       type: 'boolean',
@@ -274,10 +285,12 @@ export const livestreamSourcePaths = {
       security,
       summary: 'Set OBS to stream to Church Hub',
       description:
-        'After the user agreed: OBS’s current stream destination is kept, then OBS gets a custom server (this computer’s ingest) and the ingest key. Needs `settings.edit`.',
+        'After the user agreed: OBS’s current stream destination is kept (sealed, never returned; the first one only, until it is given back, and never a Church Hub one), then OBS gets a custom server, this computer’s SRT ingest with the ingest key as passphrase, and an empty Stream Key. Needs OBS 28 or newer and `settings.edit`.',
       responses: {
         '200': json(obsSetup, 'OBS’s setup now'),
-        ...live,
+        '409': {
+          description: 'A stream runs (stop it first), or OBS is older than 28',
+        },
         ...obsFailed,
         ...errors,
       },
@@ -293,6 +306,50 @@ export const livestreamSourcePaths = {
         '200': json(obsSetup, 'OBS’s setup now'),
         ...live,
         ...obsFailed,
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/obs/stream/start': {
+    post: {
+      tags,
+      security,
+      summary: 'Start the livestream',
+      description:
+        'From the Stream source picked: OBS → YouTube, OBS → Church Hub or the camera. Answers once it is live; the `stream_start_progress` WebSocket message tells each step. Refused first when OBS (if connected) sends somewhere the source does not. Needs `control_room.control`.',
+      responses: {
+        '200': json(
+          {
+            type: 'object',
+            properties: {
+              success: { type: 'boolean' },
+              broadcast: { type: 'object', nullable: true },
+            },
+          },
+          'It is live',
+        ),
+        '409': {
+          description:
+            'A start is under way; or it was refused (`refused`: `obs-not-on-church-hub`, `obs-still-on-church-hub`); or Stop cancelled it',
+        },
+        '500': { description: 'It failed; `error` says why' },
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/obs/stream/stop': {
+    post: {
+      tags,
+      security,
+      summary: 'Stop the livestream',
+      description:
+        'Cancels a start under way at its next step, and ends what it began. A relay or camera stream stops whatever the session says. Needs `control_room.control`.',
+      responses: {
+        '200': json(
+          { type: 'object', properties: { success: { type: 'boolean' } } },
+          'Stopped',
+        ),
+        '500': { description: 'OBS or YouTube answered an error' },
         ...errors,
       },
     },

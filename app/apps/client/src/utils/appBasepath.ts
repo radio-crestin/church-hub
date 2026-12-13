@@ -5,7 +5,8 @@
  * app's start before the router loads; everything that builds an app
  * address (display windows, page windows) reads it here.
  */
-let basepath = import.meta.env.BASE_URL.replace(/(.)\/$/, '$1')
+const buildBase = import.meta.env.BASE_URL.replace(/(.)\/$/, '$1')
+let basepath = buildBase
 
 export const appBasepath = () => basepath
 
@@ -21,4 +22,10 @@ export const appPath = (route: string) =>
 export function appRouteOf(pathname: string): string {
   if (basepath === '/' || !pathname.startsWith(basepath)) return pathname
   return pathname.slice(basepath.length) || '/'
+}
+
+/** The church's slug in the address (`/<slug>/…`); null at the build's base. */
+export function churchSlug(): string | null {
+  const below = basepath.slice(buildBase === '/' ? 0 : buildBase.length)
+  return below.replace(/^\/+|\/+$/g, '') || null
 }

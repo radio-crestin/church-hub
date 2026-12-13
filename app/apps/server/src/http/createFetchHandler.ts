@@ -345,7 +345,6 @@ import { createLogger } from '../utils/logger'
 import { getLogsDir } from '../utils/paths'
 import { peerAddress } from '../utils/peerAddress'
 // PostHog client (errors + events) — initialised on import.
-import { captureMessage as captureMessageServer } from '../utils/posthog'
 import { logRequest, logResponse } from '../utils/request-logger'
 import { setRequestPeer } from '../utils/request-peer'
 import { proxyToVite, serveStaticFile } from '../utils/static-server'
@@ -728,10 +727,10 @@ export function createFetchHandler(): (
     // POST /api/client-errors (PUBLIC) — ingest browser/client errors so they
     // land in the SAME on-disk log as the server + Tauri (the client can't
     // write to disk itself). Public + pre-auth on purpose: client errors can
-    // happen before login or when auth itself is broken. The browser already
-    // sends $exception to PostHog directly; here we also emit a lightweight
-    // `client_error` event as redundancy (PostHog may be blocked/offline in
-    // the webview, and it's disabled on /screen/* routes).
+    // happen before login or when auth itself is broken. Never forwarded to
+    // PostHog: a device's errors go there only from the device itself, once
+    // its own user said yes (docs/privacy-policy.md), never under the
+    // computer's answer.
     if (req.method === 'POST' && url.pathname === '/api/client-errors') {
       try {
         const body = (await req.json()) as {
@@ -757,11 +756,6 @@ export function createFetchHandler(): (
             ...(e?.context ?? {}),
           }
           logToFile('client', level, message, data)
-          captureMessageServer(
-            message,
-            level === 'warn' ? 'warning' : 'error',
-            { source: 'client', ...data },
-          )
         }
         return handleCors(
           req,

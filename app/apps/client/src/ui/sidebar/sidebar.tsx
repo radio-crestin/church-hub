@@ -4,18 +4,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
+import { SidebarAccountRow } from './sidebar-account-row'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
 import { useSidebarPageMenu } from './useSidebarPageMenu'
-import { CurrentUserButton } from '../../features/auth'
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
-import { ChurchMenu } from '../../features/public-app/components/church-menu/ChurchMenu'
 import {
   usePageUnreadCounts,
   useSidebarConfig,
@@ -296,13 +295,7 @@ export function Sidebar({
               />
             )}
 
-            {/* The web app: its church and Google account (sign in, switch,
-                join, leave). The desktop: the current user (switch, log out). */}
-            {isWebApp ? (
-              <ChurchMenu isCollapsed={isCollapsed} />
-            ) : (
-              <CurrentUserButton isCollapsed={isCollapsed} />
-            )}
+            <SidebarAccountRow isCollapsed={isCollapsed} />
           </div>
         </nav>
 

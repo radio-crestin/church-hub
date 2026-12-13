@@ -214,7 +214,9 @@
   "libraryLoading": {
     "title": "Se sincronizează cântările bisericii…",
     "hint": "Cântările apar aici pe măsură ce se sincronizează. Poți folosi aplicația între timp.",
-    "more": "Sincronizare în curs…"
+    "more": "Sincronizare în curs…",
+    "moreSongs": "Se mai încarcă cântări…",
+    "searchHint": "Cântările încă se încarcă. Încearcă din nou în câteva clipe."
   },
   "noSongs": "Încă nu ai cântări",
   "noSongsDescription": "Adaugă prima cântare ca să începi.",

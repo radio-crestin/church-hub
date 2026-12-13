@@ -8,6 +8,7 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
 import { isTauri } from '~/config'
+import { UsageDataPrompt } from '~/features/analytics'
 import { MobileConnectionGuard } from '~/features/api-url-config'
 import { isStandalonePage } from '~/features/app-links/service/isStandalonePage'
 import { LoginGate, LoginPairingPrompt } from '~/features/auth'
@@ -190,6 +191,7 @@ function MainLayout() {
                                     <Outlet />
                                   </PcOnlyPageGate>
                                 </AppLayout>
+                                <UsageDataPrompt />
                               </OnboardingGate>
                             </FileDropZoneProvider>
                           </ShortcutRecordingProvider>
