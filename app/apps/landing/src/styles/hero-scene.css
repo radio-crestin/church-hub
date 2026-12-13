@@ -25,7 +25,7 @@
 
   @media (width >= 64rem) {
     .scene {
-      padding: 2.25rem 2.5rem 1.75rem;
+      padding: 1.5rem 2.5rem 1.75rem;
     }
   }
 
@@ -34,10 +34,18 @@
     margin-inline: auto;
   }
 
-  /* The stage: the window, with the screen over its top-right corner and
-     the phone at its foot, in a frame of their own shape. The window's
-     margins are their overhangs, in shares of the frame's width. */
+  /* The stage: the window, with the screen over its top-right corner, the
+     phone at its foot and the player, in a frame of their own shape. The
+     window's margins make room for the overhangs. On a wide screen the
+     player sits in the band above the window, left of the hanging screen:
+     the frame is then that band plus 56.75% of its width tall. */
   .stage-frame {
+    --band: 7rem;
+    position: relative;
+  }
+
+  /* The window, the screen and the phone: the phone stands at its foot. */
+  .stage-picture {
     position: relative;
     display: flow-root;
   }
@@ -49,14 +57,26 @@
   @media (width >= 64rem) {
     .app-window {
       width: 86%;
-      margin-block: 7.5% 3%;
+      margin-block: var(--band) 3%;
+    }
+
+    .stage-frame > .tour-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc(74% - 1.5rem);
+      height: calc(var(--band) - 0.75rem);
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      border: 0;
     }
   }
 
   /* On a screen wide and tall enough, the scene is as tall as the screen
-     under the header and the page snaps to it. The room narrows to what
-     that height allows: the frame is 64.25% as tall as it is wide, the
-     player keeps one height whatever it shows. */
+     under the header: the room narrows to what that height allows. The page
+     snaps to it and holds it for a while as it scrolls on (the wrap is
+     taller than the scene, which sticks under the header). */
   @media (width >= 64rem) and (height >= 40rem) {
     html {
       scroll-snap-type: y proximity;
@@ -64,26 +84,24 @@
 
     .scene-wrap {
       --fit-height: calc(100svh - var(--nav-height) - 2rem);
-      --bar-height: 7.75rem;
-      --room-y: 2.75rem;
+      --room-y: 3.25rem;
+      --band: 7rem;
+      height: calc(var(--fit-height) + 40svh);
       max-width: min(
         88rem,
-        calc(
-          (var(--fit-height) - var(--room-y) - var(--bar-height)) /
-          0.6425 +
-          5rem
-        )
+        calc((var(--fit-height) - var(--room-y) - var(--band)) / 0.5675 + 5rem)
       );
-    }
-
-    .scene {
-      display: flex;
-      height: var(--fit-height);
-      flex-direction: column;
-      padding: 1.5rem 2.5rem 1.25rem;
       scroll-snap-align: start;
       /* Past html's scroll-padding-top (4rem), which clears the header. */
       scroll-margin-top: 0.5rem;
+    }
+
+    .scene {
+      position: sticky;
+      top: calc(var(--nav-height) + 1rem);
+      display: flex;
+      height: var(--fit-height);
+      flex-direction: column;
     }
 
     .scene-stage {
@@ -95,13 +113,7 @@
     }
 
     .stage-frame {
-      width: min(100cqw, 100cqh / 0.6425);
-    }
-
-    .tour-bar {
-      height: calc(var(--bar-height) - 1rem);
-      flex-shrink: 0;
-      margin-top: 1rem;
+      width: min(100cqw, (100cqh - var(--band)) / 0.5675);
     }
   }
 
@@ -946,6 +958,10 @@
     scale: var(--demo-scale, 0);
   }
 
+  .demo-frame:not([data-loaded]) iframe {
+    visibility: hidden;
+  }
+
   /* While it loads: the view it opens on, and a word at the window's foot. */
   .app-loading {
     position: absolute;
@@ -993,6 +1009,22 @@
   [data-mode="app"] .tour-caption-row[data-step],
   [data-mode="tour"] [data-demo-watch] {
     display: none;
+  }
+
+  /* The real app on, its player is one line: the video demo first (top
+     left on a wide screen), what to try beside it. */
+  [data-mode="app"] .tour-bar {
+    flex-direction: row;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  [data-mode="app"] .tour-controls {
+    order: -1;
+  }
+
+  [data-mode="app"] .tour-caption {
+    min-height: 0;
   }
 
   [data-mode="tour"] .demo-frame {

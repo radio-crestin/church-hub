@@ -70,6 +70,12 @@ function scaledFrame(
   frame.setAttribute('sandbox', frameAttributes.sandbox)
   frame.width = String(size.width)
   frame.height = String(size.height)
+  // Until its page arrives a frame paints white: it shows from then on.
+  frame.addEventListener(
+    'load',
+    () => holder.toggleAttribute('data-loaded', true),
+    { once: true },
+  )
   holder.append(frame)
   slot.append(holder)
   new ResizeObserver(() => {

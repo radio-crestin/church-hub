@@ -30,12 +30,14 @@ export function HeroScene() {
       >
         <div className="scene-stage">
           <div className="stage-frame">
-            <AppWindow />
-            <ChurchScreen />
-            <TourPhones />
+            <div className="stage-picture">
+              <AppWindow />
+              <ChurchScreen />
+              <TourPhones />
+            </div>
+            <PlayerBar />
           </div>
         </div>
-        <PlayerBar />
       </section>
     </div>
   )

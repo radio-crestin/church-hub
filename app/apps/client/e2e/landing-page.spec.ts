@@ -661,7 +661,9 @@ test.describe('Landing page', () => {
   const appScreen = (page: Page) => activeStep(page, '.app-state')
   /** A wide screen opens on the real app: the video tour, from its start, held there. */
   async function watchTour(page: Page) {
-    await scene(page).getByRole('button', { name: 'Vezi turul video' }).click()
+    await scene(page)
+      .getByRole('button', { name: 'Urmărește un video demo' })
+      .click()
     await expect(scene(page)).toHaveAttribute('data-mode', 'tour')
     await scene(page).locator('[data-tour-play]').click()
     await expect(scene(page)).toHaveAttribute('data-state', 'paused')
@@ -805,7 +807,9 @@ test.describe('Landing page', () => {
     // A wide screen opens on the real app: the tour waits to be asked.
     await expect(scene(page)).toHaveAttribute('data-mode', 'app')
     await expect(scene(page)).toHaveAttribute('data-state', 'idle')
-    await scene(page).getByRole('button', { name: 'Vezi turul video' }).click()
+    await scene(page)
+      .getByRole('button', { name: 'Urmărește un video demo' })
+      .click()
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
     await expect(play).toHaveText('Pauză')
     await expect(caption(page)).toContainText('1/8')
