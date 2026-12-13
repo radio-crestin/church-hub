@@ -582,7 +582,7 @@
   },
   "displayControls": {
     "invalid": "Linkul către ecran nu este valid. Verifică linkul și încearcă din nou.",
-    "exitKiosk": "Ieși din modul Kiosk",
+    "exitKiosk": "Ieși din modul kiosk",
     "exitFull": "Ieși din modul ecran complet",
     "enterFull": "Afișează pe tot ecranul",
     "dim": "S-a întrerupt conexiunea. Atinge ecranul pentru a reveni la luminozitatea inițială."
