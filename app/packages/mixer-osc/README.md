@@ -14,6 +14,7 @@ The console core of AI Mixing (osc-mcp), vendored for Church Hub's Mixing: OSC o
 | `src/drivers/{x32,xair,mock,shared}/*`, `src/drivers/solo-switches.ts` | the same (not the broadcast driver) |
 | `src/scene/{scn-format,scene-schema,scene-diff}.ts` | the same (the other scene files are not needed yet) |
 | `src/testing/{xr18-emulator,fake-xr18}.ts` | `tests/helpers/` |
+| `src/changes/{own-writes,knob-changes}.ts` | ported from `src/changes/mixer-watcher.ts` (below) |
 
 Church Hub's own files, standing in for osc-mcp modules the core imports:
 
@@ -21,6 +22,14 @@ Church Hub's own files, standing in for osc-mcp modules the core imports:
 - `src/device/workdir.ts`: `setWorkdir(dir)`; the practice mixer keeps its scene in `<dir>/mock/<name>.scn`.
 - `src/playbooks/files.ts`: only `writeAtomic`.
 - `src/index.ts`, `src/testing/index.ts`: what the server and the e2e specs import.
+
+## Ported from osc-mcp's change tracking
+
+osc-mcp's `src/changes/*` (same commit, MIT) is tied to its JSONL change log, playbooks, backups and the watch lease between its server processes, so it is ported, not copied. Church Hub has one server per console and logs to SQLite (`service/mixing/changes` in the server):
+
+- `src/changes/own-writes.ts`: `OwnWrites`, mixer-watcher's hints and written-value echoes, which tell the mixer's echo of our own writes from a change made on the console or in another app.
+- `src/changes/knob-changes.ts`: `KnobChanges`, mixer-watcher's knob changes (`WRITE_MS`, `KNOB_MS`): a fader moved by hand is one change from its first value to its last, saved as it moves.
+- Not ported: `change-log.ts`, `change-query.ts`, `change-tracker.ts` (the JSONL log, its queries and undo; the server has its own), `outside-notice.ts` (an MCP agent's notice) and `watch-lease.ts` (several processes per mixer).
 
 ## Local patches
 

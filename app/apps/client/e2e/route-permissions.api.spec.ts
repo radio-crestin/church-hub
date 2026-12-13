@@ -278,6 +278,52 @@ const MIXING: RouteCase[] = [
     need: 'mixing.setup',
     safe: true,
   },
+  {
+    method: 'GET',
+    path: '/api/mixing/changes',
+    need: 'mixing.view',
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: '/api/mixing/changes/999999/undo',
+    need: 'mixing.control',
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: '/api/mixing/changes/groups/e2e-none/undo',
+    need: 'mixing.control',
+    safe: true,
+  },
+  { method: 'GET', path: '/api/mixing/locks', need: 'mixing.view', safe: true },
+  {
+    method: 'POST',
+    path: '/api/mixing/locks/resume',
+    need: 'mixing.control',
+    body: { keys: ['e2e:none'] },
+    safe: true,
+  },
+  {
+    method: 'GET',
+    path: '/api/mixing/safety',
+    need: 'mixing.view',
+    safe: true,
+  },
+  {
+    method: 'PUT',
+    path: '/api/mixing/safety',
+    need: 'mixing.setup',
+    body: {},
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: '/api/mixing/test/apply-tracked',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
 ]
 
 /** This computer's own data: only from this machine, and with permission. */

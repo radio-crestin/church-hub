@@ -7830,6 +7830,7 @@ export function createFetchHandler(): (
       url,
       handleCors,
       checkPermission,
+      _context?.userId ?? null,
     )
     if (mixingResponse) return mixingResponse
 

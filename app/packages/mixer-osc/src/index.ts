@@ -1,4 +1,6 @@
 // The console core Church Hub uses: what the server imports from @church-hub/mixer-osc.
+export { KnobChanges, type KnobChange } from './changes/knob-changes.js'
+export { OwnWrites } from './changes/own-writes.js'
 export type {
   ConnectionConfig,
   DeviceDriver,
