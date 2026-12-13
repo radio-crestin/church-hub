@@ -157,5 +157,13 @@
     "missingHint": "Poate a fost ștearsă sau nu s-a sincronizat încă pe acest dispozitiv.",
     "copyFailed": "Nu s-a putut copia linkul. Încearcă din nou.",
     "copied": "Link copiat. Îl pot deschide cei din biserica ta."
+  },
+  "picker": {
+    "placeholder": "Alege…",
+    "search": "Caută…",
+    "none": "Nu s-a găsit niciun rezultat.",
+    "create": "Creează",
+    "createOption": "{{action}} „{{name}}”",
+    "selected": "Opțiuni selectate: {{count}}"
   }
 }

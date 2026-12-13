@@ -540,5 +540,13 @@
       "upToDate": "Încărcare la zi",
       "lastError": "Ultima eroare: {{error}}"
     }
+  },
+  "youtubeConnection": {
+    "connecting": "Se conectează la YouTube…",
+    "connected": "Canal YouTube conectat",
+    "redirecting": "Se deschid setările YouTube…",
+    "failed": "Nu s-a putut stabili conexiunea cu YouTube",
+    "incomplete": "Conectarea nu s-a încheiat. Conectează din nou contul YouTube.",
+    "saveFailed": "Nu s-a putut salva conexiunea. Conectează din nou contul YouTube."
   }
 }

@@ -157,5 +157,13 @@
     "missingHint": "It may have been deleted or may not have synced to this device yet.",
     "copyFailed": "Couldn’t copy the link. Try again.",
     "copied": "Link copied. People in your church can open it."
+  },
+  "picker": {
+    "placeholder": "Choose…",
+    "search": "Search…",
+    "none": "No matches found.",
+    "create": "Create",
+    "createOption": "{{action}} “{{name}}”",
+    "selected": "Selected: {{count}}"
   }
 }

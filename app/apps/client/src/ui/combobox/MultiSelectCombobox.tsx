@@ -1,6 +1,7 @@
 import { Check, ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 
 import { ClearSearchButton } from '../search'
 
@@ -36,7 +37,7 @@ export function MultiSelectCombobox({
   options,
   value,
   onChange,
-  placeholder = 'Select...',
+  placeholder: placeholderProp,
   allSelectedLabel,
   disabled = false,
   className = '',
@@ -44,6 +45,8 @@ export function MultiSelectCombobox({
   emptyMeansAll = false,
   allOptionLabel,
 }: MultiSelectComboboxProps) {
+  const { t } = useTranslation('common')
+  const placeholder = placeholderProp ?? t('picker.placeholder')
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [dropdownPosition, setDropdownPosition] = useState<{
@@ -86,7 +89,7 @@ export function MultiSelectCombobox({
     if (selectedOptions.length === 1) {
       return selectedOptions[0].label
     }
-    return `${selectedOptions.length} selected`
+    return t('picker.selected', { count: selectedOptions.length })
   }
 
   useEffect(() => {
@@ -244,7 +247,7 @@ export function MultiSelectCombobox({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Search..."
+                  placeholder={t('picker.search')}
                   className={`w-full h-8 pl-2.5 bg-field rounded-lg text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
                     search ? 'pr-7' : 'pr-2'
                   }`}
@@ -289,7 +292,7 @@ export function MultiSelectCombobox({
               )}
               {filteredOptions.length === 0 ? (
                 <div className="px-2.5 py-1.5 text-sm text-fg-hint">
-                  No options found
+                  {t('picker.none')}
                 </div>
               ) : (
                 filteredOptions.map((option) => {

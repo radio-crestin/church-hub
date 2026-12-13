@@ -51,5 +51,8 @@
   "demoClosedHint": "Deschide din nou pagina Church Hub și apasă pe ecranul din sală.",
   "libraryLoadFailed": "Nu s-a putut încărca lista de cântări ({{status}}). Încearcă din nou mai târziu.",
   "libraryInvalid": "Nu s-a putut citi lista de cântări. Încearcă din nou mai târziu.",
-  "songsDownloadFailed": "Nu s-au putut descărca cântările ({{status}}). Încearcă din nou mai târziu."
+  "songsDownloadFailed": "Nu s-au putut descărca cântările ({{status}}). Încearcă din nou mai târziu.",
+  "crashTitle": "A apărut o problemă în Church Hub",
+  "crashDescription": "Eroarea a fost raportată automat. Reîncarcă aplicația ca să încerci din nou.",
+  "crashReload": "Reîncarcă"
 }

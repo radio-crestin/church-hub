@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 
 import { ClearSearchButton } from '../search'
 
@@ -41,8 +42,8 @@ export function Combobox({
   onChange,
   onCreateNew,
   onDelete,
-  placeholder = 'Select...',
-  createNewLabel = 'Create',
+  placeholder: placeholderProp,
+  createNewLabel,
   disabled = false,
   allowClear = true,
   allowDelete = false,
@@ -50,6 +51,8 @@ export function Combobox({
   portalContainer,
   testId,
 }: ComboboxProps) {
+  const { t } = useTranslation('common')
+  const placeholder = placeholderProp ?? t('picker.placeholder')
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [isCreating, setIsCreating] = useState(false)
@@ -231,7 +234,7 @@ export function Combobox({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Search..."
+                  placeholder={t('picker.search')}
                   className={`w-full h-8 pl-2.5 bg-field rounded-lg text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
                     search ? 'pr-7' : 'pr-2'
                   }`}
@@ -256,13 +259,16 @@ export function Combobox({
                   className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm text-fg hover:bg-hover disabled:opacity-50"
                 >
                   <Plus strokeWidth={1.5} className="w-4 h-4 text-fg-label" />
-                  {createNewLabel} "{search}"
+                  {t('picker.createOption', {
+                    action: createNewLabel ?? t('picker.create'),
+                    name: search,
+                  })}
                 </button>
               )}
 
               {filteredOptions.length === 0 && !showCreateOption ? (
                 <div className="px-2.5 py-1.5 text-sm text-fg-hint">
-                  No options found
+                  {t('picker.none')}
                 </div>
               ) : (
                 filteredOptions.map((option) => (
@@ -317,7 +323,7 @@ export function Combobox({
                           type="button"
                           onClick={(e) => handleDelete(e, option.value)}
                           className="p-1 rounded-md opacity-0 group-hover:opacity-100 hover:bg-hover text-fg-hint hover:text-red-600 dark:hover:text-red-400 transition-opacity"
-                          title="Delete"
+                          title={t('buttons.delete')}
                         >
                           <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                         </button>

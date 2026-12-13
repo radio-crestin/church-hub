@@ -537,5 +537,13 @@
       "upToDate": "Up to date",
       "lastError": "Last error: {{error}}"
     }
+  },
+  "youtubeConnection": {
+    "connecting": "Connecting to YouTube…",
+    "connected": "YouTube channel connected",
+    "redirecting": "Opening YouTube settings…",
+    "failed": "Couldn’t connect to YouTube",
+    "incomplete": "Sign-in was incomplete. Connect your YouTube account again.",
+    "saveFailed": "Couldn’t save the connection. Try connecting again."
   }
 }

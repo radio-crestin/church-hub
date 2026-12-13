@@ -710,5 +710,8 @@
     "format": "End each line with [S], [A], [V], [VT], or [SC].",
     "unknown": "Check the code at the end of the line.",
     "empty": "Enter text before the code."
+  },
+  "songMatch": {
+    "done": "All songs matched or skipped."
   }
 }

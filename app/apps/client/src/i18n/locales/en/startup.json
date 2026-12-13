@@ -51,5 +51,8 @@
   "demoClosedHint": "Open the Church Hub page again and click its church screen.",
   "libraryLoadFailed": "Couldn’t load the song list ({{status}}). Try again later.",
   "libraryInvalid": "Couldn’t read the song list. Try again later.",
-  "songsDownloadFailed": "Couldn’t download the songs ({{status}}). Try again later."
+  "songsDownloadFailed": "Couldn’t download the songs ({{status}}). Try again later.",
+  "crashTitle": "Church Hub ran into a problem",
+  "crashDescription": "The error was reported automatically. Reload the app to try again.",
+  "crashReload": "Reload"
 }

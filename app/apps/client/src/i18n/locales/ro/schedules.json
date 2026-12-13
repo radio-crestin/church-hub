@@ -739,5 +739,8 @@
     "format": "Încheie fiecare rând cu [C], [A], [V], [VT] sau [SC].",
     "unknown": "Verifică acest cod de la sfârșitul rândului.",
     "empty": "Scrie textul înaintea codului."
+  },
+  "songMatch": {
+    "done": "Toate cântările au fost găsite sau omise."
   }
 }

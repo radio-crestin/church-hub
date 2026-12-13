@@ -7,11 +7,13 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { getCurrentRoute } from '~/features/analytics/utils/currentRoute'
 import { captureError } from '~/utils/error-handler'
 
 export default function DefaultCatchBoundary({ error }: ErrorComponentProps) {
+  const { t } = useTranslation('common')
   const router = useRouter()
   const isRoot = useMatch({
     strict: false,
@@ -43,14 +45,14 @@ export default function DefaultCatchBoundary({ error }: ErrorComponentProps) {
           }}
           className="inline-flex h-8 items-center px-3 bg-field hover:bg-hover rounded-lg text-sm font-medium text-fg transition-colors"
         >
-          Try Again
+          {t('buttons.retry')}
         </button>
         {isRoot ? (
           <Link
             to="/present"
             className="inline-flex h-8 items-center px-3 bg-field hover:bg-hover rounded-lg text-sm font-medium text-fg transition-colors"
           >
-            Home
+            {t('buttons.startOver')}
           </Link>
         ) : (
           <Link
@@ -61,7 +63,7 @@ export default function DefaultCatchBoundary({ error }: ErrorComponentProps) {
               window.history.back()
             }}
           >
-            Go Back
+            {t('buttons.goBack')}
           </Link>
         )}
       </div>
