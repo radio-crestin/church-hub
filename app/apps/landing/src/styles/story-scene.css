@@ -105,8 +105,8 @@
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 999px;
-    background: rgb(255 255 255 / 0.3);
-    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85);
+    background: color-mix(in srgb, var(--room-text) 30%, transparent);
+    box-shadow: 0 0 0 1.5px var(--room-text);
   }
 
   /* A stage monitor on its stand, turned to the musicians. */
