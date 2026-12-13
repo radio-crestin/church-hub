@@ -8,7 +8,8 @@
  * Each Mac's build is checked before it is kept: Gatekeeper's verdict on the
  * .app and the DMG, its native code all built for that Mac's CPU, the
  * updater signature against the app's pubkey, and the sidecar smoke run
- * from the signed bundle (the Intel one through Rosetta).
+ * from the signed bundle (the Intel one through Rosetta, skipped with a
+ * warning where Rosetta is unavailable, as macOS 28 limits it).
  * The files land in ~/Library/Caches/church-hub/macos-release/v<version>/,
  * named as CI names its macOS assets; `release:macos:publish` puts them on
  * the release.
@@ -16,10 +17,10 @@
  * Usage, from app/: bun run release:macos:build [-- --arch arm64|x64]
  * (SMOKE_PORT moves the smoke run off port 3098.)
  */
-import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { canRunOnThisMac } from './canRunOnThisMac'
 import { cargoTargetDir } from './cargoTargetDir'
 import { checkoutState } from './checkoutState'
 import { macosOutDir, writeMacosBuildInfo } from './macosBuildInfo'
@@ -67,17 +68,22 @@ function pickTargets(): MacosTarget[] {
   return targets
 }
 
-/** The Intel build is smoke-tested through Rosetta on an Apple Silicon Mac. */
-function checkIntelBuildCanRun(targets: MacosTarget[]): void {
-  if (!targets.some((target) => target.arch === 'x64')) return
-  const probe = spawnSync('arch', ['-x86_64', '/usr/bin/true'], {
-    timeout: 30_000,
-  })
-  if (probe.status !== 0) {
-    throw new Error(
-      'This Mac cannot run Intel code, which the Intel build is smoke-tested with: run softwareupdate --install-rosetta --agree-to-license, or build with --arch arm64.',
+/**
+ * The sidecar smoke run from the signed bundle, when this Mac can run its
+ * code; the Intel build without Rosetta keeps only the static checks.
+ */
+function smokeSignedApp(target: MacosTarget, app: string, build: Build): void {
+  if (!canRunOnThisMac(target)) {
+    console.warn(
+      `\nSkipping the smoke run of the ${target.triple} build: this Mac cannot run its code (Rosetta unavailable). It was checked by check-bundle-archs and the signature and notarization checks only.`,
     )
+    return
   }
+  run(
+    'bun',
+    [`--cwd=${SERVER_DIR}`, 'scripts/smoke-compiled-sidecar.ts', '--app', app],
+    build.env,
+  )
 }
 
 function buildTarget(target: MacosTarget, build: Build): void {
@@ -119,11 +125,7 @@ function buildTarget(target: MacosTarget, build: Build): void {
   const foreignCode = bundleArchMismatches(target.triple, [app])
   if (foreignCode.length > 0)
     throw new Error(`Not built for ${target.triple}: ${foreignCode.join('; ')}`)
-  run(
-    'bun',
-    [`--cwd=${SERVER_DIR}`, 'scripts/smoke-compiled-sidecar.ts', '--app', app],
-    build.env,
-  )
+  smokeSignedApp(target, app, build)
 
   copyFileSync(dmg, join(build.outDir, names.versionedDmg))
   copyFileSync(dmg, join(build.outDir, names.dmg))
@@ -133,7 +135,6 @@ function buildTarget(target: MacosTarget, build: Build): void {
 
 const version = readTauriConfig().version
 const targets = pickTargets()
-checkIntelBuildCanRun(targets)
 const { commit, dirty } = checkoutState()
 const identity = developerIdIdentity()
 const notary = notaryKey()
