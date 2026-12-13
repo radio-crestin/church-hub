@@ -27,7 +27,7 @@ They are all in one file: `app/apps/client/src/features/app-banner/storeIds.ts`.
 | Constant | Value | When it changes |
 |---|---|---|
 | `IOS_APP_ID` | `CKFK7S3569.ro.radiocrestin.churchhub` (team ID + bundle ID) | never, once published |
-| `APP_STORE_ID` | empty | Set it to the app's numeric Apple ID (App Store Connect › App Information) once the app is on the App Store. iPhones get Safari's Smart App Banner only once it is set. |
+| `APP_STORE_ID` | `6846588018`, the app's numeric Apple ID (App Store Connect › App Information) | never, once published. Safari's Smart App Banner names it; empty, iPhones would get no banner. |
 | `ANDROID_PACKAGE`, `PLAY_STORE_URL` | `ro.radiocrestin.churchhub` | never, once published |
 | `ANDROID_CERT_FINGERPRINTS` | the upload key's SHA-256 | Add Google Play's app-signing key: it is one more line in the array. Copy its SHA-256 from Play Console › App integrity › App signing. Play re-signs the app with that key, so phones that install the app from Play only verify links once its fingerprint is listed. |
 
@@ -42,5 +42,5 @@ After a change, rebuild and deploy the web app (`bun run build:public`, `deploy/
 ## "Open in the app" on the web app
 The public web app offers the store app on phones and tablets, on the paths the app opens (`features/app-banner`, started from `src/publicApp.tsx`):
 - **Android:** once the page shows, a banner at the top of the page; the page moves down below it (`--top-inset` in `styles.css`), so the page's own header and bottom bar stay clear. Its **Open** button is an intent link: `intent://hub.radiocrestin.ro<path?query#hash>#Intent;scheme=https;package=ro.radiocrestin.churchhub;S.browser_fallback_url=<Play Store page>;end`. It opens the same page in the app, or the Play Store page when the app isn't installed. Closing the banner is remembered in `localStorage` (`church-hub-app-banner-dismissed`). Its code loads only on Android.
-- **iPhone and iPad:** Safari's own Smart App Banner, from an `apple-itunes-app` meta tag whose `app-argument` is the page's address. It appears only once `APP_STORE_ID` is set.
+- **iPhone and iPad:** Safari's own Smart App Banner, from an `apple-itunes-app` meta tag (`app-id=6846588018, app-argument=<the page's address>`). Its button opens the page in the app, or the App Store page when the app isn't installed.
 - Never on a computer, inside the app (Tauri), on the landing's paths or on the demo.

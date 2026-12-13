@@ -11,10 +11,11 @@ export const APP_LINK_HOST = 'hub.radiocrestin.ro'
 export const IOS_APP_ID = 'CKFK7S3569.ro.radiocrestin.churchhub'
 
 /**
- * The App Store's numeric id of the app (apps.apple.com/app/id<this>),
- * empty until it is published there: no Smart App Banner while it is.
+ * The App Store's numeric id of the app (its Apple ID in App Store Connect,
+ * apps.apple.com/app/id<this>): Safari's Smart App Banner names it. Empty,
+ * there would be no banner.
  */
-export const APP_STORE_ID = ''
+export const APP_STORE_ID = '6846588018'
 
 export const ANDROID_PACKAGE = 'ro.radiocrestin.churchhub'
 

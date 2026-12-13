@@ -8,14 +8,12 @@ import {
 
 import { scriptsLoaded } from './helpers/page-scripts'
 import { PublicAppServer } from './helpers/public-app'
-import { smartAppBannerContent } from '../src/features/app-banner/smartAppBanner'
-import { APP_STORE_ID } from '../src/features/app-banner/storeIds'
 
 /**
  * The web app offers the store app on a phone (features/app-banner): our
  * banner on Android, whose button opens the same page in the app by an
- * intent link; Safari's Smart App Banner on an iPhone once the app has an
- * App Store id; nothing on a computer. The hub serves the files that let
+ * intent link; Safari's Smart App Banner on an iPhone, opening the page
+ * it is on; nothing on a computer. The hub serves the files that let
  * iOS and Android open its links in the app (docs/app-links.md). The
  * functions behind them: app-banner.api.spec.ts.
  */
@@ -192,18 +190,17 @@ test.describe
       await page.context().close()
     })
 
-    test('an iPhone gets Safari’s Smart App Banner once the app has an App Store id', async ({
+    test('an iPhone gets Safari’s Smart App Banner, opening the page it is on in the app', async ({
       browser,
     }) => {
       const page = await openSongPage(browser, 'iPhone 15')
       await expectNoBanner(page)
-      const meta = page.locator('meta[name="apple-itunes-app"]')
-      const content = smartAppBannerContent(
-        APP_STORE_ID,
-        `${publicApp.url}${SONG_PAGE}`,
+      await expect(
+        page.locator('meta[name="apple-itunes-app"]'),
+      ).toHaveAttribute(
+        'content',
+        `app-id=6846588018, app-argument=${publicApp.url}${SONG_PAGE}`,
       )
-      if (content) await expect(meta).toHaveAttribute('content', content)
-      else await expect(meta).toHaveCount(0)
       await page.context().close()
     })
   })

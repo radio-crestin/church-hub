@@ -19,8 +19,8 @@ const WINDOWS = devices['Desktop Chrome'].userAgent
 test('the Smart App Banner opens the page it is on in the app, once the app has an App Store id', () => {
   const page = 'https://hub.radiocrestin.ro/grace-church/song/abc?v=1,2#t'
   expect(smartAppBannerContent('', page)).toBeNull()
-  expect(smartAppBannerContent('6739912345', page)).toBe(
-    'app-id=6739912345, app-argument=https://hub.radiocrestin.ro/grace-church/song/abc?v=1%2C2#t',
+  expect(smartAppBannerContent('6846588018', page)).toBe(
+    'app-id=6846588018, app-argument=https://hub.radiocrestin.ro/grace-church/song/abc?v=1%2C2#t',
   )
 })
 
