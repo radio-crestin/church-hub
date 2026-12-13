@@ -15,7 +15,7 @@ import { requireSetting } from './signingVault'
 
 const STORE_ID = 'ro.radiocrestin.churchhub'
 const GEN = join(TAURI_DIR, 'gen', 'apple')
-const IPA = join(GEN, 'build', 'arm64', 'Church Hub.ipa')
+const IPA = join(GEN, 'build', 'arm64', 'church-hub.ipa')
 const FIND_ISSUER =
   'Copy the Issuer ID from App Store Connect › Users and Access › Integrations › App Store Connect API, then run: bun run mobile:set ascIssuerId <id>'
 

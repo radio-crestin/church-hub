@@ -85,7 +85,7 @@ From `app/`, on the release Mac:
 | Android upload key, once | `bun run mobile:android:key` | `~/.church-hub-signing/android-upload.jks`, password in the Keychain; prints the SHA-256 fingerprint |
 | Android release | `bun run mobile:android:release` | `tauri/gen/android/church-hub-<version>.aab`, signed with the upload key, for the Play Console |
 | iOS issuer ID, once | `bun run mobile:set ascIssuerId <id>` | It is shown in App Store Connect › Users and Access › Integrations › App Store Connect API |
-| iOS release | `bun run mobile:ios:upload` | Signs the app (Xcode's automatic signing with the API key), builds `Church Hub.ipa` and sends it to TestFlight |
+| iOS release | `bun run mobile:ios:upload` | Signs the app (Xcode's automatic signing with the API key), builds `church-hub.ipa` and sends it to TestFlight |
 
 Each upload needs a new version: the stores take the version from `tauri.conf.json`. Android's version code is `major×1000000 + minor×1000 + patch`.
 
