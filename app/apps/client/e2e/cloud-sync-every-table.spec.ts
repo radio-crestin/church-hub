@@ -107,6 +107,17 @@ async function userWithPhone(
   }
 }
 
+/** Adds a row through the API; returns the path that deletes it. */
+async function addRow(
+  request: APIRequestContext,
+  path: string,
+  data: Record<string, unknown>,
+): Promise<string> {
+  const added = await request.post(path, { data })
+  expect(added.status(), path).toBe(201)
+  return `${path}/${(await added.json()).data.id}`
+}
+
 async function tagName(request: APIRequestContext, id: number) {
   const tags = (await (await request.get('/api/song-tags')).json()).data as {
     id: number
@@ -242,23 +253,22 @@ test.describe
           })
         ).json()
       ).data.id
-      await request.post('/api/song-bookmarks', { data: { songId: song.id } })
-      await request.post('/api/song-bookmark-notes', {
-        data: { content: `E2E song note ${stamp}` },
-      })
       const verse = (
         await (await request.get('/api/bible/search?q=Ioan%203:16')).json()
       ).data.results[0]
-      await request.post('/api/bible-bookmarks', {
-        data: { verseId: verse.id },
-      })
-      await request.post('/api/bible-bookmark-notes', {
-        data: { content: `E2E Bible note ${stamp}` },
-      })
-      const playlist = await request.post('/api/music/playlists', {
-        data: { name: `E2E playlist ${stamp}` },
-      })
-      const playlistId = (await playlist.json()).data.id as number
+      const rows = [
+        await addRow(request, '/api/song-bookmarks', { songId: song.id }),
+        await addRow(request, '/api/song-bookmark-notes', {
+          content: `E2E song note ${stamp}`,
+        }),
+        await addRow(request, '/api/bible-bookmarks', { verseId: verse.id }),
+        await addRow(request, '/api/bible-bookmark-notes', {
+          content: `E2E Bible note ${stamp}`,
+        }),
+        await addRow(request, '/api/music/playlists', {
+          name: `E2E playlist ${stamp}`,
+        }),
+      ]
       await request.post('/api/settings/app_settings', {
         data: { key: 'search_synonyms', value: synonymsSetting(`e2e${stamp}`) },
       })
@@ -308,8 +318,9 @@ test.describe
           (change) => change.type === 'setting' && change.uuid === 'theme',
         ),
       ).toBe(false)
-      // The music page lists every playlist: leave none behind.
-      await request.delete(`/api/music/playlists/${playlistId}`)
+      // Marcaje and the music page list every one of them: leave none behind
+      // (an Ioan 3:16 left marked turned a later spec's "mark" into "unmark").
+      for (const row of rows) await request.delete(row)
     })
 
     test('a phone changes what its user may; the PC applies it; the rest is refused with the permission', async ({
