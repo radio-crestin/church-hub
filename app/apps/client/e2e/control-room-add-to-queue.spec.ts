@@ -341,14 +341,25 @@ test.describe('The control room queue', () => {
     const outer = await createPresentation(request, created, outerTitle, [
       { slideType: 'announcement', slideContent: '<p>Primul</p>' },
     ])
+    // A program either may hold: once it lists, the picker has read them all.
+    const other = await createPresentation(
+      request,
+      created,
+      `E2E Other ${tag}`,
+      [{ slideType: 'announcement', slideContent: '<p>Altul</p>' }],
+    )
+    const option = (id: number) =>
+      page.getByTestId('add-program').locator(`[data-schedule-id="${id}"]`)
 
     // On a normal program's page: Add → Program puts the other one in.
     await page.goto(`/schedules/${outer}`)
     await page.getByTestId('schedule-add-item').click()
     await addMenu(page).getByTestId('add-schedule-item-program').click()
     const picker = page.getByTestId('add-program')
+    // The programs load as it opens: Enter before they did adds nothing.
+    await expect(option(inner)).toBeVisible()
     // This program itself is no choice.
-    await expect(picker.locator(`[data-schedule-id="${outer}"]`)).toHaveCount(0)
+    await expect(option(outer)).toHaveCount(0)
     await picker.getByTestId('add-program-search').fill(innerTitle)
     await picker.getByTestId('add-program-search').press('Enter')
     await expect(picker).toBeHidden()
@@ -371,13 +382,9 @@ test.describe('The control room queue', () => {
     await page.goto(`/schedules/${inner}`)
     await page.getByTestId('schedule-add-item').click()
     await addMenu(page).getByTestId('add-schedule-item-program').click()
-    await expect(page.getByTestId('add-program')).toBeVisible()
-    await expect(
-      page.getByTestId('add-program').locator(`[data-schedule-id="${outer}"]`),
-    ).toHaveCount(0)
-    await expect(
-      page.getByTestId('add-program').locator(`[data-schedule-id="${inner}"]`),
-    ).toHaveCount(0)
+    await expect(option(other)).toBeVisible()
+    await expect(option(outer)).toHaveCount(0)
+    await expect(option(inner)).toHaveCount(0)
     // And the server refuses it all the same.
     const refused = await request.post(`/api/schedules/${inner}/items`, {
       data: { childScheduleId: outer },
