@@ -35,7 +35,7 @@ import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg
 
 const TAURI_DIR = join(import.meta.dir, '..', '..', '..', 'tauri')
 const BIN_DIR = join(TAURI_DIR, 'bin')
-const ENTITLEMENTS = join(TAURI_DIR, 'Entitlements.plist')
+const ENTITLEMENTS = join(TAURI_DIR, 'ffmpeg-entitlements.plist')
 const DOWNLOAD_TIMEOUT_MS = 15 * 60_000
 /**
  * Windows' own bsdtar, by its path: a Git Bash PATH finds GNU tar first,
@@ -92,8 +92,10 @@ async function cachedExecutable(build: FfmpegBuild): Promise<string> {
 /**
  * The macOS build comes signed by its builder with the hardened runtime and
  * no entitlements, under which macOS refuses it the camera and microphone.
- * Signed again ad hoc with the app's entitlements: an unsigned app runs it
- * as it is, and a signed one signs it again with its own identity.
+ * Signed again ad hoc, as the app and the sidecar are (no Developer ID
+ * today), with its own entitlements only (camera, microphone). A Developer
+ * ID build must sign it again with them: Tauri would give every external
+ * binary the app's entitlements.
  */
 function signForCapture(executable: string): void {
   execFileSync(
