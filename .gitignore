@@ -134,3 +134,6 @@ test-results/
 
 # Security task notes stay local, never in the public repo
 .claude/tasks-private/
+
+# Store listing graphics, rendered by app/apps/client/scripts/store-assets.ts
+/store-assets/
