@@ -976,7 +976,14 @@ test.describe('Landing page', () => {
         await expect(
           page.locator('[data-chapter-figure][data-active]'),
         ).toHaveCount(1)
-        const screen = figure.getByRole('img')
+        // Screen readers meet each screen after its chapter; the sticky
+        // copy beside the rail is for the eyes only.
+        await expect(item.getByRole('img')).toHaveAttribute(
+          'alt',
+          chapter.alt[locale],
+        )
+        await expect(figure.getByRole('img')).toHaveCount(0)
+        const screen = figure.locator('img')
         await expect(screen).toHaveAttribute('alt', chapter.alt[locale])
         await expect(screen).toHaveAttribute(
           'src',

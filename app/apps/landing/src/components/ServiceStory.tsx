@@ -126,13 +126,15 @@ export function ServiceStory() {
                   {chapter.title}
                 </h3>
                 <p className="body-text mt-2">{chapter.body}</p>
-                <figure className="story-frame mt-6 md:hidden">
+                {/* Beside the rail the sticky screen shows it; screen readers
+                    still read it here, after its chapter. */}
+                <figure className="story-frame mt-6 md:sr-only">
                   <ChapterScreen name={chapter.screen} alt={chapter.alt} />
                 </figure>
               </li>
             ))}
           </ol>
-          <div className="hidden md:col-span-7 md:block">
+          <div className="hidden md:col-span-7 md:block" aria-hidden="true">
             <div className="story-sticky">
               {chapters.map((chapter, index) => (
                 <figure

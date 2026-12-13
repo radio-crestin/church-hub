@@ -317,9 +317,9 @@
   }
 
   /* The run-of-show: a rail of chapters beside one sticky screen (from
-     48rem). On phones the time leads the title, then sits above it; from
-     64rem it is a column of its own, right-aligned against the rail, as on
-     a printed order of service. */
+     48rem). The time sits above each title; from 64rem it is a column of
+     its own, right-aligned against the rail, as on a printed order of
+     service. */
   .story-rail {
     --rail-x: 0.3125rem;
     --rail-pad: 2rem;
@@ -363,12 +363,8 @@
       box-shadow 240ms var(--ease-out-expo);
   }
 
-  /* On phones the time keeps its own column; the title wraps in the other. */
+  /* The time sits above the title, so every title starts at the rail. */
   .story-title {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 0.5rem;
-    align-items: baseline;
     font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
     line-height: 1.2;
     font-weight: 650;
@@ -378,11 +374,12 @@
   }
 
   .story-time {
+    display: block;
+    margin-bottom: 0.25rem;
     font-size: 0.6em;
     font-weight: 500;
     letter-spacing: 0;
     color: var(--color-fg-hint);
-    vertical-align: 0.15em;
   }
 
   @media (width >= 48rem) {
@@ -390,18 +387,8 @@
       gap: 0;
     }
 
-    /* The rail's column is narrow here: the time goes above the title. */
-    .story-title {
-      display: block;
-    }
-
-    .story-time {
-      display: block;
-      margin-bottom: 0.25rem;
-    }
-
     .story-chapter {
-      min-height: 62vh;
+      min-height: 50vh;
       padding-bottom: 4rem;
     }
 
@@ -443,7 +430,6 @@
       font-size: 0.875rem;
       line-height: 1.3;
       text-align: right;
-      vertical-align: baseline;
       text-wrap: balance;
     }
   }
@@ -551,6 +537,10 @@
 
   .more-row > dt {
     text-wrap: balance;
+  }
+
+  .more-row > dd {
+    text-wrap: pretty;
   }
 
   @media (width >= 40rem) {
