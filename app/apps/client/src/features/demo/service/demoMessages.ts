@@ -24,8 +24,13 @@ export function announceDemoStarted(): void {
   }
 }
 
+/** Framed in a landing page, which shows the demo once it says it is ready. */
+export function isFramedDemo(): boolean {
+  return window.parent !== window
+}
+
 export function announceDemoReady(): void {
-  if (window.parent === window) return
+  if (!isFramedDemo()) return
   window.parent.postMessage({ type: DEMO_READY }, window.location.origin)
 }
 

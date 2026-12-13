@@ -223,7 +223,19 @@ const FADE_MS = 200
 /** Never longer than this over an app that still waits on something. */
 const MAX_WAIT_FOR_APP_MS = 10_000
 
+let fades = true
+
+/**
+ * The loading page leaves at once, unfaded: for an app framed in a page
+ * that shows it only once it is ready (the landing's demo), where nobody
+ * sees the fade and it would only hold that moment back.
+ */
+export function skipLoadingScreenFade(): void {
+  fades = false
+}
+
 function fadeOut(loadingEl: HTMLElement) {
+  if (!fades) return loadingEl.remove()
   // The app is live under it while it fades: let clicks and drags through.
   loadingEl.style.pointerEvents = 'none'
   loadingEl.style.transition = `opacity ${FADE_MS}ms ease-out`
