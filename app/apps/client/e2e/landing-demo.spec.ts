@@ -161,6 +161,150 @@ test.describe
       await context.close()
     })
 
+    test('the church’s screen opens in a tab of its own, in step with its landing tab’s app and no other, back after a reload, closed with it', async ({
+      browser,
+    }) => {
+      test.setTimeout(480_000)
+      const { context, page, violations } = await visit(browser, {
+        width: 1440,
+        height: 900,
+      })
+      const scene = page.locator('[data-tour]')
+      await expect(scene).toHaveAttribute('data-live', 'ready', {
+        timeout: 150_000,
+      })
+      const heroScreen = page.frameLocator('.projection-screen iframe')
+      await expect(heroScreen.getByText(FIRST_SLIDE).last()).toBeVisible({
+        timeout: 60_000,
+      })
+
+      // The screen says, under the pointer, that it opens in a new tab.
+      const openScreen = page.locator('[data-demo-open-screen]')
+      await expect(openScreen).toHaveAttribute('target', '_blank')
+      await openScreen.hover()
+      await expect(openScreen.locator('.screen-open-hint')).toHaveCSS(
+        'opacity',
+        '1',
+      )
+      await expect(openScreen).toHaveAccessibleName(
+        'Open the screen in a new tab',
+      )
+      const session = new URL(
+        (await openScreen.getAttribute('href')) ?? '',
+        landing.url,
+      ).searchParams.get('session')
+      expect(session).toBeTruthy()
+
+      // Clicked: a new tab, on the slide the hero's screen shows.
+      const opening = context.waitForEvent('page')
+      await openScreen.click()
+      const tab = await opening
+      expect(new URL(tab.url()).pathname).toBe('/demo/screen')
+      await expect(tab.getByText(FIRST_SLIDE).last()).toBeVisible({
+        timeout: 60_000,
+      })
+
+      // Next in the hero's app: both screens move together.
+      await scene.scrollIntoViewIfNeeded()
+      await clickInWindow(
+        page,
+        demoFrame(page)
+          .getByRole('button', { name: 'Next', exact: true })
+          .first(),
+      )
+      await expect(heroScreen.getByText(SECOND_SLIDE).last()).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(tab.getByText(SECOND_SLIDE).last()).toBeVisible({
+        timeout: 15_000,
+      })
+
+      // Hidden (Esc), then shown again (Enter): both clear, both come back.
+      await page.keyboard.press('Escape')
+      await expect(heroScreen.getByText(SECOND_SLIDE)).toHaveCount(0, {
+        timeout: 15_000,
+      })
+      await expect(tab.getByText(SECOND_SLIDE)).toHaveCount(0, {
+        timeout: 15_000,
+      })
+      await page.keyboard.press('Enter')
+      await expect(heroScreen.getByText(SECOND_SLIDE).last()).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(tab.getByText(SECOND_SLIDE).last()).toBeVisible({
+        timeout: 15_000,
+      })
+
+      // A second landing tab: a demo and a session of its own. Its screen,
+      // opened from the keyboard, shows its slides, never the first's, and
+      // hiding it there leaves the first tab's screen as it is.
+      const other = await context.newPage()
+      await other.goto(`${landing.url}/en/`)
+      await expect(other.locator('[data-tour]')).toHaveAttribute(
+        'data-live',
+        'ready',
+        { timeout: 150_000 },
+      )
+      const otherOpen = other.locator('[data-demo-open-screen]')
+      expect(
+        new URL(
+          (await otherOpen.getAttribute('href')) ?? '',
+          landing.url,
+        ).searchParams.get('session'),
+      ).not.toBe(session)
+      const otherOpening = context.waitForEvent('page')
+      await otherOpen.focus()
+      await other.keyboard.press('Enter')
+      const otherTab = await otherOpening
+      await expect(otherTab.getByText(FIRST_SLIDE).last()).toBeVisible({
+        timeout: 60_000,
+      })
+      await expect(otherTab.getByText(SECOND_SLIDE)).toHaveCount(0)
+      await expect(tab.getByText(SECOND_SLIDE).last()).toBeVisible()
+      await expect(tab.getByText(FIRST_SLIDE)).toHaveCount(0)
+      await other.locator('[data-tour]').scrollIntoViewIfNeeded()
+      await clickInWindow(
+        other,
+        demoFrame(other)
+          .getByRole('button', { name: 'Next', exact: true })
+          .first(),
+      )
+      await expect(otherTab.getByText(SECOND_SLIDE).last()).toBeVisible({
+        timeout: 15_000,
+      })
+      await other.keyboard.press('Escape')
+      await expect(otherTab.getByText(SECOND_SLIDE)).toHaveCount(0, {
+        timeout: 15_000,
+      })
+      await expect(tab.getByText(SECOND_SLIDE).last()).toBeVisible()
+      await other.close()
+      await otherTab.close()
+
+      // The landing tab reloaded: the same session, a fresh demo, and the
+      // screen's tab on it.
+      await page.reload()
+      await expect(scene).toHaveAttribute('data-live', 'ready', {
+        timeout: 150_000,
+      })
+      expect(
+        new URL(
+          (await openScreen.getAttribute('href')) ?? '',
+          landing.url,
+        ).searchParams.get('session'),
+      ).toBe(session)
+      await expect(tab.getByText(FIRST_SLIDE).last()).toBeVisible({
+        timeout: 60_000,
+      })
+
+      // The landing tab closed: the screen's tab says so.
+      expect(violations).toEqual([])
+      await page.close()
+      await expect(tab.getByText('The demo was closed')).toBeVisible({
+        timeout: 15_000,
+      })
+      await context.close()
+    })
+
     test('someone who uses the web app, its service worker installed, still gets the landing and its demo', async ({
       browser,
     }) => {
