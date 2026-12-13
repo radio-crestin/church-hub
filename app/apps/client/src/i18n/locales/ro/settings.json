@@ -820,6 +820,9 @@
           "title": "Conectează-te la calculatorul bisericii",
           "hint": "Scanează codul QR din Church Hub de pe calculator."
         },
+        "install": {
+          "note": "Nu ai încă Church Hub pe calculatorul bisericii? Instalează-l mai întâi acolo, ca să-l poți folosi din telefon. E gratuit, pentru macOS, Windows și Linux:"
+        },
         "withoutComputer": "Nu ești lângă calculatorul bisericii?",
         "demo": {
           "title": "Încearcă demonstrația",

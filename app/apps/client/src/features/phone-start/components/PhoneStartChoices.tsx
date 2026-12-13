@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
+import { InstallOnComputerNote } from './InstallOnComputerNote'
 import { StartChoice } from './StartChoice'
 
 interface PhoneStartChoicesProps {
@@ -13,7 +14,8 @@ interface PhoneStartChoicesProps {
 
 /**
  * The phone's first screen: connecting to the church computer comes
- * first; without one, trying the demo church (online only).
+ * first, with where to get Church Hub for it; without one, trying the demo
+ * church (online only).
  */
 export function PhoneStartChoices({
   onConnect,
@@ -60,6 +62,7 @@ export function PhoneStartChoices({
           <p className="text-center text-xs text-fg-hint">
             {t('sections.apiUrl.start.connect.hint')}
           </p>
+          <InstallOnComputerNote />
         </div>
 
         <div className="space-y-3">

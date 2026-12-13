@@ -814,6 +814,9 @@
           "title": "Connect to your church computer",
           "hint": "Scan the QR code in Church Hub on the computer."
         },
+        "install": {
+          "note": "No Church Hub on the church computer yet? Install it there first, so your phone can control it. It’s free for macOS, Windows, and Linux:"
+        },
         "withoutComputer": "Away from the church computer?",
         "demo": {
           "title": "Try the demo",

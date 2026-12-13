@@ -80,7 +80,13 @@ async function openPhoneApp(
     locale,
   })
   await phone.addInitScript((link) => {
+    const calls: [string, unknown][] = []
+    const invoke = async (command: string, args?: unknown) => {
+      calls.push([command, args])
+      return command === 'plugin:deep-link|get_current' && link ? [link] : null
+    }
     Object.assign(window, {
+      __tauriCalls: calls,
       __TAURI_INTERNALS__: {
         metadata: {
           currentWindow: { label: 'main' },
@@ -89,8 +95,7 @@ async function openPhoneApp(
         transformCallback: () => 0,
         unregisterCallback: () => undefined,
         convertFileSrc: (path: string) => path,
-        invoke: async (command: string) =>
-          command === 'plugin:deep-link|get_current' && link ? [link] : null,
+        invoke,
       },
     })
   }, openedWith ?? null)
@@ -159,6 +164,59 @@ test.describe('The phone app with no church computer', () => {
     await app.getByTestId('phone-start-back').click()
     await expect(firstScreen(app)).toBeVisible()
     await phone.close()
+  })
+
+  test('the first screen says to install Church Hub on the church computer, with its address, which opens in the phone’s browser', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    // The app's global API (withGlobalTauri), as the phone's webview has it.
+    await app.evaluate(() => {
+      const internals = (
+        window as unknown as {
+          __TAURI_INTERNALS__: {
+            invoke: (command: string, args: unknown) => Promise<unknown>
+          }
+        }
+      ).__TAURI_INTERNALS__
+      Object.assign(window, {
+        __TAURI__: {
+          opener: {
+            openUrl: (url: string) =>
+              internals.invoke('plugin:opener|open_url', { url }),
+          },
+        },
+      })
+    })
+    const note = app.getByTestId('phone-start-install')
+    await expect(note).toContainText(
+      'No Church Hub on the church computer yet? Install it there first, so your phone can control it. It’s free for macOS, Windows, and Linux:',
+    )
+    const link = note.getByRole('link', { name: 'hub.radiocrestin.ro' })
+    await expect(link).toHaveAttribute('href', 'https://hub.radiocrestin.ro/')
+    await link.click()
+    await expect
+      .poll(() =>
+        app.evaluate(() =>
+          (
+            window as unknown as { __tauriCalls: [string, unknown][] }
+          ).__tauriCalls.filter(([command]) => command.includes('open')),
+        ),
+      )
+      .toEqual([
+        ['plugin:opener|open_url', { url: 'https://hub.radiocrestin.ro/' }],
+      ])
+    // Not inside the app: the first screen stays, and no page opened beside it.
+    await expect(firstScreen(app)).toBeVisible()
+    expect(new URL(app.url()).pathname).toBe('/')
+    expect(phone.pages()).toHaveLength(1)
+    await phone.close()
+
+    const romanian = await openPhoneApp(browser, { locale: 'ro-RO' })
+    await expect(romanian.app.getByTestId('phone-start-install')).toContainText(
+      'Nu ai încă Church Hub pe calculatorul bisericii? Instalează-l mai întâi acolo, ca să-l poți folosi din telefon. E gratuit, pentru macOS, Windows și Linux:hub.radiocrestin.ro',
+    )
+    await romanian.phone.close()
   })
 
   test('the demo’s built-in backgrounds come from the public web app on the hub, and offline a slide goes plain', async ({

@@ -198,7 +198,7 @@ The screenshots, in their listing order (the number in each file name):
 3. `3-control-room`: the control room running the program („Duminică dimineața” / "Sunday morning").
 4. `4-bible`: John 3:16, found by its words, on the screen, from Cornilescu 1928 / the KJV.
 5. `5-program`: the service plan, item by item, with each song's key.
-6. `6-first-screen`: the first screen, „Church Hub pe telefon” / "Church Hub on your phone": connecting to the church computer, and „Încearcă demo-ul” / "Try the demo".
+6. `6-first-screen`: the first screen, „Church Hub pe telefon” / "Church Hub on your phone": connecting to the church computer, with where to get the computer app (hub.radiocrestin.ro), and „Încearcă demo-ul” / "Try the demo".
 
 The iPad shots are landscape because the iOS build targets iPad and its wide layout (1376 px) shows the whole app; in portrait (1032 px) the control room runs off the screen. App Store Connect takes either orientation for the 13" iPad. The clock on the slides reads 10:00.
 
