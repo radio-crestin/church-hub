@@ -783,6 +783,8 @@
       "save": "Save and continue",
       "saved": "Server address saved",
       "connectionSuccess": "Connected",
+      "joinedByInvite": "Connected by invite to {{church}}",
+      "joinedByInviteUnnamed": "Connected by invite",
       "scan": "Scan the QR code",
       "authTokenDetected": "Access code detected",
       "reconnect": "Reconnect",

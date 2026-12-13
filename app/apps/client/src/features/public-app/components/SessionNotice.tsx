@@ -10,6 +10,7 @@ interface SessionNoticeProps {
     | 'joinFailed.invalid'
     | 'joinFailed.refused'
     | 'joinFailed.offline'
+    | 'joinFailed.unreachable'
     | 'song.notFound'
     | 'song.offline'
     | 'church.notFound'

@@ -789,6 +789,8 @@
       "save": "Salvează și continuă",
       "saved": "Adresa serverului a fost salvată",
       "connectionSuccess": "Conexiune stabilită",
+      "joinedByInvite": "Conectat prin invitație la {{church}}",
+      "joinedByInviteUnnamed": "Conectat prin invitație",
       "scan": "Scanează codul QR",
       "authTokenDetected": "Cod de acces detectat",
       "reconnect": "Reconectează",

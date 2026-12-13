@@ -173,9 +173,7 @@ test.describe('Hub links open in the phone app', () => {
       { openedWith: `${CHURCH}/songs/${songId}` },
       baseURL,
     )
-    await expect(
-      app.getByRole('heading', { name: 'Connect to server' }),
-    ).toBeVisible()
+    await app.getByTestId('phone-start-connect').click()
     await app
       .locator('#api-url')
       .fill(`${baseURL}/api/auth/user/${encodeURIComponent(user.token)}`)
@@ -192,9 +190,7 @@ test.describe('Hub links open in the phone app', () => {
     baseURL,
   }) => {
     const { phone, app } = await openPhoneApp(browser, {}, baseURL)
-    await expect(
-      app.getByRole('heading', { name: 'Connect to server' }),
-    ).toBeVisible()
+    await expect(app.getByTestId('phone-start')).toBeVisible()
     await answerAsHub(phone)
 
     await tapAppLink(app, `${CHURCH}/song/${LINK_ID}`)
@@ -206,9 +202,7 @@ test.describe('Hub links open in the phone app', () => {
     )
 
     await app.getByTestId('app-link-exit').click()
-    await expect(
-      app.getByRole('heading', { name: 'Connect to server' }),
-    ).toBeVisible()
+    await expect(app.getByTestId('phone-start')).toBeVisible()
     expect(pathOf(app)).toBe('/')
 
     // A shared screen's link cut short: the viewer says so, with the way back.

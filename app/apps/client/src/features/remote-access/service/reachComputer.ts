@@ -36,11 +36,25 @@ async function answersDirectly(apiUrl: string): Promise<boolean> {
   }
 }
 
-/** Routes the app's traffic through `tunnel`, and reconnects once it closes. */
-function useTunnel(tunnel: Tunnel, apiUrl: string, pairing: RemotePairing) {
+/**
+ * Routes the app's traffic through `tunnel`, and reconnects once it
+ * closes; or starts the app over (`startOverOnClose`), which signs in
+ * again on a computer that may have restarted meanwhile.
+ */
+function useTunnel(
+  tunnel: Tunnel,
+  apiUrl: string,
+  pairing: RemotePairing,
+  startOverOnClose = false,
+) {
   installTunnel(tunnel, new URL(apiUrl).origin)
   tunnel.onClose(() => {
     setTunnelOpen(false)
+    if (startOverOnClose) {
+      logger.warn('Tunnel closed; starting over')
+      window.location.reload()
+      return
+    }
     logger.warn('Tunnel closed; reconnecting')
     void reconnect(apiUrl, pairing)
   })
@@ -73,9 +87,13 @@ async function reconnect(apiUrl: string, pairing: RemotePairing) {
  * the church Wi-Fi, with or without Church Hub's backend), else the WebRTC
  * tunnel when the phone was paired with remote access on, tried alongside.
  * Resolves once the app can talk to the computer, or when neither way
- * works (the app then shows that it can't connect).
+ * works (the app then shows that it can't connect). A phone joined by an
+ * invite starts over when the tunnel closes (`startOverOnClose`).
  */
-export async function reachComputer(apiUrl: string): Promise<void> {
+export async function reachComputer(
+  apiUrl: string,
+  { startOverOnClose = false } = {},
+): Promise<void> {
   const pairing = getRemotePairing()
   if (!pairing) return
   const direct = answersDirectly(apiUrl)
@@ -89,7 +107,7 @@ export async function reachComputer(apiUrl: string): Promise<void> {
     return
   }
   try {
-    useTunnel(await opening, apiUrl, pairing)
+    useTunnel(await opening, apiUrl, pairing, startOverOnClose)
     logger.info('Connected to the computer over the internet')
   } catch (error) {
     logger.warn('The computer is not reachable from here', error)

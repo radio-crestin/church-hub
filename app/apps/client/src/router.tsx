@@ -37,6 +37,8 @@ import {
 } from './config'
 import { trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
+import { joinedDevice } from './features/phone-join/service/joinedDevice'
+import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
 import { PhoneStart } from './features/phone-start'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
@@ -347,7 +349,10 @@ async function runMobileStartup(): Promise<void> {
 
   updateLoadingMessage(startupText('connecting'))
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
-  await reachComputer(apiUrl)
+  const joinedByInvite = joinedDevice(apiUrl) !== null
+  await reachComputer(apiUrl, { startOverOnClose: joinedByInvite })
+  // Joined by an invite: signed in as its device's user, as the web app is.
+  await signInJoinedPhone(apiUrl)
   const result = await pollServerHealth(apiUrl, {
     fetchFn: apiFetch,
     retryDelayMs,
@@ -421,11 +426,15 @@ function launchAddress(): Promise<string | null> {
  * song or screen at once, any other page once connected to the computer.
  */
 async function runPhoneApp(): Promise<void> {
-  const address = await launchAddress()
-  if (address) router.history.replace(address)
+  // Listening first: a link tapped meanwhile isn't missed (opened once).
   listenForAppLinks(goToAppAddress).catch((error) =>
     captureError(error, { source: 'startup', component: 'app-links' }),
   )
+  // The demo keeps nothing of the phone's, nor the link it was opened
+  // with (opened before it, though the demo can't tell: its storage is
+  // its own): it starts on its own first page.
+  const address = isPhoneDemo() ? null : await launchAddress()
+  if (address) router.history.replace(address)
   if (isStandalonePage(window.location.pathname)) return showApp()
   return runMobileStartup()
 }
