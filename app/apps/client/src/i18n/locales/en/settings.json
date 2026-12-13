@@ -698,8 +698,6 @@
       "visible": "Visible",
       "hidden": "Hidden",
       "pageNotFound": "Couldn’t find this page.",
-      "openInNewTab": "Open in new tab",
-      "openInWindow": "Open in window",
       "openInBrowser": "Open in browser",
       "loadingPage": "Loading page…",
       "loadError": "Couldn’t open this page here.",

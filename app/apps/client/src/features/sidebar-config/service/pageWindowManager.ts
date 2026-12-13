@@ -7,6 +7,7 @@ import {
   generateWindowIcon,
   generateWindowIconFromImage,
 } from '../utils/generateWindowIcon'
+import { standaloneRoute } from '../utils/standaloneRoute'
 import { isWebPageUrl, openWebPageInNewTab } from '../utils/webPageUrl'
 import { toLogicalBounds, type WindowBounds } from '../utils/windowBounds'
 
@@ -124,11 +125,9 @@ export async function openPageInNativeWindow(
     const { invoke } = await import('@tauri-apps/api/core')
 
     const windowLabel = `page-${pageId}`
-    // For custom pages with external URLs, load the external URL directly
-    // For app routes, add standalone=true to hide the sidebar
-    const url = externalUrl
-      ? externalUrl
-      : `${getFrontendUrl()}${pageRoute}${pageRoute.includes('?') ? '&' : '?'}standalone=true`
+    // A custom page loads its site; an app page shows without the sidebar
+    const url =
+      externalUrl ?? `${getFrontendUrl()}${standaloneRoute(pageRoute)}`
 
     const storedState = getPageWindowState(pageId)
     const bounds = await pageWindowBounds(storedState)

@@ -22,17 +22,12 @@ export interface SidebarPageTarget {
   customIconUrl?: string
 }
 
-/** Whether a page opens in its own app window rather than a browser tab. */
-export function opensInNativeWindow(page: SidebarPageTarget): boolean {
-  return isTauri() && !!page.nativeWindowSettings?.openInNativeWindow
-}
-
 /**
  * Opens a sidebar page beside the current one: in its own app window when the
  * page allows it, otherwise in a new browser tab. What a middle-click does.
  */
 export function openPageElsewhere(page: SidebarPageTarget): void {
-  if (opensInNativeWindow(page)) {
+  if (isTauri() && page.nativeWindowSettings?.openInNativeWindow) {
     logger.debug(`Opening ${page.pageId} in native window`)
     void openPageInNativeWindow(
       page.pageId,

@@ -13,7 +13,8 @@ interface ContextMenuRowProps {
 }
 
 function rowRole(item: ContextMenuItem) {
-  return item.checked === undefined ? 'menuitem' : 'menuitemradio'
+  if (item.checked === undefined) return 'menuitem'
+  return item.toggle ? 'menuitemcheckbox' : 'menuitemradio'
 }
 
 /** One row: icon, label, then a tick, a keycap or a submenu chevron. */
