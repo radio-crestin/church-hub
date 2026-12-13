@@ -107,5 +107,11 @@
     "body": "This Google account isn't on the user list for {{church}}. Ask a church administrator to add it or sign in with another account.",
     "otherAccount": "Use another account",
     "churchPage": "Visit church page"
+  },
+  "appBanner": {
+    "label": "Church Hub app",
+    "text": "Open this page in the app",
+    "open": "Open",
+    "dismiss": "Close"
   }
 }
