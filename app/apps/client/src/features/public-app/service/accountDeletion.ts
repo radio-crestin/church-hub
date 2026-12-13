@@ -111,11 +111,21 @@ export function finishAccountDeletion(
   return Promise.resolve(afterFailed(answer))
 }
 
-/** Why the last deletion failed, taken; null for none. */
+/** What this page load took from the session (undefined: not yet looked). */
+let taken: DeletionFailure | null | undefined
+
+/**
+ * Why the last deletion failed; null for none. Taken from the session once
+ * per page load and kept for it, so every component that mounts (or mounts
+ * again) during this load reads the same answer, and a reload no longer
+ * shows it.
+ */
 export function takeDeletionFailure(): DeletionFailure | null {
-  const failure = JSON.parse(
-    sessionStorage.getItem(FAILED_KEY) ?? 'null',
-  ) as DeletionFailure | null
-  sessionStorage.removeItem(FAILED_KEY)
-  return failure
+  if (taken === undefined) {
+    taken = JSON.parse(
+      sessionStorage.getItem(FAILED_KEY) ?? 'null',
+    ) as DeletionFailure | null
+    sessionStorage.removeItem(FAILED_KEY)
+  }
+  return taken
 }
