@@ -19,13 +19,20 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  type APIRequestContext,
   type Browser,
-  type BrowserContext,
   chromium,
   type Locator,
   type Page,
 } from '@playwright/test'
+
+import {
+  type Demo,
+  newSignedInPage,
+  open,
+  present,
+  seedDemo,
+  showJohn316,
+} from './screenshot-demo.ts'
 
 const PORT = process.env.SCREENSHOT_PORT ?? '3199'
 const BASE_URL = `http://localhost:${PORT}`
@@ -41,14 +48,6 @@ const LAPTOP_VIEWPORT = { width: 1440, height: 900 }
 /** The slides of the demo song the landing hero steps through, in order. */
 const HERO_SLIDES = [0, 1, 2, 3]
 
-const DEMO_SONGS = [
-  'Cât de mare eşti Isus',
-  'Lauda pe Domnul o suflete',
-  'Doamne sfinte Te marim',
-  'Mare e Domnul',
-  'Isus e Domnul',
-]
-
 interface Shot {
   name: string
   take: (page: Page, demo: Demo) => Promise<void>
@@ -61,156 +60,11 @@ interface Shot {
   target?: (page: Page) => Locator
 }
 
-interface Demo {
-  songIds: number[]
-  scheduleId: number
-}
-
-async function json<T>(res: Awaited<ReturnType<APIRequestContext['get']>>) {
-  if (!res.ok()) throw new Error(`${res.url()} → ${res.status()}`)
-  return ((await res.json()) as { data: T }).data
-}
-
-async function signIn(context: BrowserContext) {
-  const users = await json<{ id: number; isSuperAdmin: boolean }[]>(
-    await context.request.get('/api/auth/local-users'),
-  )
-  const admin = users.find((u) => u.isSuperAdmin)
-  if (!admin) throw new Error('no super admin: use a fresh database')
-  await json(
-    await context.request.post('/api/auth/login', {
-      data: { userId: admin.id },
-    }),
-  )
-  // A fresh database opens on its first-run onboarding, in front of every page.
-  await json(
-    await context.request.post('/api/settings/app_settings', {
-      data: { key: 'onboarding_pending', value: 'false' },
-    }),
-  )
-}
-
-async function findSong(request: APIRequestContext, title: string) {
-  const hits = await json<{ id: number; title: string }[]>(
-    await request.get(`/api/songs/search?q=${encodeURIComponent(title)}`),
-  )
-  if (!hits[0]) throw new Error(`demo song not found: ${title}`)
-  return hits[0].id
-}
-
-const DEMO_KEYS = ['Do major', 'Sol major', 'Re major', 'La minor', 'Fa major']
-
-async function present(
-  request: APIRequestContext,
-  songId: number,
-  slideIndex = 1,
-) {
-  await json(
-    await request.post('/api/presentation/temporary-song', {
-      data: { songId, slideIndex },
-    }),
-  )
-}
-
-/** A real edit for Song history: the comma-below letters Romanian uses. */
-async function fixCedillas(request: APIRequestContext, songId: number) {
-  const song = await json<{
-    title: string
-    slides: { content: string; sortOrder: number; label: string | null }[]
-  }>(await request.get(`/api/songs/${songId}`))
-  const fix = (text: string) =>
-    text.replaceAll('ş', 'ș').replaceAll('ţ', 'ț').replaceAll('Ţ', 'Ț')
-  await json(
-    await request.post('/api/songs', {
-      data: {
-        id: songId,
-        title: fix(song.title),
-        slides: song.slides.map(({ content, sortOrder, label }) => ({
-          content: fix(content),
-          sortOrder,
-          label,
-        })),
-      },
-    }),
-  )
-}
-
-async function seedDemo(request: APIRequestContext): Promise<Demo> {
-  const songIds: number[] = []
-  for (const title of DEMO_SONGS) songIds.push(await findSong(request, title))
-  // A key on each song (Song Keys, program rows); the edit also starts each
-  // song's history.
-  for (const [i, id] of songIds.entries()) {
-    const song = await json<{ title: string }>(
-      await request.get(`/api/songs/${id}`),
-    )
-    await json(
-      await request.post('/api/songs', {
-        data: { id, title: song.title, keyLine: DEMO_KEYS[i] },
-      }),
-    )
-  }
-
-  await fixCedillas(request, songIds[0])
-
-  const schedule = await json<{ id: number }>(
-    await request.post('/api/schedules', {
-      data: { title: 'Duminică dimineața' },
-    }),
-  )
-  const translations = await json<{ id: number }[]>(
-    await request.get('/api/bible/translations'),
-  )
-  const passage = {
-    translationId: translations[0].id,
-    bookCode: 'JHN',
-    bookName: 'Ioan',
-    startChapter: 3,
-    startVerse: 16,
-    endChapter: 3,
-    endVerse: 18,
-  }
-  const items = [
-    { songId: songIds[0] },
-    { songId: songIds[1] },
-    { biblePassage: passage },
-    { songId: songIds[2] },
-    { songId: songIds[3] },
-  ]
-  for (const data of items)
-    await json(
-      await request.post(`/api/schedules/${schedule.id}/items`, { data }),
-    )
-  for (const songId of songIds.slice(0, 4))
-    await json(await request.post('/api/song-bookmarks', { data: { songId } }))
-
-  // Song Keys lists what was presented.
-  for (const songId of songIds.slice(1)) await present(request, songId)
-  await json(await request.post('/api/presentation/stop'))
-  return { songIds, scheduleId: schedule.id }
-}
-
-async function open(page: Page, path: string) {
-  await page.goto(path)
-  await page.waitForLoadState('networkidle')
-  await page.waitForTimeout(1500)
-}
-
 async function openSongAction(page: Page, songId: number, action: string) {
   await open(page, `/songs/${songId}`)
   await page.getByTestId('song-actions-menu').click()
   await page.getByTestId(action).click()
   await page.waitForTimeout(1000)
-}
-
-/** Ioan 3:16 on the screens: a reference opens its chapter, Enter presents. */
-async function showJohn316(p: Page) {
-  await open(p, '/bible')
-  const search = p.getByPlaceholder(/search|caută/i).first()
-  await search.fill('Ioan 3:16')
-  await p.waitForTimeout(2000)
-  await search.press('Enter')
-  await p.waitForTimeout(2000)
 }
 
 const SHOTS: Shot[] = [
@@ -264,13 +118,13 @@ const SHOTS: Shot[] = [
       target: (p) =>
         slideIndex === 0
           ? p.getByText(/cât ești Tu de frumos/).first()
-          : p.getByRole('button', { name: /^(Următorul|Next)/ }).first(),
+          : p.getByRole('button', { name: /^(Următor|Next)/ }).first(),
     }),
   ),
   {
     name: 'phone-songs',
     device: 'phone',
-    target: (p) => p.getByRole('button', { name: /Următorul|Next/ }).last(),
+    target: (p) => p.getByRole('button', { name: /Următor|Next/ }).last(),
     take: async (p, d) => {
       await present(p.request, d.songIds[0])
       await open(p, `/songs/${d.songIds[0]}`)
@@ -330,22 +184,12 @@ const DEVICES = {
 }
 
 /** A signed-in page on a device: its window and pixel density. */
-async function openPage(browser: Browser, device: keyof typeof DEVICES) {
-  const context = await browser.newContext({
-    baseURL: BASE_URL,
-    colorScheme: THEME,
-    ...DEVICES[device],
-  })
-  await signIn(context)
-  // The README is in English; the saved language would win over localStorage.
-  await context.route('**/api/settings/app_settings/language', (route) =>
-    route.fulfill({ json: { data: { key: 'language', value: LANGUAGE } } }),
+function openPage(browser: Browser, device: keyof typeof DEVICES) {
+  return newSignedInPage(
+    browser,
+    { theme: THEME, language: LANGUAGE },
+    { baseURL: BASE_URL, ...DEVICES[device] },
   )
-  // A fresh database saves the dark theme, which would win over colorScheme.
-  await context.route('**/api/settings/app_settings/theme', (route) =>
-    route.fulfill({ json: { data: { key: 'theme', value: THEME } } }),
-  )
-  return context.newPage()
 }
 
 /** The centre of a shot's target, as a share of the screen, into targets.json. */
