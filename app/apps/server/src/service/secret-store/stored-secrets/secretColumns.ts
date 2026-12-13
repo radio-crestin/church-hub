@@ -46,6 +46,7 @@ const SERVER_SECRET_FEATURES: Record<string, SecretFeature> = {
   // stream settings, kept to give back, are gone.
   livestream_ingest_key: 'stream-source',
   livestream_obs_previous_service: 'stream-source',
+  livestream_ingest_past_keys: 'stream-source',
 }
 
 const deleteRow = (table: string) => (db: Database, rowid: number) =>

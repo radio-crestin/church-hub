@@ -115,6 +115,12 @@ test('the first start seals every secret and leaves no plain copy', async () => 
   ).toContain(SECRETS.obsOwnStreamKey)
   expect(
     openStored(
+      "SELECT value FROM server_secrets WHERE key = 'livestream_ingest_past_keys'",
+      'server_secrets.value:livestream_ingest_past_keys',
+    ),
+  ).toContain(SECRETS.ingestPastKey)
+  expect(
+    openStored(
       'SELECT refresh_token AS value FROM youtube_auth',
       'youtube_auth.refresh_token',
     ),

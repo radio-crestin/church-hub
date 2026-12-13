@@ -282,6 +282,138 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   }
 })
 
+/** OBS set by hand to an SRT server (Settings › Stream, Custom). */
+const obsSrtService = (server: string): StreamService => ({
+  streamServiceType: 'rtmp_custom',
+  streamServiceSettings: { server, key: '', use_auth: false },
+})
+
+test('OBS is known by its key wherever it points, and its own settings are kept', async ({
+  browser,
+}) => {
+  await api.put('/api/livestream/source/config', {
+    data: { source: 'obs-relay', ingestPort },
+  })
+  expect(obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
+  const obsServer = () =>
+    String(obs.streamService().streamServiceSettings.server)
+  const post = async (path: string) => {
+    const res = await api.post(`/api/livestream/source/${path}`)
+    expect(res.ok(), await res.text()).toBe(true)
+  }
+  const currentKey = async () =>
+    passphraseOf(
+      (await (await api.get('/api/livestream/source/config')).json()).data
+        .ingest.local,
+    )
+
+  // A start while OBS still streams to YouTube is refused, with the way to
+  // fix it.
+  const context = await browser.newContext({
+    baseURL: server.baseURL,
+    storageState: await api.storageState(),
+  })
+  const page = await context.newPage()
+  await page.goto('/livestream')
+  await page
+    .getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ })
+    .click()
+  const refused = page.getByTestId('stream-start-error')
+  await expect(refused).toContainText(
+    /OBS doesn't stream to Church Hub|OBS nu transmite la Church Hub/,
+  )
+  expect(
+    (await (await api.get('/api/livestream/source/status')).json()).data,
+  ).toMatchObject({ running: false })
+  expect(push).toBeNull()
+  await refused
+    .getByRole('button', {
+      name: /^(Open Stream source|Deschide Sursa transmisiunii)$/,
+    })
+    .click()
+  await expect(page).toHaveURL(/\/settings\/livestream\/source$/)
+
+  // OBS on another computer, Church Hub's address in it out of date: still
+  // Church Hub's, by its key. A new key reaches it at this address.
+  await post('obs/use-church-hub')
+  const key = await currentKey()
+  const stale = (passphrase: string) =>
+    obsSrtService(
+      `srt://10.255.0.9:${ingestPort}?mode=caller&passphrase=${passphrase}&pbkeylen=32&latency=200000`,
+    )
+  obs.setStreamService(stale(key))
+  await page.reload()
+  const setup = page.getByTestId('obs-relay-setup')
+  await expect(setup).toHaveAttribute('data-state', 'outdated')
+  await post('ingest-key')
+  const newKey = await currentKey()
+  expect(newKey).not.toBe(key)
+  expect(obsServer()).toContain(`srt://127.0.0.1:${ingestPort}?`)
+  expect(passphraseOf(obsServer())).toBe(newKey)
+  // An earlier key is Church Hub's too: Set up updates it, and OBS's own
+  // settings stay the ones to give back.
+  obs.setStreamService(stale(key))
+  await post('obs/use-church-hub')
+  expect(passphraseOf(obsServer())).toBe(newKey)
+  await post('obs/restore')
+  expect(obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
+
+  // Another SRT server is not Church Hub's: a new key leaves it alone.
+  const foreign = obsSrtService(
+    'srt://192.0.2.7:9000?mode=caller&passphrase=someone-elses-passphrase',
+  )
+  obs.setStreamService(foreign)
+  await post('ingest-key')
+  expect(obs.streamService()).toEqual(foreign)
+  const setupNow = (await (await api.get('/api/livestream/source/obs')).json())
+    .data
+  expect(setupNow).toMatchObject({ pointsToChurchHub: false })
+  // Set up keeps it to give back: the first one, until it is given back.
+  await post('obs/use-church-hub')
+  obs.setStreamService(OBS_YOUTUBE_SERVICE)
+  await post('obs/use-church-hub')
+  await post('obs/restore')
+  expect(obs.streamService()).toEqual(foreign)
+
+  // OBS → YouTube while OBS still streams to Church Hub is refused too.
+  await post('obs/use-church-hub')
+  await api.put('/api/livestream/source/config', {
+    data: { source: 'obs-direct' },
+  })
+  const start = await api.post('/api/livestream/obs/stream/start')
+  expect(start.status()).toBe(409)
+  expect((await start.json()).refused).toBe('obs-still-on-church-hub')
+  await post('obs/restore')
+  obs.setStreamService(OBS_YOUTUBE_SERVICE)
+  await context.close()
+})
+
+test('an OBS older than 28 is told so and never set up', async ({
+  browser,
+}) => {
+  obs.setObsVersion('27.2.4')
+  await api.put('/api/livestream/source/config', {
+    data: { source: 'obs-relay', ingestPort },
+  })
+  const context = await browser.newContext({
+    baseURL: server.baseURL,
+    storageState: await api.storageState(),
+  })
+  const page = await context.newPage()
+  await page.goto('/settings/livestream/source')
+  const setup = page.getByTestId('obs-relay-setup')
+  await expect(setup).toHaveAttribute('data-state', 'tooOld')
+  await expect(setup).toContainText(/OBS 28.+OBS 27\.2\.4/)
+  await expect(
+    setup.getByRole('button', { name: /Set up OBS|Configurează OBS/ }),
+  ).toHaveCount(0)
+  const refused = await api.post('/api/livestream/source/obs/use-church-hub')
+  expect(refused.status()).toBe(409)
+  expect(obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
+  obs.setObsVersion('31.0.2')
+  await context.close()
+})
+
 test('a caller without the key gets nothing into YouTube or the HLS', async () => {
   await api.put('/api/livestream/source/config', {
     data: { source: 'obs-relay', ingestPort },

@@ -14,6 +14,7 @@ export const SECRETS = {
   // YouTube stream key in the stream settings kept to give back to OBS.
   ingestKey: 'e2e-ingest-key-plain-ingest-key',
   obsOwnStreamKey: 'e2e-obs-own-stream-key-plain-0123',
+  ingestPastKey: 'e2e-ingest-past-key-plain-past-key',
   aiKey: 'church-ai-key-not-from-the-repo',
   geminiKey: 'e2e-gemini-key-plain-0123456789',
   openaiKey: 'church-openai-key-not-from-the-repo',
@@ -64,6 +65,10 @@ export function toPlainTextShape(databasePath: string) {
     serverSecret.run('live_translation_host_key', SECRETS.liveHostKey)
     serverSecret.run('remote_access_host_key', SECRETS.remoteHostKey)
     serverSecret.run('livestream_ingest_key', SECRETS.ingestKey)
+    serverSecret.run(
+      'livestream_ingest_past_keys',
+      JSON.stringify([SECRETS.ingestPastKey]),
+    )
     serverSecret.run(
       'livestream_obs_previous_service',
       JSON.stringify({

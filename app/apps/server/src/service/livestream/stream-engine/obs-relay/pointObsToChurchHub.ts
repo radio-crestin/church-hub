@@ -1,5 +1,9 @@
 import { churchHubIngestOf } from './churchHubIngestOf'
-import { saveObsPreviousService } from './obsPreviousService'
+import {
+  readObsPreviousService,
+  saveObsPreviousService,
+} from './obsPreviousService'
+import { requireSupportedObs } from './obsVersion'
 import { createLogger } from '../../../../utils/logger'
 import { obsConnection } from '../../obs/websocket-client'
 import { getIngestKey } from '../config/ingestKey'
@@ -9,15 +13,20 @@ import { getStreamSourceConfig } from '../config/streamSourceConfig'
 const logger = createLogger('stream-engine')
 
 /**
- * Sets OBS to stream to Church Hub (after the user agreed): its current
- * destination is kept to give back (restoreObsStreamService), unless it is
- * already Church Hub's (an older key or port), then OBS gets a custom
- * server, this computer's SRT ingest with the key as its passphrase, and
- * no stream key (OBS does not use one for SRT).
+ * Sets OBS to stream to Church Hub (after the user agreed, or to follow a
+ * new key, port or address): OBS gets a custom server, this computer's SRT
+ * ingest with the key as its passphrase, and no stream key (SRT uses
+ * none). OBS's own destination is kept to give back
+ * (restoreObsStreamService): the first one only, until it is given back,
+ * and never a Church Hub one. OBS older than 28 is refused.
  */
 export async function pointObsToChurchHub(): Promise<void> {
+  await requireSupportedObs()
   const current = await obsConnection.getStreamServiceSettings()
-  if (churchHubIngestOf(current) === null) saveObsPreviousService(current)
+  if (churchHubIngestOf(current) === null) {
+    if (readObsPreviousService() === null) saveObsPreviousService(current)
+    else logger.warning('OBS’s earlier destination is still kept: not this one')
+  }
   const address = ingestAddressFor(obsConnection.getConnectionStatus().host)
   const { ingestPort } = getStreamSourceConfig()
   await obsConnection.setStreamServiceSettings({

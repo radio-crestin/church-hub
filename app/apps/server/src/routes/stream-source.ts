@@ -13,6 +13,7 @@ import {
   ingestAddresses,
   keepObsOnChurchHub,
   listCaptureDevices,
+  ObsTooOldError,
   obsRelaySetup,
   pickVideoEncoder,
   pointObsToChurchHub,
@@ -102,14 +103,18 @@ async function followInObs(): Promise<void> {
   }
 }
 
-/** Runs an OBS request; OBS's refusal goes back as a 502 with its reason. */
+/**
+ * Runs an OBS request; OBS's refusal goes back as a 502 with its reason,
+ * an OBS older than 28 as a 409.
+ */
 async function obsAction(action: () => Promise<void>): Promise<Response> {
   try {
     await action()
     return Response.json({ data: await obsRelaySetup() })
   } catch (error) {
     logger.error(`OBS stream settings not changed: ${toErrorMessage(error)}`)
-    return Response.json({ error: toErrorMessage(error) }, { status: 502 })
+    const status = error instanceof ObsTooOldError ? 409 : 502
+    return Response.json({ error: toErrorMessage(error) }, { status })
   }
 }
 

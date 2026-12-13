@@ -65,6 +65,11 @@
       "completed": "Stream started",
       "error": "Error starting stream"
     },
+    "refused": {
+      "notOnChurchHub": "OBS doesn't stream to Church Hub. Set it up first.",
+      "stillOnChurchHub": "OBS still streams to Church Hub. Restore its settings first.",
+      "open": "Open Stream source"
+    },
     "cancelConfirm": {
       "title": "Cancel Stream Start?",
       "message": "The stream is currently starting. Are you sure you want to cancel and stop the stream?",
@@ -419,6 +424,8 @@
         "notConnected": "Church Hub is not connected to OBS: type these into OBS yourself, or <obs>connect OBS</obs> first.",
         "usesChurchHub": "OBS streams to Church Hub.",
         "elsewhere": "OBS streams somewhere else.",
+        "outdated": "OBS streams to Church Hub with an old address or key.",
+        "tooOld": "Church Hub needs OBS 28 or newer. You have OBS {{version}}.",
         "setUp": "Set up OBS",
         "restore": "Restore OBS",
         "failed": "OBS did not take the change: {{error}}",
@@ -440,7 +447,7 @@
         "confirm": "Create a new key"
       },
       "portInvalid": "Pick a port from 1024 to 65535.",
-      "keyHint": "The server address holds the key: OBS streams over SRT, encrypted, and Church Hub lets in only a stream with that key. A new key changes the address."
+      "keyHint": "The key is in the server address (SRT, encrypted). A new key changes the address."
     },
     "camera": {
       "title": "Camera and microphone",

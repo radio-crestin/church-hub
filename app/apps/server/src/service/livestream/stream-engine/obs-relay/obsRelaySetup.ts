@@ -1,16 +1,19 @@
 import { churchHubIngestOf } from './churchHubIngestOf'
 import { isChurchHubService } from './isChurchHubService'
 import { readObsPreviousService } from './obsPreviousService'
+import { obsVersion } from './obsVersion'
 import { obsConnection } from '../../obs/websocket-client'
-import { getIngestKey } from '../config/ingestKey'
-import { getStreamSourceConfig } from '../config/streamSourceConfig'
 
 export interface ObsRelaySetup {
   /** Church Hub talks to OBS (else OBS is set up by hand). */
   connected: boolean
-  /** OBS streams to Church Hub's ingest now, with its port and key. */
+  /** OBS's version, when connected. */
+  obsVersion: string | null
+  /** OBS is older than 28: it cannot stream to Church Hub. */
+  obsTooOld: boolean
+  /** OBS streams to Church Hub's ingest now: its address, port and key. */
   usesChurchHub: boolean
-  /** OBS streams to a Church Hub ingest address, even an outdated one. */
+  /** OBS streams to a Church Hub ingest, even an outdated one. */
   pointsToChurchHub: boolean
   /** Church Hub keeps OBS's earlier destination to give back. */
   canRestore: boolean
@@ -22,19 +25,22 @@ export async function obsRelaySetup(): Promise<ObsRelaySetup> {
   if (!obsConnection.isConnected()) {
     return {
       connected: false,
+      obsVersion: null,
+      obsTooOld: false,
       usesChurchHub: false,
       pointsToChurchHub: false,
       canRestore,
     }
   }
-  const current = await obsConnection.getStreamServiceSettings()
-  const ingest = {
-    port: getStreamSourceConfig().ingestPort,
-    key: getIngestKey(),
-  }
+  const [current, version] = await Promise.all([
+    obsConnection.getStreamServiceSettings(),
+    obsVersion(),
+  ])
   return {
     connected: true,
-    usesChurchHub: isChurchHubService(current, ingest),
+    obsVersion: version.version,
+    obsTooOld: !version.supported,
+    usesChurchHub: isChurchHubService(current),
     pointsToChurchHub: churchHubIngestOf(current) !== null,
     canRestore,
   }

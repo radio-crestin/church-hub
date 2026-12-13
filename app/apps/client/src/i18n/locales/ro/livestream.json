@@ -65,6 +65,11 @@
       "completed": "Transmisiunea a pornit",
       "error": "Eroare la pornirea transmisiunii"
     },
+    "refused": {
+      "notOnChurchHub": "OBS nu transmite la Church Hub. Configurează-l mai întâi.",
+      "stillOnChurchHub": "OBS încă transmite la Church Hub. Pune mai întâi la loc setările lui.",
+      "open": "Deschide Sursa transmisiunii"
+    },
     "cancelConfirm": {
       "title": "Anulezi pornirea transmisiunii?",
       "message": "Transmisiunea tocmai pornește. Sigur vrei să anulezi și să o oprești?",
@@ -420,6 +425,8 @@
         "notConnected": "Church Hub nu e conectat la OBS: scrie-le tu în OBS sau <obs>conectează OBS</obs> mai întâi.",
         "usesChurchHub": "OBS transmite la Church Hub.",
         "elsewhere": "OBS transmite în altă parte.",
+        "outdated": "OBS transmite la Church Hub cu o adresă sau o cheie veche.",
+        "tooOld": "Church Hub are nevoie de OBS 28 sau mai nou. Ai OBS {{version}}.",
         "setUp": "Configurează OBS",
         "restore": "Pune la loc setările OBS",
         "failed": "OBS nu a primit schimbarea: {{error}}",
@@ -441,7 +448,7 @@
         "confirm": "Creează o cheie nouă"
       },
       "portInvalid": "Alege un port între 1024 și 65535.",
-      "keyHint": "Adresa serverului conține cheia: OBS transmite prin SRT, criptat, iar Church Hub primește doar o transmisiune cu această cheie. O cheie nouă schimbă adresa."
+      "keyHint": "Cheia e în adresa serverului (SRT, criptat). O cheie nouă schimbă adresa."
     },
     "camera": {
       "title": "Camera și microfonul",

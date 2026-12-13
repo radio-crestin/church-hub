@@ -94,15 +94,24 @@ const obsSetup = {
   type: 'object',
   properties: {
     connected: { type: 'boolean', description: 'Church Hub talks to OBS' },
+    obsVersion: {
+      type: 'string',
+      nullable: true,
+      description: 'OBS’s version, when connected',
+    },
+    obsTooOld: {
+      type: 'boolean',
+      description: 'OBS is older than 28: it cannot stream to Church Hub',
+    },
     usesChurchHub: {
       type: 'boolean',
       description:
-        'OBS streams to Church Hub’s ingest now, with its port and key',
+        'OBS streams to Church Hub’s ingest now: this computer’s address, the port and the key',
     },
     pointsToChurchHub: {
       type: 'boolean',
       description:
-        'OBS streams to a Church Hub ingest address, even with an older port or key',
+        'OBS streams to a Church Hub ingest (a key Church Hub gave out), even with an older key, port or address',
     },
     canRestore: {
       type: 'boolean',
@@ -276,10 +285,12 @@ export const livestreamSourcePaths = {
       security,
       summary: 'Set OBS to stream to Church Hub',
       description:
-        'After the user agreed: OBS’s current stream destination is kept (sealed, never returned), then OBS gets a custom server, this computer’s SRT ingest with the ingest key as passphrase, and an empty Stream Key. Needs `settings.edit`.',
+        'After the user agreed: OBS’s current stream destination is kept (sealed, never returned; the first one only, until it is given back, and never a Church Hub one), then OBS gets a custom server, this computer’s SRT ingest with the ingest key as passphrase, and an empty Stream Key. Needs OBS 28 or newer and `settings.edit`.',
       responses: {
         '200': json(obsSetup, 'OBS’s setup now'),
-        ...live,
+        '409': {
+          description: 'A stream runs (stop it first), or OBS is older than 28',
+        },
         ...obsFailed,
         ...errors,
       },
