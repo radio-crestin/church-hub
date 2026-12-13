@@ -804,8 +804,8 @@
         "scanFailed": "The code could not be read. Try again, or type the link below."
       },
       "start": {
-        "title": "How do you want to start?",
-        "description": "Church Hub runs on your church’s computer. Connect this phone to it.",
+        "title": "Church Hub on your phone",
+        "description": "Once connected, you see your church computer’s songs, presentations and projection here.",
         "connect": {
           "title": "Connect to your church computer",
           "hint": "Scan the QR code in Church Hub on the computer."

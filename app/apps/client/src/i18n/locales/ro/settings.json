@@ -810,8 +810,8 @@
         "scanFailed": "Codul nu a putut fi citit. Încearcă din nou sau scrie linkul mai jos."
       },
       "start": {
-        "title": "Cum vrei să începi?",
-        "description": "Church Hub rulează pe calculatorul bisericii. Conectează telefonul la el.",
+        "title": "Church Hub pe telefon",
+        "description": "După conectare, vezi aici cântările, prezentările și proiecția de pe calculatorul bisericii.",
         "connect": {
           "title": "Conectează-te la calculatorul bisericii",
           "hint": "Scanează codul QR din Church Hub de pe calculator."

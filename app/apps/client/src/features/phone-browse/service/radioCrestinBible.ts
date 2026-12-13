@@ -1,15 +1,19 @@
 /**
  * Radio Crestin's Bibles (Holy-Bible-XML-Format), the repository the
- * church computer downloads them from, at a fixed release. Read from
- * raw.githubusercontent.com, whose answers a webview may read (github.com's
- * redirect to it isn't). The phone app ships no Bible text.
+ * church computer downloads them from, at a fixed release (v1.0.1). Read
+ * from raw.githubusercontent.com, whose answers a webview may read
+ * (github.com's redirect to it isn't). The phone app ships no Bible text.
  */
 const BIBLES =
   'https://raw.githubusercontent.com/radio-crestin/Holy-Bible-XML-Format/refs/tags/v1.0.1/data/'
 
 export type BibleLanguage = 'ro' | 'en'
 
-/** The Bible read in each of the app's languages. */
+/**
+ * The one Bible read in each of the app's languages, public domain both:
+ * Cornilescu 1928 (not the revised, copyrighted RCCV) and the King James
+ * Version (the repository has no World English Bible).
+ */
 export const RADIO_CRESTIN_BIBLES = {
   ro: {
     file: 'Romanian1928Bible.xml',

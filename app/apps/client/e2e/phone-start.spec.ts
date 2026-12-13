@@ -136,7 +136,7 @@ test.describe('The phone app with no church computer', () => {
     await routePublicLibrary(phone)
     await routeRadioCrestinBibles(phone)
     await expect(
-      app.getByRole('heading', { name: 'How do you want to start?' }),
+      app.getByRole('heading', { name: 'Church Hub on your phone' }),
     ).toBeVisible()
     // The phone app ships no songs and no Bible.
     expect(
