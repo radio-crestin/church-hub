@@ -8,8 +8,9 @@ import { SyncError } from '../../sync/SyncError'
 const INFO = 'church-hub-email-ledger-v1'
 /** A write that keeps losing the race to another gives up (503). */
 const MAX_ATTEMPTS = 5
-/** Codes one address gets a day, and how long it waits between two. */
+/** Codes one address gets in a window of minutes, and how long it waits between two. */
 export const CODES_PER_ADDRESS = 5
+export const ADDRESS_WINDOW_MS = 15 * 60_000
 export const ADDRESS_WAIT_MS = 60_000
 /** Codes asked from one network address a day (a church's Wi-Fi is many people). */
 export const CODES_PER_IP = 20
@@ -21,11 +22,12 @@ const PREFIX = 'email-ledger/'
  * only for that day: the next day's first code deletes it (forgetEarlierDays).
  */
 interface Ledger {
-  /** Emails sent: codes, and the alert. */
-  sent: number
+  /** Codes sent. */
+  codes: number
+  /** Whether the day's one alert went out (an email too). */
   alerted: boolean
-  /** By hmac(email): codes sent, and when the last one was. */
-  addresses: Record<string, { count: number; lastAt: number }>
+  /** By hmac(email): codes sent in the window that began `since`, and when the last one was. */
+  addresses: Record<string, { count: number; since: number; lastAt: number }>
   /** By hmac(IP): codes asked. */
   ips: Record<string, number>
 }
@@ -33,10 +35,20 @@ interface Ledger {
 /** Why a code isn't sent. */
 export type CodeRefusal = 'daily_limit' | 'too_soon' | 'address_limit' | 'ip_limit'
 
-/** A code's slot: refused, or taken; `alert` when it was the day's last code, so the one alert goes out too. */
+/** A code's slot: refused, or taken; `alert` when it filled what anyone may take, so the one alert goes out too. */
 export type CodeSlot = { refused: CodeRefusal } | { refused: null; alert: boolean }
 
-const EMPTY: Ledger = { sent: 0, alerted: false, addresses: {}, ips: {} }
+const EMPTY: Ledger = { codes: 0, alerted: false, addresses: {}, ips: {} }
+
+/**
+ * The day's codes out of `dailyLimit` emails: the last email is the alert;
+ * a fifth of them is kept for addresses a church already knows, so a flood
+ * of unknown addresses never locks out the people already signed up.
+ */
+export function codeAllowance(dailyLimit: number): { anyone: number; known: number } {
+  const known = dailyLimit - 1
+  return { anyone: known - Math.ceil(dailyLimit / 5), known }
+}
 
 /**
  * Reads the day's ledger, lets `decide` change it, and writes it back only
@@ -77,34 +89,36 @@ export const ledgerDay = (now: number): string => new Date(now).toISOString().sl
 
 /**
  * Takes a slot for one sign-in code to `email`, asked from `ip`, in the
- * ledger of the day `now` falls on (UTC): at most `dailyLimit` emails a day
- * in all, the last one kept for the alert; 5 codes a day per address, a
- * minute apart; 20 per IP.
+ * ledger of the day `now` falls on (UTC), checking the network address
+ * first: 20 codes a day per IP; 5 per address in 15 minutes, a minute
+ * apart; then the day's allowance (codeAllowance), the reserve only for a
+ * `known` address.
  */
 export async function reserveCode(
   store: SyncStore,
   dailyLimit: number,
-  request: { email: string; ip: string },
+  request: { email: string; ip: string; known: boolean },
   now: number
 ): Promise<CodeSlot> {
   const [address, ip] = await Promise.all([
     hashToken(`email-ledger:${request.email}`, store.secret),
     hashToken(`email-ledger-ip:${request.ip}`, store.secret),
   ])
+  const allowance = codeAllowance(dailyLimit)
   return updateDay(store, ledgerDay(now), (ledger): CodeSlot => {
-    const sent = ledger.addresses[address] ?? { count: 0, lastAt: 0 }
-    if (ledger.sent >= dailyLimit - 1) return { refused: 'daily_limit' }
-    if (now - sent.lastAt < ADDRESS_WAIT_MS) return { refused: 'too_soon' }
-    if (sent.count >= CODES_PER_ADDRESS) return { refused: 'address_limit' }
     if ((ledger.ips[ip] ?? 0) >= CODES_PER_IP) return { refused: 'ip_limit' }
-    ledger.sent += 1
-    ledger.addresses[address] = { count: sent.count + 1, lastAt: now }
-    ledger.ips[ip] = (ledger.ips[ip] ?? 0) + 1
-    const alert = ledger.sent >= dailyLimit - 1 && !ledger.alerted
-    if (alert) {
-      ledger.alerted = true
-      ledger.sent += 1
+    const last = ledger.addresses[address]
+    if (last && now - last.lastAt < ADDRESS_WAIT_MS) return { refused: 'too_soon' }
+    const window = last && now - last.since < ADDRESS_WINDOW_MS ? last : { count: 0, since: now }
+    if (window.count >= CODES_PER_ADDRESS) return { refused: 'address_limit' }
+    if (ledger.codes >= (request.known ? allowance.known : allowance.anyone)) {
+      return { refused: 'daily_limit' }
     }
+    ledger.codes += 1
+    ledger.addresses[address] = { count: window.count + 1, since: window.since, lastAt: now }
+    ledger.ips[ip] = (ledger.ips[ip] ?? 0) + 1
+    const alert = ledger.codes >= allowance.anyone && !ledger.alerted
+    if (alert) ledger.alerted = true
     return { refused: null, alert }
   })
 }

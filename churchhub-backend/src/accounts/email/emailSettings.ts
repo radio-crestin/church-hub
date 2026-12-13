@@ -31,6 +31,6 @@ export function emailSettings(env: Bindings): EmailSettings {
     apiUrl: env.TELNYX_API_URL || TELNYX_EMAIL_URL,
     from: env.EMAIL_FROM,
     alertTo: env.ADMIN_ALERT_EMAIL || null,
-    dailyLimit: Number.isInteger(limit) && limit >= 2 ? limit : DEFAULT_DAILY_LIMIT,
+    dailyLimit: Number.isInteger(limit) && limit >= 3 ? limit : DEFAULT_DAILY_LIMIT,
   }
 }

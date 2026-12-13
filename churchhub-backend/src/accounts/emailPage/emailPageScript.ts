@@ -42,7 +42,7 @@ async function call(path, body) {
   }).catch(() => null)
   if (response?.ok) return null
   const answer = await response?.json().catch(() => null)
-  return answer?.code || 'failed'
+  return answer?.code || (response?.status === 429 ? 'rate_limited' : 'failed')
 }
 
 function busy(form, on) {

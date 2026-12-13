@@ -1,19 +1,11 @@
 import type { SecondaryStorage } from 'better-auth'
-import { hashToken } from '../sync/hashToken'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { openJson } from '../sync/state/openJson'
 import { sealJson } from '../sync/state/sealJson'
+import { CODE_INFO, codeObjectKey, type StoredCode } from './storedCode'
 
-export const CODE_INFO = 'church-hub-auth-codes-v1'
-/** Where the codes are kept in the private store. */
-export const CODES_PREFIX = 'auth-codes/'
 /** better-auth's prefix for what proves an email: the sign-in codes. */
 const CODE_PREFIX = 'verification:'
-
-export interface StoredCode {
-  value: string
-  expiresAt: number
-}
 
 /**
  * better-auth's secondary storage: the email sign-in codes in the bucket,
@@ -23,8 +15,7 @@ export interface StoredCode {
  * whose truth is the cookie) in `memory`.
  */
 export function createCodeStorage(store: SyncStore, memory: SecondaryStorage): SecondaryStorage {
-  const objectKey = async (key: string) =>
-    `${CODES_PREFIX}${await hashToken(`auth-code:${key}`, store.secret)}`
+  const objectKey = (key: string) => codeObjectKey(store, key)
 
   async function read(key: string): Promise<string | null> {
     const object = await objectKey(key)

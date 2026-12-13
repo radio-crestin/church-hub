@@ -5,18 +5,18 @@ import { appleClientSecret } from '../sync/apple/appleClientSecret'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { createCodeStorage } from './createCodeStorage'
 import { createMemoryTtlStore } from './createMemoryTtlStore'
-import { guardCodeRequest, SEND_CODE_PATH } from './email/guardCodeRequest'
+import { CODE_RATE_LIMITS, CODE_SECONDS, CODE_SIGN_IN_PATH, CODE_TRIES, SEND_CODE_PATH } from './email/codeRules'
+import { guardCodeRequest } from './email/guardCodeRequest'
+import { guardCodeTry } from './email/guardCodeTry'
 import { sendCodeEmail } from './email/sendCodeEmail'
 import { refuseClosedRoute } from './openRoutes'
 import type { AccountsSettings } from './readAccountsSettings'
 import { refuseUnverifiedEmail } from './refuseUnverifiedEmail'
 import { stampSession } from './stampSession'
+import { CLIENT_IP_HEADER } from '../utils/requestIp'
 
 /** A session lasts 30 days from the sign-in, as the web sessions before it. */
 export const SESSION_SECONDS = 30 * 24 * 60 * 60
-/** A sign-in code works this long, and dies after this many wrong tries. */
-const CODE_SECONDS = 10 * 60
-const CODE_TRIES = 5
 /** Apple takes a client secret for six months at most; instances are rebuilt sooner (accountsFor). */
 export const APPLE_CLIENT_SECRET_LIFETIME = '180d'
 
@@ -29,7 +29,8 @@ export const APPLE_CLIENT_SECRET_LIFETIME = '180d'
  * with its account's generation, the OAuth state in a cookie (SameSite=None on https, so
  * Apple's cross-site form post carries it), the email codes in the bucket
  * (6 digits, hashed, 10 minutes, 5 tries; each one's slot taken in the
- * day's ledger first). Only verified emails sign in or join an account.
+ * day's ledger first, each try counted in the bucket first, both limited
+ * per network address too). Only verified emails sign in or join an account.
  */
 export function accountsOptions(
   settings: AccountsSettings,
@@ -119,16 +120,18 @@ export function accountsOptions(
       before: createAuthMiddleware(async (ctx) => {
         refuseClosedRoute(ctx)
         if (email && ctx.path === SEND_CODE_PATH) await guardCodeRequest(ctx, store, email)
+        if (email && ctx.path === CODE_SIGN_IN_PATH) await guardCodeTry(ctx, store)
       }),
     },
-    rateLimit: { enabled: false },
+    // Only the code routes have their own limits; the rest is better-auth's default.
+    rateLimit: { enabled: true, storage: 'memory', customRules: CODE_RATE_LIMITS },
     telemetry: { enabled: false },
     advanced: {
       cookiePrefix: 'church-hub',
       useSecureCookies: secure,
       // Only the base's own routes get the cookies (`/api` on the hub), not the web app's pages.
       defaultCookieAttributes: { path: new URL(base).pathname.replace(/\/+$/, '') || '/' },
-      ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       ...(secure && {
         cookies: { oauth_state: { attributes: { sameSite: 'none', secure: true } } },
       }),

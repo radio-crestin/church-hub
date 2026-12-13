@@ -1,8 +1,8 @@
 import type { SyncStore } from '../sync/state/ChurchState'
 import { openJson } from '../sync/state/openJson'
-import { CODE_INFO, CODES_PREFIX, type StoredCode } from './createCodeStorage'
+import { CODE_INFO, CODES_PREFIX, type StoredCode } from './storedCode'
 
-/** Deletes the sign-in codes past their expiry: the ones nobody came back to use. */
+/** Deletes the sign-in codes (and their tries) past their expiry: the ones nobody came back to use. */
 export async function forgetExpiredCodes(store: SyncStore): Promise<void> {
   const keys = await store.states.list(CODES_PREFIX)
   await Promise.all(

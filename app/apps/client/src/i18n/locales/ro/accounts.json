@@ -15,8 +15,9 @@
       "too_many_attempts": "Prea multe coduri greșite. Cere unul nou.",
       "daily_limit": "Codurile de conectare sunt oprite până mâine. Conectează-te cu Apple sau Google ori încearcă din nou mâine.",
       "too_soon": "Așteaptă un minut înainte să ceri alt cod.",
-      "address_limit": "Adresa asta a primit destule coduri azi. Încearcă din nou mâine.",
+      "address_limit": "Adresa asta a primit mai multe coduri în câteva minute. Încearcă din nou peste 15 minute.",
       "ip_limit": "Din rețeaua asta s-au cerut prea multe coduri azi. Încearcă din nou mâine.",
+      "rate_limited": "Prea multe încercări din rețeaua asta. Așteaptă câteva minute și încearcă din nou.",
       "failed": "Ceva n-a mers. Încearcă din nou."
     }
   },
@@ -27,7 +28,7 @@
     "ignore": "Dacă nu l-ai cerut tu, poți ignora acest email."
   },
   "alertEmail": {
-    "subject": "Church Hub: limita zilnică de emailuri ({{limit}}) a fost atinsă",
-    "body": "Church Hub a trimis azi ({{day}}, UTC) {{codes}} coduri de conectare, limita zilnică. Codurile noi sunt refuzate până la miezul nopții (UTC); conectarea cu Apple sau Google merge în continuare."
+    "subject": "Church Hub: codurile de conectare de azi sunt pe terminate ({{limit}} pe zi)",
+    "body": "Church Hub a trimis azi ({{day}}, UTC) {{codes}} coduri de conectare. Până la miezul nopții (UTC), coduri noi primesc doar adresele pe care o biserică le cunoaște deja (cel mult încă {{reserve}}); ceilalți sunt refuzați, iar conectarea cu Apple sau Google merge în continuare."
   }
 }

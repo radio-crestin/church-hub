@@ -83,7 +83,7 @@ On the Church Hub service's own storage:
 - The churches you own or were added to, by your email (your church's admin adds the emails of its users).
 - Which sign-in you used (Google, Apple, or a code), and when, inside an encrypted cookie in your browser for up to 30 days (12 hours for a Church Hub admin). No list of sessions is kept on the server.
 - For an Apple sign-in: your email and the token Apple gave us to end the link when you delete your account, encrypted.
-- A sign-in code, scrambled (hashed) and encrypted: it works for 10 minutes, goes once it is used, and one nobody used is deleted the next day.
+- A sign-in code, scrambled (hashed) and encrypted, with how many times it was tried: it works for 10 minutes, goes once it is used, and one nobody used is deleted the next day.
 - To stop abuse of the codes: how many codes each address and each network address asked for that day, only as scrambled values, kept only for that day.
 
 #### Who else is involved
@@ -156,7 +156,7 @@ Pe stocarea proprie a serviciului Church Hub:
 - Bisericile pe care le deții sau în care ai fost adăugat, după emailul tău (administratorul bisericii adaugă emailurile utilizatorilor ei).
 - Cu ce te-ai conectat (Google, Apple sau un cod) și când, într-un cookie criptat din browserul tău, cel mult 30 de zile (12 ore pentru un administrator Church Hub). Pe server nu se păstrează nicio listă de sesiuni.
 - Pentru o conectare cu Apple: emailul tău și tokenul primit de la Apple ca să putem încheia legătura când îți ștergi contul, criptate.
-- Un cod de conectare, amestecat (hash) și criptat: merge 10 minute, dispare după ce e folosit, iar unul nefolosit se șterge a doua zi.
+- Un cod de conectare, amestecat (hash) și criptat, cu numărul de încercări: merge 10 minute, dispare după ce e folosit, iar unul nefolosit se șterge a doua zi.
 - Ca să nu se abuzeze de coduri: câte coduri a cerut în ziua respectivă fiecare adresă de email și fiecare adresă de rețea, doar ca valori amestecate, păstrate doar în ziua aceea.
 
 #### Cine mai e implicat

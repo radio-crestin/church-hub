@@ -3,18 +3,21 @@ import { type APIRequestContext, expect, request, test } from '@playwright/test'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { ALERT_TO, EMAIL_FROM, FakeTelnyx } from './helpers/fake-telnyx'
-import { SyncService } from './helpers/sync-service'
+import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 
 /**
  * Signing in with a code sent to one's email, on the self-hosted backend
  * with Telnyx and the bucket stood in for: the backend's code page, a
  * 6-digit code sent from EMAIL_FROM through Telnyx (its key, an
  * idempotency key, the visitor's language), an owner ticket for
- * `email:<address>`; a code dies after 5 wrong tries; one code a minute
- * per address; codes are kept sealed in the bucket, the day's ledger only
- * for its day. With a daily limit of
- * 3 emails, the 2nd code takes the last code slot and the one alert goes
- * to ADMIN_ALERT_EMAIL; the 3rd is refused, and no second alert goes out.
+ * `email:<address>`; a code dies after 5 tries, and parallel guesses never
+ * share one; one code a minute per address; codes are kept sealed in the
+ * bucket, the day's ledger only for its day. With a daily limit of 3
+ * emails, the 1st code takes the last slot anyone may take and the one
+ * alert goes to ADMIN_ALERT_EMAIL; the next stranger is refused, while an
+ * address a church knows (an owner) still gets the slot kept for it. One
+ * network address gets 30 tries in 10 minutes, whatever address its
+ * request claims.
  */
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -183,6 +186,39 @@ test('a code dies after 5 wrong tries', async () => {
   await browser.dispose()
 })
 
+test('parallel guesses never share a try: 5 of them are checked, then the code is dead', async () => {
+  const email = `burst.${RUN}@example.com`
+  const { browser } = await openCodePage()
+  await askCode(browser, email)
+  const code = telnyx.codeFor(email)
+  const wrong = code === '000000' ? '111111' : '000000'
+  const burst = await Promise.all(
+    Array.from({ length: 12 }, () => signIn(browser, email, wrong)),
+  )
+  const answers = await Promise.all(
+    burst.map(async (answer) => ({
+      status: answer.status(),
+      code: ((await answer.json()) as { code?: string }).code,
+    })),
+  )
+  const checked = answers.filter((answer) => answer.status === 400).length
+  expect(checked).toBeGreaterThan(0)
+  expect(checked).toBeLessThanOrEqual(5)
+  for (const answer of answers.filter((answer) => answer.status !== 400)) {
+    expect([
+      { status: 429, code: 'busy' },
+      { status: 403, code: 'TOO_MANY_ATTEMPTS' },
+    ]).toContainEqual(answer)
+  }
+  for (let attempt = checked; attempt < 5; attempt++) {
+    expect((await signIn(browser, email, wrong)).status()).toBe(400)
+  }
+  const dead = await signIn(browser, email, code)
+  expect(dead.status()).toBe(403)
+  expect((await dead.json()).code).toBe('TOO_MANY_ATTEMPTS')
+  await browser.dispose()
+})
+
 test('one code a minute per address; a code is for signing in only', async () => {
   const email = `wait.${RUN}@example.com`
   const { browser } = await openCodePage()
@@ -208,7 +244,7 @@ test('the day’s ledger outlives a restart: with a limit of 3, today’s codes 
   await browser.dispose()
 })
 
-test('the daily limit: the last code slot sends the one alert; then codes are refused', async () => {
+test('the daily limit: strangers fill their share and the one alert goes; an address a church knows still gets its kept slot', async () => {
   // A new day: today's ledger gone, an old day's left behind.
   const today = [...s3.objects.keys()].find((key) =>
     key.includes('/email-ledger/'),
@@ -218,23 +254,59 @@ test('the daily limit: the last code slot sends the one alert; then codes are re
   s3.objects.set(oldDay, s3.objects.get(today) as Buffer)
   s3.objects.delete(today)
   telnyx.sent.length = 0
+  const owner = `known.owner.${RUN}@example.com`
+  const founded = await fetch(`${service.url}/sync/member/churches`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${mintOwnerTicket({ sub: `email:${owner}`, email: owner })}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: `Email E2E ${RUN}`,
+      city: 'Iași',
+      country: 'RO',
+      userName: 'E2E Elder',
+    }),
+  })
+  expect(founded.status).toBe(201)
+
   const { browser } = await openCodePage()
   expect((await askCode(browser, `limit.a.${RUN}@example.com`)).status()).toBe(
     200,
   )
-  expect((await askCode(browser, `limit.b.${RUN}@example.com`)).status()).toBe(
-    200,
-  )
   const alerts = () => telnyx.to(ALERT_TO)
   expect(alerts()).toHaveLength(1)
-  expect(alerts()[0].subject).toContain('(3)')
+  expect(alerts()[0].subject).toContain('(3 a day)')
   // The day's first code deleted the old day's ledger: a ledger lasts its day.
   expect(s3.objects.has(oldDay)).toBe(false)
 
+  const stranger = await askCode(browser, `limit.b.${RUN}@example.com`)
+  expect(stranger.status()).toBe(429)
+  expect((await stranger.json()).code).toBe('daily_limit')
+  expect((await askCode(browser, owner)).status()).toBe(200)
   const refused = await askCode(browser, `limit.c.${RUN}@example.com`)
   expect(refused.status()).toBe(429)
   expect((await refused.json()).code).toBe('daily_limit')
   expect(telnyx.sent).toHaveLength(3)
   expect(alerts()).toHaveLength(1)
+  await browser.dispose()
+})
+
+test('one network address gets 30 tries in 10 minutes, whatever address its requests claim', async () => {
+  const browser = await request.newContext()
+  const claims = (index: number) => ({
+    'CF-Connecting-IP': `198.51.100.${index}`,
+    'X-Forwarded-For': `203.0.113.${index}`,
+  })
+  const tryCode = (index: number) =>
+    browser.post(`${service.url}/accounts/sign-in/email-otp`, {
+      data: { email: `spray.${index}.${RUN}@example.com`, otp: '123456' },
+      headers: { Origin: service.url, ...claims(index) },
+    })
+  for (let index = 0; index < 30; index++) {
+    expect((await tryCode(index)).status()).not.toBe(429)
+  }
+  const limited = await tryCode(30)
+  expect(limited.status()).toBe(429)
   await browser.dispose()
 })
