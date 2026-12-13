@@ -19,6 +19,8 @@ import type { ScreenFixture } from '../../server/src/db/fixtures/screen-fixture'
  *   link had reached them; a dump now leaves them out.
  * - Screens: a dump dropped which screen is the preview and which close on
  *   Escape; it now writes every field the seed reads.
+ * - Songs: the church PC's folder paths, keys, play counts and edit marks
+ *   had reached them; a dump now leaves them out.
  */
 
 const SONGS_FIXTURE = fileURLToPath(
@@ -73,6 +75,29 @@ test('the shipped songs have no e2e song', () => {
     )
     .map((song) => song.title)
   expect(testSongs).toEqual([])
+})
+
+/** Song fields that are one install's own: its keys, plays and edits. */
+const INSTALL_FIELDS = [
+  'keyLine',
+  'presentationCount',
+  'lastPresentedAt',
+  'lastManualEdit',
+]
+
+test('the shipped songs carry nothing of the machine they were dumped from', () => {
+  const songs = JSON.parse(readFileSync(SONGS_FIXTURE, 'utf8')) as Record<
+    string,
+    unknown
+  >[]
+  const installFields = songs.flatMap((song) =>
+    INSTALL_FIELDS.filter((field) => field in song),
+  )
+  expect([...new Set(installFields)]).toEqual([])
+  const folderPaths = songs
+    .map((song) => song.sourceFilename)
+    .filter((name) => typeof name === 'string' && /[\\/]/.test(name))
+  expect(folderPaths).toEqual([])
 })
 
 // One machine's own setup, never a default.

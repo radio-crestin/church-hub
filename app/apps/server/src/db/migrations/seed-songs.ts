@@ -34,11 +34,7 @@ export interface SongFixture {
   theme: string | null
   altTheme: string | null
   hymnNumber: string | null
-  keyLine: string | null
   presentationOrder: string | null
-  presentationCount: number
-  lastPresentedAt: number | null
-  lastManualEdit: number | null
   slides: SongSlideFixture[]
 }
 
@@ -112,12 +108,10 @@ function songInserts(db: Database, { withUuid = false } = {}) {
       ? (categoryMap.get(song.categoryName) ?? null)
       : null
 
-    // Fresh-install hygiene: the shipped fixture carries `keyLine`
-    // (tonality) and `presentationCount`/`lastPresentedAt` from the
-    // maintainer's own DB at fixture-dump time. A new church starting from
-    // scratch should see zero plays + no preset tonality on these songs —
-    // they pick their own key and the usage counters reflect THEIR usage.
-    // Existing installs aren't touched: only songs not in the table yet go in.
+    // The fixture holds the songs only, nothing of an install (dump-fixtures
+    // drops it): a new church starts with no keys, no plays and no songs
+    // edited by hand. Existing installs aren't touched: only songs not in the
+    // table yet go in.
     const result = insertSong.run(
       song.title,
       categoryId,
@@ -134,7 +128,7 @@ function songInserts(db: Database, { withUuid = false } = {}) {
       song.presentationOrder,
       0, // presentationCount — fresh installs start at zero
       null, // lastPresentedAt — fresh installs have no history
-      song.lastManualEdit,
+      null, // lastManualEdit — no song starts edited by hand
       ...(withUuid ? [Date.now()] : []),
     )
 

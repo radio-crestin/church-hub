@@ -114,24 +114,28 @@ async function present(
   )
 }
 
-/** A real edit for Song history: the comma-below letters Romanian uses. */
-async function fixCedillas(request: APIRequestContext, songId: number) {
+/** A real edit for Song history: the comma the first verse lacks. */
+const MISSING_COMMA = { lacking: 'în slavă sus', fixed: 'în slavă, sus' }
+
+async function addMissingComma(request: APIRequestContext, songId: number) {
   const song = await json<{
     title: string
     slides: { content: string; sortOrder: number; label: string | null }[]
   }>(await request.get(`/api/songs/${songId}`))
-  const fix = (text: string) =>
-    text.replaceAll('ş', 'ș').replaceAll('ţ', 'ț').replaceAll('Ţ', 'Ț')
+  const [first, ...rest] = song.slides
+  if (!first?.content.includes(MISSING_COMMA.lacking)) {
+    throw new Error(`no "${MISSING_COMMA.lacking}" to edit in ${song.title}`)
+  }
+  const content = first.content.replace(
+    MISSING_COMMA.lacking,
+    MISSING_COMMA.fixed,
+  )
   await json(
     await request.post('/api/songs', {
       data: {
         id: songId,
-        title: fix(song.title),
-        slides: song.slides.map(({ content, sortOrder, label }) => ({
-          content: fix(content),
-          sortOrder,
-          label,
-        })),
+        title: song.title,
+        slides: [{ ...first, content }, ...rest],
       },
     }),
   )
@@ -153,7 +157,7 @@ async function seedDemo(request: APIRequestContext): Promise<Demo> {
     )
   }
 
-  for (const id of songIds) await fixCedillas(request, id)
+  await addMissingComma(request, songIds[0])
 
   const schedule = await json<{ id: number }>(
     await request.post('/api/schedules', {
