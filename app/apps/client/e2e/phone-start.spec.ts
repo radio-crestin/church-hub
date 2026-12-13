@@ -9,7 +9,9 @@ import {
   BROKEN_SONG,
   cutPublicLibrary,
   EMPTY_BIBLE_XML,
+  JOHN_3_16,
   PUBLIC_SONGS,
+  ROMANIAN_BIBLE_XML,
   routeEmptyPublicLibrary,
   routeMalformedPublicLibrary,
   routePublicLibrary,
@@ -56,16 +58,27 @@ interface Template {
   layouts: Record<string, { background?: { imageUrl?: string } }>
 }
 
+interface PhoneOptions {
+  /** The hub link the app was opened with. */
+  openedWith?: string
+  /** The phone's language. */
+  locale?: string
+}
+
 /**
  * The Church Hub app on an iPhone, never paired: Tauri's bridge, answering
  * nothing but the hub link it was opened with, if any.
  */
-async function openPhoneApp(browser: Browser, openedWith?: string) {
+async function openPhoneApp(
+  browser: Browser,
+  { openedWith, locale = 'en-US' }: PhoneOptions = {},
+) {
   const phone = await browser.newContext({
     baseURL: phoneApp.url,
     storageState: { cookies: [], origins: [] },
     viewport: PHONE,
     userAgent: IPHONE_UA,
+    locale,
   })
   await phone.addInitScript((link) => {
     Object.assign(window, {
@@ -388,10 +401,9 @@ test.describe('The phone app with no church computer', () => {
   test('opened by a hub link, the demo still starts on its own first page', async ({
     browser,
   }) => {
-    const { phone, app } = await openPhoneApp(
-      browser,
-      'https://hub.radiocrestin.ro/some-church/bible',
-    )
+    const { phone, app } = await openPhoneApp(browser, {
+      openedWith: 'https://hub.radiocrestin.ro/some-church/bible',
+    })
     await routePublicLibrary(phone)
     await routeRadioCrestinBibles(phone)
     await expect(firstScreen(app)).toBeVisible()
@@ -461,6 +473,39 @@ test.describe('The phone app with no church computer', () => {
     await expect(card).not.toContainText('needs the internet')
     await card.getByRole('button', { name: 'Back to start' }).click()
     await expect(firstScreen(app)).toBeVisible()
+    await phone.close()
+  })
+
+  test('in Romanian, its Bible names the books in Romanian and writes ș ț, in browsing and in the demo', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser, { locale: 'ro-RO' })
+    await routePublicLibrary(phone)
+    // Radio Crestin's Cornilescu 1928: no book names, cedilla letters.
+    await routeRadioCrestinBibles(phone, ROMANIAN_BIBLE_XML)
+
+    await app.getByTestId('phone-start-browse').click()
+    await app.getByTestId('browse-tab-bible').click()
+    const bible = app.getByTestId('browse-bible')
+    await expect(bible.getByTestId('browse-bible-book')).toContainText('Ioan')
+    await expect(bible).toContainText(JOHN_3_16)
+    await app.goBack()
+
+    await app.getByTestId('phone-try-demo').click()
+    await app.waitForURL(/\/demo\?lang=ro&theme=dark$/)
+    await waitForApp(app)
+    const found = await pageApi(app, 'GET', '/api/bible/search?q=Ioan%203%3A16')
+    // "Ioan 3:16" finds the verse, under its Romanian name (a slide's label).
+    const search = found.json?.data as { type: string; results: unknown[] }
+    expect(search.type).toBe('reference')
+    expect(search.results).toContainEqual(
+      expect.objectContaining({
+        bookName: 'Ioan',
+        chapter: 3,
+        verse: 16,
+        text: JOHN_3_16,
+      }),
+    )
     await phone.close()
   })
 })

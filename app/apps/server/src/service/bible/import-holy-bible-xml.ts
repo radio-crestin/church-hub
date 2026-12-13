@@ -1,3 +1,5 @@
+import { toCommaBelow } from '@church-hub/song-formats'
+
 import type {
   ParsedBible,
   ParsedBook,
@@ -5,6 +7,7 @@ import type {
   ParsedVerse,
 } from './types'
 import { BOOK_ORDER } from './types'
+import romanianBooks from '../../../../client/src/i18n/locales/ro/bibleBooks.json'
 
 // The phone app's read-only Bible parses in the browser too (features/phone-browse).
 const DEBUG = typeof process !== 'undefined' && process.env.DEBUG === 'true'
@@ -91,6 +94,11 @@ const BOOK_NUMBER_TO_CODE: Record<number, string> = {
   65: 'JUD',
   66: 'REV',
 }
+
+/** The app's Romanian book names (the bundled Romanian Bible's too). */
+const ROMANIAN_BOOK_NAMES: Record<string, string> = Object.fromEntries(
+  Object.entries(romanianBooks).map(([code, { name }]) => [code, name]),
+)
 
 /**
  * Default book names (English) for when not provided in XML
@@ -185,7 +193,16 @@ function cleanVerseText(text: string): string {
 }
 
 /**
- * Parses Holy-Bible-XML-Format XML content
+ * A Romanian Bible: filed as Romanian and written with ă (a Turkish one,
+ * whose ş is right, can be filed as Romanian too).
+ */
+const isRomanianBible = (language: string | undefined, xmlContent: string) =>
+  language === 'ro' && xmlContent.includes('ă')
+
+/**
+ * Parses Holy-Bible-XML-Format XML content. Its files name no books: they
+ * get the app's names in the Bible's `language` when it is Romanian (else
+ * English), and a Romanian Bible's cedilla ş ţ become ș ț.
  *
  * Format structure:
  * <bible translation="Name" status="Copyright info">
@@ -198,8 +215,14 @@ function cleanVerseText(text: string): string {
  *   </testament>
  * </bible>
  */
-export function parseHolyBibleXml(xmlContent: string): ParsedBible {
+export function parseHolyBibleXml(
+  xmlContent: string,
+  language?: string,
+): ParsedBible {
   const books: ParsedBook[] = []
+  const romanian = isRomanianBible(language, xmlContent)
+  const xml = romanian ? toCommaBelow(xmlContent) : xmlContent
+  const bookNames = romanian ? ROMANIAN_BOOK_NAMES : DEFAULT_BOOK_NAMES
 
   log('info', 'Parsing Holy-Bible-XML-Format...')
 
@@ -210,7 +233,7 @@ export function parseHolyBibleXml(xmlContent: string): ParsedBible {
   let bookMatch: RegExpExecArray | null
   let bookCount = 0
 
-  while ((bookMatch = bookRegex.exec(xmlContent)) !== null) {
+  while ((bookMatch = bookRegex.exec(xml)) !== null) {
     const bookNumber = Number.parseInt(bookMatch[1]!, 10)
     const bookNameFromXml = bookMatch[2] || null
     const bookContent = bookMatch[3]!
@@ -223,7 +246,7 @@ export function parseHolyBibleXml(xmlContent: string): ParsedBible {
 
     const bookOrder = BOOK_ORDER[bookCode] ?? bookNumber
     const bookName =
-      bookNameFromXml || DEFAULT_BOOK_NAMES[bookCode] || `Book ${bookNumber}`
+      bookNameFromXml || bookNames[bookCode] || `Book ${bookNumber}`
 
     log('debug', `Processing book ${bookNumber}: ${bookName} (${bookCode})`)
 
