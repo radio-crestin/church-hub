@@ -994,6 +994,25 @@ test.describe('Landing page', () => {
     })
   }
 
+  test('the features the day leaves out are a spec sheet of names and lines', async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, WINDOWS_X64)
+    const more = page.locator('section[aria-labelledby="more-title"]')
+    await expect(more.locator('dt')).toHaveText([
+      'Imagini și videoclipuri',
+      'Muzică de fundal',
+      'Telecomandă pentru slide-uri',
+      'Import de cântări',
+      'Church Hub Cloud',
+    ])
+    await expect(more.locator('dd')).toHaveCount(5)
+    // Told by the day already: not repeated here.
+    await expect(more).not.toContainText('Traducere live')
+    await expect(more.locator('svg')).toHaveCount(0)
+    await context.close()
+  })
+
   test('screenshots are real, described, sized, lazy below the fold, in both themes', async ({
     browser,
   }) => {

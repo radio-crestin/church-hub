@@ -281,37 +281,25 @@
   "more": {
     "title": "Alte funcții pentru slujbă",
     "items": {
-      "screens": {
-        "title": "Toate ecranele",
-        "body": "Folosește un singur calculator pentru proiector, ecranul de scenă, transmisiunea live și ecranul kiosk."
-      },
-      "cloud": {
-        "title": "Church Hub Cloud",
-        "body": "Sincronizează cântările și prezentările pe calculatoarele și telefoanele bisericii, cu copii de rezervă. Funcția e opțională și ai nevoie de un cont Google."
-      },
-      "translation": {
-        "title": "Traducere live",
-        "body": "Predica se traduce pe loc. O poți asculta și citi pe telefon, în limba ta."
-      },
-      "import": {
-        "title": "Import de cântări",
-        "body": "Trage fișierele OpenSong sau PowerPoint în fereastră. Aplicația găsește automat cântările care există deja."
-      },
-      "clicker": {
-        "title": "Telecomandă pentru slide-uri",
-        "body": "Schimbă slide-urile cu telecomanda. Apasă butonul de ecran negru ca să ascunzi ce se afișează."
-      },
-      "keys": {
-        "title": "Gamele cântărilor",
-        "body": "Muzicienii văd gama fiecărei cântări în listă, în prezentare și în istoricul cântărilor."
+      "gallery": {
+        "title": "Imagini și videoclipuri",
+        "body": "Încarcă-le în Galerie, apoi dă dublu clic pe un fișier ca să-l afișezi pe ecran. Le poți folosi și ca fundal."
       },
       "music": {
         "title": "Muzică de fundal",
         "body": "Redă muzică din folderele tale în timpul slujbei, cu listă de redare, ordine aleatorie și volum separat."
       },
-      "export": {
-        "title": "Tipărește și distribuie",
-        "body": "Exportă cântările ca PDF sau Word și prezentările ca fișiere sau text simplu."
+      "clicker": {
+        "title": "Telecomandă pentru slide-uri",
+        "body": "Schimbă slide-urile cu telecomanda. Apasă butonul de ecran negru ca să ascunzi ce se afișează."
+      },
+      "import": {
+        "title": "Import de cântări",
+        "body": "Trage fișierele OpenSong sau PowerPoint în fereastră. Aplicația găsește automat cântările care există deja."
+      },
+      "cloud": {
+        "title": "Church Hub Cloud",
+        "body": "Sincronizează cântările și prezentările pe calculatoarele și telefoanele bisericii. E opțional, iar cu un cont Google ai și copii de rezervă."
       }
     }
   },
