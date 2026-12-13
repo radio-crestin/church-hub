@@ -1,4 +1,4 @@
-import { isTestCamera } from './testCamera'
+import { isTestCamera, isTestCameraStalled } from './testCamera'
 import type { CameraSettings } from '../types'
 
 const SIZES = { '720p': '1280x720', '1080p': '1920x1080' } as const
@@ -39,19 +39,12 @@ export function captureInputArgs(
   deviceMode = true,
 ): CaptureInput {
   if (isTestCamera()) {
+    // Stalled: an input nothing is ever sent to, which FFmpeg waits on.
+    const picture = isTestCameraStalled()
+      ? ['-f', 'mpegts', '-i', 'udp://127.0.0.1:0']
+      : ['-re', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30']
     return {
-      args: [
-        '-re',
-        '-f',
-        'lavfi',
-        '-i',
-        'testsrc2=size=640x360:rate=30',
-        '-re',
-        '-f',
-        'lavfi',
-        '-i',
-        'sine=frequency=440',
-      ],
+      args: [...picture, '-re', '-f', 'lavfi', '-i', 'sine=frequency=440'],
       video: '0:v',
       audio: '1:a',
     }

@@ -18,19 +18,22 @@ const FLV_TAGS = ['-tag:v', '7', '-tag:a', '10']
  * that lets in only a caller with the ingest key as its passphrase, and
  * copies OBS's MPEG-TS, never re-encoding, to YouTube and the local HLS
  * folder. When OBS stops and comes back, it listens again and the same HLS
- * goes on.
+ * goes on. `signal` (Stop) ends it before FFmpeg starts.
  */
 export async function startRelayStream({
   hlsDir,
   youtubeUrl,
   port,
+  signal,
 }: {
   hlsDir: string
   youtubeUrl: string | null
   port: number
+  signal: AbortSignal
 }): Promise<void> {
   const host = getListenHost()
   await assertUdpPortFree(port, host)
+  signal.throwIfAborted()
   const key = getIngestKey()
   await startStreamEngine({
     source: 'obs-relay',

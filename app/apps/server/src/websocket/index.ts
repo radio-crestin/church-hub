@@ -831,6 +831,7 @@ export type StreamStartStep =
   | 'starting_engine'
   | 'starting_obs'
   | 'completed'
+  | 'cancelled'
   | 'error'
 
 export type StreamStartProgressMessage = {
@@ -841,6 +842,8 @@ export type StreamStartProgressMessage = {
     message: string
     broadcastId?: string
     error?: string
+    /** A refused start: what the pages explain and offer to fix. */
+    errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
     updatedAt: number
   }
 }

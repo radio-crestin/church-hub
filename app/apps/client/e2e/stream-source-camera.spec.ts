@@ -1,4 +1,10 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
@@ -28,6 +34,19 @@ test.describe.configure({ mode: 'serial' })
 test.setTimeout(240_000)
 
 const streamsDir = () => join(server.dataDir, 'streams')
+/** While it exists, the test camera gives no picture (testCamera.ts). */
+const stallFile = () => join(server.dataDir, 'test-camera-stalled')
+/** The running stream's FFmpeg pid, kept next to the database. */
+const pidFile = () => join(server.dataDir, 'stream-engine.pid')
+
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** The stream's local HLS folder (its only folder in the streams folder). */
 function hlsDir(): string {
@@ -54,6 +73,7 @@ test.beforeAll(async () => {
     YOUTUBE_API_ORIGIN: youtube.origin,
     CHURCH_HUB_TEST_CAMERA: '1',
     CHURCH_HUB_STREAMS_DIR: streamsDir(),
+    CHURCH_HUB_TEST_CAMERA_STALL_FILE: stallFile(),
   })
   api = await server.adminRequest()
   const tokens = await connectYouTube(api, {
@@ -179,6 +199,79 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
   expect(server.log).not.toContain(STREAM_NAME)
 })
 
+test('Stop during the countdown or the camera start leaves no FFmpeg, and Start works after', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    baseURL: server.baseURL,
+    storageState: await api.storageState(),
+  })
+  const page = await context.newPage()
+  await page.goto('/livestream')
+  const engine = async () =>
+    (await (await api.get('/api/livestream/source/status')).json()).data
+  const start = () =>
+    page
+      .getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ })
+      .click()
+  /** The Start button, while starting, asks to cancel; the user agrees. */
+  const cancel = async () => {
+    await page.getByRole('button', { name: /^(Starting|Se pornește)/ }).click()
+    await page
+      .getByTestId('cancel-start-dialog')
+      .getByRole('button', { name: /^(Stop Stream|Oprește live-ul)$/ })
+      .click()
+  }
+  const received = receiver.received()
+
+  // Stop during YouTube's countdown: FFmpeg never starts, not even after.
+  await start()
+  await expect(
+    page.getByText(/^(Preparing stream|Se pregătește transmisiunea)/),
+  ).toBeVisible()
+  await cancel()
+  await expect(
+    page.getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ }),
+  ).toBeVisible()
+  await page.waitForTimeout(7_000)
+  expect(await engine()).toMatchObject({ running: false })
+  expect(existsSync(pidFile())).toBe(false)
+  expect(receiver.received()).toBe(received)
+
+  // Stop while FFmpeg waits for the camera's first picture: it is stopped.
+  writeFileSync(stallFile(), '')
+  await start()
+  // After YouTube's countdown, FFmpeg runs and waits for the picture.
+  await expect
+    .poll(async () => (await engine()).running, { timeout: 30_000 })
+    .toBe(true)
+  await expect.poll(() => existsSync(pidFile())).toBe(true)
+  const pid = Number(readFileSync(pidFile(), 'utf8'))
+  expect(isAlive(pid)).toBe(true)
+  await cancel()
+  await expect.poll(async () => (await engine()).running).toBe(false)
+  await expect.poll(() => isAlive(pid)).toBe(false)
+  expect(existsSync(pidFile())).toBe(false)
+  // No further attempt starts once it is stopped.
+  await page.waitForTimeout(3_000)
+  expect(await engine()).toMatchObject({ running: false })
+  expect(existsSync(pidFile())).toBe(false)
+
+  // The next Start works.
+  rmSync(stallFile())
+  await start()
+  const status = page.getByTestId('stream-source-status')
+  await expect(status).toHaveAttribute('data-receiving', 'true', {
+    timeout: 60_000,
+  })
+  await page
+    .getByRole('button', { name: /^(Stop Stream|Oprește live-ul)/ })
+    .click()
+  await expect(status).toHaveCount(0, { timeout: 30_000 })
+  expect(await engine()).toMatchObject({ running: false })
+  await context.close()
+})
+
 test('with YouTube signed out, the camera streams to the HLS only', async () => {
   await api.delete('/api/livestream/youtube/logout')
   const before = new Set(readdirSync(streamsDir()))
@@ -203,4 +296,37 @@ test('with YouTube signed out, the camera streams to the HLS only', async () => 
   expect(stopped.ok(), await stopped.text()).toBe(true)
   expect(readFileSync(file, 'utf8')).toMatch(/#EXT-X-ENDLIST\n$/)
   expect(receiver.received()).toBe(received)
+})
+
+test('the server exiting ends a camera stream properly: playlist and YouTube broadcast', async () => {
+  const tokens = await connectYouTube(api, {
+    accessToken: 'e2e-access',
+    refreshToken: 'e2e-refresh',
+    expiresAt: Date.now() + 24 * 3600 * 1000,
+    channelName: 'Biserica Adunare',
+  })
+  expect(tokens.ok()).toBe(true)
+  const before = new Set(readdirSync(streamsDir()))
+  const started = await api.post('/api/livestream/obs/stream/start')
+  expect(started.ok(), await started.text()).toBe(true)
+  const folder = readdirSync(streamsDir()).find((f) => !before.has(f))
+  const file = join(streamsDir(), folder as string, 'hls', 'index.m3u8')
+  await expect
+    .poll(() => (existsSync(file) ? readFileSync(file, 'utf8') : ''), {
+      timeout: 60_000,
+    })
+    .toMatch(/segment_00000\.ts/)
+  const pid = Number(readFileSync(pidFile(), 'utf8'))
+
+  // As the app quits (SIGTERM here; the desktop shell asks on stdin).
+  await server.stop()
+  expect(readFileSync(file, 'utf8')).toMatch(/#EXT-X-ENDLIST\n$/)
+  expect(isAlive(pid)).toBe(false)
+  expect(
+    youtube.requests.some(
+      (r) =>
+        r.path === '/youtube/v3/liveBroadcasts/transition' &&
+        r.query.get('broadcastStatus') === 'complete',
+    ),
+  ).toBe(true)
 })

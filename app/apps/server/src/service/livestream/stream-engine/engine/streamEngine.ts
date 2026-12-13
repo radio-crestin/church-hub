@@ -42,6 +42,7 @@ let runStartedAt = 0
 let lastError: string | null = null
 let onFrames: (() => void) | null = null
 let respawnTimer: ReturnType<typeof setTimeout> | null = null
+let stoppingNow: Promise<void> | null = null
 const gaveUpListeners = new Set<(error: string) => void>()
 
 /** The relay or camera stream now, for the livestream page. */
@@ -237,13 +238,23 @@ export async function startStreamEngine(next: EngineJob): Promise<void> {
  * Ends the stream: `beforeStop` first, best effort (OBS stops sending, so
  * the relay's input ends by itself), then FFmpeg is asked to finish (killed
  * after 10 s), and the playlist gets its EXT-X-ENDLIST. A start under way
- * (its FFmpeg waiting for frames) is stopped too.
+ * (its FFmpeg waiting for frames) is stopped too. Stops asked for while one
+ * runs share it.
  */
-export async function stopStreamEngine(
+export function stopStreamEngine(
   beforeStop?: () => Promise<void>,
 ): Promise<void> {
-  const current = job
-  if (!current) return
+  if (!job) return Promise.resolve()
+  stoppingNow ??= stopNow(job, beforeStop).finally(() => {
+    stoppingNow = null
+  })
+  return stoppingNow
+}
+
+async function stopNow(
+  current: EngineJob,
+  beforeStop?: () => Promise<void>,
+): Promise<void> {
   stopping = true
   if (respawnTimer) clearTimeout(respawnTimer)
   respawnTimer = null

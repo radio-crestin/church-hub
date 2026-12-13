@@ -310,4 +310,48 @@ export const livestreamSourcePaths = {
       },
     },
   },
+  '/api/livestream/obs/stream/start': {
+    post: {
+      tags,
+      security,
+      summary: 'Start the livestream',
+      description:
+        'From the Stream source picked: OBS → YouTube, OBS → Church Hub or the camera. Answers once it is live; the `stream_start_progress` WebSocket message tells each step. Refused first when OBS (if connected) sends somewhere the source does not. Needs `control_room.control`.',
+      responses: {
+        '200': json(
+          {
+            type: 'object',
+            properties: {
+              success: { type: 'boolean' },
+              broadcast: { type: 'object', nullable: true },
+            },
+          },
+          'It is live',
+        ),
+        '409': {
+          description:
+            'A start is under way; or it was refused (`refused`: `obs-not-on-church-hub`, `obs-still-on-church-hub`); or Stop cancelled it',
+        },
+        '500': { description: 'It failed; `error` says why' },
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/obs/stream/stop': {
+    post: {
+      tags,
+      security,
+      summary: 'Stop the livestream',
+      description:
+        'Cancels a start under way at its next step, and ends what it began. A relay or camera stream stops whatever the session says. Needs `control_room.control`.',
+      responses: {
+        '200': json(
+          { type: 'object', properties: { success: { type: 'boolean' } } },
+          'Stopped',
+        ),
+        '500': { description: 'OBS or YouTube answered an error' },
+        ...errors,
+      },
+    },
+  },
 }

@@ -155,6 +155,7 @@ export type StreamStartStep =
   | 'starting_engine'
   | 'starting_obs'
   | 'completed'
+  | 'cancelled'
   | 'error'
 
 export interface StreamStartProgress {
