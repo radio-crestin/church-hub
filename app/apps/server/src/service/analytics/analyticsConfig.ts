@@ -90,6 +90,9 @@ function load(): AnalyticsConfig {
   return fresh
 }
 
+/** A church computer answers for itself here (its windows reach this server from the same machine); not in the browser server. */
+export const CHURCH_COMPUTER_ANSWERS = true
+
 export function getAnalyticsConfig(): AnalyticsConfig {
   cached ??= load()
   return cached

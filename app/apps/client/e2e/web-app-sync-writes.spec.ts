@@ -229,5 +229,10 @@ test.describe
       await waitForApp(page)
       const after = await pageApi(page, 'GET', '/api/analytics')
       expect(after.json?.data).toEqual({ enabled: false, installId })
+      // No church computer here: no computer's answer or device id to read or give.
+      const asComputer = await pageApi(page, 'PUT', '/api/analytics/computer', {
+        accepted: true,
+      })
+      expect(asComputer.status).toBe(403)
     })
   })
