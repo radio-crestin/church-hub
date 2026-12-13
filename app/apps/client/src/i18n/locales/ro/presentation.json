@@ -615,5 +615,8 @@
     "announcement": "<h1>Slujba de duminică</h1><p>Duminica viitoare, slujba începe la ora 10.</p>",
     "readingRef": "Romani 8:28",
     "reading": "De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu, și anume spre binele celor ce sunt chemați după planul Său."
+  },
+  "openOnScreen": {
+    "label": "Deschide ce e pe ecran: {{item}}"
   }
 }

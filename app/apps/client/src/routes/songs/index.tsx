@@ -1,17 +1,15 @@
-import {
-  createFileRoute,
-  useNavigate,
-  useRouter,
-  useSearch,
-} from '@tanstack/react-router'
-import { Eye, Plus } from 'lucide-react'
+import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isPhoneDemo, isWebApp } from '~/config'
 import { useFocusSearchEvent } from '~/features/keyboard-shortcuts/utils'
 import { getSongsLastVisited } from '~/features/navigation'
-import { usePresentationState } from '~/features/presentation'
+import {
+  OpenOnScreenButton,
+  usePresentationState,
+} from '~/features/presentation'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   AddSongToScheduleModal,
@@ -24,6 +22,7 @@ import {
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
+import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
@@ -82,15 +81,11 @@ export const Route = createFileRoute('/songs/')({
   }),
 })
 
-const isOnSongList = (pathname: string) =>
-  pathname.replace(/\/$/, '') === '/songs'
-
 function SongsPage() {
   const { t } = useTranslation('songs')
   const { t: tCommon } = useTranslation('common')
   const { t: tSchedules } = useTranslation('schedules')
   const navigate = useNavigate()
-  const router = useRouter()
   const {
     q: searchQuery = '',
     fromSong,
@@ -183,50 +178,20 @@ function SongsPage() {
   const { data: presentationState } = usePresentationState()
   const hasNavigatedOnOpen = useRef(false)
 
-  // Auto-navigate to presented song or last visited song on initial page open
+  // Opened without a song to come back to, the list highlights the song last
+  // visited — a highlight, never a navigation. It's passed through as
+  // `selectedSongId`, which SongList only turns into a scroll/selection once it
+  // finds that id in the *currently rendered* list (see initialSelectedSongId
+  // in SongList.tsx); a song that isn't loaded or no longer exists is ignored.
+  // What is on the screen never moves the list: the header's "open what's on
+  // screen" button goes there.
   useEffect(() => {
     if (hasNavigatedOnOpen.current) return
-
-    // Skip auto-navigation when coming back from a song
-    // Set flag to prevent re-evaluation when search query changes
-    if (fromSong) {
-      hasNavigatedOnOpen.current = true
-      return
-    }
-
-    // Wait for presentation state to load before making navigation decisions
-    if (presentationState === undefined) return
-
-    // Decided once, on open: a song going live later must not pull the
-    // operator away from the list, and a song they already clicked (the router
-    // moves to it before it loads) wins over the live one.
     hasNavigatedOnOpen.current = true
-    if (!isOnSongList(router.state.location.pathname)) return
+    if (fromSong) return
 
-    // Priority 1: Navigate to currently presented song
-    if (presentationState?.temporaryContent?.type === 'song') {
-      const presentedSongId = presentationState.temporaryContent.data.songId
-      hasNavigatedOnOpen.current = true
-      navigate({
-        to: '/songs/$songId',
-        params: { songId: String(presentedSongId) },
-        search: {
-          q: searchQuery || undefined,
-        },
-      })
-      return
-    }
-
-    // Priority 2: highlight the last visited song — never navigate to it.
-    // The remembered song is a highlight, not a navigation trigger: it's
-    // passed through as `selectedSongId`, which SongList only turns into a
-    // scroll/selection once it finds that id in the *currently rendered*
-    // list (see initialSelectedSongId in SongList.tsx). If the song isn't
-    // loaded (or no longer exists), it's silently ignored instead of
-    // forcing the page to open a song the operator didn't ask for.
     const lastVisited = getSongsLastVisited()
     if (lastVisited?.songId) {
-      hasNavigatedOnOpen.current = true
       navigate({
         to: '/songs',
         search: {
@@ -236,7 +201,7 @@ function SongsPage() {
         replace: true,
       })
     }
-  }, [presentationState, navigate, router, searchQuery, fromSong])
+  }, [navigate, searchQuery, fromSong])
 
   const handleSongClick = (songId: number) => {
     navigate({
@@ -371,21 +336,7 @@ function SongsPage() {
     [navigate, searchQuery],
   )
 
-  const presentedSong =
-    presentationState?.temporaryContent?.type === 'song'
-      ? presentationState.temporaryContent.data
-      : null
-  const presentedSongId = presentedSong?.songId ?? null
-
-  const handleFocusPresentedSong = useCallback(() => {
-    if (presentedSongId) {
-      navigate({
-        to: '/songs/$songId',
-        params: { songId: String(presentedSongId) },
-        search: { q: searchQuery || undefined },
-      })
-    }
-  }, [presentedSongId, navigate, searchQuery])
+  const songOnScreen = getSongOnScreen(presentationState)
 
   // Marcaje and Programe sit beside the list on a computer; on a phone each is
   // a tab next to it, always open (the tab is the toggle).
@@ -462,18 +413,12 @@ function SongsPage() {
           title={t('title')}
           actions={
             <>
-              {presentedSongId && (
-                <button
-                  type="button"
-                  onClick={handleFocusPresentedSong}
-                  className="flex h-8 items-center gap-2 px-3 text-sm font-medium bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover rounded-lg transition-colors"
-                  title={t('bookmarks.focusPresentedSong')}
-                >
-                  <Eye className="w-4 h-4 text-live" strokeWidth={1.5} />
-                  <span className="hidden sm:inline truncate max-w-[200px]">
-                    {presentedSong?.title}
-                  </span>
-                </button>
+              {songOnScreen && (
+                <OpenOnScreenButton
+                  itemLabel={songOnScreen.title}
+                  onOpen={() => handleScheduleSongClick(songOnScreen.songId)}
+                  testId="songs-open-on-screen"
+                />
               )}
               {/* Discovering + importing from external sources is a create
                 operation — same gate as the create button, same route guard.
