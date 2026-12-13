@@ -27,7 +27,7 @@ const analyticsConfigSchema = {
           format: 'uuid',
           nullable: true,
           description:
-            "The computer's random device id, made the first time it accepted (PostHog's distinct_id while it accepts)",
+            "The computer's random device id while its answer is yes (PostHog's distinct_id); null otherwise",
         },
       },
     },
@@ -87,7 +87,7 @@ export const analyticsPaths = {
       tags: ['Analytics'],
       summary: "The church computer's own answer to sharing usage data",
       description:
-        "Sent by the desktop app's main window once its user answers. The first yes makes the computer's random device id, used only while the answer is yes. Only from this machine.",
+        "Sent by the desktop app's main window once its user answers. A yes makes the computer's random device id; a no deletes it, so a later yes makes a new one. Only from this machine.",
       requestBody: {
         required: true,
         content: {

@@ -89,17 +89,19 @@ test.describe('Usage-data choices on disk', () => {
       deviceId: computerDeviceId,
     })
 
-    // Declined: nothing uses the id, and a later yes reports under it again.
+    // A no deletes the id at once; a later yes makes a new one.
     await put(request, '/api/analytics/computer', { accepted: false })
-    expect(readConsentFile(path)).toMatchObject({
-      computerAnswer: 'declined',
-      computerDeviceId,
-    })
+    const declined = readConsentFile(path)
+    expect(declined.computerAnswer).toBe('declined')
+    expect(declined).not.toHaveProperty('computerDeviceId')
     const local = (await (await request.get('/api/analytics')).json()).data
-    expect(local.computer).toEqual({
-      answer: 'declined',
-      deviceId: computerDeviceId,
+    expect(local.computer).toEqual({ answer: 'declined', deviceId: null })
+    const again = await put(request, '/api/analytics/computer', {
+      accepted: true,
     })
+    expect(again.computer.deviceId).toMatch(UUID)
+    expect(again.computer.deviceId).not.toBe(computerDeviceId)
+    await put(request, '/api/analytics/computer', { accepted: false })
 
     // A device on the network neither sees nor gives the computer's answer.
     const remote = await rawRequest(lanBaseUrl(), '/api/analytics')
