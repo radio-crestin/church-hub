@@ -19,6 +19,15 @@ With no computer paired, the app opens on a first screen (`app/apps/client/src/f
 
 Both modes lead back to the first screen: the sidebar's last row, Settings > Server connection and, in the demo, the bar above every page. A guest's data stays for the next time. Pairing a computer always takes precedence over the guest mode (`phoneServerMode` in `config.ts`).
 
+### Built-in backgrounds from the hub
+
+The phone app doesn't bundle the themes' photos and videos or the built-in gallery files. Its guest and demo servers read the public web app's copies on the hub: `https://hub.radiocrestin.ro/assets/theme-backgrounds/<name>-<hash>.<ext>` and `…/assets/default-backgrounds/…`, named by their content's hash, exactly as `build:public` publishes them (`themeBackgroundsBuild.ts`, mode `link`). When a file can't be fetched (offline, or gone from the hub), the slide shows its plain background colour and the "unavailable" mark; nothing retries in a loop.
+
+What the hub must guarantee for this, since an installed phone app is usually older than the hub:
+- **Old files stay.** A hashed file under `/assets/theme-backgrounds/` and `/assets/default-backgrounds/` keeps answering after later deploys, even when a newer build no longer has it. The name changes only when the file's content does, so an unchanged file keeps its URL from release to release.
+- **CORS.** The server in the phone's webview fetches them from `tauri://localhost` (iOS) and `http://tauri.localhost` (Android). The hub answers with `Access-Control-Allow-Origin: *` (or those two origins), `Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges`, and a preflight (`OPTIONS`) that allows the `Range` header, which videos are read with (`Access-Control-Allow-Headers: Range`, methods `GET, HEAD`).
+- **Byte ranges.** `206 Partial Content` answers to `Range`, as nginx gives them now: WebKit plays a video only from them.
+
 ## Remote access (away from the church Wi-Fi)
 
 When **Acces de oriunde** is on, the computer keeps a room open on the church's signaling relay. The relay is the `/signal` routes of `churchhub-backend`, the Cloudflare Worker that live translation also uses.
@@ -37,7 +46,7 @@ Turning remote access off closes the room and disconnects the phones.
 
 ## Building
 
-The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects.
+The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`), with `bun run build:phone`: the desktop app's client, its built-in backgrounds linked on the hub (above). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects.
 
 ### Android (Windows, Linux or macOS)
 

@@ -8,6 +8,7 @@ import {
   defaultBackgroundsModule,
 } from './defaultBackgroundsBuild'
 import {
+  type BuiltInMedia,
   THEME_BACKGROUNDS_MODULE,
   themeBackgroundsModule,
 } from './themeBackgroundsBuild'
@@ -153,10 +154,15 @@ const stub = (path) => new Proxy(function () {}, {
 export default stub(${JSON.stringify(name)})`
 
 /**
- * `shipBuiltInMedia`: the public build, whose worker serves the themes'
- * backgrounds and the built-in gallery files.
+ * `builtInMedia`: how the build's worker reaches the themes' backgrounds
+ * and the built-in gallery files (BuiltInMedia); the dev server serves
+ * them from the checkout.
  */
-export function serverInBrowser({ shipBuiltInMedia = false } = {}): Plugin {
+export function serverInBrowser({
+  builtInMedia = 'none',
+}: {
+  builtInMedia?: Exclude<BuiltInMedia, 'serve'>
+} = {}): Plugin {
   let serving = false
   return {
     name: 'church-hub-server-in-browser',
@@ -192,7 +198,7 @@ export function serverInBrowser({ shipBuiltInMedia = false } = {}): Plugin {
       return SERVER_FILE_SWAPS[serverPath(resolved.id) ?? ''] ?? null
     },
     load(id) {
-      const mode = serving ? 'serve' : shipBuiltInMedia ? 'ship' : 'none'
+      const mode = serving ? 'serve' : builtInMedia
       const emit = (fileName: string, source: Buffer) =>
         this.emitFile({ type: 'asset', fileName, source })
       if (id === THEME_BACKGROUNDS) return themeBackgroundsModule(mode, emit)

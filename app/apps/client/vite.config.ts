@@ -9,6 +9,7 @@ import viteTsConfigPaths from 'vite-tsconfig-paths'
 
 import { appChunks } from './appChunks'
 import { serverInBrowser } from './browserServerBuild'
+import { isPhoneAppBuild } from './phoneAppBuild'
 import {
   isPublicAppBuild,
   publicAppBase,
@@ -101,6 +102,12 @@ function socketErrorHandler(): Plugin {
   }
 }
 
+/** How this build's browser server reaches the built-in media (BuiltInMedia). */
+function builtInMediaOfBuild() {
+  if (isPublicAppBuild) return 'ship'
+  return isPhoneAppBuild ? 'link' : 'none'
+}
+
 const config = defineConfig(({ mode }) => {
   // Load env from app/ directory (two levels up from apps/client)
   const env = loadEnv(mode, '../../', ['VITE_'])
@@ -169,7 +176,7 @@ const config = defineConfig(({ mode }) => {
     worker: {
       format: 'es',
       plugins: () => [
-        serverInBrowser({ shipBuiltInMedia: isPublicAppBuild }),
+        serverInBrowser({ builtInMedia: builtInMediaOfBuild() }),
         ...(isPublicAppBuild ? [securityPolicyInHashes()] : []),
       ],
     },

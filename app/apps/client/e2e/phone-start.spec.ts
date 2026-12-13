@@ -1,6 +1,10 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
-import { findSong, pageApi, waitForApp } from './helpers/web-app'
+import { PhoneAppServer } from './helpers/phone-app'
+import { findSong, pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
 
 /**
  * The phone app's first screen (features/phone-start), with no church
@@ -8,7 +12,9 @@ import { findSong, pageApi, waitForApp } from './helpers/web-app'
  * sees. "Use without an account" runs the web app's guest server on the
  * phone, its data kept between launches; "Connect to a church computer"
  * is the pairing screen, where the demo church can be tried instead,
- * keeping nothing. Both lead back to the first screen.
+ * keeping nothing. Both lead back to the first screen. It runs the phone
+ * build (`build:phone`), whose built-in backgrounds are the public web
+ * app's on the hub, intercepted here.
  */
 
 const PHONE = { width: 390, height: 844 }
@@ -16,9 +22,31 @@ const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 const DEMO_SONG = 'Cât de mare ești Isus'
 
+const phoneApp = new PhoneAppServer()
+
+/** Where the public web app publishes the built-in media (themeBackgroundsBuild.ts). */
+const HUB_ASSETS = 'https://hub.radiocrestin.ro/assets/'
+const THEME_BACKGROUNDS = fileURLToPath(
+  new URL('../../../tauri/resources/theme-backgrounds/', import.meta.url),
+)
+
+/** A file's name as the public build publishes it: its content's hash before its extension. */
+function publishedName(name: string): string {
+  const source = readFileSync(`${THEME_BACKGROUNDS}${name}`)
+  const hash = createHash('sha256').update(source).digest('hex').slice(0, 8)
+  return name.replace(/(\.\w+)$/, `-${hash}$1`)
+}
+
+interface Template {
+  id: number
+  bundledKey: string | null
+  layouts: Record<string, { background?: { imageUrl?: string } }>
+}
+
 /** The Church Hub app on an iPhone, never paired: Tauri's bridge, answering nothing. */
 async function openPhoneApp(browser: Browser) {
   const phone = await browser.newContext({
+    baseURL: phoneApp.url,
     storageState: { cookies: [], origins: [] },
     viewport: PHONE,
     userAgent: IPHONE_UA,
@@ -50,6 +78,14 @@ const phoneStorage = (app: Page) =>
 
 test.describe('The phone app with no church computer', () => {
   test.describe.configure({ timeout: 240_000 })
+
+  test.beforeAll(async () => {
+    // The phone build takes a while.
+    test.setTimeout(300_000)
+    await phoneApp.start()
+  })
+
+  test.afterAll(() => phoneApp.stop())
 
   test('used without an account, it keeps its data on the phone and leads back to the first screen', async ({
     browser,
@@ -129,6 +165,109 @@ test.describe('The phone app with no church computer', () => {
     await expect(retry).toBeVisible({ timeout: 30_000 })
     await retry.click()
     await expect(firstScreen(app)).toBeVisible()
+    await phone.close()
+  })
+
+  test('its built-in backgrounds come from the public web app on the hub, and offline a slide goes plain', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    const asked: string[] = []
+    let online = true
+    // The hub's copy, with the CORS the phone app's server needs to read it.
+    await phone.route(`${HUB_ASSETS}**`, (route) => {
+      const url = route.request().url()
+      asked.push(url)
+      if (!online) return route.abort('internetdisconnected')
+      const name = url
+        .split('/')
+        .pop()
+        ?.replace(/-[0-9a-f]{8}(\.\w+)$/, '$1')
+      return route.fulfill({
+        body: readFileSync(`${THEME_BACKGROUNDS}${name}`),
+        contentType: 'image/jpeg',
+        // no-store: so that offline below is offline (the hub caches for good).
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-store',
+        },
+      })
+    })
+    await app.getByTestId('phone-start-guest').click()
+    await waitForApp(app)
+
+    const templates = (await pageApi(app, 'GET', '/api/slide-templates')).json
+      ?.data as Template[]
+    const sunrise = templates.find(
+      (template) => template.bundledKey === 'photo_mountain_sunrise',
+    ) as Template
+    const photoUrl = sunrise.layouts.song?.background?.imageUrl ?? ''
+    const photoName = decodeURIComponent(photoUrl.split('/').pop() ?? '')
+    const photo = await app.evaluate(
+      async ({ api, photoUrl }) => {
+        const answer = await fetch(`${api}${photoUrl}`)
+        return {
+          status: answer.status,
+          type: answer.headers.get('content-type'),
+          bytes: (await answer.arrayBuffer()).byteLength,
+        }
+      },
+      { api: WEB_APP_API, photoUrl },
+    )
+    expect(photo).toEqual({
+      status: 200,
+      type: 'image/jpeg',
+      bytes: readFileSync(`${THEME_BACKGROUNDS}${photoName}`).length,
+    })
+    // At the very address the public build publishes it.
+    expect(asked).toContain(
+      `${HUB_ASSETS}theme-backgrounds/${publishedName(photoName)}`,
+    )
+
+    // A slide with that theme draws it in the control room's preview.
+    const screen = await pageApi(app, 'POST', '/api/screens', {
+      name: `Phone sunrise ${Date.now()}`,
+      type: 'primary',
+      templateId: sunrise.id,
+      isPreviewScreen: true,
+    })
+    expect(screen.status, JSON.stringify(screen.json)).toBeLessThan(300)
+    const song = await pageApi(app, 'POST', '/api/songs', {
+      title: `Phone theme song ${Date.now()}`,
+      slides: [
+        { content: '<p>Glory to God</p>', sortOrder: 0 },
+        { content: '<p>In the highest</p>', sortOrder: 1 },
+      ],
+    })
+    const songId = (song.json?.data as { id: number }).id
+    const show = (slideIndex: number) =>
+      pageApi(app, 'POST', '/api/presentation/temporary-song', {
+        songId,
+        slideIndex,
+      })
+    await app.reload()
+    await waitForApp(app)
+    expect((await show(0)).status).toBe(200)
+    const background = app
+      .getByTestId('live-preview')
+      .getByTestId('screen-background')
+    await expect(background.getByTestId('screen-background-image')).toHaveCount(
+      1,
+      { timeout: 30_000 },
+    )
+
+    // Offline: the slide shows on the plain background, asked for once.
+    online = false
+    await app.reload()
+    await waitForApp(app)
+    const askedBefore = asked.length
+    expect((await show(1)).status).toBe(200)
+    await expect(background.getByTestId('media-unavailable')).toBeVisible()
+    await expect(background.getByTestId('screen-background-image')).toHaveCount(
+      0,
+    )
+    await app.waitForTimeout(3000)
+    expect(asked.length - askedBefore).toBeLessThanOrEqual(2)
     await phone.close()
   })
 
