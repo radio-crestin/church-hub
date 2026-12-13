@@ -276,55 +276,78 @@
         "time": "Sâmbătă seara",
         "title": "Pregătește prezentarea",
         "body": "Pune în ordine cântările, citirile din Biblie și anunțurile. Lângă fiecare cântare vezi gama salvată.",
-        "alt": "Prezentarea „Duminică dimineața” în Church Hub, cu patru cântări și gamele lor, Ioan 3:16-18 și un anunț"
+        "screens": [
+          "Prezentarea „Duminică dimineața” în Church Hub, cu cântările și gamele lor și Ioan 3:16-18"
+        ]
       },
       {
         "time": "Duminică, 9:45",
         "title": "Telefonul devine telecomandă",
         "body": "În Setări › Telefoane, scanează codul cu un telefon conectat la Wi-Fi-ul bisericii. Apoi schimbi slide-urile de oriunde din sală, chiar și de lângă amvon.",
-        "alt": "Church Hub pe telefon, cu refrenul și butoanele „Anteriorul” și „Următorul”"
+        "screens": [
+          "Ecranul din sală, cu refrenul din „Cât de mare ești Isus”",
+          "Church Hub pe telefon, cu refrenul și butoanele „Anteriorul” și „Următorul”"
+        ]
       },
       {
         "time": "10:00",
         "title": "Pornește prezentarea din Proiecție",
         "body": "În Proiecție ai prezentarea lângă ce vede sala și treci mai departe cu Următor. Proiectorul, ecranul de scenă și transmisiunea live au fiecare fereastra și aspectul lor.",
-        "alt": "Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran, cu gama Do major și ora 10:00"
+        "screens": [
+          "Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran",
+          "Ecranul din sală, cu prima strofă și gama Do major"
+        ]
       },
       {
         "time": "10:05",
         "title": "Găsește orice cântare din prima",
         "body": "Cineva cere o cântare care nu e în prezentare? Aplicația are peste 26.000 de cântări în română. Caută după titlu sau după un vers, cu sau fără diacritice.",
-        "alt": "Cântările din Church Hub: „izbavitorul vietii”, scris fără diacritice, găsește „Isus e Domnul E Salvatorul”, în Fa major, după un vers"
+        "screens": [
+          "Cântările din Church Hub: „izbavitorul vietii”, scris fără diacritice, găsește „Isus e Domnul E Salvatorul”, în Fa major, după un vers"
+        ]
       },
       {
         "time": "10:10",
         "title": "Muzicienii văd gama pe scenă",
         "body": "Ecranul de scenă le arată muzicienilor gama cântării, ora și, dacă vrei, ce urmează.",
-        "alt": "Ecranul de scenă din Church Hub, cu prima strofă din „Doamne sfinte Te mărim”, gama Re major, ora 10:10 și slide-ul următor dedesubt"
+        "screens": [
+          "Ecranul de scenă din Church Hub, cu prima strofă din „Doamne sfinte Te mărim”, gama Re major, ora 10:10 și slide-ul următor dedesubt"
+        ]
       },
       {
         "time": "10:30",
         "title": "Caută în Biblie",
         "body": "Scrie „Ioan 3:16” și versetul e gata de afișat. Poți căuta și după cuvânt în toată Biblia, în mai multe traduceri.",
-        "alt": "Biblia în Church Hub, cu Ioan 3:16 afișat pe ecran"
+        "screens": [
+          "Biblia în Church Hub, cu Ioan 3:16 căutat și afișat pe ecran",
+          "Ecranul din sală, cu Ioan 3:16"
+        ]
       },
       {
         "time": "10:45",
         "title": "Predica, pe limba fiecăruia",
         "body": "Predica e tradusă pe loc. Oaspeții deschid un link pe telefon, își aleg limba și ascultă sau citesc traducerea. Ai nevoie de internet și de o cheie OpenAI sau Gemini.",
-        "alt": "Pagina Traducere live din Church Hub, cu linkul pentru ascultători și traducerea din română în engleză, maghiară și ucraineană"
+        "screens": [
+          "Pagina Traducere live din Church Hub, cu linkul pentru ascultători și traducerea din română în engleză, maghiară și ucraineană",
+          "Pagina ascultătorilor din Church Hub pe telefonul unui oaspete, cu predica tradusă în engleză"
+        ]
       },
       {
         "time": "Toată slujba",
         "title": "Transmisiune live pe YouTube cu OBS",
         "body": "Conectează o dată OBS și YouTube. Apoi pornești transmisiunea cu un clic, iar OBS schimbă singur scena când afișezi o cântare, un verset sau un anunț. Ghidul te ajută să pregătești OBS pas cu pas.",
-        "alt": "Pagina Transmisiune live din Church Hub, cu setările YouTube, OBS și ale mixerului audio deasupra scenelor slujbei și scena curentă marcată cu roșu"
+        "screens": [
+          "Ecranul din sală, cu Ioan 3:16",
+          "Scenele slujbei în pagina Transmisiune live din Church Hub, cu scena Biblie activă"
+        ]
       },
       {
         "time": "După slujbă",
         "title": "Vezi ce s-a cântat și în ce gamă",
         "body": "În Gamele cântărilor vezi cântările afișate azi, de câte ori și în ce gamă, pe calculator sau pe telefon.",
-        "alt": "Pagina Gamele cântărilor din Church Hub pe telefon, cu cele cinci cântări afișate azi și gama fiecăreia"
+        "screens": [
+          "Pagina Gamele cântărilor din Church Hub pe telefon, cu cele cinci cântări afișate azi și gama fiecăreia"
+        ]
       }
     ]
   },

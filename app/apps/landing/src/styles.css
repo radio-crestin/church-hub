@@ -6,6 +6,7 @@
 @import "./styles/navigation.css";
 @import "./styles/download-menu.css";
 @import "./styles/hero-scene.css";
+@import "./styles/story-scene.css";
 
 /* The landing page: the app's tokens (DESIGN.md) at a persuasive scale.
    The brand blue (the app mark's square) carries two slabs, the hero's and
@@ -440,88 +441,6 @@
     display: grid;
   }
 
-  .story-frame {
-    display: grid;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    place-items: center;
-    aspect-ratio: 16 / 11;
-    /* Its size comes from its width: the screens inside fit its height. */
-    container-type: size;
-    overflow: hidden;
-    padding: 4.5%;
-    border-radius: 1.25rem;
-    background: var(--color-selected);
-  }
-
-  /* The <img> itself sizes against the frame, in its one cell (the
-     <source> elements would otherwise each take a row). */
-  .story-frame > picture {
-    display: contents;
-  }
-
-  .story-frame > picture > img {
-    grid-area: 1 / 1;
-  }
-
-  .story-frame-stacked {
-    grid-area: 1 / 1;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(0.75rem) scale(0.985);
-    transition:
-      opacity 360ms var(--ease-out-expo),
-      transform 480ms var(--ease-out-expo),
-      visibility 0s linear 360ms;
-  }
-
-  .story-frame-stacked[data-active] {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition:
-      opacity 360ms var(--ease-out-expo),
-      transform 480ms var(--ease-out-expo);
-  }
-
-  .story-shot {
-    max-width: 100%;
-    max-height: 100cqh;
-    width: auto;
-    height: auto;
-    border-radius: 0.5rem;
-    box-shadow:
-      0 0 0 1px var(--color-line),
-      0 18px 40px -20px rgb(0 0 0 / 0.35);
-  }
-
-  .story-shot-phone {
-    border-radius: 1.5rem;
-  }
-
-  /* A window onto the part of a desktop screen the chapter is about. */
-  .story-window {
-    width: 100%;
-    max-height: 100cqh;
-    overflow: hidden;
-    border-radius: 0.5rem;
-    box-shadow:
-      0 0 0 1px var(--color-line),
-      0 18px 40px -20px rgb(0 0 0 / 0.35);
-  }
-
-  .story-window-shot {
-    width: var(--zoom);
-    max-width: none;
-    height: auto;
-    transform: translate(var(--x), var(--y));
-  }
-
-  @media (width < 48rem) {
-    .story-frame:has(.story-shot-phone) {
-      aspect-ratio: 4 / 5;
-    }
-  }
-
   /* The rest of the features: a spec sheet on hairlines, the name beside
      its line from 40rem. */
   .more-list {
@@ -708,14 +627,14 @@
 @media (prefers-reduced-motion: reduce) {
   .slide,
   .slide[data-active],
-  .story-frame-stacked,
-  .story-frame-stacked[data-active],
+  .story-room-stacked,
+  .story-room-stacked[data-active],
   .story-chapter::after,
   .faq-icon {
     transition: none;
   }
 
-  .story-frame-stacked {
+  .story-room-stacked {
     transform: none;
   }
 }

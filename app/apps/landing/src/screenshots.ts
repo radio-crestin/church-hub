@@ -31,16 +31,21 @@ const LAPTOP: ScreenshotSpec = {
 const PHONE: ScreenshotSpec = { width: 1170, height: 2532, widths: [585, 1170] }
 
 /**
- * The part of a laptop screen a story chapter is about, in the capture's
- * pixels (1440 × 900 at 2x), from the sidebar's edge.
+ * The part of the church computer's window a story chapter shows close up,
+ * in its CSS pixels: the window is 1024 × 640, taken at 2x.
  */
-function laptopPart(
+function windowPart(
   x: number,
   y: number,
   width: number,
   height: number,
 ): ScreenshotSpec {
-  return { width, height, widths: [640, 1280], crop: { x, y, width, height } }
+  return {
+    width: width * 2,
+    height: height * 2,
+    widths: [800, 1600],
+    crop: { x: x * 2, y: y * 2, width: width * 2, height: height * 2 },
+  }
 }
 
 export const SCREENSHOTS = {
@@ -53,27 +58,24 @@ export const SCREENSHOTS = {
   'app-bible': LAPTOP,
   'app-live': LAPTOP,
   // The church day (ServiceStory.tsx), in its order.
-  // The presentation and the idle screen beside it.
-  program: laptopPart(480, 0, 2400, 1500),
-  // The presentation running, its first song on the screen.
-  'control-room-live': laptopPart(480, 0, 2400, 1760),
-  // A line of lyrics typed without diacritics, and the songs it finds.
-  'songs-search': laptopPart(496, 136, 1624, 1144),
-  // The stage screen itself, 1920 × 1080.
-  'stage-screen': DESKTOP,
-  bible: DESKTOP,
-  // The listeners' link and languages over the waiting transcript, in a
-  // 1100 × 620 window at 2x, from the sidebar's edge.
-  'live-translation': {
-    width: 1736,
-    height: 1240,
-    widths: [640, 1280],
-    crop: { x: 464, y: 0, width: 1736, height: 1240 },
-  },
-  // YouTube, OBS and the mixer over the scenes, the current one in red.
-  'livestream-scenes': laptopPart(1080, 0, 1800, 744),
+  // The presentation, its songs with their keys.
+  program: windowPart(0, 0, 800, 560),
   // Taken at 3x on a 390 × 844 phone.
   'phone-songs': PHONE,
+  // The presentation running, its first verse live.
+  'control-room-live': windowPart(0, 0, 800, 560),
+  // A line of lyrics typed without diacritics, and the songs it finds.
+  'songs-search': windowPart(0, 0, 800, 560),
+  // The stage screen itself, 1920 × 1080.
+  'stage-screen': DESKTOP,
+  // John 3:16 searched, and live.
+  'bible-search': windowPart(0, 0, 800, 560),
+  // The listeners' link and the languages, before the sermon.
+  'live-translation': windowPart(0, 0, 800, 560),
+  // A guest's phone on the listeners' page, the sermon in English.
+  listener: PHONE,
+  // The service's scenes, the verse's the current one.
+  'livestream-scenes': windowPart(224, 264, 800, 184),
   // The songs shown today, each with its key, on a musician's phone.
   'songs-sung': PHONE,
 } satisfies Record<string, ScreenshotSpec>

@@ -563,10 +563,11 @@ test.describe('Landing page', () => {
             (element) =>
               element.getBoundingClientRect().right > window.innerWidth + 0.5,
           )
-          // Not the hidden, the scrolling code, nor a screen zoomed inside its clipping window.
+          // Not the hidden, the scrolling code, nor a device in a church-day
+          // room, which crops it at its edge.
           .filter(
             (element) =>
-              !element.closest('[hidden], .hidden, code, .story-window'),
+              !element.closest('[hidden], .hidden, code, .story-room > *'),
           )
           .map((element) => element.outerHTML.slice(0, 80)),
       )
@@ -902,116 +903,165 @@ test.describe('Landing page', () => {
   })
 
   /**
-   * The church day, in order: each chapter's anchor, its title and the real
-   * screen beside it (src/screenshots.ts), described in each language.
+   * The church day, in order: each chapter's anchor, its title and the
+   * devices beside it, each showing a real screen (src/screenshots.ts) or,
+   * on the church's screen, the slide the app projects, described in each
+   * language, back to front.
    */
   const CHURCH_DAY = [
     {
       id: 'story-programs',
-      screen: 'program',
       title: { ro: 'Pregătește prezentarea', en: 'Prepare the presentation' },
-      alt: {
-        ro: 'Prezentarea „Duminică dimineața” în Church Hub, cu patru cântări și gamele lor, Ioan 3:16-18 și un anunț',
-        en: 'The “Duminică dimineața” presentation in Church Hub, with four songs and their keys, John 3:16-18, and an announcement',
-      },
+      screens: [
+        {
+          screen: 'program',
+          ro: 'Prezentarea „Duminică dimineața” în Church Hub, cu cântările și gamele lor și Ioan 3:16-18',
+          en: 'The “Duminică dimineața” presentation in Church Hub, with its songs and their keys, and John 3:16-18',
+        },
+      ],
     },
     {
       id: 'story-phones',
-      screen: 'phone-songs',
       title: {
         ro: 'Telefonul devine telecomandă',
         en: 'Turn your phone into a remote',
       },
-      alt: {
-        ro: 'Church Hub pe telefon, cu refrenul și butoanele „Anteriorul” și „Următorul”',
-        en: 'Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons',
-      },
+      projected: 'Serafimii laude Îți cântă-n cor,',
+      screens: [
+        {
+          ro: 'Ecranul din sală, cu refrenul din „Cât de mare ești Isus”',
+          en: 'The church screen, showing the chorus of “Cât de mare ești Isus”',
+        },
+        {
+          screen: 'phone-songs',
+          ro: 'Church Hub pe telefon, cu refrenul și butoanele „Anteriorul” și „Următorul”',
+          en: 'Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons',
+        },
+      ],
     },
     {
       id: 'story-screens',
-      screen: 'control-room-live',
       title: {
         ro: 'Pornește prezentarea din Proiecție',
         en: 'Start the presentation from Control room',
       },
-      alt: {
-        ro: 'Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran, cu gama Do major și ora 10:00',
-        en: 'Control room in Church Hub, with the “Duminică dimineața” presentation and the first verse of “Cât de mare ești Isus” on screen, with its key, Do major, and the time, 10:00',
-      },
+      projected: 'Cât de mare ești Isus, cât ești Tu de frumos!',
+      screens: [
+        {
+          screen: 'control-room-live',
+          ro: 'Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran',
+          en: 'Control room in Church Hub, with the “Duminică dimineața” presentation and the first verse of “Cât de mare ești Isus” on screen',
+        },
+        {
+          ro: 'Ecranul din sală, cu prima strofă și gama Do major',
+          en: 'The church screen, with the first verse and its key, Do major',
+        },
+      ],
     },
     {
       id: 'story-songs',
-      screen: 'songs-search',
       title: {
         ro: 'Găsește orice cântare din prima',
         en: 'Find any song on the first try',
       },
-      alt: {
-        ro: 'Cântările din Church Hub: „izbavitorul vietii”, scris fără diacritice, găsește „Isus e Domnul E Salvatorul”, în Fa major, după un vers',
-        en: 'Songs in Church Hub: “izbavitorul vietii”, typed without accents, finds “Isus e Domnul E Salvatorul”, in Fa major, by a line of its lyrics',
-      },
+      screens: [
+        {
+          screen: 'songs-search',
+          ro: 'Cântările din Church Hub: „izbavitorul vietii”, scris fără diacritice, găsește „Isus e Domnul E Salvatorul”, în Fa major, după un vers',
+          en: 'Songs in Church Hub: “izbavitorul vietii”, typed without accents, finds “Isus e Domnul E Salvatorul”, in Fa major, by a line of its lyrics',
+        },
+      ],
     },
     {
       id: 'story-stage',
-      screen: 'stage-screen',
       title: {
         ro: 'Muzicienii văd gama pe scenă',
         en: 'Musicians read the key on stage',
       },
-      alt: {
-        ro: 'Ecranul de scenă din Church Hub, cu prima strofă din „Doamne sfinte Te mărim”, gama Re major, ora 10:10 și slide-ul următor dedesubt',
-        en: 'The stage screen in Church Hub, with the first verse of “Doamne sfinte Te mărim”, its key, Re major, the time, 10:10, and the next slide below',
-      },
+      screens: [
+        {
+          screen: 'stage-screen',
+          ro: 'Ecranul de scenă din Church Hub, cu prima strofă din „Doamne sfinte Te mărim”, gama Re major, ora 10:10 și slide-ul următor dedesubt',
+          en: 'The stage screen in Church Hub, with the first verse of “Doamne sfinte Te mărim”, its key, Re major, the time, 10:10, and the next slide below',
+        },
+      ],
     },
     {
       id: 'story-bible',
-      screen: 'bible',
       title: { ro: 'Caută în Biblie', en: 'Search the Bible' },
-      alt: {
-        ro: 'Biblia în Church Hub, cu Ioan 3:16 afișat pe ecran',
-        en: 'The Bible in Church Hub, with John 3:16 on screen',
-      },
+      projected: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
+      screens: [
+        {
+          screen: 'bible-search',
+          ro: 'Biblia în Church Hub, cu Ioan 3:16 căutat și afișat pe ecran',
+          en: 'The Bible in Church Hub, with John 3:16 searched and on screen',
+        },
+        {
+          ro: 'Ecranul din sală, cu Ioan 3:16',
+          en: 'The church screen, with John 3:16',
+        },
+      ],
     },
     {
       id: 'story-translation',
-      screen: 'live-translation',
       title: {
         ro: 'Predica, pe limba fiecăruia',
         en: 'The sermon, in every listener’s language',
       },
-      alt: {
-        ro: 'Pagina Traducere live din Church Hub, cu linkul pentru ascultători și traducerea din română în engleză, maghiară și ucraineană',
-        en: 'The Live translation page in Church Hub, with the listeners’ link and Romanian translated into English, Hungarian, and Ukrainian',
-      },
+      screens: [
+        {
+          screen: 'live-translation',
+          ro: 'Pagina Traducere live din Church Hub, cu linkul pentru ascultători și traducerea din română în engleză, maghiară și ucraineană',
+          en: 'The Live translation page in Church Hub, with the listeners’ link and Romanian translated into English, Hungarian, and Ukrainian',
+        },
+        {
+          screen: 'listener',
+          ro: 'Pagina ascultătorilor din Church Hub pe telefonul unui oaspete, cu predica tradusă în engleză',
+          en: 'The Church Hub listeners’ page on a guest’s phone, with the sermon in English',
+        },
+      ],
     },
     {
       id: 'story-live',
-      screen: 'livestream-scenes',
       title: {
         ro: 'Transmisiune live pe YouTube cu OBS',
         en: 'Livestream on YouTube with OBS',
       },
-      alt: {
-        ro: 'Pagina Transmisiune live din Church Hub, cu setările YouTube, OBS și ale mixerului audio deasupra scenelor slujbei și scena curentă marcată cu roșu',
-        en: 'The Livestream page in Church Hub, with the YouTube, OBS, and audio mixer settings above the service’s scenes and the current scene marked in red',
-      },
+      projected: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
+      screens: [
+        {
+          ro: 'Ecranul din sală, cu Ioan 3:16',
+          en: 'The church screen, with John 3:16',
+        },
+        {
+          screen: 'livestream-scenes',
+          ro: 'Scenele slujbei în pagina Transmisiune live din Church Hub, cu scena Biblie activă',
+          en: 'The service’s scenes on the Livestream page in Church Hub, with the Biblie scene current',
+        },
+        {
+          ro: 'Slujba transmisă live pe YouTube, pe un telefon: versetul Ioan 3:16 pe ecran și chatul live',
+          en: 'The service streaming live on YouTube on a phone, with John 3:16 on screen and the live chat',
+        },
+      ],
     },
     {
       id: 'story-history',
-      screen: 'songs-sung',
       title: {
         ro: 'Vezi ce s-a cântat și în ce gamă',
         en: 'See what was sung, and in which key',
       },
-      alt: {
-        ro: 'Pagina Gamele cântărilor din Church Hub pe telefon, cu cele cinci cântări afișate azi și gama fiecăreia',
-        en: 'Song keys in Church Hub on a phone, with the five songs shown today and the key of each',
-      },
+      screens: [
+        {
+          screen: 'songs-sung',
+          ro: 'Pagina Gamele cântărilor din Church Hub pe telefon, cu cele cinci cântări afișate azi și gama fiecăreia',
+          en: 'Song keys in Church Hub on a phone, with the five songs shown today and the key of each',
+        },
+      ],
     },
   ]
 
   for (const locale of ['ro', 'en'] as const) {
-    test(`the church day goes in order, each chapter beside its own screen (${locale})`, async ({
+    test(`the church day goes in order, each chapter on the devices it happens on (${locale})`, async ({
       browser,
     }) => {
       const { context, page } = await open(
@@ -1029,7 +1079,7 @@ test.describe('Landing page', () => {
           chapter.title[locale],
         )
         // Read: the chapter across the middle of the window lights up, and
-        // the sticky screen beside it shows its screenshot.
+        // the sticky room beside it shows its devices.
         await item.evaluate((element) => {
           const top = element.getBoundingClientRect().top
           window.scrollBy(0, top - window.innerHeight / 2 + 20)
@@ -1040,26 +1090,33 @@ test.describe('Landing page', () => {
         await expect(
           page.locator('[data-chapter-figure][data-active]'),
         ).toHaveCount(1)
-        // Screen readers meet each screen after its chapter; the sticky
-        // copy beside the rail is for the eyes only.
-        await expect(item.getByRole('img')).toHaveAttribute(
-          'alt',
-          chapter.alt[locale],
-        )
+        // Screen readers meet each device's screen after its chapter, back
+        // to front; the sticky copy beside the rail is for the eyes only.
+        const described = item.getByRole('img')
+        await expect(described).toHaveCount(chapter.screens.length)
+        for (const [nth, screen] of chapter.screens.entries())
+          await expect(described.nth(nth)).toHaveAccessibleName(screen[locale])
         await expect(figure.getByRole('img')).toHaveCount(0)
-        const screen = figure.locator('img')
-        await expect(screen).toHaveAttribute('alt', chapter.alt[locale])
-        await expect(screen).toHaveAttribute(
-          'src',
-          new RegExp(
-            `/screenshots/${locale}/${chapter.screen}-light-\\d+-[0-9a-f]{10}\\.webp$`,
-          ),
-        )
-        await expect
-          .poll(() =>
-            screen.evaluate((img: HTMLImageElement) => img.naturalWidth),
+        // The church's screen shows what the app projects.
+        if (chapter.projected)
+          await expect(figure.locator('.projection-screen')).toContainText(
+            chapter.projected,
           )
-          .toBeGreaterThan(0)
+        for (const { screen, ...alt } of chapter.screens) {
+          if (!screen) continue
+          const shot = figure.locator(`img[alt="${alt[locale]}"]`)
+          await expect(shot).toHaveAttribute(
+            'src',
+            new RegExp(
+              `/screenshots/${locale}/${screen}-light-\\d+-[0-9a-f]{10}\\.webp$`,
+            ),
+          )
+          await expect
+            .poll(() =>
+              shot.evaluate((img: HTMLImageElement) => img.naturalWidth),
+            )
+            .toBeGreaterThan(0)
+        }
       }
       await context.close()
     })

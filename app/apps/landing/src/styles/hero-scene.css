@@ -4,7 +4,10 @@
    themes: the screen's light is what the eye follows. Its colours are the
    room's own, defined once here. */
 @layer components {
-  .scene {
+  /* The room's colours: the hero's, and the church day's rooms below it
+     (story-scene.css). */
+  .scene,
+  .story-room {
     --room: #0a0a0a;
     --room-line: rgb(255 255 255 / 0.1);
     --room-text: rgb(255 255 255 / 0.92);
@@ -14,6 +17,9 @@
     --window-edge: rgb(255 255 255 / 0.14);
     /* Objects lifted off the room: a contact shadow, then a soft fall. */
     --lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 32px 64px -20px rgb(0 0 0 / 0.8);
+  }
+
+  .scene {
     position: relative;
     overflow: hidden;
     border-radius: 1.75rem;
