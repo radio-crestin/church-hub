@@ -4,7 +4,7 @@ The console core of AI Mixing (osc-mcp), vendored for Church Hub's Mixing: OSC o
 
 ## Source and license
 
-- Copied from osc-mcp commit `0f1343b972d662996dda1d78cdc4054eeaffdbe5` (branch `chore/mit-console-core`, osc-mcp PR #54).
+- Copied from osc-mcp commit `ae2f93ec426d80105a468aeed2078e5401c5dfaf` on main (osc-mcp PR #54).
 - These files are under the MIT License, Copyright (c) 2026 Iosif Nicolae: each starts with `SPDX-License-Identifier: MIT`, and osc-mcp's `LICENSE-MIT` holds the text. The rest of osc-mcp stays GPL-3.0 and is not copied here.
 
 | Here | In osc-mcp |
