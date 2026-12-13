@@ -66,11 +66,15 @@ export async function fillSongLibrary(stopped: () => boolean): Promise<void> {
   if (!songLibraryPending()) return
   setLibraryLoading({ songs: true })
   const stopProgress = showLibraryProgress()
+  const start = performance.now()
   try {
     if (await streamLaterSongs(stopped)) {
       getRawDatabase().run('DELETE FROM app_settings WHERE key = ?', [
         PENDING_KEY,
       ])
+      logger.info(
+        `The song library is in, in ${Math.round(performance.now() - start)} ms`,
+      )
     }
   } catch (error) {
     logger.warning(
