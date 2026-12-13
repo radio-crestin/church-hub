@@ -159,7 +159,8 @@
     opacity: 1;
   }
 
-  /* Where the operator clicks: the pointer glides there, then a ring. */
+  /* The operator's pointer (src/client/pointer.ts): it reaches, presses,
+     and a ring spreads from its tip. The phone's tap shares its look. */
   .tour-cursor {
     position: absolute;
     left: var(--x);
@@ -171,9 +172,9 @@
     pointer-events: none;
   }
 
-  .tour-cursor[data-active] {
+  .tour-pointer {
     display: block;
-    animation: tour-glide 700ms var(--ease-out-expo) both;
+    transform-origin: 0.25rem 0.25rem;
   }
 
   .tour-cursor svg {
@@ -191,7 +192,6 @@
     opacity: 0;
   }
 
-  .tour-cursor[data-active] .tour-click,
   .tour-phone[data-active] .tour-click {
     animation: tour-click 900ms var(--ease-out-expo) 650ms both;
   }
@@ -1103,13 +1103,6 @@
     }
   }
 
-  @keyframes tour-glide {
-    from {
-      opacity: 0;
-      translate: -1.5rem 1rem;
-    }
-  }
-
   @keyframes tour-click {
     0% {
       opacity: 0.9;
@@ -1153,8 +1146,6 @@
     animation-duration: 2400ms;
   }
 
-  .tour-cursor[data-active],
-  .tour-cursor[data-active] .tour-click,
   .tour-phone[data-active] .tour-click,
   .iphone-youtube[data-active] .yt-messages li {
     animation: none;

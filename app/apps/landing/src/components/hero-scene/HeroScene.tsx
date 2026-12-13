@@ -1,10 +1,8 @@
-import type { CSSProperties } from 'react'
-
 import { AppWindow } from './AppWindow'
 import { ChurchScreen } from './ChurchScreen'
 import { PlayerBar } from './PlayerBar'
 import { TourPhones } from './TourPhones'
-import { STEP_MS, TOUR_STEPS } from '../../tour'
+import { TOUR_STEPS } from '../../tour'
 import { usePage } from '../PageContext'
 
 /**
@@ -26,7 +24,6 @@ export function HeroScene() {
         data-mode="tour"
         data-total={TOUR_STEPS.length}
         data-playing="false"
-        style={{ '--step-ms': `${STEP_MS}ms` } as CSSProperties}
       >
         <div className="scene-stage">
           <div className="stage-frame">

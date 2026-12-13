@@ -814,7 +814,7 @@ test.describe('Landing page', () => {
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
     await expect(play).toHaveText('Pauză')
     await expect(caption(page)).toContainText('1/8')
-    // Each step stays about five seconds.
+    // Each step stays three to five seconds, for its click and its caption.
     await expect(caption(page)).toContainText('2/8', { timeout: 9_000 })
 
     await play.click()
@@ -850,6 +850,65 @@ test.describe('Landing page', () => {
     await scene(page).getByRole('button', { name: 'Repornește turul' }).click()
     await expect(caption(page)).toContainText('1/8')
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
+    await context.close()
+  })
+
+  test('the video tour clicks like a person: the pointer reaches its target, then the window changes', async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, {
+      ...WINDOWS_X64,
+      motion: 'no-preference',
+    })
+    await scene(page).locator('.tour-bar').scrollIntoViewIfNeeded()
+    await expect(scene(page)).toHaveAttribute('data-mode', 'app')
+    // Where the pointer is, and how long it took, when the first step's
+    // screen shows.
+    const atChange = page.evaluate(
+      () =>
+        new Promise<{
+          x: number
+          y: number
+          tx: number
+          ty: number
+          ms: number
+        }>((resolve) => {
+          const screen = document.querySelector<HTMLElement>('.app-screen')
+          const shot = screen?.querySelector<HTMLElement>(
+            '.app-state[data-step="0"]',
+          )
+          const pointer = screen?.querySelector<HTMLElement>(
+            '[data-tour-pointer]',
+          )
+          if (!screen || !shot || !pointer) throw new Error('no tour')
+          const start = performance.now()
+          new MutationObserver((_, observer) => {
+            if (!shot.hasAttribute('data-active')) return
+            observer.disconnect()
+            const box = screen.getBoundingClientRect()
+            const tip = pointer.getBoundingClientRect()
+            resolve({
+              x: tip.left - box.left,
+              y: tip.top - box.top,
+              tx: Number(shot.dataset.pointerX) * box.width,
+              ty: Number(shot.dataset.pointerY) * box.height,
+              ms: performance.now() - start,
+            })
+          }).observe(shot, {
+            attributes: true,
+            attributeFilter: ['data-active'],
+          })
+        }),
+    )
+    await scene(page)
+      .getByRole('button', { name: 'Urmărește un video demo' })
+      .click()
+    // The caption first, then the reach and the click, then the screen.
+    await expect(caption(page)).toContainText('1/8')
+    const { x, y, tx, ty, ms } = await atChange
+    expect(Math.abs(x - tx)).toBeLessThan(3)
+    expect(Math.abs(y - ty)).toBeLessThan(3)
+    expect(ms).toBeGreaterThan(300)
     await context.close()
   })
 

@@ -6,14 +6,16 @@ import {
   Play,
   RotateCcw,
 } from 'lucide-react'
+import type { CSSProperties } from 'react'
 
 import { stepProps } from './stepProps'
 import { useSteps } from './useSteps'
 import { fill } from '../../i18n/fill'
 import { DEMO_URL } from '../../site'
+import { stepMs } from '../../tour'
 import { usePage } from '../PageContext'
 
-/** The tour's chapters: one segment per step, the current one filling. */
+/** The tour's chapters: one segment per step, the current one filling for its step's time. */
 function Track() {
   const { tour } = usePage().strings.stage
   const steps = useSteps()
@@ -29,6 +31,9 @@ function Track() {
               caption: step.caption,
             })}
             data-tour-goto={index}
+            style={
+              { '--step-ms': `${stepMs(step.caption)}ms` } as CSSProperties
+            }
           >
             <span className="tour-fill" />
           </button>
