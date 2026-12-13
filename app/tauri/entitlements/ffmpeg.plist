@@ -4,7 +4,8 @@
   church-hub-ffmpeg's entitlements (signMacBinary.ts, from fetch-ffmpeg.ts):
   it captures the camera and the microphone for the Camera stream source.
   Nothing else: it runs no JIT and loads no foreign dylibs, so no
-  hardened-runtime exception.
+  hardened-runtime exception. They take effect only under the hardened
+  runtime, which a Developer ID build adds (docs/macos-signing.md).
 -->
 <plist version="1.0">
 <dict>
