@@ -1,3 +1,4 @@
+import { relayFetch } from '~/features/remote-access/tunnel/relayFetch'
 /** The service no longer knows this device: revoked, or a bad link. */
 export class DeviceRefusedError extends Error {
   constructor() {
@@ -17,7 +18,7 @@ export async function fetchReadUrl(input: {
   churchId: string
   token: string
 }): Promise<string> {
-  const response = await fetch(
+  const response = await relayFetch(
     `${input.serviceUrl}/sync/churches/${encodeURIComponent(input.churchId)}/path`,
     {
       headers: { Authorization: `Bearer ${input.token}` },

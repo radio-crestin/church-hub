@@ -1,4 +1,3 @@
-import { WEB_APP_API_ORIGIN } from '~/config'
 import {
   openTunnel,
   type RemotePairing,
@@ -9,24 +8,9 @@ import {
 import { setStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import type { ChurchBinding } from './churchBinding'
+import { deviceLogin } from './deviceLogin'
 
 const logger = createLogger('public-app')
-
-/** Signs in on the PC with the device token: that user's session token. */
-async function signIn(tunnel: Tunnel, deviceToken: string): Promise<string> {
-  const response = await tunnelFetch(
-    tunnel,
-    new Request(`${WEB_APP_API_ORIGIN}/api/auth/device-login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: deviceToken }),
-    }),
-    null,
-  )
-  if (!response.ok) throw new Error(`device login: HTTP ${response.status}`)
-  const { token } = (await response.json()) as { token: string }
-  return token
-}
 
 /** Rejects once the relay says the PC's room isn't open; else never settles. */
 async function roomClosed({ relay, room }: RemotePairing): Promise<never> {
@@ -60,7 +44,7 @@ async function openWhileAnnounced(pairing: RemotePairing): Promise<Tunnel> {
  * device: the app then reads the cloud.
  */
 export async function connectToPc(
-  binding: ChurchBinding,
+  binding: Pick<ChurchBinding, 'pcSignalId' | 'relayUrl' | 'token'>,
 ): Promise<Tunnel | null> {
   if (!binding.pcSignalId) return null
   let tunnel: Tunnel
@@ -74,7 +58,8 @@ export async function connectToPc(
     return null
   }
   try {
-    setStoredUserToken(await signIn(tunnel, binding.token))
+    const send = (request: Request) => tunnelFetch(tunnel, request, null)
+    setStoredUserToken(await deviceLogin(send, binding.token))
     return tunnel
   } catch (error) {
     logger.warn('The church computer refused this device', error)

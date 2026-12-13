@@ -1,3 +1,4 @@
+import { relayFetch } from '~/features/remote-access/tunnel/relayFetch'
 import { DeviceRefusedError } from './fetchReadUrl'
 import {
   type CloudDevice,
@@ -19,7 +20,7 @@ export async function fetchDevice(input: {
   churchId: string
   token: string
 }): Promise<CloudDevice> {
-  const response = await fetch(
+  const response = await relayFetch(
     `${input.serviceUrl}/sync/churches/${encodeURIComponent(input.churchId)}/device`,
     {
       headers: { Authorization: `Bearer ${input.token}` },
