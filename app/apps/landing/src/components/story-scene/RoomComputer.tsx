@@ -17,7 +17,7 @@ export function RoomComputer({
       <Screenshot
         name={screen}
         alt={alt}
-        sizes="(min-width: 1248px) 800px, (min-width: 1024px) 64vw, (min-width: 768px) 72vw, 170vw"
+        sizes="(min-width: 1248px) 800px, (min-width: 1024px) 60vw, (min-width: 768px) 100vw, 150vw"
         className="room-window"
       />
     </div>

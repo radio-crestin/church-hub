@@ -1072,6 +1072,10 @@ test.describe('Landing page', () => {
       await expect(page.locator('[data-chapter]')).toHaveCount(
         CHURCH_DAY.length,
       )
+      await expect(page.locator('[data-story]')).toHaveAttribute(
+        'data-enhanced',
+        '',
+      )
       for (const [index, chapter] of CHURCH_DAY.entries()) {
         const item = page.locator(`#${chapter.id}`)
         await expect(item).toHaveAttribute('data-chapter', String(index))
@@ -1121,6 +1125,28 @@ test.describe('Landing page', () => {
       await context.close()
     })
   }
+
+  test('without its script, each chapter of the day keeps its own room', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 1440, height: 900 },
+    })
+    const page = await context.newPage()
+    await page.goto(`${landing.url}/`)
+    const day = page.locator('[data-story]')
+    await expect(day).not.toHaveAttribute('data-enhanced')
+    // No sticky room left on the first chapter beside all nine.
+    await expect(day.locator('[data-chapter-figure="0"]')).toBeHidden()
+    const rooms = day.locator('[data-chapter] .story-room')
+    await expect(rooms).toHaveCount(9)
+    for (const room of await rooms.all()) {
+      await room.scrollIntoViewIfNeeded()
+      expect((await room.boundingBox())?.width).toBeGreaterThan(600)
+    }
+    await context.close()
+  })
 
   test('the features the day leaves out are a spec sheet of names and lines', async ({
     browser,

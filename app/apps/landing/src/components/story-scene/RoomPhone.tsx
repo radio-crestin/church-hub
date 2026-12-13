@@ -9,18 +9,20 @@ export function RoomPhone({
   screen,
   alt,
   tap,
+  time,
 }: {
   screen: ScreenshotName
   alt: string
   tap?: Point
+  time: string
 }) {
   return (
-    <IPhone className="room-device room-phone">
+    <IPhone className="room-device room-phone" time={time}>
       <div className="phone-shot">
         <Screenshot
           name={screen}
           alt={alt}
-          sizes="(min-width: 1248px) 180px, (min-width: 768px) 15vw, 36vw"
+          sizes="(min-width: 1248px) 300px, (min-width: 1024px) 24vw, (min-width: 768px) 40vw, 60vw"
           className="h-full w-full"
         />
         {tap && (

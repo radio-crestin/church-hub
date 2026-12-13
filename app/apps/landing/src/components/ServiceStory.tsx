@@ -4,9 +4,9 @@ import { StoryScene } from './story-scene/StoryScene'
 
 /**
  * One church day in order, from Saturday's presentation to the songs sung on
- * Sunday, each moment on the devices it happens on. On wide screens a sticky
- * room beside the chapters shows the one in the middle of the window
- * (src/client/story.ts); on phones each chapter has its own.
+ * Sunday, each moment on the devices it happens on. Each chapter has its own
+ * room; on wide screens, once the script runs (src/client/story.ts), one
+ * sticky room beside the chapters shows the one in the middle of the window.
  */
 export function ServiceStory() {
   const { story } = usePage().strings
@@ -31,8 +31,8 @@ export function ServiceStory() {
           </h2>
           <p className="body-text mt-4">{story.body}</p>
         </div>
-        <div className="mt-12 md:mt-16 md:grid md:grid-cols-12 md:gap-12">
-          <ol className="story-rail md:col-span-5">
+        <div className="story-day mt-12 md:mt-16" data-story>
+          <ol className="story-rail">
             {chapters.map((chapter, index) => (
               <li
                 key={chapter.scene.id}
@@ -53,12 +53,12 @@ export function ServiceStory() {
                 <StoryScene
                   scene={chapter.scene}
                   screens={chapter.screens}
-                  className="mt-6 md:sr-only"
+                  className="story-room-own mt-6"
                 />
               </li>
             ))}
           </ol>
-          <div className="hidden md:col-span-7 md:block" aria-hidden="true">
+          <div className="story-aside" aria-hidden="true">
             <div className="story-sticky">
               {chapters.map((chapter, index) => (
                 <StoryScene

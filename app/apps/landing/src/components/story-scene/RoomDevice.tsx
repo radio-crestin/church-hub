@@ -16,10 +16,20 @@ export function RoomDevice({ device, alt }: { device: Device; alt: string }) {
     case 'monitor':
       return <RoomMonitor screen={device.screen} alt={alt} />
     case 'phone':
-      return <RoomPhone screen={device.screen} alt={alt} tap={device.tap} />
+      return (
+        <RoomPhone
+          screen={device.screen}
+          alt={alt}
+          tap={device.tap}
+          time={device.time}
+        />
+      )
     case 'youtube':
       return (
-        <IPhone className="room-device room-phone iphone-youtube">
+        <IPhone
+          className="room-device room-phone iphone-youtube"
+          time={device.time}
+        >
           <YouTubeLive />
         </IPhone>
       )

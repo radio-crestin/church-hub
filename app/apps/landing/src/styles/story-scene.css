@@ -1,10 +1,10 @@
 /* The church day's rooms (src/components/story-scene/): each chapter's
    moment on the devices it happens on, in the hero's dim room (its colours
-   are in hero-scene.css). The church's screen hangs at the top right, the
-   computer's window stands below it in close-up, larger than the room so
-   the app reads at nearly its own size, and a phone stands in front.
-   Places are shares of the room: a 4:5 room on phones, 16:11 beside the
-   chapters. */
+   are in hero-scene.css). Every device is a close-up, so the app reads at
+   nearly its own size: the computer's window is larger than the room, a
+   phone stands in front cut by the room's edge, and the church's screen
+   hangs high at the right. Places are shares of the room: 4:5 on phones,
+   16:11 from 48rem. */
 @layer components {
   .story-room {
     position: relative;
@@ -27,20 +27,15 @@
     grid-area: 1 / 1;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(0.75rem) scale(0.985);
     transition:
       opacity 360ms var(--ease-out-expo),
-      transform 480ms var(--ease-out-expo),
       visibility 0s linear 360ms;
   }
 
   .story-room-stacked[data-active] {
     opacity: 1;
     visibility: visible;
-    transform: none;
-    transition:
-      opacity 360ms var(--ease-out-expo),
-      transform 480ms var(--ease-out-expo);
+    transition: opacity 360ms var(--ease-out-expo);
   }
 
   .room-device {
@@ -50,10 +45,17 @@
   /* The church computer's window: the app's page from its top-left corner,
      the rest out of the picture. */
   .room-computer {
-    --window: 190%;
+    --window: 160%;
     top: 5%;
     left: 5%;
     width: var(--window);
+  }
+
+  @media (width >= 48rem) {
+    .room-computer {
+      --window: 112%;
+      top: 7%;
+    }
   }
 
   .room-window {
@@ -62,19 +64,6 @@
     box-shadow:
       0 0 0 1px var(--window-edge),
       var(--lift);
-  }
-
-  @media (width >= 48rem) {
-    .room-computer {
-      --window: 140%;
-      top: 7%;
-    }
-  }
-
-  @media (width >= 64rem) {
-    .room-computer {
-      --window: 112%;
-    }
   }
 
   /* The church's screen, hung high on the wall: the slide on it is the
@@ -96,29 +85,28 @@
     position: relative;
   }
 
-  /* A phone, standing in front. */
+  /* A phone in front, large enough to read: the room's edge cuts it. */
   .room-phone {
-    bottom: 4%;
-    width: 36%;
+    width: 52%;
   }
 
   @media (width >= 48rem) {
     .room-phone {
-      bottom: 5%;
-      width: 25%;
+      width: 40%;
     }
   }
 
-  /* Where a finger taps: a ring on the button. */
+  /* Where a finger taps: a fingertip's light disc on the button. */
   .room-tap {
     position: absolute;
     left: var(--x);
     top: var(--y);
-    width: 16cqi;
+    width: 12cqi;
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 999px;
-    box-shadow: 0 0 0 2px var(--color-primary);
+    background: rgb(255 255 255 / 0.3);
+    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85);
   }
 
   /* A stage monitor on its stand, turned to the musicians. */
@@ -131,8 +119,8 @@
 
   @media (width >= 48rem) {
     .room-monitor {
-      top: 9%;
-      width: 76%;
+      top: 7%;
+      width: 84%;
     }
   }
 
@@ -181,15 +169,53 @@
     }
   }
 
-  /* The phone at the computer's side, on its right. */
+  /* The remote at the front of the room, its Next under a thumb, the
+     screen beyond it. On phones the screen hangs at the left, so the phone
+     covers the ends of its lines, not their starts. */
+  [data-layout="phone-projector"] .room-phone {
+    right: 4%;
+    bottom: 4%;
+    width: 46%;
+  }
+
+  [data-layout="phone-projector"] .room-projector {
+    right: auto;
+    left: 4%;
+    width: 70%;
+  }
+
+  @media (width >= 48rem) {
+    [data-layout="phone-projector"] .room-phone {
+      right: auto;
+      left: 6%;
+      width: 44%;
+    }
+
+    [data-layout="phone-projector"] .room-projector {
+      top: 9%;
+      right: 4%;
+      left: auto;
+      width: 44%;
+    }
+  }
+
+  /* A guest's phone beside the computer: its languages and the sermon's
+     words in the picture, its top and foot out of it. */
   [data-layout="computer-phone"] .room-phone {
-    right: 6%;
+    top: 22%;
+    right: 4%;
+  }
+
+  @media (width >= 48rem) {
+    [data-layout="computer-phone"] .room-phone {
+      top: -8%;
+      width: 38%;
+    }
   }
 
   /* The stream: the screen's verse, the scene OBS switched to below it,
-     and the phone watching, at the left. */
+     and a phone watching at the left. */
   [data-layout="stream"] .room-computer {
-    --window: 160%;
     top: 54%;
     right: 4%;
     left: auto;
@@ -197,47 +223,35 @@
 
   @media (width >= 48rem) {
     [data-layout="stream"] .room-computer {
-      --window: 130%;
-    }
-  }
-
-  @media (width >= 64rem) {
-    [data-layout="stream"] .room-computer {
       --window: 100%;
     }
   }
 
   [data-layout="stream"] .room-phone {
-    left: 6%;
-  }
-
-  /* The remote in a hand at the front of the room, the screen beyond it. */
-  [data-layout="phone-projector"] .room-phone {
-    left: 8%;
+    top: 34%;
+    left: 4%;
+    width: 46%;
   }
 
   @media (width >= 48rem) {
-    [data-layout="phone-projector"] .room-phone {
-      left: 12%;
-      width: 28%;
-    }
-
-    [data-layout="phone-projector"] .room-projector {
-      top: 9%;
-      width: 54%;
+    [data-layout="stream"] .room-phone {
+      top: 6%;
+      width: 40%;
     }
   }
 
-  /* One phone, alone in the middle. */
+  /* One phone in the middle, its list of songs in the picture. */
   [data-layout="phone"] .room-phone {
+    top: 5%;
     left: 50%;
-    width: 46%;
+    width: 66%;
     translate: -50% 0;
   }
 
   @media (width >= 48rem) {
     [data-layout="phone"] .room-phone {
-      width: 30%;
+      top: 6%;
+      width: 44%;
     }
   }
 }

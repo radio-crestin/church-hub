@@ -12,8 +12,14 @@ export type Device =
   | { kind: 'computer'; screen: ScreenshotName }
   | { kind: 'projector'; slide: Exclude<ProjectedSlide, null> }
   | { kind: 'monitor'; screen: ScreenshotName }
-  | { kind: 'phone'; screen: ScreenshotName; tap?: Point }
-  | { kind: 'youtube' }
+  | {
+      kind: 'phone'
+      screen: ScreenshotName
+      /** Its status bar's clock: the chapter's hour. */
+      time: string
+      tap?: Point
+    }
+  | { kind: 'youtube'; time: string }
 
 /** How a room places its devices (src/styles/story-scene.css). */
 export type Layout =
@@ -48,7 +54,7 @@ export const CHAPTERS: ChapterScene[] = [
     layout: 'phone-projector',
     devices: [
       { kind: 'projector', slide: 'chorus' },
-      { kind: 'phone', screen: 'phone-songs', tap: PHONE_CURSOR },
+      { kind: 'phone', screen: 'phone-songs', time: '9:45', tap: PHONE_CURSOR },
     ],
   },
   {
@@ -82,7 +88,7 @@ export const CHAPTERS: ChapterScene[] = [
     layout: 'computer-phone',
     devices: [
       { kind: 'computer', screen: 'live-translation' },
-      { kind: 'phone', screen: 'listener' },
+      { kind: 'phone', screen: 'listener', time: '10:45' },
     ],
   },
   {
@@ -91,12 +97,12 @@ export const CHAPTERS: ChapterScene[] = [
     devices: [
       { kind: 'projector', slide: 'bible' },
       { kind: 'computer', screen: 'livestream-scenes' },
-      { kind: 'youtube' },
+      { kind: 'youtube', time: '10:50' },
     ],
   },
   {
     id: 'story-history',
     layout: 'phone',
-    devices: [{ kind: 'phone', screen: 'songs-sung' }],
+    devices: [{ kind: 'phone', screen: 'songs-sung', time: '12:30' }],
   },
 ]

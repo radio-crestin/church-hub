@@ -15,7 +15,7 @@ export function RoomMonitor({
         <Screenshot
           name={screen}
           alt={alt}
-          sizes="(min-width: 1248px) 540px, (min-width: 768px) 44vw, 84vw"
+          sizes="(min-width: 1248px) 580px, (min-width: 1024px) 46vw, (min-width: 768px) 74vw, 84vw"
           className="block h-auto w-full"
         />
       </div>
