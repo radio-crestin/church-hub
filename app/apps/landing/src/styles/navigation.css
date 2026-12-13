@@ -4,8 +4,12 @@
    the page has moved, data-menu-open with the menu; an open dropdown is
    data-open on its .nav-dropdown. */
 @layer components {
-  .site-nav {
+  /* On the root: the hero's scene fits the screen under it. */
+  :root {
     --nav-height: 3.5rem;
+  }
+
+  .site-nav {
     --nav-ease: cubic-bezier(0.23, 1, 0.32, 1);
     position: sticky;
     top: 0;
@@ -54,12 +58,12 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.625rem;
     margin-right: 0.75rem;
     border-radius: 0.5rem;
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     white-space: nowrap;
     color: var(--color-fg);
   }
