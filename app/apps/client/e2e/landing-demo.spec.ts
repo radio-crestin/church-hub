@@ -161,6 +161,80 @@ test.describe
       await context.close()
     })
 
+    test('the framed demo starts without taking the keyboard, which its frame would refuse; opened on its own it still does', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        locale: 'en-US',
+        reducedMotion: 'reduce',
+      })
+      await context.route('https://api.github.com/**', (route) => route.abort())
+      // Every focus the demo's frames ask for is noted.
+      await context.addInitScript(() => {
+        if (window.parent === window) return
+        if (!window.location.pathname.startsWith('/demo')) return
+        const asked: string[] = []
+        Object.assign(window, { demoFocusAsked: asked })
+        const focus = HTMLElement.prototype.focus
+        HTMLElement.prototype.focus = function (options) {
+          asked.push(this.outerHTML.slice(0, 120))
+          return focus.call(this, options)
+        }
+      })
+      const page = await context.newPage()
+      const focusViolations: string[] = []
+      page.on('console', (message) => {
+        if (/focus-without-user-activation/i.test(message.text())) {
+          focusViolations.push(message.text())
+        }
+      })
+      // Read through the protocol, not Playwright's own evaluation: that runs
+      // as a user gesture, after which the browser lets the frames focus and
+      // would log nothing to refuse.
+      const cdp = await context.newCDPSession(page)
+      const read = async (expression: string) =>
+        (
+          await cdp.send('Runtime.evaluate', {
+            expression,
+            returnByValue: true,
+          })
+        ).result.value
+      await page.goto(`${landing.url}/en/`)
+      await expect
+        .poll(
+          () => read(`document.querySelector('[data-tour]')?.dataset.live`),
+          { timeout: 150_000 },
+        )
+        .toBe('ready')
+      await expect
+        .poll(
+          () =>
+            read(
+              `!!document.querySelector('.projection-screen iframe')?.contentDocument?.body?.innerText.includes(${JSON.stringify(FIRST_SLIDE)})`,
+            ),
+          { timeout: 60_000 },
+        )
+        .toBe(true)
+
+      // Nothing in the app's window or the screen took the keyboard on its
+      // own (the song's live slide, the screen, a closed dialog's search),
+      // and the browser had nothing to refuse.
+      expect(
+        await read(
+          `[...document.querySelectorAll('iframe')].flatMap((frame) => frame.contentWindow.demoFocusAsked ?? [])`,
+        ),
+      ).toEqual([])
+      expect(focusViolations).toEqual([])
+
+      // Opened on its own, the demo still hands the keyboard to the live slide.
+      await page.goto(`${landing.url}/demo?lang=en`)
+      await expect(page.getByTestId('song-slide-0')).toBeFocused({
+        timeout: 150_000,
+      })
+      await context.close()
+    })
+
     test('the church’s screen opens in a tab of its own, in step with its landing tab’s app and no other, back after a reload, closed with it', async ({
       browser,
     }) => {
