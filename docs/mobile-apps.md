@@ -99,6 +99,15 @@ The iOS App ID `ro.radiocrestin.churchhub` (team `CKFK7S3569`) needs the Associa
 
 The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`), with `bun run build:phone`: the desktop app's client, its built-in backgrounds linked on the hub (above). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects.
 
+### Icon and name
+
+The phone apps show the app icon (DESIGN.md › App icons) and **Church Hub** under it, not Tauri's defaults:
+- **Icon**: `init` writes Tauri's template icons into `gen/`. `app/scripts/mobile/copyPhoneIcons.ts` replaces them with the repo's: `app/tauri/icons/ios` goes into the Xcode project's `Assets.xcassets/AppIcon.appiconset`, and `app/tauri/icons/android` into the Android project's `res` (the adaptive icon too). It runs right after `bun run ios:init` and `bun run android:init`, and before every phone dev and build (`beforeDevCommand` and `beforeBuildCommand` in both phone configs), so the release scripts get it too. To change the icon, render new files into `app/tauri/icons/ios` and `app/tauri/icons/android`; never edit `gen/`.
+- **Name on iOS**: `CFBundleDisplayName` in `app/tauri/Info.ios.plist`, which every iOS dev and build merges into the project's `Info.plist`. The product name stays `church-hub`, so the `.app`, `church-hub.ipa`, the Xcode project and its scheme keep their names.
+- **Name on Android**: `productName` in `tauri.android.conf.json`. `init` writes it into `strings.xml` (`app_name`, `main_activity_title`), so a `gen/android` made before it still says church-hub: delete it and run `bun run android:init` again.
+
+The desktop app keeps `productName` `church-hub` (`tauri.conf.json`): it names the macOS bundle, the installers, the updater's files and the sidecar's paths.
+
 ### Android (Windows, Linux or macOS)
 
 Tibi PC already has these. Elsewhere, install:
