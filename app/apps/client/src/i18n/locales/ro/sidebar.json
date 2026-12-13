@@ -113,5 +113,21 @@
     "switchTo": "Schimbă biserica",
     "allChurches": "Toate bisericile"
   },
-  "homePage": "Pagina principală Church Hub"
+  "homePage": "Pagina principală Church Hub",
+  "installApp": {
+    "button": "Instalează aplicația",
+    "title": "Instalează Church Hub",
+    "recommended": "Recomandat",
+    "native": {
+      "title": "Aplicația desktop",
+      "body": "Merge fără internet și controlează proiectorul."
+    },
+    "web": {
+      "title": "Aplicația web",
+      "body": "Se deschide ca o aplicație, fără să descarci nimic.",
+      "install": "Instalează",
+      "homeScreen": "Apasă Partajează, apoi „Adaugă pe ecranul principal”.",
+      "dock": "În Safari, alege Fișier › Adaugă în Dock."
+    }
+  }
 }

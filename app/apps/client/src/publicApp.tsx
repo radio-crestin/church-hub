@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client'
 import './styles.css'
 
 import { offerStoreApp } from './features/app-banner/offerStoreApp'
+import { captureInstallPrompt } from './features/app-install/service/captureInstallPrompt'
 import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
@@ -50,7 +51,11 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
 const BASE = import.meta.env.BASE_URL
 
 // The demo installs nothing: it is a page inside another.
-if (!isDemoPage()) void registerServiceWorkerWhenIdle()
+if (!isDemoPage()) {
+  void registerServiceWorkerWhenIdle()
+  // The browser's offer to install, for the sidebar's Install dialog.
+  captureInstallPrompt()
+}
 // On a phone, the store app (not on the demo, a page of the landing's).
 offerStoreApp()
 
