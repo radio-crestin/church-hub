@@ -12,8 +12,10 @@ COPY app/apps/server/package.json apps/server/
 COPY app/packages packages
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY app/tauri/tauri.conf.json tauri/
-# The built-in themes' photos and videos, which the web app ships (themeBackgroundsBuild.ts).
+# The built-in themes' photos and videos and the built-in gallery files, which
+# the web app ships (themeBackgroundsBuild.ts, defaultBackgroundsBuild.ts).
 COPY app/tauri/resources/theme-backgrounds tauri/resources/theme-backgrounds
+COPY app/tauri/resources/default-backgrounds tauri/resources/default-backgrounds
 # The browser server (T-175) compiles the server's own code into the web app.
 COPY app/apps/server/tsconfig.json apps/server/
 COPY app/apps/server/src apps/server/src
