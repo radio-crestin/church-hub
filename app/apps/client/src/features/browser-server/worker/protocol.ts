@@ -129,7 +129,7 @@ export interface MeshReceiveMessage {
 }
 
 /** A first start's steps, shown on the loading screen. */
-export type BootStep = 'download' | 'seed' | 'sync' | 'search' | 'save'
+export type BootStep = 'seed' | 'sync' | 'search' | 'save'
 
 /** What the server tells every tab using it, the one running it too. */
 export type ServerEvent =

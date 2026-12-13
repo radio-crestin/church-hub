@@ -3,15 +3,26 @@
  * fixture is a gzipped asset (browserServerBuild.ts) that registers its URL
  * here; the worker downloads the ones a database is seeded from before the
  * migrations run (loadFixtures). A fixture not loaded reads as none, so its
- * seed is skipped, as the server's seeds already do without one.
+ * seed is skipped, as the server's seeds already do without one. The
+ * library's first songs come inside the worker's script instead: a guest's
+ * or the demo's start needs them at once, a download later on a slow link.
  */
 const urls = new Map<string, string>()
 const loaded = new Map<string, unknown>()
+/** The fixtures carried in the script: their key → their JSON text. */
+const carried = new Map<string, string>()
 
 /** Called by each fixture's module: its file name → its asset URL. */
 export function registerFixture(name: string, url: string): string {
   urls.set(name, url)
   return url
+}
+
+/** Called by a fixture's module that carries its own text (no download). */
+export function registerCarriedFixture(name: string, text: string): string {
+  const key = `carried:${name}`
+  carried.set(key, text)
+  return registerFixture(name, key)
 }
 
 function urlOf(name: string): string {
@@ -35,6 +46,8 @@ async function bodyOf(
 }
 
 async function download(url: string): Promise<unknown> {
+  const text = carried.get(url)
+  if (text !== undefined) return JSON.parse(text)
   return new Response(await bodyOf(url)).json()
 }
 

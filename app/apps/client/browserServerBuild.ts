@@ -219,23 +219,21 @@ export function serverInBrowser({ shipBuiltInMedia = false } = {}): Plugin {
         })}`
       const register = (fileName: string, url: string) =>
         `registerFixture(${JSON.stringify(fileName)}, ${url})`
-      const imports = `import { registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}\n`
+      const imports = `import { registerCarriedFixture, registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}\n`
       if (name !== FIRST_SONGS) {
         const url = serving
           ? JSON.stringify(`/@fs${path}`)
           : shipped(name, readFileSync(path))
         return `${imports}export default ${register(name, url)}`
       }
-      // The song library, in its two parts: the first is what seedSongs reads.
-      const [first, later] = splitSongLibrary(path).map((part) =>
-        register(
-          part.name,
-          serving
-            ? JSON.stringify(`/@fs${servedPart(part)}`)
-            : shipped(part.name, part.text),
-        ),
-      )
-      return `${imports}${later}\nexport default ${first}`
+      // The song library, in its two parts: the first is what seedSongs
+      // reads, carried in the script (a start needs it at once).
+      const [first, later] = splitSongLibrary(path)
+      const laterUrl = serving
+        ? JSON.stringify(`/@fs${servedPart(later)}`)
+        : shipped(later.name, later.text)
+      const carried = `registerCarriedFixture(${JSON.stringify(first.name)}, ${JSON.stringify(first.text)})`
+      return `${imports}${register(later.name, laterUrl)}\nexport default ${carried}`
     },
   }
 }

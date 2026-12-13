@@ -29,9 +29,9 @@ import { startSyncScheduler } from '../../../../../server/src/service/sync/sched
 import { setBootReady } from '../../../../../server/src/utils/bootState'
 
 /**
- * A guest (and the demo) opens on the songs its first screens show; the
- * rest of the library a new PC starts with, and the Bible, fill in after
- * (fillLibrary).
+ * A guest (and the demo) opens on the songs its first screens show, carried
+ * in this worker's script (no download); the rest of the library a new PC
+ * starts with, and the Bible, fill in after (fillLibrary).
  */
 const GUEST_FIXTURES = [FIRST_SONGS]
 
@@ -92,10 +92,7 @@ export async function bootBrowserServer(
     }
   } else {
     useDatabaseFile(storage, null)
-    if (start.mode !== 'church') {
-      report('download')
-      await loadFixtures(GUEST_FIXTURES)
-    }
+    if (start.mode !== 'church') await loadFixtures(GUEST_FIXTURES)
     report('seed')
     await initializeDatabase()
     unloadFixtures()

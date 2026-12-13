@@ -10,7 +10,6 @@ import {
 
 /** What each first-start step of the browser server shows. */
 const STEP_TEXT: Record<BootStep, StartupStepKey> = {
-  download: 'download',
   seed: 'database',
   sync: 'sync',
   search: 'search',
@@ -18,7 +17,7 @@ const STEP_TEXT: Record<BootStep, StartupStepKey> = {
 }
 
 /** The steps in the order they come; a start skips the ones it needs not. */
-const STEP_ORDER: BootStep[] = ['download', 'seed', 'sync', 'search', 'save']
+const STEP_ORDER: BootStep[] = ['seed', 'sync', 'search', 'save']
 
 /**
  * Shows a first-start step of the browser server on the loading screen,
