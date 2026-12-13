@@ -5,7 +5,7 @@ The macOS app churches download (the DMGs and the updater archives on a GitHub r
 ## When, in a release
 
 1. `scripts/release.sh <version>`, merge, then `scripts/release.sh tag`, as usual ([auto-update.md](auto-update.md#pre-release-first-then-latest)).
-2. On the release Mac, check out the tag and build. This can run while CI runs; it takes 30 to 60 minutes, notarization included:
+2. On the release Mac, check out the tag and build. This can run while CI runs; it took 18 minutes for both Macs, notarization included (longer when Rust builds from scratch):
    ```bash
    git fetch origin --tags && git switch --detach v<version>
    cd app && bun run release:macos:build
