@@ -25,6 +25,10 @@ import {
 } from './features/analytics/services/postHogClient'
 import { postHogOptions } from './features/analytics/services/postHogOptions'
 import { POSTHOG_TOKEN } from './features/analytics/services/postHogProject'
+import {
+  sendingOptions,
+  stopSending,
+} from './features/analytics/services/postHogSending'
 import { trackEvent } from './features/analytics/services/trackEvent'
 import { USAGE_DATA_ANSWER_KEY } from './features/analytics/services/usageDataAnswerKey'
 import {
@@ -88,6 +92,7 @@ function resumePostHog(
   installId: string,
   distinctId: string,
 ) {
+  posthog.set_config({ fetch_options: sendingOptions() })
   posthog.register({ distinct_id: distinctId, $device_id: distinctId })
   registerCommon(posthog, installId)
   posthog.opt_in_capturing()
@@ -111,7 +116,10 @@ async function startPostHog(
   }
 
   dropOtherPostHogId(distinctId)
-  posthog.init(POSTHOG_TOKEN, postHogOptions(distinctId, extensions))
+  posthog.init(POSTHOG_TOKEN, {
+    ...postHogOptions(distinctId, extensions),
+    fetch_options: sendingOptions(),
+  })
   // Opted out until now (opt_out_capturing_by_default).
   posthog.opt_in_capturing()
   registerCommon(posthog, installId)
@@ -127,18 +135,20 @@ async function startPostHog(
 }
 
 /**
- * Stops at once: no more events, errors or replay. PostHog forgets its ids
- * and session, and its opt-out deletes what it stored
- * (opt_out_persistence_by_default).
+ * Stops at once: no more events, errors or replay, and nothing queued
+ * before goes out. PostHog forgets its ids and session, and its opt-out
+ * deletes what it stored (opt_out_persistence_by_default).
  */
 function stopPostHog(): void {
   setPostHogConsent(false)
+  stopSending()
   whenPostHogLoaded((posthog) => {
     if (!posthog.__loaded) return
-    posthog.stopSessionRecording()
-    // Before the reset, so nothing it starts can go out; the reset clears
-    // the opt-out, and opt_out_capturing_by_default keeps it opted out.
+    // First: the recorder's stop() flushes its buffer through capture(),
+    // which then drops it. The reset clears the opt-out, and
+    // opt_out_capturing_by_default keeps it opted out.
     posthog.opt_out_capturing()
+    posthog.stopSessionRecording()
     posthog.reset()
   })
 }

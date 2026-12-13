@@ -89,6 +89,8 @@ export function postHogOptions(
     // The web app's CSP allows its own scripts only: its build bundles
     // PostHog's extensions (publicAppBuild.ts) instead of fetching them.
     disable_external_dependency_loading: isWebApp,
+    // Every request through fetch, which a no aborts (postHogSending.ts); a beacon cannot be.
+    __preview_disable_beacon: true,
     before_send: (event) => (isNoise(event) ? null : sanitizeEvent(event)),
   }
 }

@@ -114,7 +114,7 @@ test.describe('Usage-data answers, live', () => {
     await expect.poll(() => starts(traffic), { timeout: 20000 }).toBe(2)
   })
 
-  test('after a no, nothing more reaches PostHog: no flags, no scripts, no events', async ({
+  test('after a no, nothing more reaches PostHog: not what was queued before it, no flags, no scripts, no events', async ({
     page,
   }) => {
     await setUsageData(page, true)
@@ -130,10 +130,9 @@ test.describe('Usage-data answers, live', () => {
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
     await page.waitForTimeout(SETTLE_MS)
-    // Only what was captured before the no (the press on the switch, the
-    // recording up to it) may still leave: nothing PostHog asks for itself.
-    const sinceNo = traffic.requests.slice(atNo)
-    expect(sinceNo.filter((url) => !/\/(e|s)\/\?/.test(url))).toEqual([])
+    // Not even the press on the switch, or the recording up to it, both
+    // captured before the no and still queued.
+    expect(traffic.requests.slice(atNo)).toEqual([])
 
     const afterThat = traffic.requests.length
     await page.locator('a[href="/settings/about"]').first().click()
