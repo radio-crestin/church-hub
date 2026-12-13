@@ -136,7 +136,7 @@
   },
   "slideTemplates": {
     "announcement": "Anunț",
-    "versete_tineri": "Lecturi biblice",
+    "versete_tineri": "Versete biblice",
     "scene": "Scenă OBS"
   },
   "scenePicker": {
@@ -604,7 +604,7 @@
       "size": "Mărime",
       "textColor": "Culoarea textului",
       "bold": "Îngroșat",
-      "italic": "Italic",
+      "italic": "Cursiv",
       "underline": "Subliniat",
       "alignLeft": "Aliniază la stânga",
       "alignCenter": "Centrează",

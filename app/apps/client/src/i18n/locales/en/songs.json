@@ -152,7 +152,7 @@
     "reorderFailed": "Couldn't reorder the slides. Try again.",
     "categoryCreated": "Category created",
     "savedToFile": "Song saved to file",
-    "presentationCountReset": "Times shown reset to zero",
+    "presentationCountReset": "Display count reset to zero",
     "titleRequired": "Enter a title."
   },
   "modal": {

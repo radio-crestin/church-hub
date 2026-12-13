@@ -36,7 +36,7 @@
     "importPptx": "Importă fișier PowerPoint",
     "importPptxDescription": "Importă slide-uri dintr-un fișier PowerPoint (.pptx), cu imagini, videoclipuri și animații.",
     "program": "Prezentare",
-    "programDescription": "Adaugă o altă prezentare în aceasta."
+    "programDescription": "Adaugă o altă prezentare la cea deschisă."
   },
   "fontSize": {
     "increase": "Mărește textul",
