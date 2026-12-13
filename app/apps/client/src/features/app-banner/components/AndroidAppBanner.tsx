@@ -13,7 +13,9 @@ function useBannerHeightKeptClear() {
   useEffect(() => {
     const root = document.documentElement.style
     root.setProperty('--app-banner-height', BANNER_HEIGHT)
-    return () => root.removeProperty('--app-banner-height')
+    return () => {
+      root.removeProperty('--app-banner-height')
+    }
   }, [])
 }
 
