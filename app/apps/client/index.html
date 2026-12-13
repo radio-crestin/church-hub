@@ -55,9 +55,26 @@
         document.documentElement.style.backgroundColor = '#000000';
         document.body && (document.body.style.backgroundColor = '#000000');
       } else {
-        // Set theme immediately to avoid flash (only for non-screen routes)
-        const theme = localStorage.getItem('church-hub-theme') || 'dark';
-        document.documentElement.classList.add(theme);
+        // Set theme immediately to avoid flash (only for non-screen routes).
+        // The phone app (build:phone), until a theme is chosen, takes the
+        // phone's light or dark appearance and follows it; the others start dark.
+        var chosenTheme = localStorage.getItem('church-hub-theme');
+        var followsPhone = !chosenTheme && '%VITE_PHONE_APP%' === '1';
+        var phoneLight = matchMedia('(prefers-color-scheme: light)');
+        var showTheme = function (theme) {
+          [document.documentElement, document.body].forEach(function (element) {
+            if (!element) return;
+            element.classList.remove('light', 'dark');
+            element.classList.add(theme);
+          });
+        };
+        showTheme(chosenTheme || (followsPhone && phoneLight.matches ? 'light' : 'dark'));
+        if (followsPhone) {
+          phoneLight.addEventListener('change', function (event) {
+            if (localStorage.getItem('church-hub-theme')) return;
+            showTheme(event.matches ? 'light' : 'dark');
+          });
+        }
       }
     </script>
   </head>

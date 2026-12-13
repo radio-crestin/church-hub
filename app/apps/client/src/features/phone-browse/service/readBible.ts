@@ -12,7 +12,7 @@ export async function readBible(
   language: BibleLanguage,
 ): Promise<ParsedBook[]> {
   try {
-    return parseHolyBibleXml(await fetchBibleXml(language)).books
+    return parseHolyBibleXml(await fetchBibleXml(language), language).books
   } catch (error) {
     if (!(error instanceof NetworkError)) {
       captureError(error, { source: 'phone-browse', component: 'bible' })

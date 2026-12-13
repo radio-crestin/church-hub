@@ -24,7 +24,7 @@ export function PhoneBrowse({ onBack }: { onBack: () => void }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="min-h-dvh bg-app px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="min-h-dvh bg-panel px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div data-testid="phone-browse" className="mx-auto w-full max-w-2xl">
           <Button
             variant="ghost"

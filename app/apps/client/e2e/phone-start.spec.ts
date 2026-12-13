@@ -9,7 +9,9 @@ import {
   BROKEN_SONG,
   cutPublicLibrary,
   EMPTY_BIBLE_XML,
+  JOHN_3_16,
   PUBLIC_SONGS,
+  ROMANIAN_BIBLE_XML,
   routeEmptyPublicLibrary,
   routeMalformedPublicLibrary,
   routePublicLibrary,
@@ -56,16 +58,30 @@ interface Template {
   layouts: Record<string, { background?: { imageUrl?: string } }>
 }
 
+interface PhoneOptions {
+  /** The hub link the app was opened with. */
+  openedWith?: string
+  /** The phone's appearance. */
+  colorScheme?: 'light' | 'dark'
+  /** The phone's language. */
+  locale?: string
+}
+
 /**
  * The Church Hub app on an iPhone, never paired: Tauri's bridge, answering
  * nothing but the hub link it was opened with, if any.
  */
-async function openPhoneApp(browser: Browser, openedWith?: string) {
+async function openPhoneApp(
+  browser: Browser,
+  { openedWith, colorScheme = 'dark', locale = 'en-US' }: PhoneOptions = {},
+) {
   const phone = await browser.newContext({
     baseURL: phoneApp.url,
     storageState: { cookies: [], origins: [] },
     viewport: PHONE,
     userAgent: IPHONE_UA,
+    colorScheme,
+    locale,
   })
   await phone.addInitScript((link) => {
     Object.assign(window, {
@@ -388,10 +404,9 @@ test.describe('The phone app with no church computer', () => {
   test('opened by a hub link, the demo still starts on its own first page', async ({
     browser,
   }) => {
-    const { phone, app } = await openPhoneApp(
-      browser,
-      'https://hub.radiocrestin.ro/some-church/bible',
-    )
+    const { phone, app } = await openPhoneApp(browser, {
+      openedWith: 'https://hub.radiocrestin.ro/some-church/bible',
+    })
     await routePublicLibrary(phone)
     await routeRadioCrestinBibles(phone)
     await expect(firstScreen(app)).toBeVisible()
@@ -462,5 +477,67 @@ test.describe('The phone app with no church computer', () => {
     await card.getByRole('button', { name: 'Back to start' }).click()
     await expect(firstScreen(app)).toBeVisible()
     await phone.close()
+  })
+
+  test('in Romanian, its Bible names the books in Romanian and writes ș ț, in browsing and in the demo', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser, { locale: 'ro-RO' })
+    await routePublicLibrary(phone)
+    // Radio Crestin's Cornilescu 1928: no book names, cedilla letters.
+    await routeRadioCrestinBibles(phone, ROMANIAN_BIBLE_XML)
+
+    await app.getByTestId('phone-start-browse').click()
+    await app.getByTestId('browse-tab-bible').click()
+    const bible = app.getByTestId('browse-bible')
+    await expect(bible.getByTestId('browse-bible-book')).toContainText('Ioan')
+    await expect(bible).toContainText(JOHN_3_16)
+    await app.goBack()
+
+    await app.getByTestId('phone-try-demo').click()
+    await app.waitForURL(/\/demo\?lang=ro&theme=dark$/)
+    await waitForApp(app)
+    const found = await pageApi(app, 'GET', '/api/bible/search?q=Ioan%203%3A16')
+    // "Ioan 3:16" finds the verse, under its Romanian name (a slide's label).
+    const search = found.json?.data as { type: string; results: unknown[] }
+    expect(search.type).toBe('reference')
+    expect(search.results).toContainEqual(
+      expect.objectContaining({
+        bookName: 'Ioan',
+        chapter: 3,
+        verse: 16,
+        text: JOHN_3_16,
+      }),
+    )
+    await phone.close()
+  })
+
+  test('until a theme is chosen, the first screen takes the phone’s appearance and follows it', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser, { colorScheme: 'light' })
+    const root = app.locator('html')
+    await expect(firstScreen(app)).toBeVisible()
+    await expect(root).toHaveClass(/\blight\b/)
+    await app.emulateMedia({ colorScheme: 'dark' })
+    await expect(root).toHaveClass(/\bdark\b/)
+    await expect(root).not.toHaveClass(/\blight\b/)
+    await app.emulateMedia({ colorScheme: 'light' })
+    await expect(root).toHaveClass(/\blight\b/)
+
+    // A theme chosen (the app's own, once it ran on a church computer) stays.
+    await app.evaluate(() => localStorage.setItem('church-hub-theme', 'dark'))
+    await app.reload()
+    await expect(firstScreen(app)).toBeVisible()
+    await expect(root).toHaveClass(/\bdark\b/)
+    await app.emulateMedia({ colorScheme: 'dark' })
+    await app.emulateMedia({ colorScheme: 'light' })
+    await expect(root).toHaveClass(/\bdark\b/)
+    await phone.close()
+
+    const dark = await openPhoneApp(browser, { colorScheme: 'dark' })
+    await expect(firstScreen(dark.app)).toBeVisible()
+    await expect(dark.app.locator('html')).toHaveClass(/\bdark\b/)
+    await dark.phone.close()
   })
 })

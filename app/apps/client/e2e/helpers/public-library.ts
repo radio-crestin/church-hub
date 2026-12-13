@@ -44,6 +44,22 @@ const BIBLE_XML = `<?xml version="1.0" encoding="utf-8"?>
 <book number="2"><chapter number="1"><verse number="1">${BIBLE_VERSES.exodus1}</verse></chapter></book>
 </testament></bible>`
 
+/** John 3:16 in Cornilescu 1928, as Radio Crestin's file writes it: with the cedilla ş ţ. */
+const JOHN_3_16_CEDILLA =
+  'Fiindcă atît de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentruca oricine crede în El, să nu piară, ci să aibă viaţa veşnică.'
+
+/** That verse as the app shows it: with ș ț (comma below). */
+export const JOHN_3_16 = JOHN_3_16_CEDILLA.replace(
+  'viaţa veşnică',
+  'viața veșnică',
+)
+
+/** A Romanian Bible file as Radio Crestin's: no book names, cedilla letters. */
+export const ROMANIAN_BIBLE_XML = `<?xml version="1.0" encoding="utf-8"?>
+<bible translation="Romanian Cornilescu 1928"><testament name="New">
+<book number="43"><chapter number="3"><verse number="16">${JOHN_3_16_CEDILLA}</verse></chapter></book>
+</testament></bible>`
+
 /** Church Hub's public library on the hub, holding PUBLIC_SONGS (and BROKEN_SONG, when asked). */
 export async function routePublicLibrary(
   context: BrowserContext,
