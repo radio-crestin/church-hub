@@ -50,6 +50,8 @@ export interface SignInStart {
   add: boolean
   /** The page under the church's address it was started for (`/songs/12`): it opens there. */
   rest: string | null
+  /** Started on the account page (ACCOUNT_PATH): back there. */
+  account?: boolean
 }
 
 /**
@@ -59,10 +61,10 @@ export interface SignInStart {
  */
 export function startWebSignIn(
   provider: SignInProvider,
-  { slug = null, add = false, rest = null }: Partial<SignInStart> = {},
+  { slug = null, add = false, rest = null, account }: Partial<SignInStart> = {},
 ): void {
   const nonce = crypto.randomUUID()
-  const start: SignInStart = { slug, add, rest }
+  const start: SignInStart = { slug, add, rest, account }
   savePendingSignIn({ nonce, ...start })
   const url = new URL(`${CURRENT_BACKEND_URL}/sync/owner/sign-in`)
   url.searchParams.set(
@@ -113,6 +115,7 @@ export function readSignInReturn(): SignInReturn | null {
     add: pending.add === true,
     // Checked again: it becomes an address once the church opens.
     rest: pending.rest ? safeRest(pending.rest) : null,
+    account: pending.account === true,
   }
   if (!params.has('ticket')) {
     return { kind: 'failed', error: params.get('error') ?? 'failed', ...start }

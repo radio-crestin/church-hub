@@ -18,7 +18,10 @@ import { openChurchPage } from './features/public-app/service/openChurchPage'
 import { openSharedSong } from './features/public-app/service/openSharedSong'
 import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
 import { sharedSongLink } from './features/public-app/service/sharedSong'
-import { SIGN_IN_RETURN_PATH } from './features/public-app/service/signInPaths'
+import {
+  ACCOUNT_PATH,
+  SIGN_IN_RETURN_PATH,
+} from './features/public-app/service/signInPaths'
 import { followSystemTheme } from './features/public-app/utils/followSystemTheme'
 import { isShortLink } from './features/public-app/utils/isShortLink'
 import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
@@ -83,6 +86,14 @@ async function finishSignIn(): Promise<void> {
   const flow = await import('./features/public-app/service/finishSignIn')
   if (await flow.finishSignIn()) return
   return startApp()
+}
+
+/** The account page: signing in, then the account and deleting it. */
+async function showAccountPage(): Promise<void> {
+  const { AccountPage } = await import(
+    './features/public-app/components/account/AccountPage'
+  )
+  return renderPage(<AccountPage />)
 }
 
 /** A song's link: its page, straight from the shared copy. */
@@ -178,6 +189,7 @@ void (async () => {
   // A short join or screen link, under the church's address: the app's.
   if (isShortLink(new URL(window.location.href))) return startApp()
   if (window.location.pathname === SIGN_IN_RETURN_PATH) return finishSignIn()
+  if (window.location.pathname === ACCOUNT_PATH) return showAccountPage()
   if (sharedSongLink()) return showSharedSong()
   const slug = churchSlugOfPath()
   if (slug && (await showChurchPage(slug))) return

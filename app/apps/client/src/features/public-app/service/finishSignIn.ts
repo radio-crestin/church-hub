@@ -5,6 +5,7 @@ import { finishAccountDeletion } from './accountDeletion'
 import { requestChurchMenu } from './churchMenuRequest'
 import { isChurchSlug } from './churchPage'
 import { openSignedInChurch } from './openSignedInChurch'
+import { ACCOUNT_PATH } from './signInPaths'
 import { signInWithOnlyProvider } from './signInWithOnlyProvider'
 import { resumeWebSignIn } from './webSession'
 import {
@@ -18,13 +19,23 @@ const logger = createLogger('public-app')
 const APP_PATH = `${import.meta.env.BASE_URL}present`
 
 /**
- * Signed in: the church it should open by itself (true: the browser goes
- * there), else the app, its church menu open (false), on joining or
+ * Signed in: the account page when it was started there, else the church
+ * it should open by itself (true: the browser goes there), else the app,
+ * its church menu open (false), on joining or
  * starting a church when that is what it was for. Started for a page of a
  * church (`rest`): that page, or its address again, which says the
  * account has no access (openSharedAddress).
  */
-async function carryOn({ slug, add, rest }: SignInStart): Promise<boolean> {
+async function carryOn({
+  slug,
+  add,
+  rest,
+  account,
+}: SignInStart): Promise<boolean> {
+  if (account) {
+    window.location.replace(ACCOUNT_PATH)
+    return true
+  }
   if (isChurchSlug(slug) && rest) {
     if (await openSignedInChurch(slug, rest)) return true
     window.location.replace(`${import.meta.env.BASE_URL}${slug}${rest}`)

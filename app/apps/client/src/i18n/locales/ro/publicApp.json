@@ -124,5 +124,15 @@
   "deletion": {
     "wrongAccount": "Te-ai conectat cu alt cont, așa că nu s-a șters nimic. Conectează-te cu {{email}} și încearcă din nou.",
     "failed": "Contul nu a fost șters. Încearcă din nou."
+  },
+  "account": {
+    "title": "Contul tău Church Hub",
+    "signInPrompt": "Conectează-te ca să-ți vezi contul sau să-l ștergi.",
+    "deleteHint": "Dacă îți ștergi contul, te deconectăm peste tot. Bisericile tale își păstrează toate datele; cele pe care le deții rămân fără proprietar. Ca să confirmi, te conectezi din nou cu acest cont.",
+    "delete": "Șterge contul",
+    "confirmTitle": "Ștergi contul?",
+    "confirmMessage": "Ștergerea nu se poate anula. Ca să confirmi, te mai conectezi o dată cu acest cont.",
+    "cancel": "Anulează",
+    "signOut": "Deconectează-te"
   }
 }

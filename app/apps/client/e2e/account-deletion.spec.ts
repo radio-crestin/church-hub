@@ -15,7 +15,8 @@ import {
 
 /**
  * Deleting the Church Hub account from the web app: Settings › Church
- * Hub Cloud, signed in, ends with "Delete account". The confirmation says
+ * Hub Cloud, signed in, ends with "Delete account", and so does the
+ * account page (/account, the stores' deletion link), signing in first. The confirmation says
  * the churches it owns stay, without an owner; the same account signs in
  * with its provider again to confirm. Deleted, this browser is signed
  * out and forgets the churches it opened with the account, and the
@@ -194,6 +195,43 @@ test.describe
       const menu = await openChurchMenu(page)
       await expect(menu.getByTestId('church-menu-email')).toHaveCount(0)
       await expect(menu.getByTestId('church-menu-sign-in-apple')).toBeVisible()
+      await context.close()
+    })
+
+    test('the account page (/account): signed out it signs in and comes back; signed in it deletes the account', async ({
+      browser,
+    }) => {
+      const { account, name } = await ownerWithChurch('page')
+      const { context, page } = await newPage(browser)
+      await page.goto(`${publicApp.url}/account`)
+      const accountPage = page.getByTestId('account-page')
+      await expect(accountPage).toContainText(
+        'Sign in to see your account or delete it.',
+      )
+
+      // One email is one account: Google signs the Apple account's email in.
+      google.account = { sub: `google-page-${RUN}`, email: account.email }
+      await accountPage.getByTestId('account-sign-in').click()
+      await expect(page.getByTestId('account-email')).toHaveText(
+        account.email,
+        {
+          timeout: 150_000,
+        },
+      )
+      expect(new URL(page.url()).pathname).toBe('/account')
+
+      await page.getByTestId('account-delete').click()
+      const dialog = page.getByTestId('account-delete-confirm')
+      await expect(dialog).toContainText('Delete your account?')
+      await dialog.getByRole('button', { name: 'Delete account' }).click()
+
+      // Back in the app (a guest's, in Romanian), its church menu says so.
+      const panel = page.getByTestId('church-menu-panel')
+      await expect(panel.getByTestId('church-menu-notice')).toHaveText(
+        /^(Your account is deleted\. Your churches keep all their data\.|Contul tău a fost șters\. Bisericile își păstrează toate datele\.)$/,
+        { timeout: 150_000 },
+      )
+      await expect(churchMenuName(page)).not.toHaveText(name)
       await context.close()
     })
   })

@@ -9,6 +9,9 @@ const BASE = import.meta.env.BASE_URL
  */
 export const SIGN_IN_RETURN_PATH = `${BASE}login`
 
+/** The account page: signing in, then deleting the account (the stores' account-deletion link). */
+export const ACCOUNT_PATH = `${BASE}account`
+
 /**
  * The query that signs in (straight to the backend's only provider when
  * signed out, else its church menu offers them) and opens the app's church
