@@ -430,7 +430,10 @@ async function runPhoneApp(): Promise<void> {
   listenForAppLinks(goToAppAddress).catch((error) =>
     captureError(error, { source: 'startup', component: 'app-links' }),
   )
-  const address = await launchAddress()
+  // The demo keeps nothing of the phone's, nor the link it was opened
+  // with (opened before it, though the demo can't tell: its storage is
+  // its own): it starts on its own first page.
+  const address = isPhoneDemo() ? null : await launchAddress()
   if (address) router.history.replace(address)
   if (isStandalonePage(window.location.pathname)) return showApp()
   return runMobileStartup()

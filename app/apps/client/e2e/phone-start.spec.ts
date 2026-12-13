@@ -56,15 +56,18 @@ interface Template {
   layouts: Record<string, { background?: { imageUrl?: string } }>
 }
 
-/** The Church Hub app on an iPhone, never paired: Tauri's bridge, answering nothing. */
-async function openPhoneApp(browser: Browser) {
+/**
+ * The Church Hub app on an iPhone, never paired: Tauri's bridge, answering
+ * nothing but the hub link it was opened with, if any.
+ */
+async function openPhoneApp(browser: Browser, openedWith?: string) {
   const phone = await browser.newContext({
     baseURL: phoneApp.url,
     storageState: { cookies: [], origins: [] },
     viewport: PHONE,
     userAgent: IPHONE_UA,
   })
-  await phone.addInitScript(() => {
+  await phone.addInitScript((link) => {
     Object.assign(window, {
       __TAURI_INTERNALS__: {
         metadata: {
@@ -74,10 +77,11 @@ async function openPhoneApp(browser: Browser) {
         transformCallback: () => 0,
         unregisterCallback: () => undefined,
         convertFileSrc: (path: string) => path,
-        invoke: async () => null,
+        invoke: async (command: string) =>
+          command === 'plugin:deep-link|get_current' && link ? [link] : null,
       },
     })
-  })
+  }, openedWith ?? null)
   await routeEmptyPublicLibrary(phone)
   const app = await phone.newPage()
   await app.goto('/')
@@ -378,6 +382,30 @@ test.describe('The phone app with no church computer', () => {
     // One first screen: the phone's Back from it leaves the app.
     await app.goBack()
     expect(app.url()).toBe('about:blank')
+    await phone.close()
+  })
+
+  test('opened by a hub link, the demo still starts on its own first page', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(
+      browser,
+      'https://hub.radiocrestin.ro/some-church/bible',
+    )
+    await routePublicLibrary(phone)
+    await routeRadioCrestinBibles(phone)
+    await expect(firstScreen(app)).toBeVisible()
+
+    await app.getByTestId('phone-try-demo').click()
+    await app.waitForURL(/\/demo\?lang=en&theme=dark$/)
+    await waitForApp(app)
+    // The control room, the first song live: not the link's Bible page.
+    await expect(app.getByTestId('mobile-tab-bible')).not.toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
+    expect(new URL(app.url()).pathname).toBe('/demo')
     await phone.close()
   })
 
