@@ -66,3 +66,5 @@ P2 and P4 measured in one session (2026-12-09, P2 = main's app code with this ha
 | Guest (cold) | 85.7 → 84.0 | 86.3 → 83.2 | 13,411 → 12,767 |
 
 Over HTTP/2 the members start 2–3 s sooner; over HTTP/1.1 the two are level, P4 downloading 40% less in 56–63 requests (P2 40–48). The song link pays https's handshakes over HTTP/2 (3.5 s against 2.5) on both. Warm runs are the same on both over HTTP/1.1 (0.6 s, 1.9 s, 4.8 s: the PC's answer over WebRTC).
+
+**Staged start** (2026-12-13, `perf/staged-app-start`): a guest and the demo open on the songs their first screens show (15 KB); the rest of the song library streams in after, then the Bibles. Measured once each, cold, over this link (`slow-network.ts`, gzipped as nginx serves) in a scratch harness, not this spec: a guest's content 84.3 → 13.6 s (about 1.5 MB before it); the demo framed by a landing page, ready 81.1 → 20.1 s; the whole song library searchable 84 → 63 s (guest) and 78 → 60 s (demo), the Bibles in about 80 s both before and after. The demo loads its app's code after its server is up, beside the library's download, so it opens later than a guest.
