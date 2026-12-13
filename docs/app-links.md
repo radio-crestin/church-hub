@@ -20,13 +20,13 @@ The public build writes both files into `dist-public/.well-known/` (`deploy/appL
 - the backend and the bucket: `/api/*`, `/cdn/*`
 - the landing's demo: `/demo`, `/demo/*`
 - Google's sign-in return: `/login`, `/login/*`
-- web-app pages the app has none of: invites (`/join`, `/join/*`, `/*/join`; the app joins by the computer's code), a church's shared songs (`/*/s/*`) and the super admin's panel (`/admin`, `/admin/*`). Take the invite paths out once the app can join by an invite.
+- web-app pages the app has none of: a church's shared songs (`/*/s/*`) and the super admin's panel (`/admin`, `/admin/*`).
 
-Every other path opens the app: a church's page (the app's home), its song, screen and watch links, and the app's pages. In the patterns, `*` matches any run of characters, `/` included. Words are whole (`/en` and `/en/*`, not `/en*`), so a church whose address starts with those letters (`/english-church`) still opens in the app. A new top-level path that isn't a web-app page goes into this list, as well as into `RESERVED_SLUGS` ([backend-endpoint.md](backend-endpoint.md#one-host)).
+Every other path opens the app: a church's page (the app's home), its song, screen and watch links, its invites (the app joins with them, [mobile-apps.md](mobile-apps.md#joining-by-an-invite)), and the app's pages. In the patterns, `*` matches any run of characters, `/` included. Words are whole (`/en` and `/en/*`, not `/en*`), so a church whose address starts with those letters (`/english-church`) still opens in the app. A new top-level path that isn't a web-app page goes into this list, as well as into `RESERVED_SLUGS` ([backend-endpoint.md](backend-endpoint.md#one-host)).
 
 The app claims the host itself (`plugins.deep-link.mobile` in `app/tauri/tauri.conf.json`):
 - **iOS:** the associated domain `applinks:hub.radiocrestin.ro`, filtered by the AASA.
-- **Android:** a verified App Links filter can't leave paths out, so it lists the paths the app opens: song, screen and watch links, custom pages and the app's pages. Without the list, the app would take `/login` (breaking web sign-in) and the backend's pages. Other links on the hub stay in the browser. The web app's banner reaches every page through the app's own `churchhub://` scheme instead (below).
+- **Android:** a verified App Links filter can't leave paths out, so it lists the paths the app opens: song, screen and watch links, invites, custom pages and the app's pages. Without the list, the app would take `/login` (breaking web sign-in) and the backend's pages. Other links on the hub stay in the browser. The web app's banner reaches every page through the app's own `churchhub://` scheme instead (below).
 
 ## Store IDs and signing keys
 They are all in one file: `app/apps/client/src/features/app-banner/storeIds.ts`.

@@ -32,16 +32,24 @@ Turning remote access off closes the room and disconnects the phones.
 With the app installed, the phone opens the hub's links (`https://hub.radiocrestin.ro/…`) in it, on the page the web app shows for them (`app/apps/client/src/features/app-links/`):
 - a church's app page (`/<slug>/songs/12`): the same page (`/songs/12`) on the computer the phone is paired with;
 - a screen link (`/<slug>/screen/<n>#g=…`): that screen, shown with the phone's own account;
-- a song's link (`/<slug>/song/<id>`) or a shared screen's (`/<slug>/watch#c=…`): the web app's page of it, read from Church Hub's backend. It needs no computer, opens on a phone not paired yet, and leads back to the app.
+- a song's link (`/<slug>/song/<id>`) or a shared screen's (`/<slug>/watch#c=…`): the web app's page of it, read from Church Hub's backend. It needs no computer, opens on a phone not paired yet, and leads back to the app;
+- an invite (`/<slug>/join#t=…`, or an older `/join#c=…`): the phone connects to that church's computer (below);
+- a church's own address (`/<slug>`): the app's home.
 
-A phone not paired yet asks to connect first, then opens the page. Invite links (`/<slug>/join#t=…`) stay in the browser, since the app pairs with the computer's QR code. So do a church's own address and its public pages: Android can't tell `/<slug>` from the backend's `/api/…` paths.
+A phone not paired yet asks to connect first, then opens the page.
 
-The app reads the backend through Tauri's HTTP client (`relayFetch`): the backend's CORS list doesn't know the app's origin.
+The app reads the backend through Tauri's HTTP client (`relayFetch`): the backend's CORS list doesn't know the app's origin. It reads a shared screen's relay, a song's sync service and an invite's service and relay only on Church Hub's own backends (`trustedBackendUrl`): a link naming any other host gets the hub's instead, so a crafted link can't send the phone's HTTP client to its own network.
 
-The app reads a shared screen's relay and a song's sync service only on Church Hub's own backends (`trustedBackendUrl`): a link naming any other host gets the hub's instead, so a crafted link can't send the phone's HTTP client to its own network.
+### Joining by an invite
+An invite ("Invită în aplicație") connects the phone the way the web app joins (`app/apps/client/src/features/phone-join/`):
+1. The sync service says, for the invite's device token, whose device it is and where the church computer answers (its remote access room and relay).
+2. The phone connects to the computer over WebRTC through that room, and signs in there with the device token as the invite's user (`POST /api/auth/device-login`).
+3. It keeps the room and relay as its pairing, with the tunnel's own address (`http://church-pc.invalid`) as the computer's, and the device token. At every start it reaches the computer through the room and signs in with the token again; a closed tunnel starts the app over. The computer keeps the session in memory and checks with the service that the device still stands, so removing the device on the computer signs the phone out.
+
+The computer needs **Acces de oriunde** on: an invite names no address on the church Wi-Fi. A phone already connected to a church computer asks before it switches, unless the invite is for the same computer's room. Pairing by the computer's QR code later replaces the invite's pairing.
 
 Which links the phone hands to the app:
-- Android: `plugins.deep-link.mobile` in `app/tauri/tauri.conf.json`, the app's intent filter. It lists paths rather than taking every path: Android can't leave out `/login` (Google's sign-in return) or the backend's `/api/…` pages, which a verified catch-all would take from the browser.
+- Android: `plugins.deep-link.mobile` in `app/tauri/tauri.conf.json`, the app's intent filter. It lists paths rather than taking every path: Android can't leave out `/login` (Google's sign-in return) or the backend's `/api/…` pages, which a verified catch-all would take from the browser. A church's own address and its public pages stay in the browser there.
 - iOS: the hub's `apple-app-site-association`, which the web app's build writes next to `assetlinks.json`. How the hub serves both: `docs/app-links.md`.
 - The web app's Android banner: `churchhub://hub.radiocrestin.ro/<path>`, any path, read as the same https link. Only its intent (which names the app's package) uses this scheme, so it takes no link from the browser.
 

@@ -107,12 +107,13 @@ test.describe
           '/demo/*',
           '/login',
           '/login/*',
-          '/join',
-          '/*/join',
           '/*/s/*',
           '/admin',
         ]),
       )
+      // Invites open the app, which joins with them.
+      expect(excluded).not.toContain('/join')
+      expect(excluded).not.toContain('/*/join')
       // Every other path, read last: the web app's pages.
       expect(details.components.at(-1)).toEqual({ '/': '*' })
 
