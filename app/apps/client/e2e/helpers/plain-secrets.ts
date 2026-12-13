@@ -10,6 +10,10 @@ import { DatabaseSync } from 'node:sqlite'
 export const SECRETS = {
   liveHostKey: 'e2e-live-host-key-plain-0123456789abcdefABCDEF',
   remoteHostKey: 'e2e-remote-host-key-plain-0123456789abcdefABCD',
+  // OBS → Church Hub: the ingest key (the SRT passphrase), and OBS's own
+  // YouTube stream key in the stream settings kept to give back to OBS.
+  ingestKey: 'e2e-ingest-key-plain-ingest-key',
+  obsOwnStreamKey: 'e2e-obs-own-stream-key-plain-0123',
   aiKey: 'church-ai-key-not-from-the-repo',
   geminiKey: 'e2e-gemini-key-plain-0123456789',
   openaiKey: 'church-openai-key-not-from-the-repo',
@@ -59,6 +63,18 @@ export function toPlainTextShape(databasePath: string) {
     )
     serverSecret.run('live_translation_host_key', SECRETS.liveHostKey)
     serverSecret.run('remote_access_host_key', SECRETS.remoteHostKey)
+    serverSecret.run('livestream_ingest_key', SECRETS.ingestKey)
+    serverSecret.run(
+      'livestream_obs_previous_service',
+      JSON.stringify({
+        streamServiceType: 'rtmp_common',
+        streamServiceSettings: {
+          service: 'YouTube - RTMPS',
+          server: 'rtmps://a.rtmps.youtube.com:443/live2',
+          key: SECRETS.obsOwnStreamKey,
+        },
+      }),
+    )
     // A secret deleted before the update: its bytes linger in a free page.
     serverSecret.run('deleted_secret', SECRETS.deleted)
     db.exec("DELETE FROM server_secrets WHERE key = 'deleted_secret'")

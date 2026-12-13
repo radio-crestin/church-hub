@@ -186,6 +186,7 @@ test('restoring a cloud backup keeps this computer signed in and lists what to s
       'listener-link',
       'livestream-hls',
       'obs',
+      'stream-source',
       'remote-access',
       'song-sources',
       'webhooks',

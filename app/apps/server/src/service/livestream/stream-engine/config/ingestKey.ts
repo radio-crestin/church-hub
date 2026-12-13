@@ -10,7 +10,7 @@ const INGEST_KEY = 'livestream_ingest_key'
  * OBS). The ingest drops a stream that comes with another key.
  */
 export function getIngestKey(): string {
-  return readServerSecret(INGEST_KEY) ?? renewIngestKey()
+  return readServerSecret(INGEST_KEY) || renewIngestKey()
 }
 
 /** A new key: OBS must be given it again. */
