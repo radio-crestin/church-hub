@@ -5,6 +5,7 @@ import {
   createCorsMiddleware,
 } from './middleware/security'
 import { requestLogger } from './middleware/requestLogger'
+import account from './routes/account'
 import apple from './routes/apple'
 import auth from './routes/auth'
 import backup from './routes/backup'
@@ -43,6 +44,7 @@ app.route('/', signal)
 app.route('/', sync)
 app.route('/', syncOwner)
 app.route('/', apple)
+app.route('/', account)
 app.route('/', libraries)
 app.route('/', songLinks)
 app.route('/', sharedScreens)

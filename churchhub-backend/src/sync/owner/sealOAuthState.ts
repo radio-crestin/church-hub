@@ -22,6 +22,12 @@ export interface OwnerOAuthState {
    * cloud backup grant along with the ticket (one Church Hub Cloud sign-in).
    */
   backupChallenge?: string
+  /**
+   * The account a deletion is confirmed for (startAccountDeletion): the
+   * provider must sign this same account in, and the callback deletes it
+   * instead of answering with tickets.
+   */
+  deleteSubject?: string
   createdAt: number
 }
 

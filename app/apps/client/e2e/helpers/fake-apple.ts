@@ -273,6 +273,25 @@ export class FakeApple {
     return signJwt(payload, key.privateKey, 'e2e-apple')
   }
 
+  /**
+   * A server-to-server notification about `account`, as Apple posts it to
+   * the app's endpoint (`{"payload": "<JWT>"}`, its `events` claim a JSON
+   * string); `forged` signs it with a key Apple doesn't publish.
+   */
+  notification(type: string, sub: string, forged = false): { payload: string } {
+    const now = Math.floor(Date.now() / 1000)
+    const events = JSON.stringify({ type, sub, event_time: now * 1000 })
+    const payload = {
+      iss: ISSUER,
+      aud: APPLE_BUNDLE_ID,
+      iat: now,
+      jti: randomBytes(8).toString('hex'),
+      events,
+    }
+    const key = forged ? this.otherKey : this.tokenKey
+    return { payload: signJwt(payload, key.privateKey, 'e2e-apple') }
+  }
+
   /** Whether `secret` is a client secret the backend signed for `clientId` with the team's key. */
   private isClientSecret(secret: string | null, clientId: string): boolean {
     const [head, body, signature] = (secret ?? '').split('.')

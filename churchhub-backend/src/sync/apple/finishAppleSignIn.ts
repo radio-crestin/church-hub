@@ -3,9 +3,13 @@ import { SyncError } from '../SyncError'
 import { appleSubject } from '../owner/accountSubject'
 import { SIGN_IN_MAX_AGE_MS } from '../owner/ownerSignIn'
 import { openOAuthState } from '../owner/sealOAuthState'
-import { failedSignIn, signedInAnswer } from '../owner/signInAnswer'
+import { answerSignIn } from '../owner/answerSignIn'
+import { failedSignIn } from '../owner/signInAnswer'
+import { rememberAccount } from '../account/accountRecord'
+import { createSyncStore } from '../state/createSyncStore'
 import { appleSettings } from './appleSettings'
 import { exchangeAppleCode } from './exchangeAppleCode'
+import { revokeAppleGrant } from './revokeAppleGrant'
 import { verifyAppleIdToken } from './verifyAppleIdToken'
 
 /** What Apple posts to the callback. */
@@ -23,8 +27,10 @@ const errorCode = (error: string) =>
  * Finishes a Sign in with Apple: swaps Apple's code for its tokens
  * (server to server), verifies the identity token (Apple's signature, this
  * Services ID, the sealed nonce, a verified email) and answers like a
- * Google sign-in (signedInAnswer), for the account `apple:<sub>`. Apple's
- * tokens are dropped: a sign-in keeps nothing of them.
+ * Google sign-in (answerSignIn), for the account `apple:<sub>`. Apple's
+ * tokens are dropped, used only to revoke the grant when the sign-in
+ * confirms a deletion; a sign-in keeps the account's email (accountRecord),
+ * for Apple's notifications.
  */
 export async function finishAppleSignIn(
   env: Bindings,
@@ -53,10 +59,13 @@ export async function finishAppleSignIn(
     nonce: state.appleNonce,
   })
   if (!account) return failedSignIn(state, 'unverified_account')
-  return signedInAnswer(
-    env,
-    state,
-    { subject: appleSubject(account.sub), email: account.email },
-    settings.secret
+  const identity = { subject: appleSubject(account.sub), email: account.email }
+  if (!state.deleteSubject) {
+    await rememberAccount(createSyncStore(env), identity).catch((error: unknown) =>
+      console.error('[sync] Apple sign-in: account record not kept:', error)
+    )
+  }
+  return answerSignIn(env, state, identity, settings.secret, () =>
+    revokeAppleGrant(settings, tokens, settings.servicesId)
   )
 }

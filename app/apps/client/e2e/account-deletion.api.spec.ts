@@ -1,0 +1,314 @@
+import { expect, test } from '@playwright/test'
+
+import { APPLE_SERVICES_ID, FakeApple } from './helpers/fake-apple'
+import { FakeGoogle } from './helpers/fake-google'
+import { FakeS3 } from './helpers/fake-s3'
+import { mintOwnerTicket, SyncService } from './helpers/sync-service'
+
+/**
+ * Deleting a Church Hub account, on the self-hosted backend with Apple,
+ * Google and the bucket stood in for. The deletion is confirmed by
+ * signing the same account in again; it ends the account's sessions,
+ * its email's markers, the devices it opened and its ownership, and
+ * revokes an Apple account's grant, while every church keeps its data
+ * (a super admin still finds the ownerless church). Apple's own
+ * notifications end the sessions (consent revoked) or delete the
+ * account (Apple account deleted).
+ */
+
+test.describe.configure({ mode: 'serial', timeout: 120_000 })
+
+const RETURN = 'http://127.0.0.1:9/callback'
+const NONCE = 'e2e-delete-nonce-0001'
+const WEB = 'https://web.e2e.test'
+const ADMIN = { sub: 'google-admin-e2e', email: 'admin.e2e@example.com' }
+const RUN = Date.now()
+
+const s3 = new FakeS3()
+const apple = new FakeApple()
+const google = new FakeGoogle()
+const service = new SyncService()
+
+type Account = { sub: string; email: string }
+
+/** A ticket for the Apple account `sub` (its subject is `apple:<sub>`). */
+const appleTicket = (account: Account) =>
+  mintOwnerTicket({ sub: `apple:${account.sub}`, email: account.email })
+
+/** The client's answer from the backend's last redirect (query on loopback, else fragment). */
+function answerOf(response: Response) {
+  const back = new URL(response.headers.get('location') ?? '')
+  return back.hash ? new URLSearchParams(back.hash.slice(1)) : back.searchParams
+}
+
+/** Starts a church owned by the ticket's account; its id and the web device's token. */
+async function foundChurch(ticket: string, name: string) {
+  const response = await fetch(`${service.url}/sync/member/churches`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${ticket}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name,
+      city: 'Iași',
+      country: 'RO',
+      userName: 'E2E Elder',
+    }),
+  })
+  expect(response.status).toBe(201)
+  return (await response.json()) as { churchId: string; token: string }
+}
+
+/** The churches the ticket's account lists on the web app. */
+async function churchesOf(ticket: string, query = '') {
+  const response = await fetch(
+    `${service.url}/sync/member/churches?${new URLSearchParams({ query })}`,
+    { headers: { Authorization: `Bearer ${ticket}` } },
+  )
+  expect(response.status).toBe(200)
+  return (
+    (await response.json()) as {
+      churches: { churchId: string; isOwner: boolean }[]
+    }
+  ).churches
+}
+
+/** A kept web sign-in for the ticket's account: its cookie. */
+async function webSession(ticket: string): Promise<string> {
+  const response = await fetch(`${service.url}/sync/member/session`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${ticket}`, Origin: WEB },
+  })
+  expect(response.status).toBe(201)
+  return (response.headers.get('set-cookie') ?? '').split(';')[0]
+}
+
+/** Whether the kept sign-in still renews. */
+async function sessionStatus(cookie: string): Promise<number> {
+  const response = await fetch(`${service.url}/sync/member/session/refresh`, {
+    method: 'POST',
+    headers: { Cookie: cookie, Origin: WEB },
+  })
+  return response.status
+}
+
+/** Starts deleting the ticket's account: the provider's sign-in to confirm it. */
+async function startDeletion(ticket: string): Promise<string> {
+  const response = await fetch(`${service.url}/sync/member/account/deletion`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${ticket}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ returnUrl: RETURN, nonce: NONCE }),
+  })
+  expect(response.status).toBe(200)
+  return ((await response.json()) as { url: string }).url
+}
+
+/** Apple's form post for the confirming sign-in, and the client's answer. */
+async function confirmWithApple(url: string) {
+  const { action, fields } = apple.answer(url)
+  const back = await fetch(action, {
+    method: 'POST',
+    body: fields,
+    redirect: 'manual',
+  })
+  expect(back.status).toBe(303)
+  return answerOf(back)
+}
+
+/** Google's round trip for the confirming sign-in, and the client's answer. */
+async function confirmWithGoogle(url: string) {
+  const chooser = await fetch(url, { redirect: 'manual' })
+  const back = await fetch(chooser.headers.get('location') ?? '', {
+    redirect: 'manual',
+  })
+  expect(back.status).toBe(302)
+  return answerOf(back)
+}
+
+/** A super admin's ticket, from a Google sign-in on the allowlist, back to the web app's sign-in page. */
+async function adminTicket(): Promise<string> {
+  google.account = ADMIN
+  const start = await fetch(
+    `${service.url}/sync/owner/sign-in?${new URLSearchParams({ returnUrl: `${WEB}/login`, nonce: NONCE })}`,
+    { redirect: 'manual' },
+  )
+  const ticket = (
+    await confirmWithGoogle(start.headers.get('location') ?? '')
+  ).get('adminTicket')
+  expect(ticket).toMatch(/^cha_/)
+  return ticket as string
+}
+
+/** Whether the church's web device still reaches the church. */
+async function deviceStatus(churchId: string, token: string): Promise<number> {
+  const response = await fetch(
+    `${service.url}/sync/churches/${churchId}/device`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  )
+  return response.status
+}
+
+/** A notification from Apple, posted to the backend. */
+const notify = (body: { payload: string }) =>
+  fetch(`${service.url}/sync/apple/notifications`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+test.beforeAll(async () => {
+  await s3.start()
+  await apple.start()
+  await google.start()
+  await service.start(s3.endpoint, {
+    ...apple.serviceEnv,
+    ...google.serviceEnv,
+    ADMIN_EMAILS: ADMIN.email,
+    ALLOWED_ORIGINS: WEB,
+  })
+})
+
+test.afterAll(async () => {
+  await service.dispose()
+  await apple.stop()
+  await google.stop()
+  await s3.stop()
+})
+
+test('an Apple account deletes itself: confirmed with Apple, its grant revoked, its church kept', async () => {
+  const account = {
+    sub: `000123.delete.${RUN}`,
+    email: `delete.${RUN}@example.com`,
+  }
+  const ticket = appleTicket(account)
+  const name = `E2E Deleted Owner ${RUN}`
+  const church = await foundChurch(ticket, name)
+  const cookie = await webSession(ticket)
+  expect(await sessionStatus(cookie)).toBe(200)
+
+  const url = await startDeletion(ticket)
+  expect(url).toContain(`${apple.url}/auth/authorize`)
+  apple.account = account
+  const revokedBefore = apple.revoked.length
+  const answer = await confirmWithApple(url)
+  expect(answer.get('nonce')).toBe(NONCE)
+  expect(answer.get('deleted')).toBe('1')
+  expect(answer.get('appleRevoke')).toBeNull()
+  expect(answer.get('ticket')).toBeNull()
+
+  // Apple's grant is revoked with the refresh token the confirmation gave.
+  expect(apple.revoked.slice(revokedBefore)).toEqual([
+    {
+      token: expect.stringMatching(/^apple-refresh-/),
+      hint: 'refresh_token',
+      clientId: APPLE_SERVICES_ID,
+    },
+  ])
+  // The account is gone: its sessions, its churches, the device it opened.
+  expect(await sessionStatus(cookie)).toBe(401)
+  expect(await churchesOf(appleTicket(account))).toEqual([])
+  expect(await deviceStatus(church.churchId, church.token)).toBe(401)
+
+  // The church stays, ownerless, for a super admin to find.
+  const found = await churchesOf(await adminTicket(), name)
+  expect(found.map((one) => one.churchId)).toEqual([church.churchId])
+})
+
+test('only the same account confirms a deletion; another one changes nothing', async () => {
+  const account = {
+    sub: `000123.keep.${RUN}`,
+    email: `keep.${RUN}@example.com`,
+  }
+  const ticket = appleTicket(account)
+  const church = await foundChurch(ticket, `E2E Kept Owner ${RUN}`)
+  const url = await startDeletion(ticket)
+  apple.account = {
+    sub: `000123.someone.${RUN}`,
+    email: `someone.${RUN}@example.com`,
+  }
+  const revokedBefore = apple.revoked.length
+
+  const answer = await confirmWithApple(url)
+  expect(answer.get('error')).toBe('wrong_account')
+  expect(answer.get('deleted')).toBeNull()
+  expect(apple.revoked.length).toBe(revokedBefore)
+  expect(await churchesOf(ticket)).toEqual([
+    expect.objectContaining({ churchId: church.churchId, isOwner: true }),
+  ])
+})
+
+test('a Google account deletes itself the same way, with nothing to revoke', async () => {
+  const account = {
+    sub: `google-delete-${RUN}`,
+    email: `google.delete.${RUN}@example.com`,
+  }
+  const ticket = mintOwnerTicket(account)
+  await foundChurch(ticket, `E2E Google Owner ${RUN}`)
+  const url = await startDeletion(ticket)
+  expect(url).toContain(google.url)
+  google.account = account
+  const revokedBefore = apple.revoked.length
+
+  const answer = await confirmWithGoogle(url)
+  expect(answer.get('deleted')).toBe('1')
+  expect(apple.revoked.length).toBe(revokedBefore)
+  expect(await churchesOf(ticket)).toEqual([])
+})
+
+test('deleting an Apple account leaves the church its email owns through Google', async () => {
+  const email = `both.${RUN}@example.com`
+  const viaGoogle = mintOwnerTicket({ sub: `google-both-${RUN}`, email })
+  const church = await foundChurch(viaGoogle, `E2E Both Owner ${RUN}`)
+  const viaApple = { sub: `000123.both.${RUN}`, email }
+  const url = await startDeletion(appleTicket(viaApple))
+  apple.account = viaApple
+
+  expect((await confirmWithApple(url)).get('deleted')).toBe('1')
+  expect(await churchesOf(viaGoogle)).toEqual([
+    expect.objectContaining({ churchId: church.churchId, isOwner: true }),
+  ])
+})
+
+test('Apple’s notifications: consent revoked signs the account out, a deleted Apple account is deleted', async () => {
+  const account = {
+    sub: `000123.notified.${RUN}`,
+    email: `notified.${RUN}@example.com`,
+  }
+  // A real Apple sign-in keeps the account's email for Apple's notifications.
+  apple.account = account
+  const start = await fetch(
+    `${service.url}/sync/owner/sign-in?${new URLSearchParams({ provider: 'apple', returnUrl: RETURN, nonce: NONCE })}`,
+    { redirect: 'manual' },
+  )
+  const ticket = (
+    await confirmWithApple(start.headers.get('location') ?? '')
+  ).get('ticket') as string
+  const church = await foundChurch(ticket, `E2E Notified Owner ${RUN}`)
+
+  // A forged notification is refused.
+  expect(
+    (await notify(apple.notification('account-delete', account.sub, true)))
+      .status,
+  ).toBe(400)
+
+  let cookie = await webSession(ticket)
+  expect(
+    (await notify(apple.notification('consent-revoked', account.sub))).status,
+  ).toBe(200)
+  expect(await sessionStatus(cookie)).toBe(401)
+  expect(await churchesOf(appleTicket(account))).toHaveLength(1)
+
+  cookie = await webSession(appleTicket(account))
+  expect(
+    (await notify(apple.notification('account-delete', account.sub))).status,
+  ).toBe(200)
+  expect(await sessionStatus(cookie)).toBe(401)
+  expect(await churchesOf(appleTicket(account))).toEqual([])
+  expect(await deviceStatus(church.churchId, church.token)).toBe(401)
+})

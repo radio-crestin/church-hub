@@ -4,10 +4,11 @@ import { generateCodeChallenge, generateCodeVerifier } from '../../utils/pkce'
 import { appleAuthUrl } from '../apple/appleAuthUrl'
 import { appleSettings } from '../apple/appleSettings'
 import { SyncError } from '../SyncError'
-import type { SignInProvider } from './accountSubject'
+import { providerOf, type SignInProvider } from './accountSubject'
 import { isAllowedReturnUrl } from './isAllowedReturnUrl'
 import { openOAuthState, type OwnerOAuthState, sealOAuthState } from './sealOAuthState'
-import { failedSignIn, signedInAnswer } from './signInAnswer'
+import { answerSignIn } from './answerSignIn'
+import { failedSignIn } from './signInAnswer'
 
 /** A sign-in left unfinished this long is refused. */
 export const SIGN_IN_MAX_AGE_MS = 10 * 60 * 1000
@@ -21,6 +22,8 @@ export interface SignInRequest {
   returnUrl: string | undefined
   nonce: string | undefined
   backupChallenge?: string
+  /** A deletion confirmed by signing this account in again (startAccountDeletion); never from a query. */
+  deleteSubject?: string
 }
 
 function googleSettings(env: Bindings, baseUrl: string) {
@@ -37,7 +40,8 @@ function googleSettings(env: Bindings, baseUrl: string) {
 }
 
 /** The provider asked for: Google when none is named (released apps name none). */
-function readProvider(provider: string | undefined): SignInProvider {
+function readProvider({ provider, deleteSubject }: SignInRequest): SignInProvider {
+  if (deleteSubject) return providerOf(deleteSubject)
   if (provider === undefined || provider === 'google') return 'google'
   if (provider === 'apple') return 'apple'
   throw new SyncError(400, 'invalid_request', 'provider is not supported')
@@ -45,7 +49,7 @@ function readProvider(provider: string | undefined): SignInProvider {
 
 /** What the sign-in keeps sealed whichever provider it goes through, checked. */
 function checkedStart(env: Bindings, request: SignInRequest): Omit<OwnerOAuthState, 'provider'> {
-  const { returnUrl, nonce, backupChallenge } = request
+  const { returnUrl, nonce, backupChallenge, deleteSubject } = request
   if (!returnUrl || !isAllowedReturnUrl(returnUrl, env.ALLOWED_ORIGINS)) {
     throw new SyncError(400, 'invalid_request', 'returnUrl is not allowed')
   }
@@ -59,6 +63,7 @@ function checkedStart(env: Bindings, request: SignInRequest): Omit<OwnerOAuthSta
     returnUrl,
     nonce,
     ...(backupChallenge && { backupChallenge }),
+    ...(deleteSubject && { deleteSubject }),
     createdAt: Date.now(),
   }
 }
@@ -75,7 +80,7 @@ export async function startOwnerSignIn(
   baseUrl: string,
   request: SignInRequest
 ): Promise<string> {
-  const provider = readProvider(request.provider)
+  const provider = readProvider(request)
   if (provider === 'apple') {
     const settings = appleSettings(env, baseUrl)
     const appleNonce = generateCodeVerifier()
@@ -103,7 +108,8 @@ export async function startOwnerSignIn(
 /**
  * Finishes a Google sign-in: exchanges Google's code, reads the account's
  * verified id and email, and returns the client's address carrying a
- * signed owner ticket and its nonce (signedInAnswer), or the error.
+ * signed owner ticket and its nonce (answerSignIn: or the deletion it
+ * confirms), or the error.
  */
 export async function finishOwnerSignIn(
   env: Bindings,
@@ -145,5 +151,5 @@ export async function finishOwnerSignIn(
   if (!user?.sub || !user.email || user.email_verified !== true) {
     return failedSignIn(state, 'unverified_account')
   }
-  return signedInAnswer(env, state, { subject: user.sub, email: user.email.toLowerCase() }, secret)
+  return answerSignIn(env, state, { subject: user.sub, email: user.email.toLowerCase() }, secret)
 }

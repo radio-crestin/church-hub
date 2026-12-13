@@ -11,7 +11,7 @@ import type { OwnerOAuthState } from './sealOAuthState'
  * PC's loopback page, in the fragment for a web page, which never reaches
  * its server's logs.
  */
-function answerUrl(returnUrl: string, params: URLSearchParams): string {
+export function answerUrl(returnUrl: string, params: URLSearchParams): string {
   const back = new URL(returnUrl)
   if (isLoopback(back)) {
     for (const [key, value] of params) back.searchParams.set(key, value)
