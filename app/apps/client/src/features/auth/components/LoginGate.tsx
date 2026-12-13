@@ -99,8 +99,9 @@ export function LoginGate({ children }: { children: ReactNode }) {
 
   // A single passwordless account requires no choice — unless the user just
   // logged out on purpose, in which case we show the picker so they stay out.
-  // The Public account every install starts with is no choice on the PC.
-  const choices = users?.filter((user) => !user.isPublic)
+  // The accounts every install starts with (Public, Worship Team) are no
+  // choice on the PC.
+  const choices = users?.filter((user) => !user.isDefaultAccount)
   const soleChoice =
     choices?.length === 1 && !choices[0].hasPassword ? choices[0] : null
   const soleAutoLogin = !!soleChoice && !skipSoleAutoLogin

@@ -208,6 +208,7 @@ export type RoleTemplate =
   | 'queue_manager'
   | 'song_key_only'
   | 'public'
+  | 'worship_team'
 
 /**
  * Role templates with their default permissions
@@ -255,8 +256,9 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'control_room.view',
   ],
   song_key_only: ['song_key.view', 'song_key.edit'],
-  // The Public account's: songs and the Bible, read only.
+  // The default accounts' (service/users/defaultAccounts on the server).
   public: ['songs.view', 'bible.view'],
+  worship_team: ['songs.view', 'bible.view', 'programs.view'],
 }
 
 /**
@@ -300,8 +302,8 @@ export interface LocalUser {
   name: string
   isSuperAdmin: boolean
   hasPassword: boolean
-  /** The Public account every install starts with (songs and the Bible). */
-  isPublic: boolean
+  /** An account every install starts with (Public, Worship Team). */
+  isDefaultAccount: boolean
   /** The linked Google email; sent only to callers who may see users. */
   email?: string | null
 }

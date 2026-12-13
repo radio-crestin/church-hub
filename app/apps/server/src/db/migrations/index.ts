@@ -55,9 +55,9 @@ import { seedSystemRoles } from './seed'
 import { seedBibleTopics } from './seed-bible-topics'
 import { seedBibleTranslations } from './seed-bibles'
 import { seedBundledTemplates } from './seed-bundled-templates'
+import { seedDefaultAccounts } from './seed-default-accounts'
 import { seedSampleMusic } from './seed-music'
 import { seedDefaultObsScenes } from './seed-obs-scenes'
-import { seedPublicUser } from './seed-public-user'
 import { seedDefaultScreens } from './seed-screens'
 import { seedAppSettings } from './seed-settings'
 import { seedSongCategories } from './seed-song-categories'
@@ -542,10 +542,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     addCloudSync(rawDb),
   )
 
-  // The Public account (songs and the Bible, read only), once. After the
-  // sync tables: one fixed uuid on every device of a church.
-  runStep('seed_public_user', 'Seeding the Public user', () =>
-    seedPublicUser(rawDb),
+  // The default accounts (Public, Worship Team), once each. After the sync
+  // tables (one fixed uuid per account on every device of a church) and
+  // the settings (named in the app's language).
+  runStep('seed_default_accounts', 'Seeding the default accounts', () =>
+    seedDefaultAccounts(rawDb),
   )
 
   // Strip <i>, <b> and similar formatting tags from every song. After

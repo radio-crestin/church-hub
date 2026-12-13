@@ -358,7 +358,8 @@
         "viewer": "Doar vizualizare",
         "queue_manager": "Responsabil cu lista de redare",
         "song_key_only": "Doar gamele cântărilor",
-        "public": "Public"
+        "public": "Public",
+        "worship_team": "Echipa de laudă"
       },
       "groups": {
         "songs": "Cântări",

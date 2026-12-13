@@ -293,8 +293,8 @@ export interface LocalUser {
   name: string
   isSuperAdmin: boolean
   hasPassword: boolean
-  /** The Public account every install starts with (service/users/publicUser). */
-  isPublic: boolean
+  /** An account every install starts with (Public, Worship Team). */
+  isDefaultAccount: boolean
   /** The linked Google email; only for callers who may see users. */
   email?: string | null
 }

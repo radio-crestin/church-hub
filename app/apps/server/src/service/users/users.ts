@@ -1,7 +1,7 @@
 import { asc, desc, eq, sql } from 'drizzle-orm'
 
+import { DEFAULT_ACCOUNTS } from './defaultAccounts'
 import { generateUserToken } from './generateUserToken'
-import { PUBLIC_USER_UUID } from './publicUser'
 import type {
   CreateUserInput,
   CreateUserResult,
@@ -645,7 +645,7 @@ export function getLocalUsers(withEmail = false): LocalUser[] {
       name: u.name,
       isSuperAdmin: u.isSuperAdmin,
       hasPassword: !!u.passwordHash,
-      isPublic: u.uuid === PUBLIC_USER_UUID,
+      isDefaultAccount: DEFAULT_ACCOUNTS.some(({ uuid }) => uuid === u.uuid),
       ...(withEmail && { email: u.email }),
     }))
   } catch (error) {
