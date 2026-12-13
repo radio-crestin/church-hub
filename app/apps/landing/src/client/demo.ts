@@ -4,7 +4,7 @@ import type { Tour } from './tour'
  * The hero's real app. On a wide screen it is what the visitor meets: the
  * web app (/demo) in the window and what it projects (/demo/screen) on the
  * church's screen, loaded in the background once the page has settled and
- * the scene is near (about 15 MB; not on Save-Data or 2G), the screenshot
+ * the scene is near (not on Save-Data or 2G), the screenshot
  * of the view it opens on standing in until the app says it is ready.
  * "Watch the video tour" switches to the guided tour (src/client/tour.ts)
  * and "Try the app" back, the app kept as the visitor left it. Below 64rem,

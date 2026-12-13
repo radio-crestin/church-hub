@@ -154,8 +154,9 @@
       "start": "Încearcă aplicația",
       "frame": "Demonstrație Church Hub",
       "screen": "Ecranul din sală cu imaginea proiectată de aplicație",
-      "loading": "Se încarcă aplicația adevărată în browser (cam 15 MB)…",
-      "ready": "Încearcă tu: e aplicația adevărată, în browser. Alege o cântare, apasă „Următorul” și vezi ce apare pe ecranul din sală.",
+      "loading": "Se încarcă aplicația…",
+      "readyLead": "Încearcă tu, e aplicația adevărată.",
+      "ready": "Alege o cântare, apasă „Următorul” și vezi ecranul din sală.",
       "note": "Rulează în browser, fără instalare.",
       "watch": "Urmărește un video demo",
       "preparing": "Se pregătește aplicația…"

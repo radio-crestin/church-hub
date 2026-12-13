@@ -1011,12 +1011,13 @@
     display: none;
   }
 
-  /* The real app on, its player is one line: the video demo first (top
-     left on a wide screen), what to try beside it. */
+  /* The real app on, its player is one quiet line: the video demo first
+     (top left on a wide screen), what to try beside it. The app is what to
+     look at. */
   [data-mode="app"] .tour-bar {
     flex-direction: row;
     align-items: center;
-    gap: 1.25rem;
+    gap: 0.875rem;
   }
 
   [data-mode="app"] .tour-controls {
@@ -1025,6 +1026,48 @@
 
   [data-mode="app"] .tour-caption {
     min-height: 0;
+  }
+
+  [data-mode="app"] .tour-caption-row {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--room-dim);
+    text-wrap: balance;
+  }
+
+  .demo-lead {
+    font-weight: 500;
+    color: var(--room-text);
+  }
+
+  .tour-watch {
+    display: inline-flex;
+    height: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 0.3125rem 0.875rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.06);
+    box-shadow: inset 0 0 0 1px var(--room-line);
+    color: var(--room-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .tour-watch:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  .tour-watch-icon {
+    display: grid;
+    width: 1.375rem;
+    height: 1.375rem;
+    place-items: center;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #0a0a0a;
   }
 
   [data-mode="tour"] .demo-frame {

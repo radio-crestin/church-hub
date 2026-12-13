@@ -56,7 +56,7 @@ function Caption() {
         {demo.loading}
       </p>
       <p className="tour-caption-row" data-demo-caption="ready">
-        {demo.ready}
+        <strong className="demo-lead">{demo.readyLead}</strong> {demo.ready}
       </p>
     </div>
   )
@@ -107,12 +107,10 @@ export function PlayerBar() {
         <p className="tour-keys">{tour.keys}</p>
       </div>
       <div className="tour-controls">
-        <button
-          type="button"
-          className="tour-play tour-watch focus-ring"
-          data-demo-watch
-        >
-          <Play size={16} strokeWidth={2} aria-hidden="true" />
+        <button type="button" className="tour-watch focus-ring" data-demo-watch>
+          <span className="tour-watch-icon" aria-hidden="true">
+            <Play size={10} strokeWidth={0} fill="currentColor" />
+          </span>
           {demo.watch}
         </button>
         <PlayButton />

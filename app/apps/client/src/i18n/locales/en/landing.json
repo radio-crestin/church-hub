@@ -154,8 +154,9 @@
       "start": "Try the app",
       "frame": "Church Hub demo",
       "screen": "Church screen showing what the app projects",
-      "loading": "Loading the real app in your browser (about 15 MB)…",
-      "ready": "Try it: this is the real app, running in your browser. Pick a song, press “Next” and watch the church screen.",
+      "loading": "Loading the app…",
+      "readyLead": "Try it, it’s the real app.",
+      "ready": "Pick a song, press “Next” and watch the church screen.",
       "note": "Runs in your browser, nothing to install.",
       "watch": "Watch a video demo",
       "preparing": "Getting the app ready…"

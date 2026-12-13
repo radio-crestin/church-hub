@@ -200,7 +200,7 @@ test.describe
         width: 360,
         height: 780,
       })
-      // The tour plays; nothing of the app's 15 MB loads on a phone.
+      // The tour plays; nothing of the app loads on a phone.
       await page.waitForLoadState('networkidle')
       await expect(page.locator('[data-tour]')).toHaveAttribute(
         'data-mode',
