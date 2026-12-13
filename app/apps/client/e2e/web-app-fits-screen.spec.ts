@@ -14,7 +14,8 @@ import { pageApi, waitForApp } from './helpers/web-app'
  * The web app fits the screen it is shown on: the page itself never
  * scrolls, only its own areas do. On a phone the page's header and the
  * bars at the bottom keep their place while the content scrolls between
- * them, the bars paint behind the home indicator, and the window ends
+ * them, the bars paint behind the home indicator, the More drawer's list
+ * reaches down to it, and the window ends
  * above the on-screen keyboard. On a large screen the song page opens
  * with its preview hidden, the slides and the side panels sharing its
  * width, until the operator shows it, a choice kept on this device.
@@ -160,6 +161,25 @@ test.describe
         expect(await topOf(page, 'workspace-pinned')).toBeGreaterThanOrEqual(
           Math.floor((header?.y ?? 0) + (header?.height ?? 0)),
         )
+
+        // The More drawer's list reaches down to the home indicator, its
+        // Install row (where this browser can install) inside it.
+        await page.getByTestId('mobile-tab-more').click()
+        const drawerList = page.getByTestId('main-sidebar').locator('nav')
+        await expect(drawerList).toBeInViewport()
+        const list = await drawerList.boundingBox()
+        expect(Math.round((list?.y ?? 0) + (list?.height ?? 0))).toBe(
+          viewportHeight - bottomInset,
+        )
+        const install = page.getByTestId('install-app')
+        if (await install.count()) {
+          await install.scrollIntoViewIfNeeded()
+          const row = await install.boundingBox()
+          expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(
+            viewportHeight - bottomInset,
+          )
+        }
+        expect(await documentOverflow(page)).toEqual({ html: 0, body: 0 })
         await context.close()
       })
     }
