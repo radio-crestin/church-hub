@@ -38,7 +38,7 @@ async function expectBothAlike(googleButton: Locator, emailButton: Locator) {
     /^(Sign in with Google|Conectează-te cu Google)$/,
   )
   await expect(emailButton).toHaveText(
-    /^(Sign in with email|Conectează-te cu emailul)$/,
+    /^(Sign in with email|Conectează-te prin email)$/,
   )
   const [g, e] = [
     await googleButton.boundingBox(),

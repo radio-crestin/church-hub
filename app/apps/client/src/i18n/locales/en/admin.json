@@ -55,11 +55,11 @@
     "loadFailed": "Couldn’t load the overview. {{error}}"
   },
   "churches": {
-    "search": "Name, place, ID or user email",
+    "search": "Name, city, ID, or user email",
     "searchLabel": "Search churches",
     "columns": {
       "church": "Church",
-      "place": "Place",
+      "place": "City",
       "users": "Users",
       "devices": "Devices",
       "lastChange": "Last change"
@@ -67,7 +67,7 @@
     "detailLabel": "Church",
     "pick": "Choose a church to see its details.",
     "facts": {
-      "place": "Place",
+      "place": "City",
       "page": "Page",
       "users": "Users",
       "devices": "Devices",
@@ -80,7 +80,7 @@
     "noSuperAdmin": "No active super administrator",
     "count_one": "{{count}} church",
     "count_other": "{{count}} churches",
-    "searchFurther": "Search further",
+    "searchFurther": "Search more churches",
     "noMatchYet": "No matches so far.",
     "noMatch": "No church matches “{{query}}”.",
     "none": "Churches will appear here once they connect to Church Hub Cloud.",
@@ -107,7 +107,7 @@
     "viewLabel": "Library review sections",
     "submissions": "Submitted songs",
     "featured": "Featured sources",
-    "queueIntro": "Songs sent by churches to the Church Hub Library appear oldest first. Publish a song as new, use it to replace a library song, or reject it.",
+    "queueIntro": "Review songs in the order churches submitted them. You can publish a new song, replace one in the Church Hub Library, or reject the submission.",
     "columns": {
       "song": "Song",
       "church": "Church",
@@ -125,11 +125,11 @@
     "rejectReason": "Reason (optional, kept on record)",
     "rejectReasonLabel": "Reason for rejecting",
     "reject": "Reject",
-    "featuredIntro": "Every Church Hub app offers these song sources in this order. Save the list to send your changes to the apps.",
+    "featuredIntro": "All Church Hub apps show these song sources in this order. Save the list to update them.",
     "saveList": "Save list",
     "unsaved": "Not saved yet",
     "addSource": "Add a source",
-    "addSourceHint": "Any library you add must be published by Church Hub before you save the list.",
+    "addSourceHint": "Before you save the list, make sure Church Hub has published every library you added.",
     "sourceId": "Library ID",
     "sourceName": "Name in the apps",
     "sourceCategory": "Category for its songs",
@@ -170,7 +170,7 @@
     "searchLabel": "Search accounts by email",
     "columns": {
       "email": "Email",
-      "usage": "Usage",
+      "usage": "Storage used",
       "lastBackup": "Last backup",
       "status": "Status"
     },
@@ -217,10 +217,10 @@
     "deletedEmail": "(deleted)",
     "loadFailed": "Couldn’t load the accounts. {{error}}",
     "facts": {
-      "usage": "Usage",
+      "usage": "Storage used",
       "uploading": "Reserved",
       "backups": "Backups",
-      "sessions": "Signed-in PCs",
+      "sessions": "Signed-in computers",
       "created": "Created",
       "lastSignIn": "Last sign-in",
       "lastBackup": "Last backup",
@@ -245,7 +245,7 @@
     "purged": "Limits deleted"
   },
   "audit": {
-    "filter": "Administrator, action or ID",
+    "filter": "Administrator, action, or ID",
     "filterLabel": "Filter the audit log",
     "show": "Show",
     "newest": "Latest {{n}}",
@@ -267,7 +267,7 @@
   },
   "errors": {
     "network": "The service can’t be reached. Check the connection and try again.",
-    "unknown": "Something went wrong ({{status}}). Try again.",
+    "unknown": "Couldn’t complete the request ({{status}}). Try again.",
     "rate_limited": "Too many requests. Wait a moment and try again.",
     "too_large": "The request is too large. Shorten the text you entered and try again.",
     "not_configured": "The admin panel isn’t fully set up. Contact the person who manages the server.",

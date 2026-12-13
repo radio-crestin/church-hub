@@ -2,19 +2,19 @@
   "title": "Confidențialitate",
   "description": "Alege dacă acest dispozitiv trimite date anonime de utilizare ca să îmbunătățim aplicația și vezi exact ce se trimite.",
   "toggle": {
-    "label": "Permite date anonime de utilizare",
-    "description": "Pentru toate dispozitivele conectate la aplicație. Când e oprit, niciun dispozitiv nu trimite nimic, orice ar fi răspuns.",
+    "label": "Permite trimiterea datelor anonime de utilizare",
+    "description": "Dezactivează opțiunea ca să oprești trimiterea datelor de utilizare de pe toate dispozitivele conectate, chiar dacă utilizatorii și-au dat acordul.",
     "saved": "Salvat",
     "saveFailed": "Nu s-a putut salva setarea. Încearcă din nou.",
     "needsPermission": "Ai nevoie de permisiunea de a edita setările."
   },
   "deviceToggle": {
     "label": "Trimite date de utilizare de pe acest dispozitiv",
-    "description": "Răspunsul tău pentru acest dispozitiv. Nu se trimite nimic de pe el până nu spui da."
+    "description": "Acest dispozitiv trimite date de utilizare doar cu acordul tău."
   },
   "prompt": {
     "title": "Ne ajuți să îmbunătățim Church Hub?",
-    "body": "Trimitem date anonime de utilizare de pe acest dispozitiv, fără nume, texte sau fișiere. Poți schimba oricând în Setări › Confidențialitate.",
+    "body": "Ești de acord să trimiți date anonime de utilizare și înregistrări ale ferestrei aplicației cu textul ascuns? Nu includem nume, texte sau fișiere. Poți schimba oricând ce ai ales din Setări › Confidențialitate.",
     "accept": "Da",
     "decline": "Nu"
   },
@@ -32,7 +32,7 @@
     "deviceTitle": "Dispozitivul și aplicația",
     "device": "Sistemul de operare, motorul browserului, aplicația și biblioteca PostHog, fiecare cu versiunea sa, plus dimensiunile ecranului și ale ferestrei.",
     "replayTitle": "Înregistrarea ecranului",
-    "replay": "Înregistrăm fereastra aplicației ca să înțelegem problemele (session replay), cu toate textele și câmpurile acoperite de blocuri gri; sugestiile, etichetele și linkurile sunt și ele ascunse. Înregistrările nu includ niciodată contul tău, imagini, videoclipuri sau ecrane de proiecție (/screen/…).",
+    "replay": "Înregistrăm fereastra aplicației ca să înțelegem problemele. Acoperim textele și câmpurile cu dreptunghiuri gri. Ascundem și explicațiile de la butoane, etichetele și linkurile. Înregistrările nu includ contul tău, imagini, videoclipuri sau ecrane de proiecție (/screen/…).",
     "whyTitle": "De ce",
     "why": "Folosim datele ca să aflăm ce funcții se folosesc și care rămân nefolosite, să găsim butoanele care nu răspund la apăsare și să reparăm erorile înainte să ne fie semnalate.",
     "whereTitle": "Unde ajung",
@@ -44,7 +44,7 @@
     "neverTitle": "Ce nu colectăm niciodată",
     "never": "Textul butoanelor și al paginilor, versurile cântărilor, versetele biblice, prezentările și elementele din ele, nimic din ce scrii, nume de fișiere și foldere, nume, adrese de email, parole, adresa ta IP sau adresele din rețeaua ta.",
     "offTitle": "Cum oprești trimiterea",
-    "off": "Fiecare dispozitiv trimite doar după ce utilizatorul lui a spus da, iar răspunsul pentru acest dispozitiv îl poți schimba mai sus. Pe calculatorul bisericii, fereastra principală întreabă pentru tot calculatorul: ferestrele de proiecție, serverul și aplicația desktop urmează acel răspuns. Când „Permite date anonime de utilizare” e oprit, niciun dispozitiv nu trimite nimic. O schimbare ajunge imediat în toate ferestrele și dispozitivele deschise."
+    "off": "Mai sus poți schimba ce ai ales pentru acest dispozitiv. Pe calculatorul bisericii, alegerea din fereastra principală se aplică și ferestrelor de proiecție, serverului și aplicației desktop. Dezactivează „Permite trimiterea datelor anonime de utilizare” ca să oprești trimiterea de pe toate dispozitivele. Modificările se aplică imediat în toate ferestrele deschise și pe toate dispozitivele conectate."
   },
   "clientEvents": {
     "button_pressed": "Cineva a folosit un buton, un link, o opțiune din meniu, o filă sau un comutator.",
@@ -67,7 +67,7 @@
     "$exception": "A apărut o eroare în aplicația desktop sau aceasta s-a închis brusc, de exemplu când serverul ei s-a oprit pe neașteptate. Trimitem mesajul, tipul erorii și locul din cod unde a apărut."
   },
   "properties": {
-    "element": "Numele butonului în cod (test id). Textul de pe buton nu este trimis.",
+    "element": "Numele intern al butonului. Nu trimitem textul de pe buton.",
     "container": "Numele zonei din jurul butonului, așa cum apare în cod",
     "role": "Tipul elementului (buton, link, filă, comutator…)",
     "icon": "Numele pictogramei butonului (de exemplu, trash-2)",

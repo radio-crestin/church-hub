@@ -187,7 +187,7 @@ test.describe
 
       const failed = page.getByTestId('delete-account-failed')
       await expect(failed).toHaveText(
-        `That was another account, so nothing was deleted. Sign in with ${account.email} and try again.`,
+        `You signed in with a different account. Nothing was deleted. Sign in with ${account.email} and try again.`,
         { timeout: 150_000 },
       )
       // The church stays open on this device; nobody is signed in.

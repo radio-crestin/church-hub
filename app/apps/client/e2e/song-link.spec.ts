@@ -151,7 +151,7 @@ test.describe
       await visit.goto(link)
       const song = visit.getByTestId('shared-song')
       await expect(song.getByRole('heading', { level: 1 })).toHaveText(title)
-      await expect(song).toContainText('E2E Author · Key G')
+      await expect(song).toContainText('E2E Author · Key: G')
       const slides = song.getByTestId('shared-song-slide')
       await expect(slides).toHaveCount(2)
       await expect(slides.first()).toContainText('V1')
