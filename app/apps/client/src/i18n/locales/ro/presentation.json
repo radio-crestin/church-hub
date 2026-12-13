@@ -222,7 +222,7 @@
       "errors": {
         "unsupportedType": "Acest tip de fișier nu este acceptat. Folosește o imagine JPG, PNG, WebP sau GIF ori un videoclip MP4 sau WebM.",
         "fileTooLarge": "Fișierul este prea mare. Imaginile pot avea până la 50 MB, iar videoclipurile până la 1 GB.",
-        "fileTooLargeForStorage": "Fișierul depășește limita de stocare a bisericii. Alege un fișier de cel mult {{max}}.",
+        "fileTooLargeForStorage": "Fișierul e prea mare pentru spațiul de stocare al bisericii. Alege un fișier de cel mult {{max}}.",
         "storageFull": "Spațiul de stocare al bisericii e plin ({{used}} din {{total}}). Șterge din Galerie fișierele de care nu mai ai nevoie, apoi încearcă din nou.",
         "needsChurchPc": "Deocamdată, poți încărca acest fișier doar de pe calculatorul bisericii.",
         "uploadFailed": "Nu s-a putut încărca fișierul. Încearcă din nou.",

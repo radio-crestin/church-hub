@@ -3,7 +3,7 @@
     "title": "Conectează-te prin email",
     "emailLabel": "Email",
     "sendCode": "Trimite-mi un cod",
-    "sentTo": "Dacă poți primi coduri de conectare la {{email}}, ți-am trimis un cod de 6 cifre.",
+    "sentTo": "Dacă adresa {{email}} poate primi coduri de conectare, ți-am trimis acolo un cod de 6 cifre.",
     "codeLabel": "Cod",
     "signIn": "Conectează-te",
     "otherEmail": "Folosește altă adresă de email",

@@ -79,7 +79,7 @@
     "facts": [
       "Gratuită, fără abonament",
       "Funcționează fără internet",
-      "Cod sursă pe GitHub"
+      "Cod sursă public pe GitHub"
     ],
     "openWebApp": "Deschide aplicația web"
   },
@@ -157,7 +157,7 @@
       "openScreen": "Deschide ecranul într-o filă nouă",
       "loading": "Se încarcă aplicația…",
       "readyLead": "Încearcă Church Hub în browser",
-      "ready": "Alege o cântare, apasă „Următor” și urmărește ecranul din sală.",
+      "ready": "Alege o cântare și apasă „Următor” ca să vezi cum se schimbă slide-ul pe ecranul din sală.",
       "note": "Nu trebuie să instalezi nimic.",
       "watch": "Urmărește turul video",
       "preparing": "Se pregătește aplicația…"
@@ -272,7 +272,7 @@
   },
   "story": {
     "title": "O duminică, de la început până la sfârșit",
-    "body": "Vezi ce apare pe fiecare ecran înainte de slujbă, în timpul ei și după încheiere.",
+    "body": "Vezi ce apare pe fiecare ecran când pregătești slujba și în timpul ei.",
     "chapters": [
       {
         "time": "Sâmbătă seara",
