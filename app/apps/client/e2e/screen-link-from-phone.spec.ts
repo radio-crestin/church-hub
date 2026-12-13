@@ -7,6 +7,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { escapeRegExp } from './helpers/escape-reg-exp'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
@@ -155,7 +156,7 @@ test.describe
       slug = new URL(joinUrl).pathname.split('/')[1]
       await expect(url).toHaveValue(
         new RegExp(
-          `^${publicApp.url}/${slug}/screen/${screen.id}#g=scr_[\\w-]{22}&s=${encodeURIComponent(service.url).replace(/\./g, '\\.')}$`,
+          `^${escapeRegExp(publicApp.url)}/${slug}/screen/${screen.id}#g=scr_[\\w-]{22}&s=${escapeRegExp(encodeURIComponent(service.url))}$`,
         ),
         { timeout: 30_000 },
       )
