@@ -35,16 +35,14 @@ export async function startRtmpReceiver(
   const ingestionAddress = `rtmp://127.0.0.1:${port}/live2`
   const files: string[] = []
   let child: ChildProcess | null = null
-  let relisten: ReturnType<typeof setTimeout> | null = null
   let closed = false
   // One stream per listen: listen again after each (FFmpeg reconnecting),
-  // never once closed, even when it closes between two listens.
+  // until closed, so no listener outlives the spec.
   const listen = () => {
-    relisten = null
     if (closed) return
     const file = join(dir, `youtube-received-${files.length}.flv`)
     files.push(file)
-    const listener = spawn(
+    child = spawn(
       TEST_FFMPEG,
       [
         '-hide_banner',
@@ -65,9 +63,8 @@ export async function startRtmpReceiver(
       ],
       { stdio: 'ignore' },
     )
-    child = listener
-    listener.once('exit', () => {
-      if (!closed) relisten = setTimeout(listen, 200)
+    child.once('exit', () => {
+      if (!closed) setTimeout(listen, 200)
     })
   }
   listen()
@@ -80,7 +77,6 @@ export async function startRtmpReceiver(
         .reduce((total, file) => total + statSync(file).size, 0),
     close: async () => {
       closed = true
-      if (relisten) clearTimeout(relisten)
       if (child) await killAndWait([child])
     },
   }
