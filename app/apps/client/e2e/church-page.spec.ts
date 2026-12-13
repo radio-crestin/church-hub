@@ -163,7 +163,8 @@ test.describe
           'router',
           'src/features/public-app/service/startWebApp.ts',
           'src/features/public-app/service/signInFromChurchPage.ts',
-          'posthog-js/dist/module.full.no-external.js',
+          // PostHog, by the one module that loads it, whatever its files are called
+          'src/features/analytics/services/postHogModule.ts',
         ].map((chunk) => publicApp.chunkPath(chunk)),
       )
       const { paths } = await scriptsLoaded(page)
