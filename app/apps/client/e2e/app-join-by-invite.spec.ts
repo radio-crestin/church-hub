@@ -137,9 +137,7 @@ test.describe
     }) => {
       const { phone, app } = await openPhoneApp(browser, {}, baseURL)
       await hubIsTheService(app)
-      await expect(
-        app.getByRole('heading', { name: 'Connect to server' }),
-      ).toBeVisible()
+      await expect(app.getByTestId('phone-start')).toBeVisible()
 
       await tapAppLink(app, invite)
       await expect
@@ -148,9 +146,7 @@ test.describe
         })
         .toBe(inviteeName)
       expect(new URL(app.url()).hash).toBe('')
-      await expect(
-        app.getByRole('heading', { name: 'Connect to server' }),
-      ).toBeHidden()
+      await expect(app.getByTestId('phone-start')).toBeHidden()
 
       // Every start signs in again with the invite's device; Settings ›
       // Server connection names the invite, not the tunnel's address.
