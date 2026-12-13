@@ -11,7 +11,7 @@ Open it before you embed the demo, change `app/apps/client/src/features/demo`, o
 - **`/demo/screen`** is what the demo projects: the app's own screen page (`/screen/<id>`), black until the demo is up. It runs no server: it uses the demo's, found among the other frames of the page that embeds both (or the demo window that opened it), over a `MessagePort` (`connectToServerIn`, `shareServer`).
 - **Display windows** the demo opens (Present on a screen) open `/demo/screen?screen=<id>`, never `/screen/<id>`, so they too stay on the demo's server.
 
-The landing page's hero frames it on request ("Try it yourself", `app/apps/landing/src/client/demo.ts`, test `e2e/landing-demo.spec.ts`).
+The landing page's hero frames it (`app/apps/landing/src/client/demo.ts`, test `e2e/landing-demo.spec.ts`): on a wide screen it is what the visitor meets, loaded in the background, with "Watch the video tour" beside it; on a phone, on Save-Data or 2G, the tour plays and "Try the app" (the player's link, or the button over the app window under the pointer) loads it on request.
 
 ## URLs
 
@@ -42,7 +42,7 @@ Every message is posted with the page's own origin as `targetOrigin`, so only a 
 - **Sandbox:** `allow-same-origin` is required (the demo's worker, and the screen reaching the demo's frame); `allow-forms` keeps its search fields and dialogs working; leaving out `allow-top-navigation` keeps it from navigating the landing.
 - **Both frames on one page:** the screen finds the demo through `window.parent.frames`, so they must be siblings in the same document, same-origin with it.
 - **Reset:** reload the demo frame (`frame.contentWindow.location.reload()`); the screen frame follows it on its own.
-- **Load on intent:** a cold start downloads about 15 MB (the song library and Bibles, the app, sqlite-wasm) and builds the database in memory: about 6 s on a fast machine and a local server (e2e, Chromium), more on a slow phone or network. Load it when the visitor asks for it or scrolls to it, not with the page.
+- **Load after the page:** a cold start downloads about 15 MB (the song library and Bibles, the app, sqlite-wasm) and builds the database in memory: about 6 s on a fast machine and a local server (e2e, Chromium), more on a slow phone or network. Start it once the page has loaded and the browser is idle, with the frames near the screen, never on Save-Data or 2G, and show a picture of the view it opens on until it posts `ready`.
 
 ## Kept apart from the web app
 
@@ -54,5 +54,5 @@ Every message is posted with the page's own origin as `targetOrigin`, so only a 
 ## Headers and hosting
 
 - **Framing:** `/demo` and `/demo/screen` are served with `frame-ancestors 'self'`; every other page of the web app keeps `'none'`. `deploy/writeSecurityHeaders.ts` writes both header files (`security-headers.conf`, `demo-security-headers.conf`), and `deploy/nginx.conf` sends the demo's on `location ~ ^/demo(/screen)?/?$`.
-- **Service worker:** `/demo*` is in the worker's `navigateFallbackDenylist` (`publicAppBuild.ts`): its precached page carries the app's headers, which forbid framing, so the demo always comes from the network.
+- **Service worker:** `/demo*` is in the worker's `navigateFallbackDenylist` (`publicAppBuild.ts`): its precached page carries the app's headers, which forbid framing, so the demo always comes from the network. Workbox tests the denylist against the path and its query (`/demo?lang=ro`), so each pattern ends at a `/`, a `?` or the end; a pattern that stops at `/` or the end lets the worker answer `/demo?lang=ro` with the app's page, and the frame is blocked for anyone who has opened the web app.
 - **The hub** sends `/demo` to the web app's container; `demo` is a reserved slug (`churchhub-backend/src/churchProfile/reservedSlugs.ts`).

@@ -93,6 +93,11 @@ test.describe('Landing page', () => {
       },
       { hints: visitor.hints, languages: visitor.languages ?? ['ro-RO'] },
     )
+    // No web app behind this landing (landing-demo.spec.ts has one): the
+    // demo a wide screen preloads answers nothing.
+    await context.route(/\/demo(\/screen)?(\?.*)?$/, (route) =>
+      route.fulfill({ status: 204 }),
+    )
     await context.route('https://api.github.com/**', (route) => {
       const url = route.request().url()
       if (url.endsWith('/releases/latest') && visitor.latestRelease) {
@@ -654,18 +659,31 @@ test.describe('Landing page', () => {
   const caption = (page: Page) => activeStep(page, '.tour-caption-row')
   const projected = (page: Page) => activeStep(page, '.stage [data-step]')
   const appScreen = (page: Page) => activeStep(page, '.app-state')
+  /** A wide screen opens on the real app: the video tour, from its start, held there. */
+  async function watchTour(page: Page) {
+    await scene(page).getByRole('button', { name: 'Vezi turul video' }).click()
+    await expect(scene(page)).toHaveAttribute('data-mode', 'tour')
+    await scene(page).locator('[data-tour-play]').click()
+    await expect(scene(page)).toHaveAttribute('data-state', 'paused')
+  }
 
-  test('the hero shows the whole app window, its sidebar included, on a laptop', async ({
+  test('the hero shows the whole app window, large, its scene as tall as the screen under the header', async ({
     browser,
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
-    const screen = scene(page).locator('.laptop-screen')
+    const screen = scene(page).locator('.app-screen')
     const box = await screen.boundingBox()
-    expect(box?.width).toBeGreaterThan(560)
+    expect(box?.width).toBeGreaterThan(800)
+    // All of it, controls included, fits the 900px screen under the header.
+    const sceneBox = await scene(page).boundingBox()
+    expect(sceneBox?.height).toBeGreaterThan(780)
+    expect(sceneBox?.height).toBeLessThanOrEqual(900 - 56 - 32)
     // The window at its normal 16:10 shape, nothing cropped off its edges.
     expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(1.6, 1)
+    // Until the real app is up, the view it opens on stands in for it.
+    await expect(scene(page)).toHaveAttribute('data-mode', 'app')
     const image = appScreen(page).getByRole('img')
-    await expect(image).toHaveAttribute('alt', /Pagina Cântări din Church Hub/)
+    await expect(image).toHaveAttribute('alt', /prima strofă pe ecran/)
     await expect
       .poll(() =>
         image.evaluate((img: HTMLImageElement) => [
@@ -689,10 +707,11 @@ test.describe('Landing page', () => {
     await context.close()
   })
 
-  test("the church's screen shows the app's live slide, step by step", async ({
+  test("the video tour: the church's screen shows the app's live slide, step by step", async ({
     browser,
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
+    await watchTour(page)
     const steps = [
       { caption: 'Deschide Cântări', slide: '', screen: /Pagina Cântări/ },
       {
@@ -747,13 +766,21 @@ test.describe('Landing page', () => {
         await scene(page).getByRole('button', { name: 'Pasul următor' }).click()
       }
     }
-    await expect(activeStep(page, '.tour-phone').getByRole('img')).toHaveCount(
-      0,
-    )
+    // Live: the service on YouTube, on people's phones.
+    await expect(
+      activeStep(page, '.tour-phone').getByRole('img', { name: /YouTube/ }),
+    ).toBeVisible()
     await page.keyboard.press('ArrowLeft')
+    await expect(caption(page)).toContainText('7/8')
+    await expect(activeStep(page, '.tour-phone')).toHaveCount(0)
     await page.keyboard.press('ArrowLeft')
     await expect(caption(page)).toContainText('6/8')
-    await expect(activeStep(page, '.tour-phone')).toBeVisible()
+    // The operator's phone as a remote.
+    await expect(
+      activeStep(page, '.tour-phone').getByRole('img', {
+        name: /^Church Hub pe telefon/,
+      }),
+    ).toBeVisible()
     await page.keyboard.press('ArrowRight')
     await expect(caption(page)).toContainText('7/8')
     // A chapter of the progress bar jumps to its step.
@@ -766,7 +793,7 @@ test.describe('Landing page', () => {
     await context.close()
   })
 
-  test('the tour plays on its own, like a video: pause, Space, take over, resume', async ({
+  test('the video tour plays when asked, like a video: pause, Space, take over, resume', async ({
     browser,
   }) => {
     const { context, page } = await open(browser, {
@@ -775,6 +802,10 @@ test.describe('Landing page', () => {
     })
     const play = scene(page).locator('[data-tour-play]')
     await scene(page).locator('.tour-bar').scrollIntoViewIfNeeded()
+    // A wide screen opens on the real app: the tour waits to be asked.
+    await expect(scene(page)).toHaveAttribute('data-mode', 'app')
+    await expect(scene(page)).toHaveAttribute('data-state', 'idle')
+    await scene(page).getByRole('button', { name: 'Vezi turul video' }).click()
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
     await expect(play).toHaveText('Pauză')
     await expect(caption(page)).toContainText('1/8')
@@ -801,8 +832,11 @@ test.describe('Landing page', () => {
     await expect(scene(page)).toHaveAttribute('data-state', 'paused')
     await page.keyboard.press('Space')
 
-    // Clicking into the app hands control to the visitor.
-    await scene(page).locator('.laptop-screen').click()
+    // Clicking into the app hands control to the visitor (off the
+    // "Try the app" button its middle shows under the pointer).
+    await scene(page)
+      .locator('.app-screen')
+      .click({ position: { x: 40, y: 40 } })
     await expect(scene(page)).toHaveAttribute('data-state', 'paused')
     await play.click()
     await expect(scene(page)).toHaveAttribute('data-state', 'playing')
@@ -814,19 +848,21 @@ test.describe('Landing page', () => {
     await context.close()
   })
 
-  test('the tour waits for the visitor under reduced motion and off screen', async ({
+  test('on a phone the tour plays by itself, but waits under reduced motion and off screen', async ({
     browser,
   }) => {
-    const { context, page } = await open(browser, WINDOWS_X64)
+    const PHONE: Visitor = {
+      ...WINDOWS_X64,
+      viewport: { width: 390, height: 844 },
+    }
+    const { context, page } = await open(browser, PHONE)
+    await expect(scene(page)).toHaveAttribute('data-mode', 'tour')
     await expect(scene(page)).toHaveAttribute('data-state', 'idle')
     await expect(scene(page).locator('[data-tour-play]')).toHaveText('Redă')
     await expect(caption(page)).toContainText('1/8')
     await context.close()
 
-    const moving = await open(browser, {
-      ...WINDOWS_X64,
-      motion: 'no-preference',
-    })
+    const moving = await open(browser, { ...PHONE, motion: 'no-preference' })
     // It starts once its captions are on screen, so no step passes unread.
     await expect(scene(moving.page)).toHaveAttribute('data-state', 'idle')
     await scene(moving.page).locator('.tour-bar').scrollIntoViewIfNeeded()
@@ -835,6 +871,30 @@ test.describe('Landing page', () => {
     await expect(scene(moving.page)).toHaveAttribute('data-playing', 'false')
     await expect(scene(moving.page)).toHaveAttribute('data-state', 'playing')
     await moving.context.close()
+  })
+
+  test('on Save-Data a wide screen plays the video tour and loads nothing of the app', async ({
+    browser,
+  }) => {
+    const context = await newVisitor(browser, WINDOWS_X64)
+    await context.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, 'connection', {
+        get: () => ({ saveData: true, effectiveType: '4g' }),
+      }),
+    )
+    const page = await context.newPage()
+    const demo: string[] = []
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/demo')) {
+        demo.push(request.url())
+      }
+    })
+    await page.goto(`${landing.url}/`)
+    await page.waitForLoadState('networkidle')
+    await expect(scene(page)).toHaveAttribute('data-mode', 'tour')
+    await expect(caption(page)).toContainText('1/8')
+    expect(demo).toEqual([])
+    await context.close()
   })
 
   test('the Sunday story shows the screen of the chapter being read', async ({
@@ -867,7 +927,8 @@ test.describe('Landing page', () => {
     browser,
   }) => {
     const { context, page } = await open(browser, WINDOWS_X64)
-    const images = page.locator('main img')
+    // Described screenshots; a decorative backdrop (alt="") is not one.
+    const images = page.locator('main img:not([alt=""])')
     expect(await images.count()).toBeGreaterThanOrEqual(6)
     for (const image of await images.all()) {
       await expect(image).toHaveAttribute('alt', /^(?=.*Church Hub).{20,}$/)
@@ -875,20 +936,23 @@ test.describe('Landing page', () => {
       await expect(image).toHaveAttribute('height', /^\d+$/)
     }
     await expect(
-      page.locator('main picture source[media="(prefers-color-scheme: dark)"]'),
+      page.locator(
+        'main picture:has(img:not([alt=""])) source[media="(prefers-color-scheme: dark)"]',
+      ),
     ).toHaveCount(2 * (await images.count()))
 
     // The hero's first screen is fetched at once; the rest wait their turn.
-    const operator = page.getByRole('img', { name: /^Pagina Cântări/ })
+    // (By its words: the tour's other steps are hidden from the tree.)
+    const operator = page.locator('img[alt^="Pagina Cântări"]')
     await expect(operator).toHaveAttribute('loading', 'eager')
     await expect
       .poll(() =>
         operator.evaluate((img: HTMLImageElement) => img.naturalWidth),
       )
       .toBeGreaterThan(0)
-    await expect(page.locator('main img[loading="lazy"]')).toHaveCount(
-      (await images.count()) - 1,
-    )
+    await expect(
+      page.locator('main img[loading="lazy"]:not([alt=""])'),
+    ).toHaveCount((await images.count()) - 1)
 
     const questions = page.locator('#questions')
     await questions.getByText('Merge fără internet?').click()

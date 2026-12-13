@@ -126,7 +126,7 @@
   },
   "stage": {
     "label": "The church screen as shown in the app",
-    "laptop": "Church computer",
+    "computer": "Church computer",
     "screen": "Church screen",
     "tour": {
       "label": "App tour",
@@ -144,11 +144,13 @@
     },
     "demo": {
       "start": "Try the app",
-      "back": "Return to tour",
       "frame": "Church Hub demo",
       "screen": "Church screen showing what the app projects",
-      "loading": "Loading the app in your browser (about 15 MB)…",
-      "ready": "Try the app. Choose a song and press “Next” to see what changes on the church screen."
+      "loading": "Loading the real app in your browser (about 15 MB)…",
+      "ready": "Try it: this is the real app, running in your browser. Pick a song, press “Next” and watch the church screen.",
+      "note": "Runs in your browser, nothing to install.",
+      "watch": "Watch the video tour",
+      "preparing": "Getting the app ready…"
     },
     "steps": [
       {
@@ -180,7 +182,7 @@
         "alt": "The Bible in Church Hub, with John 3:16 on screen"
       },
       {
-        "caption": "OBS scenes follow what’s on screen during the YouTube livestream.",
+        "caption": "Start the YouTube livestream: people watch on their phones, and OBS scenes follow what’s on screen.",
         "alt": "The Livestream page in Church Hub, with OBS settings and scenes for the service"
       }
     ],
@@ -208,6 +210,54 @@
     "bible": {
       "reference": "Ioan 3:16",
       "text": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viața veșnică."
+    },
+    "youtube": {
+      "alt": "The service streaming live on YouTube on a phone, with John 3:16 on screen and the live chat",
+      "live": "Live",
+      "title": "Sunday morning service, live",
+      "watching": "1,248 watching now",
+      "channel": "Hope Church",
+      "initials": "HC",
+      "subscribers": "2.4K subscribers",
+      "subscribe": "Subscribe",
+      "likes": "312",
+      "share": "Share",
+      "chat": "Live chat",
+      "say": "Say something…",
+      "messages": [
+        {
+          "name": "Elena Rus",
+          "text": "Good morning from Cluj!"
+        },
+        {
+          "name": "Samuel",
+          "text": "Sound is great, thank you"
+        },
+        {
+          "name": "Grandma Lidia",
+          "text": "Amen 🙏🙏"
+        },
+        {
+          "name": "Maria Pop",
+          "text": "Amen! 🙏"
+        },
+        {
+          "name": "Daniel Ionescu",
+          "text": "Watching from Germany. God bless you all!"
+        },
+        {
+          "name": "Ana",
+          "text": "John 3:16 ❤️"
+        },
+        {
+          "name": "Florin Moldovan",
+          "text": "Praise God for His Word!"
+        },
+        {
+          "name": "Ruth M.",
+          "text": "Amen, amen"
+        }
+      ]
     }
   },
   "story": {

@@ -1,21 +1,60 @@
+import type { Tour } from './tour'
+
 /**
- * "Try it yourself": on a wide screen the hero's laptop becomes the real web
- * app (/demo) and the church's screen what it projects (/demo/screen), both
- * framed, loaded only when the visitor asks (about 15 MB). Below 64rem the
- * link opens the whole demo instead. The contract: docs/landing-demo.md.
- * `data-live` on the scene: loading (frames requested), booting (the app's
- * own start screen shows), ready (the app said so).
+ * The hero's real app. On a wide screen it is what the visitor meets: the
+ * web app (/demo) in the window and what it projects (/demo/screen) on the
+ * church's screen, loaded in the background once the page has settled and
+ * the scene is near (about 15 MB; not on Save-Data or 2G), the screenshot
+ * of the view it opens on standing in until the app says it is ready.
+ * "Watch the video tour" switches to the guided tour (src/client/tour.ts)
+ * and "Try the app" back, the app kept as the visitor left it. Below 64rem,
+ * or without the preload, the tour plays and "Try the app" loads the app on
+ * request (below 64rem it opens the whole demo). The contract:
+ * docs/landing-demo.md. `data-mode`: app or tour; `data-live`: loading
+ * (frames requested), booting (the app's page is up), ready (it said so).
  */
 const WIDE = '(width >= 64rem)'
 const READY = 'church-hub-demo:ready'
+/** The tour's step showing what the app opens on: the song, its first verse live. */
+const OPENING_STEP = 2
 const APP_SANDBOX =
   'allow-scripts allow-same-origin allow-forms allow-popups allow-modals'
 const SCREEN_SANDBOX = 'allow-scripts allow-same-origin'
-/** The tour's controls: any of them takes the visitor back to the tour. */
-const TOUR_CONTROLS =
-  '[data-tour-play], [data-tour-previous], [data-tour-next], [data-tour-restart], [data-tour-goto]'
 
-type Live = 'loading' | 'booting' | 'ready'
+type Mode = 'app' | 'tour'
+
+interface Connection {
+  saveData?: boolean
+  effectiveType?: string
+}
+
+/** Fifteen megabytes nobody asked for, unless the link is slow or metered. */
+function mayPreload() {
+  const { connection } = navigator as Navigator & { connection?: Connection }
+  return !connection?.saveData && !/2g/.test(connection?.effectiveType ?? '')
+}
+
+/** Runs once the page has loaded, the browser is idle and `near` is close to the screen. */
+function whenSettledAndNear(near: Element, run: () => void) {
+  const watch = () => {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        seen.disconnect()
+        run()
+      },
+      { rootMargin: '50% 0px' },
+    )
+    seen.observe(near)
+  }
+  // Safari has no requestIdleCallback: a short wait stands in.
+  const idle = () =>
+    'requestIdleCallback' in window
+      ? requestIdleCallback(watch, { timeout: 2000 })
+      : setTimeout(watch, 500)
+  if (document.readyState === 'complete') idle()
+  else addEventListener('load', idle, { once: true })
+}
 
 /** A frame laid out at its own size (the app's layout needs a laptop's), scaled to fit its slot. */
 function scaledFrame(
@@ -33,47 +72,31 @@ function scaledFrame(
   frame.height = String(size.height)
   holder.append(frame)
   slot.append(holder)
-  const resize = new ResizeObserver(() => {
+  new ResizeObserver(() => {
     holder.style.setProperty(
       '--demo-scale',
       String(holder.clientWidth / size.width),
     )
-  })
-  resize.observe(holder)
-  return {
-    frame,
-    remove() {
-      resize.disconnect()
-      holder.remove()
-    },
-  }
+  }).observe(holder)
+  return frame
 }
 
-function connectDemo(
-  scene: HTMLElement,
-  start: HTMLAnchorElement,
-  laptop: Element,
-  screen: Element,
-) {
-  const label = start.querySelector('[data-demo-label]')
-  let frames: ReturnType<typeof scaledFrame>[] = []
-  let listening = new AbortController()
+interface Parts {
+  start: HTMLAnchorElement
+  appScreen: Element
+  screen: Element
+}
 
-  function setLive(live: Live | null) {
-    if (live) scene.dataset.live = live
-    else delete scene.dataset.live
-    if (label) {
-      label.textContent =
-        (live ? start.dataset.labelBack : start.dataset.labelStart) ?? ''
-    }
-  }
+function connectDemo(scene: HTMLElement, tour: Tour, parts: Parts) {
+  const { start, appScreen, screen } = parts
+  const wide = matchMedia(WIDE)
 
-  function enter() {
-    // The tour holds still while the visitor plays (src/client/tour.ts).
-    scene.dispatchEvent(new Event('tour:hold'))
-    setLive('loading')
+  /** The app and its screen, once: they stay while the tour plays. */
+  function load() {
+    if (scene.dataset.live) return
+    scene.dataset.live = 'loading'
     const app = scaledFrame(
-      laptop,
+      appScreen,
       {
         src: start.href,
         title: start.dataset.frameTitle ?? '',
@@ -81,7 +104,7 @@ function connectDemo(
       },
       { width: 1440, height: 900 },
     )
-    const projection = scaledFrame(
+    scaledFrame(
       screen,
       {
         src: '/demo/screen',
@@ -90,58 +113,61 @@ function connectDemo(
       },
       { width: 640, height: 360 },
     )
-    frames = [app, projection]
-    listening = new AbortController()
-    const { signal } = listening
-    app.frame.addEventListener(
+    app.addEventListener(
       'load',
       () => {
-        if (scene.dataset.live === 'loading') setLive('booting')
+        if (scene.dataset.live === 'loading') scene.dataset.live = 'booting'
       },
-      { signal },
+      { once: true },
     )
-    window.addEventListener(
-      'message',
-      (event) => {
-        if (event.source !== app.frame.contentWindow) return
-        if (event.origin !== location.origin || event.data?.type !== READY)
-          return
-        setLive('ready')
-      },
-      { signal },
-    )
-  }
-
-  function leave() {
-    listening.abort()
-    for (const frame of frames) frame.remove()
-    frames = []
-    setLive(null)
-  }
-
-  start.addEventListener('click', (event) => {
-    if (!matchMedia(WIDE).matches) return
-    event.preventDefault()
-    if (scene.dataset.live) leave()
-    else enter()
-  })
-  for (const control of scene.querySelectorAll(TOUR_CONTROLS)) {
-    control.addEventListener('click', () => {
-      if (scene.dataset.live) leave()
+    addEventListener('message', (event) => {
+      if (event.source !== app.contentWindow) return
+      if (event.origin !== location.origin || event.data?.type !== READY) return
+      scene.dataset.live = 'ready'
     })
   }
-  // Narrowed below 64rem with the demo open: the laptop is too small for it.
-  matchMedia(WIDE).addEventListener('change', (query) => {
-    if (!query.matches && scene.dataset.live) leave()
+
+  function setMode(mode: Mode) {
+    scene.dataset.mode = mode
+    if (mode === 'app') {
+      tour.pause()
+      tour.show(OPENING_STEP)
+      load()
+    } else {
+      tour.show(0)
+      tour.play()
+    }
+  }
+
+  function tryTheApp(event: Event) {
+    if (!wide.matches) return
+    event.preventDefault()
+    setMode('app')
+  }
+
+  start.addEventListener('click', tryTheApp)
+  scene.querySelector('[data-demo-try]')?.addEventListener('click', tryTheApp)
+  scene
+    .querySelector('[data-demo-watch]')
+    ?.addEventListener('click', () => setMode('tour'))
+  // Narrowed below 64rem: the window is too small to use the app in.
+  wide.addEventListener('change', (query) => {
+    if (!query.matches && scene.dataset.mode === 'app') setMode('tour')
   })
+
+  if (wide.matches && mayPreload()) {
+    scene.dataset.mode = 'app'
+    tour.show(OPENING_STEP)
+    whenSettledAndNear(scene, load)
+  }
 }
 
-export function setUpDemo() {
+export function setUpDemo(tour: Tour) {
   const scene = document.querySelector<HTMLElement>('[data-tour]')
   const start = scene?.querySelector<HTMLAnchorElement>('[data-demo-start]')
-  const laptop = scene?.querySelector('.laptop-screen')
+  const appScreen = scene?.querySelector('.app-screen')
   const screen = scene?.querySelector('.projection-screen .stage')
-  if (scene && start && laptop && screen) {
-    connectDemo(scene, start, laptop, screen)
+  if (scene && start && appScreen && screen) {
+    connectDemo(scene, tour, { start, appScreen, screen })
   }
 }

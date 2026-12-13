@@ -1,13 +1,19 @@
 /**
- * The hero's guided player (src/components/HeroScene.tsx). It plays the tour
- * on its own once it is on screen: each step's fill runs for --step-ms and
- * its end moves to the next step. The visitor pauses, steps, jumps to a
- * chapter or restarts; clicking the app or the screen hands them control.
- * It waits while off screen or in a hidden tab, and never starts by itself
- * under prefers-reduced-motion, nor while the visitor tries the real app
- * (src/client/demo.ts).
+ * The hero's guided player (src/components/hero-scene/). In the tour's mode
+ * (`data-mode="tour"`) it plays on its own once it is on screen: each step's
+ * fill runs for --step-ms and its end moves to the next step. The visitor
+ * pauses, steps, jumps to a chapter or restarts; clicking the app or the
+ * screen hands them control. It waits while off screen or in a hidden tab,
+ * and never starts by itself under prefers-reduced-motion, nor in the real
+ * app's mode (src/client/demo.ts), which drives it through what it returns.
  */
 type State = 'idle' | 'playing' | 'paused' | 'ended'
+
+export interface Tour {
+  show: (index: number) => void
+  play: () => void
+  pause: () => void
+}
 
 function isTyping(target: EventTarget | null) {
   return (
@@ -17,9 +23,9 @@ function isTyping(target: EventTarget | null) {
   )
 }
 
-export function setUpTour() {
+export function setUpTour(): Tour | undefined {
   const found = document.querySelector<HTMLElement>('[data-tour]')
-  if (!found) return
+  if (!found) return undefined
   const tour: HTMLElement = found
   const total = Number(tour.dataset.total)
   const chapters = [
@@ -121,21 +127,17 @@ export function setUpTour() {
     show(0)
     play()
   })
-  // The visitor plays with the real app (src/client/demo.ts): stay put.
-  tour.addEventListener('tour:hold', () => {
-    if (state === 'playing' || state === 'idle') state = 'paused'
-    render()
-  })
   // Clicking into the app or the screen hands control to the visitor.
   for (const surface of tour.querySelectorAll(
-    '[data-tour-surface], .scene-room',
+    '[data-tour-surface], .church-screen',
   )) {
     surface.addEventListener('click', pause)
   }
 
   document.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (!onScreen || tour.dataset.live || isTyping(event.target)) return
+    if (!onScreen || tour.dataset.mode !== 'tour' || isTyping(event.target))
+      return
     const target = event.target as Element | null
     const inPlayer = target === document.body || tour.contains(target)
     if (!inPlayer) return
@@ -155,7 +157,10 @@ export function setUpTour() {
   new IntersectionObserver(
     ([entry]) => {
       onScreen = entry?.isIntersecting ?? false
-      if (onScreen && state === 'idle' && !reducedMotion) state = 'playing'
+      const touring = tour.dataset.mode === 'tour'
+      if (onScreen && touring && state === 'idle' && !reducedMotion) {
+        state = 'playing'
+      }
       render()
     },
     { threshold: 0.6 },
@@ -165,4 +170,5 @@ export function setUpTour() {
     render()
   })
   show(0)
+  return { show, play, pause }
 }

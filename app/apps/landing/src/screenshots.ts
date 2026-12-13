@@ -20,7 +20,7 @@ const DESKTOP: ScreenshotSpec = {
   widths: [640, 960, 1920],
 }
 
-/** The hero's laptop: a 1440 × 900 screen taken at 2x, one per live slide. */
+/** The hero's app window: a 1440 × 900 screen taken at 2x, one per step. */
 const LAPTOP: ScreenshotSpec = {
   width: 2880,
   height: 1800,

@@ -4,13 +4,13 @@ import type { ScreenshotName } from './screenshots'
 export type ProjectedSlide = 'verse1' | 'chorus' | 'verse2' | 'bible' | null
 
 export interface TourStep {
-  /** The app on the laptop at this step: a real screenshot. */
+  /** The app in the window at this step: a real screenshot. */
   screen: ScreenshotName
   /** Where the operator clicks on it, as a share of the screen (targets.json of the shots). */
   cursor: { x: number; y: number }
   slide: ProjectedSlide
-  /** The phone, used as a remote, sends this step. */
-  phone?: boolean
+  /** The phone this step shows: the operator's remote, or the live stream people watch. */
+  phone?: 'remote' | 'youtube'
 }
 
 /**
@@ -29,10 +29,15 @@ export const TOUR_STEPS: TourStep[] = [
     screen: 'app-slide-3',
     cursor: { x: 0.6223, y: 0.5888 },
     slide: 'chorus',
-    phone: true,
+    phone: 'remote',
   },
   { screen: 'app-bible', cursor: { x: 0.2782, y: 0.11 }, slide: 'bible' },
-  { screen: 'app-live', cursor: { x: 0.785, y: 0.18 }, slide: 'bible' },
+  {
+    screen: 'app-live',
+    cursor: { x: 0.785, y: 0.18 },
+    slide: 'bible',
+    phone: 'youtube',
+  },
 ]
 
 /** Where the phone's Next is, on its screenshot (phone-songs). */

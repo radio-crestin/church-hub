@@ -126,7 +126,7 @@
   },
   "stage": {
     "label": "Ecranul din sală așa cum apare în aplicație",
-    "laptop": "Calculatorul bisericii",
+    "computer": "Calculatorul bisericii",
     "screen": "Ecranul din sală",
     "tour": {
       "label": "Turul aplicației",
@@ -144,11 +144,13 @@
     },
     "demo": {
       "start": "Încearcă aplicația",
-      "back": "Revino la tur",
       "frame": "Demonstrație Church Hub",
       "screen": "Ecranul din sală cu imaginea proiectată de aplicație",
-      "loading": "Se încarcă aplicația în browser (cam 15 MB)…",
-      "ready": "Încearcă aplicația. Alege o cântare și apasă „Următorul” ca să vezi ce se schimbă pe ecranul din sală."
+      "loading": "Se încarcă aplicația adevărată în browser (cam 15 MB)…",
+      "ready": "Încearcă tu: e aplicația adevărată, în browser. Alege o cântare, apasă „Următorul” și vezi ce apare pe ecranul din sală.",
+      "note": "Rulează în browser, fără instalare.",
+      "watch": "Vezi turul video",
+      "preparing": "Se pregătește aplicația…"
     },
     "steps": [
       {
@@ -180,7 +182,7 @@
         "alt": "Biblia în Church Hub, cu Ioan 3:16 pe ecran"
       },
       {
-        "caption": "La transmisiunea live pe YouTube, scenele OBS se schimbă în funcție de ce e pe ecran.",
+        "caption": "Pornește transmisiunea live pe YouTube: oamenii o urmăresc pe telefon, iar scenele OBS se schimbă după ce e pe ecran.",
         "alt": "Pagina Transmisiune live din Church Hub, cu setările OBS și scenele pentru slujbă"
       }
     ],
@@ -208,6 +210,54 @@
     "bible": {
       "reference": "Ioan 3:16",
       "text": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viața veșnică."
+    },
+    "youtube": {
+      "alt": "Slujba transmisă live pe YouTube, pe un telefon: versetul Ioan 3:16 pe ecran și chatul live",
+      "live": "Live",
+      "title": "Slujba de duminică dimineața, live",
+      "watching": "1.248 de persoane urmăresc acum",
+      "channel": "Biserica Speranța",
+      "initials": "BS",
+      "subscribers": "2,4 mii de abonați",
+      "subscribe": "Abonează-te",
+      "likes": "312",
+      "share": "Distribuie",
+      "chat": "Chat live",
+      "say": "Scrie ceva…",
+      "messages": [
+        {
+          "name": "Elena Rus",
+          "text": "Bună dimineața din Cluj!"
+        },
+        {
+          "name": "Samuel",
+          "text": "Se aude foarte bine, mulțumim"
+        },
+        {
+          "name": "Bunica Lidia",
+          "text": "Amin 🙏🙏"
+        },
+        {
+          "name": "Maria Pop",
+          "text": "Amin! 🙏"
+        },
+        {
+          "name": "Daniel Ionescu",
+          "text": "Vă urmărim din Germania. Domnul să vă binecuvânteze!"
+        },
+        {
+          "name": "Ana",
+          "text": "Ioan 3:16 ❤️"
+        },
+        {
+          "name": "Florin Moldovan",
+          "text": "Slavă Domnului pentru Cuvântul Lui!"
+        },
+        {
+          "name": "Ruth M.",
+          "text": "Amin, amin"
+        }
+      ]
     }
   },
   "story": {
