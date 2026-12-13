@@ -155,6 +155,26 @@ function ensureChild(id: string, tag: string, style: string): HTMLElement {
 }
 
 /**
+ * Replaces the spinner with a message and its hint, nothing to press: why
+ * the page waits (a projection whose demo closed). A projection hides the
+ * loading page's content (index.html) so it starts plain black; this shows
+ * there too.
+ */
+export function showLoadingNotice(message: string, hint: string): void {
+  const content = byId('loading-content')
+  if (content) {
+    content.style.display = 'flex'
+    // Room for the whole message, over as many lines as it takes.
+    content.dataset.state = 'error'
+  }
+  const spinner = byId('loading-spinner')
+  if (spinner) spinner.style.display = 'none'
+  renderProgress(null)
+  updateLoadingMessage(message)
+  updateLoadingHint(hint)
+}
+
+/**
  * Replaces the spinner with what went wrong, an optional technical detail and
  * one button that moves forward (retry, or restart the server), with an
  * optional quieter one under it (a way out: the phone's demo goes back to
@@ -170,19 +190,10 @@ export function setLoadingError(
   secondary?: LoadingAction,
 ): void {
   if (!byId('loading-screen')) return
-  // A projection hides the loading page's content (index.html) so it starts
-  // plain black; a failed start shows there too, never as a black screen (T-138).
+  // A failed start shows on a projection too, never as a black screen (T-138).
+  showLoadingNotice(message, hint)
   const content = byId('loading-content')
-  if (content) {
-    content.style.display = 'flex'
-    // Room for the whole message, over as many lines as it takes.
-    content.dataset.state = 'error'
-  }
   const spinner = byId('loading-spinner')
-  if (spinner) spinner.style.display = 'none'
-  renderProgress(null)
-  updateLoadingMessage(message)
-  updateLoadingHint(hint)
 
   const detailEl = ensureChild(
     'loading-detail',
@@ -235,7 +246,19 @@ const FADE_MS = 200
 /** Never longer than this over an app that still waits on something. */
 const MAX_WAIT_FOR_APP_MS = 10_000
 
+let fades = true
+
+/**
+ * The loading page leaves at once, unfaded: for an app framed in a page
+ * that shows it only once it is ready (the landing's demo), where nobody
+ * sees the fade and it would only hold that moment back.
+ */
+export function skipLoadingScreenFade(): void {
+  fades = false
+}
+
 function fadeOut(loadingEl: HTMLElement) {
+  if (!fades) return loadingEl.remove()
   // The app is live under it while it fades: let clicks and drags through.
   loadingEl.style.pointerEvents = 'none'
   loadingEl.style.transition = `opacity ${FADE_MS}ms ease-out`

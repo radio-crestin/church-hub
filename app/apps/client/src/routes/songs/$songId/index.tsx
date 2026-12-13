@@ -834,7 +834,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       )
     }
     return (
-      <div className="flex items-center justify-center h-full">
+      <div className="flex items-center justify-center h-full" data-app-pending>
         <Loader2 className="w-6 h-6 animate-spin text-fg-hint" />
       </div>
     )

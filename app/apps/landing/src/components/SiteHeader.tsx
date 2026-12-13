@@ -27,7 +27,7 @@ export function SiteHeader() {
           aria-label={nav.home}
           className="site-nav-home focus-ring"
         >
-          <AppMark size={24} />
+          <AppMark size={30} />
           <span className="site-nav-name">Church Hub</span>
         </a>
         <nav aria-label={nav.label} className="site-nav-links">

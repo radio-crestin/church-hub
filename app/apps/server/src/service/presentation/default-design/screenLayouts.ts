@@ -26,7 +26,7 @@ export interface ScreenLayout {
   youthReference: TextSlot
   youthScripture: TextSlot
   clock: TextSlot
-  /** Clock shown with content (stage: the time is for the people on stage). */
+  /** Clock shown with content: songs, verses, announcements. */
   clockWithContent: boolean
   /** Clock shown when nothing is presented. */
   clockWhenIdle: boolean
@@ -57,7 +57,8 @@ const primary: ScreenLayout = {
   songTitle: { box: box(91.5, 56, 2.5, 3), maxFontSize: 38, alignment: 'left' },
   // Bottom-right, on the lyrics' right margin (the clock sits top-right).
   amen: { box: box(88, 6, 3, 6), maxFontSize: 52, alignment: 'right' },
-  reference: { box: box(6, 6, 85, 6), maxFontSize: 64, alignment: 'left' },
+  // Stops left of the clock, which sits top-right with the verse too.
+  reference: { box: box(6, 26, 85, 6), maxFontSize: 64, alignment: 'left' },
   scripture: {
     box: box(17, 6, 8, 6),
     maxFontSize: 110,
@@ -82,7 +83,7 @@ const primary: ScreenLayout = {
     verticalAlignment: 'top',
   },
   clock: { box: box(3, 3, 89, 75), maxFontSize: 56, alignment: 'right' },
-  clockWithContent: false,
+  clockWithContent: true,
   // The projector has always shown the time between items (T-138).
   clockWhenIdle: true,
 }
@@ -198,7 +199,10 @@ const livestream: ScreenLayout = {
   clockWhenIdle: false,
 }
 
-/** Kiosk / lobby portrait display (1080×1920): large text, clock when idle. */
+/**
+ * Kiosk / lobby portrait display (1080×1920): large text, the clock in the
+ * top-right corner, clear of the gama on the left and of the texts below it.
+ */
 const kiosk: ScreenLayout = {
   transitions: factoryTransitions('kiosk'),
   transparent: false,
@@ -238,8 +242,8 @@ const kiosk: ScreenLayout = {
     alignment: 'left',
     verticalAlignment: 'top',
   },
-  clock: { box: box(42, 8, 46, 8), maxFontSize: 220, alignment: 'center' },
-  clockWithContent: false,
+  clock: { box: box(1.5, 7, 94.5, 62), maxFontSize: 56, alignment: 'right' },
+  clockWithContent: true,
   clockWhenIdle: true,
 }
 

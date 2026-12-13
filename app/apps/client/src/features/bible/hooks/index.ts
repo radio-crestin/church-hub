@@ -59,6 +59,7 @@ export type { ChapterVerses } from './useMultiChapterVerses'
 export { useChapterCount } from './useMultiChapterVerses'
 export type { MultiTranslationVerseResult } from './useMultiTranslationVerse'
 export { useMultiTranslationVerse } from './useMultiTranslationVerse'
+export { useOwnVerseSends } from './useOwnVerseSends'
 export {
   usePresentWhenSelected,
   type VerseTarget,

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 
 import './styles.css'
 
+import { offerStoreApp } from './features/app-banner/offerStoreApp'
 import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
@@ -47,6 +48,8 @@ const BASE = import.meta.env.BASE_URL
 
 // The demo installs nothing: it is a page inside another.
 if (!isDemoPage()) void registerServiceWorkerWhenIdle()
+// On a phone, the store app (not on the demo, a page of the landing's).
+offerStoreApp()
 
 /** Shows a page of the web app's own: no church server behind it. */
 async function renderPage(page: React.ReactNode) {

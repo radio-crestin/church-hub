@@ -8,7 +8,6 @@
     "bibles": "Adding Bible translations…",
     "search": "Preparing song search…",
     "finishing": "Almost ready",
-    "download": "Downloading songs and Bibles…",
     "sync": "Syncing your church’s library…",
     "save": "Saving to this device…"
   },
@@ -47,5 +46,7 @@
   "demoUnavailableHint": "Try again later.",
   "demoFailed": "The demo couldn’t start",
   "demoFailedHint": "Something went wrong. Try again, or go back to the start.",
-  "backToStart": "Back to start"
+  "backToStart": "Back to start",
+  "demoClosed": "The demo was closed",
+  "demoClosedHint": "Open the Church Hub page again and click its church screen."
 }

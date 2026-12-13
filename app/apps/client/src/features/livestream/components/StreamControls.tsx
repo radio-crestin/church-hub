@@ -63,7 +63,8 @@ export function StreamControls() {
     stop()
   }
 
-  const isButtonDisabled = !hasConnection || isStarting
+  // Once the start reports its steps, the button offers to cancel it.
+  const isButtonDisabled = !hasConnection || (isStarting && !isStartingStream)
 
   const startButton = (
     <button
@@ -131,6 +132,7 @@ export function StreamControls() {
         onConfirm={handleCancelConfirm}
         onCancel={() => setShowCancelConfirm(false)}
         variant="danger"
+        testId="cancel-start-dialog"
       />
     </>
   )

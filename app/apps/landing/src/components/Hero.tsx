@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 
 import { DownloadCta } from './DownloadCta'
-import { HeroScene } from './HeroScene'
+import { HeroScene } from './hero-scene/HeroScene'
 import { OpenWebAppLink } from './OpenWebAppLink'
 import { usePage } from './PageContext'
 

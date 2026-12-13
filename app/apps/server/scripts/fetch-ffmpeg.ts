@@ -29,13 +29,13 @@ import { join } from 'node:path'
 
 import { fetchWithRetry } from './fetchWithRetry'
 import { FFMPEG_BUILDS, type FfmpegBuild } from './ffmpeg-builds'
+import { signMacBinary } from './signMacBinary'
 import { userCacheDir } from '../../../scripts/worktree-common'
 import { ffmpegBinFile } from '../src/service/livestream/stream-engine/ffmpeg/ffmpegBinFile'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
 
 const TAURI_DIR = join(import.meta.dir, '..', '..', '..', 'tauri')
 const BIN_DIR = join(TAURI_DIR, 'bin')
-const ENTITLEMENTS = join(TAURI_DIR, 'Entitlements.plist')
 const DOWNLOAD_TIMEOUT_MS = 15 * 60_000
 /**
  * Windows' own bsdtar, by its path: a Git Bash PATH finds GNU tar first,
@@ -53,6 +53,23 @@ async function sha256Of(path: string): Promise<string> {
 }
 
 /**
+ * The executable, once its own sha256 is the pinned one: checked at every
+ * copy, so a cache changed since its download never reaches the app. A
+ * changed one is removed, to be downloaded again.
+ */
+async function checkedExecutable(
+  executable: string,
+  build: FfmpegBuild,
+): Promise<string> {
+  const sha256 = await sha256Of(executable)
+  if (sha256 === build.executableSha256) return executable
+  rmSync(executable, { force: true })
+  throw new Error(
+    `${executable}: sha256 ${sha256}, expected ${build.executableSha256}`,
+  )
+}
+
+/**
  * The executable in the cache (`<cache>/ffmpeg/<archive sha256>/`): when it
  * is not there yet, the archive is downloaded, checked, and the executable
  * taken out with `tar`, which reads zip and tar.xz alike (bsdtar on macOS and
@@ -61,7 +78,7 @@ async function sha256Of(path: string): Promise<string> {
 async function cachedExecutable(build: FfmpegBuild): Promise<string> {
   const dir = join(userCacheDir(), 'ffmpeg', build.sha256)
   const executable = join(dir, build.member.split('/').at(-1) as string)
-  if (existsSync(executable)) return executable
+  if (existsSync(executable)) return checkedExecutable(executable, build)
   mkdirSync(join(userCacheDir(), 'ffmpeg'), { recursive: true })
   const staging = mkdtempSync(join(userCacheDir(), 'ffmpeg', '.download-'))
   try {
@@ -83,24 +100,10 @@ async function cachedExecutable(build: FfmpegBuild): Promise<string> {
     mkdirSync(dir, { recursive: true })
     renameSync(join(staging, build.member), executable)
     chmodSync(executable, 0o755)
-    return executable
+    return checkedExecutable(executable, build)
   } finally {
     rmSync(staging, { recursive: true, force: true })
   }
-}
-
-/**
- * The macOS build comes signed by its builder with the hardened runtime and
- * no entitlements, under which macOS refuses it the camera and microphone.
- * Signed again ad hoc with the app's entitlements: an unsigned app runs it
- * as it is, and a signed one signs it again with its own identity.
- */
-function signForCapture(executable: string): void {
-  execFileSync(
-    'codesign',
-    ['--force', '--sign', '-', '--entitlements', ENTITLEMENTS, executable],
-    { stdio: 'pipe', timeout: 60_000 },
-  )
 }
 
 /**
@@ -121,7 +124,9 @@ async function fetchFfmpeg(triple: string): Promise<string> {
     copyFileSync(executable, staged)
     chmodSync(staged, 0o755)
     if (triple.endsWith('apple-darwin') && process.platform === 'darwin') {
-      signForCapture(staged)
+      // The builder's signature (hardened runtime, no entitlements) would
+      // refuse it the camera and microphone.
+      signMacBinary(staged, 'ffmpeg')
     }
     const unchanged =
       existsSync(out) && (await sha256Of(out)) === (await sha256Of(staged))

@@ -1,30 +1,19 @@
 import { demoApi } from './demoApi'
+import { DEMO_KEYS, DEMO_SONGS } from '../demoSongs'
 import type { DemoOptions } from '../utils/readDemoOptions'
 
-/** A song the demo bookmarks: its id when known (else found by title), and the key it sets. */
+/** A song the demo bookmarks: its id when known (else found by its exact title), and the key it sets. */
 export interface DemoSong {
   id?: number
   title: string
   keyLine?: string
 }
 
-/** The landing page's song first, then the others in its bookmarks. */
-const LANDING_SONGS: DemoSong[] = [
-  { title: 'Cât de mare eşti Isus', keyLine: 'Do major' },
-  { title: 'Lauda pe Domnul o suflete', keyLine: 'Sol major' },
-  { title: 'Doamne sfinte Te marim', keyLine: 'Re major' },
-  { title: 'Mare e Domnul', keyLine: 'La minor' },
-]
-
-interface Slide {
-  content: string
-  sortOrder: number
-  label: string | null
-}
-
-/** Romanian's comma-below letters, where the library has cedillas. */
-const commaBelow = (text: string) =>
-  text.replaceAll('ş', 'ș').replaceAll('ţ', 'ț').replaceAll('Ţ', 'Ț')
+/** The landing page's songs (demoSongs.ts), each with its key. */
+const LANDING_SONGS: DemoSong[] = DEMO_SONGS.map((title, i) => ({
+  title,
+  keyLine: DEMO_KEYS[i],
+}))
 
 async function findSong(title: string): Promise<number> {
   const hits = await demoApi<{ id: number; title: string }[]>(
@@ -35,21 +24,10 @@ async function findSong(title: string): Promise<number> {
   return song.id
 }
 
-/** A song with its key; its text with comma-below letters. */
+/** Gives a song its key; its title and text stay as they are. */
 async function tidySong(id: number, keyLine: string): Promise<void> {
-  const song = await demoApi<{ title: string; slides: Slide[] }>(
-    `/api/songs/${id}`,
-  )
-  await demoApi('/api/songs', {
-    id,
-    title: commaBelow(song.title),
-    keyLine,
-    slides: song.slides.map(({ content, sortOrder, label }) => ({
-      content: commaBelow(content),
-      sortOrder,
-      label,
-    })),
-  })
+  const { title } = await demoApi<{ title: string }>(`/api/songs/${id}`)
+  await demoApi('/api/songs', { id, title, keyLine })
 }
 
 /**

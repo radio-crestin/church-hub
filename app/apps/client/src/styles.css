@@ -90,9 +90,19 @@ body {
   min-height: 100dvh;
 }
 
+/* The top a page keeps clear: a phone's status bar, and the web app's
+   "Open in the app" banner while it shows (features/app-banner sets
+   --app-banner-height). */
+:root {
+  --top-inset: calc(
+    env(safe-area-inset-top, 0px) +
+    var(--app-banner-height, 0px)
+  );
+}
+
 /* Safe area inset utilities for mobile fullscreen */
 .safe-area-top {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--top-inset);
 }
 
 .safe-area-bottom {

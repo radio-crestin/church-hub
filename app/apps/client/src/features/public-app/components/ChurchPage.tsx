@@ -123,7 +123,7 @@ function ChurchContent({ church, library }: ChurchContentProps) {
 
   return (
     <div className="min-h-dvh bg-app pb-[env(safe-area-inset-bottom)]">
-      <header className="border-b border-line bg-app pt-[env(safe-area-inset-top)]">
+      <header className="border-b border-line bg-app safe-area-top">
         <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between gap-3 px-4">
           <span className="flex items-center gap-2 text-sm font-semibold tracking-[-0.01em] text-fg">
             <AppMark size={24} />

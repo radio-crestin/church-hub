@@ -1,3 +1,4 @@
+import { caBundleEnv } from './caBundleEnv'
 import { forgetFfmpegPid, rememberFfmpegPid } from './ffmpegPidFile'
 import { type FfmpegProgress, parseProgress } from './parseProgress'
 import { readLines } from './readLines'
@@ -42,6 +43,7 @@ export function spawnFfmpeg(options: SpawnOptions): FfmpegProcess {
   const { args, cwd, secrets, onLine, onProgress } = options
   const proc = Bun.spawn([requireFfmpeg(), ...args], {
     cwd,
+    env: { ...process.env, ...caBundleEnv() },
     stdin: 'pipe',
     stdout: 'pipe',
     stderr: 'pipe',

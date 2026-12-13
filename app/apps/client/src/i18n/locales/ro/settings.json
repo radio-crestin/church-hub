@@ -1295,7 +1295,8 @@
           "liveTranslation": "Traducere live: introdu din nou cheile API",
           "users": "Utilizatori: conectează din nou telefoanele cu un cod nou",
           "livestreamHls": "HLS și S3: reintrodu cheia secretă S3, apoi repornește încărcarea",
-          "webhooks": "Webhook-uri: reintrodu adresele și cheile de semnare, apoi reactivează webhook-urile"
+          "webhooks": "Webhook-uri: reintrodu adresele și cheile de semnare, apoi reactivează webhook-urile",
+          "streamSource": "Sursa transmisiunii: configurează din nou OBS cu noua cheie (OBS → Church Hub)"
         },
         "dismiss": "Gata"
       }

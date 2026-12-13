@@ -6,8 +6,10 @@ import { isMobile, isTauri } from '~/config'
 const RELAY_TIMEOUT_MS = 10_000
 
 /**
- * fetch for the signaling relay. The phone app goes through Tauri's HTTP
- * client: the relay's CORS list doesn't know the app's origin. Every call
+ * fetch for the signaling relay, and for whatever else of Church Hub's
+ * backend the phone app reads (shared screens, song links). The phone app
+ * goes through Tauri's HTTP client: the backend's CORS list doesn't know
+ * the app's origin. Every call
  * has a deadline, so a relay that hangs fails like one that is down
  * instead of holding the app on its start-up screen.
  */

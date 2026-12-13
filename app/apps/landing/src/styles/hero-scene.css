@@ -1,91 +1,151 @@
-/* The hero scene: the app on a laptop and the church screen it projects, as
-   a guided player (src/components/HeroScene.tsx, src/client/tour.ts). A dim
-   room in both themes: the projector's light is what the eye follows. Its
-   colours are the room's own, defined once here. */
+/* The hero scene: the app in a large window, the church's screen hung at
+   its top-right corner and the phone at its foot, as a guided player
+   (src/components/hero-scene/, src/client/tour.ts). A dim room in both
+   themes: the screen's light is what the eye follows. Its colours are the
+   room's own, defined once here. */
 @layer components {
-  .scene {
+  /* The room's colours: the hero's, and the church day's rooms below it
+     (story-scene.css). */
+  .scene,
+  .story-room {
     --room: #0a0a0a;
     --room-line: rgb(255 255 255 / 0.1);
     --room-text: rgb(255 255 255 / 0.92);
     --room-dim: rgb(255 255 255 / 0.68);
     --device: #1d1f23;
     --device-edge: #33363c;
+    --window-edge: rgb(255 255 255 / 0.14);
+    /* Objects lifted off the room: a contact shadow, then a soft fall. */
+    --lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 32px 64px -20px rgb(0 0 0 / 0.8);
+  }
+
+  .scene {
     position: relative;
     overflow: hidden;
     border-radius: 1.75rem;
     background: var(--room);
     color: var(--room-text);
     box-shadow: inset 0 0 0 1px var(--room-line);
-    padding: 1.25rem 1rem 1rem;
-  }
-
-  .scene-stage {
-    display: grid;
-    gap: 2rem;
-  }
-
-  /* On narrow screens the church's screen comes first: the effect, then its cause. */
-  @media (width < 64rem) {
-    .scene-room {
-      order: -1;
-    }
+    padding: 1.5rem 1rem 1rem;
   }
 
   @media (width >= 64rem) {
     .scene {
-      padding: 2.5rem 3rem 1.75rem;
+      padding: 1.5rem 2.5rem 1.75rem;
+    }
+  }
+
+  .scene-wrap {
+    max-width: 88rem;
+    margin-inline: auto;
+  }
+
+  /* The stage: the window, with the screen over its top-right corner, the
+     phone at its foot and the player, in a frame of their own shape. The
+     window's margins make room for the overhangs. On a wide screen the
+     player sits in the band above the window, left of the hanging screen:
+     the frame is then that band plus 56.75% of its width tall. */
+  .stage-frame {
+    --band: 7rem;
+    position: relative;
+  }
+
+  /* The window, the screen and the phone: the phone stands at its foot. */
+  .stage-picture {
+    position: relative;
+    display: flow-root;
+  }
+
+  .app-window {
+    margin-block: 19% 8%;
+  }
+
+  @media (width >= 64rem) {
+    .app-window {
+      width: 86%;
+      margin-block: var(--band) 3%;
+    }
+
+    .stage-frame > .tour-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc(74% - 1.5rem);
+      height: calc(var(--band) - 0.75rem);
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+  }
+
+  /* On a screen wide and tall enough, the scene is as tall as the screen
+     under the header: the room narrows to what that height allows. The page
+     snaps to it and holds it for a while as it scrolls on (the wrap is
+     taller than the scene, which sticks under the header). */
+  @media (width >= 64rem) and (height >= 40rem) {
+    html {
+      scroll-snap-type: y proximity;
+    }
+
+    .scene-wrap {
+      --fit-height: calc(100svh - var(--nav-height) - 2rem);
+      --room-y: 3.25rem;
+      --band: 7rem;
+      height: calc(var(--fit-height) + 40svh);
+      max-width: min(
+        88rem,
+        calc((var(--fit-height) - var(--room-y) - var(--band)) / 0.5675 + 5rem)
+      );
+      scroll-snap-align: start;
+      /* Past html's scroll-padding-top (4rem), which clears the header. */
+      scroll-margin-top: 0.5rem;
+    }
+
+    .scene {
+      position: sticky;
+      top: calc(var(--nav-height) + 1rem);
+      display: flex;
+      height: var(--fit-height);
+      flex-direction: column;
     }
 
     .scene-stage {
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-      align-items: end;
-      gap: 3.5rem;
+      display: grid;
+      flex: 1;
+      min-height: 0;
+      place-items: center;
+      container-type: size;
+    }
+
+    .stage-frame {
+      width: min(100cqw, (100cqh - var(--band)) / 0.5675);
     }
   }
 
   .scene-caption {
-    margin-top: 0.875rem;
-    text-align: center;
+    margin-top: 0.625rem;
+    text-align: right;
     font-size: 0.875rem;
     color: var(--room-dim);
   }
 
-  /* The laptop: a dark lid with a thin bezel, and its base. */
-  .laptop-lid {
-    padding: 2.2% 2.2% 3%;
-    border-radius: 1rem 1rem 0.375rem 0.375rem;
-    background: var(--device);
-    box-shadow: inset 0 0 0 1px var(--device-edge);
+  /* The church computer's window: the app at its laptop size, 16:10. */
+  .app-window {
+    position: relative;
+    z-index: 1;
   }
 
-  .laptop-screen {
+  .app-screen {
     position: relative;
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    border-radius: 0.25rem;
+    border-radius: 0.75rem;
     background: var(--color-app);
+    box-shadow:
+      0 0 0 1px var(--window-edge),
+      var(--lift);
     cursor: pointer;
-  }
-
-  .laptop-base {
-    position: relative;
-    height: 0.875rem;
-    margin-inline: -5%;
-    border-radius: 0.125rem 0.125rem 0.875rem 0.875rem;
-    background: var(--device-edge);
-  }
-
-  /* The notch you open the lid with. */
-  .laptop-base::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 16%;
-    height: 0.3125rem;
-    translate: -50% 0;
-    border-radius: 0 0 0.375rem 0.375rem;
-    background: var(--device);
   }
 
   .app-state {
@@ -99,7 +159,8 @@
     opacity: 1;
   }
 
-  /* Where the operator clicks: the pointer glides there, then a ring. */
+  /* The operator's pointer (src/client/pointer.ts): it reaches, presses,
+     and a ring spreads from its tip. The phone's tap shares its look. */
   .tour-cursor {
     position: absolute;
     left: var(--x);
@@ -111,9 +172,9 @@
     pointer-events: none;
   }
 
-  .tour-cursor[data-active] {
+  .tour-pointer {
     display: block;
-    animation: tour-glide 700ms var(--ease-out-expo) both;
+    transform-origin: 0.25rem 0.25rem;
   }
 
   .tour-cursor svg {
@@ -131,117 +192,101 @@
     opacity: 0;
   }
 
-  .tour-cursor[data-active] .tour-click,
   .tour-phone[data-active] .tour-click {
     animation: tour-click 900ms var(--ease-out-expo) 650ms both;
   }
 
-  /* The phone, a remote: it rises into the corner for its step. */
-  .tour-phone {
+  /* "Try it yourself", over the app while the pointer rests on it. */
+  .app-try {
     position: absolute;
-    right: 4%;
-    bottom: 4%;
+    inset: 0;
     z-index: 3;
-    width: 21%;
-    padding: 1.6%;
-    border-radius: 1.4rem;
-    background: var(--device);
-    box-shadow: inset 0 0 0 1px var(--device-edge);
+    display: none;
+    place-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+    background: rgb(0 0 0 / 0.2);
     opacity: 0;
-    translate: 0 8%;
-    transition:
-      opacity 280ms var(--ease-out-expo),
-      translate 420ms var(--ease-out-expo);
+    transition: opacity 180ms var(--ease-out-expo);
   }
 
-  .tour-phone[data-active] {
-    opacity: 1;
-    translate: 0 0;
+  @media (hover: hover) and (width >= 64rem) {
+    .app-try {
+      display: grid;
+    }
+
+    .app-screen:hover .app-try {
+      opacity: 1;
+    }
   }
 
-  .tour-phone img {
-    border-radius: 1.05rem;
-  }
-
-  .tour-phone .tour-cursor-tap {
-    display: block;
-  }
-
-  /* The room: a projector on the ceiling, its light, the screen. */
-  .scene-room {
-    position: relative;
-    padding-top: 7rem;
-  }
-
-  .projector {
-    position: absolute;
-    top: 0.5rem;
-    left: 50%;
-    width: 26%;
-    height: 1.75rem;
-    translate: -50% 0;
-    border-radius: 0.5rem;
-    background: var(--device-edge);
-    box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.35);
-  }
-
-  /* Its mount, up to the ceiling. */
-  .projector::before {
-    content: "";
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    width: 0.25rem;
-    height: 2rem;
-    translate: -50% 0;
-    background: var(--device-edge);
-  }
-
-  .projector-lens {
-    position: absolute;
-    left: 50%;
-    bottom: -0.3125rem;
-    width: 0.875rem;
-    height: 0.875rem;
-    translate: -50% 0;
+  .app-try-button {
+    display: inline-flex;
+    height: 3rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 1.375rem;
     border-radius: 999px;
-    background: #f2f2f2;
-    box-shadow: 0 0 0 3px #15171a;
+    background: #ffffff;
+    color: #0a0a0a;
+    font-size: 1rem;
+    font-weight: 600;
+    box-shadow: var(--lift);
   }
 
-  /* The light: from the lens to the screen's top edge. */
-  .beam {
+  .app-try-button:hover {
+    background: #e6e6e6;
+  }
+
+  .app-try-note {
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.72);
+    color: #ffffff;
+    font-size: 0.8125rem;
+  }
+
+  /* The church's screen, hung at the window's top-right corner: a roller
+     screen's case, its matte margin, the image thrown on it. */
+  .church-screen {
     position: absolute;
-    top: 2.6rem;
-    left: 0;
+    z-index: 2;
+    top: 0;
     right: 0;
-    height: 4.4rem;
-    clip-path: polygon(48.5% 0, 51.5% 0, 100% 100%, 0 100%);
-    background: rgb(255 255 255 / 0.07);
+    width: 44%;
   }
 
-  /* A matte screen: a thin pale border round the image thrown on it. */
+  @media (width >= 64rem) {
+    .church-screen {
+      width: 26%;
+    }
+  }
+
   .projection-screen {
     position: relative;
-    padding: 1.4%;
+    padding: 2.4%;
     background: #5b606a;
+    box-shadow: var(--lift);
   }
 
-  /* The screen's case, a bar above it. */
   .projection-screen::before {
     content: "";
     position: absolute;
     left: -3%;
     right: -3%;
-    top: -0.625rem;
-    height: 0.625rem;
+    top: -0.5rem;
+    height: 0.5rem;
     border-radius: 0.25rem;
     background: var(--device-edge);
   }
 
-  .scene-room .stage {
+  .church-screen .stage {
     box-shadow: none;
     cursor: pointer;
+  }
+
+  .church-screen .slide {
+    position: relative;
   }
 
   .slide-key {
@@ -259,32 +304,446 @@
     text-wrap: pretty;
   }
 
-  .scene-room .slide {
-    position: relative;
+  /* An iPhone at its real proportions (393 × 852 points): a titanium band,
+     a black bezel, the screen with its Dynamic Island, the side keys.
+     Sized in shares of its own width (cqi), so it draws the same at any. */
+  .iphone {
+    --titanium: #4a4b50;
+    container-type: inline-size;
   }
 
-  /* The player: the caption, then the controls, like a video's. */
+  .iphone-body {
+    position: relative;
+    padding: 3.2cqi;
+    border-radius: 16.5cqi;
+    background: #050505;
+    box-shadow:
+      0 0 0 0.9cqi var(--titanium),
+      0 0 0 1.2cqi #1b1c1f,
+      var(--lift);
+  }
+
+  .iphone-key {
+    position: absolute;
+    width: 1.1cqi;
+    border-radius: 0.5cqi;
+    background: var(--titanium);
+  }
+
+  .iphone-action,
+  .iphone-volume-up,
+  .iphone-volume-down {
+    left: -2.1cqi;
+  }
+
+  .iphone-action {
+    top: 19%;
+    height: 6%;
+  }
+
+  .iphone-volume-up {
+    top: 28%;
+    height: 9.5%;
+  }
+
+  .iphone-volume-down {
+    top: 39.5%;
+    height: 9.5%;
+  }
+
+  .iphone-power {
+    right: -2.1cqi;
+    top: 30%;
+    height: 14%;
+  }
+
+  .iphone-screen {
+    position: relative;
+    aspect-ratio: 393 / 852;
+    overflow: hidden;
+    border-radius: 13.2cqi;
+    background: var(--color-app);
+    color: var(--color-fg);
+  }
+
+  .iphone-status {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    display: flex;
+    height: 12.9cqi;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.8cqi 7.5cqi 0 11cqi;
+    font-size: 4cqi;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .iphone-status-icons {
+    display: flex;
+    align-items: center;
+    gap: 1.4cqi;
+  }
+
+  .iphone-status-icons svg {
+    width: 4.4cqi;
+    height: 4.4cqi;
+  }
+
+  .iphone-status-icons svg:last-child {
+    width: 6.4cqi;
+    height: 6.4cqi;
+  }
+
+  .iphone-island {
+    position: absolute;
+    top: 2.6cqi;
+    left: 50%;
+    z-index: 2;
+    width: 30cqi;
+    height: 8.8cqi;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: #000000;
+  }
+
+  .iphone-home {
+    position: absolute;
+    bottom: 1.9cqi;
+    left: 50%;
+    z-index: 2;
+    width: 32cqi;
+    height: 1.2cqi;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .iphone-app {
+    position: absolute;
+    inset: 12.9cqi 0 0;
+  }
+
+  /* The phone at its foot, rising in for the steps it plays a part in. */
+  .tour-phone {
+    position: absolute;
+    z-index: 3;
+    right: 3%;
+    bottom: 0;
+    width: 24%;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 6%;
+    transition:
+      opacity 280ms var(--ease-out-expo),
+      translate 420ms var(--ease-out-expo),
+      visibility 0s linear 420ms;
+  }
+
+  @media (width >= 64rem) {
+    .tour-phone {
+      right: 0.5%;
+      width: 16.5%;
+    }
+  }
+
+  .tour-phone[data-active] {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition:
+      opacity 280ms var(--ease-out-expo),
+      translate 420ms var(--ease-out-expo);
+  }
+
+  /* The app's own phone layout, whole, below the status bar. */
+  .phone-shot {
+    position: relative;
+    height: 100%;
+    aspect-ratio: 1170 / 2532;
+    margin-inline: auto;
+  }
+
+  .phone-shot .tour-cursor-tap {
+    display: block;
+  }
+
+  /* YouTube's app in its dark theme, the service streaming live. Its
+     colours are YouTube's own; sizes in shares of the phone's width. */
+  .iphone-youtube .iphone-screen {
+    --yt-bg: #0f0f0f;
+    --yt-text: #f1f1f1;
+    --yt-dim: #aaaaaa;
+    --yt-chip: #272727;
+    --yt-red: #ff0033;
+    background: var(--yt-bg);
+    color: var(--yt-text);
+  }
+
+  .yt {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    font-size: 3.3cqi;
+    line-height: 1.35;
+  }
+
+  .yt-player {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    container-type: inline-size;
+    overflow: hidden;
+    background: #000000;
+  }
+
+  .yt-backdrop {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* What OBS shows while a verse is up: it, over the backdrop. */
+  .yt-verse {
+    position: absolute;
+    inset: auto 5cqi 6cqi;
+    padding: 2.6cqi 3.4cqi;
+    border-radius: 1.4cqi;
+    background: rgb(0 0 0 / 0.62);
+    font-family: var(--font-slide);
+    font-weight: 600;
+    font-size: 3.6cqi;
+    line-height: 1.28;
+    color: #ffffff;
+    text-wrap: pretty;
+  }
+
+  .yt-verse-reference {
+    color: var(--color-slide-reference);
+  }
+
+  .yt-live {
+    position: absolute;
+    top: 3cqi;
+    left: 3cqi;
+    padding: 0.4cqi 1.8cqi;
+    border-radius: 0.8cqi;
+    background: var(--yt-red);
+    color: #ffffff;
+    font-size: 3.4cqi;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .yt-progress {
+    height: 0.7cqi;
+    background: var(--yt-red);
+  }
+
+  .yt-details {
+    padding: 3cqi 3.6cqi 2.4cqi;
+  }
+
+  .yt-title {
+    font-size: 1.15em;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .yt-meta {
+    display: block;
+    margin-top: 0.3em;
+    font-size: 0.85em;
+    color: var(--yt-dim);
+  }
+
+  .yt-channel {
+    display: flex;
+    align-items: center;
+    gap: 2.4cqi;
+    margin-top: 3cqi;
+  }
+
+  .yt-avatar {
+    display: grid;
+    width: 9cqi;
+    height: 9cqi;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 999px;
+    background: #3e5c76;
+    font-size: 0.8em;
+    font-weight: 600;
+  }
+
+  .yt-channel-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .yt-channel-name .yt-meta {
+    margin-top: 0.1em;
+    font-weight: 400;
+  }
+
+  .yt-subscribe {
+    padding: 1.6cqi 3.4cqi;
+    border-radius: 999px;
+    background: var(--yt-text);
+    color: var(--yt-bg);
+    font-size: 0.9em;
+    font-weight: 600;
+  }
+
+  .yt-actions {
+    display: flex;
+    gap: 2cqi;
+    margin-top: 3cqi;
+  }
+
+  .yt-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.4cqi;
+    padding: 1.6cqi 3.2cqi;
+    border-radius: 999px;
+    background: var(--yt-chip);
+    font-size: 0.9em;
+    font-weight: 500;
+  }
+
+  .yt-chip svg {
+    width: 4cqi;
+    height: 4cqi;
+  }
+
+  .yt-chat {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    padding: 2.6cqi 3.6cqi 6cqi;
+  }
+
+  .yt-chat-title {
+    font-weight: 600;
+  }
+
+  .yt-messages {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2.2cqi;
+    overflow: hidden;
+    padding-block: 2cqi;
+    font-size: 0.92em;
+  }
+
+  .yt-messages li {
+    display: flex;
+    align-items: flex-start;
+    gap: 2cqi;
+  }
+
+  .yt-chat-avatar {
+    display: grid;
+    width: 6cqi;
+    height: 6cqi;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 999px;
+    background: #5a6f86;
+    font-size: 0.8em;
+    font-weight: 600;
+  }
+
+  .yt-messages li:nth-child(5n + 2) .yt-chat-avatar {
+    background: #7b6690;
+  }
+
+  .yt-messages li:nth-child(5n + 3) .yt-chat-avatar {
+    background: #8c6c48;
+  }
+
+  .yt-messages li:nth-child(5n + 4) .yt-chat-avatar {
+    background: #55806a;
+  }
+
+  .yt-messages li:nth-child(5n + 5) .yt-chat-avatar {
+    background: #8a5a5a;
+  }
+
+  .yt-chat-name {
+    color: var(--yt-dim);
+  }
+
+  .yt-chat-input {
+    padding: 1.8cqi 3.4cqi;
+    border-radius: 999px;
+    background: var(--yt-chip);
+    color: var(--yt-dim);
+  }
+
+  /* The chat fills while the step is on: one message after another. */
+  .iphone-youtube[data-active] .yt-messages li {
+    animation: chat-in 360ms var(--ease-out-expo) both;
+    animation-delay: calc(500ms + var(--i) * 650ms);
+  }
+
+  /* On narrow screens the stage is a picture: the screen's caption would
+     fall on the window, and the controls carry the words. */
+  @media (width < 64rem) {
+    .scene-caption {
+      display: none;
+    }
+  }
+
+  @media (width < 40rem) {
+    .projection-screen::before {
+      top: -0.375rem;
+      height: 0.375rem;
+    }
+  }
+
+  /* The player, like a video's: the caption, then play / pause, the
+     chapters and the steps. */
   .tour-bar {
-    margin-top: 1.5rem;
-    padding-top: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    margin-top: 1.25rem;
+    padding-top: 0.875rem;
     border-top: 1px solid var(--room-line);
+    container-type: inline-size;
+  }
+
+  .tour-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
   }
 
   .tour-caption {
     display: grid;
-    min-height: 3rem;
+    flex: 1;
+    min-width: 0;
+    min-height: 2.7rem;
   }
 
   .tour-caption-row {
     grid-area: 1 / 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 0.625rem;
-    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
-    line-height: 1.45;
+    font-size: clamp(1rem, 0.95rem + 0.2vw, 1.0625rem);
+    line-height: 1.35;
     font-weight: 500;
     color: var(--room-text);
+    text-wrap: pretty;
     opacity: 0;
     visibility: hidden;
     transition: opacity 200ms var(--ease-out-expo);
@@ -296,58 +755,28 @@
   }
 
   .tour-count {
+    margin-right: 0.625rem;
     font-size: 0.875rem;
     color: var(--room-dim);
+  }
+
+  .tour-keys {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--room-dim);
+  }
+
+  /* Where the caption needs the room, the keys give it up. */
+  @container (width < 52rem) {
+    .tour-keys {
+      display: none;
+    }
   }
 
   .tour-controls {
     display: flex;
     align-items: center;
     gap: 0.375rem;
-    margin-top: 1rem;
-  }
-
-  .tour-play {
-    display: inline-flex;
-    height: 2.75rem;
-    min-width: 2.75rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding-inline: 1rem;
-    border-radius: 0.5rem;
-    background: #ffffff;
-    color: #0a0a0a;
-    font-size: 0.875rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .tour-play:hover {
-    background: #e6e6e6;
-  }
-
-  .tour-icon-pause,
-  [data-state="playing"] .tour-icon-play {
-    display: none;
-  }
-
-  [data-state="playing"] .tour-icon-pause {
-    display: block;
-  }
-
-  .tour-icon-button {
-    display: inline-grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    flex-shrink: 0;
-    border-radius: 0.5rem;
-    color: var(--room-text);
-  }
-
-  .tour-icon-button:hover {
-    background: rgb(255 255 255 / 0.1);
   }
 
   /* The chapters: one segment per step, the current one filling. */
@@ -407,55 +836,52 @@
     animation-play-state: running;
   }
 
-  .tour-keys {
-    margin-top: 0.5rem;
-    font-size: 0.75rem;
-    color: var(--room-dim);
+  .tour-play {
+    display: inline-flex;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #0a0a0a;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
-  @media (width < 40rem) {
-    .tour-keys,
-    .scene-caption {
-      display: none;
-    }
-
-    .scene-stage {
-      gap: 1rem;
-    }
-
-    .scene-room {
-      padding-top: 4.25rem;
-    }
-
-    .projector {
-      height: 1.25rem;
-    }
-
-    .beam {
-      top: 1.9rem;
-      height: 2.35rem;
-    }
-
-    .tour-bar {
-      margin-top: 1rem;
-    }
-
-    .tour-controls {
-      flex-wrap: wrap;
-    }
-
-    .tour-track {
-      order: -1;
-      flex-basis: 100%;
-    }
-
-    .tour-play {
-      flex: 1;
-    }
+  .tour-play:hover {
+    background: #e6e6e6;
   }
 
-  /* "Try it yourself": the real app in the laptop, its screen on the
-     church's (src/client/demo.ts). Below 64rem it is a link to the demo. */
+  .tour-icon-pause,
+  [data-state="playing"] .tour-icon-play {
+    display: none;
+  }
+
+  [data-state="playing"] .tour-icon-pause {
+    display: block;
+  }
+
+  .tour-icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    color: var(--room-text);
+  }
+
+  .tour-icon-button:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  /* "Try the app": the real app in the window, its screen on the church's
+     (src/client/demo.ts). Below 64rem it is a link to the demo. */
   .tour-try {
     display: inline-flex;
     height: 2.75rem;
@@ -476,12 +902,51 @@
     background: rgb(255 255 255 / 0.1);
   }
 
+  @media (width < 40rem) {
+    .tour-bar {
+      margin-top: 1rem;
+    }
+
+    .tour-caption {
+      min-height: 3rem;
+    }
+
+    .tour-controls {
+      flex-wrap: wrap;
+    }
+
+    .tour-track {
+      order: -1;
+      flex-basis: 100%;
+    }
+
+    .tour-play {
+      flex: 1;
+    }
+
+    .tour-try {
+      flex: 1 1 100%;
+      justify-content: center;
+      margin-left: 0;
+    }
+  }
+
+  /* The real app: in the window and on the church's screen, over the
+     tour's pictures, faded in once it says it is ready. */
   .scene .demo-frame {
     position: absolute;
     inset: 0;
     z-index: 4;
     overflow: hidden;
     background: var(--color-app);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 500ms var(--ease-out-expo);
+  }
+
+  [data-mode="app"][data-live="ready"] .demo-frame {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .stage {
@@ -499,81 +964,178 @@
     scale: var(--demo-scale, 0);
   }
 
-  /* Until the app's page arrives: a spinner over the screenshot. */
-  .demo-loading {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    display: none;
-    place-items: center;
-    background: rgb(7 9 12 / 0.55);
-  }
-
-  [data-live="loading"] .demo-loading {
-    display: grid;
-  }
-
-  [data-live="loading"] .demo-frame iframe {
+  .demo-frame:not([data-loaded]) iframe {
     visibility: hidden;
   }
 
-  .demo-spinner {
-    width: 2rem;
-    height: 2rem;
+  /* While it loads: the view it opens on, and a word at the window's foot. */
+  .app-loading {
+    position: absolute;
+    bottom: 1.25rem;
+    left: 50%;
+    z-index: 5;
+    display: none;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 1rem 0.5rem 0.75rem;
+    translate: -50% 0;
     border-radius: 999px;
-    border: 3px solid rgb(255 255 255 / 0.25);
+    background: rgb(0 0 0 / 0.78);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: var(--lift);
+  }
+
+  [data-mode="app"]:not([data-live="ready"]) .app-loading {
+    display: flex;
+  }
+
+  .demo-spinner {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 2px solid rgb(255 255 255 / 0.25);
     border-top-color: #ffffff;
     animation: demo-spin 800ms linear infinite;
   }
 
-  /* While the visitor plays, the tour's pointer, phone and captions step aside. */
-  [data-live] .tour-cursor,
-  [data-live] .tour-phone,
-  [data-live] .tour-caption-row[data-step] {
+  /* The real app on: the tour's controls, pointer, phone and hover button
+     step aside for what to do with it and the way to the video tour. */
+  [data-mode="app"] .tour-track,
+  [data-mode="app"] .tour-keys,
+  [data-mode="app"] [data-tour-play],
+  [data-mode="app"] .tour-icon-button,
+  [data-mode="app"] .tour-try,
+  [data-mode="app"] .tour-cursor,
+  [data-mode="app"] .tour-phone,
+  [data-mode="app"] .app-try,
+  [data-mode="app"] .tour-caption-row[data-step],
+  [data-mode="tour"] [data-demo-watch] {
     display: none;
   }
 
-  [data-live] .tour-track,
-  [data-live] [data-tour-previous],
-  [data-live] [data-tour-next],
-  [data-live] [data-tour-restart],
-  [data-live] .tour-keys {
-    display: none;
+  /* The real app on, its player is one quiet line: the video demo first
+     (top left on a wide screen), what to try beside it. The app is what to
+     look at. */
+  [data-mode="app"] .tour-bar {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.875rem;
   }
 
-  /* Live, the link leads back: the try icon gives way to a back arrow. */
-  .tour-try-back,
-  [data-live] .tour-try-icon {
-    display: none;
+  [data-mode="app"] .tour-controls {
+    order: -1;
   }
 
-  [data-live] .tour-try-back {
-    display: block;
+  [data-mode="app"] .tour-caption {
+    min-height: 0;
   }
 
-  [data-live] .laptop-screen,
-  [data-live] .scene-room .stage {
+  [data-mode="app"] .tour-caption-row {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--room-dim);
+    text-wrap: balance;
+  }
+
+  .demo-lead {
+    font-weight: 500;
+    color: var(--room-text);
+  }
+
+  .tour-watch {
+    display: inline-flex;
+    height: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 0.3125rem 0.875rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.06);
+    box-shadow: inset 0 0 0 1px var(--room-line);
+    color: var(--room-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .tour-watch:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  .tour-watch-icon {
+    display: grid;
+    width: 1.375rem;
+    height: 1.375rem;
+    place-items: center;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #0a0a0a;
+  }
+
+  [data-mode="tour"] .demo-frame {
+    visibility: hidden;
+  }
+
+  [data-mode="app"] .app-screen,
+  [data-mode="app"] .church-screen .stage {
     cursor: auto;
   }
 
-  [data-live="loading"] [data-demo-caption="loading"],
-  [data-live="booting"] [data-demo-caption="loading"],
-  [data-live="ready"] [data-demo-caption="ready"] {
+  /* The real app ready, its screen opens in a tab of its own, in step with
+     it: a word at the screen's foot says so under the pointer, or the
+     keyboard's focus. */
+  .screen-open {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: none;
+    container-type: inline-size;
+  }
+
+  [data-mode="app"][data-live="ready"] .screen-open {
+    display: block;
+  }
+
+  .screen-open-hint {
+    position: absolute;
+    bottom: 0.625rem;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.78);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 180ms var(--ease-out-expo);
+  }
+
+  .screen-open:hover .screen-open-hint,
+  .screen-open:focus-visible .screen-open-hint {
+    opacity: 1;
+  }
+
+  /* A screen as narrow as the app's narrowest window: the words alone. */
+  @container (width < 16.5rem) {
+    .screen-open-hint svg {
+      display: none;
+    }
+  }
+
+  [data-mode="app"]:not([data-live="ready"]) [data-demo-caption="loading"],
+  [data-mode="app"][data-live="ready"] [data-demo-caption="ready"] {
     opacity: 1;
     visibility: visible;
-  }
-
-  @media (width < 64rem) {
-    .tour-try {
-      margin-left: 0;
-    }
-  }
-
-  @media (width < 40rem) {
-    .tour-try {
-      flex: 1 1 100%;
-      justify-content: center;
-    }
   }
 
   @keyframes demo-spin {
@@ -588,13 +1150,6 @@
     }
   }
 
-  @keyframes tour-glide {
-    from {
-      opacity: 0;
-      translate: -1.5rem 1rem;
-    }
-  }
-
   @keyframes tour-click {
     0% {
       opacity: 0.9;
@@ -604,6 +1159,13 @@
     100% {
       opacity: 0;
       scale: 1.4;
+    }
+  }
+
+  @keyframes chat-in {
+    from {
+      opacity: 0;
+      translate: 0 0.75em;
     }
   }
 }
@@ -616,8 +1178,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app-state,
+  .app-try,
+  .screen-open-hint,
   .tour-phone,
+  .tour-phone[data-active],
   .tour-caption-row {
+    transition: none;
+  }
+
+  .scene .demo-frame {
     transition: none;
   }
 
@@ -625,9 +1194,8 @@
     animation-duration: 2400ms;
   }
 
-  .tour-cursor[data-active],
-  .tour-cursor[data-active] .tour-click,
-  .tour-phone[data-active] .tour-click {
+  .tour-phone[data-active] .tour-click,
+  .iphone-youtube[data-active] .yt-messages li {
     animation: none;
   }
 }

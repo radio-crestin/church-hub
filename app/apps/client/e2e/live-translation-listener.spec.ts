@@ -47,12 +47,17 @@ test.afterAll(() => stopRelay())
 
 /**
  * Opens the room as its host and answers every offer, in the page; with no
- * host key, exactly as the released apps do.
+ * host key, exactly as the released apps do. It offers listeners `languages`.
  */
-async function hostRoom(page: Page, secret: string, hostKey: string | null) {
+async function hostRoom(
+  page: Page,
+  secret: string,
+  hostKey: string | null,
+  languages = ['en'],
+) {
   await page.goto(`${SIGNALING_RELAY_URL}/signal/${secret}/check`)
   await page.evaluate(
-    async ({ secret, hostKey, adpcmFrame }) => {
+    async ({ secret, hostKey, adpcmFrame, languages }) => {
       const authorization: Record<string, string> = hostKey
         ? { authorization: `Bearer ${hostKey}` }
         : {}
@@ -72,7 +77,10 @@ async function hostRoom(page: Page, secret: string, hostKey: string | null) {
             channel.send(
               JSON.stringify({
                 type: 'available_languages',
-                languages: [{ targetId: 'en-1', code: 'en' }],
+                languages: languages.map((code) => ({
+                  targetId: `${code}-1`,
+                  code,
+                })),
               }),
             )
           channel.onmessage = ({ data }) => {
@@ -115,7 +123,7 @@ async function hostRoom(page: Page, secret: string, hostKey: string | null) {
         }
       }, 300)
     },
-    { secret, hostKey, adpcmFrame: ADPCM_FRAME },
+    { secret, hostKey, adpcmFrame: ADPCM_FRAME, languages },
   )
 }
 
@@ -198,6 +206,26 @@ test('a hosted room’s link alone cannot act as the host', async ({
     takeOver: 401,
     stillOpen: true,
   })
+
+  await host.close()
+  await listener.close()
+})
+
+test('the listener names each language in its own words, with no code', async ({
+  browser,
+}) => {
+  const host = await browser.newPage()
+  await hostRoom(host, ROOM, HOST_KEY, ['en', 'hu', 'uk'])
+
+  const listener = await browser.newPage()
+  await listener.goto(`${SIGNALING_RELAY_URL}/listen/${ROOM}`)
+  await listener.getByRole('button', { name: 'Join' }).click()
+  // A guest finds their language whatever their phone's: never "UK",
+  // which reads as the United Kingdom.
+  await expect(listener.locator('#langList button')).toHaveText(
+    ['English', 'Magyar', 'Українська'],
+    { timeout: 20_000 },
+  )
 
   await host.close()
   await listener.close()

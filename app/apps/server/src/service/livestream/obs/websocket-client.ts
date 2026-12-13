@@ -689,6 +689,12 @@ export class OBSWebSocketClient {
   }
 
   /** Where OBS streams to (its Settings › Stream). */
+  /** OBS's own version, e.g. "31.0.2". */
+  async getObsVersion(): Promise<string> {
+    const { obsVersion } = await this.call<{ obsVersion: string }>('GetVersion')
+    return obsVersion
+  }
+
   async getStreamServiceSettings(): Promise<OBSStreamService> {
     return this.call<OBSStreamService>('GetStreamServiceSettings')
   }

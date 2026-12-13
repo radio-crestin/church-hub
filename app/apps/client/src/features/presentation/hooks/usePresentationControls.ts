@@ -108,9 +108,13 @@ export function setStateFromMutation(
 
 /**
  * Reset the tracking when presenting new content.
+ *
+ * `lastAppliedUpdatedAt` stays: the server's stamps keep rising across
+ * presents, and zeroing it let a present's late answer overwrite the newer
+ * state its broadcast (or a later present) had already applied, putting an
+ * older verse back in the preview while the projector showed the newer one.
  */
 export function resetNavigationTracking(): void {
-  lastAppliedUpdatedAt = 0
   lastRequestTimestamp = 0
   navigationQueue = Promise.resolve()
 }

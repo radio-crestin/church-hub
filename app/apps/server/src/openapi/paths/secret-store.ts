@@ -25,6 +25,7 @@ const features = {
       'users',
       'livestream-hls',
       'webhooks',
+      'stream-source',
     ],
   },
 }

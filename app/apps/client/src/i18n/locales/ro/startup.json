@@ -8,7 +8,6 @@
     "bibles": "Adăugăm traducerile Bibliei…",
     "search": "Pregătim căutarea cântărilor…",
     "finishing": "Aproape gata",
-    "download": "Descărcăm cântări și Biblii…",
     "sync": "Sincronizăm biblioteca bisericii…",
     "save": "Salvăm pe acest dispozitiv…"
   },
@@ -47,5 +46,7 @@
   "demoUnavailableHint": "Încearcă din nou mai târziu.",
   "demoFailed": "Demo-ul nu a putut porni",
   "demoFailedHint": "Ceva nu a mers. Încearcă din nou sau întoarce-te la început.",
-  "backToStart": "Înapoi la început"
+  "backToStart": "Înapoi la început",
+  "demoClosed": "Demonstrația s-a închis",
+  "demoClosedHint": "Deschide din nou pagina Church Hub și apasă pe ecranul din sală."
 }

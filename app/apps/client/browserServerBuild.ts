@@ -7,6 +7,11 @@ import {
   DEFAULT_BACKGROUNDS_MODULE,
   defaultBackgroundsModule,
 } from './defaultBackgroundsBuild'
+import { servedPart, splitSongLibrary } from './songLibraryBuild'
+import {
+  FIRST_SONGS,
+  LATER_SONGS,
+} from './src/features/browser-server/worker/songLibraryParts'
 import {
   type BuiltInMedia,
   THEME_BACKGROUNDS_MODULE,
@@ -154,7 +159,7 @@ const stub = (path) => new Proxy(function () {}, {
 export default stub(${JSON.stringify(name)})`
 
 /** The seed fixtures holding lyrics and Bible text: the library a new PC starts with. */
-const LIBRARY_FIXTURES = new Set(['default-songs.json', 'default-bibles.json'])
+const LIBRARY_FIXTURES = new Set([FIRST_SONGS, 'default-bibles.json'])
 
 /**
  * `builtInMedia`: how the build's worker reaches the themes' backgrounds
@@ -223,18 +228,35 @@ export function serverInBrowser({
       const path = id.slice(FIXTURE_PREFIX.length, -'.js'.length)
       if (!path.endsWith('.json')) return 'export default null'
       const name = path.split('/').pop() as string
-      const register = `import { registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}`
+      const imports = `import { registerCarriedFixture, registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}\n`
+      const register = (fileName: string, url: string) =>
+        `registerFixture(${JSON.stringify(fileName)}, ${url})`
       if (!shipLibrary && LIBRARY_FIXTURES.has(name)) {
-        return `${register}\nexport default registerFixture(${JSON.stringify(name)}, null)`
+        // The song library's later part is left out with it.
+        const later =
+          name === FIRST_SONGS ? `${register(LATER_SONGS, 'null')}\n` : ''
+        return `${imports}${later}export default ${register(name, 'null')}`
       }
-      const url = serving
-        ? JSON.stringify(`/@fs${path}`)
-        : `import.meta.ROLLUP_FILE_URL_${this.emitFile({
-            type: 'asset',
-            name: `${name}.gz`,
-            source: gzipSync(readFileSync(path), { level: 9 }),
-          })}`
-      return `${register}\nexport default registerFixture(${JSON.stringify(name)}, ${url})`
+      const shipped = (fileName: string, source: string | Buffer) =>
+        `import.meta.ROLLUP_FILE_URL_${this.emitFile({
+          type: 'asset',
+          name: `${fileName}.gz`,
+          source: gzipSync(source, { level: 9 }),
+        })}`
+      if (name !== FIRST_SONGS) {
+        const url = serving
+          ? JSON.stringify(`/@fs${path}`)
+          : shipped(name, readFileSync(path))
+        return `${imports}export default ${register(name, url)}`
+      }
+      // The song library, in its two parts: the first is what seedSongs
+      // reads, carried in the script (a start needs it at once).
+      const [first, later] = splitSongLibrary(path)
+      const laterUrl = serving
+        ? JSON.stringify(`/@fs${servedPart(later)}`)
+        : shipped(later.name, later.text)
+      const carried = `registerCarriedFixture(${JSON.stringify(first.name)}, ${JSON.stringify(first.text)})`
+      return `${imports}${register(later.name, laterUrl)}\nexport default ${carried}`
     },
   }
 }

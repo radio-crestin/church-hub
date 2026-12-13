@@ -2,16 +2,18 @@ import { broadcastLibraryLoading } from '../../websocket'
 
 /**
  * What this database is still filling in behind the pages it already
- * answers: the church's library (a browser's first sync) and the Bible (its
- * seed). The pages say so instead of showing an empty list as final, and
- * refresh once it arrived. Always false on the church PC.
+ * answers: the church's library (a browser's first sync), the Church Hub
+ * song library past its first songs (a guest's or the demo's start) and
+ * the Bible (its seed). The pages say so instead of showing an empty list
+ * as final, and refresh once it arrived. Always false on the church PC.
  */
 export interface LibraryLoading {
   church: boolean
+  songs: boolean
   bible: boolean
 }
 
-let state: LibraryLoading = { church: false, bible: false }
+let state: LibraryLoading = { church: false, songs: false, bible: false }
 
 export const getLibraryLoading = (): LibraryLoading => state
 
