@@ -22,6 +22,11 @@ const SILENCE_MS = 12_000
 const BUSY_MS = 5 * 60_000
 
 class Busy extends Error {}
+/**
+ * The PC's room reads closed: not sharing, or its host not seen lately
+ * (churchhub-backend signal/hostSeen). Not a failure: the relay serves.
+ */
+class RoomClosed extends Error {}
 
 /** The PC's channel for the share's video (server shared-screens/directVideo.ts). */
 const VIDEO_CHANNEL = 'share-video'
@@ -49,7 +54,7 @@ async function answerFor(relay: string, room: string, sessionId: string) {
 async function connect(relay: string, room: string) {
   const check = await relayFetch(`${relay}/signal/${room}/check`)
   if (!((await check.json()) as { active?: boolean }).active) {
-    throw new Error('The church computer is not sharing directly')
+    throw new RoomClosed()
   }
   const pc = new RTCPeerConnection({
     iceServers: await fetchIceServers(relay, room),
@@ -63,6 +68,8 @@ async function connect(relay: string, room: string) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ offer: pc.localDescription?.sdp }),
     })
+    // Closed since the check.
+    if (res.status === 404) throw new RoomClosed()
     if (!res.ok) throw new Error(`The relay refused the offer (${res.status})`)
     const { sessionId } = (await res.json()) as { sessionId: string }
     const answer = await answerFor(relay, room, sessionId)
@@ -163,7 +170,11 @@ export function watchDirect(
           await wait(BUSY_MS)
           continue
         }
-        logger.debug('No direct connection', error)
+        if (error instanceof RoomClosed) {
+          logger.debug(
+            'The church computer is not in its room: the relay serves',
+          )
+        } else logger.debug('No direct connection', error)
       }
       if (stopped) return
       events.onDown()

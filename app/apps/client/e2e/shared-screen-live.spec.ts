@@ -451,6 +451,55 @@ test.describe
       await viewer.context().close()
     })
 
+    test('a viewer whose PC’s room reads closed keeps watching through the relay', async ({
+      request,
+      browser,
+    }) => {
+      const tag = Date.now()
+      const songId = await saveSong(request, [
+        `Closed room first ${tag}`,
+        `Closed room second ${tag}`,
+      ])
+      await present(request, songId)
+      const link = await share(request, await firstScreenId(request))
+      const context = await browser.newContext()
+      // The relay's answers for a room whose host it doesn't see (signal
+      // hostSeen): closed at the first check; open at the next, but closed
+      // again by the time the offer comes.
+      const asked: string[] = []
+      await context.route('**/signal/*/check', (route) => {
+        asked.push('check')
+        return route.fulfill({ json: { active: asked.length > 1 } })
+      })
+      await context.route('**/signal/*/offer', (route) => {
+        asked.push('offer')
+        return route.fulfill({
+          status: 404,
+          json: { error: 'Room not found or inactive' },
+        })
+      })
+      const viewer = await context.newPage()
+      await viewer.goto(link.url)
+      await expect(
+        viewer.getByText(`Closed room first ${tag}`, { exact: true }).last(),
+      ).toBeVisible({ timeout: 30_000 })
+      // The first snapshot named the room, and the viewer tried it twice.
+      await expect.poll(() => asked, { timeout: 20_000 }).toContain('offer')
+      await expect(viewer.getByTestId('shared-screen-viewer')).toHaveAttribute(
+        'data-via',
+        'relay',
+      )
+      await timeToShow(
+        viewer,
+        () => next(request),
+        `Closed room second ${tag}`,
+        LIVE_MS,
+      )
+      await expect(viewer.getByTestId('shared-screen-status')).toHaveCount(0)
+      await context.close()
+      await request.delete(`/api/shared-screens/${link.id}`)
+    })
+
     test('a link made before short ones (a v1 channel, the PC’s room in it) keeps its form and still opens: directly, and through the relay', async ({
       request,
       browser,

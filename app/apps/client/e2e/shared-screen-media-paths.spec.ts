@@ -178,6 +178,8 @@ test.describe
       const data = (await shared.json()).data as { id: string; url: string }
       shareId = data.id
       watchUrl = data.url
+      // A short link's channel (v2): its files go through the relay as v1's did.
+      expect(watchUrl).toMatch(/\/watch#c=v2[\w-]{22}&r=/)
     })
 
     test('no snapshot or answer the viewer gets names the church’s path', async ({
