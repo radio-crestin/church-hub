@@ -116,12 +116,14 @@
     "reasons": {
       "livestream": "From the livestream page, you control OBS and YouTube on the church computer.",
       "music": "Music from the church computer plays through its speakers.",
-      "live_translation": "Live translation uses the audio coming into the church computer."
+      "live_translation": "Live translation uses the audio coming into the church computer.",
+      "mixing": "Mixing talks to the sound mixer on the church computer’s network."
     },
     "remoteControl": {
       "livestream": "OBS and YouTube run on the church computer. You control them from here.",
       "music": "Music plays only through the church computer's speakers.",
-      "live_translation": "Live translation runs on the church computer. You start and stop it from here."
+      "live_translation": "Live translation runs on the church computer. You start and stop it from here.",
+      "mixing": "The mixer is connected to the church computer. You control it from here."
     }
   },
   "s3Storage": {

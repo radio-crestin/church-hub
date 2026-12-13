@@ -1,0 +1,88 @@
+{
+  "title": "Mixing",
+  "tabs": {
+    "service": "Service",
+    "mixer": "Mixer",
+    "mixes": "Mixes",
+    "setup": "Setup"
+  },
+  "state": {
+    "disconnected": "Mixer disconnected",
+    "connecting": "Connecting…",
+    "connected": "Connected",
+    "reconnecting": "Mixer not answering"
+  },
+  "strip": {
+    "mute": "Mute",
+    "muteLabel": "Mute {{name}}",
+    "faderLabel": "{{name}} fader",
+    "channel": "Ch {{number}}",
+    "bus": "Bus {{number}}",
+    "main": "Main"
+  },
+  "errors": {
+    "noPermission": "You don’t have permission to change the mixer.",
+    "notConnected": "The mixer isn’t answering, so the change wasn’t made.",
+    "consoleRefused": "The mixer didn’t take the change. Try again.",
+    "generic": "Something went wrong talking to the mixer. Try again."
+  },
+  "empty": {
+    "loading": "Reading the mixer…",
+    "connecting": "Connecting to the mixer…",
+    "notAnsweringTitle": "The mixer isn’t answering",
+    "notAnsweringHint": "Check that it’s on and its network cable is in. Church Hub keeps trying.",
+    "disconnectedTitle": "No mixer connected",
+    "disconnectedHint": "Connect the church’s mixer in Setup, or try the practice mixer.",
+    "askToConnect": "Ask whoever looks after the sound to connect the mixer.",
+    "openSetup": "Open Setup"
+  },
+  "notice": {
+    "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
+    "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
+    "setupLocked": "Only someone with the right to set up the mixer can change it here."
+  },
+  "service": {
+    "strips": "Strips"
+  },
+  "mixer": {
+    "channels": "Channels",
+    "buses": "Buses"
+  },
+  "setup": {
+    "connect": "Connect",
+    "current": {
+      "title": "This computer’s mixer",
+      "none": "No mixer chosen yet. Find one below or type its address.",
+      "firmware": "Firmware {{version}}",
+      "disconnect": "Disconnect"
+    },
+    "errors": {
+      "no_answer": "Nothing answered at this address. Check that the mixer is on and on the same network.",
+      "connect_failed": "This computer couldn’t open a connection. Restart Church Hub and try again."
+    },
+    "find": {
+      "title": "Find a mixer",
+      "description": "Looks for X32, M32 and X Air mixers on this computer’s network.",
+      "search": "Search",
+      "searching": "Searching…",
+      "failed": "The search didn’t work. Try again.",
+      "none": "No mixer answered. Check that it’s on and on the same network, or type its address.",
+      "connected": "Connected"
+    },
+    "address": {
+      "title": "Connect by address",
+      "description": "You’ll find the mixer’s IP address in its network settings.",
+      "kind": "Mixer",
+      "x32": "X32 or M32",
+      "xair": "X Air (XR12, XR16, XR18, MR18)",
+      "host": "IP address",
+      "port": "Port"
+    },
+    "practice": {
+      "title": "Practice mixer",
+      "description": "A pretend X32 with a small band, to learn Mixing without touching the real sound.",
+      "use": "Use the practice mixer",
+      "inUse": "In use"
+    }
+  }
+}
