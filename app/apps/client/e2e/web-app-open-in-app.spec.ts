@@ -30,7 +30,7 @@ const PLAY_SIGNING_KEY =
 const PLAY_STORE_FALLBACK =
   'S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dro.radiocrestin.churchhub'
 const intentTo = (page: string) =>
-  `intent://hub.radiocrestin.ro${page}#Intent;scheme=https;package=ro.radiocrestin.churchhub;${PLAY_STORE_FALLBACK};end`
+  `intent://hub.radiocrestin.ro${page}#Intent;scheme=churchhub;package=ro.radiocrestin.churchhub;${PLAY_STORE_FALLBACK};end`
 
 type DeviceName = keyof typeof devices
 
