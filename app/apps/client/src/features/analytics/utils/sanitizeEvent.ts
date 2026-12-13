@@ -30,6 +30,27 @@ function isAllowed(event: string, key: string): boolean {
   return !!prefix && key.startsWith(prefix)
 }
 
+/** PostHog's project token and the random ids it reports under: sent as they are (the scrub would take them for secrets). */
+const IDENTIFIERS = new Set([
+  'token',
+  'distinct_id',
+  '$device_id',
+  '$session_id',
+  '$window_id',
+  '$insert_id',
+  'install_id',
+])
+
+function sanitizeValue(
+  key: string,
+  value: unknown,
+  page: string,
+  known: KnownSecrets,
+): unknown {
+  if (key === '$snapshot_data') return maskSnapshot(value, page, known)
+  return IDENTIFIERS.has(key) ? value : scrubSecretsIn(value, known)
+}
+
 /** The web app's church, by its address (`/<slug>/…`): never in what is sent. */
 function knownSecrets(): KnownSecrets {
   const slug = churchSlug()
@@ -54,11 +75,9 @@ export function sanitizeEvent(
   const known = knownSecrets()
   const properties: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(event.properties ?? {})) {
-    if (!isAllowed(event.event, key)) continue
-    properties[key] =
-      key === '$snapshot_data'
-        ? maskSnapshot(value, page, known)
-        : scrubSecretsIn(value, known)
+    if (isAllowed(event.event, key)) {
+      properties[key] = sanitizeValue(key, value, page, known)
+    }
   }
   if (properties.$snapshot_data === null) return null
 

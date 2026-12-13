@@ -35,14 +35,34 @@ const replace =
   (text) =>
     text.replace(pattern, replacement)
 
+/** Names whose whole value is the secret, to the end of the line: every cookie pair, any Authorization scheme. */
+const WHOLE_LINE = /cookie|authorization/i
+
 const NAME = /[\w-]+/g
-const AFTER_NAME = /["']?\s*[:=]\s*["']?/y
-const VALUE = /[^\s"',;&]+/y
+/** What joins a name to its value (`:`, `=`, quotes, escaped JSON's `\"`); group 1 opens a quoted value. */
+const AFTER_NAME = /\\?["']?\s*[:=]\s*(\\?["']?)/y
+/** A quoted value, to its closing quote (or the line's end); read ahead once, never backtracking. */
+const QUOTED: Record<string, RegExp> = {
+  '"': /(?:[^"\\\r\n]|\\.)*/y,
+  "'": /(?:[^'\\\r\n]|\\.)*/y,
+  '\\"': /[^\\\r\n]*/y,
+  "\\'": /[^\\\r\n]*/y,
+}
+const TO_LINE_END = /[^\r\n]*/y
+const WORD = /[^\s"',;&]+/y
+
+/** Where the value starting at `at` ends: its closing quote, the line's end, or the word's. */
+function valueEnd(text: string, at: number, quote: string, name: string) {
+  const value = QUOTED[quote] ?? (WHOLE_LINE.test(name) ? TO_LINE_END : WORD)
+  value.lastIndex = at
+  return value.test(text) ? value.lastIndex : at
+}
 
 /**
- * name: value and name=value secrets, as headers, JSON and settings print
- * them, whatever the name's length: one pass over the names, each tested
- * whole against SECRET_KEY, so nothing backtracks.
+ * name: value and name=value secrets, as headers, JSON (escaped too) and
+ * settings print them, whatever the name's length: one pass over the
+ * names, each tested whole against SECRET_KEY; a quoted value goes to its
+ * closing quote, a cookie or Authorization value to the line's end.
  */
 function redactSecretValues(text: string): string {
   let scrubbed = ''
@@ -51,14 +71,31 @@ function redactSecretValues(text: string): string {
   for (let name = NAME.exec(text); name; name = NAME.exec(text)) {
     if (!SECRET_KEY.test(name[0])) continue
     AFTER_NAME.lastIndex = NAME.lastIndex
-    if (!AFTER_NAME.test(text)) continue
-    VALUE.lastIndex = AFTER_NAME.lastIndex
-    const value = VALUE.exec(text)
-    if (!value) continue
-    scrubbed += `${text.slice(copied, value.index)}<redacted>`
-    copied = NAME.lastIndex = value.index + value[0].length
+    const joint = AFTER_NAME.exec(text)
+    if (!joint) continue
+    const start = AFTER_NAME.lastIndex
+    const end = valueEnd(text, start, joint[1] ?? '', name[0])
+    if (end === start) continue
+    scrubbed += `${text.slice(copied, start)}<redacted>`
+    copied = NAME.lastIndex = end
   }
   return scrubbed + text.slice(copied)
+}
+
+/** A run of 20 or more id characters with letters and digits: a token, a hash, a secret path. */
+const LONG_RUN = /[A-Za-z0-9_-]{20,}/g
+/** A built file's name (`WebSocketContext-B9xk2Lq1.js`): code, not a secret. */
+const CODE_FILE = /^\.(?:m?js|cjs|css|map|wasm|tsx?)\b/
+
+/** Random-looking runs, in addresses and text alike (`/churches/<id>-<secret>/`). */
+function redactRandomRuns(text: string): string {
+  return text.replace(LONG_RUN, (run: string, at: number) => {
+    const random = /\d/.test(run) && /[A-Za-z]/.test(run)
+    const codeFile = CODE_FILE.test(
+      text.slice(at + run.length, at + run.length + 6),
+    )
+    return random && !codeFile ? '<redacted>' : run
+  })
 }
 
 // From each @ only, so the scan stays linear (a letter TLD, so `church-hub@0.1.108` stays a version)
@@ -111,6 +148,7 @@ const RULES: Rule[] = [
     '~',
   ),
   replace(/\/(?:Users|home)\/[^/\s"']+/g, '~'),
+  redactRandomRuns,
 ]
 
 const escapeRegExp = (text: string) =>

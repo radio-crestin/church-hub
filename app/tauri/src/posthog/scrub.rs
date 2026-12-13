@@ -7,7 +7,7 @@
 
 use std::sync::LazyLock;
 
-use regex::Regex;
+use regex::{Captures, Regex};
 use serde_json::Value;
 
 /// Path separators as messages print them: `/`, `\`, `\\` (JSON, `{:?}`), in any run.
@@ -25,46 +25,129 @@ const SECRET_NAME: &str = "token|secret|password|passwd|pwd|api[_-]?key|authoriz
 static SECRET_KEY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!("(?i){SECRET_NAME}")).unwrap());
 
-static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
-    [
+/// One scrub step over a text.
+type Rule = Box<dyn Fn(&str) -> String + Send + Sync>;
+
+fn replace(pattern: &str, replacement: &'static str) -> Rule {
+    let regex = Regex::new(pattern).unwrap();
+    Box::new(move |text| regex.replace_all(text, replacement).into_owned())
+}
+
+static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
+    vec![
         // Sign-in links: /api/auth/user/<token>
-        (r#"(?i)/api/auth/user/[^\s/?#"'<>]+"#, "/api/auth/user/<redacted>"),
-        // Relay rooms, listener and song links: /signal/<secret>/check, /listen/<secret>, /song/<link>
-        (r#"(?i)/(signal|listen|song)/[^\s/?#"'<>]+"#, "/${1}/<redacted>"),
-        // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
-        (r#"([?#&][\w.-]+=)[^&#\s"'<>]*"#, "${1}<redacted>"),
-        (r"(?i)\b(Bearer|Basic)\s+[\w.~+/=-]+", "${1} <redacted>"),
-        (
-            r#"(?i)\b([\w-]*?(?:SECRET_NAME)[\w-]*)(["']?\s*[:=]\s*["']?)[^\s"',;&]+"#,
-            "${1}${2}<redacted>",
+        replace(
+            r#"(?i)/api/auth/user/[^\s/?#"'<>]+"#,
+            "/api/auth/user/<redacted>",
         ),
-        (
+        // Relay rooms, listener and song links: /signal/<secret>/check, /listen/<secret>, /song/<link>
+        replace(
+            r#"(?i)/(signal|listen|song)/[^\s/?#"'<>]+"#,
+            "/${1}/<redacted>",
+        ),
+        // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
+        replace(r#"([?#&][\w.-]+=)[^&#\s"'<>]*"#, "${1}<redacted>"),
+        replace(r"(?i)\b(Bearer|Basic)\s+[\w.~+/=-]+", "${1} <redacted>"),
+        Box::new(redact_secret_values),
+        replace(
             r"\b(?:sk|pk|rk)-[\w-]{16,}|\bAIza[\w-]{35}|\bgh[pousr]_[A-Za-z0-9]{36,}|\bxox[abprs]-[\w-]{10,}|\bAKIA[0-9A-Z]{16}\b",
             "<key>",
         ),
-        (r#"\b(?:https?|wss?)://[^\s/"'?#]+"#, "<address>"),
-        (
+        replace(r#"\b(?:https?|wss?)://[^\s/"'?#]+"#, "<address>"),
+        replace(
             r#"[^\s@"'<>(),;:]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b"#,
             "<email>",
         ),
-        (
+        replace(
             r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b",
             "<ip>",
         ),
-        (
+        replace(
             r"(?i)\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,6}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?",
             "<ip>",
         ),
-        (r#"(?i)\b[a-z]:[\\/]+Users[\\/]+[^\\/\s"']+"#, "~"),
-        (r#"/(?:Users|home)/[^/\s"']+"#, "~"),
+        replace(r#"(?i)\b[a-z]:[\\/]+Users[\\/]+[^\\/\s"']+"#, "~"),
+        replace(r#"/(?:Users|home)/[^/\s"']+"#, "~"),
+        Box::new(redact_random_runs),
     ]
-    .into_iter()
-    .map(|(pattern, replacement)| {
-        let pattern = pattern.replace("SECRET_NAME", SECRET_NAME);
-        (Regex::new(&pattern).unwrap(), replacement)
-    })
-    .collect()
 });
+
+/// Names whose whole value is the secret, to the end of the line: every cookie pair, any Authorization scheme.
+static WHOLE_LINE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("(?i)cookie|authorization").unwrap());
+
+/// A name holding a secret word and what joins it to its value (`:`, `=`,
+/// quotes, escaped JSON's `\"`); group 2 opens a quoted value.
+static SECRET_NAME_JOINT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r#"(?i)\b([\w-]*?(?:{SECRET_NAME})[\w-]*)\\?["']?\s*[:=]\s*(\\?["']?)"#
+    ))
+    .unwrap()
+});
+
+static DOUBLE_QUOTED: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"^(?:[^"\\\r\n]|\\.)*"#).unwrap());
+static SINGLE_QUOTED: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"^(?:[^'\\\r\n]|\\.)*"#).unwrap());
+static ESCAPED_QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^\\\r\n]*").unwrap());
+static TO_LINE_END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^\r\n]*").unwrap());
+static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"^[^\s"',;&]+"#).unwrap());
+
+/// How long the value at the start of `rest` is: to its closing quote, the line's end, or the word's.
+fn value_len(rest: &str, quote: &str, name: &str) -> usize {
+    let value: &Regex = match quote {
+        "\"" => &DOUBLE_QUOTED,
+        "'" => &SINGLE_QUOTED,
+        "\\\"" | "\\'" => &ESCAPED_QUOTED,
+        _ if WHOLE_LINE.is_match(name) => &TO_LINE_END,
+        _ => &WORD,
+    };
+    value.find(rest).map_or(0, |found| found.end())
+}
+
+/// name: value and name=value secrets, as headers, JSON (escaped too) and
+/// settings print them, whatever the name's length and spacing.
+fn redact_secret_values(text: &str) -> String {
+    let mut scrubbed = String::with_capacity(text.len());
+    let (mut copied, mut at) = (0, 0);
+    while let Some(found) = SECRET_NAME_JOINT.captures_at(text, at) {
+        let start = found.get(0).map_or(at, |joint| joint.end());
+        let len = value_len(&text[start..], &found[2], &found[1]);
+        if len == 0 {
+            at = start;
+            continue;
+        }
+        scrubbed.push_str(&text[copied..start]);
+        scrubbed.push_str("<redacted>");
+        copied = start + len;
+        at = copied;
+    }
+    scrubbed.push_str(&text[copied..]);
+    scrubbed
+}
+
+/// A run of 20 or more id characters: a token, a hash, a secret path, when it holds letters and digits.
+static LONG_RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new("[A-Za-z0-9_-]{20,}").unwrap());
+/// A built file's name (`WebSocketContext-B9xk2Lq1.js`): code, not a secret.
+static CODE_FILE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\.(?:m?js|cjs|css|map|wasm|tsx?)\b").unwrap());
+
+/// Random-looking runs, in addresses and text alike (`/churches/<id>-<secret>/`).
+fn redact_random_runs(text: &str) -> String {
+    LONG_RUN
+        .replace_all(text, |found: &Captures| {
+            let run = &found[0];
+            let after = &text[found.get(0).map_or(0, |m| m.end())..];
+            let random = run.bytes().any(|b| b.is_ascii_digit())
+                && run.bytes().any(|b| b.is_ascii_alphabetic());
+            if random && !CODE_FILE.is_match(after) {
+                "<redacted>".to_string()
+            } else {
+                run.to_string()
+            }
+        })
+        .into_owned()
+}
 
 /// What only this machine knows: its home folder, its computer and user name.
 #[derive(Default)]
@@ -135,12 +218,15 @@ fn cut(scrubbed: &str) -> String {
 
 /// The text scrubbed; a longer one scrubbed over WINDOW, then cut.
 pub fn scrub_text(text: &str, known: &Known) -> String {
-    let scrubbed = known_rules(known).iter().chain(RULES.iter()).fold(
+    let known_scrubbed = known_rules(known).iter().fold(
         head(text, WINDOW).to_string(),
         |scrubbed, (pattern, replacement)| {
             pattern.replace_all(&scrubbed, *replacement).into_owned()
         },
     );
+    let scrubbed = RULES
+        .iter()
+        .fold(known_scrubbed, |scrubbed, rule| rule(&scrubbed));
     if text.len() > MAX_TEXT {
         cut(&scrubbed)
     } else {
@@ -262,7 +348,7 @@ mod tests {
     fn removes_credentials_and_keys() {
         assert_eq!(
             scrub("Authorization: Bearer eyJ.abc-def"),
-            "Authorization: <redacted> <redacted>"
+            "Authorization: <redacted>"
         );
         assert_eq!(
             scrub("password=hunter2; cookie: sid=1"),
@@ -301,6 +387,50 @@ mod tests {
         assert_eq!(
             scrub("peer 10.0.0.2 and fe80::1c2:3d and 2001:db8:0:0:0:0:2:1"),
             "peer <ip> and <ip> and <ip>"
+        );
+    }
+
+    #[test]
+    fn redacts_escaped_json_quoted_values_cookies_and_any_authorization() {
+        assert_eq!(
+            scrub(r#"{\"deviceToken\":\"abc\"}"#),
+            r#"{\"deviceToken\":\"<redacted>\"}"#
+        );
+        assert_eq!(
+            scrub(r#""newPassword":"correct horse, battery staple""#),
+            r#""newPassword":"<redacted>""#
+        );
+        assert_eq!(scrub("Cookie: a=1; b=2; c=3"), "Cookie: <redacted>");
+        assert_eq!(
+            scrub("Set-Cookie: sid=xyz; Path=/; HttpOnly\nnext line stays"),
+            "Set-Cookie: <redacted>\nnext line stays"
+        );
+        assert_eq!(
+            scrub(r#"Authorization: Digest username="ion", nonce="n1""#),
+            "Authorization: <redacted>"
+        );
+        assert_eq!(
+            scrub("Authorization: Token abc123"),
+            "Authorization: <redacted>"
+        );
+    }
+
+    #[test]
+    fn redacts_random_looking_runs_in_paths_and_text() {
+        let church = "AbCdEfGh12345678-Zx9yW8vU7tS6rQ5pO4nM3lK2jI1hG0fEdCbA_-zYxWv";
+        assert_eq!(
+            scrub(&format!(
+                "GET https://r2.example/churches/{church}/snapshots/1.json.gz"
+            )),
+            "GET <address>/churches/<redacted>/snapshots/1.json.gz"
+        );
+        assert_eq!(
+            scrub("session a1B2c3D4e5F6g7H8i9J0k ended"),
+            "session <redacted> ended"
+        );
+        assert_eq!(
+            scrub("at WebSocketContext-B9xk2Lq1Zz8aaa9bbbb.js:12:3 in useAnalyticsConsentHookWithFallback"),
+            "at WebSocketContext-B9xk2Lq1Zz8aaa9bbbb.js:12:3 in useAnalyticsConsentHookWithFallback"
         );
     }
 

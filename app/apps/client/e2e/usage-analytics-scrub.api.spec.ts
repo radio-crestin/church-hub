@@ -50,6 +50,40 @@ test('a secret is redacted after any name length and any spaces', () => {
   expect(scrubSecrets('Bearer      tok.abc')).toBe('Bearer <redacted>')
 })
 
+test('escaped JSON, quoted values, every cookie and any Authorization are redacted', () => {
+  expect(scrubSecrets('{\\"deviceToken\\":\\"abc\\"}')).toBe(
+    '{\\"deviceToken\\":\\"<redacted>\\"}',
+  )
+  expect(scrubSecrets('"newPassword":"correct horse, battery staple"')).toBe(
+    '"newPassword":"<redacted>"',
+  )
+  expect(scrubSecrets('Cookie: a=1; b=2; c=3')).toBe('Cookie: <redacted>')
+  expect(
+    scrubSecrets('Set-Cookie: sid=xyz; Path=/; HttpOnly\nnext line stays'),
+  ).toBe('Set-Cookie: <redacted>\nnext line stays')
+  expect(scrubSecrets('Authorization: Digest username="ion", nonce="n1"')).toBe(
+    'Authorization: <redacted>',
+  )
+  expect(scrubSecrets('Authorization: Token abc123')).toBe(
+    'Authorization: <redacted>',
+  )
+})
+
+test('random-looking runs go, in paths and text; built file names stay', () => {
+  const church = 'AbCdEfGh12345678-Zx9yW8vU7tS6rQ5pO4nM3lK2jI1hG0fEdCbA_-zYxWv'
+  expect(
+    scrubSecrets(
+      `GET https://r2.example/churches/${church}/snapshots/1.json.gz`,
+    ),
+  ).toBe('GET <address>/churches/<redacted>/snapshots/1.json.gz')
+  expect(scrubSecrets('session a1B2c3D4e5F6g7H8i9J0k ended')).toBe(
+    'session <redacted> ended',
+  )
+  const stackLine =
+    'at WebSocketContext-B9xk2Lq1Zz8aaa9bbbb.js:12:3 in useAnalyticsConsentHookWithFallback'
+  expect(scrubSecrets(stackLine)).toBe(stackLine)
+})
+
 test('a secret or an email across the 8 KB cut is scrubbed before the cut', () => {
   const pad = (before: number) => 'a '.repeat((MAX_TEXT - before) / 2)
   const key = scrubSecrets(`${pad(8)}sk-${'test'.repeat(5)} rest`)

@@ -24,7 +24,7 @@ export async function readNoticedSegment(
   if (!ref || notice.prevSeq !== identity.seq || notice.seq !== next)
     return null
   if (ref.seq !== next) return null
-  const segment = await readGzip<Segment>(`${identity.readUrl}/${ref.key}`)
+  const segment = await readGzip<Segment>(identity.readUrl, ref.key)
     .then((read) => (read.seq === ref.seq ? read : null))
     .catch((error) => {
       logger.debug(`Announced segment not read: ${error}`)
