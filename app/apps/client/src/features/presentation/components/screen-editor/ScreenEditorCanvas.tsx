@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PreviewTexts, SelectedElement } from './hooks/useEditorState'
-import { SAMPLE_CONTENT } from './sampleContent'
+import { sampleContent } from './sampleContent'
 import type {
   BibleContentConfig,
   Constraints,
@@ -482,7 +482,10 @@ export function ScreenEditorCanvas({
   const [displaySize, setDisplaySize] = useState({ width: 800, height: 450 })
 
   const config = screen.contentConfigs[contentType]
-  const defaultSample = SAMPLE_CONTENT[contentType]
+  const defaultSample = useMemo(
+    () => sampleContent(t)[contentType],
+    [contentType, t],
+  )
   const canvasWidth = screen.width
   const canvasHeight = screen.height
 

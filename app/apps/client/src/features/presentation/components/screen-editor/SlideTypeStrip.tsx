@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { sampleContentData } from './sampleContent'
+import { sampleContent, sampleContentData } from './sampleContent'
 import type { ContentType, ScreenWithConfigs } from '../../types'
 import { ScreenPreview } from '../ScreenPreview'
 
@@ -40,6 +40,7 @@ export function SlideTypeStrip({
   testIdPrefix = 'screen-editor-slide',
 }: SlideTypeStripProps) {
   const { t } = useTranslation('presentation')
+  const samples = sampleContent(t)
 
   return (
     <div
@@ -62,7 +63,7 @@ export function SlideTypeStrip({
               <ScreenPreview
                 screen={screen}
                 contentType={contentType}
-                contentData={sampleContentData(contentType)}
+                contentData={sampleContentData(contentType, samples)}
                 contentKey={`strip-${contentType}`}
                 playVideo={false}
               />
