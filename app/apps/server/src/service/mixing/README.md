@@ -53,7 +53,7 @@ HTTP (`routes/mixing.ts`, OpenAPI in `openapi/paths/mixing.ts`):
 | `POST /api/mixing/connect` `{ kind, host?, port? }`: saves it (app setting `mixing_console`, never synced), connects again at start | `mixing.setup` |
 | `POST /api/mixing/disconnect`: forgets it | `mixing.setup` |
 
-WebSocket: `mixing_status` (payload `MixingStatus`) and `mixing_strips` (`{ strips }`). `/api/mixing` is PC-only in the web app.
+WebSocket: `mixing_changed` with `{ what: 'status' | 'strips', updatedAt }` and nothing else; a page reads the status or the state again through the routes above, which check `mixing.view` on every request (so a permission taken away applies at once). Console data never goes out on the socket. In-process listeners (`onMixingEvent`) get the full events. `/api/mixing` is PC-only in the web app.
 
 ## Connection
 
@@ -72,6 +72,6 @@ interface MixLayer {
 }
 ```
 
-- The effective mix is `default`, then the scene's layer, then the song's: merge by `(target, param)` (for example `channel:3:on`, `send:1:5:level`), last wins. Apply only what differs from the console (compare with `readMixState()` and a send read), as one `applyMix` call, and log the returned `applied` as one batch: undo writes each `before` back unless the console has since changed it (an `on`/`level` the operator moved, seen in `mixing_strips`).
+- The effective mix is `default`, then the scene's layer, then the song's: merge by `(target, param)` (for example `channel:3:on`, `send:1:5:level`), last wins. Apply only what differs from the console (compare with `readMixState()` and a send read), as one `applyMix` call, and log the returned `applied` as one batch: undo writes each `before` back unless the console has since changed it (an `on`/`level` the operator moved, seen as a `strips` event from `onMixingEvent`).
 - The old OBS-scene rules (`mixerChannelActions`, `/ch/NN/mix/on` mute/unmute in `service/livestream/mixer/scene-handler.ts`) migrate as scene layers of `{ target: channel, param: 'on' }` values; then `service/livestream/mixer`, its routes and `mixer_config`/`mixer_channels` can go. The plan prefers stream-bus sends over main mutes; the layer shape takes either.
 - `applyMix` writes and reads back one value at a time (an X32 answers in milliseconds). Fades or many values per second would want a write without read-back, added to `applyMix` rather than beside it.
