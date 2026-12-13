@@ -5,6 +5,7 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
   cutHubLibrary,
+  DEMO_LIBRARY_SONGS,
   routeHubLibrary,
   routeRadioCrestinBibles,
 } from './helpers/hub-library'
@@ -28,6 +29,8 @@ const PHONE = { width: 390, height: 844 }
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 const DEMO_SONG = 'Cât de mare ești Isus'
+/** Its title in Church Hub's library, as written there (ş with a cedilla). */
+const DEMO_SONG_IN_LIBRARY = DEMO_LIBRARY_SONGS[0].title
 
 const phoneApp = new PhoneAppServer()
 
@@ -162,6 +165,40 @@ test.describe('The phone app with no church computer', () => {
     await app.getByTestId('phone-start-guest').click()
     await waitForApp(app)
     expect(await findSong(app, title)).toBeDefined()
+    await phone.close()
+  })
+
+  test('used without an account, it adds songs from Church Hub’s library on the backend', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await cutHubLibrary(phone)
+    await app.getByTestId('phone-start-guest').click()
+    await waitForApp(app)
+
+    // "Download songs" is the library on the backend: offline, it says so.
+    await app.getByTestId('mobile-tab-songs').click()
+    await app.getByRole('button', { name: 'Download songs' }).click()
+    const screen = app.getByTestId('church-hub-library')
+    await expect(screen).toContainText('The library can’t be reached.')
+
+    await phone.unrouteAll({ behavior: 'ignoreErrors' })
+    await routeHubLibrary(phone)
+    await screen.getByRole('button', { name: 'Try again' }).click()
+    await app.getByTestId('library-search').fill('cat de mare')
+    const song = screen.getByTestId('library-song')
+    await expect(song).toHaveCount(1)
+    await song
+      .getByRole('button', { name: `Add: ${DEMO_SONG_IN_LIBRARY}` })
+      .click()
+    await expect(
+      song.getByRole('button', { name: `Added: ${DEMO_SONG_IN_LIBRARY}` }),
+    ).toBeDisabled()
+
+    const added = await findSong(app, DEMO_SONG_IN_LIBRARY)
+    expect(added).toBeDefined()
+    await app.getByTestId('discovery-back').click()
+    await expect(app.getByText(DEMO_SONG_IN_LIBRARY).first()).toBeVisible()
     await phone.close()
   })
 
