@@ -1,0 +1,170 @@
+import {
+  type BrowserContext,
+  expect,
+  type Frame,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { PublicAppServer } from './helpers/public-app'
+import { pageApi, waitForApp, waitForLibrary } from './helpers/web-app'
+
+/**
+ * A guest's and the demo's app opens before its whole library is in
+ * (worker/fillSongLibrary.ts): the browser server starts on the songs its
+ * first screens show (a songs list's first page, the demo's songs), then
+ * streams in every other song, seeded and indexed for search as it
+ * arrives, and the Bible after it. The later songs are held back here, so
+ * what shows before they arrive is certain.
+ */
+
+const publicApp = new PublicAppServer()
+
+const DEMO_SONG = 'Cât de mare ești Isus'
+const FIRST_SLIDE = 'Cât de mare ești Isus, cât ești Tu de frumos!'
+/** A song near the end of the library by title: only in the later songs. */
+const LATE_SONG = 'Zidul casei mele'
+
+const LANDING_PATH = '/e2e-staged-landing'
+const LANDING_HTML = `<!doctype html><html><body style="margin:0">
+<iframe id="demo" src="/demo?lang=en&theme=light" width="1440" height="900"
+  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
+</body></html>`
+
+/** Holds the later songs' download until the returned release is called. */
+async function holdLaterSongs(context: BrowserContext): Promise<() => void> {
+  let release = () => {}
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await context.route('**/default-songs.later.ndjson*', async (route) => {
+    await released
+    await route.continue()
+  })
+  return release
+}
+
+async function songTitles(page: Page | Frame, query: string) {
+  const answer = await pageApi(
+    page,
+    'GET',
+    `/api/songs/search?q=${encodeURIComponent(query)}`,
+  )
+  return ((answer.json?.data ?? []) as { title: string }[]).map((s) => s.title)
+}
+
+async function libraryLoading(page: Page | Frame) {
+  return (await pageApi(page, 'GET', '/api/sync/library-loading')).json?.data
+}
+
+test.describe
+  .serial('A guest’s or the demo’s app opens before its whole library', () => {
+    test.setTimeout(300_000)
+
+    test.beforeAll(async () => {
+      // The public app's build (the whole app and its server) takes a while.
+      test.setTimeout(300_000)
+      await publicApp.start()
+    })
+
+    test.afterAll(async () => {
+      await publicApp.stop()
+    })
+
+    test('the demo is ready on its first songs, and search covers the whole library once it is in', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width: 1500, height: 950 },
+      })
+      const release = await holdLaterSongs(context)
+      const page = await context.newPage()
+      await page.route(`${publicApp.url}${LANDING_PATH}`, (route) =>
+        route.fulfill({ contentType: 'text/html', body: LANDING_HTML }),
+      )
+      await page.addInitScript(() => {
+        const heard: string[] = []
+        Object.assign(window, { heard })
+        window.addEventListener('message', (event) => {
+          if (typeof event.data?.type === 'string') heard.push(event.data.type)
+        })
+      })
+      await page.goto(`${publicApp.url}${LANDING_PATH}`)
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () => (window as unknown as { heard: string[] }).heard,
+            ),
+          { timeout: 60_000 },
+        )
+        .toContain('church-hub-demo:ready')
+      const demo = page.frame({ url: (url) => url.pathname === '/demo' })
+      if (!demo) throw new Error('no /demo frame')
+
+      // Ready while the rest of the library is still on its way: the
+      // landing's song open and live, its four bookmarks.
+      expect(await libraryLoading(demo)).toMatchObject({ songs: true })
+      await expect(demo.getByText(DEMO_SONG).first()).toBeVisible()
+      const state = await pageApi(demo, 'GET', '/api/presentation/state')
+      expect(JSON.stringify(state.json?.data)).toContain('ești Isus')
+      const bookmarks = await pageApi(demo, 'GET', '/api/song-bookmarks')
+      expect(bookmarks.json?.data as unknown[]).toHaveLength(4)
+      // The app says so; search covers the songs in so far.
+      await expect(
+        demo.getByTestId('library-loading-indicator').first(),
+      ).toContainText('Loading songs…')
+      expect(await songTitles(demo, LATE_SONG)).not.toContain(LATE_SONG)
+
+      release()
+      await waitForLibrary(demo)
+      expect(await songTitles(demo, LATE_SONG)).toContain(LATE_SONG)
+      expect(await songTitles(demo, FIRST_SLIDE)).toContain(DEMO_SONG)
+      const bibles = await pageApi(demo, 'GET', '/api/bible/translations')
+      expect((bibles.json?.data as unknown[]).length).toBeGreaterThan(0)
+      await expect(demo.getByTestId('library-loading-indicator')).toHaveCount(0)
+      await expect(demo.getByTestId('songs-library-loading-more')).toHaveCount(
+        0,
+      )
+      await context.close()
+    })
+
+    test('a guest’s songs list fills in behind it, and a start cut short goes on with it', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+      })
+      const release = await holdLaterSongs(context)
+      const first = await context.newPage()
+      await first.goto(`${publicApp.url}/songs`)
+      await waitForApp(first)
+
+      // The list opens on its first page, saying more are on their way.
+      expect(await libraryLoading(first)).toMatchObject({ songs: true })
+      await expect(first.getByTestId('song-card').first()).toBeVisible()
+      await expect(
+        first.getByTestId('songs-library-loading-more'),
+      ).toBeVisible()
+      expect(await songTitles(first, LATE_SONG)).not.toContain(LATE_SONG)
+
+      // Closed before the rest arrived: the next start goes on with it.
+      await first.close()
+      release()
+      const next = await context.newPage()
+      await next.goto(`${publicApp.url}/songs`)
+      await waitForApp(next)
+      await waitForLibrary(next)
+      expect(await songTitles(next, LATE_SONG)).toContain(LATE_SONG)
+      await next
+        .getByPlaceholder(/Search songs…|Caută cântări…/)
+        .fill(LATE_SONG)
+      await expect(
+        next.getByTestId('song-card-title').filter({ hasText: LATE_SONG }),
+      ).toBeVisible({ timeout: 15_000 })
+      await expect(next.getByTestId('songs-library-loading-more')).toHaveCount(
+        0,
+      )
+      await context.close()
+    })
+  })

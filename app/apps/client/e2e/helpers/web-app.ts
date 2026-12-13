@@ -89,7 +89,7 @@ export async function keepServerBusy(page: Page) {
  * first sync (or a guest's song library) and the Bible fill in after the
  * app opens.
  */
-export async function waitForLibrary(page: Page) {
+export async function waitForLibrary(page: AppPage) {
   await expect
     .poll(
       async () => {
