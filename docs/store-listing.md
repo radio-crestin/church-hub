@@ -22,44 +22,46 @@ Every text below is within its store's limit: the counts in brackets are charact
 
 ### Name and title
 
-- Play title [29 / 30]: `Church Hub: cântări și Biblia`
-- App Store name [10 / 30]: `Church Hub`
+The name leads with the remote; the subtitle says what it puts on the screen.
+
+- Play title [23 / 30]: `Church Hub: telecomandă`
+- App Store name [23 / 30]: `Church Hub: telecomandă`
 - App Store subtitle [30 / 30]: `Cântări și Biblia pe proiector`
 
-### Play short description [72 / 80]
+### Play short description [80 / 80]
 
 ```text
-Afișează cântările și Biblia pe ecranul bisericii, direct de pe telefon.
+Telecomandă pentru Church Hub: cântări și versete pe ecran, de oriunde din sală.
 ```
 
-### App Store promotional text [161 / 170]
+### App Store promotional text [165 / 170]
 
 ```text
-Scanezi codul de pe calculatorul bisericii și schimbi slide-urile cântării de oriunde din sală, chiar și de lângă amvon. Gratuit, fără abonament și fără reclame.
+Telecomanda pentru calculatorul bisericii: scanezi codul din Church Hub și schimbi slide-urile de oriunde din sală, chiar și de lângă amvon. Gratuit și fără reclame.
 ```
 
-### App Store keywords [90 / 100]
+### App Store keywords [91 / 100]
 
-Words already in the name or subtitle (Church, Hub, cântări, Biblia, proiector) are indexed anyway and are left out. The list also fits in 100 bytes (97), in case App Store Connect counts the diacritics' two bytes.
+„Telecomandă” is in the name, so it is indexed already; `telecomanda` comes first anyway, for searches typed without the diacritic. Words of the subtitle (cântări, Biblia, proiector) are left out. The list also fits in 100 bytes (97), in case App Store Connect counts the diacritics' two bytes.
 
 ```text
-proiecție,biserică,versete,slujbă,telecomandă,imnuri,laudă,închinare,predică,biblie,psalmi
+telecomanda,control,proiecție,biserică,versete,slujbă,imnuri,laudă,închinare,predică,biblie
 ```
 
-### Description, both stores [1561 / 4000]
+### Description, both stores [1551 / 4000]
 
 ```text
-Cu Church Hub pe telefon afișezi cântările și Biblia pe ecranul bisericii de oriunde din sală, chiar și de lângă amvon.
+Telefonul tău devine telecomanda pentru Church Hub de pe calculatorul bisericii: afișezi cântările și Biblia pe ecran de oriunde din sală, chiar și de lângă amvon.
 
-Telefonul se conectează la calculatorul bisericii pe care e instalat Church Hub (gratuit pentru macOS, Windows și Linux). Pe calculator deschizi Setări > Telefoane, iar pe telefon apeși „Scanează codul QR”. Atât: ești conectat.
+Pe calculator deschizi Setări > Telefoane, iar pe telefon apeși „Scanează codul QR”. Atât: ești conectat. Church Hub pentru calculator e gratuit, pe macOS, Windows și Linux.
 
 Ce poți face de pe telefon
 
-• Cântări: cauți în cântările bisericii și în biblioteca comună de peste 26.000 de cântări în română, cu sau fără diacritice, și vezi gama fiecăreia.
 • Slide-uri: afișezi strofa sau refrenul și treci mai departe cu „Următor”. Ce e pe ecran e încadrat cu roșu.
+• Proiecție: vezi ce e pe ecran acum, mergi înainte sau înapoi și ascunzi ce se afișează.
+• Cântări: cauți în cântările bisericii și în biblioteca comună de peste 26.000 de cântări în română, cu sau fără diacritice, și vezi gama fiecăreia.
 • Biblia: scrii „Ioan 3:16” și afișezi versetul. Poți căuta și după cuvânt, în mai multe traduceri.
 • Prezentări: deschizi prezentarea pentru slujbă și o parcurgi pas cu pas, cu gama fiecărei cântări.
-• Proiecție: vezi ce e pe ecran acum, mergi înainte sau înapoi și ascunzi ce se afișează.
 • Marcaje: ai la îndemână cântările alese pentru slujba de azi.
 
 Și din afara bisericii
@@ -77,54 +79,64 @@ Cântările, prezentările și setările stau pe calculatorul bisericii. Camera 
 Ai nevoie de un calculator cu Church Hub. Îl descarci gratuit de pe hub.radiocrestin.ro.
 ```
 
-When the phone's first screen offers the demo and the no-account choice (the phone-start and phone-demo work), replace the last paragraph with these two (the description is then 1770 / 4000). The button names are the app's own (`sections.apiUrl.demo.try` and `sections.apiUrl.start.guest.title` in `settings.json`).
+Once phone-start and phone-demo land, the last paragraph becomes these two: the demo, and read-only browsing with no church connected. „Încearcă demo-ul” is the app's own button (`sections.apiUrl.demo.try`); take the browsing wording from phone-start's branch once it reports.
 
 ```text
-Nu ai calculatorul bisericii la îndemână? Apasă „Încearcă demo-ul” și vezi cum merge, într-o biserică demo. Sau alege „Folosește fără cont”: cântările, Biblia și prezentările rămân pe telefon, fără cont și fără calculator.
+Nu ai calculatorul bisericii la îndemână? Apasă „Încearcă demo-ul” și vezi cum merge, într-o biserică demo. Fără o biserică conectată, poți răsfoi cântările și Biblia.
 
 Aplicația pentru calculator o descarci gratuit de pe hub.radiocrestin.ro.
 ```
+
+With sign-in on the phone (Google and Sign in with Apple), this line goes after the second paragraph; check it against the app's own buttons:
+
+```text
+Sau te conectezi cu Google ori cu Apple și îți deschizi bisericile.
+```
+
+With both, the description is 1774 / 4000.
 
 ## English
 
 ### Name and title
 
-- Play title [27 / 30]: `Church Hub: songs and Bible`
-- App Store name [10 / 30]: `Church Hub`
+- Play title [26 / 30]: `Church Hub: remote control`
+- App Store name [26 / 30]: `Church Hub: remote control`
 - App Store subtitle [29 / 30]: `Songs and Bible on the screen`
 
-### Play short description [71 / 80]
+### Play short description [74 / 80]
 
 ```text
-Put songs and Bible verses on the church screen, right from your phone.
+A remote for Church Hub: put songs and verses on the screen from anywhere.
 ```
 
-### App Store promotional text [157 / 170]
+### App Store promotional text [160 / 170]
 
 ```text
-Scan the code on the church computer and move through a song's slides from anywhere in the room, even from the pulpit. Free, with no subscription and no ads.
+The remote for your church computer: scan the code in Church Hub and move through the slides from anywhere in the room, even from the pulpit. Free, with no ads.
 ```
 
-### App Store keywords [97 / 100]
+### App Store keywords [88 / 100]
+
+"Remote control" is in the name and indexed already; `clicker` leads the list as its other name. Words of the subtitle (songs, Bible, screen) are left out.
 
 ```text
-worship,lyrics,projector,presentation,remote,slides,hymns,sermon,verses,praise,romanian,scripture
+clicker,worship,lyrics,projector,presentation,slides,hymns,sermon,verses,praise,romanian
 ```
 
-### Description, both stores [1511 / 4000]
+### Description, both stores [1507 / 4000]
 
 ```text
-With Church Hub on your phone, you put songs and Bible verses on the church screen from anywhere in the room, even from the pulpit.
+Your phone becomes the remote for Church Hub on the church computer: put songs and Bible verses on the screen from anywhere in the room, even from the pulpit.
 
-The phone connects to the church computer running Church Hub (free for macOS, Windows and Linux). On the computer, open Settings > Phones; on the phone, tap "Scan the QR code". That's it: you're connected.
+On the computer, open Settings > Phones; on the phone, tap "Scan the QR code". That's it: you're connected. Church Hub for the computer is free, for macOS, Windows and Linux.
 
 What you can do from your phone
 
-• Songs: search the church's own songs and the shared library of more than 26,000 Romanian songs, with or without diacritics, and see each song's key.
 • Slides: show a verse or the chorus and move on with "Next". What is on the screen is outlined in red.
+• Control room: see what is on the screen now, go forward or back, and hide what is shown.
+• Songs: search the church's own songs and the shared library of more than 26,000 Romanian songs, with or without diacritics, and see each song's key.
 • Bible: type "John 3:16" and show the verse, or search by word, in several translations.
 • Presentations: open the plan for the service and go through it step by step, with each song's key.
-• Control room: see what is on the screen now, go forward or back, and hide what is shown.
 • Bookmarks: keep today's songs at hand.
 
 From outside the church too
@@ -142,13 +154,21 @@ Songs, presentations and settings stay on the church computer. The camera is use
 You need a computer with Church Hub. Download it for free at hub.radiocrestin.ro.
 ```
 
-With the demo and the no-account choice, replace the last paragraph with (then 1700 / 4000):
+Once phone-start and phone-demo land, the last paragraph becomes:
 
 ```text
-No church computer at hand? Tap "Try the demo" and see how it works in a demo church. Or choose "Use without an account": your songs, Bible and presentations stay on your phone, with no account and no computer.
+No church computer at hand? Tap "Try the demo" and see how it works in a demo church. With no church connected, you can browse the songs and the Bible.
 
 Download the computer app for free at hub.radiocrestin.ro.
 ```
+
+With sign-in on the phone, after the second paragraph:
+
+```text
+Or sign in with Google or Apple and open your churches.
+```
+
+With both, the description is 1694 / 4000.
 
 ## Graphics
 
@@ -166,7 +186,7 @@ It uses `<port>` and the next port (the server's LAN stand-in); the services the
 | File | Size | Store |
 |---|---|---|
 | `google-play/icon-512.png` | 512 × 512, 32-bit | Play app icon: `app/tauri/app-icon-ios.png`, the full square (Play rounds the corners) |
-| `google-play/feature-graphic.png` | 1024 × 500 | Play feature graphic: the mark, the name and the tagline on `#111111` |
+| `google-play/feature-graphic.png` | 1024 × 500 | Play feature graphic: the mark, the name and the tagline („Telecomanda pentru ecranul bisericii” / "The remote for the church screen") on `#111111` |
 | `google-play/phone/*.png` | 1080 × 1920 | Play phone screenshots |
 | `app-store/iphone-6.9/*.png` | 1320 × 2868 | App Store iPhone 6.9" |
 | `app-store/ipad-13/*.png` | 2752 × 2064 | App Store iPad 13", in landscape |
@@ -179,6 +199,13 @@ The screenshots, in their listing order (the number in each file name):
 4. `4-bible`: John 3:16 on the screen.
 5. `5-program`: the service plan, item by item, with each song's key.
 
+Re-render once phone-demo and phone-start land (not before):
+- The feature graphic, for its remote-control tagline (already in the script; the PNGs in `store-assets/` still show the old one).
+- A remote-control shot first: the phone driving the screen, with Previous / Next at hand (today's `1-song-live` comes closest; use phone-demo's own remote view if it brings one).
+- A browse shot: the songs or the Bible read-only, with no church connected.
+- The first screen ("Încearcă demo-ul" and connecting to a church), if it reads well on its own.
+- Each needs a scene in `SCENES` in `store-assets.ts`; the browse and first-screen shots open the app with no church connected.
+
 The iPad shots are landscape because the iOS build targets iPad and its wide layout (1376 px) shows the whole app; in portrait (1032 px) the control room runs off the screen. App Store Connect takes either orientation for the 13" iPad. The clock on the slides reads 10:00.
 
 ## Google Play forms
@@ -188,7 +215,7 @@ The iPad shots are landscape because the iOS build targets iPad and its wide lay
 Choose "All or some functionality is restricted", and give these instructions:
 
 > Church Hub is the phone remote for the Church Hub desktop app (free, https://hub.radiocrestin.ro): it connects to the church's computer by scanning a QR code.
-> To try it without a church computer, tap "Try the demo" on the first screen (a demo church; nothing you change is kept), or "Use without an account" (the songs and the Bible on the phone itself). Neither needs an account or a sign-in.
+> To try it without a church computer, tap "Try the demo" on the first screen: a demo church, where nothing you change is kept. With no church connected, you can also browse the songs and the Bible. Neither needs an account or a sign-in.
 
 This depends on the phone's first screen offering the demo (the phone-start and phone-demo work). Until it lands, a reviewer has nothing to connect to: either wait for it, or keep a test computer running with **Access from anywhere** on during review and give its sign-in link (Settings > Phones on the computer, the link under the QR code), to paste into the app's "Server address" field. Its token signs in to that computer only; make a reviewer account with the Presenter role for it, and delete it after review.
 
@@ -245,7 +272,19 @@ All four are optional because each device asks its user first and sends nothing 
 
 Not declared: to connect from outside the church's network (Access from anywhere), the phone and the computer swap their connection details (WebRTC offers, which hold network addresses) through our signaling relay, kept 60 seconds. Play has no IP-address data type, and they are not used for location.
 
-When the phone signs in to Church Hub Cloud (Google, and Sign in with Apple, being built), add Personal info: Email address and Name, collected, not shared, optional, for Account management and App functionality. Play then also asks for a web link where users can ask to delete their account, besides the deletion in the app.
+#### When sign-in reaches the phone
+
+Sign-in (Google, and Sign in with Apple) opens the churches of your account, and the app can delete the account. On the Play build that carries it, add these rows and change the deletion answer:
+
+| Data type | Collected | Shared | Processed ephemerally | Required or optional | Purposes |
+|---|---|---|---|---|---|
+| Personal info: Name | Yes | No | No | Optional | Account management, App functionality |
+| Personal info: Email address | Yes | No | No | Optional | Account management, App functionality |
+| Personal info: User IDs (the account's id) | Yes | No | No | Optional | Account management, App functionality |
+
+- Optional: the app works without signing in (connecting by QR code, the demo, browsing).
+- Do you provide a way for users to request that their data be deleted? Yes: in the app, and at a web link Play asks for besides it. That page does not exist yet: it needs a URL (on hub.radiocrestin.ro) where a signed-in person can delete their account, or ask to.
+- What deleting removes: the account (its name, email, id and sign-ins). The church's songs, presentations and settings stay: they belong to the church, not to the person. Say so in the form's note on retained data.
 
 ## App Store forms
 
@@ -263,7 +302,15 @@ When the phone signs in to Church Hub Cloud (Google, and Sign in with Apple, bei
 
 Not linked: every report carries only a random id the app made, with no account, name, email or IP address beside it (`person_profiles: 'never'`, `$ip: null`, `$geoip_disable`), and nothing is collected until the device's user accepts.
 
-With Church Hub Cloud sign-in on the phone (Google, Sign in with Apple): Contact Info: Email Address and Name, linked, not tracking, App Functionality.
+With sign-in on the phone, add (all linked to the user, none used for tracking):
+
+| Data type | Linked to the user | Used for tracking | Purposes |
+|---|---|---|---|
+| Contact Info: Name | Yes | No | App Functionality |
+| Contact Info: Email Address | Yes | No | App Functionality |
+| Identifiers: User ID (the account's id) | Yes | No | App Functionality |
+
+With Sign in with Apple, the email may be Apple's private relay address; it is still declared.
 
 ### Age rating
 
@@ -271,11 +318,12 @@ Every content question: None. Messaging, user-generated content, advertising, ga
 
 ### App Review information
 
-- Sign-in required: no.
+- Sign-in required: no (sign-in is optional; the demo covers every feature).
 - Notes, for the reviewer:
 
 > Church Hub is the phone remote for the Church Hub desktop app (free for macOS, Windows and Linux: https://hub.radiocrestin.ro). A church operator scans the QR code the computer shows in Settings > Phones, then runs the service from the phone: songs, Bible verses and the service plan, shown on the church's projector.
-> To review it without a church computer, tap "Try the demo" on the first screen: it opens the same app in a demo church, with no account. "Use without an account" also works without a computer: the songs and the Bible stay on the phone.
+> To review it without a church computer, tap "Try the demo" on the first screen: it opens the same app in a demo church, with no account. With no church connected, the songs and the Bible can also be browsed.
+> Signing in (Google or Apple) is optional and opens the churches of your account; the account can be deleted in the app at <the path in the app, once built>. Deleting it removes the account; the church's data stays with the church.
 > The camera is used only to scan that QR code.
 
 The same caveat as Play's App access: this needs the demo on the first screen. Without it, Apple's guidelines 2.1 (app completeness) and 4.2 (minimum functionality) are likely rejections; the fallback is a test computer with Access from anywhere on during review, its sign-in link in the notes, and a short video of the app driving a projector.
@@ -296,9 +344,14 @@ The same caveat as Play's App access: this needs the demo on the first screen. W
 
 ## Before you submit
 
-- **The demo on the first screen** (phone-start, phone-demo): both stores' reviewers need it to get in.
-- **`fix/shell-telemetry-privacy` in the release**: the forms above assume it (opt-in per device, anonymous reports, no shell reports from phones).
-- **Sign in with Apple and account deletion in the app** (being built): submit to the App Store only once both land. The phone signs in with Google, so Apple 4.8 asks for an equivalent private sign-in and 5.1.1(v) for deletion inside the app. Google Play has no such rule, so Play can go first; its Data safety form then also needs the deletion web link.
+The order:
+1. **Both stores** wait for `fix/shell-telemetry-privacy` (the forms assume opt-in per device, anonymous reports, no shell reports from phones) and for the demo on the first screen (phone-start, phone-demo), which both stores' reviewers need to get in.
+2. **Google Play goes first**, with or without sign-in. If its build carries sign-in, file the sign-in rows and the deletion web link with it.
+3. **The App Store goes with sign-in**: Google and Sign in with Apple, plus account deletion in the app. The phone signs in with Google, so Apple 4.8 asks for an equivalent private sign-in, and 5.1.1(v) for deletion inside the app. File the sign-in rows of App Privacy with it, and put where to delete the account in the review notes.
+
+Also:
+- **The deletion web link** (Play, once sign-in is on the phone): a page on hub.radiocrestin.ro to delete the account, or ask to.
+- **The privacy policy's phone section** (`docs/privacy-policy.md`), once browsing and sign-in land: what the phone reads from Radio Crestin's backend when no church is connected, what signing in sends (name, email, the account's id), and how deleting the account works.
 - **China mainland** stays out of the App Store's countries until there is an ICP filing number.
 - **EU trader status** (App Store Connect and Play): Bringes Technology SRL is a trader, so its address, phone and email are shown on the EU listings.
 - **Support URL**: Apple wants a page with a way to reach you. The landing site links GitHub issues; a contact email on it would be safer.

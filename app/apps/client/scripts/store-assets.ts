@@ -46,8 +46,8 @@ const ICON_SVG = join(APP_DIR, 'tauri/app-icon.svg')
 const ICON_SQUARE_PNG = join(APP_DIR, 'tauri/app-icon-ios.png')
 
 const TAGLINE = {
-  ro: 'Cântările și Biblia pe ecranul bisericii, de pe telefon',
-  en: 'Songs and the Bible on the church screen, from your phone',
+  ro: 'Telecomanda pentru ecranul bisericii',
+  en: 'The remote for the church screen',
 }[LANGUAGE]
 
 /** Each store's screen, in CSS pixels × density = the size it asks for. */
