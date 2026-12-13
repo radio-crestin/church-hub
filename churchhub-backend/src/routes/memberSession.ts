@@ -110,11 +110,8 @@ async function clearSession(c: SessionContext) {
   for (const cookie of cleared.getSetCookie()) c.header('Set-Cookie', cookie, { append: true })
 }
 
-/**
- * POST /sync/member/session/refresh (the session cookie): a fresh ticket,
- * while the session lasts and the account hasn't signed out since.
- */
-memberSession.post('/sync/member/session/refresh', async (c) => {
+/** A fresh ticket from this browser's session, while it lasts and the account hasn't signed out since. */
+async function refreshSession(c: SessionContext) {
   requireOwnOrigin(c)
   await limit(c)
   const live = await readLiveSession(c.env, c.req.raw)
@@ -123,7 +120,18 @@ memberSession.post('/sync/member/session/refresh', async (c) => {
     return c.json({ error: 'Sign in again', code: 'no_session' }, 401)
   }
   return c.json(await renew(c, live, createSyncStore(c.env).secret))
-})
+}
+
+/** POST /sync/member/session/refresh (the session cookie): a fresh ticket. */
+memberSession.post('/sync/member/session/refresh', refreshSession)
+
+/**
+ * POST /sync/member/session: where a web app released before better-auth,
+ * still cached in a browser, posts its ticket once signed in. Its ticket
+ * proves nothing here: the session the sign-in just left answers, as a
+ * refresh.
+ */
+memberSession.post('/sync/member/session', refreshSession)
 
 /**
  * DELETE /sync/member/session: sign out, here and wherever else the

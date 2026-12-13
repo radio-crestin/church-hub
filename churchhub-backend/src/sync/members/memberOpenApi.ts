@@ -75,6 +75,18 @@ const ownOrigin = error('Not called from an allowed web app or this service’s 
 
 export const memberOpenApiPaths = {
   '/sync/member/session': {
+    post: {
+      summary: 'A fresh ticket, for a web app released before better-auth',
+      description:
+        'Where a web app released before better-auth, still cached in a browser, posts its ticket once signed in. The ticket proves nothing here: the session the sign-in just left answers, exactly as /sync/member/session/refresh.',
+      security: [{ webSession: [] }],
+      responses: {
+        '200': renewedSession,
+        '401': error('No session: sign in again (no_session)'),
+        '403': ownOrigin,
+        '429': error('Too many requests (rate_limited)'),
+      },
+    },
     delete: {
       summary: 'Sign out everywhere',
       description:

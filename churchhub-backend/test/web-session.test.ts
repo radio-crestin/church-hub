@@ -121,6 +121,20 @@ test('a member signs in once: the session cookie is HttpOnly, Lax and only for t
   expect(listed.status).toBe(401)
 })
 
+test('a web app released before better-auth posts its ticket once signed in: the session answers it, never the ticket', async () => {
+  const { cookie } = await signIn(MEMBER)
+  const released = (session: string | null) =>
+    request('/sync/member/session', {
+      method: 'POST',
+      headers: { Origin: WEB, Authorization: 'Bearer cho_anything.00', ...(session && { Cookie: session }) },
+    })
+  const answered = await released(cookie)
+  expect(answered.status).toBe(200)
+  const renewed = (await answered.json()) as Renewed
+  expect(await verifyTicket('member', renewed.ticket, SYNC_SECRET)).toEqual(MEMBER)
+  expect((await released(null)).status).toBe(401)
+})
+
 test('only the web app and the service’s own pages may use the cookie', async () => {
   const { cookie } = await signIn(MEMBER)
   expect((await refresh(cookie, {})).status).toBe(403)
