@@ -271,61 +271,84 @@
   },
   "story": {
     "title": "One Sunday, from start to finish",
-    "body": "Nine moments of a church day, each shown in the app itself.",
+    "body": "Nine moments of a church day, each on the screens where it happens.",
     "chapters": [
       {
         "time": "Saturday evening",
         "title": "Prepare the presentation",
         "body": "Put the songs, Bible readings, and announcements in order. Next to each song you see its saved key.",
-        "alt": "The “Duminică dimineața” presentation in Church Hub, with four songs and their keys, John 3:16-18, and an announcement"
+        "screens": [
+          "The “Duminică dimineața” presentation in Church Hub, with its songs and their keys, and John 3:16-18"
+        ]
       },
       {
         "time": "Sunday, 9:45",
         "title": "Turn your phone into a remote",
         "body": "In Settings › Phones, scan the code with a phone on the church’s Wi-Fi. Then change slides from anywhere in the room, even from the pulpit.",
-        "alt": "Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons"
+        "screens": [
+          "The church screen, showing the chorus of “Cât de mare ești Isus”",
+          "Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons"
+        ]
       },
       {
         "time": "10:00",
         "title": "Start the presentation from Control room",
         "body": "Control room shows the presentation beside what the room sees, and Next moves it along. The projector, the stage screen, and the livestream each have their own window and look.",
-        "alt": "Control room in Church Hub, with the “Duminică dimineața” presentation and the first verse of “Cât de mare ești Isus” on screen, with its key, Do major, and the time, 10:00"
+        "screens": [
+          "Control room in Church Hub, with the “Duminică dimineața” presentation and the first verse of “Cât de mare ești Isus” on screen",
+          "The church screen, with the first verse and its key, Do major"
+        ]
       },
       {
         "time": "10:05",
         "title": "Find any song on the first try",
         "body": "Someone asks for a song that isn’t in the presentation? The app includes over 26,000 Romanian songs. Search by title or by a line of the lyrics, with or without accents.",
-        "alt": "Songs in Church Hub: “izbavitorul vietii”, typed without accents, finds “Isus e Domnul E Salvatorul”, in Fa major, by a line of its lyrics"
+        "screens": [
+          "Songs in Church Hub: “izbavitorul vietii”, typed without accents, finds “Isus e Domnul E Salvatorul”, in Fa major, by a line of its lyrics"
+        ]
       },
       {
         "time": "10:10",
         "title": "Musicians read the key on stage",
         "body": "The stage screen shows the musicians the song’s key, the time, and, if you turn it on, what comes next.",
-        "alt": "The stage screen in Church Hub, with the first verse of “Doamne sfinte Te mărim”, its key, Re major, the time, 10:10, and the next slide below"
+        "screens": [
+          "The stage screen in Church Hub, with the first verse of “Doamne sfinte Te mărim”, its key, Re major, the time, 10:10, and the next slide below"
+        ]
       },
       {
         "time": "10:30",
         "title": "Search the Bible",
         "body": "Type “John 3:16” and the verse is ready to show. You can also search the whole Bible for a word in several translations.",
-        "alt": "The Bible in Church Hub, with John 3:16 on screen"
+        "screens": [
+          "The Bible in Church Hub, with John 3:16 searched and on screen",
+          "The church screen, with John 3:16"
+        ]
       },
       {
         "time": "10:45",
         "title": "The sermon, in every listener’s language",
         "body": "The sermon is translated as it’s preached. Guests open a link on their phone, choose their language, and listen or read along. It needs internet and an OpenAI or Gemini key.",
-        "alt": "The Live translation page in Church Hub, with the listeners’ link and Romanian translated into English, Hungarian, and Ukrainian"
+        "screens": [
+          "The Live translation page in Church Hub, with the listeners’ link and Romanian translated into English, Hungarian, and Ukrainian",
+          "The Church Hub listeners’ page on a guest’s phone, with the sermon in English"
+        ]
       },
       {
         "time": "Whole service",
         "title": "Livestream on YouTube with OBS",
         "body": "Connect OBS and YouTube once. Then start the livestream in one click, and OBS switches scenes on its own when you show a song, a Bible verse, or an announcement. The guide walks you through setting up OBS.",
-        "alt": "The Livestream page in Church Hub, with the YouTube, OBS, and audio mixer settings above the service’s scenes and the current scene marked in red"
+        "screens": [
+          "The church screen, with John 3:16",
+          "The service’s scenes on the Livestream page in Church Hub, with the Biblie scene current"
+        ]
       },
       {
         "time": "After the service",
         "title": "See what was sung, and in which key",
         "body": "Song keys lists the songs shown today, how many times, and in which key, on the computer or on a phone.",
-        "alt": "Song keys in Church Hub on a phone, with the five songs shown today and the key of each"
+        "screens": [
+          "Song keys in Church Hub on a phone, with the five songs shown today and the key of each"
+        ]
       }
     ]
   },

@@ -6,6 +6,7 @@
 @import "./styles/navigation.css";
 @import "./styles/download-menu.css";
 @import "./styles/hero-scene.css";
+@import "./styles/story-scene.css";
 
 /* The landing page: the app's tokens (DESIGN.md) at a persuasive scale.
    The brand blue (the app mark's square) carries two slabs, the hero's and
@@ -316,10 +317,12 @@
     line-height: 1.28;
   }
 
-  /* The run-of-show: a rail of chapters beside one sticky screen (from
-     48rem). The time sits above each title; from 64rem it is a column of
-     its own, right-aligned against the rail, as on a printed order of
-     service. */
+  /* The run-of-show: a rail of chapters, each with its own room of devices
+     (story-scene.css). On wide screens, once the script runs
+     (src/client/story.ts marks .story-day), one sticky room beside the rail
+     follows the chapter in the middle of the window. The time sits above
+     each title; from 64rem it is a column of its own, right-aligned against
+     the rail, as on a printed order of service. */
   .story-rail {
     --rail-x: 0.3125rem;
     --rail-pad: 2rem;
@@ -382,35 +385,62 @@
     color: var(--color-fg-hint);
   }
 
-  @media (width >= 48rem) {
-    .story-rail {
+  .story-aside {
+    display: none;
+  }
+
+  @media (width >= 64rem) {
+    .story-day[data-enhanced] {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 3rem;
+    }
+
+    .story-day[data-enhanced] .story-rail {
+      grid-column: span 5 / span 5;
       gap: 0;
     }
 
-    .story-chapter {
+    .story-day[data-enhanced] .story-aside {
+      display: block;
+      grid-column: span 7 / span 7;
+    }
+
+    /* Screen readers still meet each chapter's own room, after its words. */
+    .story-day[data-enhanced] .story-room-own {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .story-day[data-enhanced] .story-chapter {
       min-height: 50vh;
       padding-bottom: 4rem;
     }
 
-    .story-chapter::before {
+    .story-day[data-enhanced] .story-chapter::before {
       bottom: 0;
     }
 
-    .story-chapter:last-child {
+    .story-day[data-enhanced] .story-chapter:last-child {
       min-height: 0;
     }
 
-    .story-chapter[data-active]::after {
+    .story-day[data-enhanced] .story-chapter[data-active]::after {
       background: var(--color-primary);
       box-shadow: 0 0 0 4px
         color-mix(in srgb, var(--color-primary) 22%, transparent);
     }
 
-    .story-chapter:not([data-active]) .story-title {
+    .story-day[data-enhanced] .story-chapter:not([data-active]) .story-title {
       color: var(--color-fg-label);
     }
 
-    .story-chapter[data-active] .story-time {
+    .story-day[data-enhanced] .story-chapter[data-active] .story-time {
       color: var(--color-fg);
     }
   }
@@ -438,88 +468,6 @@
     position: sticky;
     top: max(5rem, calc(50vh - 15rem));
     display: grid;
-  }
-
-  .story-frame {
-    display: grid;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    place-items: center;
-    aspect-ratio: 16 / 11;
-    /* Its size comes from its width: the screens inside fit its height. */
-    container-type: size;
-    overflow: hidden;
-    padding: 4.5%;
-    border-radius: 1.25rem;
-    background: var(--color-selected);
-  }
-
-  /* The <img> itself sizes against the frame, in its one cell (the
-     <source> elements would otherwise each take a row). */
-  .story-frame > picture {
-    display: contents;
-  }
-
-  .story-frame > picture > img {
-    grid-area: 1 / 1;
-  }
-
-  .story-frame-stacked {
-    grid-area: 1 / 1;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(0.75rem) scale(0.985);
-    transition:
-      opacity 360ms var(--ease-out-expo),
-      transform 480ms var(--ease-out-expo),
-      visibility 0s linear 360ms;
-  }
-
-  .story-frame-stacked[data-active] {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition:
-      opacity 360ms var(--ease-out-expo),
-      transform 480ms var(--ease-out-expo);
-  }
-
-  .story-shot {
-    max-width: 100%;
-    max-height: 100cqh;
-    width: auto;
-    height: auto;
-    border-radius: 0.5rem;
-    box-shadow:
-      0 0 0 1px var(--color-line),
-      0 18px 40px -20px rgb(0 0 0 / 0.35);
-  }
-
-  .story-shot-phone {
-    border-radius: 1.5rem;
-  }
-
-  /* A window onto the part of a desktop screen the chapter is about. */
-  .story-window {
-    width: 100%;
-    max-height: 100cqh;
-    overflow: hidden;
-    border-radius: 0.5rem;
-    box-shadow:
-      0 0 0 1px var(--color-line),
-      0 18px 40px -20px rgb(0 0 0 / 0.35);
-  }
-
-  .story-window-shot {
-    width: var(--zoom);
-    max-width: none;
-    height: auto;
-    transform: translate(var(--x), var(--y));
-  }
-
-  @media (width < 48rem) {
-    .story-frame:has(.story-shot-phone) {
-      aspect-ratio: 4 / 5;
-    }
   }
 
   /* The rest of the features: a spec sheet on hairlines, the name beside
@@ -708,14 +656,14 @@
 @media (prefers-reduced-motion: reduce) {
   .slide,
   .slide[data-active],
-  .story-frame-stacked,
-  .story-frame-stacked[data-active],
+  .story-room-stacked,
+  .story-room-stacked[data-active],
   .story-chapter::after,
   .faq-icon {
     transition: none;
   }
 
-  .story-frame-stacked {
+  .story-room-stacked {
     transform: none;
   }
 }
