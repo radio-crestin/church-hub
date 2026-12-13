@@ -53,7 +53,7 @@ interface Shot {
   name: string
   take: (page: Page, demo: Demo) => Promise<void>
   /** The screen it is taken on; the desktop window by default. */
-  device?: 'phone' | 'laptop' | 'window'
+  device?: keyof typeof DEVICES
   /**
    * Where the operator clicks on it: its centre is saved, as a share of the
    * screen, in targets.json beside the shots (the landing's tour cursor).
