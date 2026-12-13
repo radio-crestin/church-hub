@@ -15,6 +15,8 @@ interface ReadySignals {
   ready: RegExp[]
   /** A line that means it never will be. */
   failed?: RegExp
+  /** A module Bun loads before the script (`--preload`). */
+  preload?: string
 }
 
 /**
@@ -24,11 +26,11 @@ interface ReadySignals {
 export async function startBackendProcess(
   script: string,
   env: Record<string, string>,
-  { ready, failed }: ReadySignals,
+  { ready, failed, preload }: ReadySignals,
 ): Promise<BackendProcess> {
   const child = spawn(
     process.platform === 'win32' ? 'bun.exe' : 'bun',
-    [script],
+    [...(preload ? ['--preload', preload] : []), script],
     {
       cwd: BACKEND_DIR,
       env: { ...process.env, ...env },

@@ -1,12 +1,12 @@
 import type { Bindings } from '../../types'
 import type { OwnerIdentity } from '../owner/OwnerIdentity'
-import type { OwnerOAuthState } from '../owner/sealOAuthState'
+import type { SignInFlow } from '../../accounts/signInFlow'
 import { answerUrl, failedSignIn } from '../owner/signInAnswer'
 import { createSyncStore } from '../state/createSyncStore'
 import { deleteAccount } from './deleteAccount'
 
 /**
- * The account the provider signed in again confirms its deletion: only
+ * The account signed in again confirms its deletion: only
  * the one the deletion was started for (else `wrong_account`). It is
  * deleted, then Apple's grant revoked (`revoke`), and the client's page
  * told `deleted=1`, with `appleRevoke=failed` when Apple refused, so it
@@ -14,7 +14,7 @@ import { deleteAccount } from './deleteAccount'
  */
 export async function deletionAnswer(
   env: Bindings,
-  state: OwnerOAuthState,
+  state: SignInFlow,
   account: OwnerIdentity,
   revoke?: () => Promise<boolean>
 ): Promise<string> {

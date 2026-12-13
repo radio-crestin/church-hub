@@ -17,12 +17,13 @@ const DELETED = new Set(['account-delete', 'account-deleted'])
  */
 export async function handleAppleEvent(store: SyncStore, event: AppleEvent): Promise<void> {
   const subject = appleSubject(event.sub)
+  if (event.type !== 'consent-revoked' && !DELETED.has(event.type)) return
+  const account = await readAccount(store, subject)
   if (event.type === 'consent-revoked') {
     await endWebSessions(store, subject)
+    if (account) await endWebSessions(store, account.email)
     return
   }
-  if (!DELETED.has(event.type)) return
-  const account = await readAccount(store, subject)
   if (account) await deleteAccount(store, account)
   else {
     await endWebSessions(store, subject)

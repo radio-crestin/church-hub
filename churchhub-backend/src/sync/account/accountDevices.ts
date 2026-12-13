@@ -4,8 +4,8 @@ import type { OwnerIdentity } from '../owner/OwnerIdentity'
 
 /**
  * The devices of a church the account opened itself on the web app: its
- * user's (`Web (<email>)`), or, for a super admin, the ones bound to it
- * and those they made. Never the church server, nor a device the church
+ * user's (`Web (<email>)`), or, for a super admin, the ones bound to its
+ * email and those they made. Never the church server, nor a device the church
  * gave its user another way (a phone paired with the PC).
  */
 export const isAccountDevice =
@@ -14,4 +14,4 @@ export const isAccountDevice =
     !device.isServer &&
     (device.name === deviceName('member', account.email) ||
       device.name === deviceName('admin', account.email) ||
-      device.admin?.googleSub === account.subject)
+      device.admin?.email === account.email)

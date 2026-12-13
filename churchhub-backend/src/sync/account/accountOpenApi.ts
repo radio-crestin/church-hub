@@ -7,7 +7,7 @@ export const accountOpenApiPaths = {
     post: {
       summary: 'Start deleting the account',
       description:
-        'Answers the address of the account’s own provider (Google’s or Apple’s sign-in), which must sign the same account in again to confirm. Its callback then deletes the account and redirects to returnUrl with `#nonce=…&deleted=1` (`appleRevoke=failed` too when Apple refused to revoke the grant), or `error=wrong_account` when another account signed in. Deleting ends every session of the account, removes its email’s member and owner markers, the devices it opened on the web and its ownership of churches (an ownerless church stays as it is, recoverable by its computer), and revokes an Apple account’s grant. The churches keep all their data, their users’ emails included.',
+        'Answers the address of a sign-in with the account’s own provider (/sync/auth/start: Google or Apple), which must sign the same account in again to confirm. Its finish then deletes the account and redirects to returnUrl with `#nonce=…&deleted=1` (`appleRevoke=failed` too when Apple refused to revoke the grant), or `error=wrong_account` when another account signed in. Deleting ends every session of the account, removes its email’s member and owner markers, the devices it opened on the web and its ownership of churches (an ownerless church stays as it is, recoverable by its computer), and revokes an Apple account’s grant. The churches keep all their data, their users’ emails included.',
       security: [{ memberTicket: [] }, { ownerTicket: [] }, { adminTicket: [] }],
       requestBody: {
         required: true,

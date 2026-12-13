@@ -20,9 +20,7 @@ export interface DeletedAccount {
  * Deletes a Church Hub account: what is the person's, never what is a
  * church's. Every church it opens or owns lets go of it (its devices,
  * its ownership, a transfer offered to it: forgetAccountInChurch), its
- * email's member and owner markers go (an owner marker stays while the
- * email owns the church through its other account), every session it has
- * ends, and the record kept of it (an Apple account's email) goes. A
+ * email's member and owner markers go, every session it has ends, and the record kept of it (an Apple account's email) goes. A
  * church that still lists the email on a user marks it again when it
  * next syncs: that list is the church's. The churches,
  * their cloud copies and backups stay, even one nobody else can open now:
@@ -44,16 +42,12 @@ export async function deleteAccount(
     churchId,
     ...(await forgetAccountInChurch(store, churchId, account)),
   }))
-  const stillOwned = new Set(
-    forgotten.filter((church) => church.emailStillOwns).map((church) => church.churchId)
-  )
   await Promise.all([
     ...memberKeys.map((key) => store.states.delete(key)),
-    ...owned
-      .filter((churchId) => !stillOwned.has(churchId))
-      .map((churchId) => removeOwnerMarker(store, account.email, churchId)),
+    ...owned.map((churchId) => removeOwnerMarker(store, account.email, churchId)),
   ])
   await endWebSessions(store, account.subject)
+  await endWebSessions(store, account.email)
   await forgetAccount(store, account.subject)
   return {
     churches: churchIds.length,

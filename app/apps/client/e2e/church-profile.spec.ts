@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 
 /**
@@ -42,7 +43,7 @@ async function signInByRedirects(
     data: { intent },
   })
   expect(started.status()).toBe(200)
-  await fetch((await started.json()).data.authUrl)
+  await followSignIn((await started.json()).data.authUrl)
 }
 
 /** A church's public page, as anyone reads it by its slug. */

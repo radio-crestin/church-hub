@@ -5,6 +5,7 @@ import type { ChurchState, SyncStore, UserRecord } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
 import { describeChurch, firstSuperAdmin, type MemberChurch } from './describeChurch'
 import { memberPrefix } from './memberIndex'
+import { isOwnedBy } from '../owner/isOwnedBy'
 
 const READS_IN_FLIGHT = 16
 
@@ -21,7 +22,7 @@ export function memberUser(
     (user) => user.isActive && user.email === account.email
   )
   if (byEmail) return byEmail
-  if (state.owner?.googleSub !== account.subject) return null
+  if (!isOwnedBy(state.owner, account)) return null
   return firstSuperAdmin(state)
 }
 

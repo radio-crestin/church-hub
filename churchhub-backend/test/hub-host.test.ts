@@ -7,6 +7,7 @@ import { matchPublicBase } from '../src/node/matchPublicBase'
 import { readPublicBases } from '../src/node/readPublicBases'
 import type { Bindings } from '../src/types'
 import { createMemoryKv } from '../src/node/createMemoryKv'
+import { SIGN_IN_ENV } from './support/backupHarness'
 
 /**
  * One backend on several public bases (createHubFetch): the hub host under
@@ -119,7 +120,12 @@ describe('Google callbacks follow the host the sign-in started on', () => {
   })
 
   test.each([HUB, OLD])('the owner sign-in on %s', async (base) => {
-    const withSecret = { ...env, SYNC_SECRET: 'ab'.repeat(32) } as Bindings
+    const withSecret = {
+      ...env,
+      SYNC_SECRET: 'ab'.repeat(32),
+      YOUTUBE_CLIENT_SECRET: 'test-client-secret',
+      ...SIGN_IN_ENV,
+    } as Bindings
     const returnUrl = encodeURIComponent('http://127.0.0.1:3000/cb')
     const response = await hubFetch(
       new Request(`${base}/sync/owner/sign-in?returnUrl=${returnUrl}&nonce=${'n'.repeat(20)}`),
@@ -127,6 +133,6 @@ describe('Google callbacks follow the host the sign-in started on', () => {
     )
     expect(response.status).toBe(302)
     const location = new URL(response.headers.get('Location') ?? '')
-    expect(location.searchParams.get('redirect_uri')).toBe(`${base}/sync/owner/callback`)
+    expect(location.searchParams.get('redirect_uri')).toBe(`${base}/accounts/callback/google`)
   })
 })

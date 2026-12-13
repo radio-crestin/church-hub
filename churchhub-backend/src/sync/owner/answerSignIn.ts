@@ -1,17 +1,17 @@
 import { deletionAnswer } from '../account/deletionAnswer'
 import type { Bindings } from '../../types'
 import type { OwnerIdentity } from './OwnerIdentity'
-import type { OwnerOAuthState } from './sealOAuthState'
+import type { SignInFlow } from '../../accounts/signInFlow'
 import { signedInAnswer } from './signInAnswer'
 
 /**
- * What a provider's callback answers for the account it verified: the
+ * What a finished sign-in answers for the account it signed in: the
  * deletion this sign-in confirms (`revoke` ends Apple's grant too), else
  * the sign-in's tickets.
  */
 export function answerSignIn(
   env: Bindings,
-  state: OwnerOAuthState,
+  state: SignInFlow,
   account: OwnerIdentity,
   secret: string,
   revoke?: () => Promise<boolean>

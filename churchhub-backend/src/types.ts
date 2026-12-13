@@ -1,3 +1,4 @@
+import type { AccountsFactory } from './accounts/Accounts'
 import type { LiveRegistry } from './live/types'
 import type { SharedScreenHub } from './sharedScreens/types'
 
@@ -96,17 +97,23 @@ export interface Bindings {
   /** The largest media file a church may upload, in bytes (default 512 MiB). */
   SYNC_MEDIA_MAX_FILE_BYTES?: string
   /**
-   * Owner sign-in (T-172) through the same Google client (YOUTUBE_CLIENT_*):
-   * the callback URI registered on it (default: <this service>/sync/owner/callback).
+   * Signing in to Church Hub accounts (src/accounts): better-auth, on the
+   * Node runtime only (the Worker has none). BETTER_AUTH_SECRET encrypts
+   * its session, state and account cookies (32+ random bytes); Google signs
+   * in through the YouTube client (YOUTUBE_CLIENT_*), its callback
+   * <base>/accounts/callback/google registered on it.
    */
-  OWNER_REDIRECT_URI?: string
+  BETTER_AUTH_SECRET?: string
+  /** Set by the Node runtime, never configured: better-auth for a public base. */
+  ACCOUNTS?: AccountsFactory
   /** Google's endpoints, for a self-hosted test's stand-in (default: Google). */
   GOOGLE_AUTH_URL?: string
   GOOGLE_TOKEN_URL?: string
   GOOGLE_USERINFO_URL?: string
   /**
-   * Sign in with Apple (src/sync/apple), beside Google, for the same owner
-   * and web sign-ins. The team, the Services ID (the web flow's client id),
+   * Sign in with Apple, beside Google, for the same sign-ins (better-auth,
+   * its callback <base>/accounts/callback/apple registered on the Services
+   * ID), and its notifications. The team, the Services ID (the web flow's client id),
    * the app's bundle id (its native sign-in and Apple's server-to-server
    * notifications), and the Sign in with Apple key: its id and its .p8
    * (PEM; `\n` escapes are read as newlines). Unset = Apple answers 503.
@@ -116,11 +123,8 @@ export interface Bindings {
   APPLE_BUNDLE_ID?: string
   APPLE_KEY_ID?: string
   APPLE_PRIVATE_KEY?: string
-  /** The return URL registered on the Services ID (default: <this service>/sync/apple/callback). */
-  APPLE_REDIRECT_URI?: string
   /** Apple's endpoints, for a test's stand-in (default: appleid.apple.com). */
   APPLE_AUTH_URL?: string
-  APPLE_TOKEN_URL?: string
   APPLE_KEYS_URL?: string
   APPLE_REVOKE_URL?: string
   /** Abuse guard for registering a church (optional binding). */

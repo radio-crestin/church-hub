@@ -4,7 +4,7 @@ import { adminTicketFor } from './adminTicket'
 import { isLoopback } from './isAllowedReturnUrl'
 import type { OwnerIdentity } from './OwnerIdentity'
 import { createOwnerTicket } from './ownerTicket'
-import type { OwnerOAuthState } from './sealOAuthState'
+import type { SignInFlow } from '../../accounts/signInFlow'
 
 /**
  * The sign-in's return address carrying `params`: in the query for the
@@ -22,18 +22,18 @@ export function answerUrl(returnUrl: string, params: URLSearchParams): string {
 }
 
 /** The return address with the sign-in's nonce and why it failed. */
-export const failedSignIn = (state: OwnerOAuthState, error: string): string =>
+export const failedSignIn = (state: SignInFlow, error: string): string =>
   answerUrl(state.returnUrl, new URLSearchParams({ nonce: state.nonce, error }))
 
 /**
- * The return address for an account the provider has just verified: its
+ * The return address for an account that has just signed in: its
  * owner ticket, a super admin's ticket beside it (adminTicketFor), and a
  * cloud backup grant when the PC sent a backup challenge and this backend
  * runs cloud backup.
  */
 export async function signedInAnswer(
   env: Bindings,
-  state: OwnerOAuthState,
+  state: SignInFlow,
   account: OwnerIdentity,
   secret: string
 ): Promise<string> {

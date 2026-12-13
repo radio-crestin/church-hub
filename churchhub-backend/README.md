@@ -139,17 +139,22 @@ so the rest of the Worker deploys without them.
 | `SYNC_COMPACT_AFTER` | Segments between snapshots (default 40) |
 | `LOG_LEVEL` | Optional: `debug` logs each step's time of the web sign-in's slow calls (the church list, opening a church) as `[timing]` lines (`src/utils/debugTimer.ts`) |
 | `SYNC_RATE_LIMITER` | Rate-limit binding on registration and on founding a church from the web app (bound in `wrangler.toml`: 3/min per IP; optional when self-hosted) |
-| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Google OAuth client the owner sign-in uses (the one YouTube and Drive share) |
-| `OWNER_REDIRECT_URI` | Optional: the sign-in's callback, registered on that client (default `<this service>/sync/owner/callback`) |
-| `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL` | Optional: Google's endpoints, for a test's stand-in |
+| `BETTER_AUTH_SECRET` | Node only: better-auth's secret, which encrypts its session, state and account cookies (secret; 32+ random bytes, `openssl rand -hex 32`). Unset = no sign-in |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Google OAuth client sign-ins use (the one YouTube and Drive share); register `<this service>/accounts/callback/google` on it |
+| `APPLE_TEAM_ID`, `APPLE_SERVICES_ID`, `APPLE_BUNDLE_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Optional: Sign in with Apple (the key's .p8 as PEM, `\n` escapes read as newlines); register `<this service>/accounts/callback/apple` as the Services ID's return URL and `<this service>/sync/apple/notifications` for its notifications |
+| `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL`, `APPLE_AUTH_URL`, `APPLE_KEYS_URL`, `APPLE_REVOKE_URL` | Optional: the providers' endpoints, for a test's stand-in |
 
-**The owner** (§6). `GET /sync/owner/sign-in?returnUrl&nonce` sends the
-browser to Google (scopes `openid email`); the callback reads the account's
-verified id and email and redirects to `returnUrl` (the church PC's loopback
-page, or an `ALLOWED_ORIGINS` one) with the PC's nonce and an owner ticket:
-`cho_<payload>.<HMAC>`, signed with `SYNC_SECRET`, valid one hour. The PKCE
-verifier, return URL and nonce travel sealed in the OAuth `state` (AES-GCM),
-so no cookie is needed. The owner is kept in the church's state; empty
+**The owner** (§6). `GET /sync/owner/sign-in?returnUrl&nonce[&provider]`
+seals the return URL and nonce into a sign-in flow (AES-GCM) and sends the
+browser through better-auth (`src/accounts`, Node only) to Google (scopes
+`openid email`) or Apple. better-auth runs without a database: its OAuth
+state and the session are encrypted cookies, and a session carries its
+account's generation, so signing out or deleting the account ends it. It
+comes back to `/sync/auth/finish`, which redirects to `returnUrl` (the
+church PC's loopback page, or an `ALLOWED_ORIGINS` one) with the PC's nonce
+and an owner ticket: `cho_<payload>.<HMAC>`, signed with `SYNC_SECRET`,
+valid one hour. One email is one account, whichever way it signs in: a
+church's owner is matched by verified email. The owner is kept in the church's state; empty
 marker objects `sync-owners/<hmac(email)>/<churchId>` list an account's
 churches. With a ticket (`Authorization: Bearer cho_…`) the owner lists
 their churches, recovers one on a new PC (`…/recover`: a fresh server
@@ -220,8 +225,8 @@ runs it (`bun src/node/server.ts`) against an S3 stand-in, and
 `cloud-owner.spec.ts` with a Google stand-in too.
 
 For the owner sign-in in production, register
-`https://churchub-backend.radiocrestin.ro/sync/owner/callback` as an
-authorized redirect URI on the Google OAuth client.
+`<PUBLIC_BASE_URL>/accounts/callback/google` as an authorized redirect URI
+on the Google OAuth client.
 
 ## Shared screens (`/shared-screens/*`)
 
@@ -588,8 +593,8 @@ PORT=8787 node dist/server.mjs      # or, in development: bun src/node/server.ts
 It reads the settings of [Cloud sync](#cloud-sync-sync) and
 [Production Deployment](#production-deployment) from the environment
 (`SYNC_SECRET`, `S3_*`, `YOUTUBE_*`, `COOKIE_ENCRYPTION_KEY`,
-`ALLOWED_ORIGINS`, `DRIVE_REDIRECT_URI`,
-`OWNER_REDIRECT_URI`; `YOUTUBE_SCOPE`, `DRIVE_SCOPE`, `COOKIE_NAME` and
+`ALLOWED_ORIGINS`, `DRIVE_REDIRECT_URI`, `BETTER_AUTH_SECRET`,
+`APPLE_*`; `YOUTUBE_SCOPE`, `DRIVE_SCOPE`, `COOKIE_NAME` and
 `COOKIE_MAX_AGE` default to `wrangler.toml`'s values), plus:
 
 | Name | |

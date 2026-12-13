@@ -6,19 +6,18 @@ import type { ChurchState, SyncStore } from '../state/ChurchState'
 import { updateChurch } from '../state/updateChurch'
 import { SyncError } from '../SyncError'
 import { isAccountDevice } from './accountDevices'
+import { isOwnedBy } from '../owner/isOwnedBy'
 
 /** What a church gave up of a deleted account. */
 export interface ForgottenInChurch {
   devices: number
   ownership: boolean
-  /** Its email still owns the church, through another account (Google and Apple alike). */
-  emailStillOwns: boolean
 }
 
 /** Removes the account's devices, ownership and offer from `church`; false: none. */
 function letGo(church: ChurchState, account: OwnerIdentity) {
   const devices = church.devices.filter(isAccountDevice(account))
-  const ownership = church.owner?.googleSub === account.subject
+  const ownership = isOwnedBy(church.owner, account)
   const offered = church.pendingOwnerEmail === account.email
   if (devices.length === 0 && !ownership && !offered) return null
   church.devices = church.devices.filter((device) => !devices.includes(device))
@@ -51,7 +50,7 @@ export async function forgetAccountInChurch(
     })
   } catch (error) {
     if (error instanceof SyncError && error.status === 404) {
-      return { devices: 0, ownership: false, emailStillOwns: false }
+      return { devices: 0, ownership: false }
     }
     throw error
   }
@@ -63,6 +62,5 @@ export async function forgetAccountInChurch(
   return {
     devices: deviceIds.length,
     ownership: changed.result?.ownership ?? false,
-    emailStillOwns: changed.state.owner?.email === account.email,
   }
 }

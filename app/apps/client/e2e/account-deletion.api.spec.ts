@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { type APIRequestContext, expect, request, test } from '@playwright/test'
 
 import { APPLE_SERVICES_ID, FakeApple } from './helpers/fake-apple'
 import { FakeGoogle } from './helpers/fake-google'
@@ -8,12 +8,14 @@ import { mintOwnerTicket, SyncService } from './helpers/sync-service'
 /**
  * Deleting a Church Hub account, on the self-hosted backend with Apple,
  * Google and the bucket stood in for. The deletion is confirmed by
- * signing the same account in again; it ends the account's sessions,
- * its email's markers, the devices it opened and its ownership, and
- * revokes an Apple account's grant, while every church keeps its data
- * (a super admin still finds the ownerless church). Apple's own
- * notifications end the sessions (consent revoked) or delete the
- * account (Apple account deleted).
+ * signing the same account in again (through better-auth); it ends the
+ * account's sessions, its email's markers, the devices it opened and its
+ * ownership, and revokes an Apple account's grant with the refresh token
+ * its sign-in left, while every church keeps its data (a super admin
+ * still finds the ownerless church). One email is one account, so its
+ * ownership through Google ends too. Apple's own notifications end the
+ * sessions (consent revoked) or delete the account (Apple account
+ * deleted).
  */
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -35,9 +37,26 @@ type Account = { sub: string; email: string }
 const appleTicket = (account: Account) =>
   mintOwnerTicket({ sub: `apple:${account.sub}`, email: account.email })
 
-/** The client's answer from the backend's last redirect (query on loopback, else fragment). */
-function answerOf(response: Response) {
-  const back = new URL(response.headers.get('location') ?? '')
+const locationOf = (response: { headers(): Record<string, string> }) =>
+  response.headers().location ?? ''
+
+/**
+ * Follows a sign-in in a browser of its own (better-auth's cookies kept)
+ * until it leaves the backend; `toProvider` plays the provider's part.
+ * The client's answer: its query on the PC's loopback, else its fragment.
+ */
+async function signInThrough(
+  url: string,
+  toProvider: (browser: APIRequestContext, at: string) => Promise<string>,
+) {
+  const browser = await request.newContext()
+  const start = await browser.get(url, { maxRedirects: 0 })
+  let next = await toProvider(browser, locationOf(start))
+  while (next.startsWith(service.url)) {
+    next = locationOf(await browser.get(next, { maxRedirects: 0 }))
+  }
+  await browser.dispose()
+  const back = new URL(next)
   return back.hash ? new URLSearchParams(back.hash.slice(1)) : back.searchParams
 }
 
@@ -107,37 +126,31 @@ async function startDeletion(ticket: string): Promise<string> {
   return ((await response.json()) as { url: string }).url
 }
 
-/** Apple's form post for the confirming sign-in, and the client's answer. */
-async function confirmWithApple(url: string) {
-  const { action, fields } = apple.answer(url)
-  const back = await fetch(action, {
-    method: 'POST',
-    body: fields,
-    redirect: 'manual',
+/** A sign-in with Apple (its form post, from Apple's page), and the client's answer. */
+const confirmWithApple = (url: string) =>
+  signInThrough(url, async (browser, authorize) => {
+    const { action, fields } = apple.answer(authorize)
+    const posted = await browser.post(action, {
+      form: Object.fromEntries(fields),
+      headers: { Origin: apple.url },
+      maxRedirects: 0,
+    })
+    return locationOf(posted)
   })
-  expect(back.status).toBe(303)
-  return answerOf(back)
-}
 
-/** Google's round trip for the confirming sign-in, and the client's answer. */
-async function confirmWithGoogle(url: string) {
-  const chooser = await fetch(url, { redirect: 'manual' })
-  const back = await fetch(chooser.headers.get('location') ?? '', {
-    redirect: 'manual',
-  })
-  expect(back.status).toBe(302)
-  return answerOf(back)
-}
+/** A sign-in with Google (its account chooser), and the client's answer. */
+const confirmWithGoogle = (url: string) =>
+  signInThrough(url, async (browser, chooser) =>
+    locationOf(await browser.get(chooser, { maxRedirects: 0 })),
+  )
 
 /** A super admin's ticket, from a Google sign-in on the allowlist, back to the web app's sign-in page. */
 async function adminTicket(): Promise<string> {
   google.account = ADMIN
-  const start = await fetch(
-    `${service.url}/sync/owner/sign-in?${new URLSearchParams({ returnUrl: `${WEB}/login`, nonce: NONCE })}`,
-    { redirect: 'manual' },
-  )
   const ticket = (
-    await confirmWithGoogle(start.headers.get('location') ?? '')
+    await confirmWithGoogle(
+      `${service.url}/sync/owner/sign-in?${new URLSearchParams({ returnUrl: `${WEB}/login`, nonce: NONCE })}`,
+    )
   ).get('adminTicket')
   expect(ticket).toMatch(/^cha_/)
   return ticket as string
@@ -193,7 +206,7 @@ test('an Apple account deletes itself: confirmed with Apple, its grant revoked, 
   expect(await sessionStatus(cookie)).toBe(200)
 
   const url = await startDeletion(ticket)
-  expect(url).toContain(`${apple.url}/auth/authorize`)
+  expect(url).toContain(`${service.url}/sync/auth/start?flow=`)
   apple.account = account
   const revokedBefore = apple.revoked.length
   const answer = await confirmWithApple(url)
@@ -202,7 +215,7 @@ test('an Apple account deletes itself: confirmed with Apple, its grant revoked, 
   expect(answer.get('appleRevoke')).toBeNull()
   expect(answer.get('ticket')).toBeNull()
 
-  // Apple's grant is revoked with the refresh token the confirmation gave.
+  // Apple's grant is revoked with the refresh token the confirming sign-in left.
   expect(apple.revoked.slice(revokedBefore)).toEqual([
     {
       token: expect.stringMatching(/^apple-refresh-/),
@@ -251,7 +264,6 @@ test('a Google account deletes itself the same way, with nothing to revoke', asy
   const ticket = mintOwnerTicket(account)
   await foundChurch(ticket, `E2E Google Owner ${RUN}`)
   const url = await startDeletion(ticket)
-  expect(url).toContain(google.url)
   google.account = account
   const revokedBefore = apple.revoked.length
 
@@ -261,18 +273,16 @@ test('a Google account deletes itself the same way, with nothing to revoke', asy
   expect(await churchesOf(ticket)).toEqual([])
 })
 
-test('deleting an Apple account leaves the church its email owns through Google', async () => {
+test('one email is one account: deleting it through Apple ends its ownership through Google too', async () => {
   const email = `both.${RUN}@example.com`
   const viaGoogle = mintOwnerTicket({ sub: `google-both-${RUN}`, email })
-  const church = await foundChurch(viaGoogle, `E2E Both Owner ${RUN}`)
+  await foundChurch(viaGoogle, `E2E Both Owner ${RUN}`)
   const viaApple = { sub: `000123.both.${RUN}`, email }
   const url = await startDeletion(appleTicket(viaApple))
   apple.account = viaApple
 
   expect((await confirmWithApple(url)).get('deleted')).toBe('1')
-  expect(await churchesOf(viaGoogle)).toEqual([
-    expect.objectContaining({ churchId: church.churchId, isOwner: true }),
-  ])
+  expect(await churchesOf(viaGoogle)).toEqual([])
 })
 
 test('Apple’s notifications: consent revoked signs the account out, a deleted Apple account is deleted', async () => {
@@ -282,12 +292,10 @@ test('Apple’s notifications: consent revoked signs the account out, a deleted 
   }
   // A real Apple sign-in keeps the account's email for Apple's notifications.
   apple.account = account
-  const start = await fetch(
-    `${service.url}/sync/owner/sign-in?${new URLSearchParams({ provider: 'apple', returnUrl: RETURN, nonce: NONCE })}`,
-    { redirect: 'manual' },
-  )
   const ticket = (
-    await confirmWithApple(start.headers.get('location') ?? '')
+    await confirmWithApple(
+      `${service.url}/sync/owner/sign-in?${new URLSearchParams({ provider: 'apple', returnUrl: RETURN, nonce: NONCE })}`,
+    )
   ).get('ticket') as string
   const church = await foundChurch(ticket, `E2E Notified Owner ${RUN}`)
 

@@ -17,6 +17,7 @@ import libraries from './routes/libraries'
 import members from './routes/members'
 import memberSession from './routes/memberSession'
 import sharedScreens from './routes/sharedScreens'
+import signIn from './routes/signIn'
 import screenLinks from './routes/screenLinks'
 import songLinks from './routes/songLinks'
 import signal from './routes/signal'
@@ -43,6 +44,7 @@ app.route('/', auth)
 app.route('/', signal)
 app.route('/', sync)
 app.route('/', syncOwner)
+app.route('/', signIn)
 app.route('/', apple)
 app.route('/', account)
 app.route('/', libraries)

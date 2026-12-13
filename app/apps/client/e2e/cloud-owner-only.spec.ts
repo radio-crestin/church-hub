@@ -8,6 +8,7 @@ import {
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { SyncService } from './helpers/sync-service'
 
 /**
@@ -103,7 +104,7 @@ test.describe
         data: { intent: 'connect', serviceUrl: service.url },
       })
       expect(started.status()).toBe(200)
-      await fetch((await started.json()).data.authUrl)
+      await followSignIn((await started.json()).data.authUrl)
       await expect
         .poll(async () => {
           const status = (await (await request.get('/api/sync/status')).json())
@@ -198,7 +199,7 @@ test.describe
         data: { intent: 'manage' },
       })
       expect(started.status()).toBe(200)
-      await fetch((await started.json()).data.authUrl)
+      await followSignIn((await started.json()).data.authUrl)
       await expect
         .poll(() => ownerSession(request), SLOW)
         .toMatchObject({

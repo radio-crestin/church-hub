@@ -1,7 +1,7 @@
 import { type Context, Hono } from 'hono'
 import { acceptTransfer } from '../sync/owner/acceptTransfer'
 import { listOwnedChurches } from '../sync/owner/listOwnedChurches'
-import { finishOwnerSignIn, startOwnerSignIn } from '../sync/owner/ownerSignIn'
+import { startOwnerSignIn } from '../sync/owner/ownerSignIn'
 import { signInProviders } from '../sync/owner/signInProviders'
 import { ticketFromHeader, verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { replaceServer } from '../sync/owner/replaceServer'
@@ -55,27 +55,14 @@ syncOwner.get('/sync/owner/providers', (c) =>
   c.json({ providers: signInProviders(c.env) })
 )
 
-/** GET /sync/owner/sign-in?returnUrl&nonce[&provider][&backupChallenge]: to Google's account chooser, or Apple's. */
-syncOwner.get('/sync/owner/sign-in', async (c) =>
-  c.redirect(
-    await startOwnerSignIn(c.env, publicBaseUrl(c.env, c.req.url), {
-      provider: c.req.query('provider'),
-      returnUrl: c.req.query('returnUrl'),
-      nonce: c.req.query('nonce'),
-      backupChallenge: c.req.query('backupChallenge'),
-    })
-  )
-)
-
-/** GET /sync/owner/callback: Google's answer, back to the PC with a ticket (and a backup grant when asked for). */
-syncOwner.get('/sync/owner/callback', async (c) =>
-  c.redirect(
-    await finishOwnerSignIn(c.env, publicBaseUrl(c.env, c.req.url), {
-      code: c.req.query('code'),
-      state: c.req.query('state'),
-      error: c.req.query('error'),
-    })
-  )
+/** GET /sync/owner/sign-in?returnUrl&nonce[&provider][&backupChallenge]: to Google's account chooser, or Apple's, through better-auth. */
+syncOwner.get('/sync/owner/sign-in', (c) =>
+  startOwnerSignIn(c.env, c.req.url, {
+    provider: c.req.query('provider'),
+    returnUrl: c.req.query('returnUrl'),
+    nonce: c.req.query('nonce'),
+    backupChallenge: c.req.query('backupChallenge'),
+  })
 )
 
 /** GET /sync/owner/churches: the church servers this account owns or is offered. */

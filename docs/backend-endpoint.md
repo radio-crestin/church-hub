@@ -8,7 +8,7 @@ Everything of the current version is on `https://hub.radiocrestin.ro` (`HUB_URL`
 | Path | Served by | What |
 |---|---|---|
 | `/`, `/en/`, `/landing/*`, `/og/*`, `/robots.txt`, `/sitemap.xml` | the landing page (`app/apps/landing`) | Church Hub's site |
-| `/api/*` | the backend, which strips `/api` itself (`createHubFetch`) | every backend route: `/api/health`, `/api/auth/{youtube,drive}[/callback\|/refresh]`, `/api/sync/…` (with `/api/sync/owner/callback`, `/api/sync/public/churches/:slug`), `/api/backup/…`, `/api/signal/…` (HTTP polling), `/api/listen/<room>` |
+| `/api/*` | the backend, which strips `/api` itself (`createHubFetch`) | every backend route: `/api/health`, `/api/auth/{youtube,drive}[/callback\|/refresh]`, `/api/sync/…` (with `/api/sync/public/churches/:slug`), `/api/accounts/callback/{google,apple}` (better-auth's sign-in callbacks), `/api/backup/…`, `/api/signal/…` (HTTP polling), `/api/listen/<room>` |
 | `/cdn/*` | the backend (`GET /cdn/<key>`, `src/routes/cdn.ts`) | the bucket's public objects (`churches/`, `libraries/`), read anonymously and cached by Cloudflare |
 | everything else | the web app | `/join`, `/song/<id>`, `/screen/<id>`, `/login` (Google's return address, no page), `/admin`, `/<church-slug>` (its page; `/<church-slug>/<app page>` is that church's app for its users, a sign-in for anyone signed out, "no access" for anyone else; and its `/<church-slug>/join`, `/<church-slug>/screen/<id>` short links), `/assets/*`, the service worker |
 

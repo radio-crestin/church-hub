@@ -6,14 +6,40 @@ import type { AddressInfo } from 'node:net'
 export interface FakeGoogleAccount {
   sub: string
   email: string
+  /** Whether Google says it verified the email (default: yes). */
+  emailVerified?: boolean
+}
+
+/**
+ * The identity token Google's token endpoint hands back with the access
+ * token; better-auth reads the account from it (an exchange over TLS, so
+ * it doesn't check the signature).
+ */
+function idToken(account: FakeGoogleAccount, clientId: string): string {
+  const now = Math.floor(Date.now() / 1000)
+  const part = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString('base64url')
+  return [
+    part({ alg: 'RS256', kid: 'e2e-google' }),
+    part({
+      iss: 'https://accounts.google.com',
+      aud: clientId,
+      sub: account.sub,
+      email: account.email,
+      email_verified: account.emailVerified ?? true,
+      iat: now,
+      exp: now + 3600,
+    }),
+    'e2e-signature',
+  ].join('.')
 }
 
 /**
  * Google's OAuth endpoints for specs: the account chooser answers at once
  * as `account` (what the user would have picked), the token endpoint swaps
- * the code for an access token, and userinfo names the verified account.
- * The sync service is pointed at it (GOOGLE_AUTH_URL, GOOGLE_TOKEN_URL,
- * GOOGLE_USERINFO_URL).
+ * the code for an access token and an identity token, and userinfo names
+ * the account. The sync service is pointed at it (GOOGLE_AUTH_URL; its
+ * token calls through GOOGLE_TOKEN_URL, better-auth's by the fetch shim).
  */
 export class FakeGoogle {
   account: FakeGoogleAccount = {
@@ -42,7 +68,8 @@ export class FakeGoogle {
           body += chunk
         })
         req.on('end', () => {
-          const code = new URLSearchParams(body).get('code') ?? ''
+          const form = new URLSearchParams(body)
+          const code = form.get('code') ?? ''
           const account = this.codes.get(code)
           this.codes.delete(code)
           if (!account) {
@@ -59,6 +86,7 @@ export class FakeGoogle {
               expires_in: 3600,
               token_type: 'Bearer',
               scope: 'openid email',
+              id_token: idToken(account, form.get('client_id') ?? ''),
             }),
           )
         })
@@ -71,7 +99,15 @@ export class FakeGoogle {
           'Content-Type': 'application/json',
         })
         res.end(
-          JSON.stringify(account ? { ...account, email_verified: true } : {}),
+          JSON.stringify(
+            account
+              ? {
+                  sub: account.sub,
+                  email: account.email,
+                  email_verified: account.emailVerified ?? true,
+                }
+              : {},
+          ),
         )
         return
       }

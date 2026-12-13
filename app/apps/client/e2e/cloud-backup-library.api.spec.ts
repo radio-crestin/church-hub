@@ -5,6 +5,7 @@ import JSZip from 'jszip'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import {
   addLinkSource,
   checkSource,
@@ -197,7 +198,7 @@ test.describe
       // Sign in to Church Hub Cloud (Google stood in for) and back up.
       google.account = { sub: `google-${tag}`, email: `${tag}@example.com` }
       const started = await api.post('/api/backup/cloud/sign-in', { data: {} })
-      await fetch((await started.json()).data.authUrl)
+      await followSignIn((await started.json()).data.authUrl)
       const backup = await api.post('/api/backup/cloud/backups', {
         data: {},
         timeout: 180_000,
