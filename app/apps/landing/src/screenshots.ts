@@ -27,6 +27,22 @@ const LAPTOP: ScreenshotSpec = {
   widths: [960, 1440, 2160],
 }
 
+/** A 390 × 844 phone screen taken at 3x. */
+const PHONE: ScreenshotSpec = { width: 1170, height: 2532, widths: [585, 1170] }
+
+/**
+ * The part of a laptop screen a story chapter is about, in the capture's
+ * pixels (1440 × 900 at 2x), from the sidebar's edge.
+ */
+function laptopPart(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): ScreenshotSpec {
+  return { width, height, widths: [640, 1280], crop: { x, y, width, height } }
+}
+
 export const SCREENSHOTS = {
   'app-songs': LAPTOP,
   'app-search': LAPTOP,
@@ -36,19 +52,30 @@ export const SCREENSHOTS = {
   'app-slide-3': LAPTOP,
   'app-bible': LAPTOP,
   'app-live': LAPTOP,
-  'songs-list': DESKTOP,
+  // The church day (ServiceStory.tsx), in its order.
+  // The presentation and the idle screen beside it.
+  program: laptopPart(480, 0, 2400, 1500),
+  // The presentation running, its first song on the screen.
+  'control-room-live': laptopPart(480, 0, 2400, 1760),
+  // A line of lyrics typed without diacritics, and the songs it finds.
+  'songs-search': laptopPart(496, 136, 1624, 1144),
+  // The stage screen itself, 1920 × 1080.
+  'stage-screen': DESKTOP,
   bible: DESKTOP,
-  'schedule-song': DESKTOP,
-  // The OBS and mixer settings over the scenes, the current one in red;
-  // the rest of the page is empty.
-  livestream: {
-    width: 830,
-    height: 240,
-    widths: [415, 830],
-    crop: { x: 656, y: 60, width: 830, height: 240 },
+  // The listeners' link and languages over the waiting transcript, in a
+  // 1100 × 620 window at 2x, from the sidebar's edge.
+  'live-translation': {
+    width: 1736,
+    height: 1240,
+    widths: [640, 1280],
+    crop: { x: 464, y: 0, width: 1736, height: 1240 },
   },
+  // YouTube, OBS and the mixer over the scenes, the current one in red.
+  'livestream-scenes': laptopPart(1080, 0, 1800, 744),
   // Taken at 3x on a 390 × 844 phone.
-  'phone-songs': { width: 1170, height: 2532, widths: [585, 1170] },
+  'phone-songs': PHONE,
+  // The songs shown today, each with its key, on a musician's phone.
+  'songs-sung': PHONE,
 } satisfies Record<string, ScreenshotSpec>
 
 export type ScreenshotName = keyof typeof SCREENSHOTS

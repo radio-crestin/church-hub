@@ -142,8 +142,22 @@ test.describe('Landing page navigation', () => {
       product.getByRole('link', { name: /^Biblia/ }),
     ).toHaveAttribute('href', '#story-bible')
     await expect(
+      product.getByRole('link', { name: /^Ecranul de scenă/ }),
+    ).toHaveAttribute('href', '#story-stage')
+    await expect(
+      product.getByRole('link', { name: /^Traducere live/ }),
+    ).toHaveAttribute('href', '#story-translation')
+    await expect(
       product.getByRole('link', { name: /^Pagina bisericii/ }),
     ).toHaveAttribute('href', '/present?signin')
+    // Every chapter it links is on the page, once.
+    const chapterLinks = product.locator('a[href^="#story-"]')
+    await expect(chapterLinks).toHaveCount(7)
+    for (const href of await chapterLinks.evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href')),
+    )) {
+      await expect(page.locator(`li${href}[data-chapter]`)).toHaveCount(1)
+    }
 
     await page
       .getByRole('banner')

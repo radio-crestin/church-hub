@@ -4,22 +4,21 @@ import { usePage } from './PageContext'
 import { Screenshot } from './Screenshot'
 import type { ScreenshotName } from '../screenshots'
 
-/** Each chapter's anchor (the header's Product menu links them), in order. */
-const CHAPTER_IDS = [
-  'story-programs',
-  'story-songs',
-  'story-phones',
-  'story-bible',
-  'story-live',
-]
-
-/** The screen of each chapter, in the order of the story's chapters. */
-const CHAPTER_SCREENS: ScreenshotName[] = [
-  'schedule-song',
-  'songs-list',
-  'phone-songs',
-  'bible',
-  'livestream',
+/**
+ * The day's chapters, in the order of story.chapters: each one's anchor (the
+ * header's Product menu links some, src/components/nav/navGroups.ts) and
+ * its screen.
+ */
+const CHAPTERS: { id: string; screen: ScreenshotName }[] = [
+  { id: 'story-programs', screen: 'program' },
+  { id: 'story-phones', screen: 'phone-songs' },
+  { id: 'story-screens', screen: 'control-room-live' },
+  { id: 'story-songs', screen: 'songs-search' },
+  { id: 'story-stage', screen: 'stage-screen' },
+  { id: 'story-bible', screen: 'bible' },
+  { id: 'story-translation', screen: 'live-translation' },
+  { id: 'story-live', screen: 'livestream-scenes' },
+  { id: 'story-history', screen: 'songs-sung' },
 ]
 
 /**
@@ -34,30 +33,28 @@ interface Zoom {
   ratio: number
 }
 
+/** Screens taken on a phone: shown narrow, with the phone's rounding. */
+const PHONE_SCREENS: ScreenshotName[] = ['phone-songs', 'songs-sung']
+
 const ZOOMS: Partial<Record<ScreenshotName, Zoom>> = {
-  // The search field and the first songs.
-  'songs-list': { zoom: 1.645, x: -0.122, y: 0, ratio: 16 / 11 },
   // The search, the highlighted verse and the slide.
   bible: { zoom: 1.6, x: -0.115, y: 0, ratio: 16 / 11 },
-  // The program and the slide, without the sidebar.
-  'schedule-song': { zoom: 1.15, x: -0.13, y: 0, ratio: 1.546 },
 }
 
-function ChapterScreen({ index, alt }: { index: number; alt: string }) {
-  const name = CHAPTER_SCREENS[index]
-  if (!name) throw new Error(`story chapter ${index} has no screenshot`)
+function ChapterScreen({ name, alt }: { name: ScreenshotName; alt: string }) {
   const zoom = ZOOMS[name]
   if (!zoom) {
+    const isPhone = PHONE_SCREENS.includes(name)
     return (
       <Screenshot
         name={name}
         alt={alt}
         sizes={
-          name === 'phone-songs'
+          isPhone
             ? '(min-width: 768px) 280px, 60vw'
             : '(min-width: 1248px) 620px, (min-width: 768px) 52vw, calc(100vw - 64px)'
         }
-        className={`story-shot story-shot-${name}`}
+        className={`story-shot${isPhone ? ' story-shot-phone' : ''}`}
       />
     )
   }
@@ -84,12 +81,21 @@ function ChapterScreen({ index, alt }: { index: number; alt: string }) {
 }
 
 /**
- * One Sunday in order, from Saturday's program to the live stream. On wide
- * screens a sticky screen beside the chapters shows the one in the middle of
- * the window (src/client/story.ts); on phones each chapter has its own.
+ * One church day in order, from Saturday's presentation to the songs sung on
+ * Sunday. On wide screens a sticky screen beside the chapters shows the one
+ * in the middle of the window (src/client/story.ts); on phones each chapter
+ * has its own.
  */
 export function ServiceStory() {
   const { story } = usePage().strings
+  if (story.chapters.length !== CHAPTERS.length)
+    throw new Error(
+      `the story has ${story.chapters.length} chapters but ${CHAPTERS.length} screens`,
+    )
+  const chapters = story.chapters.map((words, index) => ({
+    ...words,
+    ...CHAPTERS[index],
+  }))
   return (
     <section
       id="features"
@@ -105,10 +111,10 @@ export function ServiceStory() {
         </div>
         <div className="mt-12 md:mt-16 md:grid md:grid-cols-12 md:gap-12">
           <ol className="story-rail md:col-span-5">
-            {story.chapters.map((chapter, index) => (
+            {chapters.map((chapter, index) => (
               <li
-                key={chapter.title}
-                id={CHAPTER_IDS[index]}
+                key={chapter.id}
+                id={chapter.id}
                 className="story-chapter scroll-mt-24"
                 data-chapter={index}
                 data-active={index === 0 ? '' : undefined}
@@ -120,22 +126,24 @@ export function ServiceStory() {
                   {chapter.title}
                 </h3>
                 <p className="body-text mt-2">{chapter.body}</p>
-                <figure className="story-frame mt-6 md:hidden">
-                  <ChapterScreen index={index} alt={chapter.alt} />
+                {/* Beside the rail the sticky screen shows it; screen readers
+                    still read it here, after its chapter. */}
+                <figure className="story-frame mt-6 md:sr-only">
+                  <ChapterScreen name={chapter.screen} alt={chapter.alt} />
                 </figure>
               </li>
             ))}
           </ol>
-          <div className="hidden md:col-span-7 md:block">
+          <div className="hidden md:col-span-7 md:block" aria-hidden="true">
             <div className="story-sticky">
-              {story.chapters.map((chapter, index) => (
+              {chapters.map((chapter, index) => (
                 <figure
-                  key={chapter.title}
+                  key={chapter.id}
                   className="story-frame story-frame-stacked"
                   data-chapter-figure={index}
                   data-active={index === 0 ? '' : undefined}
                 >
-                  <ChapterScreen index={index} alt={chapter.alt} />
+                  <ChapterScreen name={chapter.screen} alt={chapter.alt} />
                 </figure>
               ))}
             </div>

@@ -53,12 +53,14 @@ interface Shot {
   name: string
   take: (page: Page, demo: Demo) => Promise<void>
   /** The screen it is taken on; the desktop window by default. */
-  device?: 'phone' | 'laptop'
+  device?: 'phone' | 'laptop' | 'window'
   /**
    * Where the operator clicks on it: its centre is saved, as a share of the
    * screen, in targets.json beside the shots (the landing's tour cursor).
    */
   target?: (page: Page) => Locator
+  /** The time the screens' clocks show (hh:mm, today); the real time if left out. */
+  at?: string
 }
 
 interface Demo {
@@ -151,7 +153,7 @@ async function seedDemo(request: APIRequestContext): Promise<Demo> {
     )
   }
 
-  await fixCedillas(request, songIds[0])
+  for (const id of songIds) await fixCedillas(request, id)
 
   const schedule = await json<{ id: number }>(
     await request.post('/api/schedules', {
@@ -176,6 +178,10 @@ async function seedDemo(request: APIRequestContext): Promise<Demo> {
     { biblePassage: passage },
     { songId: songIds[2] },
     { songId: songIds[3] },
+    {
+      slideType: 'announcement',
+      slideContent: '<p>Joi, la ora 19:00, seară de rugăciune</p>',
+    },
   ]
   for (const data of items)
     await json(
@@ -188,6 +194,71 @@ async function seedDemo(request: APIRequestContext): Promise<Demo> {
   for (const songId of songIds.slice(1)) await present(request, songId)
   await json(await request.post('/api/presentation/stop'))
   return { songIds, scheduleId: schedule.id }
+}
+
+/** The seeded screen of a kind (`stage`, `livestream`, …). */
+async function screenId(request: APIRequestContext, type: string) {
+  const screens = await json<{ id: number; type: string }[]>(
+    await request.get('/api/screens'),
+  )
+  const screen = screens.find((s) => s.type === type)
+  if (!screen) throw new Error(`no ${type} screen: use a fresh database`)
+  return screen.id
+}
+
+/** The program's first song live, as when the operator starts it. */
+async function startProgram(request: APIRequestContext, demo: Demo) {
+  await json(
+    await request.post('/api/presentation/temporary-song', {
+      data: {
+        songId: demo.songIds[0],
+        slideIndex: 0,
+        scheduleId: demo.scheduleId,
+        scheduleItemIndex: 0,
+      },
+    }),
+  )
+}
+
+/**
+ * The stage screen's "next slide" strip, off until someone turns it on, its
+ * label in the shots' language.
+ */
+async function showNextSlideOnStage(request: APIRequestContext) {
+  const id = await screenId(request, 'stage')
+  const screen = await json<{ nextSlideConfig: object }>(
+    await request.get(`/api/screens/${id}`),
+  )
+  const labelText = LANGUAGE === 'ro' ? 'Urmează:' : 'Next:'
+  await json(
+    await request.put(`/api/screens/${id}/next-slide-config`, {
+      data: { config: { ...screen.nextSlideConfig, enabled: true, labelText } },
+    }),
+  )
+}
+
+/** Live translation set up for three languages; the key is a stand-in. */
+async function setUpLiveTranslation(request: APIRequestContext) {
+  const target = (language: string) => ({
+    id: `demo-${language}`,
+    targetLanguage: language,
+    voiceName: 'alloy',
+  })
+  const response = await request.put('/api/live-translation/settings', {
+    data: {
+      engine: 'openai',
+      outputModality: 'audio_text',
+      sourceLanguage: 'ro',
+      targets: ['en', 'hu', 'uk'].map(target),
+      primaryTargetId: 'demo-en',
+      openaiApiKey: 'sk-demo',
+      geminiApiKey: '',
+      inputDeviceId: null,
+      outputDeviceId: null,
+      outputMode: 'device',
+    },
+  })
+  if (!response.ok()) throw new Error(`live translation → ${response.status()}`)
 }
 
 async function open(page: Page, path: string) {
@@ -321,21 +392,99 @@ const SHOTS: Shot[] = [
     target: (p) => p.getByPlaceholder(/search|caută/i).first(),
   },
   { name: 'app-live', device: 'laptop', take: (p) => open(p, '/livestream') },
+  // The landing's church day (app/apps/landing, ServiceStory.tsx), each
+  // clock at its chapter's hour.
+  {
+    name: 'program',
+    device: 'laptop',
+    at: '20:30',
+    take: async (p, d) => {
+      await json(await p.request.post('/api/presentation/stop'))
+      await open(p, `/schedules/${d.scheduleId}`)
+    },
+  },
+  // A line of lyrics typed without diacritics finds its song (/songs opens
+  // the live song when there is one).
+  {
+    name: 'songs-search',
+    device: 'laptop',
+    take: async (p) => {
+      await json(await p.request.post('/api/presentation/stop'))
+      await open(p, '/songs')
+      await p
+        .getByPlaceholder(/caută|search/i)
+        .first()
+        .fill('izbavitorul vietii')
+      await p.waitForTimeout(1500)
+    },
+  },
+  {
+    name: 'control-room-live',
+    device: 'laptop',
+    at: '10:00',
+    take: async (p, d) => {
+      await startProgram(p.request, d)
+      await open(p, '/present')
+    },
+  },
+  {
+    name: 'stage-screen',
+    at: '10:10',
+    take: async (p, d) => {
+      await showNextSlideOnStage(p.request)
+      // Its lyrics keep their diacritics, as Romanian is written.
+      await present(p.request, d.songIds[2], 0)
+      await open(p, `/screen/${await screenId(p.request, 'stage')}`)
+    },
+  },
+  // A smaller window: the page's bars and its waiting transcript, closer.
+  {
+    name: 'live-translation',
+    device: 'window',
+    take: async (p) => {
+      await setUpLiveTranslation(p.request)
+      await open(p, '/live-translation')
+    },
+  },
+  {
+    name: 'livestream-scenes',
+    device: 'laptop',
+    take: (p) => open(p, '/livestream'),
+  },
+  // As a musician sees it on a phone.
+  { name: 'songs-sung', device: 'phone', take: (p) => open(p, '/song-key') },
 ]
 
 const DEVICES = {
   desktop: { viewport: VIEWPORT },
   laptop: { viewport: LAPTOP_VIEWPORT, deviceScaleFactor: 2 },
+  window: { viewport: { width: 1100, height: 620 }, deviceScaleFactor: 2 },
   phone: { viewport: PHONE_VIEWPORT, deviceScaleFactor: 3, isMobile: true },
 }
 
-/** A signed-in page on a device: its window and pixel density. */
-async function openPage(browser: Browser, device: keyof typeof DEVICES) {
+/** Today at hh:mm, on this computer's clock. */
+function todayAt(time: string) {
+  const [hours, minutes] = time.split(':').map(Number)
+  const date = new Date()
+  date.setHours(hours, minutes, 0, 0)
+  return date
+}
+
+/**
+ * A signed-in page on a device (its window and pixel density), its clock
+ * stopped at `at` when given.
+ */
+async function openPage(
+  browser: Browser,
+  device: keyof typeof DEVICES,
+  at: string | undefined,
+) {
   const context = await browser.newContext({
     baseURL: BASE_URL,
     colorScheme: THEME,
     ...DEVICES[device],
   })
+  if (at) await context.clock.setFixedTime(todayAt(at))
   await signIn(context)
   // The README is in English; the saved language would win over localStorage.
   await context.route('**/api/settings/app_settings/language', (route) =>
@@ -344,6 +493,10 @@ async function openPage(browser: Browser, device: keyof typeof DEVICES) {
   // A fresh database saves the dark theme, which would win over colorScheme.
   await context.route('**/api/settings/app_settings/theme', (route) =>
     route.fulfill({ json: { data: { key: 'theme', value: THEME } } }),
+  )
+  // The server's own news (song updates found online) pops up over the page.
+  await context.route('**/api/notifications', (route) =>
+    route.fulfill({ json: { data: [] } }),
   )
   return context.newPage()
 }
@@ -367,15 +520,17 @@ async function saveTarget(page: Page, shot: Shot) {
 async function main() {
   const only = process.argv.slice(2)
   const browser = await chromium.launch()
-  const pages = {
-    desktop: await openPage(browser, 'desktop'),
-    laptop: await openPage(browser, 'laptop'),
-    phone: await openPage(browser, 'phone'),
+  const pages = new Map<string, Page>()
+  async function pageFor({ device = 'desktop', at }: Partial<Shot>) {
+    const key = `${device} ${at ?? 'now'}`
+    const page = pages.get(key) ?? (await openPage(browser, device, at))
+    pages.set(key, page)
+    return page
   }
-  const demo = await seedDemo(pages.desktop.request)
+  const demo = await seedDemo((await pageFor({})).request)
   for (const shot of SHOTS) {
     if (only.length && !only.includes(shot.name)) continue
-    const page = pages[shot.device ?? 'desktop']
+    const page = await pageFor(shot)
     await shot.take(page, demo)
     await page.screenshot({ path: join(OUT_DIR, `${shot.name}.png`) })
     await saveTarget(page, shot)

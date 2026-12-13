@@ -316,9 +316,10 @@
     line-height: 1.28;
   }
 
-  /* The run-of-show: a rail of chapters beside one sticky screen. On
-     phones the time leads the title; from 48rem it is a column of its own,
-     right-aligned against the rail, as on a printed order of service. */
+  /* The run-of-show: a rail of chapters beside one sticky screen (from
+     48rem). The time sits above each title; from 64rem it is a column of
+     its own, right-aligned against the rail, as on a printed order of
+     service. */
   .story-rail {
     --rail-x: 0.3125rem;
     --rail-pad: 2rem;
@@ -362,12 +363,8 @@
       box-shadow 240ms var(--ease-out-expo);
   }
 
-  /* On phones the time keeps its own column; the title wraps in the other. */
+  /* The time sits above the title, so every title starts at the rail. */
   .story-title {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 0.5rem;
-    align-items: baseline;
     font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
     line-height: 1.2;
     font-weight: 650;
@@ -377,39 +374,21 @@
   }
 
   .story-time {
+    display: block;
+    margin-bottom: 0.25rem;
     font-size: 0.6em;
     font-weight: 500;
     letter-spacing: 0;
     color: var(--color-fg-hint);
-    vertical-align: 0.15em;
   }
 
   @media (width >= 48rem) {
     .story-rail {
-      --rail-x: 7.25rem;
-      --rail-pad: 9rem;
       gap: 0;
     }
 
-    .story-title {
-      display: block;
-    }
-
-    .story-time {
-      position: absolute;
-      left: 0;
-      top: 0.25rem;
-      width: 6.25rem;
-      margin: 0;
-      font-size: 0.875rem;
-      line-height: 1.3;
-      text-align: right;
-      vertical-align: baseline;
-      text-wrap: balance;
-    }
-
     .story-chapter {
-      min-height: 62vh;
+      min-height: 50vh;
       padding-bottom: 4rem;
     }
 
@@ -433,6 +412,25 @@
 
     .story-chapter[data-active] .story-time {
       color: var(--color-fg);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .story-rail {
+      --rail-x: 7.25rem;
+      --rail-pad: 9rem;
+    }
+
+    .story-time {
+      position: absolute;
+      left: 0;
+      top: 0.25rem;
+      width: 6.25rem;
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.3;
+      text-align: right;
+      text-wrap: balance;
     }
   }
 
@@ -496,7 +494,7 @@
       0 18px 40px -20px rgb(0 0 0 / 0.35);
   }
 
-  .story-shot-phone-songs {
+  .story-shot-phone {
     border-radius: 1.5rem;
   }
 
@@ -519,32 +517,37 @@
   }
 
   @media (width < 48rem) {
-    .story-frame:has(.story-shot-phone-songs) {
+    .story-frame:has(.story-shot-phone) {
       aspect-ratio: 4 / 5;
     }
   }
 
-  /* The rest of the features: a spec sheet on hairlines. */
-  .more-grid {
-    display: grid;
+  /* The rest of the features: a spec sheet on hairlines, the name beside
+     its line from 40rem. */
+  .more-list {
     border-top: 1px solid var(--color-line);
   }
 
-  .more-item {
-    padding: 2rem 0;
+  .more-row {
+    display: grid;
+    gap: 0.375rem;
+    padding: 1.5rem 0;
     border-bottom: 1px solid var(--color-line);
   }
 
-  @media (width >= 40rem) {
-    .more-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 2.5rem;
-    }
+  .more-row > dt {
+    text-wrap: balance;
   }
 
-  @media (width >= 64rem) {
-    .more-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+  .more-row > dd {
+    text-wrap: pretty;
+  }
+
+  @media (width >= 40rem) {
+    .more-row {
+      grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+      column-gap: 2rem;
+      align-items: baseline;
     }
   }
 
