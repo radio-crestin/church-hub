@@ -8,13 +8,15 @@ import {
 
 import { LandingServer } from './helpers/landing-page'
 import { PublicAppServer } from './helpers/public-app'
+import { waitForApp } from './helpers/web-app'
 
 /**
- * The hero's "Try it yourself" (app/apps/landing/src/client/demo.ts): on a
- * wide screen the laptop becomes the web app's demo (/demo) and the church's
- * screen what it projects (/demo/screen), loaded only when the visitor asks;
- * on a phone it is a link to the whole demo. Served as the hub serves them:
- * the landing, with the web app behind it on the same host.
+ * The hero's real app (app/apps/landing/src/client/demo.ts): on a wide
+ * screen the app's window is the web app's demo (/demo) and the church's
+ * screen what it projects (/demo/screen), loaded in the background, the
+ * video tour a click away; on a phone the tour plays and "Try the app" is a
+ * link to the whole demo. Served as the hub serves them: the landing, with
+ * the web app behind it on the same host.
  */
 
 const publicApp = new PublicAppServer()
@@ -52,13 +54,13 @@ async function visit(
 }
 
 /**
- * A real pointer click on `target`, in the laptop's frame. The frame is
+ * A real pointer click on `target`, in the app window's frame. The frame is
  * scaled down (a CSS transform), which Chromium hit-tests through but
  * Playwright's own click misplaces: aim through the scale.
  */
-async function clickInLaptop(page: Page, target: Locator) {
-  const frameBox = await page.locator('.laptop-screen iframe').boundingBox()
-  if (!frameBox) throw new Error('the laptop has no frame')
+async function clickInWindow(page: Page, target: Locator) {
+  const frameBox = await page.locator('.app-screen iframe').boundingBox()
+  if (!frameBox) throw new Error('the app window has no frame')
   const point = await target.evaluate((element) => {
     const box = element.getBoundingClientRect()
     return {
@@ -97,25 +99,17 @@ test.describe
       await publicApp.stop()
     })
 
-    test('on a wide screen the laptop becomes the real app on request, and the church’s screen follows it', async ({
+    test('on a wide screen the real app is what the visitor meets: loaded in the background, the church’s screen following it, the video tour a click away', async ({
       browser,
     }) => {
-      const { context, page, violations, demoRequests } = await visit(browser, {
+      const { context, page, violations } = await visit(browser, {
         width: 1440,
         height: 900,
       })
       const scene = page.locator('[data-tour]')
-      await scene.scrollIntoViewIfNeeded()
-      // Nothing of the demo's 15 MB until the visitor asks.
-      await expect(page.locator('iframe')).toHaveCount(0)
-      expect(demoRequests).toEqual([])
-
-      await page.getByRole('link', { name: 'Try the app' }).click()
-      await expect(scene).toHaveAttribute('data-live', /loading|booting/)
-      await expect(scene).toHaveAttribute('data-state', 'paused')
+      // It loads by itself, the view it opens on standing in meanwhile.
+      await expect(scene).toHaveAttribute('data-mode', 'app')
       await expect(page.locator('[data-demo-caption="loading"]')).toBeVisible()
-
-      // The app says when it is up (its server running, its song live).
       await expect(scene).toHaveAttribute('data-live', 'ready', {
         timeout: 150_000,
       })
@@ -125,8 +119,9 @@ test.describe
         timeout: 60_000,
       })
 
-      // Next, in the app on the laptop: the church's screen moves with it.
-      await clickInLaptop(
+      // Next, in the app's window: the church's screen moves with it.
+      await scene.scrollIntoViewIfNeeded()
+      await clickInWindow(
         page,
         demoFrame(page)
           .getByRole('button', { name: 'Next', exact: true })
@@ -136,14 +131,64 @@ test.describe
         timeout: 15_000,
       })
 
-      // Back to the tour: the frames go, the tour's step is back.
-      await page.getByRole('link', { name: 'Return to tour' }).click()
-      await expect(page.locator('iframe')).toHaveCount(0)
-      await expect(scene).not.toHaveAttribute('data-live')
+      // The video tour instead: it plays, the app waiting underneath.
+      await page.getByRole('button', { name: 'Watch a video demo' }).click()
+      await expect(scene).toHaveAttribute('data-mode', 'tour')
+      await expect(scene).toHaveAttribute('data-state', 'playing')
       await expect(
         page.locator('.tour-caption-row[data-step][data-active]'),
-      ).toBeVisible()
+      ).toContainText('1/8')
+      await expect(page.locator('iframe')).toHaveCount(2)
 
+      // The button the pointer finds over the app brings it back as it was.
+      const app = scene.locator('.app-screen')
+      const tryHere = app.locator('.app-try')
+      await app.hover()
+      await expect(tryHere).toHaveCSS('opacity', '1')
+      await expect(tryHere).toContainText('Try the app')
+      await tryHere.locator('[data-demo-try]').click()
+      await expect(scene).toHaveAttribute('data-mode', 'app')
+      await expect(scene).toHaveAttribute('data-live', 'ready')
+      await expect(screen.getByText(SECOND_SLIDE).last()).toBeVisible()
+      await expect(page.locator('iframe')).toHaveCount(2)
+
+      // So does the player's link.
+      await page.getByRole('button', { name: 'Watch a video demo' }).click()
+      await page.getByRole('link', { name: 'Try the app' }).click()
+      await expect(scene).toHaveAttribute('data-mode', 'app')
+
+      expect(violations).toEqual([])
+      await context.close()
+    })
+
+    test('someone who uses the web app, its service worker installed, still gets the landing and its demo', async ({
+      browser,
+    }) => {
+      const { context, page, violations } = await visit(browser, {
+        width: 1440,
+        height: 900,
+      })
+      await page.goto(`${landing.url}/present`)
+      await waitForApp(page)
+      await page.waitForFunction(
+        () => navigator.serviceWorker.controller !== null,
+        null,
+        { timeout: 120_000 },
+      )
+
+      // The web app's own (its test build's church PC is unreachable) are
+      // not the landing's: count from here.
+      violations.length = 0
+      // A link with a query (a newsletter's) still opens the landing.
+      await page.goto(`${landing.url}/en/?utm_source=newsletter`)
+      const scene = page.locator('[data-tour]')
+      await expect(scene).toBeVisible()
+
+      // The demo's /demo?lang=en comes from the network, which lets the
+      // landing frame it; the worker's page of the app forbids framing.
+      await expect(scene).toHaveAttribute('data-live', 'ready', {
+        timeout: 150_000,
+      })
       expect(violations).toEqual([])
       await context.close()
     })
@@ -151,10 +196,17 @@ test.describe
     test('on a phone it is a link to the whole demo, and the hero fits 360px', async ({
       browser,
     }) => {
-      const { context, page, violations } = await visit(browser, {
+      const { context, page, violations, demoRequests } = await visit(browser, {
         width: 360,
         height: 780,
       })
+      // The tour plays; nothing of the app loads on a phone.
+      await page.waitForLoadState('networkidle')
+      await expect(page.locator('[data-tour]')).toHaveAttribute(
+        'data-mode',
+        'tour',
+      )
+      expect(demoRequests).toEqual([])
       const tryIt = page.getByRole('link', { name: 'Try the app' })
       await expect(tryIt).toHaveAttribute('href', '/demo?lang=en')
       await tryIt.scrollIntoViewIfNeeded()

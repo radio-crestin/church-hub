@@ -41,6 +41,14 @@
         "title": "Phone remote",
         "body": "Change song slides from anywhere in the room."
       },
+      "stage": {
+        "title": "Stage screen",
+        "body": "The key, the time, and what comes next, for the musicians."
+      },
+      "translation": {
+        "title": "Live translation",
+        "body": "The sermon in every listener’s language."
+      },
       "church": {
         "title": "Church page",
         "body": "Open your church’s songs and presentations in a browser."
@@ -126,7 +134,7 @@
   },
   "stage": {
     "label": "The church screen as shown in the app",
-    "laptop": "Church computer",
+    "computer": "Church computer",
     "screen": "Church screen",
     "tour": {
       "label": "App tour",
@@ -144,11 +152,14 @@
     },
     "demo": {
       "start": "Try the app",
-      "back": "Return to tour",
       "frame": "Church Hub demo",
       "screen": "Church screen showing what the app projects",
-      "loading": "Loading the app in your browser (about 15 MB)…",
-      "ready": "Try the app. Choose a song and press “Next” to see what changes on the church screen."
+      "loading": "Loading the app…",
+      "readyLead": "Try it, it’s the real app.",
+      "ready": "Pick a song, press “Next” and watch the church screen.",
+      "note": "Runs in your browser, nothing to install.",
+      "watch": "Watch a video demo",
+      "preparing": "Getting the app ready…"
     },
     "steps": [
       {
@@ -180,7 +191,7 @@
         "alt": "The Bible in Church Hub, with John 3:16 on screen"
       },
       {
-        "caption": "OBS scenes follow what’s on screen during the YouTube livestream.",
+        "caption": "Start the YouTube livestream: people watch on their phones, and OBS scenes follow what’s on screen.",
         "alt": "The Livestream page in Church Hub, with OBS settings and scenes for the service"
       }
     ],
@@ -208,78 +219,165 @@
     "bible": {
       "reference": "Ioan 3:16",
       "text": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viața veșnică."
+    },
+    "youtube": {
+      "alt": "The service streaming live on YouTube on a phone, with John 3:16 on screen and the live chat",
+      "live": "Live",
+      "title": "Sunday morning service, live",
+      "watching": "1,248 watching now",
+      "channel": "Hope Church",
+      "initials": "HC",
+      "subscribers": "2.4K subscribers",
+      "subscribe": "Subscribe",
+      "likes": "312",
+      "share": "Share",
+      "chat": "Live chat",
+      "say": "Say something…",
+      "messages": [
+        {
+          "name": "Elena Rus",
+          "text": "Good morning from Cluj!"
+        },
+        {
+          "name": "Samuel",
+          "text": "Sound is great, thank you"
+        },
+        {
+          "name": "Grandma Lidia",
+          "text": "Amen 🙏🙏"
+        },
+        {
+          "name": "Maria Pop",
+          "text": "Amen! 🙏"
+        },
+        {
+          "name": "Daniel Ionescu",
+          "text": "Watching from Germany. God bless you all!"
+        },
+        {
+          "name": "Ana",
+          "text": "John 3:16 ❤️"
+        },
+        {
+          "name": "Florin Moldovan",
+          "text": "Praise God for His Word!"
+        },
+        {
+          "name": "Ruth M.",
+          "text": "Amen, amen"
+        }
+      ]
     }
   },
   "story": {
     "title": "One Sunday, from start to finish",
-    "body": "Everything you need is on one screen, from preparing the presentation on Saturday to showing the last song.",
+    "body": "Nine moments of a church day, each on the screens where it happens.",
     "chapters": [
       {
         "time": "Saturday evening",
         "title": "Prepare the presentation",
-        "body": "Put the songs, Bible passages, and announcements in order. Musicians can see the saved key for each song.",
-        "alt": "The “Duminică dimineața” presentation in Church Hub, with songs, their keys, and John 3:16-18"
+        "body": "Put the songs, Bible readings, and announcements in order. Next to each song you see its saved key.",
+        "screens": [
+          "The “Duminică dimineața” presentation in Church Hub, with its songs and their keys, and John 3:16-18"
+        ]
       },
       {
         "time": "Sunday, 9:45",
-        "title": "Find a song on the first try",
-        "body": "The app includes over 26,000 Romanian songs. Search with or without accents.",
-        "alt": "The song list in Church Hub, with a search field, keys for each song, and bookmarks for the service"
+        "title": "Turn your phone into a remote",
+        "body": "In Settings › Phones, scan the code with a phone on the church’s Wi-Fi. Then change slides from anywhere in the room, even from the pulpit.",
+        "screens": [
+          "The church screen, showing the chorus of “Cât de mare ești Isus”",
+          "Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons"
+        ]
       },
       {
         "time": "10:00",
-        "title": "Change slides from your phone",
-        "body": "Scan the code on the church computer to change song slides from your phone, even from the pulpit.",
-        "alt": "Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons"
+        "title": "Start the presentation from Control room",
+        "body": "Control room shows the presentation beside what the room sees, and Next moves it along. The projector, the stage screen, and the livestream each have their own window and look.",
+        "screens": [
+          "Control room in Church Hub, with the “Duminică dimineața” presentation and the first verse of “Cât de mare ești Isus” on screen",
+          "The church screen, with the first verse and its key, Do major"
+        ]
+      },
+      {
+        "time": "10:05",
+        "title": "Find any song on the first try",
+        "body": "Someone asks for a song that isn’t in the presentation? The app includes over 26,000 Romanian songs. Search by title or by a line of the lyrics, with or without accents.",
+        "screens": [
+          "Songs in Church Hub: “izbavitorul vietii”, typed without accents, finds “Isus e Domnul E Salvatorul”, in Fa major, by a line of its lyrics"
+        ]
+      },
+      {
+        "time": "10:10",
+        "title": "Musicians read the key on stage",
+        "body": "The stage screen shows the musicians the song’s key, the time, and, if you turn it on, what comes next.",
+        "screens": [
+          "The stage screen in Church Hub, with the first verse of “Doamne sfinte Te mărim”, its key, Re major, the time, 10:10, and the next slide below"
+        ]
       },
       {
         "time": "10:30",
         "title": "Search the Bible",
         "body": "Type “John 3:16” and the verse is ready to show. You can also search the whole Bible for a word in several translations.",
-        "alt": "The Bible in Church Hub, with John 3:16 on screen"
+        "screens": [
+          "The Bible in Church Hub, with John 3:16 searched and on screen",
+          "The church screen, with John 3:16"
+        ]
+      },
+      {
+        "time": "10:45",
+        "title": "The sermon, in every listener’s language",
+        "body": "The sermon is translated as it’s preached. Guests open a link on their phone, choose their language, and listen or read along. It needs internet and an OpenAI or Gemini key.",
+        "screens": [
+          "The Live translation page in Church Hub, with the listeners’ link and Romanian translated into English, Hungarian, and Ukrainian",
+          "The Church Hub listeners’ page on a guest’s phone, with the sermon in English"
+        ]
       },
       {
         "time": "Whole service",
-        "title": "YouTube livestream with OBS",
-        "body": "Start the livestream in one click and let OBS switch scenes automatically as you show a song, the Bible, or the sermon. The guide walks you through OBS setup and your first scene.",
-        "alt": "The Livestream page in Church Hub, with OBS and audio mixer settings above the service’s scenes and the active scene marked in red"
+        "title": "Livestream on YouTube with OBS",
+        "body": "Connect OBS and YouTube once. Then start the livestream in one click, and OBS switches scenes on its own when you show a song, a Bible verse, or an announcement. The guide walks you through setting up OBS.",
+        "screens": [
+          "The church screen, with John 3:16",
+          "The service’s scenes on the Livestream page in Church Hub, with the Biblie scene current"
+        ]
+      },
+      {
+        "time": "After the service",
+        "title": "See what was sung, and in which key",
+        "body": "Song keys lists the songs shown today, how many times, and in which key, on the computer or on a phone.",
+        "screens": [
+          "Song keys in Church Hub on a phone, with the five songs shown today and the key of each"
+        ]
       }
     ]
   },
   "more": {
     "title": "More tools for your service",
     "items": {
-      "screens": {
-        "title": "All your screens",
-        "body": "Use one computer for the projector, stage screen, livestream, and kiosk screen."
-      },
-      "cloud": {
-        "title": "Church Hub Cloud",
-        "body": "Keep songs and presentations in sync across your church’s computers and phones, with backups. This optional feature requires a Google account."
-      },
-      "translation": {
-        "title": "Live translation",
-        "body": "The sermon is translated as it’s preached. You can listen and read along in your language on your phone."
-      },
       "import": {
         "title": "Song import",
         "body": "Drop OpenSong or PowerPoint files into the app window. The app automatically finds songs you already have."
       },
-      "clicker": {
-        "title": "Slide remote",
-        "body": "Use a remote to change slides. Press its black-screen button to hide what’s on screen."
+      "export": {
+        "title": "Print and share",
+        "body": "Export a song as a PDF or Word file, and save a presentation to a file or edit it as text."
       },
-      "keys": {
-        "title": "Song keys",
-        "body": "Musicians can see each song’s key in the list, in the presentation, and in the history of songs sung."
+      "clicker": {
+        "title": "Presentation clicker",
+        "body": "Change slides with a clicker. Press its black-screen button to hide what’s on screen."
       },
       "music": {
         "title": "Background music",
         "body": "Play music from your folders during the service, with a queue, shuffle, and separate volume control."
       },
-      "export": {
-        "title": "Print and share",
-        "body": "Export songs as PDF or Word files and presentations as files or plain text."
+      "gallery": {
+        "title": "Images and videos",
+        "body": "Upload them to the Gallery, then double-click one to show it on screen. You can also use them as backgrounds."
+      },
+      "cloud": {
+        "title": "Church Hub Cloud",
+        "body": "Keep songs and presentations in sync on the church’s computers and phones. It’s optional, and with a Google account you also get backups."
       }
     }
   },
@@ -353,7 +451,7 @@
       },
       {
         "question": "Do I need an account?",
-        "answer": "You can install the app and show content on screen without an account. You need a Google account only if you choose to use Church Hub Cloud."
+        "answer": "You can install the app and show content on screen without an account. Church Hub Cloud works without one too; with a Google account you become your church’s owner and get cloud backups."
       },
       {
         "question": "Does it work offline?",
