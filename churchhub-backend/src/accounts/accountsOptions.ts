@@ -6,6 +6,7 @@ import type { SyncStore } from '../sync/state/ChurchState'
 import { createCodeStorage } from './createCodeStorage'
 import { createMemoryTtlStore } from './createMemoryTtlStore'
 import { googleRedirectUri } from './googleCallback'
+import { rememberUsedLogin } from './justUsedLogin'
 import { CODE_RATE_LIMITS, CODE_SECONDS, CODE_SIGN_IN_PATH, CODE_TRIES, SEND_CODE_PATH } from './email/codeRules'
 import { guardCodeRequest } from './email/guardCodeRequest'
 import { guardCodeTry } from './email/guardCodeTry'
@@ -58,6 +59,7 @@ export function accountsOptions(
         provider: { type: 'string', input: false },
         subject: { type: 'string', input: false },
         generation: { type: 'number', input: false },
+        pcFlow: { type: 'boolean', input: false },
       },
       cookieCache: { enabled: true, strategy: 'jwe', maxAge: SESSION_SECONDS },
     },
@@ -101,6 +103,11 @@ export function accountsOptions(
       }),
     },
     databaseHooks: {
+      // The login a provider's callback writes is the one its session names (stampSession).
+      account: {
+        create: { before: async (account, ctx) => rememberUsedLogin(ctx, account) },
+        update: { after: async (account, ctx) => rememberUsedLogin(ctx, account) },
+      },
       session: {
         create: {
           before: async (session, ctx) => ({

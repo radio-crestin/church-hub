@@ -20,6 +20,8 @@ export interface AccountSession {
   generation: number
   /** When the person signed in, in ms. */
   createdAt: number
+  /** Made for a sign-in that answers the church PC: never renews a ticket (stampSession). */
+  pcFlow: boolean
 }
 
 /**

@@ -37,7 +37,7 @@ async function call(path, body) {
   const response = await fetch(new URL('../../accounts' + path, location.href), {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'Accept-Language': LANG },
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': LANG, 'X-Church-Hub-Flow': page.flow },
     body: JSON.stringify(body),
   }).catch(() => null)
   if (response?.ok) return null

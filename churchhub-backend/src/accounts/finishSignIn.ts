@@ -3,6 +3,7 @@ import { failedSignIn } from '../sync/owner/signInAnswer'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
+import { isWebSignInPage } from '../sync/owner/isWebSignInPage'
 import { appleRevoker } from './appleRevoker'
 import { readSignedIn } from './readSignedIn'
 import { isExpired, openSignInFlow } from './signInFlow'
@@ -12,9 +13,10 @@ import { signInErrorCode } from './signInErrorCode'
 export interface FinishedSignIn {
   url: string
   /**
-   * A deletion's confirming sign-in never stays: deleted, the account's
-   * sessions ended anyway; another account, this browser isn't left
-   * signed in as someone it didn't mean to be.
+   * Only a web app's own sign-in stays. A deletion's confirming sign-in
+   * doesn't: deleted, the account's sessions ended anyway; another account,
+   * this browser isn't left signed in as someone it didn't mean to be. Nor
+   * does the church PC's: its browser, maybe a shared one, gets no session.
    */
   endSession: boolean
 }
@@ -33,7 +35,8 @@ export async function finishSignIn(
   const store = createSyncStore(env)
   const flow = query.flow ? await openSignInFlow(query.flow, store.secret) : null
   if (!flow) throw new SyncError(400, 'invalid_request', 'Invalid or expired sign-in')
-  const failed = (code: string) => ({ url: failedSignIn(flow, code), endSession: false })
+  const forPc = !isWebSignInPage(flow.returnUrl)
+  const failed = (code: string) => ({ url: failedSignIn(flow, code), endSession: forPc })
   if (query.error) return failed(signInErrorCode(query.error))
   if (isExpired(flow)) return failed('expired')
   const session = await readSignedIn(env, request)
@@ -42,6 +45,6 @@ export async function finishSignIn(
   const revoke = flow.deleteSubject ? await appleRevoker(env, store, session) : undefined
   return {
     url: await answerSignIn(env, flow, account, store.secret, revoke),
-    endSession: Boolean(flow.deleteSubject),
+    endSession: Boolean(flow.deleteSubject) || forPc,
   }
 }

@@ -103,7 +103,7 @@ export const memberOpenApiPaths = {
     post: {
       summary: 'A fresh ticket from the kept sign-in',
       description:
-        'The web app calls it on every visit (a sign-in, through /sync/owner/sign-in, leaves the session in this browser) and before its ticket expires; the ticket is kept in the page’s memory only. A super admin (a Google sign-in on the allowlist) gets an admin ticket, for the session’s 12 hours; anyone else a member’s, for its 30 days. When the admin panel’s own page calls it (on the base the panel is served on), a super admin also gets the panel’s session cookie, written to the audit log as a sign-in: one Google sign-in for both.',
+        'The web app calls it on every visit (a sign-in, through /sync/owner/sign-in, leaves the session in this browser) and before its ticket expires; the ticket is kept in the page’s memory only. A super admin (a Google sign-in on the allowlist) gets an admin ticket, for the session’s 12 hours; anyone else a member’s, for its 30 days. When the admin panel’s own page calls it (on the base the panel is served on), a super admin also gets the panel’s session cookie, written to the audit log as a sign-in: one Google sign-in for both. A session made for the church PC’s sign-in (one that returns anywhere but the web app’s /login) renews nothing: 401, so a shared church computer’s browser isn’t left signed in.',
       security: [{ webSession: [] }],
       responses: {
         '200': renewedSession,

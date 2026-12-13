@@ -6,6 +6,8 @@ import { createBackupBucket } from '../src/backup/storage/createBackupBucket'
 import app from '../src/index'
 import { createHubFetch } from '../src/node/createHubFetch'
 import cdn from '../src/routes/cdn'
+import type { Accounts } from '../src/accounts/Accounts'
+import { createAccounts } from '../src/accounts/createAccounts'
 import { createTicket, verifyTicket } from '../src/sync/owner/ownerTicket'
 import type { Bindings } from '../src/types'
 import { BackupHarness, backupEnv } from './support/backupHarness'
@@ -133,6 +135,45 @@ test('a web app released before better-auth posts its ticket once signed in: the
   const renewed = (await answered.json()) as Renewed
   expect(await verifyTicket('member', renewed.ticket, SYNC_SECRET)).toEqual(MEMBER)
   expect((await released(null)).status).toBe(401)
+})
+
+test('the church PC’s sign-in leaves its browser no session: none to renew, and the finish takes it away', async () => {
+  const start = await request(
+    `/sync/owner/sign-in?${new URLSearchParams({ returnUrl: 'http://localhost:4100/api/sync/cloud/owner/callback', nonce: crypto.randomUUID() })}`
+  )
+  const { cookie, next } = await harness.throughGoogle(
+    start,
+    { sub: ADMIN.subject, email: ADMIN.email },
+    (followed) => hubFetch(followed, harness.env)
+  )
+  // The PC gets its tickets in the answer, as before better-auth.
+  expect(new URL(next.headers.get('Location') ?? '').searchParams.get('ticket')).toMatch(/^cho_/)
+  // Its session, even before the finish takes it away, renews nothing: no member ticket, no panel.
+  expect((await refresh(cookie)).status).toBe(401)
+  expect((await refresh(cookie, asPanel)).status).toBe(401)
+  expect(cookieLine(next, SESSION)).toMatch(/Max-Age=0/)
+})
+
+test('a session names the login that just signed in, never another login of the same email', async () => {
+  // One better-auth for the base, kept, as the server keeps it (accountsFor).
+  const kept = new Map<string, Accounts>()
+  harness.env.ACCOUNTS = (env, base) => {
+    if (!kept.has(base)) kept.set(base, createAccounts(env, base))
+    return kept.get(base) as Accounts
+  }
+  const signInAs = async (sub: string) => {
+    const start = await request(
+      `/sync/owner/sign-in?${new URLSearchParams({ returnUrl: 'http://localhost:4100/api/sync/cloud/owner/callback', nonce: crypto.randomUUID() })}`
+    )
+    const { next } = await harness.throughGoogle(start, { sub, email: 'two.logins@example.com' }, (followed) =>
+      hubFetch(followed, harness.env)
+    )
+    const ticket = new URL(next.headers.get('Location') ?? '').searchParams.get('ticket') ?? ''
+    return (await verifyTicket('owner', ticket, SYNC_SECRET)).subject
+  }
+  expect(await signInAs('google-first')).toBe('google-first')
+  expect(await signInAs('google-second')).toBe('google-second')
+  expect(await signInAs('google-first')).toBe('google-first')
 })
 
 test('only the web app and the service’s own pages may use the cookie', async () => {
