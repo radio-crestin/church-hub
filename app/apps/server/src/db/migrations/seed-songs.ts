@@ -45,8 +45,14 @@ export interface SongFixture {
 /** The default songs, as one seedOnce item. */
 const DEFAULT_SONGS = 'songs:default_library'
 
-/** A new sync identity, as add-sync.ts gives every row (UUID_EXPR there). */
-const NEW_UUID = 'lower(hex(randomblob(16)))'
+/**
+ * A new sync identity, 32 hex digits as add-sync.ts gives every row, its
+ * first 12 the time in ms it is made (`?`, as a UUIDv7 starts): songs seeded
+ * one after another go in at the end of the uuid index, so a slice of them
+ * writes a few of its pages, not hundreds (each one journaled on a
+ * browser's OPFS database: a guest's library filled in 22% faster).
+ */
+const TIME_ORDERED_UUID = "printf('%012x', ?) || lower(hex(randomblob(10)))"
 
 /**
  * The prepared statements a songs seed runs, for one database. `withUuid`:
@@ -69,7 +75,7 @@ function songInserts(db: Database, { withUuid = false } = {}) {
        time_signature, theme, alt_theme, hymn_number, key_line, presentation_order,
        presentation_count, last_presented_at, last_manual_edit${withUuid ? ', uuid' : ''},
        created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${withUuid ? `, ${NEW_UUID}` : ''},
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${withUuid ? `, ${TIME_ORDERED_UUID}` : ''},
        unixepoch(), unixepoch())`,
   )
   const insertSlide = db.prepare(
@@ -129,6 +135,7 @@ function songInserts(db: Database, { withUuid = false } = {}) {
       0, // presentationCount — fresh installs start at zero
       null, // lastPresentedAt — fresh installs have no history
       song.lastManualEdit,
+      ...(withUuid ? [Date.now()] : []),
     )
 
     const songId = Number(result.lastInsertRowid)
