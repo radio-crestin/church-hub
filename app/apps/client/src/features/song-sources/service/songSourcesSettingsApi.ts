@@ -1,5 +1,8 @@
+import i18n from 'i18next'
+
 import { getApiUrl } from '~/config'
 import type { S3Storage, S3StorageInput } from '~/features/s3-storage'
+import { songSourceErrorText } from '~/features/song-discovery/service/songSourcesApi'
 import { fetcher } from '~/utils/fetcher'
 import { getAuthHeaders } from '~/utils/getAuthHeaders'
 import type {
@@ -21,7 +24,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
     // Publishing uploads one file per song; a large category takes a while.
     timeout: 5 * 60_000,
   })
-  if (response.error) throw new Error(response.error)
+  if (response.error) throw new Error(songSourceErrorText(response.error))
   return response.data as T
 }
 
@@ -62,7 +65,8 @@ export async function exportCategoryFile(
     `${getApiUrl()}/api/song-sources/export?categoryId=${categoryId}&format=${format}`,
     { credentials: 'include', headers: getAuthHeaders() },
   )
-  if (!response.ok) throw new Error(`Export failed: ${response.status}`)
+  if (!response.ok)
+    throw new Error(i18n.t('songDiscovery:serverErrors.exportRetry'))
   return new Uint8Array(await response.arrayBuffer())
 }
 
@@ -72,7 +76,7 @@ export async function getLibraryShares(): Promise<LibraryShareState> {
     cloudSync: boolean
     error?: string
   }>('/api/song-sources/shares')
-  if (response.error) throw new Error(response.error)
+  if (response.error) throw new Error(songSourceErrorText(response.error))
   return { shares: response.data, cloudSync: response.cloudSync }
 }
 

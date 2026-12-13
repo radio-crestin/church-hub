@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSongUpdates } from './useSongUpdates'
+import { songSourceErrorText } from '../service/songSourcesApi'
 
 /**
  * Why the server's last check of each source failed, by source id, as the
@@ -21,7 +22,9 @@ export function useSourceErrors(): Map<string, string> {
                   update.sourceId,
                   update.httpStatus
                     ? t('source.downloadFailed', { status: update.httpStatus })
-                    : t('source.checkFailed', { error: update.error }),
+                    : t('source.checkFailed', {
+                        error: songSourceErrorText(update.error),
+                      }),
                 ] as const,
               ]
             : [],

@@ -238,5 +238,20 @@
   },
   "openedFile": {
     "unavailable": "Fișierul de cântări nu mai este disponibil. Deschide-l din nou."
+  },
+  "serverErrors": {
+    "choose": "Alege cel puțin o categorie sau o cântare.",
+    "missing": "Aceste cântări nu mai sunt distribuite. Reîncarcă lista.",
+    "checking": "Așteaptă să se încheie verificarea cântărilor și încearcă din nou.",
+    "storage": "Configurează mai întâi stocarea S3.",
+    "changed": "Biblioteca s-a modificat. Reîncarcă lista și încearcă din nou.",
+    "link": "Lipește linkul complet către sursa de cântări.",
+    "invalid": "Verifică dacă linkul duce la o sursă de cântări Church Hub.",
+    "newer": "Actualizează Church Hub ca să folosești această sursă de cântări.",
+    "credentials": "Șterge numele de utilizator și parola din link.",
+    "https": "Folosește un link care începe cu https://",
+    "archive": "Fișierul de cântări este incomplet. Descarcă-l din nou.",
+    "cloud": "Conectează-te mai întâi la Church Hub Cloud.",
+    "exportRetry": "Verifică conexiunea și încearcă din nou."
   }
 }

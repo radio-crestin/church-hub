@@ -224,5 +224,20 @@
   },
   "openedFile": {
     "unavailable": "This song file is no longer available. Open it again."
+  },
+  "serverErrors": {
+    "choose": "Choose at least one category or song.",
+    "missing": "These songs are no longer shared. Refresh the list.",
+    "checking": "Wait for the song check to finish and try again.",
+    "storage": "Set up S3 storage first.",
+    "changed": "The library has changed. Refresh the list and try again.",
+    "link": "Paste the full link to the song source.",
+    "invalid": "Check that the link points to a Church Hub song source.",
+    "newer": "Update Church Hub to use this song source.",
+    "credentials": "Remove the username and password from the link.",
+    "https": "Use a link that starts with https://",
+    "archive": "This song file is incomplete. Download it again.",
+    "cloud": "Connect to Church Hub Cloud first.",
+    "exportRetry": "Check your connection and try again."
   }
 }

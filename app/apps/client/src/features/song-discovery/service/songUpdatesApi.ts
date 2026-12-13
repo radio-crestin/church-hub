@@ -1,4 +1,5 @@
 import { fetcher } from '~/utils/fetcher'
+import { songSourceErrorText } from './songSourcesApi'
 
 /** What the server's last check of one song source found. */
 export interface SourceUpdate {
@@ -66,7 +67,7 @@ async function call(url: string, method = 'GET', body?: unknown) {
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
-  if (response.error) throw new Error(response.error)
+  if (response.error) throw new Error(songSourceErrorText(response.error))
   return response.data as SongUpdatesState
 }
 

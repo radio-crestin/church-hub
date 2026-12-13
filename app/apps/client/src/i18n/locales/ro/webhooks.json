@@ -128,5 +128,14 @@
     "docs": "Formatul datelor trimise",
     "description": "Pentru cei care dezvoltă un sistem care primește webhook-uri.",
     "howTo": "Verifică o cerere"
+  },
+  "serverErrors": {
+    "missing": "Acest webhook nu mai există. Reîncarcă lista.",
+    "url": "Scrie adresa webhook-ului și salveaz-o.",
+    "protocol": "Începe adresa cu http:// sau https://",
+    "blocked": "Această adresă nu este permisă. Introdu altă adresă.",
+    "events": "Alege cel puțin un eveniment.",
+    "unknown": "Unul dintre evenimente nu este disponibil. Alege evenimente din listă.",
+    "name": "Dă un nume webhook-ului."
   }
 }

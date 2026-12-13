@@ -126,5 +126,14 @@
     "docs": "Event data format",
     "description": "For developers building a system that receives webhooks.",
     "howTo": "Verify a request"
+  },
+  "serverErrors": {
+    "missing": "This webhook no longer exists. Refresh the list.",
+    "url": "Enter the webhook URL and save it.",
+    "protocol": "Start the URL with http:// or https://",
+    "blocked": "This address isn’t allowed. Enter a different URL.",
+    "events": "Choose at least one event.",
+    "unknown": "An event isn’t available. Choose events from the list.",
+    "name": "Enter a name for the webhook."
   }
 }

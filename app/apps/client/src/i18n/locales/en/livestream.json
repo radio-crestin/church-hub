@@ -545,5 +545,10 @@
     "failed": "Couldn’t connect to YouTube",
     "incomplete": "Sign-in was incomplete. Connect your YouTube account again.",
     "saveFailed": "Couldn’t save the connection. Try connecting again."
+  },
+  "serverErrors": {
+    "stop": "stop the livestream before changing the source",
+    "failed": "no confirmation from the church computer",
+    "invalid": "check the source settings"
   }
 }

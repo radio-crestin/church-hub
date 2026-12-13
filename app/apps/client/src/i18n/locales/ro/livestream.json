@@ -548,5 +548,10 @@
     "failed": "Nu s-a putut stabili conexiunea cu YouTube",
     "incomplete": "Conectarea nu s-a încheiat. Conectează din nou contul YouTube.",
     "saveFailed": "Nu s-a putut salva conexiunea. Conectează din nou contul YouTube."
+  },
+  "serverErrors": {
+    "stop": "oprește transmisiunea live înainte de a schimba sursa",
+    "failed": "nicio confirmare de la calculatorul bisericii",
+    "invalid": "verifică setările sursei"
   }
 }
