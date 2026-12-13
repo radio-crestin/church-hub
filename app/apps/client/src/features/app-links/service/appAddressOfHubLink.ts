@@ -7,9 +7,9 @@ import {
 } from '~/features/public-app/service/currentBackendUrl'
 import { DEFAULT_SYNC_SERVICE_URL } from '~/features/public-app/service/defaultSyncServiceUrl'
 import { sharedSongLink } from '~/features/public-app/service/sharedSong'
-import { isServiceUrl } from '~/features/public-app/utils/isServiceUrl'
 import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
 import { parseWatchUrl } from '~/features/shared-screens/viewer/parseWatchUrl'
+import { trustedBackendUrl } from './trustedBackendUrl'
 
 const HUB_ORIGIN = new URL(HUB_BACKEND_URL).origin
 
@@ -26,16 +26,16 @@ function parsedUrl(link: string): URL | null {
 
 /**
  * A song's link as the app's page of it, naming the sync service it
- * reads from: the link's own (`?s=`), else the hub's under a church's
- * address, else the legacy one older links meant (openSharedSong).
+ * reads from: the link's own (`?s=`) when it is Church Hub's, else the
+ * hub's under a church's address, else the legacy one older links meant
+ * (openSharedSong).
  */
 function sharedSongAddress({ pathname, searchParams }: URL): string | null {
   const link = sharedSongLink(pathname)
   if (!link) return null
   const service =
-    searchParams.get('s') ??
+    trustedBackendUrl(searchParams.get('s')) ??
     (link.slug ? CURRENT_BACKEND_URL : DEFAULT_SYNC_SERVICE_URL)
-  if (!isServiceUrl(service)) return null
   return `/song/${link.linkId}?${new URLSearchParams({ s: service })}`
 }
 

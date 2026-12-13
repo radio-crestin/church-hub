@@ -6,9 +6,12 @@ import {
   fetchSharedSong,
   type SharedSongResult,
 } from '~/features/public-app/service/sharedSong'
-import { isServiceUrl } from '~/features/public-app/utils/isServiceUrl'
 import { relayFetch } from '~/features/remote-access'
 import { AppExitButton } from './AppExitButton'
+import { trustedBackendUrl } from '../service/trustedBackendUrl'
+
+/** A song link's id (sharedSong's SONG_PATH). */
+const LINK_ID = /^[0-9a-f]{32}$/
 
 /**
  * A song's link in the phone app (`/song/<id>?s=<service>`): the web app's
@@ -24,8 +27,8 @@ export function AppSharedSongPage({
   const [result, setResult] = useState<SharedSongResult | null>(null)
 
   useEffect(() => {
-    const service =
-      serviceUrl && isServiceUrl(serviceUrl) ? serviceUrl : CURRENT_BACKEND_URL
+    if (!LINK_ID.test(linkId)) return setResult({ kind: 'notFound' })
+    const service = trustedBackendUrl(serviceUrl) ?? CURRENT_BACKEND_URL
     void fetchSharedSong(service, linkId, relayFetch).then(setResult)
   }, [linkId, serviceUrl])
 

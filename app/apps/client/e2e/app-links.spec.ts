@@ -1,5 +1,6 @@
 import {
   type APIRequestContext,
+  type BrowserContext,
   expect,
   type Page,
   test,
@@ -22,10 +23,31 @@ import {
  */
 
 const HUB = 'https://hub.radiocrestin.ro'
+/** The hub's backend: its sync service and relay (answered here). */
+const HUB_API = `${HUB}/api`
 const CHURCH = `${HUB}/biserica-test`
-/** A sync service of the test's own, answering the song's link. */
-const SYNC_SERVICE = 'https://sync.e2e.test'
 const LINK_ID = 'a'.repeat(32)
+const CHANNEL = `v2${'A'.repeat(22)}`
+const SHARED_SONG = {
+  songUuid: 'song-uuid-1',
+  title: 'Shared through a link',
+  author: null,
+  copyright: null,
+  keyLine: null,
+  slides: [{ label: null, lines: [[{ word: 'Aleluia' }]] }],
+  slug: 'biserica-test',
+}
+
+/** The hub's backend answers the song's link, and says the screen's share ended. */
+async function answerAsHub(phone: BrowserContext) {
+  const cors = { 'Access-Control-Allow-Origin': '*' }
+  await phone.route(`${HUB_API}/sync/song-links/${LINK_ID}`, (route) =>
+    route.fulfill({ headers: cors, json: SHARED_SONG }),
+  )
+  await phone.route(`${HUB_API}/shared-screens/${CHANNEL}/events`, (route) =>
+    route.fulfill({ status: 410, headers: cors, json: { reason: 'revoked' } }),
+  )
+}
 
 async function createSong(request: APIRequestContext, title: string) {
   const created = await request.post('/api/songs', {
@@ -163,30 +185,14 @@ test.describe('Hub links open in the phone app', () => {
     await expect(
       app.getByRole('heading', { name: 'Connect to server' }),
     ).toBeVisible()
-    await phone.route(`${SYNC_SERVICE}/sync/song-links/${LINK_ID}`, (route) =>
-      route.fulfill({
-        headers: { 'Access-Control-Allow-Origin': '*' },
-        json: {
-          songUuid: 'song-uuid-1',
-          title: 'Shared through a link',
-          author: null,
-          copyright: null,
-          keyLine: null,
-          slides: [{ label: null, lines: [[{ word: 'Aleluia' }]] }],
-          slug: 'biserica-test',
-        },
-      }),
-    )
+    await answerAsHub(phone)
 
-    await tapAppLink(
-      app,
-      `${CHURCH}/song/${LINK_ID}?s=${encodeURIComponent(SYNC_SERVICE)}`,
-    )
+    await tapAppLink(app, `${CHURCH}/song/${LINK_ID}`)
     await expect(app.getByTestId('shared-song')).toContainText(
-      'Shared through a link',
+      SHARED_SONG.title,
     )
     expect(pathOf(app)).toBe(
-      `/song/${LINK_ID}?s=${encodeURIComponent(SYNC_SERVICE)}`,
+      `/song/${LINK_ID}?s=${encodeURIComponent(HUB_API)}`,
     )
 
     await app.getByTestId('app-link-exit').click()
@@ -203,6 +209,47 @@ test.describe('Hub links open in the phone app', () => {
     )
     await expect(app.getByTestId('app-link-exit')).toBeVisible()
     expect(pathOf(app)).toBe('/watch')
+    await phone.close()
+  })
+
+  test('a link leads the phone to Church Hub’s servers only', async ({
+    browser,
+    baseURL,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser, {}, baseURL)
+    await answerAsHub(phone)
+    // The phone's own network and the phone itself, or any other site.
+    const elsewhere: string[] = []
+    for (const other of [
+      'http://127.0.0.1:9/**',
+      'https://other.e2e.test/**',
+    ]) {
+      await phone.route(other, (route) => {
+        elsewhere.push(route.request().url())
+        return route.abort()
+      })
+    }
+
+    for (const service of ['http://127.0.0.1:9', 'https://other.e2e.test']) {
+      await tapAppLink(
+        app,
+        `${CHURCH}/song/${LINK_ID}?s=${encodeURIComponent(service)}`,
+      )
+      await expect(app.getByTestId('shared-song')).toContainText(
+        SHARED_SONG.title,
+      )
+    }
+
+    // A shared screen's relay elsewhere: the hub's is asked instead.
+    await tapAppLink(
+      app,
+      `${HUB}/watch#c=${CHANNEL}&r=${encodeURIComponent('http://127.0.0.1:9')}`,
+    )
+    await expect(app.getByTestId('shared-screen-notice')).toHaveAttribute(
+      'data-notice',
+      'revokedHint',
+    )
+    expect(elsewhere).toEqual([])
     await phone.close()
   })
 })
