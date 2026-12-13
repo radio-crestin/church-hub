@@ -1,6 +1,7 @@
 import type { Plugin, PluginOption } from 'vite'
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 
+import { appLinkFiles } from './deploy/appLinkFiles'
 import { securityPolicyVersion } from './deploy/securityHeaders'
 
 /**
@@ -32,6 +33,20 @@ const LANDING_PAGES = /^\/(en\/?)?(\?|$)/
  * headers let the landing frame it; the precached page's forbid framing.
  */
 const DEMO_PAGES = /^\/demo([/?]|$)/
+/** The files iOS and Android read off the hub (appLinkFiles): never the app. */
+const WELL_KNOWN = /^\/\.well-known\//
+
+/** The files that let the hub's links open the store app, into the build. */
+function appLinkFilesInBuild(): Plugin {
+  return {
+    name: 'church-hub-app-link-files',
+    generateBundle() {
+      for (const [fileName, source] of Object.entries(appLinkFiles())) {
+        this.emitFile({ type: 'asset', fileName, source })
+      }
+    },
+  }
+}
 
 /** The desktop entry in index.html, swapped for the public app's. */
 function publicEntry(): Plugin {
@@ -143,6 +158,7 @@ export function publicAppPlugins(): PluginOption[] {
     publicEntry(),
     posthogWithoutExternalScripts(),
     securityPolicyInHashes(),
+    appLinkFilesInBuild(),
     shell.plugin,
     VitePWA({
       registerType: 'autoUpdate',
@@ -155,7 +171,12 @@ export function publicAppPlugins(): PluginOption[] {
         // is about 1 MB; keepShell fails the build when it is missing.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [OTHER_SERVICES, LANDING_PAGES, DEMO_PAGES],
+        navigateFallbackDenylist: [
+          OTHER_SERVICES,
+          LANDING_PAGES,
+          DEMO_PAGES,
+          WELL_KNOWN,
+        ],
         // `/` is not the app's page by default: on the hub it is the landing.
         directoryIndex: null,
         runtimeCaching: [

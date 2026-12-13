@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 // The slides' fonts, as the projector has them (router.tsx does the same).
@@ -65,7 +65,13 @@ function useFeed(target: WatchTarget) {
   return { state, videoSource, videoBlock }
 }
 
-function Viewer({ target }: { target: WatchTarget }) {
+function Viewer({
+  target,
+  exitButton,
+}: {
+  target: WatchTarget
+  exitButton?: ReactNode
+}) {
   const { state, videoSource, videoBlock } = useFeed(target)
   const { canFit, layout, choose } = useViewerLayout()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -76,6 +82,7 @@ function Viewer({ target }: { target: WatchTarget }) {
       <ViewerNotice
         title="ended"
         hint={state.endReason === 'expired' ? 'expiredHint' : 'revokedHint'}
+        exitButton={exitButton}
       />
     )
   }
@@ -102,8 +109,9 @@ function Viewer({ target }: { target: WatchTarget }) {
           }
         />
       )}
-      {(canFit || canFullscreen()) && (
+      {(exitButton || canFit || canFullscreen()) && (
         <ViewerControls>
+          {exitButton}
           {canFit && <LayoutToggle layout={layout} onChoose={choose} />}
           <FullscreenButton target={rootRef} />
         </ViewerControls>
@@ -114,23 +122,32 @@ function Viewer({ target }: { target: WatchTarget }) {
 
 /**
  * The page a shared screen's link opens (T-3028), for anyone, with no
- * account: that one screen, live and full window, and nothing else.
+ * account: that one screen, live and full window, and nothing else. In the
+ * phone app, `exitButton` is the way back to it.
  */
 export function SharedScreenViewer({
   target,
+  exitButton,
 }: {
   target: WatchTarget | 'invalid'
+  exitButton?: ReactNode
 }) {
   const { t } = useTranslation('publicApp')
   useEffect(() => {
     document.title = `${t('watch.title')} · ${t('appName')}`
   }, [t])
   if (target === 'invalid') {
-    return <ViewerNotice title="invalid" hint="invalidHint" />
+    return (
+      <ViewerNotice
+        title="invalid"
+        hint="invalidHint"
+        exitButton={exitButton}
+      />
+    )
   }
   return (
     <QueryClientProvider client={queryClient}>
-      <Viewer target={target} />
+      <Viewer target={target} exitButton={exitButton} />
     </QueryClientProvider>
   )
 }

@@ -34,9 +34,9 @@ interface SharedScreenStageProps {
   layout: ViewerLayout
 }
 
-/** The content's box inside the stage: clear of a phone's notch and corners. */
+/** The content's box inside the stage: clear of a phone's notch and corners, and the app banner. */
 const SAFE_AREA = {
-  top: 'env(safe-area-inset-top)',
+  top: 'var(--top-inset)',
   right: 'env(safe-area-inset-right)',
   bottom: 'env(safe-area-inset-bottom)',
   left: 'env(safe-area-inset-left)',

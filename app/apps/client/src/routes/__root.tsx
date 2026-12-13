@@ -9,6 +9,7 @@ import { useEffect } from 'react'
 
 import { isTauri } from '~/config'
 import { MobileConnectionGuard } from '~/features/api-url-config'
+import { isStandalonePage } from '~/features/app-links/service/isStandalonePage'
 import { LoginGate, LoginPairingPrompt } from '~/features/auth'
 import { ServerTabAsleepNotice } from '~/features/browser-server/components/ServerTabAsleepNotice'
 import { HistoryNavigationManager } from '~/features/history-navigation'
@@ -215,6 +216,12 @@ function RootComponent() {
   // A monitor badge is a plate with a number on it, up for three seconds.
   // It reads nothing and talks to nobody, so it gets no providers at all.
   if (location.pathname.startsWith('/monitor-badge/')) {
+    return <Outlet />
+  }
+
+  // A shared song or screen opened from its link in the phone app: the web
+  // app's page as it is, with no church computer behind it.
+  if (isStandalonePage(location.pathname)) {
     return <Outlet />
   }
 

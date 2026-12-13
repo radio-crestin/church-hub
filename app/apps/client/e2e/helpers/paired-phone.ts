@@ -1,4 +1,4 @@
-import type { Browser } from '@playwright/test'
+import type { Browser, Page } from '@playwright/test'
 
 import { recordIceServers } from './turn-relay'
 
@@ -15,14 +15,43 @@ export interface PhonePairing {
   computer: string
 }
 
+/** How the phone app starts: paired or not, and from a tapped link or not. */
+export interface PhoneApp {
+  /** Absent: never paired, the app asks to connect. */
+  pairing?: PhonePairing
+  /** The hub link the phone opened the app with (`getCurrent`). */
+  openedWith?: string
+}
+
+/** A hub link tapped while the app runs (`onOpenUrl`), as the phone hands it over. */
+export async function tapAppLink(app: Page, link: string) {
+  await app.evaluate((tapped) => {
+    ;(
+      window as unknown as { __tapAppLink: (link: string) => void }
+    ).__tapAppLink(tapped)
+  }, link)
+}
+
 /**
  * The paired Church Hub app on an iPhone: its HTTP client (Tauri's) does
  * real requests. Away from the church Wi-Fi, `computer` is an address that
  * refuses; on it, the computer's LAN address.
  */
-export async function openPairedPhone(
+export function openPairedPhone(
   browser: Browser,
-  { token, pairing, computer }: PhonePairing,
+  pairing: PhonePairing,
+  baseURL?: string,
+) {
+  return openPhoneApp(browser, { pairing }, baseURL)
+}
+
+/**
+ * The Church Hub app on an iPhone, its native side played here: Tauri's
+ * HTTP client (real requests) and the app links (deep-link plugin).
+ */
+export async function openPhoneApp(
+  browser: Browser,
+  { pairing, openedWith }: PhoneApp,
   baseURL?: string,
 ) {
   const phone = await browser.newContext({
@@ -34,23 +63,59 @@ export async function openPairedPhone(
   const app = await phone.newPage()
   await recordIceServers(app)
   await app.addInitScript(
-    ({ computer, token, pairing }) => {
-      localStorage.setItem('church-hub-api-url', computer)
-      localStorage.setItem('church-hub-user-auth', token)
-      localStorage.setItem('church-hub-remote-pairing', JSON.stringify(pairing))
+    ({ pairing, openedWith }) => {
+      if (pairing) {
+        localStorage.setItem('church-hub-api-url', pairing.computer)
+        localStorage.setItem('church-hub-user-auth', pairing.token)
+        localStorage.setItem(
+          'church-hub-remote-pairing',
+          JSON.stringify(pairing.pairing),
+        )
+      }
       const requests = new Map<number, { url: string; init: RequestInit }>()
       const bodies = new Map<number, Uint8Array>()
       let nextRid = 1
+      const callbacks = new Map<number, (payload: unknown) => void>()
+      let nextCallback = 1
+      const listeners = new Map<string, number[]>()
+      // The phone answers with the last link it opened the app with, the
+      // same after the app reloads.
+      const LINK_KEY = 'phone-current-link'
+      let currentLink = sessionStorage.getItem(LINK_KEY) ?? openedWith ?? null
       Object.assign(window, {
+        __tapAppLink: (link: string) => {
+          currentLink = link
+          sessionStorage.setItem(LINK_KEY, link)
+          for (const handler of listeners.get('deep-link://new-url') ?? []) {
+            callbacks.get(handler)?.({
+              event: 'deep-link://new-url',
+              id: handler,
+              payload: [link],
+            })
+          }
+        },
         __TAURI_INTERNALS__: {
           metadata: {
             currentWindow: { label: 'main' },
             currentWebview: { windowLabel: 'main', label: 'main' },
           },
-          transformCallback: () => 0,
-          unregisterCallback: () => undefined,
+          transformCallback: (callback: (payload: unknown) => void) => {
+            const id = nextCallback++
+            callbacks.set(id, callback)
+            return id
+          },
+          unregisterCallback: (id: number) => callbacks.delete(id),
           convertFileSrc: (path: string) => path,
           invoke: async (command: string, args?: Record<string, unknown>) => {
+            if (command === 'plugin:deep-link|get_current') {
+              return currentLink ? [currentLink] : null
+            }
+            if (command === 'plugin:event|listen') {
+              const event = args?.event as string
+              const handler = args?.handler as number
+              listeners.set(event, [...(listeners.get(event) ?? []), handler])
+              return handler
+            }
             if (command === 'plugin:http|fetch') {
               const config = args?.clientConfig as {
                 url: string
@@ -111,7 +176,7 @@ export async function openPairedPhone(
         },
       })
     },
-    { computer, token, pairing },
+    { pairing, openedWith },
   )
   await app.goto('/')
   return { phone, app }
