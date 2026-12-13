@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
-import { applyConsent } from '~/posthog'
+import { applyConsent, stopAtOnce } from '~/posthog'
 import {
   type AnalyticsConsent,
   fetchConsent,
@@ -50,13 +50,22 @@ export function useAnalyticsConsent() {
     queryClient.setQueryData(LOCAL_ANSWER_KEY, getLocalAnswer())
     applyConsent(next)
   }
+  // A no stops this window before the server answers, reachable or not.
+  const stopOnNo = (yes: boolean) => {
+    if (!yes) stopAtOnce()
+  }
   const switchChange = useMutation({
     mutationFn: saveConsent,
+    onMutate: stopOnNo,
     onSuccess: applied,
   })
   const answerChange = useMutation({
     mutationFn: saveAnswer,
+    onMutate: stopOnNo,
     onSuccess: applied,
+    // Kept on this device even when its server does not answer.
+    onSettled: () =>
+      queryClient.setQueryData(LOCAL_ANSWER_KEY, getLocalAnswer()),
   })
 
   return {

@@ -146,6 +146,28 @@ test.describe('Usage-data answers, live', () => {
     expect(traffic.requests.slice(afterThat)).toEqual([])
   })
 
+  test('a no in Settings stops this window at once, even while its server does not answer', async ({
+    page,
+  }) => {
+    await setUsageData(page, true)
+    const traffic = await interceptPostHog(page, { recording: true })
+    await forgetAnswer(page)
+    await answer(page, true)
+    await page.goto('/settings/privacy')
+    const toggle = page.getByTestId('device-usage-data-toggle')
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await page.waitForTimeout(SETTLE_MS)
+
+    await page.route('**/api/analytics', (route) => route.abort())
+    const atNo = traffic.requests.length
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await page.locator('a[href="/settings/about"]').first().click()
+    await page.keyboard.press('PageDown')
+    await page.waitForTimeout(SETTLE_MS)
+    expect(traffic.requests.slice(atNo)).toEqual([])
+  })
+
   test('a page with no WebSocket stops at its next check once the switch is off', async ({
     page,
   }) => {

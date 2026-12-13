@@ -172,6 +172,16 @@ export function applyConsent(consent: AnalyticsConsent): void {
 }
 
 /**
+ * A no given in this window (its answer, the computer's, the installation's
+ * switch): stops at once, before and whatever the server answers.
+ */
+export function stopAtOnce(): void {
+  if (!applied) return
+  applied = null
+  stopPostHog()
+}
+
+/**
  * Asks the server again and applies its answer: a change announced over the
  * WebSocket, or made in another window of this device. Unreachable, nothing
  * changes.
@@ -191,10 +201,7 @@ export async function refreshConsent(): Promise<void> {
  */
 function onAnswerElsewhere(event: StorageEvent): void {
   if (event.key !== USAGE_DATA_ANSWER_KEY) return
-  if (event.newValue !== 'accepted' && applied) {
-    applied = null
-    stopPostHog()
-  }
+  if (event.newValue !== 'accepted') stopAtOnce()
   void refreshConsent()
 }
 
