@@ -144,7 +144,7 @@ async function readChanges(
   const versions = new Map<string, EntityVersion>()
 
   if (snapshot) {
-    const read = await readGzip<Snapshot>(`${identity.readUrl}/${snapshot.key}`)
+    const read = await readGzip<Snapshot>(identity.readUrl, snapshot.key)
     for (const [key, collection] of rows) {
       for (const item of collectionOf(read, key)) {
         collection.set(item.uuid, item)
@@ -162,7 +162,7 @@ async function readChanges(
     const segment =
       noticed?.seq === ref.seq
         ? noticed.segment
-        : await readGzip<Segment>(`${identity.readUrl}/${ref.key}`)
+        : await readGzip<Segment>(identity.readUrl, ref.key)
     if (segment.seq !== ref.seq) {
       throw new Error(`${ref.key} holds seq ${segment.seq}, not ${ref.seq}`)
     }

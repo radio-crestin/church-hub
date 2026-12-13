@@ -1,4 +1,4 @@
-import type { PostHog } from 'posthog-js'
+import type { PostHog } from 'posthog-js/dist/module.slim.js'
 
 /**
  * PostHog's code (about 500 KB) loads on first need, never in a page's
@@ -15,11 +15,17 @@ let started: PostHog | null = null
 let consented = false
 const waiting: ((posthog: PostHog) => void)[] = []
 
+const loadModule = () => import('./postHogModule')
+
 /** PostHog's module, loaded once. */
 export function loadPostHog(): Promise<PostHog> {
-  loading ??= import('posthog-js').then((module) => module.default)
+  loading ??= loadModule().then((module) => module.default)
   return loading
 }
+
+/** The only extensions PostHog starts with (postHogModule.ts). */
+export const loadPostHogExtensions = () =>
+  loadModule().then((module) => module.POSTHOG_EXTENSIONS)
 
 /** Calls `use` with PostHog's module once loaded, when it is loading at all. */
 export function whenPostHogLoaded(use: (posthog: PostHog) => void): void {

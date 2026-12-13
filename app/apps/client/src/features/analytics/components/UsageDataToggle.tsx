@@ -5,7 +5,10 @@ import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useToast } from '~/ui/toast'
 import { useAnalyticsConsent } from '../hooks/useAnalyticsConsent'
 
-/** "Share anonymous usage data": on by default, for the whole install. */
+/**
+ * The installation's switch, for every device: off, none sends anything,
+ * whatever it answered. On by default; each device still asks its user.
+ */
 export function UsageDataToggle() {
   const { t } = useTranslation('privacy')
   const { hasPermission } = usePermissions()

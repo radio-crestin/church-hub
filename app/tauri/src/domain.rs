@@ -24,7 +24,7 @@ impl Drop for AppState {
             if let Err(e) = child.kill() {
                 let msg = format!("Failed to kill server on drop: {e}");
                 eprintln!("[sidecar] {msg}");
-                crate::report::error("sidecar-drop", &msg, serde_json::json!({}));
+                crate::report::error("sidecar-drop", &msg);
             } else {
                 println!("[sidecar] Server killed on AppState drop.");
             }
