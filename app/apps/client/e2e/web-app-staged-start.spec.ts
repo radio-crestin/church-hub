@@ -144,6 +144,13 @@ test.describe
       const { release, askedOnScreen } = await holdLaterSongs(context, () =>
         appOnScreen(page.frame({ url: (url) => url.pathname === '/demo' })),
       )
+      // The demo has no account: it never calls the backend's member routes.
+      const memberCalls: string[] = []
+      context.on('request', (request) => {
+        if (new URL(request.url()).pathname.includes('/sync/member')) {
+          memberCalls.push(request.url())
+        }
+      })
       await page.route(`${publicApp.url}${LANDING_PATH}`, (route) =>
         route.fulfill({ contentType: 'text/html', body: LANDING_HTML }),
       )
@@ -207,6 +214,10 @@ test.describe
       await expect(demo.getByTestId('songs-library-loading-more')).toHaveCount(
         0,
       )
+      // Its church menu offers a sign-in, with no call to find out.
+      await demo.getByTestId('church-menu').click()
+      await expect(demo.getByTestId('church-menu-sign-in')).toBeVisible()
+      expect(memberCalls).toEqual([])
       await context.close()
     })
 

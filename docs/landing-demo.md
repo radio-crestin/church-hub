@@ -49,7 +49,7 @@ Every message is posted with the page's own origin as `targetOrigin`, so only a 
 
 - **Storage:** an inline script at the top of `app/apps/client/index.html` replaces `localStorage` and `sessionStorage` with in-memory ones on `/demo*`, before any other script, seeded with `?lang` and `?theme`. The demo never reads or writes the web app's church binding, session or settings.
 - **Database:** in memory only: no OPFS and no Web Lock, so a web app open in another tab is never refused or touched.
-- **Nothing else:** no sign-in, no sync, no service worker registered, no PostHog (`isPostHogDisabledRoute`).
+- **Nothing else:** no sign-in (its web session calls the backend for none: the hub's sign-in cookie is the visitor's own web app's), no sync, no service worker registered, no PostHog (`isPostHogDisabledRoute`).
 - **Test:** `app/apps/client/e2e/web-app-demo.spec.ts`.
 
 ## Headers and hosting
