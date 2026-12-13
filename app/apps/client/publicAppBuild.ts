@@ -15,19 +15,23 @@ export const isPublicAppBuild = process.env.VITE_PUBLIC_APP === '1'
 /** Base path: `/` on Pages; a preview serves it under its own path. */
 export const publicAppBase = process.env.VITE_PUBLIC_BASE || '/'
 
+/*
+ * The worker's navigation route tests these against the path and its query
+ * (`/demo?lang=ro`), so each ends at a `/`, a `?` or the end.
+ */
 /**
  * Paths on the hub (docs/backend-endpoint.md, "One host") the web app never
  * answers: the backend under `/api` (its sign-in callbacks and listener
  * page), the bucket under `/cdn`.
  */
-const OTHER_SERVICES = /^\/(api|cdn)(\/|$)/
+const OTHER_SERVICES = /^\/(api|cdn)([/?]|$)/
 /** The landing page's own pages on the hub; the web app's root elsewhere. */
-const LANDING_PAGES = /^\/(en\/?)?$/
+const LANDING_PAGES = /^\/(en\/?)?(\?|$)/
 /**
  * The landing page's demo (features/demo): always from the network, whose
  * headers let the landing frame it; the precached page's forbid framing.
  */
-const DEMO_PAGES = /^\/demo(\/|$)/
+const DEMO_PAGES = /^\/demo([/?]|$)/
 
 /** The desktop entry in index.html, swapped for the public app's. */
 function publicEntry(): Plugin {
