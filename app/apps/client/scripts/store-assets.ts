@@ -3,9 +3,11 @@
  * Renders the phone app's store graphics (docs/store-listing.md says where
  * each one goes) into store-assets/<lang>/ at the repo root, which git
  * ignores: Google Play's icon, feature graphic and phone screenshots, and the
- * App Store's iPhone 6.9" and iPad 13" (landscape) screenshots. The screenshots are the
- * real client in the light theme, on a test server this script starts on a
- * fresh database with the screenshot demo (screenshot-demo.ts), and stops.
+ * App Store's iPhone 6.9" and iPad 13" (landscape) screenshots, in the light
+ * theme. Most are the real client, paired, on a test server this script
+ * starts on a fresh database holding only made-up songs and a public-domain
+ * Bible (store-demo.ts), and stops; the last two are the phone app with no
+ * church computer (store-phone.ts).
  *
  *   # in app/apps/client: the client built for the port, then the graphics
  *   VITE_API_PORT=<port> VITE_SERVER_PORT=<port> bun run build
@@ -30,10 +32,11 @@ import {
   newSignedInPage,
   open,
   present,
-  seedDemo,
-  showJohn316,
   stopPresenting,
 } from './screenshot-demo.ts'
+import { seedStoreDemo } from './store-demo.ts'
+import { type PhoneDevice, takePhoneScenes } from './store-phone.ts'
+import { fetchBibleXml } from '../src/features/phone-browse/service/radioCrestinBible.ts'
 
 const PORT = Number(process.env.STORE_PORT ?? '3199')
 const LANGUAGE = process.env.STORE_LANG === 'en' ? 'en' : 'ro'
@@ -73,7 +76,13 @@ const DEVICES = {
     deviceScaleFactor: 2,
     hasTouch: true,
   },
-} satisfies Record<string, BrowserContextOptions>
+} satisfies Record<PhoneDevice, BrowserContextOptions>
+
+/** John 3:16, found by its words. */
+const JOHN_3_16_WORDS = {
+  ro: 'a iubit Dumnezeu lumea',
+  en: 'God so loved the world',
+}[LANGUAGE]
 
 interface Scene {
   /** The file name; its number is its place in the listing. */
@@ -105,6 +114,21 @@ async function runProgram(page: Page, demo: Demo) {
 async function clearScreens(page: Page) {
   await post(page, '/api/schedules/automation/stop')
   await stopPresenting(page.request)
+}
+
+/** A verse found by its words (Enter searches), then on the screens: its result opens it, Enter presents. */
+async function showVerseFound(page: Page, words: string) {
+  await open(page, '/bible')
+  const search = page
+    .getByPlaceholder(/search|caută/i)
+    .filter({ visible: true })
+    .first()
+  await search.fill(words)
+  await search.press('Enter')
+  await page.getByTestId('bible-search-result').first().click()
+  await page.waitForTimeout(1500)
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(2000)
 }
 
 /** No field focused: the search box is focused on arrival. */
@@ -159,7 +183,7 @@ const SCENES: Scene[] = [
     name: '4-bible',
     take: async (page) => {
       await clearScreens(page)
-      await showJohn316(page)
+      await showVerseFound(page, JOHN_3_16_WORDS)
     },
   },
 ]
@@ -274,7 +298,13 @@ async function renderFeatureGraphic(browser: Browser) {
   await page.close()
 }
 
-async function renderScreenshots(browser: Browser) {
+async function screenshot(page: Page, folder: string, name: string) {
+  await page.screenshot({ path: join(OUT_DIR, folder, `${name}.png`) })
+  process.stdout.write(`✓ ${folder}/${name}\n`)
+}
+
+/** The paired client's scenes on each device, on the test server. */
+async function renderScreenshots(browser: Browser, bibleXml: string) {
   let demo: Demo | undefined
   for (const [folder, device] of Object.entries(DEVICES)) {
     const page = await newSignedInPage(
@@ -283,13 +313,10 @@ async function renderScreenshots(browser: Browser) {
       { baseURL: BASE_URL, ...device },
     )
     await page.clock.setFixedTime(SERVICE_TIME)
-    demo ??= await seedDemo(page.request)
+    demo ??= await seedStoreDemo(page.request, LANGUAGE, bibleXml)
     for (const scene of SCENES) {
       await scene.take(page, demo)
-      await page.screenshot({
-        path: join(OUT_DIR, folder, `${scene.name}.png`),
-      })
-      process.stdout.write(`✓ ${folder}/${scene.name}\n`)
+      await screenshot(page, folder, scene.name)
     }
     await page.context().close()
   }
@@ -298,15 +325,26 @@ async function renderScreenshots(browser: Browser) {
 async function main() {
   for (const folder of ['google-play', ...Object.keys(DEVICES)])
     mkdirSync(join(OUT_DIR, folder), { recursive: true })
-  const server = await startServer()
+  const bibleXml = await fetchBibleXml(LANGUAGE)
   const browser = await chromium.launch()
   try {
     await renderPlayIcon(browser)
     await renderFeatureGraphic(browser)
-    await renderScreenshots(browser)
+    const server = await startServer()
+    try {
+      await renderScreenshots(browser, bibleXml)
+    } finally {
+      server.kill()
+    }
+    await takePhoneScenes(
+      browser,
+      Object.entries(DEVICES) as [PhoneDevice, BrowserContextOptions][],
+      LANGUAGE,
+      bibleXml,
+      screenshot,
+    )
   } finally {
     await browser.close()
-    server.kill()
   }
   process.stdout.write(`Store graphics: ${OUT_DIR}\n`)
 }
