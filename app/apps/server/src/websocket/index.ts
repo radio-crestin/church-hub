@@ -2,6 +2,11 @@ import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import type {
+  MixingEvent,
+  MixingStatus,
+  MixStrip,
+} from '../service/mixing/types'
 import {
   getPresentationState,
   setOnSongPresentedCallback,
@@ -1464,3 +1469,36 @@ export function broadcastTranslationAudioOutput(
 // Register callback to broadcast song updates when songs are presented
 // This avoids circular dependencies between websocket and presentation-state modules
 setOnSongPresentedCallback(broadcastSongUpdated)
+
+export type MixingStatusMessage = {
+  type: 'mixing_status'
+  payload: MixingStatus
+}
+
+export type MixingStripsMessage = {
+  type: 'mixing_strips'
+  payload: { strips: MixStrip[] }
+}
+
+/** The mixer's connection status and changed strips (service/mixing), to every page. */
+export function broadcastMixingEvent(event: MixingEvent) {
+  const message = JSON.stringify(
+    event.type === 'status'
+      ? ({
+          type: 'mixing_status',
+          payload: event.status,
+        } satisfies MixingStatusMessage)
+      : ({
+          type: 'mixing_strips',
+          payload: { strips: event.strips },
+        } satisfies MixingStripsMessage),
+  )
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}

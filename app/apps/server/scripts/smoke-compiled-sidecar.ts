@@ -345,6 +345,14 @@ async function main() {
         (await fetch(`${BASE_URL}/api/midi/status`)).status === 200 &&
         !output.stderr.includes('panic'),
     )
+    await check(
+      'Mixing (the vendored console core) loads and answers',
+      async () => {
+        const res = await fetch(`${BASE_URL}/api/mixing/status`)
+        const { data } = (await res.json()) as { data: { state: string } }
+        return res.status === 200 && data.state === 'disconnected'
+      },
+    )
     if (BUILT_APP) {
       await check(
         "the bundle's MIDI module loads (library validation lets it in)",

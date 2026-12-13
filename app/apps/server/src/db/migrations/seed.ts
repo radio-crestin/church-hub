@@ -53,6 +53,10 @@ const ALL_PERMISSIONS = [
   // Application logs — view the local log files / clear them.
   'logs.view',
   'logs.clear',
+  // Mixing — read the sound console, change its sound, choose which one.
+  'mixing.view',
+  'mixing.control',
+  'mixing.setup',
 ]
 
 const ROLE_TEMPLATES: Record<string, string[]> = {

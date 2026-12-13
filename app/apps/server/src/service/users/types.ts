@@ -58,6 +58,10 @@ export type Permission =
   // Application Logs (view the local log files / clear them)
   | 'logs.view'
   | 'logs.clear'
+  // Mixing (the sound console): read it, change its sound, choose which one
+  | 'mixing.view'
+  | 'mixing.control'
+  | 'mixing.setup'
 
 /**
  * All available permissions as an array
@@ -116,6 +120,10 @@ export const ALL_PERMISSIONS: Permission[] = [
   // Application Logs
   'logs.view',
   'logs.clear',
+  // Mixing
+  'mixing.view',
+  'mixing.control',
+  'mixing.setup',
 ]
 
 /**
@@ -160,6 +168,7 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
+  mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
 } as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS
