@@ -1,10 +1,14 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import { sanitizeSettingValue } from '../../server/src/db/fixtures/sanitize-setting-value'
+import type { ScreenFixture } from '../../server/src/db/fixtures/screen-fixture'
 
 /**
  * A new install starts with defaults only (T-114): nothing the tests made
@@ -13,6 +17,8 @@ import { sanitizeSettingValue } from '../../server/src/db/fixtures/sanitize-sett
  *   "API test verse 1"; installs that got it lose it on their next start.
  * - Settings: our MIDI live shortcuts, kiosk settings and WhatsApp sidebar
  *   link had reached them; a dump now leaves them out.
+ * - Screens: a dump dropped which screen is the preview and which close on
+ *   Escape; it now writes every field the seed reads.
  */
 
 const SONGS_FIXTURE = fileURLToPath(
@@ -20,6 +26,22 @@ const SONGS_FIXTURE = fileURLToPath(
 )
 
 const SEEDED_TEST_SONG = 'E2E Unique Song 1779869811190 e9b5ambhv9n'
+
+const APP_DIR = fileURLToPath(new URL('../../..', import.meta.url))
+
+/** `bun run fixtures` on a database, into a folder outside the repo. */
+function dumpFixtures(databasePath: string, outDir: string) {
+  execFileSync(
+    process.platform === 'win32' ? 'bun.exe' : 'bun',
+    ['run', 'apps/server/src/db/fixtures/dump-fixtures.ts', '--out', outDir],
+    {
+      cwd: APP_DIR,
+      env: { ...process.env, DATABASE_PATH: databasePath },
+      stdio: 'pipe',
+      timeout: 120_000,
+    },
+  )
+}
 
 // The names e2e specs give what they create ("E2E Unique Song 17…"), and
 // the lyrics of the API spec's song.
@@ -156,5 +178,53 @@ test.describe('installs', () => {
 
     expect((await api.get(`/api/songs/${id}`)).status()).toBe(404)
     expect(await findTestSongs(api, 'E2E Unique Song')).toEqual([])
+  })
+
+  test("a dump keeps each screen's flags: the preview screen, close on Escape", async () => {
+    const api = await server.adminRequest()
+    const screens = (await (await api.get('/api/screens')).json()).data as {
+      id: number
+      name: string
+      type: string
+      isPreviewScreen: boolean
+    }[]
+    const main = screens.find((screen) => screen.isPreviewScreen)
+    expect(main, 'a fresh install has a preview screen').toBeTruthy()
+    const saved = await api.post('/api/screens', {
+      data: {
+        id: main!.id,
+        name: main!.name,
+        type: main!.type,
+        closeOnEscape: true,
+      },
+    })
+    expect(saved.ok()).toBe(true)
+    await server.stop()
+
+    const outDir = makeTempDir('church-hub-fixtures-')
+    try {
+      dumpFixtures(server.databasePath, outDir)
+      const dumped = JSON.parse(
+        readFileSync(join(outDir, 'default-screens.json'), 'utf8'),
+      ) as ScreenFixture[]
+      expect(dumped).toHaveLength(screens.length)
+      expect(dumped.find((screen) => screen.name === main!.name)).toEqual({
+        name: main!.name,
+        type: main!.type,
+        isActive: expect.any(Boolean),
+        openMode: expect.any(String),
+        isFullscreen: expect.any(Boolean),
+        closeOnEscape: true,
+        alwaysOnTop: true,
+        isPreviewScreen: true,
+        openOnStartup: true,
+        sortOrder: expect.any(Number),
+      })
+      expect(
+        dumped.filter((screen) => screen.isPreviewScreen).map((s) => s.name),
+      ).toEqual([main!.name])
+    } finally {
+      removeTempDir(outDir)
+    }
   })
 })
