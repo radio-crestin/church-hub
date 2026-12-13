@@ -27,6 +27,25 @@ Only STUN is used for now (Google's public servers). Two networks that both bloc
 
 Turning remote access off closes the room and disconnects the phones.
 
+## Links that open the app
+
+With the app installed, the phone opens the hub's links (`https://hub.radiocrestin.ro/…`) in it, on the page the web app shows for them (`app/apps/client/src/features/app-links/`):
+- a church's app page (`/<slug>/songs/12`): the same page (`/songs/12`) on the computer the phone is paired with;
+- a screen link (`/<slug>/screen/<n>#g=…`): that screen, shown with the phone's own account;
+- a song's link (`/<slug>/song/<id>`) or a shared screen's (`/<slug>/watch#c=…`): the web app's page of it, read from Church Hub's backend. It needs no computer, opens on a phone not paired yet, and leads back to the app.
+
+A phone not paired yet asks to connect first, then opens the page. Invite links (`/<slug>/join#t=…`) stay in the browser, since the app pairs with the computer's QR code. So do a church's own address and its public pages: Android can't tell `/<slug>` from the backend's `/api/…` paths.
+
+The app reads the backend through Tauri's HTTP client (`relayFetch`): the backend's CORS list doesn't know the app's origin.
+
+Which links the app opens is listed twice, with the same paths. Change both together:
+- Android: `plugins.deep-link.mobile` in `app/tauri/tauri.conf.json` (the app's intent filter).
+- iOS: `app/apps/client/public/.well-known/apple-app-site-association`, served by the web app's nginx.
+
+For the stores:
+- **iOS:** the App ID `ro.radiocrestin.churchhub` (team `CKFK7S3569`) needs the Associated Domains capability. The build adds `applinks:hub.radiocrestin.ro` to the app's entitlements.
+- **Android:** the hub must serve `/.well-known/assetlinks.json` with the package `ro.radiocrestin.churchhub` and the SHA-256 fingerprint of the key Google Play signs the app with (Play Console > App integrity), plus the church key's for APKs installed by hand. Until it does, Android opens the links in the browser.
+
 ## Building
 
 The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects.
