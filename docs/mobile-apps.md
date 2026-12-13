@@ -14,8 +14,14 @@ The QR code holds the account's sign-in link, `http://<computer>:<port>/api/auth
 ## Without a church computer
 
 With no computer paired, the app opens on a first screen (`app/apps/client/src/features/phone-start/`) with two choices:
-- **Use without an account** runs the web app's guest server inside the app (`startGuest`, features/public-app): the Church Hub library on sqlite-wasm in the webview, kept on the phone between launches. It starts in the first screen's language and theme.
-- **Connect to a church computer** is the pairing screen above. It also offers **Try the demo**, the landing page's demo church (features/demo) on `/demo`: storage in memory, nothing kept, a fresh start each time.
+- **Use without an account** runs the web app's guest server inside the app (`startGuest`, features/public-app) on sqlite-wasm in the webview, kept on the phone between launches. It starts empty, in the first screen's language and theme.
+- **Connect to a church computer** is the pairing screen above. It also offers **Try the demo**, the landing page's demo church (features/demo) on `/demo`: storage in memory, nothing kept, a fresh start each time. It needs the internet (offline, the pairing screen says so, and so does its loading page if the library can't be read).
+
+The phone app ships no song lyrics and no Bible text (`build:phone` leaves the library's seed fixtures out: `shipLibrary` in `browserServerBuild.ts`). The demo reads them when it starts (`startPhoneDemo`): its four songs from Church Hub's library on the backend (`GET <backend>/sync/libraries/church-hub` gives the manifest's URL; the manifest and its shards come from the bucket under `/cdn`), and a Bible in its language from Radio Crestin's Holy-Bible-XML-Format repository on GitHub, the one the church computer downloads Bibles from (`raw.githubusercontent.com`, which a webview may read; `github.com`'s redirect to it may not be).
+
+What the backend must serve for the demo:
+- **Church Hub's curated library published**: `libraries/church-hub/manifest.json` and its shards, holding at least the demo's songs ("Cât de mare eşti Isus", "Lauda pe Domnul o suflete", "Doamne sfinte Te marim", "Mare e Domnul").
+- **CORS for the app's origins on `/sync/libraries/*`**: `tauri://localhost` (iOS) and `http://tauri.localhost` (Android) in the backend's allowed origins. `/cdn/*` already answers `*`.
 
 Both modes lead back to the first screen: the sidebar's last row, Settings > Server connection and, in the demo, the bar above every page. A guest's data stays for the next time. Pairing a computer always takes precedence over the guest mode (`phoneServerMode` in `config.ts`).
 

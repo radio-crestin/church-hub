@@ -3,6 +3,11 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
+import {
+  cutHubLibrary,
+  routeHubLibrary,
+  routeRadioCrestinBibles,
+} from './helpers/hub-library'
 import { PhoneAppServer } from './helpers/phone-app'
 import { findSong, pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
 
@@ -13,8 +18,10 @@ import { findSong, pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
  * phone, its data kept between launches; "Connect to a church computer"
  * is the pairing screen, where the demo church can be tried instead,
  * keeping nothing. Both lead back to the first screen. It runs the phone
- * build (`build:phone`), whose built-in backgrounds are the public web
- * app's on the hub, intercepted here.
+ * build (`build:phone`), which ships no lyrics or Bible text: the guest
+ * starts empty, the demo reads its songs and Bible from the internet, and
+ * the built-in backgrounds are the public web app's on the hub, all
+ * intercepted here.
  */
 
 const PHONE = { width: 390, height: 844 }
@@ -109,8 +116,16 @@ test.describe('The phone app with no church computer', () => {
     // new computer's library starts with (Romanian, dark).
     await expect(app.locator('html')).toHaveClass(/\blight\b/)
     await expect(app.getByTestId('mobile-tab-more')).toHaveText('More')
+    // It starts empty: the phone app ships no songs and no Bible.
+    expect(
+      phoneApp
+        .assets()
+        .filter((name) => /^default-(songs|bibles)\./.test(name)),
+    ).toEqual([])
     const library = await pageApi(app, 'GET', '/api/songs/search?q=isus')
-    expect((library.json?.data as unknown[]).length).toBeGreaterThan(0)
+    expect(library.json?.data).toEqual([])
+    const bibles = await pageApi(app, 'GET', '/api/bible/translations')
+    expect(bibles.json?.data).toEqual([])
 
     const title = `Phone guest song ${Date.now()}`
     const created = await pageApi(app, 'POST', '/api/songs', {
@@ -271,10 +286,12 @@ test.describe('The phone app with no church computer', () => {
     await phone.close()
   })
 
-  test('the demo church, from the pairing screen, keeps nothing and leads back to the first screen', async ({
+  test('the demo church, from the pairing screen, reads its songs and Bible from the internet, keeps nothing and leads back to the first screen', async ({
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
+    await routeHubLibrary(phone)
+    await routeRadioCrestinBibles(phone)
     await app.getByTestId('phone-start-connect').click()
     await expect(
       app.getByRole('heading', { name: 'Connect to server' }),
@@ -292,6 +309,11 @@ test.describe('The phone app with no church computer', () => {
     )
     // It opens on the control room, the demo's song live.
     await expect(app.getByText(DEMO_SONG, { exact: true })).toBeVisible()
+    // Its Bible, in its language, is Radio Crestin's, read from GitHub.
+    const translations = await pageApi(app, 'GET', '/api/bible/translations')
+    expect(translations.json?.data).toEqual([
+      expect.objectContaining({ name: 'King James Version' }),
+    ])
 
     await app
       .getByTestId('phone-demo-bar')
@@ -300,6 +322,32 @@ test.describe('The phone app with no church computer', () => {
     await expect(firstScreen(app)).toBeVisible()
     expect(new URL(app.url()).pathname).toBe('/')
     expect(await phoneStorage(app)).toBe(keptBefore)
+    await phone.close()
+  })
+
+  test('the demo says it needs the internet when the phone is offline', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await app.getByTestId('phone-start-connect').click()
+
+    // Offline: the pairing screen says so and stays.
+    await phone.setOffline(true)
+    await app.getByTestId('phone-try-demo').click()
+    await expect(app.getByTestId('phone-demo-note')).toHaveText(
+      'The demo needs the internet. Connect this phone, then try again.',
+    )
+    expect(new URL(app.url()).pathname).toBe('/')
+
+    // The library out of reach once the demo opened: its loading page says so.
+    await phone.setOffline(false)
+    await cutHubLibrary(phone)
+    await app.getByTestId('phone-try-demo').click()
+    const card = app.getByTestId('startup-card')
+    await expect(card).toContainText('The demo needs the internet', {
+      timeout: 60_000,
+    })
+    await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible()
     await phone.close()
   })
 })

@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { extname, posix } from 'node:path'
+import { extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fileInside } from './file-inside'
@@ -33,7 +34,13 @@ function buildPhoneApp(): string {
   const result = spawnSync(
     process.platform === 'win32' ? 'bun.exe' : 'bun',
     ['run', 'build:phone', '--outDir', outDir],
-    { cwd: CLIENT_DIR, stdio: 'pipe', timeout: BUILD_TIMEOUT_MS },
+    {
+      cwd: CLIENT_DIR,
+      stdio: 'pipe',
+      timeout: BUILD_TIMEOUT_MS,
+      // The backend it ships with (currentBackendUrl.ts), whatever the shell sets.
+      env: { ...process.env, VITE_SYNC_SERVICE_URL: '' },
+    },
   )
   if (result.status !== 0) {
     throw new Error(
@@ -53,6 +60,11 @@ function buildPhoneApp(): string {
 export class PhoneAppServer {
   url = ''
   private server: Server | undefined
+
+  /** The build's files under assets/, by name. */
+  assets(): string[] {
+    return readdirSync(join(buildPhoneApp(), 'assets'))
+  }
 
   async start(): Promise<void> {
     const dist = buildPhoneApp()

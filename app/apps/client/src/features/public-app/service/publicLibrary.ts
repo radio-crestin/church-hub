@@ -1,5 +1,6 @@
 import {
   type LibraryManifest,
+  type LibraryShardSong,
   type ParsedOpenSongVerse,
   parseOpenSongXml,
   readLibraryShard,
@@ -15,22 +16,38 @@ export async function fetchManifest(
   return (await response.json()) as LibraryManifest
 }
 
+/** The songs with these ids, each shard the manifest names for them read once. */
+export async function fetchLibrarySongs(
+  manifestUrl: string,
+  manifest: LibraryManifest,
+  songIds: string[],
+): Promise<LibraryShardSong[]> {
+  const wanted = new Set(songIds)
+  const paths = new Set(
+    manifest.songs.filter((song) => wanted.has(song.id)).map((s) => s.path),
+  )
+  const shards = manifest.shards.filter((shard) => paths.has(shard.path))
+  const read = await Promise.all(
+    shards.map(async (shard) => {
+      const response = await fetch(new URL(shard.path, manifestUrl))
+      if (!response.ok) throw new Error(`Shard: ${response.status}`)
+      const { songs } = await readLibraryShard(
+        new Uint8Array(await response.arrayBuffer()),
+        shard,
+      )
+      return songs.filter((song) => wanted.has(song.id))
+    }),
+  )
+  return read.flat()
+}
+
 /** A song's verses, from the shard the manifest names for it. */
 export async function fetchSongVerses(
   manifestUrl: string,
   manifest: LibraryManifest,
   songId: string,
 ): Promise<{ title: string; verses: ParsedOpenSongVerse[] } | null> {
-  const entry = manifest.songs.find((song) => song.id === songId)
-  const shard = entry && manifest.shards.find((s) => s.path === entry.path)
-  if (!entry || !shard) return null
-  const response = await fetch(new URL(shard.path, manifestUrl))
-  if (!response.ok) throw new Error(`Shard: ${response.status}`)
-  const { songs } = await readLibraryShard(
-    new Uint8Array(await response.arrayBuffer()),
-    shard,
-  )
-  const song = songs.find((candidate) => candidate.id === songId)
+  const [song] = await fetchLibrarySongs(manifestUrl, manifest, [songId])
   if (!song) return null
   return { title: song.title, verses: parseOpenSongXml(song.xml).verses }
 }

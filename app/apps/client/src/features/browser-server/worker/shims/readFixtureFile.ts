@@ -3,15 +3,29 @@
  * fixture is a gzipped asset (browserServerBuild.ts) that registers its URL
  * here; the worker downloads the ones a database is seeded from before the
  * migrations run (loadFixtures). A fixture not loaded reads as none, so its
- * seed is skipped, as the server's seeds already do without one.
+ * seed is skipped, as the server's seeds already do without one. A build
+ * may leave one out (the phone app ships no lyrics or Bible text): it
+ * registers without a URL and is never loaded.
  */
-const urls = new Map<string, string>()
+const urls = new Map<string, string | null>()
 const loaded = new Map<string, unknown>()
 
-/** Called by each fixture's module: its file name → its asset URL. */
-export function registerFixture(name: string, url: string): string {
+/** Called by each fixture's module: its file name → its asset URL, null when not shipped. */
+export function registerFixture(
+  name: string,
+  url: string | null,
+): string | null {
   urls.set(name, url)
   return url
+}
+
+/** The shipped fixtures' URLs among `names`; throws on a name no module registered. */
+function shippedUrls(names: string[]): string[] {
+  return names.flatMap((name) => {
+    const url = urls.get(name)
+    if (url === undefined) throw new Error(`No fixture named ${name}`)
+    return url ? [url] : []
+  })
 }
 
 async function download(url: string): Promise<unknown> {
@@ -28,9 +42,7 @@ async function download(url: string): Promise<unknown> {
 /** Downloads the named fixtures (e.g. `default-songs.json`) for the seeds. */
 export async function loadFixtures(names: string[]): Promise<void> {
   await Promise.all(
-    names.map(async (name) => {
-      const url = urls.get(name)
-      if (!url) throw new Error(`No fixture named ${name}`)
+    shippedUrls(names).map(async (url) => {
       loaded.set(url, await download(url))
     }),
   )
@@ -42,9 +54,7 @@ export async function loadFixtures(names: string[]): Promise<void> {
  */
 export async function prefetchFixtures(names: string[]): Promise<void> {
   await Promise.all(
-    names.map(async (name) => {
-      const url = urls.get(name)
-      if (!url) throw new Error(`No fixture named ${name}`)
+    shippedUrls(names).map(async (url) => {
       const response = await fetch(url)
       await response.arrayBuffer()
     }),

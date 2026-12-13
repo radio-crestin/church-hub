@@ -818,7 +818,8 @@
       "demo": {
         "question": "No church computer at hand?",
         "try": "Try the demo",
-        "hint": "A demo church to try. Nothing you change is kept."
+        "hint": "A demo church to try. Nothing you change is kept.",
+        "offline": "The demo needs the internet. Connect this phone, then try again."
       },
       "phoneMode": {
         "guest": {

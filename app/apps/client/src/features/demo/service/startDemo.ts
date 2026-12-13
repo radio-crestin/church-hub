@@ -1,15 +1,11 @@
-import { shareServer, startBrowserServer } from '~/features/browser-server'
-import { showBootStep } from '~/features/public-app/service/showBootStep'
-import {
-  setLoadingError,
-  updateLoadingMessage,
-} from '~/features/startup/loadingScreen'
+import { shareServer } from '~/features/browser-server'
+import { updateLoadingMessage } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
-import { captureError } from '~/utils/error-handler'
-import { connectDemoApp } from './connectDemoApp'
 import { announceDemoReady, announceDemoStarted } from './demoMessages'
 import { openDemoAt } from './demoRoute'
+import { openDemoServer } from './openDemoServer'
 import { seedDemo } from './seedDemo'
+import { showDemoFailure } from './showDemoFailure'
 import { readDemoOptions } from '../utils/readDemoOptions'
 
 /**
@@ -19,32 +15,17 @@ import { readDemoOptions } from '../utils/readDemoOptions'
  * no sync, no analytics, and none of the web app's storage
  * (isolateDemoStorage). It opens on the song the landing page shows, live,
  * and lets the screen frame beside it (`/demo/screen`) show what it projects.
- * The phone app runs it too (features/phone-start). False: it failed, and
- * says so on the loading page.
  */
-export async function startDemo(): Promise<boolean> {
+export async function startDemo(): Promise<void> {
   updateLoadingMessage(startupText('starting'))
   try {
-    const server = await startBrowserServer(
-      { type: 'start', mode: 'demo' },
-      showBootStep,
-      () => {},
-    )
-    connectDemoApp(server)
+    const server = await openDemoServer()
     openDemoAt(`/songs/${await seedDemo(readDemoOptions())}`)
     announceDemoStarted()
     shareServer(server)
     await import('~/router')
     announceDemoReady()
-    return true
   } catch (error) {
-    captureError(error, { source: 'startup', component: 'demo' })
-    setLoadingError(
-      startupText('errorWebStart'),
-      startupText('retryHint'),
-      { label: startupText('retry'), onClick: () => window.location.reload() },
-      error instanceof Error ? error.message : undefined,
-    )
-    return false
+    showDemoFailure(error)
   }
 }

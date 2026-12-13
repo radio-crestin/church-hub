@@ -176,7 +176,10 @@ const config = defineConfig(({ mode }) => {
     worker: {
       format: 'es',
       plugins: () => [
-        serverInBrowser({ builtInMedia: builtInMediaOfBuild() }),
+        serverInBrowser({
+          builtInMedia: builtInMediaOfBuild(),
+          shipLibrary: !isPhoneAppBuild,
+        }),
         ...(isPublicAppBuild ? [securityPolicyInHashes()] : []),
       ],
     },

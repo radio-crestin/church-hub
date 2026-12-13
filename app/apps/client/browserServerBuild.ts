@@ -153,15 +153,22 @@ const stub = (path) => new Proxy(function () {}, {
 })
 export default stub(${JSON.stringify(name)})`
 
+/** The seed fixtures holding lyrics and Bible text: the library a new PC starts with. */
+const LIBRARY_FIXTURES = new Set(['default-songs.json', 'default-bibles.json'])
+
 /**
  * `builtInMedia`: how the build's worker reaches the themes' backgrounds
  * and the built-in gallery files (BuiltInMedia); the dev server serves
- * them from the checkout.
+ * them from the checkout. `shipLibrary`: false leaves the songs and the
+ * Bibles out (the phone app: its guest starts empty, its demo reads them
+ * from the backend), registered without a URL, so the seeds skip them.
  */
 export function serverInBrowser({
   builtInMedia = 'none',
+  shipLibrary = true,
 }: {
   builtInMedia?: Exclude<BuiltInMedia, 'serve'>
+  shipLibrary?: boolean
 } = {}): Plugin {
   let serving = false
   return {
@@ -215,6 +222,10 @@ export function serverInBrowser({
       const path = id.slice(FIXTURE_PREFIX.length, -'.js'.length)
       if (!path.endsWith('.json')) return 'export default null'
       const name = path.split('/').pop() as string
+      const register = `import { registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}`
+      if (!shipLibrary && LIBRARY_FIXTURES.has(name)) {
+        return `${register}\nexport default registerFixture(${JSON.stringify(name)}, null)`
+      }
       const url = serving
         ? JSON.stringify(`/@fs${path}`)
         : `import.meta.ROLLUP_FILE_URL_${this.emitFile({
@@ -222,8 +233,7 @@ export function serverInBrowser({
             name: `${name}.gz`,
             source: gzipSync(readFileSync(path), { level: 9 }),
           })}`
-      return `import { registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}
-export default registerFixture(${JSON.stringify(name)}, ${url})`
+      return `${register}\nexport default registerFixture(${JSON.stringify(name)}, ${url})`
     },
   }
 }

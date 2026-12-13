@@ -1,7 +1,7 @@
-import { startDemo } from '~/features/demo/service/startDemo'
 import { startGuest } from '~/features/public-app/service/startWebApp'
 import { keepFirstScreenLook } from './keepFirstScreenLook'
 import { forgetGuestChoice, type PhoneMode } from './phoneMode'
+import { startPhoneDemo } from './startPhoneDemo'
 
 /**
  * Starts the phone app's own server in this webview, the web app's guest
@@ -11,7 +11,7 @@ import { forgetGuestChoice, type PhoneMode } from './phoneMode'
  * screen, not the same failure (the demo is never kept anyway).
  */
 export async function startPhoneServer(mode: PhoneMode): Promise<boolean> {
-  if (mode === 'demo') return startDemo()
+  if (mode === 'demo') return startPhoneDemo()
   if (!(await startGuest())) {
     forgetGuestChoice()
     return false

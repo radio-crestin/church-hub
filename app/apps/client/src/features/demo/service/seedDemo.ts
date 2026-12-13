@@ -2,7 +2,7 @@ import { demoApi } from './demoApi'
 import type { DemoOptions } from '../utils/readDemoOptions'
 
 /** The landing page's song first, then the others in its bookmarks. */
-const DEMO_SONGS = [
+export const DEMO_SONGS = [
   'Cât de mare eşti Isus',
   'Lauda pe Domnul o suflete',
   'Doamne sfinte Te marim',

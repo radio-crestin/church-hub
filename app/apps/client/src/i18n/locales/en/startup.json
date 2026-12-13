@@ -40,5 +40,7 @@
   "screenUnreachable": "Can’t connect to the phone sharing this screen",
   "screenUnreachableHint": "Check that Church Hub is open on that phone. The app will try again automatically.",
   "screenLookupFailed": "Can’t find this screen because Church Hub isn’t responding",
-  "screenLookupFailedHint": "Check this device’s internet connection. The app will try again automatically."
+  "screenLookupFailedHint": "Check this device’s internet connection. The app will try again automatically.",
+  "demoNeedsInternet": "The demo needs the internet",
+  "demoNeedsInternetHint": "Connect this phone to the internet, then try again."
 }
