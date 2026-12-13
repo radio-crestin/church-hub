@@ -257,9 +257,27 @@ test.describe
       const side = await widthOf(page, 'workspace-panel-bookmarks')
       expect(slides).toBeGreaterThan(500)
       expect(Math.abs(slides - side)).toBeLessThan(40)
+      // The button is the divider's, in the gap between the two panels, and
+      // shows a panel opening: never a slide arrow beside the counter.
+      const gapStart = await page
+        .getByTestId('workspace-panel-slides')
+        .boundingBox()
+      const gapEnd = await page
+        .getByTestId('workspace-panel-bookmarks')
+        .boundingBox()
+      const button = await toggle.boundingBox()
+      const centre = (button?.x ?? 0) + (button?.width ?? 0) / 2
+      expect(centre).toBeGreaterThan(
+        (gapStart?.x ?? 0) + (gapStart?.width ?? 0),
+      )
+      expect(centre).toBeLessThan(gapEnd?.x ?? 0)
+      await expect(toggle.locator('svg.lucide-panel-left-open')).toHaveCount(1)
+      await expect(toggle.locator('svg[class*="chevron"]')).toHaveCount(0)
 
       await toggle.click()
       await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await expect(toggle).toHaveAccessibleName(/hide preview|ascunde/i)
+      await expect(toggle.locator('svg.lucide-panel-left-close')).toHaveCount(1)
       await expect
         .poll(() => widthOf(page, 'workspace-panel-control'))
         .toBeGreaterThan(400)
