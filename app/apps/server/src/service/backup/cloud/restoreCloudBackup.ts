@@ -127,7 +127,9 @@ export function restoreCloudBackup(backupId: string) {
       } catch {
         throw unreadable()
       } finally {
-        db.close()
+        // Its statements finalized: the temp copy is let go now (Windows
+        // won't delete an open file).
+        db.close(true)
       }
 
       const signedIn = readCloudBackupCredential()

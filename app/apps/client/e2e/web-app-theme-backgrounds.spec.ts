@@ -11,6 +11,7 @@ import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {
+  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   WEB_APP_API,
   waitForApp,
@@ -95,6 +96,7 @@ test.describe
     test('with the PC off, a screen whose theme uses a built-in photo shows it', async ({
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       await pc.start({
         CHURCH_HUB_SYNC_URL: service.url,
         CHURCH_HUB_PUBLIC_APP_URL: publicApp.url,

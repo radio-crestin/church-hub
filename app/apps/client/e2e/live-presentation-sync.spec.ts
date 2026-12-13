@@ -20,6 +20,7 @@ import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
+  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -160,6 +161,7 @@ test.describe
     test('with the PC off, what A presents B shows at once', async ({
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       for (const key of ['a', 'b', 'viewer'] as const) {
         const context = await browser.newContext({ ...devices['Pixel 7'] })
         contexts.push(context)

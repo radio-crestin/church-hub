@@ -91,7 +91,9 @@ export async function inspectBackup(
     try {
       return { success: true, contents: readBackupContents(db) }
     } finally {
-      db.close()
+      // Its statements finalized: the temp copy is let go now (Windows won't
+      // delete an open file).
+      db.close(true)
     }
   } catch (error) {
     if (isInsufficientScopeError(error)) {

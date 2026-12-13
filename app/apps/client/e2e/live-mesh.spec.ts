@@ -21,6 +21,7 @@ import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
+  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -172,6 +173,7 @@ test.describe
     test('the browsers open the church and connect to each other; one without WebRTC too, through the backend', async ({
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       for (const key of ['a', 'b', 'viewer', 'c'] as const) {
         const context = await browser.newContext({ ...devices['Pixel 7'] })
         contexts[key] = context

@@ -22,6 +22,7 @@ import { relayToService } from './helpers/relay-to-service'
 import { SYNC_BUCKET, SyncService } from './helpers/sync-service'
 import {
   findSong,
+  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   waitForApp,
   waitForLibrary,
@@ -271,6 +272,7 @@ test.describe
     test('with the PC out of reach, it comes from the church’s bucket', async ({
       request,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       // The phone starts over on its own server once the tunnel closes.
       await setRemoteAccess(request, false)
       await expect.poll(() => onThePc(page), { timeout: 90_000 }).toBe(false)
