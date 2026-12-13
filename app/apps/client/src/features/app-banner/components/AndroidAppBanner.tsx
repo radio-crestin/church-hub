@@ -1,23 +1,9 @@
 import { X } from 'lucide-react'
-import { type MouseEvent, useEffect } from 'react'
+import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AppMark } from '~/ui/brand/AppMark'
 import { androidIntentUrl } from '../androidIntentUrl'
-
-/** Its row (h-14) and bottom border, below the status bar. */
-const BANNER_HEIGHT = 'calc(3.5rem + 1px)'
-
-/** Pages keep the banner's height clear at their top (--top-inset, styles.css). */
-function useBannerHeightKeptClear() {
-  useEffect(() => {
-    const root = document.documentElement.style
-    root.setProperty('--app-banner-height', BANNER_HEIGHT)
-    return () => {
-      root.removeProperty('--app-banner-height')
-    }
-  }, [])
-}
 
 const currentIntentUrl = () => androidIntentUrl(new URL(window.location.href))
 
@@ -33,7 +19,6 @@ const followCurrentPage = (event: MouseEvent<HTMLAnchorElement>) => {
  */
 export function AndroidAppBanner({ onDismiss }: { onDismiss: () => void }) {
   const { t } = useTranslation('publicApp')
-  useBannerHeightKeptClear()
   return (
     <aside
       aria-label={t('appBanner.label')}
