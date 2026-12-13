@@ -106,7 +106,7 @@ export const openApiSpec = {
     {
       name: 'Mixing',
       description:
-        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, and typed mix changes. WebSocket events: `mixing_status` and `mixing_strips`.',
+        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, and typed mix changes. WebSocket: `mixing_changed` (`what`: `status` or `strips`) says when to read it again; the data itself comes only from these routes.',
     },
     { name: 'Database', description: 'Database management and backup' },
     {

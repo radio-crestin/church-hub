@@ -126,7 +126,7 @@ import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
   broadcastMIDIMessage,
-  broadcastMixingEvent,
+  broadcastMixingChanged,
   broadcastMusicState,
   handleWebSocketClose,
   handleWebSocketMessage,
@@ -548,9 +548,10 @@ async function startRealServer(): Promise<void> {
   void initializeMIDI()
   logTiming('init_midi', t)
 
-  // Mixing: pages hear the console's status and strips; this computer's
-  // console connects again (not awaited: it may not answer yet).
-  onMixingEvent(broadcastMixingEvent)
+  // Mixing: pages hear that the mixer changed and read it again through the
+  // permission-checked API; this computer's console connects again (not
+  // awaited: it may not answer yet).
+  onMixingEvent(broadcastMixingChanged)
   void startMixing()
 
   // Load MIDI shortcuts configuration from database

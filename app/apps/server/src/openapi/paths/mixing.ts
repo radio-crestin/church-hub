@@ -157,7 +157,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "The mixer's connection",
       description:
-        'Which console this computer uses and whether it answers. Pages also receive it as `mixing_status` over the WebSocket. Needs `mixing.view`.',
+        'Which console this computer uses and whether it answers. When it changes, pages receive `mixing_changed` (`what: status`) over the WebSocket and read it again. Needs `mixing.view`.',
       security,
       responses: {
         '200': {
@@ -172,7 +172,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "The console's strips",
       description:
-        "Every input channel, mix bus and the main mix: name, colour, mute and fader, as the console last reported them. The console's own changes (on the desk, in X32-Edit or X Air Edit) are followed through /xremote; pages receive changed strips as `mixing_strips` over the WebSocket. Needs `mixing.view`.",
+        "Every input channel, mix bus and the main mix: name, colour, mute and fader, as the console last reported them. The console's own changes (on the desk, in X32-Edit or X Air Edit) are followed through /xremote; when a strip changes, pages receive `mixing_changed` (`what: strips`) over the WebSocket and read it again. Needs `mixing.view`.",
       security,
       responses: {
         '200': {

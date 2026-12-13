@@ -2,11 +2,7 @@ import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
-import type {
-  MixingEvent,
-  MixingStatus,
-  MixStrip,
-} from '../service/mixing/types'
+import type { MixingEvent } from '../service/mixing/types'
 import {
   getPresentationState,
   setOnSongPresentedCallback,
@@ -1470,29 +1466,22 @@ export function broadcastTranslationAudioOutput(
 // This avoids circular dependencies between websocket and presentation-state modules
 setOnSongPresentedCallback(broadcastSongUpdated)
 
-export type MixingStatusMessage = {
-  type: 'mixing_status'
-  payload: MixingStatus
+/**
+ * The mixer changed: its connection (`status`) or a strip (`strips`). The
+ * console's data stays behind /api/mixing (mixing.view): a page that may see
+ * mixing reads it again from there.
+ */
+export type MixingChangedMessage = {
+  type: 'mixing_changed'
+  payload: { what: MixingEvent['type']; updatedAt: number }
 }
 
-export type MixingStripsMessage = {
-  type: 'mixing_strips'
-  payload: { strips: MixStrip[] }
-}
-
-/** The mixer's connection status and changed strips (service/mixing), to every page. */
-export function broadcastMixingEvent(event: MixingEvent) {
-  const message = JSON.stringify(
-    event.type === 'status'
-      ? ({
-          type: 'mixing_status',
-          payload: event.status,
-        } satisfies MixingStatusMessage)
-      : ({
-          type: 'mixing_strips',
-          payload: { strips: event.strips },
-        } satisfies MixingStripsMessage),
-  )
+/** Tells every page the mixer changed (service/mixing); see MixingChangedMessage. */
+export function broadcastMixingChanged(event: MixingEvent) {
+  const message = JSON.stringify({
+    type: 'mixing_changed',
+    payload: { what: event.type, updatedAt: Date.now() },
+  } satisfies MixingChangedMessage)
   for (const [clientId, conn] of clients) {
     try {
       conn.ws.send(message)
