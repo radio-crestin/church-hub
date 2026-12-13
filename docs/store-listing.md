@@ -283,7 +283,7 @@ Sign-in (Google, Sign in with Apple, or a code sent by email) opens the churches
 | Personal info: User IDs (the account's id) | Yes | No | No | Optional | Account management, App functionality |
 
 - Optional: the app works without signing in (connecting by QR code, the demo, browsing).
-- Do you provide a way for users to request that their data be deleted? Yes: in the app, and at https://hub.radiocrestin.ro/account, the web link Play asks for besides it.
+- Do you provide a way for users to request that their data be deleted? Yes: in the app, and at https://hub.radiocrestin.ro/account, the web link Play asks for besides it. It leads to Settings › Church Hub Cloud › „Șterge contul” / "Delete account" in the web app.
 - What deleting removes: the account (its name, email, id and sign-ins). The church's songs, presentations and settings stay: they belong to the church, not to the person. Say so in the form's note on retained data.
 
 ## App Store forms
@@ -330,7 +330,7 @@ Every content question: None. Messaging, user-generated content, advertising, ga
 
 In the build that brings sign-in (not before), add to the notes:
 
-> Signing in (Google, Apple, or a code sent by email) is optional and opens the churches of your account. The account can be deleted in the app at <the path in the app, once built>; deleting it removes the account, and the church's data stays with the church.
+> Signing in (Google, Apple, or a code sent by email) is optional and opens the churches of your account. The account can be deleted in the app at <the phone path, from apple-sign-in's phone screens>, and on the web at Settings › Church Hub Cloud › "Delete account" (https://hub.radiocrestin.ro/account leads there). Deleting it removes the account; the church's data stays with the church.
 
 The same caveat as Play's App access: this needs the demo on the first screen. Without it, Apple's guidelines 2.1 (app completeness) and 4.2 (minimum functionality) are likely rejections; the fallback is a test computer with Access from anywhere on during review, its sign-in link in the notes, and a short video of the app driving a projector.
 
