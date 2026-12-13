@@ -19,8 +19,10 @@ import { readDemoOptions } from '../utils/readDemoOptions'
  * no sync, no analytics, and none of the web app's storage
  * (isolateDemoStorage). It opens on the song the landing page shows, live,
  * and lets the screen frame beside it (`/demo/screen`) show what it projects.
+ * The phone app runs it too (features/phone-start). False: it failed, and
+ * says so on the loading page.
  */
-export async function startDemo(): Promise<void> {
+export async function startDemo(): Promise<boolean> {
   updateLoadingMessage(startupText('starting'))
   try {
     const server = await startBrowserServer(
@@ -34,6 +36,7 @@ export async function startDemo(): Promise<void> {
     shareServer(server)
     await import('~/router')
     announceDemoReady()
+    return true
   } catch (error) {
     captureError(error, { source: 'startup', component: 'demo' })
     setLoadingError(
@@ -42,5 +45,6 @@ export async function startDemo(): Promise<void> {
       { label: startupText('retry'), onClick: () => window.location.reload() },
       error instanceof Error ? error.message : undefined,
     )
+    return false
   }
 }

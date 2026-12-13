@@ -794,7 +794,8 @@
       "reconnect": "Reconectează",
       "setup": {
         "title": "Conectare la server",
-        "description": "Scanează codul QR sau lipește linkul de conectare din Church Hub."
+        "description": "Scanează codul QR sau lipește linkul de conectare din Church Hub.",
+        "back": "Înapoi"
       },
       "modal": {
         "title": "Reconectare la server",
@@ -807,6 +808,36 @@
         "testFirst": "Testează conexiunea înainte să salvezi.",
         "cameraDenied": "Church Hub are nevoie de cameră ca să scaneze codul. Permite accesul din setările telefonului.",
         "scanFailed": "Codul nu a putut fi citit. Încearcă din nou sau scrie linkul mai jos."
+      },
+      "start": {
+        "title": "Cum vrei să începi?",
+        "description": "Poți schimba oricând.",
+        "guest": {
+          "title": "Folosește fără cont",
+          "hint": "Cântările, Biblia și programele rămân pe acest telefon."
+        },
+        "connect": {
+          "title": "Conectează-te la calculatorul bisericii",
+          "hint": "Controlează proiecția de pe telefon."
+        }
+      },
+      "demo": {
+        "question": "Nu ai calculatorul bisericii la îndemână?",
+        "try": "Încearcă demo-ul",
+        "hint": "O biserică demo, ca să încerci. Nu se păstrează nimic din ce schimbi."
+      },
+      "phoneMode": {
+        "guest": {
+          "title": "Fără cont",
+          "leave": "Înapoi la început",
+          "description": "Telefonul nu e conectat la calculatorul bisericii. Cântările, Biblia și programele rămân pe acest telefon."
+        },
+        "demo": {
+          "title": "Biserică demo",
+          "leave": "Ieși din demo",
+          "notice": "Biserică demo. Nu se păstrează nimic din ce schimbi.",
+          "description": "Ești în biserica demo. Nu se păstrează nimic din ce schimbi."
+        }
       }
     },
     "kiosk": {

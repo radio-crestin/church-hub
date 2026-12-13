@@ -2,6 +2,10 @@
  * Application configuration
  */
 
+import {
+  chosenPhoneMode,
+  type PhoneMode,
+} from './features/phone-start/service/phoneMode'
 import { getStoredApiUrl } from './service/api-url'
 
 /**
@@ -80,13 +84,26 @@ export function isMobile(): boolean {
 }
 
 /**
- * Checks if the API URL needs to be configured on mobile
- * Returns true if on mobile and no API URL is stored
+ * The phone app's first screen is due: no church computer stored, and
+ * neither used without an account nor on the demo (features/phone-start).
  */
 export function needsApiUrlConfiguration(): boolean {
   if (!isMobile()) return false
-  return getStoredApiUrl() === null
+  return getStoredApiUrl() === null && chosenPhoneMode() === null
 }
+
+/**
+ * The server the phone app runs itself, in this webview, with no church
+ * computer stored: the guest's or the demo's (features/phone-start). Its
+ * API is then the web app's, the same in-page server and tunnel.
+ */
+export function phoneServerMode(): PhoneMode | null {
+  if (!isMobile() || getStoredApiUrl() !== null) return null
+  return chosenPhoneMode()
+}
+
+/** The API is a server in this page: the web app's, or the phone's own. */
+const apiInPage = () => isWebApp || phoneServerMode() !== null
 
 /**
  * Gets the API host - uses the same hostname the client used to access the app
@@ -123,7 +140,7 @@ function getApiHost(): string {
  * On mobile, uses the stored API URL from localStorage
  */
 export function getApiUrl(): string | null {
-  if (isWebApp) return WEB_APP_API_ORIGIN
+  if (apiInPage()) return WEB_APP_API_ORIGIN
 
   // On mobile, use the stored API URL
   if (isMobile()) {
@@ -146,7 +163,7 @@ export function getApiUrl(): string | null {
  * On mobile, derives from the stored API URL
  */
 export function getWsUrl(): string | null {
-  if (isWebApp) return WEB_APP_API_ORIGIN.replace(/^http/, 'ws')
+  if (apiInPage()) return WEB_APP_API_ORIGIN.replace(/^http/, 'ws')
 
   // On mobile, derive WS URL from stored API URL
   if (isMobile()) {

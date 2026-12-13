@@ -1,8 +1,16 @@
-import { KeyRound, Loader2, Server, Wifi, WifiOff } from 'lucide-react'
+import {
+  ArrowLeft,
+  KeyRound,
+  Loader2,
+  Server,
+  Wifi,
+  WifiOff,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
+import { TryDemo } from '~/features/phone-start/components/TryDemo'
 import { parseAuthUrl, setApiUrl } from '~/service/api-url'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
@@ -11,12 +19,14 @@ import { useConnectionTest } from '../hooks/useConnectionTest'
 
 interface ApiUrlSetupProps {
   onComplete: () => void
+  /** Back to the phone's first screen (features/phone-start). */
+  onBack?: () => void
 }
 
 /**
  * First-run setup screen for configuring the API URL on mobile
  */
-export function ApiUrlSetup({ onComplete }: ApiUrlSetupProps) {
+export function ApiUrlSetup({ onComplete, onBack }: ApiUrlSetupProps) {
   const { t } = useTranslation('settings')
 
   const [url, setUrlState] = useState('')
@@ -60,6 +70,18 @@ export function ApiUrlSetup({ onComplete }: ApiUrlSetupProps) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-app p-4">
       <div className="w-full max-w-md bg-panel border border-line rounded-xl p-6 space-y-6">
+        {onBack && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onBack}
+            className="-ml-2 -mt-2"
+            data-testid="phone-start-back"
+          >
+            <ArrowLeft strokeWidth={1.5} className="w-4 h-4" />
+            {t('sections.apiUrl.setup.back')}
+          </Button>
+        )}
         <div className="text-center space-y-2">
           <div className="mx-auto flex items-center justify-center text-fg-label">
             <Server strokeWidth={1.5} className="w-6 h-6" />
@@ -159,6 +181,8 @@ export function ApiUrlSetup({ onComplete }: ApiUrlSetupProps) {
             </Button>
           </div>
         </div>
+
+        <TryDemo />
       </div>
     </div>
   )

@@ -25,10 +25,15 @@ try {
   // Silently fail if error handlers can't be initialized (e.g., SSR)
 }
 
-import { getApiUrl, isMobile, needsApiUrlConfiguration } from './config'
+import {
+  getApiUrl,
+  isMobile,
+  needsApiUrlConfiguration,
+  phoneServerMode,
+} from './config'
 import { trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
-import { ApiUrlSetup } from './features/api-url-config'
+import { PhoneStart } from './features/phone-start'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
   hideLoadingScreen,
@@ -167,7 +172,7 @@ function App() {
 
   if (needsSetup) {
     return (
-      <ApiUrlSetup
+      <PhoneStart
         onComplete={() => {
           setNeedsSetup(false)
           // Reload to reinitialize with the new API URL
@@ -312,6 +317,15 @@ let phoneFailureReported = false
  */
 async function runMobileStartup(): Promise<void> {
   logClientTiming('mobile_mode')
+  // No church computer: the app on a server of its own (features/phone-start).
+  const phoneMode = phoneServerMode()
+  if (phoneMode) {
+    const { startPhoneServer } = await import(
+      './features/phone-start/service/startPhoneServer'
+    )
+    if (await startPhoneServer(phoneMode)) await showApp()
+    return
+  }
   if (needsApiUrlConfiguration()) {
     await showApp()
     return

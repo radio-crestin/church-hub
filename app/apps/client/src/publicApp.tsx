@@ -72,7 +72,7 @@ async function startDemoPage(): Promise<void> {
     return startDemoScreen()
   }
   const { startDemo } = await import('./features/demo/service/startDemo')
-  return startDemo()
+  await startDemo()
 }
 
 /** Google's answer (or an old link): the church it opens, else the app with its church menu. */

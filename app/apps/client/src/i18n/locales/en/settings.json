@@ -788,7 +788,8 @@
       "reconnect": "Reconnect",
       "setup": {
         "title": "Connect to server",
-        "description": "Scan the QR code or paste the sign-in link from Church Hub."
+        "description": "Scan the QR code or paste the sign-in link from Church Hub.",
+        "back": "Back"
       },
       "modal": {
         "title": "Reconnect to server",
@@ -801,6 +802,36 @@
         "testFirst": "Test the connection before saving.",
         "cameraDenied": "Church Hub needs the camera to scan the code. Allow it in the phone settings.",
         "scanFailed": "The code could not be read. Try again, or type the link below."
+      },
+      "start": {
+        "title": "How do you want to start?",
+        "description": "You can change this anytime.",
+        "guest": {
+          "title": "Use without an account",
+          "hint": "Your songs, Bible and programs stay on this phone."
+        },
+        "connect": {
+          "title": "Connect to a church computer",
+          "hint": "Control the projection from your phone."
+        }
+      },
+      "demo": {
+        "question": "No church computer at hand?",
+        "try": "Try the demo",
+        "hint": "A demo church to try. Nothing you change is kept."
+      },
+      "phoneMode": {
+        "guest": {
+          "title": "Without an account",
+          "leave": "Back to start",
+          "description": "This phone isn’t connected to a church computer. Your songs, Bible and programs stay on this phone."
+        },
+        "demo": {
+          "title": "Demo church",
+          "leave": "Leave the demo",
+          "notice": "Demo church. Nothing you change is kept.",
+          "description": "You’re in the demo church. Nothing you change is kept."
+        }
       }
     },
     "kiosk": {
