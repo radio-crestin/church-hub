@@ -31,10 +31,12 @@ export function UserFormDialog({
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    const dialog = dialogRef.current
-    if (open) dialog?.showModal()
-    else dialog?.close()
+    if (open) dialogRef.current?.showModal()
   }, [open])
+
+  // Only an open one is on the page: there are several (the account menu's,
+  // a page's), and a closed one would only be in the way.
+  if (!open) return null
 
   return (
     <dialog
@@ -46,31 +48,29 @@ export function UserFormDialog({
       onClose={(event) => event.target === event.currentTarget && onClose()}
       onClick={(event) => event.target === dialogRef.current && onClose()}
     >
-      {open && (
-        <div className="flex max-h-[90vh] flex-col overflow-hidden">
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
-            <h2 className="text-base font-semibold text-fg">
-              {user
-                ? t('sections.users.modals.edit.title')
-                : t('sections.users.modals.create.title')}
-            </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t('sections.users.modals.cancel')}
-              className="-mr-1.5 shrink-0 rounded-lg p-1.5 text-fg-hint transition-colors hover:bg-hover hover:text-fg-body"
-            >
-              <X strokeWidth={1.5} size={16} />
-            </button>
-          </div>
-          <UserForm
-            user={user}
-            onSubmit={onSubmit}
-            onCancel={onClose}
-            isLoading={isLoading}
-          />
+      <div className="flex max-h-[90vh] flex-col overflow-hidden">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
+          <h2 className="text-base font-semibold text-fg">
+            {user
+              ? t('sections.users.modals.edit.title')
+              : t('sections.users.modals.create.title')}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('sections.users.modals.cancel')}
+            className="-mr-1.5 shrink-0 rounded-lg p-1.5 text-fg-hint transition-colors hover:bg-hover hover:text-fg-body"
+          >
+            <X strokeWidth={1.5} size={16} />
+          </button>
         </div>
-      )}
+        <UserForm
+          user={user}
+          onSubmit={onSubmit}
+          onCancel={onClose}
+          isLoading={isLoading}
+        />
+      </div>
     </dialog>
   )
 }

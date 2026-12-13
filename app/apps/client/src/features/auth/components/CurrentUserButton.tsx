@@ -7,11 +7,13 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Plus,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { NewUserDialog } from '~/features/users/components/NewUserDialog'
 import { UserEmail } from '~/features/users/components/UserEmail'
 import { getLocalUsers, login, performLogout } from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
@@ -48,6 +50,8 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
     usePermissions()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
+  // The super admin adds a user from here too (the Settings › Users form).
+  const [adding, setAdding] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const [coords, setCoords] = useState<{
@@ -344,9 +348,31 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                     </li>
                   ))}
                 </ul>
-                <div className="-mx-1 my-1 h-px bg-line" />
               </>
             ) : null}
+
+            {isApp && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  setAdding(true)
+                }}
+                data-testid="account-menu-add-user"
+                className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm text-fg-label transition-colors hover:bg-hover hover:text-fg"
+              >
+                <span
+                  aria-hidden
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-field"
+                >
+                  <Plus strokeWidth={1.75} className="size-3" />
+                </span>
+                {t('settings:sections.users.addUser')}
+              </button>
+            )}
+            {(isApp || (accounts && accounts.length > 0)) && (
+              <div className="-mx-1 my-1 h-px bg-line" />
+            )}
 
             {/* Log out */}
             <button
@@ -401,6 +427,12 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
       </button>
 
       {panel && createPortal(panel, document.body)}
+      {/* The user made is listed in the menu, which opens again on it. */}
+      <NewUserDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        onCreated={() => setOpen(true)}
+      />
     </div>
   )
 }

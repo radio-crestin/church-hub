@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useRemoteAccess } from '~/features/remote-access'
-import { LinkQRCode, useUsers } from '~/features/users'
+import { AddUserButton, LinkQRCode, useUsers } from '~/features/users'
 import { Button } from '~/ui/button'
 import { Combobox } from '~/ui/combobox'
 import { Input } from '~/ui/input'
@@ -61,16 +61,24 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
         <label className="mb-2 block text-sm font-medium text-fg-body">
           {t('sections.cloudDevices.account')}
         </label>
-        <Combobox
-          testId="cloud-device-account"
-          options={accounts.map((user) => ({
-            value: user.id,
-            label: user.name,
-          }))}
-          value={account?.id ?? null}
-          onChange={(value) => setUserId(Number(value))}
-          allowClear={false}
-        />
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
+            <Combobox
+              testId="cloud-device-account"
+              options={accounts.map((user) => ({
+                value: user.id,
+                label: user.name,
+              }))}
+              value={account?.id ?? null}
+              onChange={(value) => setUserId(Number(value))}
+              allowClear={false}
+            />
+          </div>
+          <AddUserButton
+            testId="cloud-device-add-user"
+            onCreated={(user) => setUserId(user.id)}
+          />
+        </div>
       </div>
       <div>
         <label

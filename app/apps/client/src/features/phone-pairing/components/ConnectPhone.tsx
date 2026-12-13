@@ -7,7 +7,7 @@ import {
   remotePairingFragment,
   useRemoteAccess,
 } from '~/features/remote-access'
-import { PairingQRCode, useUsers } from '~/features/users'
+import { AddUserButton, PairingQRCode, useUsers } from '~/features/users'
 import { usePermissions } from '~/provider/permissions-provider'
 import { Combobox } from '~/ui/combobox'
 
@@ -43,16 +43,24 @@ export function ConnectPhone() {
             <label className="mb-2 block text-sm font-medium text-fg-body">
               {t('sections.phones.account')}
             </label>
-            <Combobox
-              testId="phone-account"
-              options={accounts.map((user) => ({
-                value: user.id,
-                label: user.name,
-              }))}
-              value={account.id}
-              onChange={(value) => setChosenId(Number(value))}
-              allowClear={false}
-            />
+            <div className="flex gap-2">
+              <div className="min-w-0 flex-1">
+                <Combobox
+                  testId="phone-account"
+                  options={accounts.map((user) => ({
+                    value: user.id,
+                    label: user.name,
+                  }))}
+                  value={account.id}
+                  onChange={(value) => setChosenId(Number(value))}
+                  allowClear={false}
+                />
+              </div>
+              <AddUserButton
+                testId="phone-add-user"
+                onCreated={(user) => setChosenId(user.id)}
+              />
+            </div>
           </div>
           <RemoteAccessSwitch />
           <div className="max-w-md">

@@ -1,3 +1,4 @@
+export * from './AddUserButton'
 export * from './LinkQRCode'
 export * from './NewUserDialog'
 export * from './PairingQRCode'
