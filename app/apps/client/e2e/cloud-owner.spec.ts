@@ -319,7 +319,7 @@ test.describe
       await page.goto('/settings/cloud')
       const section = page.getByTestId('church-hub-cloud')
       google.account = OWNER
-      await signInFromPage(page, 'cloud-recover-google')
+      await signInFromPage(page, 'cloud-recover')
       const church = section.getByTestId(`owner-church-${churchId}`)
       await church.getByTestId('owner-church-recover').click(SLOW)
       await expect(section.getByTestId('cloud-owner-email')).toContainText(

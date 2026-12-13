@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, LogIn } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,7 +8,7 @@ import {
   type ChurchProfileInput,
   DEFAULT_COUNTRY,
 } from '~/features/church-profile'
-import { useCloudSyncSignIn } from '~/features/sync'
+import { OwnerSignInButtons, useCloudSyncSignIn } from '~/features/sync'
 import { Button } from '~/ui/button'
 
 interface CloudStepProps {
@@ -18,7 +18,7 @@ interface CloudStepProps {
 
 /**
  * Third step: the church's name, city and country, then the sign-in to
- * Church Hub Cloud with Google, which turns cloud sync on (the songs and
+ * Church Hub Cloud with Google or Apple, which turns cloud sync on (the songs and
  * programs on every computer and phone, and online), names the church and
  * gives it its page on the web (`<web app>/<slug>`, shown once signed in),
  * and turns cloud backups on too; or go on with this computer alone.
@@ -98,18 +98,12 @@ export function CloudStep({ onLocalOnly }: CloudStepProps) {
             disabled={waitingFor !== null}
           />
           <div className="flex flex-col gap-2 pt-2 sm:flex-row">
-            <Button
-              onClick={() => signIn('connect', profile)}
-              disabled={waitingFor !== null || !named}
-              data-testid="onboarding-cloud-sign-in"
-            >
-              {waitingFor ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogIn strokeWidth={1.5} className="h-4 w-4" />
-              )}
-              {t('cloud.signIn')}
-            </Button>
+            <OwnerSignInButtons
+              onSignIn={(provider) => signIn('connect', { provider, profile })}
+              waiting={waitingFor !== null}
+              disabled={!named}
+              testId="onboarding-cloud-sign-in"
+            />
             <Button variant="outline" onClick={onLocalOnly}>
               {t('cloud.localOnly')}
             </Button>

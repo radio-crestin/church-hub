@@ -1,7 +1,5 @@
+import type { SignInProvider } from '~/ui/sign-in'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
-
-/** Who signs an account in. */
-export type SignInProvider = 'apple' | 'google'
 
 const KNOWN: readonly SignInProvider[] = ['apple', 'google']
 /** A backend from before Apple, or one that doesn't answer: Google, as always. */

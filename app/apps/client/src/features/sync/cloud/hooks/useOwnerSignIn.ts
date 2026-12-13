@@ -3,10 +3,13 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ensureBackendAnswers } from '~/features/backend-status'
 import { cloudBackupQueryKey } from '~/features/backup'
-import type { ChurchProfileInput } from '~/features/church-profile/service/churchProfile'
 import { openAuthUrl } from '~/features/livestream/utils'
 import { syncStatusQueryKey } from '../../hooks/useSyncStatus'
-import { type OwnerSignInIntent, startOwnerSignIn } from '../service'
+import {
+  type OwnerSignInIntent,
+  type OwnerSignInOptions,
+  startOwnerSignIn,
+} from '../service'
 
 /** How often the status is read while the browser sign-in is open. */
 const POLL_MS = 1500
@@ -14,10 +17,10 @@ const POLL_MS = 1500
 const SIGN_IN_TIMEOUT_MS = 3 * 60 * 1000
 
 /**
- * The Church Hub Cloud sign-in: opens the Google sign-in in the browser and
- * watches the sync status until what it was for has happened (`isDone`,
- * from the latest status). Returns the intent being signed in for while
- * waiting, else null.
+ * The Church Hub Cloud sign-in: opens the provider's sign-in (Google's, or
+ * Apple's) in the browser and watches the sync status until what it was
+ * for has happened (`isDone`, from the latest status). Returns the intent
+ * being signed in for while waiting, else null.
  */
 export function useOwnerSignIn(isDone: (intent: OwnerSignInIntent) => boolean) {
   const queryClient = useQueryClient()
@@ -45,11 +48,11 @@ export function useOwnerSignIn(isDone: (intent: OwnerSignInIntent) => boolean) {
   }, [waitingFor, done, queryClient])
 
   const signIn = useCallback(
-    async (intent: OwnerSignInIntent, profile?: ChurchProfileInput) => {
+    async (intent: OwnerSignInIntent, options: OwnerSignInOptions = {}) => {
       setError(null)
       try {
         await ensureBackendAnswers('sync')
-        const { authUrl } = await startOwnerSignIn(intent, profile)
+        const { authUrl } = await startOwnerSignIn(intent, options)
         setWaitingFor(intent)
         await openAuthUrl(authUrl, { popupName: 'church-hub-owner' })
       } catch (failure) {

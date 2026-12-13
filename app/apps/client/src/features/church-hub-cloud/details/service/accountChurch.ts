@@ -1,6 +1,6 @@
 import type { MemberChurch } from '~/features/public-app/service/webSignIn'
 
-/** A church the signed-in Google account opens on the web app. */
+/** A church the signed-in account opens on the web app. */
 export interface AccountChurch {
   churchId: string
   name: string

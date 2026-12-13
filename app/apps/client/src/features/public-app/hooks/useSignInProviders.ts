@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 
-import {
-  type SignInProvider,
-  signInProviders,
-} from '../service/signInProviders'
+import type { SignInProvider } from '~/ui/sign-in'
+import { signInProviders } from '../service/signInProviders'
 
 /** The providers to show a button for; null while the backend is asked. */
 export function useSignInProviders(): SignInProvider[] | null {

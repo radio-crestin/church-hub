@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, LogIn, UserRound } from 'lucide-react'
+import { CheckCircle2, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,14 +7,19 @@ import { ConfirmModal } from '~/ui/modal'
 import { CloudOwnerTools } from './CloudOwnerTools'
 import { CloudServerConflict } from './CloudServerConflict'
 import { OwnerSessionElsewhere } from './OwnerSessionElsewhere'
+import { OwnerSignInButtons } from './OwnerSignInButtons'
 import type { CloudSyncInfo, SyncStatus } from '../../service'
 import { useCloudAction } from '../hooks'
-import { disconnectCloud, type OwnerSignInIntent } from '../service'
+import {
+  disconnectCloud,
+  type OwnerSignIn,
+  type OwnerSignInIntent,
+} from '../service'
 
 interface CloudSyncOnProps {
   cloud: CloudSyncInfo
   ownerSession: SyncStatus['ownerSession']
-  signIn: (intent: OwnerSignInIntent) => void
+  signIn: OwnerSignIn
   waitingFor: OwnerSignInIntent | null
 }
 
@@ -87,19 +92,12 @@ export function CloudSyncOn({
             <p className="mb-2 text-xs text-fg-hint">
               {t('sections.cloudSync.on.claimHint')}
             </p>
-            <Button
-              size="sm"
+            <OwnerSignInButtons
+              onSignIn={(provider) => signIn('claim', { provider })}
+              waiting={waitingFor === 'claim'}
               disabled={waitingFor !== null}
-              onClick={() => signIn('claim')}
-              data-testid="cloud-claim"
-            >
-              {waitingFor === 'claim' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogIn strokeWidth={1.5} className="h-4 w-4" />
-              )}
-              {t('sections.cloudSync.on.claim')}
-            </Button>
+              testId="cloud-claim"
+            />
           </div>
         )}
 
@@ -116,18 +114,12 @@ export function CloudSyncOn({
                     {t('sections.cloudSync.on.manageHint')}
                   </p>
                 )}
-                <Button
-                  size="sm"
-                  variant="outline"
+                <OwnerSignInButtons
+                  onSignIn={(provider) => signIn('manage', { provider })}
+                  waiting={waitingFor === 'manage'}
                   disabled={waitingFor !== null}
-                  onClick={() => signIn('manage')}
-                  data-testid="cloud-manage"
-                >
-                  {waitingFor === 'manage' && (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  )}
-                  {t('sections.cloudSync.on.manage')}
-                </Button>
+                  testId="cloud-manage"
+                />
               </>
             )}
           </div>

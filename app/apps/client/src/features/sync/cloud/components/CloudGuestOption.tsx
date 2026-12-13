@@ -10,7 +10,7 @@ import { useCloudAction } from '../hooks'
 import { connectAsGuest } from '../service'
 
 /**
- * Cloud sync without a Google account: a guest church, which nobody owns
+ * Cloud sync without signing in: a guest church, which nobody owns
  * and which has no cloud backups until someone signs in to claim it.
  */
 export function CloudGuestOption({ disabled = false }: { disabled?: boolean }) {

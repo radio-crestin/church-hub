@@ -1,3 +1,4 @@
+import type { SignInProvider } from '~/ui/sign-in'
 import { type DeletionReturn, deletionReturn } from './accountDeletion'
 import { appHomeOf } from './appHome'
 import { bindOpenedDevice, type OpenedDevice } from './bindOpenedDevice'
@@ -7,7 +8,6 @@ import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { memberRequest } from './memberRequest'
 import { SIGN_IN_RETURN_PATH } from './signInPaths'
 import { savePendingSignIn, takePendingSignIn } from './signInPending'
-import type { SignInProvider } from './signInProviders'
 import { rememberSuperAdmin } from './superAdminHint'
 import { markStep } from '../utils/markStep'
 

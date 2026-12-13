@@ -1,12 +1,12 @@
-import { Cloud, Loader2, LogIn } from 'lucide-react'
+import { Cloud } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
 import { CloudRecoverCard } from './CloudRecoverCard'
-import type { OwnerSignInIntent } from '../service'
+import { OwnerSignInButtons } from './OwnerSignInButtons'
+import type { OwnerSignIn, OwnerSignInIntent } from '../service'
 
 interface CloudSyncOffProps {
-  signIn: (intent: OwnerSignInIntent) => void
+  signIn: OwnerSignIn
   waitingFor: OwnerSignInIntent | null
   /** The owner signed in to recover: their churches are listed. */
   ownerEmail: string | null
@@ -14,7 +14,7 @@ interface CloudSyncOffProps {
 
 /**
  * Signed in to Church Hub Cloud (cloud backups on), but cloud sync is off
- * on this PC: turn it on with the same Google account, or recover a church
+ * on this PC: turn it on with the same account, or recover a church
  * already set up on another PC.
  */
 export function CloudSyncOff({
@@ -39,20 +39,14 @@ export function CloudSyncOff({
             <p className="mt-0.5 text-xs text-fg-hint">
               {t('sections.cloudSync.off.description')}
             </p>
-            <Button
-              size="sm"
-              className="mt-3 max-md:min-h-11"
-              disabled={waitingFor !== null}
-              onClick={() => signIn('connect')}
-              data-testid="cloud-sync-turn-on"
-            >
-              {waitingFor === 'connect' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogIn strokeWidth={1.5} className="h-4 w-4" />
-              )}
-              {t('sections.cloudSync.off.signIn')}
-            </Button>
+            <div className="mt-3">
+              <OwnerSignInButtons
+                onSignIn={(provider) => signIn('connect', { provider })}
+                waiting={waitingFor === 'connect'}
+                disabled={waitingFor !== null}
+                testId="cloud-sync-turn-on"
+              />
+            </div>
           </div>
         </div>
       </div>

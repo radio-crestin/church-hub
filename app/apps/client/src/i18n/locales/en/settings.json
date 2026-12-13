@@ -1056,7 +1056,7 @@
         "on": "Cloud backups are on",
         "off": {
           "title": "Cloud backups are off",
-          "description": "Turn them on to back up this church for free with your Google account. Each backup is encrypted on this computer before it is sent.",
+          "description": "Turn them on to back up this church for free with your Church Hub Cloud account. Each backup is encrypted on this computer before it is sent.",
           "turnOn": "Turn on backups",
           "cancel": "Cancel",
           "waiting": "Finish signing in in your browser, then come back here.",
@@ -1112,7 +1112,7 @@
           "deletedAll": "Cloud backups deleted"
         },
         "errors": {
-          "cloud_sign_in_required": "Your Church Hub Cloud session expired. Sign in with Google again.",
+          "cloud_sign_in_required": "Your Church Hub Cloud session expired. Sign in again.",
           "quota_exceeded": "The free storage is full. Delete an older cloud backup, or wait until older ones expire after 30 days.",
           "too_large": "This database is too large for a free backup.",
           "daily_limit": "You have reached today’s backup limit. Try again tomorrow.",
@@ -1141,12 +1141,12 @@
     },
     "churchHubCloud": {
       "title": "Church Hub Cloud",
-      "description": "Sync and back up your data in the cloud with one Google sign-in.",
+      "description": "Sync and back up your data in the cloud with one sign-in.",
       "account": {
-        "signedInWith": "Signed in with Google",
+        "signedInAs": "Signed in as",
         "signOut": "Sign out",
         "signOutTitle": "Sign out of Church Hub Cloud?",
-        "signOutMessage": "This computer will stop syncing and making cloud backups. Your church and backups will stay in the cloud, and you can recover them by signing in again with the same Google account.",
+        "signOutMessage": "This computer will stop syncing and making cloud backups. Your church and backups will stay in the cloud, and you can recover them by signing in again with the same account.",
         "signedOut": "Signed out of Church Hub Cloud",
         "signOutFailed": "Couldn’t sign out. Check the internet connection and try again."
       },
@@ -1169,14 +1169,14 @@
         "devices": "The same songs and presentations on every computer and phone.",
         "backups": "Free automatic backups: {{size}} GB of space, with each backup kept for {{days}} days.",
         "alwaysOn": "Find the songs on your phone or on the church’s web page even when the church computer is off.",
-        "newComputer": "On a new computer, get everything back with your Google account."
+        "newComputer": "On a new computer, get everything back by signing in with the same account."
       },
       "guest": {
-        "title": "No Google account?"
+        "title": "Rather not sign in?"
       },
       "localOnly": {
         "title": "Keep the data on this computer only?",
-        "message": "Songs, presentations, and settings stay on this computer. Sync and cloud backups stop. Your church and backups stay in the cloud, and you can sign in again anytime with the same Google account.",
+        "message": "Songs, presentations, and settings stay on this computer. Sync and cloud backups stop. Your church and backups stay in the cloud, and you can sign in again anytime with the same account.",
         "guestMessage": "Songs, presentations, and settings stay on this computer, and sync stops. You can’t recover the church from the cloud because it has no owner."
       },
       "syncTitle": "Cloud sync",
@@ -1220,7 +1220,7 @@
       "manageOnWeb": "Manage on the web",
       "otherChurches": {
         "title": "Your other churches",
-        "description": "Use your Google account to open these other churches on the web.",
+        "description": "Use your account to open these other churches on the web.",
         "owner": "You own it",
         "open": "Open on the web"
       }
@@ -1261,24 +1261,20 @@
       "off": {
         "title": "Cloud sync is off",
         "description": "Turn it on to have the same songs and presentations on every computer and phone, and online.",
-        "signIn": "Turn on cloud sync",
         "guest": "Continue as a guest",
         "ownerHint": "When you continue as a guest, the church has no owner or cloud backups. Sign in later to become its owner.",
         "failed": "Couldn’t turn on cloud sync. Check your internet connection and try again."
       },
       "recover": {
         "title": "Set up on another computer?",
-        "description": "Sign in with the church owner’s Google account to recover the church on this computer.",
-        "signIn": "Recover with Google"
+        "description": "Sign in with the church owner’s account to recover the church on this computer."
       },
       "on": {
         "title": "Cloud sync is on",
         "owner": "Owner: {{email}}",
         "guest": "Church without an owner",
-        "claimHint": "Sign in with Google to become the church’s owner. The church stays here and you can recover it on another computer.",
-        "claim": "Sign in with Google",
+        "claimHint": "Sign in to become the church’s owner. The church stays here and you can recover it on another computer.",
         "manageHint": "Sign in as the owner to see your churches, transfer ownership, or remove access for every device.",
-        "manage": "Sign in as the owner",
         "turnOff": "Turn off cloud sync",
         "turnOffTitle": "Turn off cloud sync?",
         "turnOffConfirm": "This computer will stop syncing. The church stays in the cloud, so its owner can recover it later."
@@ -1295,8 +1291,8 @@
         "recover": "Use on this computer",
         "accept": "Accept",
         "transferTitle": "Transfer ownership",
-        "transferHint": "The church stays yours until the new owner signs in with that Google account and accepts it.",
-        "transferPlaceholder": "New owner's Gmail address",
+        "transferHint": "The church stays yours until the new owner signs in with that account and accepts it.",
+        "transferPlaceholder": "New owner’s email address",
         "transfer": "Transfer",
         "transferSent": "Transfer offered to {{email}}. The church becomes theirs when they accept.",
         "revokeTitle": "Remove all device access",
@@ -1305,7 +1301,7 @@
         "revokeConfirm": "Phones and computers lose access, and the church moves to a new private address. This computer keeps syncing. Connect the phones again afterward.",
         "revokedAll": "Access removed for all devices. Connect your phones again.",
         "actionFailed": "Couldn’t finish the action. Sign in again and try again.",
-        "otherUser": "Someone else on this computer is signed in with the owner’s Google account. Only they can manage the church here, so sign in with the owner’s account to manage it yourself."
+        "otherUser": "Someone else on this computer is signed in with the owner’s account. Only they can manage the church here, so sign in with the owner’s account to manage it yourself."
       },
       "conflict": {
         "title": "This church is also on another computer",
@@ -1888,9 +1884,9 @@
       "editTitle": "Church profile and page",
       "description": "Enter the church name, city, and country to give it a web page. You choose what anyone can see there.",
       "save": "Save",
-      "signInToSave": "Sign in with Google to save",
+      "signInToSave": "Sign in to save",
       "edit": "Edit",
-      "signInToEdit": "Sign in with Google to edit",
+      "signInToEdit": "Sign in to edit",
       "cancel": "Cancel",
       "copy": "Copy link",
       "open": "Open",

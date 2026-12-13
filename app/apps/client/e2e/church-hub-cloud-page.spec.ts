@@ -77,7 +77,7 @@ test.describe('Settings › Church Hub Cloud', () => {
     // Signed out, nothing of an account: recovering or a guest church.
     await expect(cloudPage.getByTestId('cloud-account')).toHaveCount(0)
     await expect(cloudPage.getByTestId('cloud-backup-panel')).toHaveCount(0)
-    await expect(cloudPage.getByTestId('cloud-recover-google')).toBeVisible()
+    await expect(cloudPage.getByTestId('cloud-recover')).toBeVisible()
     await expect(cloudPage.getByTestId('cloud-continue-guest')).toBeVisible()
   })
 
@@ -91,7 +91,9 @@ test.describe('Settings › Church Hub Cloud', () => {
     const popup = page.waitForEvent('popup')
     await choice.click()
     expect((await popup).url()).toBe(FAKE_GOOGLE_URL)
-    expect(cloud.signInBodies).toEqual([{ intent: 'connect' }])
+    expect(cloud.signInBodies).toEqual([
+      { intent: 'connect', provider: 'google' },
+    ])
     // While the browser sign-in is open, the choice is in progress.
     await expect(choice).toHaveAttribute('aria-busy', 'true')
     await expect(cloudPage.getByRole('status')).toBeVisible()

@@ -10,7 +10,7 @@ import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
 
 /**
- * The Google account this PC is signed in to Church Hub Cloud with, and
+ * The account this PC is signed in to Church Hub Cloud with, and
  * the one sign-out: cloud backup, the owner, and cloud sync of the church
  * that account owns. The church and the backups stay in the cloud.
  */
@@ -48,7 +48,7 @@ export function CloudAccountBar({ email }: { email: string }) {
         />
         <div className="min-w-0">
           <p className="text-xs text-fg-hint">
-            {t('sections.churchHubCloud.account.signedInWith')}
+            {t('sections.churchHubCloud.account.signedInAs')}
           </p>
           <p
             className="break-all text-sm font-medium text-fg"
