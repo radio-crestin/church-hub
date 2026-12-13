@@ -75,3 +75,62 @@ interface MixLayer {
 - The effective mix is `default`, then the scene's layer, then the song's: merge by `(target, param)` (for example `channel:3:on`, `send:1:5:level`), last wins. Apply only what differs from the console (compare with `readMixState()` and a send read), as one `applyMix` call, and log the returned `applied` as one batch: undo writes each `before` back unless the console has since changed it (an `on`/`level` the operator moved, seen as a `strips` event from `onMixingEvent`).
 - The old OBS-scene rules (`mixerChannelActions`, `/ch/NN/mix/on` mute/unmute in `service/livestream/mixer/scene-handler.ts`) migrate as scene layers of `{ target: channel, param: 'on' }` values; then `service/livestream/mixer`, its routes and `mixer_config`/`mixer_channels` can go. The plan prefers stream-bus sends over main mutes; the layer shape takes either.
 - `applyMix` writes and reads back one value at a time (an X32 answers in milliseconds). Fades or many values per second would want a write without read-back, added to `applyMix` rather than beside it.
+
+## Changes: the one tracked write path (wave 2)
+
+Every write to the console goes through `applyTracked` (`changes/applyTracked.ts`), never `applyMix` directly: it is what logs the change, keeps the operator's locks and applies the safety limits. `POST /api/mixing/apply` is `applyTracked` with source `operator`.
+
+```ts
+type TrackedSource = 'operator' | 'automation' | 'undo' | 'ai'
+
+applyTracked({
+  changes: MixValue[],
+  source: TrackedSource,
+  reason: string | null,  // what it was for: "Amazing grace", "Scene: Predica"
+  groupId?: string,        // changes undone together (one override switch); made when omitted
+  userId?: number | null,  // the person who asked (operator, undo, an applied AI proposal)
+  userRule?: boolean,      // the user's own moved mute rules: no protected-strip or step checks
+}): Promise<{
+  groupId: string,
+  applied: MixChange[],    // logged: id, before → after, source, reason, time, user
+  skipped: MixChange[],    // logged too, with skipReason
+  failed: { change: MixValue; error: string } | null,
+}>
+```
+
+- It throws as `applyMix` does (`MixingNotConnectedError`, `MixingInputError`): nothing written, nothing logged.
+- Each applied and skipped change is a row of `mixing_changes` (`id`, `group_id`, `source`, `reason`, `param_key`, `value` (the MixValue asked for), `before_value`, `after_value`, `status` applied/skipped, `skip_reason`, `undo_of`, `user_id`, `user_name`, `created_at`; the newest 20 000 are kept), and `mixing_changed` goes out with `what: 'changes'`.
+- A parameter's key, the same on every console: `mixValueKey(target, param)`, e.g. `channel:3:level`, `send:1:5:on`, `main:on`.
+
+### The operator always wins
+
+- `applyMix` announces each address it writes and confirms the value (`OwnWrites`, ported from osc-mcp's mixer-watcher): the console's echo of it is Church Hub's own. Any other report of a mix parameter (the desk, X32-Edit, X Air Edit, another app writing the practice mixer) is an outside change (`console/outsideChanges.ts`).
+- An outside change, or an `operator` write, locks that parameter (`mixing_locks`, "Manual until resumed"). `automation` and `ai` writes to it are skipped as `locked`. `operator` and `undo` are never skipped. A program change doesn't take it back: only `POST /api/mixing/locks/resume` (`{ all: true }` or `{ keys }`) does, or disconnecting the mixer (which resumes all). Locks survive a restart. Changes made while the console was unreachable are read on reconnect, not locked.
+- An outside change is logged as source `console`, one row per knob turn (`KnobChanges`: saved 400 ms after the move starts, rewritten as it goes on, a new change after 10 s of rest). Its `before` is null for a send Church Hub hadn't read, and such a change can't be undone.
+
+### Safety limits (`changes/guard/safetyLimits.ts`)
+
+For `automation` and `ai` only:
+
+- `protected`: never mute (`on` false) or lower the main mix, or the preacher's channel strip (`mixing_preacher_channel`, `PUT /api/mixing/safety`). `userRule: true` passes.
+- `step_too_large`: a level may move at most `MAX_LEVEL_STEP_DB` (10 dB) from what the console has. `userRule: true` passes, and so does automation fading a send fully out or back in (to or from `OFF_DB`, -90: how X Air mutes a send).
+- `rate_limited`: at most `MAX_WRITES_PER_PARAMETER` (4) writes to one parameter per `RATE_WINDOW_MS` (10 s), and one `ai` change set per `MIN_AI_SET_INTERVAL_MS` (10 s).
+
+### Undo
+
+`undoChange(id, { force, userId })`, `undoGroup(groupId, { force, userId })`: write each change's `before` back through applyTracked (source `undo`, `undo_of` the change), newest first, as one new group. Refused per change (`refused`: `changed_since` with the console's `current`, `already_undone`, `not_undoable`) unless `force`; a group undoes the rest and leaves out what was undone already.
+
+### Routes
+
+| Route | Permission |
+| --- | --- |
+| `GET /api/mixing/changes?limit&before` (newest first; `nextBefore` pages) | `mixing.view` |
+| `POST /api/mixing/changes/{id}/undo` `{ force? }` (404 none, 409 refused) | `mixing.control` |
+| `POST /api/mixing/changes/groups/{groupId}/undo` `{ force? }` | `mixing.control` |
+| `GET /api/mixing/locks` | `mixing.view` |
+| `POST /api/mixing/locks/resume` `{ all: true }` or `{ keys }` | `mixing.control` |
+| `GET /api/mixing/safety` (the preacher's channel and the limits) | `mixing.view` |
+| `PUT /api/mixing/safety` `{ preacherChannel }` | `mixing.setup` |
+| `POST /api/mixing/test/apply-tracked` (test servers only, `CHURCH_HUB_TEST_MIXING_HOOKS=true`) | `mixing.control` |
+
+`mixing_changed` also carries `what: 'changes'` and `what: 'locks'`.

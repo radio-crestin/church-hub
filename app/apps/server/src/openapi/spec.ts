@@ -24,6 +24,7 @@ import {
   livestreamYouTubePaths,
   liveTranslationPaths,
   logsPaths,
+  mixingChangesPaths,
   mixingPaths,
   musicPaths,
   notificationsPaths,
@@ -106,7 +107,7 @@ export const openApiSpec = {
     {
       name: 'Mixing',
       description:
-        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, and typed mix changes. WebSocket: `mixing_changed` (`what`: `status` or `strips`) says when to read it again; the data itself comes only from these routes.',
+        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `changes` or `locks`) says when to read it again; the data itself comes only from these routes.',
     },
     { name: 'Database', description: 'Database management and backup' },
     {
@@ -225,6 +226,7 @@ export const openApiSpec = {
     ...accessLinkPaths,
     ...liveTranslationPaths,
     ...mixingPaths,
+    ...mixingChangesPaths,
     ...usersPaths,
     ...songsPaths,
     ...songGroupsPaths,

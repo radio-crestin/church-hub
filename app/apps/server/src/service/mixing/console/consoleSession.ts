@@ -1,4 +1,8 @@
-import type { ParameterValue, X32Driver } from '@church-hub/mixer-osc'
+import {
+  OwnWrites,
+  type ParameterValue,
+  type X32Driver,
+} from '@church-hub/mixer-osc'
 
 import { type StripDef, stripAddresses, stripDefs } from './consoleLayout'
 import { createDriver } from './createDriver'
@@ -15,6 +19,8 @@ export interface ConsoleSession {
   address: ConsoleAddress
   driver: X32Driver
   values: ConsoleValues
+  /** What Church Hub wrote, so the console's echo of it isn't taken for someone else's change. */
+  ownWrites: OwnWrites
   strips: StripDef[]
   /** Which strip an address belongs to (name, colour, mute, fader). */
   stripOf: Map<string, StripDef>
@@ -37,6 +43,7 @@ export function createSession(address: ConsoleAddress): ConsoleSession {
     address,
     driver: createDriver(address.kind),
     values: new Map(),
+    ownWrites: new OwnWrites(),
     strips,
     stripOf,
     dirty: new Set(),

@@ -6,8 +6,8 @@
  *   bun app/packages/mixer-osc/scripts/diff-osc-mcp.ts <osc-mcp checkout> [ref]
  *
  * `ref` defaults to the pinned commit in README.md. Files only Church Hub has
- * (logger.ts, device/workdir.ts, playbooks/files.ts, the index files) are
- * left out.
+ * (logger.ts, device/workdir.ts, playbooks/files.ts, the index files) and
+ * the ports of changes/mixer-watcher.ts (changes/*) are left out.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
@@ -29,6 +29,8 @@ const OWN_FILES = new Set([
   'device/workdir.ts',
   'playbooks/files.ts',
   'testing/index.ts',
+  'changes/own-writes.ts',
+  'changes/knob-changes.ts',
 ])
 
 function pinnedCommit(): string {

@@ -1,5 +1,7 @@
 import { connectedSession } from './consoleConnection'
-import { type ConsoleSession, flushStrips, recordValue } from './consoleSession'
+import { flushStrips, recordValue } from './consoleSession'
+import { currentValue } from './currentValue'
+import { fromConsoleValue } from './fromConsoleValue'
 import { mixValueAddress } from './mixValueAddress'
 import type { AppliedMixValue, MixValue } from '../types'
 
@@ -12,20 +14,12 @@ export interface ApplyMixResult {
 const toConsole = (change: MixValue) =>
   change.param === 'on' ? (change.value ? 'ON' : 'OFF') : change.value
 
-const fromConsole = (param: MixValue['param'], value: string | number) =>
-  param === 'on' ? value === 'ON' : Number(value)
-
-async function currentValue(session: ConsoleSession, address: string) {
-  const known = session.values.get(address)
-  if (known !== undefined) return known
-  return (await session.driver.getParameter(address)).value
-}
-
 /**
  * Writes mix values to the connected console, in order, each read back. All
  * are checked against the console first (MixingInputError, nothing written);
  * a value the console doesn't take stops the rest. Each applied value carries
- * what the console had before, for an undo.
+ * what the console had before, for an undo. Its echo from the console is
+ * known as Church Hub's own (OwnWrites), never someone else's change.
  */
 export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
   const session = connectedSession()
@@ -38,15 +32,17 @@ export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
     for (const { change, address } of writes) {
       try {
         const before = await currentValue(session, address)
+        session.ownWrites.announce([address])
         const written = await session.driver.setParameter(
           address,
           toConsole(change),
         )
+        session.ownWrites.confirm(address, written.value)
         recordValue(session, written)
         applied.push({
           change,
-          before: fromConsole(change.param, before),
-          after: fromConsole(change.param, written.value),
+          before: fromConsoleValue(change.param, before),
+          after: fromConsoleValue(change.param, written.value),
         })
       } catch (error) {
         return { applied, failed: { change, error: String(error) } }

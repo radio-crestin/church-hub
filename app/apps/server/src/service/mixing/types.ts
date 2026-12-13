@@ -75,3 +75,7 @@ export type MixingEvent =
   | { type: 'status'; status: MixingStatus }
   /** Strips whose name, colour, mute or level changed: from the console (another app, the desk) or from applyMix. */
   | { type: 'strips'; strips: MixStrip[] }
+  /** The change log grew, or a change was undone (service/mixing/changes). */
+  | { type: 'changes' }
+  /** A parameter was locked by the operator, or resumed. */
+  | { type: 'locks' }
