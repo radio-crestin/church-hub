@@ -186,7 +186,7 @@ Choose "All or some functionality is restricted", and give these instructions:
 > Church Hub is the phone remote for the Church Hub desktop app (free, https://hub.radiocrestin.ro): it connects to the church's computer by scanning a QR code.
 > To try it without a church computer, open the app and tap "Try the demo" on the first screen. No account or sign-in is needed.
 
-This depends on the phone's first screen offering the demo (the phone-start and phone-demo work). Until it lands, a reviewer has nothing to connect to: either wait for it, or keep a test computer running with **Access from anywhere** on during review and give its sign-in link (Settings > Phones on the computer, the link under the QR code), to paste into the app's "Server address" field. Its token signs in to that computer only; make a reviewer account with the Operator role for it, and delete it after review.
+This depends on the phone's first screen offering the demo (the phone-start and phone-demo work). Until it lands, a reviewer has nothing to connect to: either wait for it, or keep a test computer running with **Access from anywhere** on during review and give its sign-in link (Settings > Phones on the computer, the link under the QR code), to paste into the app's "Server address" field. Its token signs in to that computer only; make a reviewer account with the Presenter role for it, and delete it after review.
 
 ### Ads
 
