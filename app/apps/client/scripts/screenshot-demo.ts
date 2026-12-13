@@ -188,7 +188,11 @@ export async function open(page: Page, path: string) {
 /** Ioan 3:16 on the screens: a reference opens its chapter, Enter presents. */
 export async function showJohn316(page: Page) {
   await open(page, '/bible')
-  const search = page.getByPlaceholder(/search|caută/i).first()
+  // The visible one: a layout can keep another, hidden, search box first.
+  const search = page
+    .getByPlaceholder(/search|caută/i)
+    .filter({ visible: true })
+    .first()
   await search.fill('Ioan 3:16')
   await page.waitForTimeout(2000)
   await search.press('Enter')
