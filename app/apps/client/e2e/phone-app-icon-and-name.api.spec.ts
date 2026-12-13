@@ -100,6 +100,13 @@ test.describe('Phone app icon and name', () => {
     }
   })
 
+  test('the iOS icons carry no alpha channel, which App Store Connect refuses', () => {
+    const icons = join(TAURI_DIR, 'icons/ios')
+    // A PNG's colour type is byte 25 of its header: 2 is RGB, 6 is RGBA.
+    for (const icon of filesIn(icons))
+      expect(readFileSync(join(icons, icon))[25], icon).toBe(2)
+  })
+
   test('every phone dev and build copies the icons first', () => {
     for (const config of ['tauri.ios.conf.json', 'tauri.android.conf.json']) {
       const { build } = readJson(config)
