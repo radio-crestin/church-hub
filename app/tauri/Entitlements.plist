@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Signed builds (hardened runtime) give these to every executable Tauri signs:
-  the app, the Bun sidecar and the bundled FFmpeg (church-hub-ffmpeg).
+  Signed builds (hardened runtime, docs/macos-signing.md) give these to every
+  executable Tauri signs: the app, the Bun sidecar and the bundled FFmpeg
+  (church-hub-ffmpeg). Kept to what the signed sidecar was shown to need:
   - camera, audio-input: FFmpeg captures the camera and microphone for the
     "Camera" stream source (Info.plist says why).
-  - cs.*: Bun's JavaScriptCore JIT and native modules, as Bun's docs ask for
-    a codesigned standalone executable.
+  - cs.allow-jit: Bun's JavaScriptCore JIT; without it bun:ffi, which opens
+    CoreMIDI, fails ("bun:ffi requires the JIT").
+  No library-validation exception: the one native module loaded from disk
+  (Resources/midi-native/midi.node) is signed with the same Developer ID.
 -->
 <plist version="1.0">
 <dict>
@@ -15,14 +18,6 @@
 	<key>com.apple.security.device.audio-input</key>
 	<true/>
 	<key>com.apple.security.cs.allow-jit</key>
-	<true/>
-	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
-	<true/>
-	<key>com.apple.security.cs.disable-executable-page-protection</key>
-	<true/>
-	<key>com.apple.security.cs.allow-dyld-environment-variables</key>
-	<true/>
-	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
 </dict>
 </plist>
