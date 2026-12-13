@@ -10,7 +10,9 @@ import type { CaptureDevices } from '../types'
  *   [AVFoundation indev @ 0x…] AVFoundation audio devices:
  *   [AVFoundation indev @ 0x…] [0] MacBook Pro Microphone  [uid:…]
  *
- * A device is opened by its name; the screens are no cameras.
+ * A device is opened by its unique id (`uid:…`), so two cameras of one
+ * model and names with a ':' work; one without (a virtual camera) by its
+ * place in the list (`index:N`). The screens are no cameras.
  */
 export function parseAvfoundationDevices(output: string): CaptureDevices {
   const devices: CaptureDevices = { video: [], audio: [] }
@@ -21,10 +23,11 @@ export function parseAvfoundationDevices(output: string): CaptureDevices {
       kind = section[1] as keyof CaptureDevices
       continue
     }
-    const name = line.match(/\] \[\d+\] (.+?)(?:\s+\[uid:[^\]]*\])?\s*$/)?.[1]
-    if (!kind || !name) continue
+    const device = line.match(/\] \[(\d+)\] (.+?)(?:\s+\[(uid:[^\]]*)\])?\s*$/)
+    if (!kind || !device) continue
+    const [, index = '', name = '', uid] = device
     if (kind === 'video' && /^Capture screen \d+$/.test(name)) continue
-    devices[kind].push({ id: name, name })
+    devices[kind].push({ id: uid ?? `index:${index}`, name })
   }
   return devices
 }

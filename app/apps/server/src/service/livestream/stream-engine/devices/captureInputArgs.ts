@@ -18,6 +18,16 @@ const SILENCE = [
 ]
 
 /**
+ * AVFoundation's option for a device by its id (parseAvfoundationDevices):
+ * its unique id or its place in the list; it overrides the input name.
+ */
+function avfoundationDevice(kind: 'video' | 'audio', id: string): string[] {
+  return id.startsWith('uid:')
+    ? [`-${kind}_device_id`, id]
+    : [`-${kind}_device_index`, id.replace(/^index:/, '')]
+}
+
+/**
  * FFmpeg's inputs for the camera and microphone `camera` picks (or the test
  * pattern in the e2e suite), and the streams to map. `deviceMode` false
  * leaves the camera at its own size and rate (the output is scaled), for a
@@ -59,10 +69,12 @@ export function captureInputArgs(
     return {
       args: [
         ...mode,
+        ...avfoundationDevice('video', video),
+        ...(audio ? avfoundationDevice('audio', audio) : []),
         '-f',
         'avfoundation',
         '-i',
-        `${video}:${audio ?? 'none'}`,
+        audio ? 'default:default' : 'default:none',
         ...(audio ? [] : SILENCE),
       ],
       video: '0:v',
