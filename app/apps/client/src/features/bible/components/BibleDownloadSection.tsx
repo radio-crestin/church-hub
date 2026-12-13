@@ -2,7 +2,7 @@ import { AlertCircle, Download, Globe, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { getApiUrl, isWebApp } from '~/config'
+import { getApiUrl } from '~/config'
 import { hasChurchPc } from '~/features/app-runtime'
 import { Combobox } from '~/ui/combobox'
 import { SectionHeader } from '~/ui/page'
@@ -19,8 +19,9 @@ export function BibleDownloadSection({
   const { t } = useTranslation('bible')
   const { showToast } = useToast()
   const { mutateAsync: importTranslation, isPending } = useImportTranslation()
-  // GitHub doesn't let a browser read its downloads: the PC fetches them.
-  const downloadsHere = !isWebApp || hasChurchPc()
+  // GitHub doesn't let a browser read its downloads: the PC fetches them
+  // (the web app's browser server and the phone's demo have none).
+  const downloadsHere = hasChurchPc()
   const {
     data: biblesData,
     isLoading: isLoadingBibles,
