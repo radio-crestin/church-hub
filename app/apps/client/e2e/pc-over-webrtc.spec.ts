@@ -59,9 +59,20 @@ const PC_PAGES = [
   { id: 'livestream', path: '/livestream' },
   { id: 'music', path: '/music' },
   { id: 'live_translation', path: '/live-translation' },
-  { id: 'gallery', path: '/gallery' },
 ]
 const WHATSAPP_ID = 'custom_e2e_web_whatsapp'
+
+/** Gallery, from the sidebar: the page itself, needing no PC (9832fc58e). */
+async function openGalleryOnItsOwn(page: Page) {
+  await page
+    .getByTestId('main-sidebar')
+    .getByTestId('sidebar-link-gallery')
+    .click()
+  await expect(page).toHaveURL(/\/gallery(\/|$|\?)/)
+  await expect(page.getByTestId('gallery-filter-all')).toBeVisible()
+  await expect(page.getByTestId('church-pc-page-state')).toHaveCount(0)
+  await expect(page.getByTestId('remote-control-notice')).toHaveCount(0)
+}
 
 /** A phone of the PC's super admin, joined with a new link: its page. */
 async function adminPhone(
@@ -360,6 +371,7 @@ test.describe
         const nav = page.getByTestId('main-sidebar')
         for (const id of [
           ...PC_PAGES.map((pcPage) => pcPage.id),
+          'gallery',
           'song_key',
           WHATSAPP_ID,
         ]) {
@@ -373,6 +385,8 @@ test.describe
           await expect(page.getByTestId('remote-control-notice')).toBeVisible()
           await expect(page.getByTestId('church-pc-page-state')).toHaveCount(0)
         }
+        // The gallery is the church's own (its storage), not the PC's.
+        await openGalleryOnItsOwn(page)
         // …and reads the PC: its music library, its live translation, OBS.
         await nav.getByTestId('sidebar-link-music').click()
         await expect(
@@ -440,6 +454,9 @@ test.describe
         await expect(page.getByTestId('church-pc-page-state')).toBeVisible()
       }
       await expect(page.getByTestId('remote-control-notice')).toHaveCount(0)
+      // The gallery works with the PC off: its files are the church's.
+      await openGalleryOnItsOwn(page)
+      await nav.getByTestId(`sidebar-link-${PC_PAGES.at(-1)?.id}`).click()
 
       // Still off: it says so and stays.
       const reconnect = page
