@@ -16,8 +16,9 @@ import { mintOwnerTicket, SyncService } from './helpers/sync-service'
  * day's ledger only for its day. With a daily limit of 3 emails, the 1st
  * code takes the last slot anyone may take and the one alert goes to
  * ADMIN_ALERT_EMAIL; a stranger past it is answered as if a code went out,
- * and none does, while an address a church knows (an owner) still gets the
- * slot kept for it. One network address gets 30 tries in 10 minutes,
+ * and none does (and is counted as if one did, so asking again is answered
+ * alike), while an address a church knows (an owner) still gets the slot
+ * kept for it. One network address gets 30 tries in 10 minutes,
  * whatever address its request claims.
  */
 
@@ -57,16 +58,22 @@ async function openCodePage(): Promise<{
   return { browser, page: locationOf(start) }
 }
 
-/** What the page posts to better-auth, from the page's origin, in `lang`. */
+/** What the page posts to better-auth, from the page's origin, in `lang`, with its flow (as the page sends it). */
 function post(
   browser: APIRequestContext,
   path: string,
   data: object,
   lang = 'en',
+  page = '',
 ) {
+  const flow = page ? (new URL(page).searchParams.get('flow') ?? '') : ''
   return browser.post(`${service.url}/accounts${path}`, {
     data,
-    headers: { Origin: service.url, 'Accept-Language': lang },
+    headers: {
+      Origin: service.url,
+      'Accept-Language': lang,
+      ...(flow && { 'X-Church-Hub-Flow': flow }),
+    },
   })
 }
 
@@ -78,8 +85,18 @@ const askCode = (browser: APIRequestContext, email: string, lang = 'en') =>
     lang,
   )
 
-const signIn = (browser: APIRequestContext, email: string, otp: string) =>
-  post(browser, '/sign-in/email-otp', { email, otp })
+const signIn = (
+  browser: APIRequestContext,
+  email: string,
+  otp: string,
+  page = '',
+) => post(browser, '/sign-in/email-otp', { email, otp }, 'en', page)
+
+/** The web app's call that turns a kept session into a ticket. */
+const refresh = (browser: APIRequestContext) =>
+  browser.post(`${service.url}/sync/member/session/refresh`, {
+    headers: { Origin: service.url },
+  })
 
 /** Finishes the sign-in the page started: the client's answer. */
 async function finish(browser: APIRequestContext, page: string) {
@@ -145,7 +162,7 @@ test('a code sent through Telnyx signs the address in, with an owner ticket for 
 
   expect(
     (
-      await signIn(browser, email, telnyx.codeFor(email.toLowerCase()))
+      await signIn(browser, email, telnyx.codeFor(email.toLowerCase()), page)
     ).status(),
   ).toBe(200)
   const answer = await finish(browser, page)
@@ -154,6 +171,8 @@ test('a code sent through Telnyx signs the address in, with an owner ticket for 
     sub: `email:code.${RUN}@example.com`,
     email: `code.${RUN}@example.com`,
   })
+  // A sign-in for the church PC (its receiver on localhost) leaves its browser no session.
+  expect((await refresh(browser)).status()).toBe(401)
   await browser.dispose()
 })
 
@@ -301,6 +320,12 @@ test('the daily limit: strangers fill their share and the one alert goes, then g
   expect(telnyx.to(owner)).toHaveLength(1)
   expect(telnyx.sent).toHaveLength(3)
   expect(alerts()).toHaveLength(1)
+  // Asking again at once: the same answer for the owner and the stranger.
+  for (const address of [owner, `limit.b.${RUN}@example.com`]) {
+    const again = await askCode(browser, address)
+    expect(again.status(), address).toBe(429)
+    expect((await again.json()).code, address).toBe('too_soon')
+  }
   await browser.dispose()
 })
 

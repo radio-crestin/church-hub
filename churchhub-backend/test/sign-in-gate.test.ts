@@ -3,7 +3,11 @@ import { accountsSecret } from '../src/accounts/accountsSecret'
 import { isKnownAddress } from '../src/accounts/email/isKnownAddress'
 import { googleRedirectUri } from '../src/accounts/googleCallback'
 import { memberPrefix } from '../src/sync/members/memberIndex'
-import { endWebSessions, sessionGenerationAtSignIn } from '../src/sync/members/webSessionGeneration'
+import {
+  currentSessionGeneration,
+  endWebSessions,
+  sessionGenerationAtSignIn,
+} from '../src/sync/members/webSessionGeneration'
 import { addOwnerMarker } from '../src/sync/owner/ownerIndex'
 import { signedInAnswer } from '../src/sync/owner/signInAnswer'
 import type { Bindings } from '../src/types'
@@ -73,5 +77,16 @@ describe('isKnownAddress', () => {
     expect(await isKnownAddress(store, 'member@example.com')).toBe(true)
     await endWebSessions(store, 'member@example.com')
     expect(await sessionGenerationAtSignIn(store, 'member@example.com')).toBe(1)
+  })
+
+  test('a deleted account no longer counts as known, while its old sessions stay ended', async () => {
+    const store = memoryStore()
+    expect(await sessionGenerationAtSignIn(store, 'gone@example.com')).toBe(0)
+    await endWebSessions(store, 'gone@example.com', true)
+    expect(await isKnownAddress(store, 'gone@example.com')).toBe(false)
+    expect(await currentSessionGeneration(store, 'gone@example.com')).toBe(1)
+    // Signing up again with the address: known again, in the generation that ended the old sessions.
+    expect(await sessionGenerationAtSignIn(store, 'gone@example.com')).toBe(1)
+    expect(await isKnownAddress(store, 'gone@example.com')).toBe(true)
   })
 })

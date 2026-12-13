@@ -1,4 +1,5 @@
 import { hashToken } from '../../sync/hashToken'
+import { networkOf } from './networkOf'
 import { forgetExpiredCodes } from '../forgetExpiredCodes'
 import type { SyncStore } from '../../sync/state/ChurchState'
 import { openJson } from '../../sync/state/openJson'
@@ -12,6 +13,8 @@ const MAX_ATTEMPTS = 5
 export const CODES_PER_ADDRESS = 5
 export const ADDRESS_WINDOW_MS = 15 * 60_000
 export const CODES_PER_ADDRESS_DAY = 10
+/** Codes one known address may take a day from the share kept for known addresses, so two can't drain it. */
+export const CODES_FROM_RESERVE = 3
 export const ADDRESS_WAIT_MS = 60_000
 /** Codes asked from one network address a day (a church's Wi-Fi is many people). */
 export const CODES_PER_IP = 20
@@ -23,21 +26,29 @@ const PREFIX = 'email-ledger/'
  * only for that day: the next day's first code deletes it (forgetEarlierDays).
  */
 interface Ledger {
-  /** Codes sent. */
+  /** Codes sent (an answer past the allowance sends none, so isn't counted). */
   codes: number
   /** Whether the day's one alert went out (an email too). */
   alerted: boolean
-  /** By hmac(email): codes sent today, in the window that began `since`, and when the last one was. */
-  addresses: Record<string, { today: number; count: number; since: number; lastAt: number }>
-  /** By hmac(IP): codes asked. */
+  /**
+   * By hmac(email): codes answered today (sent or not), in the window that
+   * began `since`, when the last one was, and how many it took from the reserve.
+   */
+  addresses: Record<string, { today: number; count: number; since: number; lastAt: number; reserved: number }>
+  /** By hmac(IP, an IPv6 one by its /64: networkOf): codes asked. */
   ips: Record<string, number>
 }
 
-/** Why a code isn't sent. */
-export type CodeRefusal = 'daily_limit' | 'too_soon' | 'address_limit' | 'address_daily_limit' | 'ip_limit'
+/** Why a code request is refused. */
+export type CodeRefusal = 'too_soon' | 'address_limit' | 'address_daily_limit' | 'ip_limit'
 
-/** A code's slot: refused, or taken; `alert` when it filled what anyone may take, so the one alert goes out too. */
-export type CodeSlot = { refused: CodeRefusal } | { refused: null; alert: boolean }
+/**
+ * A code request's answer: refused, or answered as sent. `send`: a code
+ * goes out (false past the address's allowance of the day: answered the
+ * same, none sent). `alert`: it filled what anyone may take, so the one
+ * alert goes out too.
+ */
+export type CodeSlot = { refused: CodeRefusal } | { refused: null; send: boolean; alert: boolean }
 
 const EMPTY: Ledger = { codes: 0, alerted: false, addresses: {}, ips: {} }
 
@@ -93,7 +104,9 @@ export const ledgerDay = (now: number): string => new Date(now).toISOString().sl
  * ledger of the day `now` falls on (UTC), checking the network address
  * first: 20 codes a day per IP; 10 a day per address, 5 in 15 minutes, a
  * minute apart; then the day's allowance (codeAllowance), the reserve only
- * for a `known` address.
+ * for a `known` address, 3 codes of it a day each. Past it the request is
+ * answered as sent and none is, yet the address and the IP are counted exactly as for a code sent,
+ * so the next answers are the same for a known and an unknown address.
  */
 export async function reserveCode(
   store: SyncStore,
@@ -103,7 +116,7 @@ export async function reserveCode(
 ): Promise<CodeSlot> {
   const [address, ip] = await Promise.all([
     hashToken(`email-ledger:${request.email}`, store.secret),
-    hashToken(`email-ledger-ip:${request.ip}`, store.secret),
+    hashToken(`email-ledger-ip:${networkOf(request.ip)}`, store.secret),
   ])
   const allowance = codeAllowance(dailyLimit)
   return updateDay(store, ledgerDay(now), (ledger): CodeSlot => {
@@ -114,14 +127,17 @@ export async function reserveCode(
     if (today >= CODES_PER_ADDRESS_DAY) return { refused: 'address_daily_limit' }
     const window = last && now - last.since < ADDRESS_WINDOW_MS ? last : { count: 0, since: now }
     if (window.count >= CODES_PER_ADDRESS) return { refused: 'address_limit' }
-    if (ledger.codes >= (request.known ? allowance.known : allowance.anyone)) {
-      return { refused: 'daily_limit' }
-    }
-    ledger.codes += 1
-    ledger.addresses[address] = { today: today + 1, count: window.count + 1, since: window.since, lastAt: now }
+    const entry = { today: today + 1, count: window.count + 1, since: window.since, lastAt: now, reserved: last?.reserved ?? 0 }
+    ledger.addresses[address] = entry
     ledger.ips[ip] = (ledger.ips[ip] ?? 0) + 1
+    const fromReserve = ledger.codes >= allowance.anyone
+    const mayTake =
+      !fromReserve || (request.known && ledger.codes < allowance.known && entry.reserved < CODES_FROM_RESERVE)
+    if (!mayTake) return { refused: null, send: false, alert: false }
+    if (fromReserve) entry.reserved += 1
+    ledger.codes += 1
     const alert = ledger.codes >= allowance.anyone && !ledger.alerted
     if (alert) ledger.alerted = true
-    return { refused: null, alert }
+    return { refused: null, send: true, alert }
   })
 }

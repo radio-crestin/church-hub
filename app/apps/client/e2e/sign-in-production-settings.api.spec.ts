@@ -96,6 +96,49 @@ test('a released app’s sign-in goes to Google with the registered owner callba
   })
 })
 
+test('the session a PC sign-in makes renews nothing: refused and taken away before its finish, none left after it', async () => {
+  google.account = { sub: 'google-pc', email: 'pc.owner@example.com' }
+  const browser = await request.newContext()
+  const refresh = () =>
+    browser.post(`${service.url}/sync/member/session/refresh`, {
+      headers: { Origin: service.url },
+    })
+  /** A PC sign-in up to better-auth's callback: the address of its finish. */
+  const upToFinish = async () => {
+    const start = await browser.get(startUrl(), { maxRedirects: 0 })
+    const chooser = await browser.get(locationOf(start), { maxRedirects: 0 })
+    const callback = await browser.get(locationOf(chooser), { maxRedirects: 0 })
+    expect(locationOf(callback)).toContain('/sync/auth/finish?flow=')
+    return locationOf(callback)
+  }
+
+  // Just made, before its finish: refused, and taken away.
+  const early = await upToFinish()
+  expect((await refresh()).status()).toBe(401)
+  const refused = await browser.get(early, { maxRedirects: 0 })
+  expect(new URL(locationOf(refused)).searchParams.get('error')).toBe(
+    'not_signed_in',
+  )
+
+  // Finished: the PC gets its ticket, the browser loses the session.
+  const finish = await browser.get(await upToFinish(), { maxRedirects: 0 })
+  expect(new URL(locationOf(finish)).searchParams.get('ticket')).toMatch(
+    /^cho_/,
+  )
+  expect(
+    finish
+      .headersArray()
+      .some(
+        ({ name, value }) =>
+          name.toLowerCase() === 'set-cookie' &&
+          value.includes('session_token=') &&
+          value.includes('Max-Age=0'),
+      ),
+  ).toBe(true)
+  expect((await refresh()).status()).toBe(401)
+  await browser.dispose()
+})
+
 test('without BETTER_AUTH_SECRET the backend derives one and says so; better-auth’s own callback still answers', async () => {
   expect(service.log).toContain('BETTER_AUTH_SECRET is unset')
   const callback = await fetch(`${service.url}/accounts/callback/google`, {

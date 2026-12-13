@@ -7,6 +7,7 @@ interface StampedSession {
     provider?: unknown
     subject?: unknown
     generation?: unknown
+    pcFlow?: unknown
   }
   user: { email: string; emailVerified: boolean }
 }
@@ -16,8 +17,13 @@ const PROVIDERS = new Set<unknown>(['google', 'apple', 'email'])
 /** The session our routes read; null for one without our stamp or a verified email. */
 export function toAccountSession(found: StampedSession | null): AccountSession | null {
   if (!found?.user.emailVerified) return null
-  const { provider, subject, generation, createdAt } = found.session
-  if (!PROVIDERS.has(provider) || typeof subject !== 'string' || typeof generation !== 'number') {
+  const { provider, subject, generation, pcFlow, createdAt } = found.session
+  if (
+    !PROVIDERS.has(provider) ||
+    typeof subject !== 'string' ||
+    typeof generation !== 'number' ||
+    typeof pcFlow !== 'boolean'
+  ) {
     return null
   }
   return {
@@ -26,5 +32,6 @@ export function toAccountSession(found: StampedSession | null): AccountSession |
     subject,
     generation,
     createdAt: new Date(createdAt).getTime(),
+    pcFlow,
   }
 }

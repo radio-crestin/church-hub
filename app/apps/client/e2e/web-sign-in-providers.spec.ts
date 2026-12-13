@@ -25,8 +25,9 @@ import {
  * first, both the same size, Apple's black on light and white on dark. An
  * Apple account opens its churches as a Google account does, by its email,
  * a Hide My Email address included; a sign-in asked for without a button
- * (`?signin`) shows the choice instead of leaving for one provider. Apple,
- * Google and the bucket are stood in for.
+ * (`?signin`) shows the choice instead of leaving for one provider; the
+ * church PC's sign-in, made in a browser, leaves that browser signed out.
+ * Apple, Google and the bucket are stood in for.
  */
 
 const RUN = Date.now()
@@ -190,6 +191,35 @@ test.describe
         cloud.getByTestId('cloud-details-sign-in-apple'),
       ).toBeVisible()
       await expect(cloud.getByTestId('cloud-details-sign-in')).toBeVisible()
+      await context.close()
+    })
+
+    test('the church PC’s sign-in made in this browser leaves it signed out: the web app offers the sign-in, and the session renews nothing', async ({
+      browser,
+    }) => {
+      const { context, page } = await newPage(browser)
+      google.account = { sub: 'google-pc-owner', email: FOUNDER.email }
+      // As the PC opens it: its own receiver on localhost gets the answer.
+      let next = `${service.url}/sync/owner/sign-in?${new URLSearchParams({
+        returnUrl: 'http://127.0.0.1:9/api/sync/cloud/owner/callback',
+        nonce: `e2e-pc-sign-in-${RUN}`,
+      })}`
+      while (!next.startsWith('http://127.0.0.1:9/')) {
+        const response = await context.request.get(next, { maxRedirects: 0 })
+        next = new URL(response.headers().location ?? '', next).toString()
+      }
+      expect(new URL(next).searchParams.get('ticket')).toMatch(/^cho_/)
+
+      const refreshed = await context.request.post(
+        `${service.url}/sync/member/session/refresh`,
+        { headers: { Origin: publicApp.url } },
+      )
+      expect(refreshed.status()).toBe(401)
+      await page.goto(publicApp.url)
+      await waitForApp(page)
+      const menu = await openChurchMenu(page)
+      await expect(menu.getByTestId('church-menu-sign-in')).toBeVisible()
+      await expect(menu.getByTestId('church-menu-email')).toHaveCount(0)
       await context.close()
     })
 

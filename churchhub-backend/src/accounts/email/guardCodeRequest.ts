@@ -21,8 +21,9 @@ const codeSent = () => ({ success: true })
  * Before better-auth makes a code: only for signing in, to an address
  * better-auth takes as it is, and only while today's ledger has a slot for
  * it (reserveCode). Past the day's allowance the answer is a code sent,
- * though none is (codeSent): an address a church knows and one it doesn't
- * get the same answer, so it tells nobody which is which. The slot that
+ * though none is (codeSent), and the address is counted as if it got one:
+ * an address a church knows and one it doesn't get the same answers, so
+ * they tell nobody which is which. The slot that
  * fills what anyone may take sends the one alert. Any other refusal
  * answers 429 with its reason as the code.
  */
@@ -40,10 +41,10 @@ export async function guardCodeRequest(
   const ip = requestIp(ctx.request)
   const known = await isKnownAddress(store, email)
   const slot = await reserveCode(store, settings.dailyLimit, { email, ip, known }, now)
-  if (slot.refused === 'daily_limit') return codeSent()
   if (slot.refused) {
     throw new APIError('TOO_MANY_REQUESTS', { code: slot.refused, message: 'No code can be sent now' })
   }
+  if (!slot.send) return codeSent()
   if (slot.alert && settings.alertTo) {
     const allowance = codeAllowance(settings.dailyLimit)
     await sendEmail(settings, alertEmail(settings.alertTo, settings.dailyLimit, allowance, ledgerDay(now)))

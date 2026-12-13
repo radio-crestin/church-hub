@@ -1,11 +1,9 @@
 import { isAllowedAdmin } from '../../admin/adminAllowlist'
 import type { Bindings } from '../../types'
 import { SyncError } from '../SyncError'
+import { isWebSignInPage } from './isWebSignInPage'
 import type { OwnerIdentity } from './OwnerIdentity'
 import { createTicket, type TicketKind, verifyTicket } from './ownerTicket'
-
-/** The web app's sign-in page: the only return address an admin ticket goes to. */
-const WEB_SIGN_IN_PAGE = /\/login$/
 
 /**
  * A Church Hub super admin's ticket (`cha_`, an hour), minted beside the
@@ -20,7 +18,7 @@ export async function adminTicketFor(
   returnUrl: URL,
   secret: string
 ): Promise<string | null> {
-  if (!WEB_SIGN_IN_PAGE.test(returnUrl.pathname)) return null
+  if (!isWebSignInPage(returnUrl)) return null
   if (!isAllowedAdmin(env, { sub: account.subject, email: account.email })) return null
   return (await createTicket('admin', account, secret)).ticket
 }
