@@ -26,9 +26,9 @@ import {
 /**
  * The page as built has the release of its build; GitHub may have a newer
  * one. Only the latest stable release is asked for: an installer it lacks
- * keeps the build's link.
+ * keeps the build's link. The web app's Install dialog asks it too.
  */
-function latestDownloads(): Promise<Downloads> {
+export function latestDownloads(): Promise<Downloads> {
   return cachedFetch<Downloads>(
     'church-hub-landing-downloads',
     async () => pickDownloads([await fetchLatestRelease()]),

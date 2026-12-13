@@ -112,5 +112,21 @@
     "switchTo": "Switch to",
     "allChurches": "All churches"
   },
-  "homePage": "Church Hub home page"
+  "homePage": "Church Hub home page",
+  "installApp": {
+    "button": "Install app",
+    "title": "Install Church Hub",
+    "recommended": "Recommended",
+    "native": {
+      "title": "Desktop app",
+      "body": "Works offline and runs the projector."
+    },
+    "web": {
+      "title": "Web app",
+      "body": "Opens like an app, with nothing to download.",
+      "install": "Install",
+      "homeScreen": "Tap Share, then “Add to Home Screen”.",
+      "dock": "In Safari, choose File › Add to Dock."
+    }
+  }
 }

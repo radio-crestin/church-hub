@@ -11,6 +11,7 @@ import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
 import { useSidebarPageMenu } from './useSidebarPageMenu'
+import { InstallAppItem } from '../../features/app-install/components/InstallAppItem'
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
@@ -267,6 +268,9 @@ export function Sidebar({
             <BackendStatusIndicator isCollapsed={isCollapsed} />
             {/* Only while the database still fills in (a browser's first sync) */}
             <LibraryLoadingIndicator isCollapsed={isCollapsed} />
+
+            {/* The web app: install the desktop app or the web app */}
+            {isWebApp && <InstallAppItem isCollapsed={isCollapsed} />}
 
             {/* Church Hub's admin page: the web app's super admins only */}
             {isWebApp && (
