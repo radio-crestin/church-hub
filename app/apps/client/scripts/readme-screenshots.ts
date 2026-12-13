@@ -267,6 +267,18 @@ async function open(page: Page, path: string) {
   await page.waitForTimeout(1500)
 }
 
+/** Drags the page's first column divider right, so its titles show whole. */
+async function widenFirstColumn(page: Page, by: number) {
+  const box = await page.getByRole('separator').first().boundingBox()
+  if (!box) throw new Error('no column divider on the page')
+  const y = box.y + box.height / 2
+  await page.mouse.move(box.x + box.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + by, y, { steps: 8 })
+  await page.mouse.up()
+  await page.waitForTimeout(500)
+}
+
 async function openSongAction(page: Page, songId: number, action: string) {
   await open(page, `/songs/${songId}`)
   await page.getByTestId('song-actions-menu').click()
@@ -277,7 +289,10 @@ async function openSongAction(page: Page, songId: number, action: string) {
 /** Ioan 3:16 on the screens: a reference opens its chapter, Enter presents. */
 async function showJohn316(p: Page) {
   await open(p, '/bible')
-  const search = p.getByPlaceholder(/search|caută/i).first()
+  const search = p
+    .getByPlaceholder(/search|caută/i)
+    .filter({ visible: true })
+    .first()
   await search.fill('Ioan 3:16')
   await p.waitForTimeout(2000)
   await search.press('Enter')
@@ -396,18 +411,19 @@ const SHOTS: Shot[] = [
   // clock at its chapter's hour.
   {
     name: 'program',
-    device: 'laptop',
+    device: 'window',
     at: '20:30',
     take: async (p, d) => {
       await json(await p.request.post('/api/presentation/stop'))
       await open(p, `/schedules/${d.scheduleId}`)
+      await widenFirstColumn(p, 200)
     },
   },
   // A line of lyrics typed without diacritics finds its song (/songs opens
   // the live song when there is one).
   {
     name: 'songs-search',
-    device: 'laptop',
+    device: 'window',
     take: async (p) => {
       await json(await p.request.post('/api/presentation/stop'))
       await open(p, '/songs')
@@ -420,7 +436,7 @@ const SHOTS: Shot[] = [
   },
   {
     name: 'control-room-live',
-    device: 'laptop',
+    device: 'window',
     at: '10:00',
     take: async (p, d) => {
       await startProgram(p.request, d)
@@ -437,10 +453,22 @@ const SHOTS: Shot[] = [
       await open(p, `/screen/${await screenId(p.request, 'stage')}`)
     },
   },
-  // A smaller window: the page's bars and its waiting transcript, closer.
+  // The verse searched and on the screen.
+  // The verse searched on the Bible page, after the program has stopped
+  // (with it running, the page's search box never showed in this window).
+  {
+    name: 'bible-search',
+    device: 'window',
+    at: '10:30',
+    take: async (p) => {
+      await json(await p.request.post('/api/presentation/stop'))
+      await showJohn316(p)
+    },
+  },
   {
     name: 'live-translation',
     device: 'window',
+    at: '10:45',
     take: async (p) => {
       await setUpLiveTranslation(p.request)
       await open(p, '/live-translation')
@@ -448,8 +476,14 @@ const SHOTS: Shot[] = [
   },
   {
     name: 'livestream-scenes',
-    device: 'laptop',
-    take: (p) => open(p, '/livestream'),
+    device: 'window',
+    at: '10:50',
+    // The verse on, as the stream shows it: its scene is the current one.
+    take: async (p) => {
+      await json(await p.request.post('/api/presentation/stop'))
+      await showJohn316(p)
+      await open(p, '/livestream')
+    },
   },
   // As a musician sees it on a phone.
   { name: 'songs-sung', device: 'phone', take: (p) => open(p, '/song-key') },
@@ -458,7 +492,7 @@ const SHOTS: Shot[] = [
 const DEVICES = {
   desktop: { viewport: VIEWPORT },
   laptop: { viewport: LAPTOP_VIEWPORT, deviceScaleFactor: 2 },
-  window: { viewport: { width: 1100, height: 620 }, deviceScaleFactor: 2 },
+  window: { viewport: { width: 1024, height: 640 }, deviceScaleFactor: 2 },
   phone: { viewport: PHONE_VIEWPORT, deviceScaleFactor: 3, isMobile: true },
 }
 
@@ -485,6 +519,11 @@ async function openPage(
     ...DEVICES[device],
   })
   if (at) await context.clock.setFixedTime(todayAt(at))
+  // The church computer's window: the page itself, beside the sidebar's icons.
+  if (device === 'window')
+    await context.addInitScript(() =>
+      localStorage.setItem('sidebar-collapsed', 'true'),
+    )
   await signIn(context)
   // The README is in English; the saved language would win over localStorage.
   await context.route('**/api/settings/app_settings/language', (route) =>
@@ -498,7 +537,10 @@ async function openPage(
   await context.route('**/api/notifications', (route) =>
     route.fulfill({ json: { data: [] } }),
   )
-  return context.newPage()
+  const page = await context.newPage()
+  // A step that cannot happen fails the shot instead of waiting forever.
+  page.setDefaultTimeout(30_000)
+  return page
 }
 
 /** The centre of a shot's target, as a share of the screen, into targets.json. */
