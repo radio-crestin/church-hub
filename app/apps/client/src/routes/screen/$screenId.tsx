@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import {
   ScreenRenderer,
@@ -13,6 +14,7 @@ export const Route = createFileRoute('/screen/$screenId')({
 })
 
 function ScreenPage() {
+  const { t } = useTranslation('presentation')
   const { screenId } = Route.useParams()
   const id = Number.parseInt(screenId, 10)
   const { isDebugMode } = useDebugMode()
@@ -25,7 +27,7 @@ function ScreenPage() {
   if (Number.isNaN(id) || id <= 0) {
     return (
       <div className="w-screen h-screen flex items-center justify-center bg-black text-white">
-        <p>Invalid screen ID</p>
+        <p>{t('displayControls.invalid')}</p>
       </div>
     )
   }

@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Maximize, Minimize } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
 import { createLogger } from '~/utils/logger'
@@ -43,6 +44,7 @@ export function ScreenRenderer({
   screenId,
   liveProgram = null,
 }: ScreenRendererProps) {
+  const { t } = useTranslation('presentation')
   const { debugInfo: wsDebugInfo } = useWebSocket()
   const navigate = useNavigate()
 
@@ -695,7 +697,7 @@ export function ScreenRenderer({
                 type="button"
                 onClick={() => navigate({ to: '/settings' })}
                 className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                title="Exit Kiosk"
+                title={t('displayControls.exitKiosk')}
               >
                 <Minimize size={20} />
               </button>
@@ -706,7 +708,11 @@ export function ScreenRenderer({
                   type="button"
                   onClick={toggleFullscreen}
                   className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                  title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                  title={
+                    isFullscreen
+                      ? t('displayControls.exitFull')
+                      : t('displayControls.enterFull')
+                  }
                 >
                   {isFullscreen ? (
                     <Minimize size={20} />

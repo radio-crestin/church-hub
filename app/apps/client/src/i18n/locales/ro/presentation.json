@@ -579,5 +579,30 @@
       "slide": "Acest slide",
       "slides": "Slide-uri"
     }
+  },
+  "displayControls": {
+    "invalid": "Linkul către ecran nu este valid. Verifică linkul și încearcă din nou.",
+    "exitKiosk": "Ieși din modul Kiosk",
+    "exitFull": "Ieși din modul ecran complet",
+    "enterFull": "Afișează pe tot ecranul",
+    "dim": "S-a întrerupt conexiunea. Atinge ecranul pentru a reveni la luminozitatea inițială."
+  },
+  "diagnostics": {
+    "title": "Diagnostic WebSocket",
+    "status": "Stare",
+    "address": "Adresă",
+    "messages": "Mesaje",
+    "updates": "Actualizări de stare",
+    "blocked": "Actualizări vechi ignorate",
+    "last": "Ultimul mesaj",
+    "receivedAt": "Marcaj de timp primit",
+    "applied": "Ultima actualizare aplicată",
+    "local": "Marcaj de timp local",
+    "receivedSlide": "Indexul diapozitivului primit",
+    "localSlide": "Indexul diapozitivului local",
+    "connected": "Conectat",
+    "connecting": "Se conectează…",
+    "disconnected": "Deconectat",
+    "error": "Eroare"
   }
 }

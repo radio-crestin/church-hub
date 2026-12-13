@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useLocalizedBookNames } from '~/features/bible/hooks'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -63,6 +64,7 @@ export function LivePreview({
   clockOverride,
   hideBackground = false,
 }: LivePreviewProps) {
+  const { t } = useTranslation('presentation')
   // Note: WebSocket connection is established by parent ControlRoom component
   // Don't call useWebSocket() here as it causes re-renders from debug info state updates
 
@@ -219,7 +221,9 @@ export function LivePreview({
           style={{ aspectRatio }}
           data-app-pending={screenLoading || undefined}
         >
-          <div className="text-white/60 text-sm">Loading...</div>
+          <div className="text-white/60 text-sm">
+            {t('screens.editor.loading')}
+          </div>
         </div>
       </div>
     )

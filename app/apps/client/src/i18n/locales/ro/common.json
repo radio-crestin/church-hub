@@ -165,5 +165,8 @@
     "create": "Creează",
     "createOption": "{{action}} „{{name}}”",
     "selected": "Opțiuni selectate: {{count}}"
+  },
+  "indicators": {
+    "live": "Live"
   }
 }

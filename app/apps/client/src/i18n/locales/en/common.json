@@ -165,5 +165,8 @@
     "create": "Create",
     "createOption": "{{action}} “{{name}}”",
     "selected": "Selected: {{count}}"
+  },
+  "indicators": {
+    "live": "Live"
   }
 }

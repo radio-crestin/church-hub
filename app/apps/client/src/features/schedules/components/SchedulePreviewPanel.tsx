@@ -100,7 +100,7 @@ export function SchedulePreviewPanel({
                 isLive ? 'text-live' : 'text-fg-hint'
               }`}
             >
-              LIVE
+              {t('common:indicators.live')}
             </span>
           </div>
 

@@ -108,7 +108,7 @@ export function BibleControlPanel({
                 !isHidden ? 'text-live' : 'text-fg-hint'
               }`}
             >
-              LIVE
+              {t('common:indicators.live')}
             </span>
           </div>
           {!isHidden ? (

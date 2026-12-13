@@ -154,7 +154,7 @@ export function ControlRoom({
                     isLive ? 'text-live' : 'text-fg-hint'
                   }`}
                 >
-                  LIVE
+                  {t('common:indicators.live')}
                 </span>
               </div>
               {/* Clear Highlights Button */}

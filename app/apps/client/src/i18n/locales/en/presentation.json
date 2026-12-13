@@ -576,5 +576,30 @@
       "slide": "This slide",
       "slides": "Slides"
     }
+  },
+  "displayControls": {
+    "invalid": "This screen link is invalid. Check the link and try again.",
+    "exitKiosk": "Exit kiosk mode",
+    "exitFull": "Exit full screen",
+    "enterFull": "Enter full screen",
+    "dim": "Connection lost. Tap to restore screen brightness."
+  },
+  "diagnostics": {
+    "title": "WebSocket diagnostics",
+    "status": "Status",
+    "address": "Address",
+    "messages": "Messages",
+    "updates": "State updates",
+    "blocked": "Old updates ignored",
+    "last": "Last message",
+    "receivedAt": "Received timestamp",
+    "applied": "Last applied update",
+    "local": "Local timestamp",
+    "receivedSlide": "Received slide index",
+    "localSlide": "Local slide index",
+    "connected": "Connected",
+    "connecting": "Connecting…",
+    "disconnected": "Disconnected",
+    "error": "Error"
   }
 }
