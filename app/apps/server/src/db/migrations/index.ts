@@ -57,6 +57,7 @@ import { seedBibleTranslations } from './seed-bibles'
 import { seedBundledTemplates } from './seed-bundled-templates'
 import { seedSampleMusic } from './seed-music'
 import { seedDefaultObsScenes } from './seed-obs-scenes'
+import { seedPublicUser } from './seed-public-user'
 import { seedDefaultScreens } from './seed-screens'
 import { seedAppSettings } from './seed-settings'
 import { seedSongCategories } from './seed-song-categories'
@@ -539,6 +540,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('add_sync', 'Running add sync migration', () => addSync(rawDb))
   runStep('add_cloud_sync', 'Running add cloud sync migration', () =>
     addCloudSync(rawDb),
+  )
+
+  // The Public account (songs and the Bible, read only), once. After the
+  // sync tables: one fixed uuid on every device of a church.
+  runStep('seed_public_user', 'Seeding the Public user', () =>
+    seedPublicUser(rawDb),
   )
 
   // Strip <i>, <b> and similar formatting tags from every song. After

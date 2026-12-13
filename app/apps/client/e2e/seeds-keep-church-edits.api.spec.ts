@@ -5,6 +5,10 @@ import { FakeS3 } from './helpers/fake-s3'
 import { withDatabase } from './helpers/plain-secrets'
 import { type Change, published } from './helpers/published-changes'
 import { SyncService } from './helpers/sync-service'
+import {
+  PUBLIC_USER_NAME,
+  PUBLIC_USER_UUID,
+} from '../../server/src/service/users/publicUser'
 
 /**
  * A start seeds each default (a system role and its permissions, a song
@@ -264,4 +268,48 @@ test('an update from a version that seeded on every start keeps what the church 
   expect(await rolePermissions('viewer')).not.toContain(NEW_PERMISSION)
   expect(await categoryNames()).not.toContain(REMOVED_CATEGORY)
   expect(await setting(REMOVED_SETTING)).toBeNull()
+})
+
+test('the Public user reaches the church once, under its one uuid, and a deletion keeps it away', async () => {
+  const [inChurch] = await latestOf(
+    'user',
+    (change) => change.data?.name === PUBLIC_USER_NAME,
+  )
+  expect(inChurch.uuid).toBe(PUBLIC_USER_UUID)
+  expect(inChurch.op).toBe('upsert')
+  const users = (await (await api.get('/api/users')).json()).data as {
+    id: number
+    name: string
+  }[]
+  const user = users.find((entry) => entry.name === PUBLIC_USER_NAME)
+  expect((await api.delete(`/api/users/${user?.id}`)).ok()).toBe(true)
+  // A deletion is no pending change: wait for the church to have it.
+  await expect
+    .poll(
+      async () => {
+        await api.post('/api/sync/now')
+        const [latest] = await latestOf(
+          'user',
+          (change) => change.uuid === PUBLIC_USER_UUID,
+        )
+        return latest.op
+      },
+      { timeout: 60_000, intervals: [500, 1000, 2000] },
+    )
+    .toBe('delete')
+
+  // A start that never seeded it (an older version's database, its local
+  // deletion forgotten): the church deleted it, so it is not made again.
+  const sent = await restartPc((db) => {
+    db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run('user:public')
+    db.prepare('DELETE FROM sync_tombstones WHERE entity_uuid = ?').run(
+      PUBLIC_USER_UUID,
+    )
+  })
+
+  expect(sent).toEqual([])
+  const after = (await (await api.get('/api/users')).json()).data as {
+    name: string
+  }[]
+  expect(after.map((entry) => entry.name)).not.toContain(PUBLIC_USER_NAME)
 })

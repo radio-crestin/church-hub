@@ -1,6 +1,7 @@
 import { asc, desc, eq, sql } from 'drizzle-orm'
 
 import { generateUserToken } from './generateUserToken'
+import { PUBLIC_USER_UUID } from './publicUser'
 import type {
   CreateUserInput,
   CreateUserResult,
@@ -628,6 +629,7 @@ export function getLocalUsers(withEmail = false): LocalUser[] {
     const records = db
       .select({
         id: users.id,
+        uuid: users.uuid,
         name: users.name,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
@@ -643,6 +645,7 @@ export function getLocalUsers(withEmail = false): LocalUser[] {
       name: u.name,
       isSuperAdmin: u.isSuperAdmin,
       hasPassword: !!u.passwordHash,
+      isPublic: u.uuid === PUBLIC_USER_UUID,
       ...(withEmail && { email: u.email }),
     }))
   } catch (error) {

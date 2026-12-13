@@ -66,7 +66,7 @@ export const authPaths = {
       tags: ['Authentication'],
       summary: 'List users for the local login screen',
       description:
-        "Public endpoint returning the minimal user list (id, name, isSuperAdmin, hasPassword) shown on the login screen and in the account switcher. Never exposes tokens or permissions. Each user's linked Google `email` is added only when the caller is signed in and may see users (a super admin, the system token, or a user with `users.view`); anonymous callers, screen links and this machine's cookie-less display surfaces never get it.",
+        "Public endpoint returning the minimal user list (id, name, isSuperAdmin, hasPassword, isPublic) shown on the login screen and in the account switcher. Never exposes tokens or permissions. Each user's linked Google `email` is added only when the caller is signed in and may see users (a super admin, the system token, or a user with `users.view`); anonymous callers, screen links and this machine's cookie-less display surfaces never get it.",
       responses: {
         '200': {
           description: 'List of selectable users',
@@ -84,6 +84,11 @@ export const authPaths = {
                         name: { type: 'string' },
                         isSuperAdmin: { type: 'boolean' },
                         hasPassword: { type: 'boolean' },
+                        isPublic: {
+                          type: 'boolean',
+                          description:
+                            'The Public account every install starts with (songs and the Bible, read only). A first start signs in without asking when the only other active account is passwordless.',
+                        },
                         email: {
                           type: ['string', 'null'],
                           description:

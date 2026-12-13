@@ -297,6 +297,8 @@ export interface LocalUser {
   name: string
   isSuperAdmin: boolean
   hasPassword: boolean
+  /** The Public account every install starts with (songs and the Bible). */
+  isPublic: boolean
   /** The linked Google email; sent only to callers who may see users. */
   email?: string | null
 }
