@@ -55,6 +55,9 @@ test.describe('The phone app with no church computer', () => {
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
+    // The phone in light: its first screen too.
+    await app.evaluate(() => localStorage.setItem('church-hub-theme', 'light'))
+    await app.reload()
     await expect(firstScreen(app)).toBeVisible()
     await expect(
       app.getByRole('heading', { name: 'How do you want to start?' }),
@@ -66,6 +69,10 @@ test.describe('The phone app with no church computer', () => {
       'data-app-runtime',
       'guest',
     )
+    // It goes on in the first screen's language and theme, not in those a
+    // new computer's library starts with (Romanian, dark).
+    await expect(app.locator('html')).toHaveClass(/\blight\b/)
+    await expect(app.getByTestId('mobile-tab-more')).toHaveText('More')
     const library = await pageApi(app, 'GET', '/api/songs/search?q=isus')
     expect((library.json?.data as unknown[]).length).toBeGreaterThan(0)
 

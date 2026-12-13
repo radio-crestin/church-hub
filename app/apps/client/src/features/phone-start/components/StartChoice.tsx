@@ -21,7 +21,7 @@ export function StartChoice({
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className="flex min-h-16 w-full items-center gap-3 rounded-lg px-3 py-3 text-left ring-1 ring-inset ring-line-strong transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-focus"
+      className="flex min-h-16 w-full items-center gap-3 rounded-xl border border-line bg-panel px-3 py-3 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
     >
       <span
         aria-hidden="true"

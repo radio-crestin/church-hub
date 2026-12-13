@@ -17,7 +17,7 @@ export function PhoneDemoBar() {
       <p className="min-w-0 flex-1 text-sm text-fg-body">
         {t('sections.apiUrl.phoneMode.demo.notice')}
       </p>
-      <Button variant="secondary" size="sm" onClick={leavePhoneMode}>
+      <Button variant="secondary" onClick={leavePhoneMode}>
         {t('sections.apiUrl.phoneMode.demo.leave')}
       </Button>
     </div>

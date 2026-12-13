@@ -1,7 +1,7 @@
 import { startDemo } from '~/features/demo/service/startDemo'
 import { startGuest } from '~/features/public-app/service/startWebApp'
 import { appStartAllowed } from '~/features/startup/appStartGate'
-import { keepGuestLanguage } from './keepGuestLanguage'
+import { keepFirstScreenLook } from './keepFirstScreenLook'
 import type { PhoneMode } from './phoneMode'
 
 /**
@@ -16,6 +16,6 @@ export async function startPhoneServer(mode: PhoneMode): Promise<boolean> {
   // The guest's start holds the app until its server answers: for good
   // when it failed.
   await appStartAllowed()
-  await keepGuestLanguage()
+  await keepFirstScreenLook()
   return true
 }

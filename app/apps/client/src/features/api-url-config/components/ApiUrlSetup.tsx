@@ -73,9 +73,9 @@ export function ApiUrlSetup({ onComplete, onBack }: ApiUrlSetupProps) {
         {onBack && (
           <Button
             variant="ghost"
-            size="sm"
+            size="lg"
             onClick={onBack}
-            className="-ml-2 -mt-2"
+            className="-ml-4 -mt-3"
             data-testid="phone-start-back"
           >
             <ArrowLeft strokeWidth={1.5} className="w-4 h-4" />

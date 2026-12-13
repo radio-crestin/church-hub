@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiUrlSetup } from '~/features/api-url-config'
 import { PhoneStartChoices } from './PhoneStartChoices'
 import { chooseGuest } from '../service/phoneMode'
+import { shownTheme } from '../utils/shownTheme'
 
 interface PhoneStartProps {
   /** A way to start was chosen: the app starts on it. */
@@ -31,7 +32,10 @@ export function PhoneStart({ onComplete }: PhoneStartProps) {
   return (
     <PhoneStartChoices
       onUseWithoutAccount={() => {
-        chooseGuest(i18n.resolvedLanguage ?? 'en')
+        chooseGuest({
+          language: i18n.resolvedLanguage ?? 'en',
+          theme: shownTheme(),
+        })
         onComplete()
       }}
       onConnect={() => setConnecting(true)}

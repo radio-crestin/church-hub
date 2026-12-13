@@ -1,4 +1,5 @@
 import { DEMO_PATH } from '~/features/demo/demoPaths'
+import { shownTheme } from '../utils/shownTheme'
 
 /**
  * Opens the demo church in the phone app, in its language and theme. On
@@ -6,9 +7,6 @@ import { DEMO_PATH } from '~/features/demo/demoPaths'
  * never reads or writes what the phone keeps, and starts afresh each time.
  */
 export function enterPhoneDemo(language: string): void {
-  const theme = document.documentElement.classList.contains('light')
-    ? 'light'
-    : 'dark'
-  const options = new URLSearchParams({ lang: language, theme })
+  const options = new URLSearchParams({ lang: language, theme: shownTheme() })
   window.location.assign(`${DEMO_PATH}?${options}`)
 }

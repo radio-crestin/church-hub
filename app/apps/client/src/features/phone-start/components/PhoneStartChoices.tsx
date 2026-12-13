@@ -17,13 +17,10 @@ export function PhoneStartChoices({
   const { t } = useTranslation('settings')
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-app p-4">
-      <div
-        data-testid="phone-start"
-        className="w-full max-w-md bg-panel border border-line rounded-xl p-6 space-y-6"
-      >
-        <div className="space-y-4 text-center">
-          <div className="flex items-center justify-center gap-2 text-sm font-semibold text-fg">
+    <div className="min-h-dvh flex items-center justify-center bg-app px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div data-testid="phone-start" className="w-full max-w-sm space-y-6">
+        <div className="space-y-5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-fg">
             <AppMark size={24} />
             Church Hub
           </div>
