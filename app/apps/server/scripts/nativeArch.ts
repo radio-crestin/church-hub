@@ -1,4 +1,4 @@
-import { closeSync, openSync, readSync } from 'node:fs'
+import { closeSync, openSync, readSync, statSync } from 'node:fs'
 
 /** CPU names as Rust target triples start, by each format's machine code. */
 const MACH_O_CPUS: Record<number, string> = {
@@ -49,13 +49,15 @@ function machOArchs(bytes: Buffer): string[] | null {
   )
 }
 
+/** Where a real PE header starts at most; any "MZ" file may claim more. */
+const MAX_PE_OFFSET = 64 * 1024
+
 function peArch(file: string, bytes: Buffer): string[] | null {
   const peOffset = bytes.readUInt32LE(0x3c)
+  if (peOffset > MAX_PE_OFFSET || peOffset + 6 > statSync(file).size)
+    return null
   const header = head(file, peOffset + 6)
-  if (
-    header.length < peOffset + 6 ||
-    header.toString('latin1', peOffset, peOffset + 4) !== 'PE\0\0'
-  )
+  if (header.toString('latin1', peOffset, peOffset + 4) !== 'PE\0\0')
     return null
   return [cpuName(PE_MACHINES, header.readUInt16LE(peOffset + 4))]
 }
