@@ -143,7 +143,7 @@ so the rest of the Worker deploys without them.
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Google OAuth client sign-ins use (the one YouTube and Drive share); register `<this service>/accounts/callback/google` on it |
 | `APPLE_TEAM_ID`, `APPLE_SERVICES_ID`, `APPLE_BUNDLE_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Optional: Sign in with Apple (the key's .p8 as PEM, `\n` escapes read as newlines); register `<this service>/accounts/callback/apple` as the Services ID's return URL and `<this service>/sync/apple/notifications` for its notifications |
 | `TELNYX_API_KEY`, `EMAIL_FROM` | Optional: sign-in by a 6-digit code sent by email, through Telnyx's Email API (secret key), from an address on a domain verified in Telnyx. Unset = no email sign-in |
-| `EMAIL_DAILY_LIMIT` | Optional: emails a day at most (default 100), the last one kept for the alert; one code a minute and 5 a day per address, 20 a day per IP (`src/accounts/email/emailLedger.ts`) |
+| `EMAIL_DAILY_LIMIT` | Optional: emails a day at most (default 100), the last one kept for the alert; one code a minute and 5 a day per address, 20 a day per IP, counted by HMAC in a sealed ledger kept only for its day (`src/accounts/email/emailLedger.ts`); the day's first code also deletes the codes nobody used |
 | `ADMIN_ALERT_EMAIL` | Optional: where the one alert a day goes when the limit is reached (kept only in the deployment's environment) |
 | `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL`, `APPLE_AUTH_URL`, `APPLE_KEYS_URL`, `APPLE_REVOKE_URL`, `TELNYX_API_URL` | Optional: the providers' endpoints, for a test's stand-in |
 

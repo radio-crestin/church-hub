@@ -1,4 +1,5 @@
 import { hashToken } from '../../sync/hashToken'
+import { forgetExpiredCodes } from '../forgetExpiredCodes'
 import type { SyncStore } from '../../sync/state/ChurchState'
 import { openJson } from '../../sync/state/openJson'
 import { sealJson } from '../../sync/state/sealJson'
@@ -13,7 +14,12 @@ export const ADDRESS_WAIT_MS = 60_000
 /** Codes asked from one network address a day (a church's Wi-Fi is many people). */
 export const CODES_PER_IP = 20
 
-/** One UTC day of sent email, sealed at `email-ledger/<YYYY-MM-DD>`. */
+const PREFIX = 'email-ledger/'
+
+/**
+ * One UTC day of sent email, sealed at `email-ledger/<YYYY-MM-DD>`, kept
+ * only for that day: the next day's first code deletes it (forgetEarlierDays).
+ */
 interface Ledger {
   /** Emails sent: codes, and the alert. */
   sent: number
@@ -38,7 +44,7 @@ const EMPTY: Ledger = { sent: 0, alerted: false, addresses: {}, ips: {} }
  * both take the last slot.
  */
 async function updateDay<T>(store: SyncStore, day: string, decide: (ledger: Ledger) => T): Promise<T> {
-  const key = `email-ledger/${day}`
+  const key = `${PREFIX}${day}`
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const found = await store.states.get(key)
     const ledger = found ? await openJson<Ledger>(found.bytes, key, store.secret, INFO) : structuredClone(EMPTY)
@@ -50,9 +56,20 @@ async function updateDay<T>(store: SyncStore, day: string, decide: (ledger: Ledg
       cacheControl: 'no-store',
       ...(found ? { ifMatch: found.etag } : { ifNoneMatch: '*' }),
     })
-    if (written !== null) return result
+    if (written === null) continue
+    if (!found) await forgetEarlierDays(store, key)
+    return result
   }
   throw new SyncError(503, 'busy', 'Try again')
+}
+
+/**
+ * A new day's first code: the ledgers of the days before `today` go (their
+ * keys sort by date), and so do the codes nobody came back to use.
+ */
+async function forgetEarlierDays(store: SyncStore, today: string): Promise<void> {
+  const earlier = (await store.states.list(PREFIX)).filter((key) => key < today)
+  await Promise.all([...earlier.map((key) => store.states.delete(key)), forgetExpiredCodes(store)])
 }
 
 /** The UTC day a moment falls on, as the ledger names it. */

@@ -11,7 +11,8 @@ import { SyncService } from './helpers/sync-service'
  * 6-digit code sent from EMAIL_FROM through Telnyx (its key, an
  * idempotency key, the visitor's language), an owner ticket for
  * `email:<address>`; a code dies after 5 wrong tries; one code a minute
- * per address; codes are kept sealed in the bucket. With a daily limit of
+ * per address; codes are kept sealed in the bucket, the day's ledger only
+ * for its day. With a daily limit of
  * 3 emails, the 2nd code takes the last code slot and the one alert goes
  * to ADMIN_ALERT_EMAIL; the 3rd is refused, and no second alert goes out.
  */
@@ -208,10 +209,14 @@ test('the day’s ledger outlives a restart: with a limit of 3, today’s codes 
 })
 
 test('the daily limit: the last code slot sends the one alert; then codes are refused', async () => {
-  // A new day: no ledger yet.
-  for (const key of [...s3.objects.keys()]) {
-    if (key.includes('/email-ledger/')) s3.objects.delete(key)
-  }
+  // A new day: today's ledger gone, an old day's left behind.
+  const today = [...s3.objects.keys()].find((key) =>
+    key.includes('/email-ledger/'),
+  )
+  if (!today) throw new Error('no ledger yet')
+  const oldDay = today.replace(/\d{4}-\d{2}-\d{2}$/, '2000-01-01')
+  s3.objects.set(oldDay, s3.objects.get(today) as Buffer)
+  s3.objects.delete(today)
   telnyx.sent.length = 0
   const { browser } = await openCodePage()
   expect((await askCode(browser, `limit.a.${RUN}@example.com`)).status()).toBe(
@@ -223,6 +228,8 @@ test('the daily limit: the last code slot sends the one alert; then codes are re
   const alerts = () => telnyx.to(ALERT_TO)
   expect(alerts()).toHaveLength(1)
   expect(alerts()[0].subject).toContain('(3)')
+  // The day's first code deleted the old day's ledger: a ledger lasts its day.
+  expect(s3.objects.has(oldDay)).toBe(false)
 
   const refused = await askCode(browser, `limit.c.${RUN}@example.com`)
   expect(refused.status()).toBe(429)
