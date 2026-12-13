@@ -113,4 +113,37 @@ test.describe('Usage-data answers, live', () => {
     await page.unroute('**/api/analytics')
     await expect.poll(() => starts(traffic), { timeout: 20000 }).toBe(2)
   })
+
+  test('after a no, nothing more reaches PostHog: no flags, no scripts, no events', async ({
+    page,
+  }) => {
+    await setUsageData(page, true)
+    const traffic = await interceptPostHog(page, { recording: true })
+    await forgetAnswer(page)
+    await answer(page, true)
+    await page.goto('/settings/privacy')
+    const toggle = page.getByTestId('device-usage-data-toggle')
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await page.waitForTimeout(SETTLE_MS)
+
+    const atNo = traffic.requests.length
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await page.waitForTimeout(SETTLE_MS)
+    // Only what was captured before the no (the press on the switch, the
+    // recording up to it) may still leave: nothing PostHog asks for itself.
+    const sinceNo = traffic.requests.slice(atNo)
+    expect(sinceNo.filter((url) => !/\/(e|s)\/\?/.test(url))).toEqual([])
+
+    const afterThat = traffic.requests.length
+    await page.locator('a[href="/settings/about"]').first().click()
+    await page.keyboard.press('PageDown')
+    await page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error('E2E error after a no')
+      })
+    })
+    await page.waitForTimeout(SETTLE_MS)
+    expect(traffic.requests.slice(afterThat)).toEqual([])
+  })
 })

@@ -47,8 +47,12 @@ export function postHogOptions(
     person_profiles: 'never',
     internal_or_test_user_hostname: null,
     persistence: 'localStorage',
-    // An opt-out (a no, or the switch turned off) deletes what PostHog stored.
+    // Opted out until posthog.ts opts in on a yes, and again after a reset;
+    // an opt-out (a no, or the switch turned off) deletes what it stored.
+    opt_out_capturing_by_default: true,
     opt_out_persistence_by_default: true,
+    // We use no flags: never a /flags request, on init or after a reset.
+    advanced_disable_feature_flags: true,
     // Pages are sent by the router with their route pattern, not their address.
     capture_pageview: false,
     capture_pageleave: true,

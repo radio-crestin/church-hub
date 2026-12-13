@@ -112,9 +112,8 @@ async function startPostHog(
 
   dropOtherPostHogId(distinctId)
   posthog.init(POSTHOG_TOKEN, postHogOptions(distinctId, extensions))
-  // Declined on an earlier load, accepted since: PostHog keeps its own
-  // opt-out, so lift it.
-  if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing()
+  // Opted out until now (opt_out_capturing_by_default).
+  posthog.opt_in_capturing()
   registerCommon(posthog, installId)
 
   postHogStarted(posthog)
@@ -137,9 +136,10 @@ function stopPostHog(): void {
   whenPostHogLoaded((posthog) => {
     if (!posthog.__loaded) return
     posthog.stopSessionRecording()
-    posthog.reset()
-    // After reset, which clears PostHog's own consent state.
+    // Before the reset, so nothing it starts can go out; the reset clears
+    // the opt-out, and opt_out_capturing_by_default keeps it opted out.
     posthog.opt_out_capturing()
+    posthog.reset()
   })
 }
 
