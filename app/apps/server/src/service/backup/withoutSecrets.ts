@@ -44,6 +44,8 @@ export async function exportWithoutSecrets(path: string): Promise<void> {
     db.run('VACUUM')
     db.run('PRAGMA wal_checkpoint(TRUNCATE)')
   } finally {
-    db.close()
+    // Its statements finalized: the temp copy is let go now (Windows won't
+    // delete an open file).
+    db.close(true)
   }
 }

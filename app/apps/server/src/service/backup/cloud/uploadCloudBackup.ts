@@ -47,7 +47,10 @@ async function splitCopy(plainPath: string, published: PublishedLibrary) {
     stripResources(db, plan)
     return blobs
   } finally {
-    db.close()
+    // Closed now, its statements finalized: a plain close() keeps the file
+    // open while one lives, so its last writes stay in the WAL the upload
+    // doesn't read, and Windows refuses to delete it (a 500).
+    db.close(true)
   }
 }
 
