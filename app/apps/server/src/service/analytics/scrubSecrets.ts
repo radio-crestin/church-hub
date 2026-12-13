@@ -5,7 +5,8 @@
  * name (`deviceToken`, `auth_token`, `newPassword`), API keys, emails, web
  * and IP addresses, home and user folders. Pure (no Node), so the client and
  * the server share it; the desktop shell has the same rules in Rust
- * (app/tauri/src/posthog/scrub.rs).
+ * (app/tauri/src/posthog/scrub.rs). Every repetition is bounded and texts
+ * are cut at MAX_TEXT, so no input can make it slow.
  */
 
 /** What only the running machine knows: its home folder, computer and user name. */
@@ -14,7 +15,12 @@ export interface KnownSecrets {
   names?: string[]
 }
 
-const SEPARATOR = String.raw`(?:\\{1,2}|/)+`
+/** Path separators as texts print them: `/`, `\`, `\\` (JSON), in any run. */
+const SEPARATOR = String.raw`[\\/]+`
+
+/** Longer texts are cut here, with TRUNCATED at the end. */
+export const MAX_TEXT = 8 * 1024
+export const TRUNCATED = '…<truncated>'
 
 /** A name that holds a secret, in any case or style: `deviceToken`, `auth_token`, `x-api-key`. */
 const SECRET_NAME =
@@ -28,11 +34,12 @@ const RULES: [RegExp, string][] = [
   [/\/(signal|listen|song)\/[^\s/?#"'<>]+/gi, '/$1/<redacted>'],
   // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
   [/([?#&][\w.-]+=)[^&#\s"'<>]*/g, '$1<redacted>'],
-  [/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, '$1 <redacted>'],
-  // name: value and name=value secrets, as headers, JSON and settings print them
+  [/\b(Bearer|Basic)\s{1,4}[\w.~+/=-]+/gi, '$1 <redacted>'],
+  // name: value and name=value secrets, as headers, JSON and settings print
+  // them; the name's parts around the secret word are bounded
   [
     new RegExp(
-      `\\b([\\w-]*?(?:${SECRET_NAME})[\\w-]*)(["']?\\s*[:=]\\s*["']?)[^\\s"',;&]+`,
+      `\\b([\\w-]{0,40}?(?:${SECRET_NAME})[\\w-]{0,40})(["']?\\s{0,4}[:=]\\s{0,4}["']?)[^\\s"',;&]+`,
       'gi',
     ),
     '$1$2<redacted>',
@@ -43,8 +50,11 @@ const RULES: [RegExp, string][] = [
     '<key>',
   ],
   [/\b(?:https?|wss?):\/\/[^\s/"'?#]+/g, '<address>'],
-  // Emails (a letter TLD, so `church-hub@0.1.108` stays a version)
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g, '<email>'],
+  // Emails, any letters before the @ (a letter TLD, so `church-hub@0.1.108` stays a version)
+  [
+    /[^\s@"'<>(),;:]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}\.[A-Za-z]{2,24}\b/g,
+    '<email>',
+  ],
   [
     /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g,
     '<ip>',
@@ -95,11 +105,14 @@ function knownPatterns(known: KnownSecrets): [RegExp, string][] {
   )
 }
 
+const capped = (text: string) =>
+  text.length > MAX_TEXT ? text.slice(0, MAX_TEXT) + TRUNCATED : text
+
 export function scrubSecrets(text: string, known: KnownSecrets = {}): string {
   return [...knownPatterns(known), ...RULES].reduce(
     (scrubbed, [pattern, replacement]) =>
       scrubbed.replace(pattern, replacement),
-    text,
+    capped(text),
   )
 }
 

@@ -1,15 +1,21 @@
 //! Takes out of what the shell sends anything that could point at a person,
 //! a church or a way in: the same rules as the client's and server's
 //! scrubSecrets.ts (apps/server/src/service/analytics/scrubSecrets.ts), plus
-//! this machine's home folder, computer and user name.
+//! this machine's home folder, computer and user name. The regex crate runs
+//! in linear time; the repetitions are bounded and texts cut at MAX_TEXT all
+//! the same, like the TypeScript rules.
 
 use std::sync::LazyLock;
 
 use regex::Regex;
 use serde_json::Value;
 
-/// A path separator as messages print it: `/`, `\`, or `\\` (JSON, `{:?}`).
-const SEPARATOR: &str = r"(?:\\{1,2}|/)+";
+/// Path separators as messages print them: `/`, `\`, `\\` (JSON, `{:?}`), in any run.
+const SEPARATOR: &str = r"[\\/]+";
+
+/// Longer texts are cut here, with TRUNCATED at the end.
+const MAX_TEXT: usize = 8 * 1024;
+const TRUNCATED: &str = "…<truncated>";
 
 /// A name that holds a secret, in any case or style: `deviceToken`, `auth_token`, `x-api-key`.
 const SECRET_NAME: &str = "token|secret|password|passwd|pwd|api[_-]?key|authorization|cookie|credential|passphrase|private[_-]?key";
@@ -25,9 +31,9 @@ static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
         (r#"(?i)/(signal|listen|song)/[^\s/?#"'<>]+"#, "/${1}/<redacted>"),
         // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
         (r#"([?#&][\w.-]+=)[^&#\s"'<>]*"#, "${1}<redacted>"),
-        (r"(?i)\b(Bearer|Basic)\s+[\w.~+/=-]+", "${1} <redacted>"),
+        (r"(?i)\b(Bearer|Basic)\s{1,4}[\w.~+/=-]+", "${1} <redacted>"),
         (
-            r#"(?i)\b([\w-]*?(?:SECRET_NAME)[\w-]*)(["']?\s*[:=]\s*["']?)[^\s"',;&]+"#,
+            r#"(?i)\b([0-9A-Za-z_-]{0,40}?(?:SECRET_NAME)[0-9A-Za-z_-]{0,40})(["']?\s{0,4}[:=]\s{0,4}["']?)[^\s"',;&]+"#,
             "${1}${2}<redacted>",
         ),
         (
@@ -35,7 +41,10 @@ static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
             "<key>",
         ),
         (r#"\b(?:https?|wss?)://[^\s/"'?#]+"#, "<address>"),
-        (r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b", "<email>"),
+        (
+            r#"[^\s@"'<>(),;:]{1,64}@[0-9A-Za-z_-]{1,63}(?:\.[0-9A-Za-z_-]{1,63}){0,8}\.[A-Za-z]{2,24}\b"#,
+            "<email>",
+        ),
         (
             r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b",
             "<ip>",
@@ -44,7 +53,7 @@ static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
             r"(?i)\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,6}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?",
             "<ip>",
         ),
-        (r#"(?i)\b[a-z]:(?:\\{1,2}|/)+Users(?:\\{1,2}|/)+[^\\/\s"']+"#, "~"),
+        (r#"(?i)\b[a-z]:[\\/]+Users[\\/]+[^\\/\s"']+"#, "~"),
         (r#"/(?:Users|home)/[^/\s"']+"#, "~"),
     ]
     .into_iter()
@@ -99,9 +108,21 @@ fn known_rules(known: &Known) -> Vec<(Regex, &'static str)> {
     paths.chain(names).collect()
 }
 
+/// The text, cut at MAX_TEXT (on a character boundary) with TRUNCATED after it.
+fn capped(text: &str) -> String {
+    if text.len() <= MAX_TEXT {
+        return text.to_string();
+    }
+    let end = (0..=MAX_TEXT)
+        .rev()
+        .find(|&i| text.is_char_boundary(i))
+        .unwrap_or(0);
+    format!("{}{TRUNCATED}", &text[..end])
+}
+
 pub fn scrub_text(text: &str, known: &Known) -> String {
     known_rules(known).iter().chain(RULES.iter()).fold(
-        text.to_string(),
+        capped(text),
         |scrubbed, (pattern, replacement)| {
             pattern.replace_all(&scrubbed, *replacement).into_owned()
         },
@@ -211,7 +232,10 @@ mod tests {
             scrub("GET https://relay.example/signal/sigS9/check failed"),
             "GET <address>/signal/<redacted>/check failed"
         );
-        assert_eq!(scrub("open /listen/h1abcdef now"), "open /listen/<redacted> now");
+        assert_eq!(
+            scrub("open /listen/h1abcdef now"),
+            "open /listen/<redacted> now"
+        );
         assert_eq!(scrub("/song/lnk123?s=x"), "/song/<redacted>?s=<redacted>");
     }
 
@@ -259,6 +283,31 @@ mod tests {
             scrub("peer 10.0.0.2 and fe80::1c2:3d and 2001:db8:0:0:0:0:2:1"),
             "peer <ip> and <ip> and <ip>"
         );
+    }
+
+    #[test]
+    fn scrubs_worst_case_texts_fast_and_cuts_long_ones() {
+        let cases = [
+            "a".repeat(100_000),
+            "a-".repeat(50_000) + ":",
+            "token-".repeat(16_667) + " ",
+            "x-api-key".repeat(11_112) + "\"  ",
+            format!("C:{}x", "\\".repeat(100_000)),
+            "a@".repeat(50_000),
+            "a.".repeat(50_000) + "@",
+            "ș".repeat(50_000),
+        ];
+        let known = Known::default();
+        scrub_text("warm up", &known);
+        for text in cases {
+            let start = std::time::Instant::now();
+            let scrubbed = scrub_text(&text, &known);
+            let took = start.elapsed();
+            let head: String = scrubbed.chars().take(20).collect();
+            assert!(took.as_millis() < 100, "{took:?} for {head}…");
+            assert!(scrubbed.ends_with(TRUNCATED));
+            assert!(scrubbed.len() <= MAX_TEXT + TRUNCATED.len());
+        }
     }
 
     #[test]
