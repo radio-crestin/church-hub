@@ -40,7 +40,7 @@ Church Hub can send anonymous usage data so we can see how the app is used, find
 | `app_started` | The desktop app started | nothing else |
 | `$exception` | The desktop app crashed or hit an error, such as its server stopping unexpectedly: its message, type and where in the code | nothing else |
 
-It reads the church computer's answer and the installation's switch from `analytics.json` (see below) before each event, so a change counts at once, even while the server is down, and it never writes that file. It sends nothing before the computer's user said yes. The phone apps send none of these: there, only the app window reports.
+It reads the church computer's answer and the installation's switch from `analytics.json` (see below) before each event, so a change counts at once, even while the server is down, and it never writes that file. It sends nothing before the computer's user said yes. The phone apps send none of these: there, only the app window reports, and only once the phone's user accepted.
 
 **Sent with every event:** `distinct_id` (this device's random id, made once its user said yes; the church computer's windows, server and desktop app all use the computer's), `route`, `install_id` (this installation's random id), `component` (client, server or tauri for the desktop app itself), `runtime` (desktop app or browser), `release` (the app's version), `environment`.
 
@@ -78,7 +78,7 @@ The text of buttons and pages, song lyrics, Bible verses, programs and their ite
 - **Each device asks once:** the desktop app's main window on the church computer, each phone, each browser on the web app. Until its user says yes, the device starts nothing: no PostHog, no events, no errors, no screen recording. "No", or no answer, means nothing is ever sent from it.
 - **The church computer answers for itself as a whole:** its main window asks, and its projection and pop-out windows, its server and the desktop app itself follow that answer. The projection screens never ask.
 - **Changing an answer:** Settings > Privacy > **Share usage data from this device**.
-- **The installation's switch:** Settings > Privacy > **Allow anonymous usage data** (on by default; needs the right to edit settings). When it is off, no device of this installation sends anything, whatever it answered, and none asks.
+- **The installation's switch:** Settings > Privacy > **Allow anonymous usage data** (on by default, yet each device still asks its user first and sends nothing before its user accepts; needs the right to edit settings). When it is off, no device of this installation sends anything, whatever it answered, and none asks.
 - So a device sends only when its own user said yes **and** the switch is on.
 
 ## Română
@@ -126,5 +126,5 @@ Textul butoanelor și al paginilor, versurile cântărilor, versetele biblice, p
 - **Fiecare dispozitiv întreabă o singură dată:** fereastra principală a aplicației desktop de pe calculatorul bisericii, fiecare telefon, fiecare browser cu aplicația web. Până nu spui da, dispozitivul nu pornește nimic: nici PostHog, nici evenimente, nici erori, nici înregistrarea ecranului. „Nu” sau niciun răspuns înseamnă că de pe el nu se trimite niciodată nimic.
 - **Calculatorul bisericii răspunde pentru tot calculatorul:** întreabă fereastra lui principală, iar ferestrele de proiecție, serverul și aplicația desktop urmează acel răspuns. Ecranele de proiecție nu întreabă niciodată.
 - **Schimbi răspunsul** în Setări > Confidențialitate > **Trimite date de utilizare de pe acest dispozitiv**.
-- **Comutatorul instalării:** Setări > Confidențialitate > **Permite date anonime de utilizare** (pornit implicit; trebuie dreptul de a modifica setările). Când e oprit, niciun dispozitiv al instalării nu trimite nimic, orice ar fi răspuns, și niciunul nu mai întreabă.
+- **Comutatorul instalării:** Setări > Confidențialitate > **Permite date anonime de utilizare** (pornit implicit, dar fiecare dispozitiv tot își întreabă întâi utilizatorul și nu trimite nimic până nu acceptă; trebuie dreptul de a modifica setările). Când e oprit, niciun dispozitiv al instalării nu trimite nimic, orice ar fi răspuns, și niciunul nu mai întreabă.
 - Așadar un dispozitiv trimite doar dacă utilizatorul lui a spus da **și** comutatorul e pornit.
