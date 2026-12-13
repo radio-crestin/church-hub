@@ -133,6 +133,7 @@ export async function connectConsole(
     await current.driver.connect({ ip: address.host, port: address.port })
   } catch (error) {
     mixingLogger.error('Mixer connect failed', { error: String(error) })
+    if (current !== session) return status
     session = null
     setStatus({
       state: 'disconnected',
@@ -141,9 +142,12 @@ export async function connectConsole(
     })
     return status
   }
+  // Another connect or a disconnect came while this one waited.
+  if (current !== session) return status
   current.driver.startMonitoring((change) => recordValue(current, change))
   current.heartbeat = setInterval(() => void heartbeat(current), HEARTBEAT_MS)
   const info = await current.driver.getInfo()
+  if (current !== session) return status
   if (info.error) {
     setStatus({ state: 'reconnecting', console: address, error: 'no_answer' })
   } else {
