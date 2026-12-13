@@ -13,7 +13,13 @@ export function fetchAtAddress(
   init: RequestInit & { headers: Record<string, string> },
 ): Promise<Response> {
   const literal = url.hostname.replace(/^\[|\]$/g, '')
-  if (isIP(literal)) return fetch(url, { ...init, redirect: 'manual' })
+  if (isIP(literal)) {
+    return fetch(url, {
+      ...init,
+      proxy: false,
+      redirect: 'manual',
+    } as RequestInit)
+  }
   const target = new URL(url)
   target.hostname = isIP(address) === 6 ? `[${address}]` : address
   return fetch(target, {

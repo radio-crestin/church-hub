@@ -54,10 +54,13 @@ def is_from_church_hub(raw_body: bytes, signature_header: str | None, secret: st
 
 Refuse a request whose signature doesn't match. Without a secret nothing is signed: anyone who knows the URL can post to it.
 
+A valid signature proves the body came from this Church Hub, not that it is new: someone who captured a request could send it again. To refuse replays, keep the `X-ChurchHub-Delivery` ids you have handled (a day's worth is plenty) and ignore one you have seen; retries need that anyway. You can also refuse an `occurredAt` older than a window you choose, but deliveries can be late (retries take up to about 70 seconds, and a backlog drains one event at a time), so a short window drops real events: prefer the ids.
+
 ## Delivery
 
 - **Success:** any 2xx within 5 seconds. Answer first, then do slow work.
-- **Retries:** no answer (a timeout, a refused connection, an address not found, a TLS error), 429 or 5xx is tried again after 1 s, 5 s and 25 s: 4 attempts in all. Any other answer is final, 3xx included: redirects are not followed.
+- **One attempt:** at most 10 seconds. Church Hub looks the name up (5 s at most) and tries its addresses, IPv4 first, 5 s each: after a refused connection, the next address; after no answer, an address of the other family (IPv6 or IPv4), in the time left.
+- **Retries:** no answer (a timeout, a refused connection, an address not found, a TLS error), 429 or 5xx is tried again after 1 s, 5 s and 25 s: 4 attempts in all. Any other answer is final, 3xx included: redirects are not followed. Each retry uses the webhook as it is then: a new URL or secret at once; none once it is turned off, deleted, or no longer takes that event.
 - **At least once:** an event can arrive twice (your 2xx was lost, or a retry crossed it). Deduplicate by `X-ChurchHub-Delivery` (the body's `id`).
 - **Order:** each webhook has its own queue. Its events arrive one at a time, in the order they happened. A slow or failing webhook never delays another.
 - **Backlog:** a webhook keeps at most 100 events waiting. A receiver down for a whole service loses the oldest. The queue lives in memory: events are sent while Church Hub runs on the church PC, and none are replayed after it restarts.
@@ -192,7 +195,7 @@ On `*.hidden` and `presentation.cleared`, `content` is the presentation after th
 
 ### `webhook.test`
 
-Send test in Settings › Webhooks posts a `webhook.test` event: the same envelope, built from the stream and the screens at that moment, signed the same way. It goes only to that webhook, once, with no retries, and never into `events.jsonl`. Answer it with 2xx like any event.
+Send test in Settings › Webhooks posts a `webhook.test` event: the same envelope, built from the stream and the screens at that moment, signed the same way. It goes only to that webhook (on or off), once, with no retries, and never into `events.jsonl`. Answer it with 2xx like any event. A webhook whose URL must be entered again (after a restore on another computer) sends nothing until it is.
 
 ## Examples
 

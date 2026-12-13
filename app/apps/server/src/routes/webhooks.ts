@@ -12,7 +12,6 @@ import {
   toWebhookView,
   upsertWebhook,
   WEBHOOK_EVENT_GROUPS,
-  type Webhook,
   type WebhookInput,
 } from '../service/webhooks'
 
@@ -67,10 +66,18 @@ export async function handleWebhookRoutes(
   }
   const readInput = async (): Promise<Partial<WebhookInput>> =>
     ((await req.json().catch(() => null)) ?? {}) as Partial<WebhookInput>
-  /** Saves; a field the client can fix answers 400 with its message. */
-  const save = async (stored: Webhook | null) => {
+  /**
+   * Adds a webhook (no id) or changes one; a field the client can fix
+   * answers 400 with its message. The body is read first, then the stored
+   * webhook and the save follow with no await between them, so a slow
+   * request can't write back a URL or secret changed meanwhile.
+   */
+  const save = async (id?: string) => {
+    const input = await readInput()
+    const stored = id ? getWebhook(id) : null
+    if (id && !stored) return notFound()
     try {
-      const saved = upsertWebhook(await readInput(), stored)
+      const saved = upsertWebhook(input, stored)
       return respond(stored ? 200 : 201, { data: toWebhookView(saved) })
     } catch (error) {
       if (isInputError(error)) return respond(400, { error: error.message })
@@ -88,7 +95,7 @@ export async function handleWebhookRoutes(
     if (req.method === 'POST') {
       const denied = deny('settings.edit')
       if (denied) return denied
-      return save(null)
+      return save()
     }
     return null
   }
@@ -105,7 +112,12 @@ export async function handleWebhookRoutes(
     if (denied) return denied
     const webhook = getWebhook(testId)
     if (!webhook) return notFound()
-    return respond(200, { data: await sendWebhookTest(webhook) })
+    if (!webhook.url) {
+      return respond(400, {
+        error: 'This webhook has no URL: enter it again, then send a test',
+      })
+    }
+    return respond(200, { data: await sendWebhookTest(testId) })
   }
 
   const deliveriesId = DELIVERIES_PATH.exec(pathname)?.[1]
@@ -120,8 +132,7 @@ export async function handleWebhookRoutes(
   if (id && req.method === 'PUT') {
     const denied = deny('settings.edit')
     if (denied) return denied
-    const stored = getWebhook(id)
-    return stored ? save(stored) : notFound()
+    return save(id)
   }
   if (id && req.method === 'DELETE') {
     const denied = deny('settings.edit')

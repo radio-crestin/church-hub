@@ -117,6 +117,21 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
   )
   expect(master).toMatch(/#EXT-X-STREAM-INF:BANDWIDTH=\d+,SUBTITLES="subs"\n/)
   expect(master).toContain('video/index.m3u8')
+  // Its bandwidth is at least the peak the segments measure.
+  const peak = Math.max(
+    ...(
+      rig.object(folder, 'video/index.m3u8')?.match(/segment_\d+\.ts/g) ?? []
+    ).map(
+      (name) =>
+        ((s3.objects.get(`/${BUCKET}/${PREFIX}/${folder}/video/${name}`)
+          ?.length ?? 0) *
+          8) /
+        2,
+    ),
+  )
+  expect(Number(master.match(/BANDWIDTH=(\d+)/)?.[1])).toBeGreaterThanOrEqual(
+    peak,
+  )
 
   // The video playlist ended, every segment in the bucket.
   const video = rig.object(folder, 'video/index.m3u8') ?? ''
@@ -177,6 +192,11 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
   }
   const verse = events.find((event) => event.event === 'bible.shown')
   expect(verse.content.text).toBe(VERSE)
+  // Written at the start and the end, not every few seconds.
+  const eventWrites = s3.writes.filter((write) =>
+    write.path.endsWith(`/${folder}/metadata/events.jsonl`),
+  )
+  expect(eventWrites.length).toBeLessThanOrEqual(3)
 
   // Nothing uploaded holds a key: the bucket's, YouTube's tokens.
   for (const [path, body] of s3.objects) {
@@ -189,8 +209,15 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
     }
   }
 
-  // The whole stream's subtitles, to attach to the YouTube video.
+  // The whole stream's subtitles, to attach to the YouTube video: its 0:00
+  // is the stream's start on YouTube (stream.started), not the countdown's.
   const full = rig.object(folder, 'subtitles/full.vtt') ?? ''
-  expect(full).toContain(lyric)
   expect(full).toContain(VERSE)
+  const occurred = (name: string) =>
+    Date.parse(events.find((event) => event.event === name).occurredAt)
+  const songCue = parseVtt(full).find((cue) => cue.text.includes(lyric))
+  expect(songCue?.start).toBeCloseTo(
+    (occurred('song.shown') - occurred('stream.started')) / 1000,
+    2,
+  )
 })

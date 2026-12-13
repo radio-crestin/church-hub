@@ -1,28 +1,39 @@
+import { alternateFamilies } from './address/alternateFamilies'
+import { nextAddress } from './address/nextAddress'
 import { resolveCheckedAddresses } from './address/resolveCheckedAddresses'
 import { postToAddress, type WebhookAttempt } from './postToAddress'
 import { signWebhookBody } from './signWebhookBody'
 import type { Webhook, WebhookPayload } from './types'
 
-/** A failure the next address of the same name may not have. */
-const tryNextAddress = (attempt: WebhookAttempt) =>
-  attempt.failure === 'connection_refused' || attempt.failure === 'unreachable'
+/** One address's time to answer. */
+const ADDRESS_TIMEOUT_MS = 5000
+/** One attempt's time in all: the lookup and every address tried. */
+const ATTEMPT_BUDGET_MS = 10_000
 
 /**
- * One POST of `payload` to the webhook, signed with its secret when it has
- * one, to the addresses its host resolves to now (checked, then dialled as
- * they are: resolveCheckedAddresses, fetchAtAddress), in order until one
- * connects. Never throws: no answer comes back as a `failure` category.
- * Redirects are not followed (a 3xx is the answer).
+ * One attempt to POST `payload` to the webhook, signed with its secret when
+ * it has one, within 10 s: its host is resolved and checked now
+ * (resolveCheckedAddresses), then its addresses dialled as checked,
+ * IPv4 first, 5 s each (alternateFamilies, nextAddress). Never throws: no
+ * answer comes back as a `failure` category. Redirects are not followed.
  */
 export async function postWebhook(
   webhook: Webhook,
   payload: WebhookPayload,
 ): Promise<WebhookAttempt> {
+  const started = performance.now()
+  const timeLeft = () =>
+    Math.min(
+      ADDRESS_TIMEOUT_MS,
+      ATTEMPT_BUDGET_MS - (performance.now() - started),
+    )
   const url = new URL(webhook.url)
-  const addresses = await resolveCheckedAddresses(url)
-  if (!Array.isArray(addresses)) {
-    return { statusCode: null, failure: addresses, durationMs: 0 }
+  const resolved = await resolveCheckedAddresses(url, timeLeft())
+  if (!Array.isArray(resolved)) {
+    const durationMs = Math.round(performance.now() - started)
+    return { statusCode: null, failure: resolved, durationMs }
   }
+  const addresses = alternateFamilies(resolved)
   const body = JSON.stringify(payload)
   const headers = {
     'Content-Type': 'application/json',
@@ -36,12 +47,18 @@ export async function postWebhook(
 
   let attempt: WebhookAttempt = {
     statusCode: null,
-    failure: 'unreachable',
+    failure: 'timeout',
     durationMs: 0,
   }
-  for (const address of addresses) {
-    attempt = await postToAddress(url, address, { headers, body })
-    if (!tryNextAddress(attempt)) break
+  for (
+    let index = 0;
+    index >= 0 && index < addresses.length;
+    index = nextAddress(addresses, index, attempt.failure)
+  ) {
+    const left = timeLeft()
+    if (left <= 0) break
+    const address = addresses[index] as string
+    attempt = await postToAddress(url, address, { headers, body }, left)
   }
   return attempt
 }

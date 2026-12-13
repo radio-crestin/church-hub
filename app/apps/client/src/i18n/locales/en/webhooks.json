@@ -13,7 +13,7 @@
     "toggle": "Send events to {{name}}",
     "toggleFailed": "Couldn’t turn {{name}} on or off. {{error}}",
     "off": "Off",
-    "noUrl": "Re-enter the URL"
+    "setUpAgain": "Off: set up again"
   },
   "groups": {
     "livestream": "Livestream",
@@ -117,7 +117,8 @@
       "tls_error": "HTTPS certificate problem",
       "unreachable": "Can't reach the address",
       "blocked_address": "Link-local address blocked"
-    }
+    },
+    "needsUrl": "Enter the URL and save, then send a test."
   },
   "signature": {
     "body": "If you set a signing secret, each request includes the X-ChurchHub-Signature header with sha256= followed by the HMAC-SHA256 of the request body. Use the same secret to compute the HMAC on the raw body before parsing it, then compare the signatures in constant time. X-ChurchHub-Event gives the event name. X-ChurchHub-Delivery gives the event ID, which stays the same on every retry.",

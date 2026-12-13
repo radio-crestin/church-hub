@@ -14,7 +14,7 @@
     "toggle": "Trimite evenimente către {{name}}",
     "toggleFailed": "Nu s-a putut porni sau opri webhook-ul {{name}}. {{error}}",
     "off": "Oprit",
-    "noUrl": "Introdu din nou URL-ul"
+    "setUpAgain": "Oprit: configurează-l din nou"
   },
   "groups": {
     "livestream": "Transmisiune live",
@@ -119,7 +119,8 @@
       "tls_error": "Problemă cu certificatul HTTPS",
       "unreachable": "Adresa nu poate fi accesată",
       "blocked_address": "Adresă link-local blocată"
-    }
+    },
+    "needsUrl": "Introdu URL-ul și salvează, apoi trimite un test."
   },
   "signature": {
     "body": "Dacă setezi o cheie de semnare, fiecare cerere include antetul X-ChurchHub-Signature cu prefixul sha256= urmat de HMAC-SHA256 al corpului cererii. Folosește aceeași cheie ca să calculezi HMAC-ul pe corpul cererii exact cum l-ai primit, înainte să-l citești ca JSON, apoi compară semnăturile în timp constant. X-ChurchHub-Event indică numele evenimentului. X-ChurchHub-Delivery conține ID-ul evenimentului, care rămâne același la fiecare reîncercare.",

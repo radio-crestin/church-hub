@@ -45,7 +45,8 @@ export function WebhookEnabledSwitch({
       <Switch
         checked={webhook.isEnabled}
         onCheckedChange={setEnabled}
-        disabled={save.isPending}
+        // Without a URL there is nowhere to send: set it up again first.
+        disabled={save.isPending || !webhook.hasUrl}
         aria-labelledby={labelId}
         data-testid="webhook-enabled"
       />
