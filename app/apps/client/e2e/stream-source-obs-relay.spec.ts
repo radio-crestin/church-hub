@@ -17,16 +17,30 @@ import {
   startMockYouTubeApi,
 } from './helpers/mock-youtube-api'
 import { type RtmpReceiver, startRtmpReceiver } from './helpers/rtmp-receiver'
+import {
+  startWebhookReceiver,
+  type WebhookReceiver,
+} from './helpers/webhook-receiver'
 
 /**
  * The "OBS → Church Hub" source: after the user agrees, Church Hub sets OBS
- * to stream to its RTMP ingest (keeping OBS's own settings to give back),
- * starts OBS, and its FFmpeg copies OBS's stream to YouTube (a local RTMP
- * receiver) and the local HLS. OBS dropping and coming back goes on in the
- * same HLS. OBS and YouTube are local stand-ins; a second FFmpeg plays OBS.
+ * to stream to its SRT ingest, the key as passphrase (keeping OBS's own
+ * settings to give back), starts OBS, and its FFmpeg copies OBS's stream to
+ * YouTube (a local RTMP receiver) and the local HLS. OBS dropping and coming
+ * back goes on in the same HLS; a caller without the key gets nothing in.
+ * OBS and YouTube are local stand-ins; a second FFmpeg plays OBS. A webhook
+ * shows the live events carry OBS's scene.
  */
 
 const STREAM_NAME = 'e2e-relay-youtube-key'
+
+/** The key in an ingest URL (its SRT passphrase). */
+const passphraseOf = (url: string) =>
+  new URL(url).searchParams.get('passphrase') ?? ''
+
+/** A caller to the ingest at `port` with `passphrase` (none: no encryption). */
+const callerUrl = (port: number, passphrase?: string) =>
+  `srt://127.0.0.1:${port}?mode=caller${passphrase ? `&passphrase=${passphrase}&pbkeylen=32` : ''}`
 
 let youtube: MockYouTubeApi
 let receiver: RtmpReceiver
@@ -35,27 +49,37 @@ let push: FakeObsPush | null = null
 let server: ExtraServer
 let api: APIRequestContext
 let ingestPort: number
+let webhooks: WebhookReceiver
 
 test.describe.configure({ mode: 'serial' })
 test.setTimeout(240_000)
 
 const streamsDir = () => join(server.dataDir, 'streams')
 
-function playlist(): string {
-  const [folder] = existsSync(streamsDir()) ? readdirSync(streamsDir()) : []
+const streamFolders = () =>
+  existsSync(streamsDir()) ? readdirSync(streamsDir()).sort() : []
+
+/** The playlist of the stream in `folder` (the first one by default). */
+function playlist(folder = streamFolders()[0]): string {
   const file = folder ? join(streamsDir(), folder, 'hls', 'index.m3u8') : ''
   return file && existsSync(file) ? readFileSync(file, 'utf8') : ''
 }
 
-const segments = () => playlist().match(/segment_\d{5}\.ts/g) ?? []
+const segments = (folder?: string) =>
+  playlist(folder).match(/segment_\d{5}\.ts/g) ?? []
+
+/** The live events the webhook got, by name. */
+const delivered = (name: string) =>
+  webhooks.received
+    .map((hook) => JSON.parse(hook.body))
+    .filter((event) => event.event === name)
 
 /** OBS streams where it is set to, as OBS does on StartStream. */
 async function onObsStream(active: boolean, service: StreamService) {
   await push?.stop()
   push = null
   if (!active) return
-  const { server: url, key } = service.streamServiceSettings
-  push = startFakeObsPush(String(url), String(key))
+  push = startFakeObsPush(String(service.streamServiceSettings.server))
 }
 
 test.beforeAll(async () => {
@@ -92,6 +116,16 @@ test.beforeAll(async () => {
   })
   const connected = await api.post('/api/livestream/obs/connect')
   expect(connected.ok(), await connected.text()).toBe(true)
+  webhooks = await startWebhookReceiver()
+  const hook = await api.post('/api/webhooks', {
+    data: {
+      name: 'Live events',
+      url: webhooks.url,
+      secret: 'e2e-webhook-secret',
+      events: ['stream.started', 'obs.scene_changed'],
+    },
+  })
+  expect(hook.status(), await hook.text()).toBe(201)
 })
 
 test.afterAll(async () => {
@@ -101,6 +135,7 @@ test.afterAll(async () => {
   await obs?.close()
   await receiver?.close()
   await youtube?.close()
+  await webhooks?.close()
 })
 
 test('OBS is set up with consent, relayed to YouTube and the HLS, and restored', async ({
@@ -119,12 +154,12 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   const port = page.getByTestId('ingest-port')
   await port.fill(String(ingestPort))
   await port.blur()
-  await expect(page.getByTestId('ingest-server-local')).toContainText(
-    `rtmp://127.0.0.1:${ingestPort}/live`,
-  )
-  const key =
-    (await page.getByTestId('ingest-key').locator('code').textContent()) ?? ''
+  const local = page.getByTestId('ingest-server-local').locator('code')
+  await expect(local).toContainText(`srt://127.0.0.1:${ingestPort}?mode=caller`)
+  const ingestUrl = (await local.textContent()) ?? ''
+  const key = passphraseOf(ingestUrl)
   expect(key).toMatch(/^[\w-]{16,}$/)
+  expect(ingestUrl).toContain('pbkeylen=32')
 
   // Nothing changes in OBS until the user agrees.
   const setup = page.getByTestId('obs-relay-setup')
@@ -141,11 +176,7 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   await expect(setup).toHaveAttribute('data-state', 'usesChurchHub')
   expect(obs.streamService()).toEqual({
     streamServiceType: 'rtmp_custom',
-    streamServiceSettings: {
-      server: `rtmp://127.0.0.1:${ingestPort}/live`,
-      key,
-      use_auth: false,
-    },
+    streamServiceSettings: { server: ingestUrl, key: '', use_auth: false },
   })
 
   // Start: Church Hub listens, then starts OBS, which streams to it.
@@ -169,13 +200,26 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
     .data
   expect(engine).toMatchObject({ source: 'obs-relay', encoder: 'copy' })
 
+  // Live events carry OBS's scene, as the connected OBS reports it.
+  await expect
+    .poll(() => delivered('stream.started').length, { timeout: 20_000 })
+    .toBe(1)
+  // The scene Church Hub switched OBS to as the stream started.
+  expect(delivered('stream.started')[0].screen.obsScene).toBe('Început')
+  obs.selectScene('Predica')
+  await expect
+    .poll(() => delivered('obs.scene_changed').at(-1)?.screen.obsScene, {
+      timeout: 20_000,
+    })
+    .toBe('Predica')
+
   // OBS drops and comes back: the same playlist goes on.
   const before = segments().length
   await push?.stop()
   await expect(status).toHaveAttribute('data-receiving', 'false', {
     timeout: 20_000,
   })
-  push = startFakeObsPush(`rtmp://127.0.0.1:${ingestPort}/live`, key)
+  push = startFakeObsPush(ingestUrl)
   await expect
     .poll(() => segments().length, { timeout: 60_000 })
     .toBeGreaterThan(before + 1)
@@ -201,19 +245,16 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   const newPort = await freePort()
   await port.fill(String(newPort))
   await port.blur()
-  await expect
-    .poll(() => obs.streamService().streamServiceSettings.server)
-    .toBe(`rtmp://127.0.0.1:${newPort}/live`)
+  const obsServer = () =>
+    String(obs.streamService().streamServiceSettings.server)
+  await expect.poll(obsServer).toContain(`srt://127.0.0.1:${newPort}?`)
   await relay.getByRole('button', { name: /^(New key|Cheie nouă)$/ }).click()
   await page
     .getByRole('button', { name: /^(Create a new key|Creează o cheie nouă)$/ })
     .click()
-  const keyShown = page.getByTestId('ingest-key').locator('code')
-  await expect(keyShown).not.toHaveText(key)
-  const newKey = (await keyShown.textContent()) ?? ''
-  await expect
-    .poll(() => obs.streamService().streamServiceSettings.key)
-    .toBe(newKey)
+  await expect(local).not.toContainText(key)
+  const newKey = passphraseOf((await local.textContent()) ?? '')
+  await expect.poll(() => passphraseOf(obsServer())).toBe(newKey)
   await expect(setup).toHaveAttribute('data-state', 'usesChurchHub')
 
   // Back to OBS → YouTube: OBS's own settings come back, once agreed to,
@@ -241,28 +282,42 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   }
 })
 
-test('a stream sent to the ingest with a wrong key is dropped', async () => {
+test('a caller without the key gets nothing into YouTube or the HLS', async () => {
   await api.put('/api/livestream/source/config', {
     data: { source: 'obs-relay', ingestPort },
   })
   await api.post('/api/livestream/obs/disconnect')
+  const key = passphraseOf(
+    (await (await api.get('/api/livestream/source/config')).json()).data.ingest
+      .local,
+  )
+  const earlier = new Set(streamFolders())
+  const received = receiver.received()
   const started = await api.post('/api/livestream/obs/stream/start')
   expect(started.ok(), await started.text()).toBe(true)
+  const folder = streamFolders().find((f) => !earlier.has(f)) as string
+  expect(folder).toBeTruthy()
 
-  const intruder = startFakeObsPush(
-    `rtmp://127.0.0.1:${ingestPort}/live`,
-    'not-the-key',
-  )
-  await expect
-    .poll(() => server.log.includes('Refused a stream sent to the ingest'), {
-      timeout: 20_000,
-    })
-    .toBe(true)
+  // A wrong passphrase and none at all: refused in SRT's handshake.
+  for (const passphrase of ['not-the-ingest-key', undefined]) {
+    const intruder = startFakeObsPush(callerUrl(ingestPort, passphrase))
+    await new Promise((resolve) => setTimeout(resolve, 6000))
+    await intruder.stop()
+  }
+  expect(segments(folder)).toEqual([])
+  expect(receiver.received()).toBe(received)
   const engine = (await (await api.get('/api/livestream/source/status')).json())
     .data
   expect(engine).toMatchObject({ running: true, receiving: false })
-  await intruder.stop()
+
+  // The ingest still listens: the key gets in.
+  const owner = startFakeObsPush(callerUrl(ingestPort, key))
+  await expect
+    .poll(() => segments(folder).length, { timeout: 60_000 })
+    .toBeGreaterThanOrEqual(1)
+  await owner.stop()
 
   const stopped = await api.post('/api/livestream/obs/stream/stop')
   expect(stopped.ok(), await stopped.text()).toBe(true)
+  expect(server.log).not.toContain(key)
 })

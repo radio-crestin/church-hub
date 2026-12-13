@@ -1,4 +1,4 @@
-import { churchHubIngestPort } from './churchHubIngestPort'
+import { churchHubIngestOf } from './churchHubIngestOf'
 import { isChurchHubService } from './isChurchHubService'
 import { pointObsToChurchHub } from './pointObsToChurchHub'
 import { obsConnection } from '../../obs/websocket-client'
@@ -12,7 +12,7 @@ import { getStreamSourceConfig } from '../config/streamSourceConfig'
 export async function keepObsOnChurchHub(): Promise<void> {
   if (!obsConnection.isConnected()) return
   const current = await obsConnection.getStreamServiceSettings()
-  if (churchHubIngestPort(current) === null) return
+  if (churchHubIngestOf(current) === null) return
   const ingest = {
     port: getStreamSourceConfig().ingestPort,
     key: getIngestKey(),

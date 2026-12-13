@@ -1,16 +1,24 @@
-import { assertPortFree } from './assertPortFree'
+import { assertUdpPortFree } from './assertUdpPortFree'
 import { FFMPEG_BASE_ARGS } from './ffmpegBaseArgs'
 import { startStreamEngine } from './streamEngine'
 import { getListenHost } from '../../../../utils/listenHost'
 import { getIngestKey } from '../config/ingestKey'
-import { INGEST_APP } from '../config/ingestServerUrls'
+import { srtListenerUrl } from '../config/ingestUrls'
 import { teeOutputArgs } from '../outputs/teeOutputArgs'
 
 /**
+ * FLV's codec tags for H.264 (7) and AAC (10). The tee muxer keeps the
+ * input's MPEG-TS tags, which FLV refuses; MPEG-TS (the HLS) ignores tags.
+ */
+const FLV_TAGS = ['-tag:v', '7', '-tag:a', '10']
+
+/**
  * The `obs-relay` source: FFmpeg listens for OBS on the ingest port (every
- * interface, so OBS on another computer reaches it) and copies its stream,
- * never re-encoding, to YouTube and the local HLS folder. When OBS stops
- * and comes back, it listens again and the same HLS goes on.
+ * interface, so OBS on another computer reaches it), as an SRT listener
+ * that lets in only a caller with the ingest key as its passphrase, and
+ * copies OBS's MPEG-TS, never re-encoding, to YouTube and the local HLS
+ * folder. When OBS stops and comes back, it listens again and the same HLS
+ * goes on.
  */
 export async function startRelayStream({
   hlsDir,
@@ -22,9 +30,8 @@ export async function startRelayStream({
   port: number
 }): Promise<void> {
   const host = getListenHost()
-  await assertPortFree(port, host)
+  await assertUdpPortFree(port, host)
   const key = getIngestKey()
-  const input = `rtmp://${host}:${port}/${INGEST_APP}/${key}`
   await startStreamEngine({
     source: 'obs-relay',
     hlsDir,
@@ -36,17 +43,18 @@ export async function startRelayStream({
     ],
     args: (append) => [
       ...FFMPEG_BASE_ARGS,
-      '-listen',
-      '1',
+      '-f',
+      'mpegts',
       '-i',
-      input,
+      srtListenerUrl(host, port, key),
       '-map',
       '0:v',
       '-map',
       '0:a?',
       '-c',
       'copy',
-      ...teeOutputArgs({ youtubeUrl, append }),
+      ...(youtubeUrl ? FLV_TAGS : []),
+      ...teeOutputArgs({ youtubeUrl, append, adtsAudio: true }),
     ],
   })
 }

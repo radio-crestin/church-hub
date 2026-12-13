@@ -40,7 +40,6 @@ let stopping = false
 let failures = 0
 let runStartedAt = 0
 let lastError: string | null = null
-let refused = false
 let onFrames: (() => void) | null = null
 const gaveUpListeners = new Set<(error: string) => void>()
 
@@ -77,12 +76,6 @@ function handleLine(line: string) {
     status.receiving = true
     logger.info('OBS is connected: relaying its stream')
   }
-  // FFmpeg's RTMP server only warns about a wrong key: the stream is dropped.
-  if (/Unexpected stream|App field don't match up/.test(line) && !refused) {
-    refused = true
-    logger.warning('Refused a stream sent to the ingest with a wrong key')
-    proc?.kill()
-  }
 }
 
 function handleProgress(progress: FfmpegProgress) {
@@ -96,7 +89,6 @@ function handleProgress(progress: FfmpegProgress) {
 function spawn(append: boolean): FfmpegProcess {
   const current = job as EngineJob
   mkdirSync(current.hlsDir, { recursive: true })
-  refused = false
   lastError = null
   status.receiving = false
   runStartedAt = Date.now()
@@ -135,12 +127,8 @@ function handleExit(ended: FfmpegProcess, code: number) {
   status.receiving = false
   status.fps = null
   if (!job || starting || stopping) return
-  if (refused || (job.source === 'obs-relay' && code === 0)) {
-    logger.info(
-      refused
-        ? 'Listening for OBS again'
-        : 'OBS stopped sending: listening for it again',
-    )
+  if (job.source === 'obs-relay' && code === 0) {
+    logger.info('OBS stopped sending: listening for it again')
     respawn()
     return
   }

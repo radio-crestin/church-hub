@@ -408,12 +408,11 @@
     },
     "relay": {
       "title": "Where OBS streams to",
-      "description": "In OBS: Settings › Stream, Service “Custom”. Church Hub can fill it in for you.",
+      "description": "In OBS: Settings › Stream, Service “Custom”, one of the servers below, and the Stream Key left empty. Church Hub can fill it in for you.",
       "port": "Port",
       "portHint": "1935, unless another program uses it.",
       "serverLocal": "Server, for OBS on this computer",
       "serverLan": "Server, for OBS on another computer",
-      "key": "Stream key",
       "newKey": "New key",
       "keyframes": "In OBS, set Output › Keyframe Interval to 2 s: the web stream needs it.",
       "obs": {
@@ -427,7 +426,7 @@
       },
       "setUpConfirm": {
         "title": "Change OBS's stream settings?",
-        "message": "OBS will stream to Church Hub (Settings › Stream: Church Hub's server and key). Church Hub keeps OBS's current settings and offers to put them back when you pick “OBS → YouTube” again.",
+        "message": "OBS will stream to Church Hub (Settings › Stream: Church Hub's server, with its key, and an empty Stream Key). Church Hub keeps OBS's current settings and offers to put them back when you pick “OBS → YouTube” again.",
         "confirm": "Change OBS's settings"
       },
       "restoreConfirm": {
@@ -440,7 +439,8 @@
         "message": "Church Hub gives the new key to OBS if it is connected; otherwise type it into OBS yourself, or OBS can no longer stream to Church Hub.",
         "confirm": "Create a new key"
       },
-      "portInvalid": "Pick a port from 1024 to 65535."
+      "portInvalid": "Pick a port from 1024 to 65535.",
+      "keyHint": "The server address holds the key: OBS streams over SRT, encrypted, and Church Hub lets in only a stream with that key. A new key changes the address."
     },
     "camera": {
       "title": "Camera and microphone",

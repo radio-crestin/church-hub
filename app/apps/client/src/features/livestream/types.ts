@@ -203,7 +203,11 @@ export interface StreamSourceConfig {
   ingestPort: number
   camera: CameraSettings
   /** What OBS is given; the key only for who may change the settings. */
-  ingest: { local: string; lan: string | null; key: string | null }
+  /**
+   * OBS → Church Hub: the SRT URLs OBS streams to, their passphrase (the
+   * key) only for who may change the settings; null for the other sources.
+   */
+  ingest: { local: string; lan: string | null } | null
 }
 
 export type StreamSourceConfigUpdate = Partial<

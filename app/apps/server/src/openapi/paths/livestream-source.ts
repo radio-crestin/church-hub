@@ -1,7 +1,7 @@
 /**
  * Livestream › Stream source: where the stream's video comes from. OBS
  * straight to YouTube (`obs-direct`, the default), OBS through Church Hub's
- * RTMP ingest (`obs-relay`) or a camera captured by Church Hub (`camera`).
+ * SRT ingest (`obs-relay`) or a camera captured by Church Hub (`camera`).
  * The last two run Church Hub's FFmpeg, which sends to YouTube and writes
  * the stream's HLS.
  */
@@ -56,24 +56,26 @@ const config = {
       type: 'integer',
       minimum: 1024,
       maximum: 65535,
-      description: 'The RTMP port OBS streams to (obs-relay); 1935 by default',
+      description:
+        'The UDP port of the SRT ingest OBS streams to (obs-relay); 1935 by default',
     },
     camera,
     ingest: {
       type: 'object',
-      description: 'What OBS is given to stream to Church Hub',
+      nullable: true,
+      description:
+        'With `obs-relay`: the SRT URLs OBS streams to (its Server, with an empty Stream Key), for OBS on this computer and on another. Their passphrase, the ingest key, only for `settings.edit`; without it, a caller is refused before any media. Null for the other sources.',
       properties: {
-        local: { type: 'string', example: 'rtmp://127.0.0.1:1935/live' },
+        local: {
+          type: 'string',
+          example:
+            'srt://127.0.0.1:1935?mode=caller&passphrase=…&pbkeylen=32&latency=200000',
+        },
         lan: {
           type: 'string',
           nullable: true,
-          example: 'rtmp://192.168.1.20:1935/live',
-        },
-        key: {
-          type: 'string',
-          nullable: true,
-          description:
-            'The stream key; only for `settings.edit` (to copy into OBS), else null',
+          example:
+            'srt://192.168.1.20:1935?mode=caller&passphrase=…&pbkeylen=32&latency=200000',
         },
       },
     },
@@ -274,7 +276,7 @@ export const livestreamSourcePaths = {
       security,
       summary: 'Set OBS to stream to Church Hub',
       description:
-        'After the user agreed: OBS’s current stream destination is kept, then OBS gets a custom server (this computer’s ingest) and the ingest key. Needs `settings.edit`.',
+        'After the user agreed: OBS’s current stream destination is kept (sealed, never returned), then OBS gets a custom server, this computer’s SRT ingest with the ingest key as passphrase, and an empty Stream Key. Needs `settings.edit`.',
       responses: {
         '200': json(obsSetup, 'OBS’s setup now'),
         ...live,

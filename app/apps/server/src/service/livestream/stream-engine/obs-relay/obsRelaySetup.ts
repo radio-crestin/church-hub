@@ -1,4 +1,4 @@
-import { churchHubIngestPort } from './churchHubIngestPort'
+import { churchHubIngestOf } from './churchHubIngestOf'
 import { isChurchHubService } from './isChurchHubService'
 import { readObsPreviousService } from './obsPreviousService'
 import { obsConnection } from '../../obs/websocket-client'
@@ -35,7 +35,7 @@ export async function obsRelaySetup(): Promise<ObsRelaySetup> {
   return {
     connected: true,
     usesChurchHub: isChurchHubService(current, ingest),
-    pointsToChurchHub: churchHubIngestPort(current) !== null,
+    pointsToChurchHub: churchHubIngestOf(current) !== null,
     canRestore,
   }
 }

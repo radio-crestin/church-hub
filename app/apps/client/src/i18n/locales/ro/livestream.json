@@ -409,12 +409,11 @@
     },
     "relay": {
       "title": "Unde transmite OBS",
-      "description": "În OBS: Settings › Stream, Service „Custom”. Church Hub le poate completa pentru tine.",
+      "description": "În OBS: Settings › Stream, Service „Custom”, unul dintre serverele de mai jos și Stream Key gol. Church Hub le poate completa pentru tine.",
       "port": "Port",
       "portHint": "1935, dacă nu îl folosește alt program.",
       "serverLocal": "Server, pentru OBS de pe acest calculator",
       "serverLan": "Server, pentru OBS de pe alt calculator",
-      "key": "Cheia transmisiunii",
       "newKey": "Cheie nouă",
       "keyframes": "În OBS, pune Output › Keyframe Interval la 2 s: transmisiunea pe web are nevoie de asta.",
       "obs": {
@@ -428,7 +427,7 @@
       },
       "setUpConfirm": {
         "title": "Schimbi setările de transmisie din OBS?",
-        "message": "OBS va transmite la Church Hub (Settings › Stream: serverul și cheia Church Hub). Church Hub păstrează setările de acum ale OBS și se oferă să le pună la loc când alegi din nou „OBS → YouTube”.",
+        "message": "OBS va transmite la Church Hub (Settings › Stream: serverul Church Hub, cu cheia lui, și Stream Key gol). Church Hub păstrează setările de acum ale OBS și se oferă să le pună la loc când alegi din nou „OBS → YouTube”.",
         "confirm": "Schimbă setările OBS"
       },
       "restoreConfirm": {
@@ -441,7 +440,8 @@
         "message": "Church Hub îi dă noua cheie lui OBS dacă e conectat la el; altfel scrie-o tu în OBS, ca OBS să poată transmite în continuare la Church Hub.",
         "confirm": "Creează o cheie nouă"
       },
-      "portInvalid": "Alege un port între 1024 și 65535."
+      "portInvalid": "Alege un port între 1024 și 65535.",
+      "keyHint": "Adresa serverului conține cheia: OBS transmite prin SRT, criptat, iar Church Hub primește doar o transmisiune cu această cheie. O cheie nouă schimbă adresa."
     },
     "camera": {
       "title": "Camera și microfonul",

@@ -1,5 +1,5 @@
 export { getIngestKey, renewIngestKey } from './config/ingestKey'
-export { ingestServerUrls } from './config/ingestServerUrls'
+export { ingestAddresses, srtCallerUrl } from './config/ingestUrls'
 export {
   getStreamSourceConfig,
   type StreamSourceConfigUpdate,
