@@ -64,7 +64,8 @@ export async function openPhoneApp(
   await recordIceServers(app)
   await app.addInitScript(
     ({ pairing, openedWith }) => {
-      if (pairing) {
+      // Paired once: what the app stores since (an invite's pairing) stays.
+      if (pairing && !localStorage.getItem('church-hub-api-url')) {
         localStorage.setItem('church-hub-api-url', pairing.computer)
         localStorage.setItem('church-hub-user-auth', pairing.token)
         localStorage.setItem(

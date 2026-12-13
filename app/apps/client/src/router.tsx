@@ -33,6 +33,8 @@ import { getApiUrl, isMobile, needsApiUrlConfiguration } from './config'
 import { trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
 import { ApiUrlSetup } from './features/api-url-config'
+import { joinedDeviceToken } from './features/phone-join/service/joinedDeviceToken'
+import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
   hideLoadingScreen,
@@ -332,7 +334,10 @@ async function runMobileStartup(): Promise<void> {
 
   updateLoadingMessage(startupText('connecting'))
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
-  await reachComputer(apiUrl)
+  const joinedByInvite = joinedDeviceToken(apiUrl) !== null
+  await reachComputer(apiUrl, { startOverOnClose: joinedByInvite })
+  // Joined by an invite: signed in as its device's user, as the web app is.
+  await signInJoinedPhone(apiUrl)
   const result = await pollServerHealth(apiUrl, {
     fetchFn: apiFetch,
     retryDelayMs,
@@ -404,11 +409,12 @@ function launchAddress(): Promise<string | null> {
  * song or screen at once, any other page once connected to the computer.
  */
 async function runPhoneApp(): Promise<void> {
-  const address = await launchAddress()
-  if (address) router.history.replace(address)
+  // Listening first: a link tapped meanwhile isn't missed (opened once).
   listenForAppLinks(goToAppAddress).catch((error) =>
     captureError(error, { source: 'startup', component: 'app-links' }),
   )
+  const address = await launchAddress()
+  if (address) router.history.replace(address)
   if (isStandalonePage(window.location.pathname)) return showApp()
   return runMobileStartup()
 }

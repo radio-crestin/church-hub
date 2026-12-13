@@ -4,6 +4,7 @@ import { churchSlugOfPath } from '~/features/public-app/service/churchPage'
 import { CURRENT_BACKEND_URL } from '~/features/public-app/service/currentBackendUrl'
 import { DEFAULT_SYNC_SERVICE_URL } from '~/features/public-app/service/defaultSyncServiceUrl'
 import { sharedSongLink } from '~/features/public-app/service/sharedSong'
+import { joinPathSlug } from '~/features/public-app/utils/joinPathSlug'
 import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
 import { parseWatchUrl } from '~/features/shared-screens/viewer/parseWatchUrl'
 import { hubUrlOf } from './hubUrlOf'
@@ -28,6 +29,18 @@ function sharedSongAddress({ pathname, searchParams }: URL): string | null {
 }
 
 /**
+ * An invite (`/<slug>/join#t=…`, or a long `/join#c=…`) as the app's page
+ * that connects the phone with it, the church's address kept beside the
+ * token (`/join?church=<slug>#t=…`).
+ */
+function joinAddress({ pathname, hash }: URL): string | null {
+  const slug = joinPathSlug(pathname)
+  if (slug === undefined || hash.length < 2) return null
+  const church = slug ? `?${new URLSearchParams({ church: slug })}` : ''
+  return `/join${church}${hash}`
+}
+
+/**
  * A page of the app, under a church's address (`/<slug>/songs/12`) or
  * not (`/songs/12`); the church's address alone is the app's home.
  */
@@ -45,8 +58,9 @@ function appPageAddress({ pathname, search }: URL): string | null {
  * the web app banner's `churchhub://hub.radiocrestin.ro/…`), the
  * page the web app opens for it: a page of the app (`/<slug>/songs/12` →
  * `/songs/12`), a shared song (`/song/<id>?s=<service>`), a shared screen
- * (`/watch#c=…`), or a screen link's screen (`/screen/<id>`, shown with
- * the phone's own account, not the link's token). Null for anything else:
+ * (`/watch#c=…`), a screen link's screen (`/screen/<id>`, shown with
+ * the phone's own account, not the link's token), an invite (`/join#t=…`,
+ * which connects the phone to its church). Null for anything else:
  * another site, the landing page, the API, a church's public pages.
  */
 export function appAddressOfHubLink(link: string): string | null {
@@ -57,5 +71,5 @@ export function appAddressOfHubLink(link: string): string | null {
   if (song) return song
   const screen = parseScreenLinkUrl(url)
   if (screen) return `/screen/${screen.screenId}`
-  return appPageAddress(url)
+  return joinAddress(url) ?? appPageAddress(url)
 }

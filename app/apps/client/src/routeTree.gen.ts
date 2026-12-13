@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WatchRouteImport } from './routes/watch'
 import { Route as ShareScreenRouteImport } from './routes/share-screen'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as SongsIndexRouteImport } from './routes/songs/index'
 import { Route as SongKeyIndexRouteImport } from './routes/song-key/index'
@@ -96,6 +97,11 @@ const ShareScreenRoute = ShareScreenRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRouteRoute = SettingsRouteRouteImport.update({
@@ -460,6 +466,7 @@ const SchedulesScheduleIdSlidesItemIdRoute =
 
 export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteRouteWithChildren
+  '/join': typeof JoinRoute
   '/notifications': typeof NotificationsRoute
   '/share-screen': typeof ShareScreenRoute
   '/watch': typeof WatchRoute
@@ -534,6 +541,7 @@ export interface FileRoutesByFullPath {
   '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
 }
 export interface FileRoutesByTo {
+  '/join': typeof JoinRoute
   '/notifications': typeof NotificationsRoute
   '/share-screen': typeof ShareScreenRoute
   '/watch': typeof WatchRoute
@@ -605,6 +613,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/settings': typeof SettingsRouteRouteWithChildren
+  '/join': typeof JoinRoute
   '/notifications': typeof NotificationsRoute
   '/share-screen': typeof ShareScreenRoute
   '/watch': typeof WatchRoute
@@ -682,6 +691,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/settings'
+    | '/join'
     | '/notifications'
     | '/share-screen'
     | '/watch'
@@ -756,6 +766,7 @@ export interface FileRouteTypes {
     | '/settings/livestream/scenes/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/join'
     | '/notifications'
     | '/share-screen'
     | '/watch'
@@ -826,6 +837,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/settings'
+    | '/join'
     | '/notifications'
     | '/share-screen'
     | '/watch'
@@ -902,6 +914,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
+  JoinRoute: typeof JoinRoute
   NotificationsRoute: typeof NotificationsRoute
   ShareScreenRoute: typeof ShareScreenRoute
   WatchRoute: typeof WatchRoute
@@ -950,6 +963,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -1604,6 +1624,7 @@ const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
+  JoinRoute: JoinRoute,
   NotificationsRoute: NotificationsRoute,
   ShareScreenRoute: ShareScreenRoute,
   WatchRoute: WatchRoute,
