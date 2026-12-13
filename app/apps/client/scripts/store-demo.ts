@@ -2,7 +2,7 @@
  * The store screenshots' church: the test server's fresh database with no
  * large library, as a church starts. Its default songs and Bibles go; the
  * made-up songs come in from their OpenSong files (store-songs.ts), and
- * the public-domain Bible the phone browses (Cornilescu 1928 or the King
+ * the public-domain Bible the phone's demo reads (Cornilescu 1928 or the King
  * James Version) is imported. Then the screenshots' program (seedProgram).
  */
 import { parseOpenSongXml } from '@church-hub/song-formats'
@@ -15,7 +15,7 @@ import {
   seedProgram,
 } from './screenshot-demo.ts'
 import { openSongXml, STORE_SONGS, type StoreLanguage } from './store-songs.ts'
-import { RADIO_CRESTIN_BIBLES } from '../src/features/phone-browse/service/radioCrestinBible.ts'
+import { RADIO_CRESTIN_BIBLES } from '../src/features/phone-start/service/radioCrestinBible.ts'
 import bibleBooksRo from '../src/i18n/locales/ro/bibleBooks.json'
 
 const PROGRAM: Record<StoreLanguage, DemoProgram> = {

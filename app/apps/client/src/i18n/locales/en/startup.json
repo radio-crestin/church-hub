@@ -42,8 +42,6 @@
   "screenLookupFailedHint": "Check this device’s internet connection. The app will try again automatically.",
   "demoNeedsInternet": "Connect to the internet to try the demo",
   "demoNeedsInternetHint": "Connect this phone to the internet, then try again.",
-  "demoUnavailable": "The demo isn’t available yet",
-  "demoUnavailableHint": "Try again later.",
   "demoFailed": "The demo couldn’t start",
   "demoFailedHint": "Try again or go back to the start.",
   "backToStart": "Back to start",

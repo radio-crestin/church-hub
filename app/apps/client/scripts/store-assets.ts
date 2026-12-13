@@ -6,7 +6,7 @@
  * App Store's iPhone 6.9" and iPad 13" (landscape) screenshots, in the light
  * theme. Most are the real client, paired, on a test server this script
  * starts on a fresh database holding only made-up songs and a public-domain
- * Bible (store-demo.ts), and stops; the last two are the phone app with no
+ * Bible (store-demo.ts), and stops; the last is the phone app with no
  * church computer (store-phone.ts).
  *
  *   # in app/apps/client: the client built for the port, then the graphics
@@ -36,7 +36,7 @@ import {
 } from './screenshot-demo.ts'
 import { seedStoreDemo } from './store-demo.ts'
 import { type PhoneDevice, takePhoneScenes } from './store-phone.ts'
-import { fetchBibleXml } from '../src/features/phone-browse/service/radioCrestinBible.ts'
+import { fetchBibleXml } from '../src/features/phone-start/service/radioCrestinBible.ts'
 
 const PORT = Number(process.env.STORE_PORT ?? '3199')
 const LANGUAGE = process.env.STORE_LANG === 'en' ? 'en' : 'ro'
@@ -340,7 +340,6 @@ async function main() {
       browser,
       Object.entries(DEVICES) as [PhoneDevice, BrowserContextOptions][],
       LANGUAGE,
-      bibleXml,
       screenshot,
     )
   } finally {

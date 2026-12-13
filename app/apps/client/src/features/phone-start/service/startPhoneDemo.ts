@@ -4,13 +4,12 @@ import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import { openDemoServer } from '~/features/demo/service/openDemoServer'
 import { seedDemo } from '~/features/demo/service/seedDemo'
 import { readDemoOptions } from '~/features/demo/utils/readDemoOptions'
-import { NetworkError } from '~/features/public-app/service/fetchFromInternet'
 import { updateLoadingMessage } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
 import { detectSystemLanguage } from '~/service/locale'
 import { captureError } from '~/utils/error-handler'
 import { createLogger } from '~/utils/logger'
-import { fillPhoneDemoLibrary } from './fillPhoneDemoLibrary'
+import { addDemoBible } from './addDemoBible'
 import { keepDemoInPageHistory } from './keepDemoInPageHistory'
 import { showPhoneDemoState } from './showPhoneDemoState'
 
@@ -18,12 +17,13 @@ const logger = createLogger('phone-demo')
 
 /**
  * The demo church in the phone app: the web app's demo server in this
- * webview, Church Hub's public library and a Bible read from the internet,
- * then set up as the landing page shows it, the first song live
+ * webview, on the landing page's songs (read from the public web app on
+ * the hub: the phone app ships no lyrics) and a Bible read from the
+ * internet, then set up as the landing page shows it, the first song live
  * (seedDemo). True once the app may show; false: it couldn't, and the
- * loading page says why: offline, the public library empty, or a failure,
- * which is reported. `history`: its router's, kept in the page's history
- * so the phone's Back moves between its pages.
+ * loading page says why: offline, or a failure, which is reported.
+ * `history`: its router's, kept in the page's history so the phone's Back
+ * moves between its pages.
  */
 export async function startPhoneDemo(history: RouterHistory): Promise<boolean> {
   updateLoadingMessage(startupText('starting'))
@@ -34,17 +34,12 @@ export async function startPhoneDemo(history: RouterHistory): Promise<boolean> {
     await openDemoServer()
     // No church computer behind it: its pages say what needs one.
     setAppRuntime('guest')
-    const songs = await fillPhoneDemoLibrary(language)
-    if (!songs) {
-      showPhoneDemoState('unavailable')
-      return false
-    }
-    await seedDemo(options, songs)
+    await Promise.all([addDemoBible(language), seedDemo(options)])
     keepDemoInPageHistory(history)
     return true
   } catch (error) {
-    if (error instanceof NetworkError) {
-      logger.warn(`The demo needs the internet: ${error.message}`)
+    if (!navigator.onLine) {
+      logger.warn(`The demo needs the internet: ${error}`)
       showPhoneDemoState('offline')
       return false
     }

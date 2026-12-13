@@ -6,8 +6,10 @@ import {
   test,
 } from '@playwright/test'
 
+import { HUB_DEMO_SONGS } from './helpers/hub-demo-songs'
 import { PublicAppServer } from './helpers/public-app'
 import { pageApi, waitForApp } from './helpers/web-app'
+import { DEMO_SONGS } from '../src/features/demo/demoSongs'
 
 /**
  * The landing page's demo (features/demo, docs/landing-demo.md): `/demo` is
@@ -139,6 +141,17 @@ test.describe
       ).toBe(0)
       expect(analytics).toEqual([])
       await context.close()
+    })
+
+    test('the hub publishes the demo’s songs where the phone app’s demo reads them', async ({
+      request,
+    }) => {
+      const answer = await request.get(
+        `${publicApp.url}${new URL(HUB_DEMO_SONGS).pathname}`,
+      )
+      expect(answer.status()).toBe(200)
+      const songs = (await answer.json()) as { title: string }[]
+      expect(songs.map((song) => song.title)).toEqual(DEMO_SONGS)
     })
 
     test('the demo keeps none of the web app’s storage: a joined church stays as it was', async ({

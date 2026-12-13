@@ -5,7 +5,7 @@ import { useScreens } from './useScreens'
 import { createLogger } from '../../../utils/logger'
 import type { PresentationState } from '../types'
 import {
-  isTauri,
+  opensDisplayWindows,
   reclaimControlWindowFocus,
   reopenMissingActiveScreens,
 } from '../utils/openDisplayWindow'
@@ -32,7 +32,7 @@ export function useReopenScreensOnPresentation(): void {
   const hasInitializedRef = useRef(false)
 
   useEffect(() => {
-    if (!isTauri() || !screens || !presentationState) return
+    if (!opensDisplayWindows() || !screens || !presentationState) return
 
     // Skip the first observation; useAutoOpenScreens handles initial startup.
     if (!hasInitializedRef.current) {
