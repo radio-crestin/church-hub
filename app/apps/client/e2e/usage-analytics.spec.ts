@@ -9,13 +9,16 @@ import {
   POSTHOG_PROPERTY_PREFIXES,
   SHELL_EVENTS,
 } from '../src/features/analytics/analyticsEvents'
+import { USAGE_DATA_ANSWER_KEY } from '../src/features/analytics/services/usageDataAnswerKey'
 
 /**
- * Anonymous usage data (T-195): every press goes to PostHog as
- * `button_pressed` / `shortcut_used`, with only the properties the typed list
- * in analyticsEvents.ts allows, never typed text, content or addresses; with
- * "Share anonymous usage data" off nothing at all reaches PostHog. PostHog is
- * answered here, so nothing leaves the machine.
+ * Anonymous usage data is opt-in, per device (T-195, then the privacy fix):
+ * nothing reaches PostHog before this browser's user says yes, nor after a
+ * no, nor while the installation's switch is off; after a yes, presses go as
+ * `button_pressed` / `shortcut_used` under the device's random id, with only
+ * the properties analyticsEvents.ts allows and every secret scrubbed.
+ * Projection screens never ask. PostHog is answered here, so nothing leaves
+ * the machine.
  */
 
 interface CapturedEvent {
@@ -105,18 +108,88 @@ async function setUsageData(page: Page, enabled: boolean) {
   expect(response.ok()).toBeTruthy()
 }
 
+/** This browser as one that was never asked (auth.setup.ts answered no for it). */
+async function forgetAnswer(page: Page) {
+  await page.goto('/settings/about')
+  await page.evaluate(
+    (key) => localStorage.removeItem(key),
+    USAGE_DATA_ANSWER_KEY,
+  )
+  await page.reload()
+}
+
+const prompt = (page: Page) => page.getByTestId('usage-data-prompt')
+
+async function answer(page: Page, yes: boolean) {
+  await prompt(page)
+    .getByRole('button', { name: yes ? /^(yes|da)$/i : /^(no|nu)$/i })
+    .click()
+  await expect(prompt(page)).toBeHidden()
+}
+
+const deviceId = (page: Page) =>
+  page.evaluate(() => localStorage.getItem('church-hub:analytics-device-id'))
+
+/** Long enough for anything PostHog had queued, or would start, to go. */
+const SETTLE_MS = 4000
+
+const SECRETS = [
+  ['#t=', 'tokT1x9'],
+  ['?token=', 'tokQ2y8'],
+  ['&s=', 'tokS3z7'],
+  ['#remote=', 'tokR4w6'],
+  ['/api/auth/user/', 'signIn5v5'],
+  ['Bearer ', 'bearer6u4.sig'],
+  ['password=', 'hunter7t3'],
+  ['cookie: ', 'sid8s2'],
+  ['mail ', 'ion.pop@example.ro'],
+  // A key's shape, built here so the secret scanner sees no key in the code.
+  ['key ', `sk-${'test'.repeat(5)}`],
+  ['ip ', '192.168.1.77'],
+  ['ip6 ', 'fe80::1c2:3d'],
+  ['dir ', 'C:\\Users\\Maria\\Documents'],
+  ['dir ', '/home/maria/songs'],
+  ['dir ', '/Users/maria/Library'],
+] as const
+
 test.describe('Anonymous usage data', () => {
   test.afterEach(async ({ page }) => {
-    await setUsageData(page, true)
+    // As auth.setup.ts leaves it: off for every other spec.
+    await setUsageData(page, false)
   })
 
-  test('presses are sent with only the allowed properties, never typed text', async ({
+  test('asks once, and sends nothing before an answer or after a no', async ({
+    page,
+  }) => {
+    await setUsageData(page, true)
+    const traffic = await interceptPostHog(page)
+    await forgetAnswer(page)
+    await expect(prompt(page)).toBeVisible()
+    await page.waitForTimeout(SETTLE_MS)
+    expect(traffic.requests).toEqual([])
+
+    await answer(page, false)
+    await page.locator('a[href="/settings/privacy"]').first().click()
+    await page.keyboard.press('PageDown')
+    await page.reload()
+    await expect(page.getByTestId('privacy-policy')).toBeVisible()
+    await expect(prompt(page)).toBeHidden()
+    await page.waitForTimeout(SETTLE_MS)
+    expect(traffic.requests).toEqual([])
+    expect(await deviceId(page)).toBeNull()
+  })
+
+  test('after a yes, presses are sent under the device id, with only the allowed properties and never typed text', async ({
     page,
     baseURL,
   }) => {
     await setUsageData(page, true)
     await setAppLanguage(page, 'en')
     const traffic = await interceptPostHog(page)
+    await forgetAnswer(page)
+    await answer(page, true)
+    const id = await deviceId(page)
+    expect(id).toMatch(/^[0-9a-f-]{36}$/)
 
     await page.goto('/songs')
     const search = page.getByPlaceholder(/search/i).first()
@@ -144,8 +217,10 @@ test.describe('Anonymous usage data', () => {
       for (const key of Object.keys(properties)) {
         expect(allowedProperty(event, key), `${event}.${key}`).toBe(true)
       }
+      expect(properties.distinct_id, `${event} distinct_id`).toBe(id)
       expect(properties.$process_person_profile).toBe(false)
       expect(properties.$ip).toBeNull()
+      expect(properties.$geoip_disable).toBe(true)
     }
 
     // A press is counted on the page it happened on: the Settings link on
@@ -184,22 +259,48 @@ test.describe('Anonymous usage data', () => {
     expect(sent).not.toContain(new URL(baseURL ?? '').host)
   })
 
-  test('with the setting off nothing reaches PostHog', async ({ page }) => {
+  test('secrets in an error never reach PostHog', async ({ page }) => {
     await setUsageData(page, true)
     const traffic = await interceptPostHog(page)
-    await page.goto('/settings/privacy')
+    await forgetAnswer(page)
+    await answer(page, true)
+    await expect
+      .poll(() => traffic.events.map(({ event }) => event), { timeout: 20000 })
+      .toContain('app_started')
 
-    const toggle = page.getByTestId('usage-data-toggle')
-    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    const message = SECRETS.map(([before, secret]) => before + secret).join(' ')
+    await page.evaluate((text) => {
+      setTimeout(() => {
+        throw new Error(text)
+      })
+    }, message)
+    await expect
+      .poll(() => traffic.events.map(({ event }) => event), { timeout: 20000 })
+      .toContain('$exception')
+
+    const sent = JSON.stringify(traffic.events)
+    for (const [, secret] of SECRETS) expect(sent).not.toContain(secret)
+    expect(sent.toLowerCase()).not.toContain('maria')
+  })
+
+  test('with the installation switch off nothing goes out, even after a yes', async ({
+    page,
+  }) => {
+    await setUsageData(page, true)
+    const traffic = await interceptPostHog(page)
+    await forgetAnswer(page)
+    await answer(page, true)
     // On: events flow (so "nothing" below means something).
     await expect
       .poll(() => traffic.events.length, { timeout: 20000 })
       .toBeGreaterThan(0)
+
+    await page.goto('/settings/privacy')
+    const toggle = page.getByTestId('usage-data-toggle')
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
-
-    // Whatever was queued before the switch has had time to go.
-    await page.waitForTimeout(4000)
+    await page.waitForTimeout(SETTLE_MS)
     traffic.requests.length = 0
     traffic.events.length = 0
 
@@ -211,25 +312,35 @@ test.describe('Anonymous usage data', () => {
       'aria-checked',
       'false',
     )
-    await page.waitForTimeout(6000)
+    await expect(page.getByTestId('device-usage-data-toggle')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await page.waitForTimeout(SETTLE_MS)
 
     expect(traffic.requests).toEqual([])
     expect(traffic.events).toEqual([])
   })
 
-  test('an error reported while it was off is never sent once it is turned on', async ({
+  test('an error reported while the switch was off is never sent once it is turned on', async ({
     page,
   }) => {
     await setUsageData(page, false)
     const traffic = await interceptPostHog(page)
+    // This browser said yes; with the switch off, PostHog never loads.
+    await page.goto('/settings/about')
+    await page.evaluate(
+      (key) => localStorage.setItem(key, 'accepted'),
+      USAGE_DATA_ANSWER_KEY,
+    )
     await page.goto('/settings/privacy')
     const toggle = page.getByTestId('usage-data-toggle')
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
 
     // Reported (error-handler.ts) before PostHog's code ever loaded.
-    await page.evaluate((message) => {
+    await page.evaluate((text) => {
       setTimeout(() => {
-        throw new Error(message)
+        throw new Error(text)
       })
     }, ERROR_WHILE_OFF)
     await page.waitForTimeout(500)
@@ -239,16 +350,33 @@ test.describe('Anonymous usage data', () => {
     await expect
       .poll(() => traffic.events.map(({ event }) => event), { timeout: 20000 })
       .toContain('app_started')
-    await page.waitForTimeout(4000)
+    await page.waitForTimeout(SETTLE_MS)
     expect(JSON.stringify(traffic.events)).not.toContain(ERROR_WHILE_OFF)
   })
 
-  for (const [lang, title, toggleLabel] of [
-    ['en', 'Privacy policy', 'Share anonymous usage data'],
+  test('a projection screen never asks and sends nothing', async ({ page }) => {
+    await setUsageData(page, true)
+    const traffic = await interceptPostHog(page)
+    await forgetAnswer(page)
+    await expect(prompt(page)).toBeVisible()
+    await page.goto('/screen/1')
+    await page.waitForTimeout(SETTLE_MS)
+    await expect(prompt(page)).toHaveCount(0)
+    expect(traffic.requests).toEqual([])
+  })
+
+  for (const [lang, title, toggleLabel, deviceLabel] of [
+    [
+      'en',
+      'Privacy policy',
+      'Allow anonymous usage data',
+      'Share usage data from this device',
+    ],
     [
       'ro',
       'Politica de confidențialitate',
-      'Trimite date anonime de utilizare',
+      'Permite date anonime de utilizare',
+      'Trimite date de utilizare de pe acest dispozitiv',
     ],
   ] as const) {
     test(`the privacy page renders in ${lang}`, async ({ page }) => {
@@ -258,6 +386,7 @@ test.describe('Anonymous usage data', () => {
 
       await expect(page.getByRole('heading', { name: title })).toBeVisible()
       await expect(page.getByText(toggleLabel, { exact: true })).toBeVisible()
+      await expect(page.getByText(deviceLabel, { exact: true })).toBeVisible()
       const events = page.getByTestId('privacy-clientEvents')
       for (const name of Object.keys(CLIENT_EVENTS)) {
         await expect(events.getByText(name, { exact: true })).toBeVisible()

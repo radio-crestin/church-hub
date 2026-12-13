@@ -6,7 +6,15 @@ import {
   fetchConsent,
   getCachedConsent,
 } from './features/analytics/services/analyticsConsent'
-import { getDeviceId } from './features/analytics/services/deviceId'
+import {
+  answerIn,
+  answersAsComputer,
+} from './features/analytics/services/deviceAnswer'
+import {
+  dropOtherPostHogId,
+  forgetDeviceId,
+  getDeviceId,
+} from './features/analytics/services/deviceId'
 import { installInteractionTracking } from './features/analytics/services/installInteractionTracking'
 import {
   loadPostHog,
@@ -15,6 +23,10 @@ import {
   setPostHogConsent,
   whenPostHogLoaded,
 } from './features/analytics/services/postHogClient'
+import {
+  POSTHOG_HOST,
+  POSTHOG_TOKEN,
+} from './features/analytics/services/postHogProject'
 import { trackEvent } from './features/analytics/services/trackEvent'
 import {
   getCurrentFeature,
@@ -23,13 +35,6 @@ import {
 import { sanitizeEvent } from './features/analytics/utils/sanitizeEvent'
 import { isDemoPage } from './features/demo'
 import { appRouteOf } from './utils/appBasepath'
-
-export const POSTHOG_TOKEN =
-  (import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN as string | undefined) ||
-  'phc_x4iC8SNTkLtxooGYmbz6v3nFjYE2v6wXaNgZVHNaxatK'
-const API_HOST =
-  (import.meta.env.VITE_PUBLIC_POSTHOG_HOST as string | undefined) ||
-  'https://eu.i.posthog.com'
 
 /** How long to keep asking a server that is still starting (2 s apart). */
 const CONSENT_ATTEMPTS = 90
@@ -71,26 +76,53 @@ function isNoise(event: CaptureResult | null): boolean {
  * onto a non-screen route gets a fresh init. The landing page's demo
  * (`/demo`, its screen too) sends nothing either.
  */
-function isPostHogDisabledRoute(): boolean {
+export function isPostHogDisabledRoute(): boolean {
   // Under a church's address too (`/<slug>/screen/2`).
   const route = appRouteOf(window.location.pathname)
   return route.startsWith('/screen/') || isDemoPage()
 }
 
 /**
- * Starts PostHog, anonymously (see docs/privacy-policy.md): a random device
- * id, no person profile, no IP or place kept, only the events and properties
- * in features/analytics/analyticsEvents.ts, text masked in the replay. Its
+ * The id this device reports under, while its user accepted and the
+ * installation's switch is on; else null, and nothing is sent. The church
+ * computer's windows report under the computer's id, from its server.
+ */
+function consentedDistinctId(consent: AnalyticsConsent): string | null {
+  if (!consent.enabled || answerIn(consent) !== 'accepted') return null
+  return answersAsComputer()
+    ? (consent.computer?.deviceId ?? null)
+    : getDeviceId()
+}
+
+/** Accepted again after a "no" in the same page: PostHog picks up where it stopped. */
+function resumePostHog(posthog: PostHog): void {
+  if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing()
+  posthog.startSessionRecording()
+}
+
+/**
+ * Starts PostHog, anonymously (see docs/privacy-policy.md): the device's
+ * random id, no person profile, no IP or place kept, only the events and
+ * properties in features/analytics/analyticsEvents.ts, every text scrubbed,
+ * text and inputs masked in the replay, no network or console in it. Its
  * code loads first (postHogClient.ts): turned off meanwhile, it never starts.
  */
-async function startPostHog(installId: string): Promise<void> {
+async function startPostHog(
+  installId: string,
+  distinctId: string,
+): Promise<void> {
   setPostHogConsent(true)
   const posthog = await loadPostHog()
-  if (posthog.__loaded || !postHogConsented()) return
+  if (!postHogConsented()) return
+  if (posthog.__loaded) {
+    resumePostHog(posthog)
+    return
+  }
 
+  dropOtherPostHogId(distinctId)
   posthog.init(POSTHOG_TOKEN, {
-    api_host: API_HOST,
-    bootstrap: { distinctID: getDeviceId(POSTHOG_TOKEN) },
+    api_host: POSTHOG_HOST,
+    bootstrap: { distinctID: distinctId },
     person_profiles: 'never',
     internal_or_test_user_hostname: null,
     persistence: 'localStorage',
@@ -109,14 +141,19 @@ async function startPostHog(installId: string): Promise<void> {
     mask_all_element_attributes: true,
     disable_surveys: true,
     // Session replay: every text and input masked, images and videos left
-    // out (gallery photos, backgrounds); password fields never recorded.
+    // out (gallery photos, backgrounds); password fields never recorded; no
+    // network requests (their addresses, headers, bodies) or console logs.
     disable_session_recording: false,
+    enable_recording_console_log: false,
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: '*',
       maskInputOptions: { password: true, email: true },
       blockSelector: 'img, video, picture, [data-ph-block]',
       recordCrossOriginIframes: false,
+      recordHeaders: false,
+      recordBody: false,
+      maskCapturedNetworkRequestFn: () => null,
     },
     capture_exceptions: true,
     // The web app's CSP allows its own scripts only: its build bundles
@@ -125,7 +162,7 @@ async function startPostHog(installId: string): Promise<void> {
     before_send: (event) => (isNoise(event) ? null : sanitizeEvent(event)),
   })
 
-  // Turned off earlier on this device, then on again: PostHog keeps its own
+  // Declined earlier on this device, then accepted: PostHog keeps its own
   // opt-out, so lift it.
   if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing()
 
@@ -155,13 +192,15 @@ async function startPostHog(installId: string): Promise<void> {
 }
 
 /**
- * Applies the install's choice (Settings > Privacy): on starts PostHog, off
- * stops it at once — no events, no errors, no replay from this window.
+ * Applies this device's answer and the installation's switch: both yes
+ * starts PostHog; either no stops it at once — no events, no errors, no
+ * replay from this window.
  */
 export function applyConsent(consent: AnalyticsConsent): void {
   if (isPostHogDisabledRoute()) return
-  if (consent.enabled) {
-    void startPostHog(consent.installId)
+  const distinctId = consentedDistinctId(consent)
+  if (distinctId) {
+    void startPostHog(consent.installId, distinctId)
     return
   }
   setPostHogConsent(false)
@@ -185,14 +224,16 @@ async function syncConsent(attempt = 1): Promise<void> {
 }
 
 /**
- * Starts PostHog at once when this device last heard usage data is on;
- * otherwise only once the server says so. A device that never asked sends
- * nothing until it knows.
+ * Starts PostHog at once when this device accepted and last heard the
+ * installation's switch was on; otherwise only once the server says so. A
+ * device that never answered sends nothing, and keeps no id.
  */
 export function initPostHog(): void {
   if (isPostHogDisabledRoute()) return
   const cached = getCachedConsent()
-  if (cached?.enabled) void startPostHog(cached.installId)
+  if (answerIn(cached) !== 'accepted') forgetDeviceId()
+  const distinctId = cached && consentedDistinctId(cached)
+  if (cached && distinctId) void startPostHog(cached.installId, distinctId)
   void syncConsent()
 }
 

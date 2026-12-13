@@ -7,7 +7,7 @@ The list of events and properties lives in one place in the code,
 
 ## English
 
-Church Hub sends anonymous usage data so we can see how the app is used, find problems and improve it. It cannot tell who you are or which church you are.
+Church Hub can send anonymous usage data so we can see how the app is used, find problems and improve it. It is opt-in: each device asks first, and sends nothing until its user says yes (see [Asking first, and how to stop](#asking-first-and-how-to-stop)). It cannot tell who you are or which church you are.
 
 ### What we collect
 
@@ -40,13 +40,13 @@ Church Hub sends anonymous usage data so we can see how the app is used, find pr
 | `app_started` | The desktop app started | nothing else |
 | `$exception` | The desktop app crashed or hit an error, such as its server stopping unexpectedly: its message, type and where in the code | nothing else |
 
-It reads your choice from `analytics.json` (see below) before each event, so the switch counts even while the server is down. The phone apps send none of these: there, only the app window reports.
+It reads the church computer's answer and the installation's switch from `analytics.json` (see below) before each event, so a change counts at once, even while the server is down, and it never writes that file. It sends nothing before the computer's user said yes. The phone apps send none of these: there, only the app window reports.
 
-**Sent with every event:** `distinct_id` (this device's random id), `route`, `install_id` (this installation's random id), `component` (client, server or tauri for the desktop app itself), `runtime` (desktop app or browser), `release` (the app's version), `environment`.
+**Sent with every event:** `distinct_id` (this device's random id, made once its user said yes; the church computer's windows, server and desktop app all use the computer's), `route`, `install_id` (this installation's random id), `component` (client, server or tauri for the desktop app itself), `runtime` (desktop app or browser), `release` (the app's version), `environment`.
 
 **Device and app:** the operating system and its version, the browser engine and its version, the screen and window size, the app's version and the PostHog library's version.
 
-**Screen recording:** a recording of the app's screen (session replay), to understand problems. Every text and every field is masked: it shows only grey blocks where words were. Pictures and videos are left out. The projection screens (`/screen/…`) are never recorded, and PostHog is not even started there.
+**Screen recording:** a recording of the app's screen (session replay), to understand problems. Every text and every field is masked: it shows only grey blocks where words were. Pictures and videos are left out, and so are network requests (their addresses, headers and bodies) and console messages. The projection screens (`/screen/…`) are never recorded, and PostHog is not even started there.
 
 **What each detail means:** `element` is the button's code name (its test id or `data-analytics` name, numbers removed), never its text; `container` the code name of the area around it; `role` the kind of element; `icon` the name of its icon (for example `trash-2`); `feature` the part of the app (songs, bible, schedules…); `route` the page's pattern, like `/songs/$songId`, never the song or the address; `shortcut` the key combination, like `CommandOrControl+K`; `scope` whether it was pressed in the app or in another program.
 
@@ -64,22 +64,26 @@ As long as PostHog's plan for the project allows: about one year for events and 
 
 ### How it stays anonymous
 
-- Each device gets a random id (kept in the browser's storage), and each installation another one (kept next to the database, in `analytics.json`); neither is linked to your name, email, computer name or account. Before this, the server used the computer's name: it no longer does.
+- A phone or browser gets a random id once its user says yes (kept in its own storage, and forgotten while it has not said yes); the church computer gets one the first time its user says yes (kept next to the database, in `analytics.json`, with its answer); each installation has another one there. None is linked to your name, email, computer name or account. Before this, the server used the computer's name: it no longer does.
 - No person profiles are created (`person_profiles: 'never'`, `$process_person_profile: false`), and `identify()` is never called.
 - Your IP address is not stored: every event carries `$ip: null`, so PostHog does not fill it in, and `$geoip_disable: true`, so it is not used to find your location. The PostHog project's "Discard client IP data" setting is meant to be on as well.
-- Web addresses and IP addresses (also local network ones) are removed from everything sent; the server and the desktop app also remove your home folder (it holds the computer's user name).
+- Every property, error message and stack trace is scrubbed before it is sent, by one function shared by the app windows and the server (`scrubSecrets.ts`) and the same rules in the desktop app (`scrub.rs`): sign-in links (`/api/auth/user/…`), tokens in links (`#t=`, `#g=`, `#c=`, `#remote=`, `?token=`, `?s=` and any other parameter), `Bearer` and `Authorization` values, cookies, passwords, API keys, emails, web addresses, IP addresses (also local network ones) and user folders (`C:\Users\…`, `/Users/…`, `/home/…`). The server and the desktop app also remove their computer's home folder, computer name and user name.
 
 ### What is never collected
 
 The text of buttons and pages, song lyrics, Bible verses, programs and their items, anything you type, file and folder names, names, emails and passwords, your IP address or your network's addresses.
 
-### How to turn it off
+### Asking first, and how to stop
 
-Settings > Privacy > **Share anonymous usage data** (on by default; needs the right to edit settings). From then on no event, error or screen recording is sent, neither by the app windows, nor by the server, nor by the desktop app itself, on every device connected to this app. A window that has heard it is off does not start PostHog at all on its next start; a new device sends nothing until it has asked the server.
+- **Each device asks once:** the desktop app's main window on the church computer, each phone, each browser on the web app. Until its user says yes, the device starts nothing: no PostHog, no events, no errors, no screen recording. "No", or no answer, means nothing is ever sent from it.
+- **The church computer answers for itself as a whole:** its main window asks, and its projection and pop-out windows, its server and the desktop app itself follow that answer. The projection screens never ask.
+- **Changing an answer:** Settings > Privacy > **Share usage data from this device**.
+- **The installation's switch:** Settings > Privacy > **Allow anonymous usage data** (on by default; needs the right to edit settings). When it is off, no device of this installation sends anything, whatever it answered, and none asks.
+- So a device sends only when its own user said yes **and** the switch is on.
 
 ## Română
 
-Church Hub trimite date anonime de utilizare, ca să vedem cum este folosită aplicația, să găsim problemele și s-o îmbunătățim. Din ele nu se poate afla cine ești sau ce biserică ești.
+Church Hub poate trimite date anonime de utilizare, ca să vedem cum este folosită aplicația, să găsim problemele și s-o îmbunătățim. Fiecare dispozitiv te întreabă întâi și nu trimite nimic până nu spui da. Din ele nu se poate afla cine ești sau ce biserică ești.
 
 ### Ce colectăm
 
@@ -93,9 +97,9 @@ Aceleași evenimente și detalii ca în tabelele de mai sus (numele lor sunt cel
 - `$exception`, `warning`, `server_message`: erori și probleme, cu mesajul lor (fără adrese).
 - `$snapshot`: o bucată din înregistrarea ecranului, cu textele ascunse.
 
-Cu fiecare eveniment se trimit: id-ul aleatoriu al dispozitivului, id-ul aleatoriu al instalării, modelul paginii (de exemplu `/songs/$songId`), versiunea aplicației, sistemul de operare și versiunea lui, motorul browserului, dimensiunea ecranului și a ferestrei.
+Cu fiecare eveniment se trimit: id-ul aleatoriu al dispozitivului (creat după ce utilizatorul lui a spus da; ferestrele, serverul și aplicația desktop de pe calculatorul bisericii îl folosesc pe al calculatorului), id-ul aleatoriu al instalării, modelul paginii (de exemplu `/songs/$songId`), versiunea aplicației, sistemul de operare și versiunea lui, motorul browserului, dimensiunea ecranului și a ferestrei.
 
-**Înregistrarea ecranului:** toate textele și toate câmpurile sunt ascunse (în locul cuvintelor apar doar blocuri gri); imaginile și clipurile video sunt lăsate deoparte. Ecranele de proiecție (`/screen/…`) nu sunt înregistrate niciodată.
+**Înregistrarea ecranului:** toate textele și toate câmpurile sunt ascunse (în locul cuvintelor apar doar blocuri gri); imaginile și clipurile video sunt lăsate deoparte, la fel cererile din rețea (adresele, antetele și conținutul lor) și mesajele din consolă. Ecranele de proiecție (`/screen/…`) nu sunt înregistrate niciodată.
 
 ### De ce
 
@@ -111,12 +115,16 @@ Cât permite planul PostHog al proiectului: aproximativ un an pentru evenimente 
 
 ### Cum rămân anonime
 
-Fiecare dispozitiv primește un id aleatoriu, iar fiecare instalare altul; niciunul nu este legat de numele, e-mailul, numele calculatorului sau contul tău. Nu se creează profiluri de persoane. Adresa ta IP nu este păstrată și nu este folosită ca să afle unde te afli. Adresele web și adresele IP (și cele din rețeaua locală) sunt scoase din tot ce se trimite.
+Un dispozitiv primește un id aleatoriu după ce utilizatorul lui spune da, iar fiecare instalare are altul; niciunul nu este legat de numele, e-mailul, numele calculatorului sau contul tău. Nu se creează profiluri de persoane. Adresa ta IP nu este păstrată și nu este folosită ca să afle unde te afli. Din tot ce se trimite (detalii, mesaje de eroare, locul din cod) sunt scoase: linkurile de conectare, tokenurile din linkuri (`#t=`, `?token=` și celelalte), valorile `Bearer` și `Authorization`, cookie-urile, parolele, cheile API, adresele de e-mail, adresele web și IP (și cele din rețeaua locală) și folderele utilizatorilor; serverul și aplicația desktop scot și folderul tău personal, numele calculatorului și numele de utilizator.
 
 ### Ce nu colectăm niciodată
 
 Textul butoanelor și al paginilor, versurile cântărilor, versetele biblice, programele și elementele lor, nimic din ce scrii, nume de fișiere și foldere, nume, adrese de e-mail și parole, adresa ta IP sau adresele din rețeaua ta.
 
-### Cum oprești trimiterea
+### Întâi te întrebăm, și cum oprești trimiterea
 
-Setări > Confidențialitate > **Trimite date anonime de utilizare** (pornit implicit; trebuie dreptul de a modifica setările). De atunci nu se mai trimite niciun eveniment, nicio eroare și nicio înregistrare a ecranului, nici din ferestrele aplicației, nici din server, nici din aplicația desktop, pe toate dispozitivele conectate la această aplicație.
+- **Fiecare dispozitiv întreabă o singură dată:** fereastra principală a aplicației desktop de pe calculatorul bisericii, fiecare telefon, fiecare browser cu aplicația web. Până nu spui da, dispozitivul nu pornește nimic: nici PostHog, nici evenimente, nici erori, nici înregistrarea ecranului. „Nu” sau niciun răspuns înseamnă că de pe el nu se trimite niciodată nimic.
+- **Calculatorul bisericii răspunde pentru tot calculatorul:** întreabă fereastra lui principală, iar ferestrele de proiecție, serverul și aplicația desktop urmează acel răspuns. Ecranele de proiecție nu întreabă niciodată.
+- **Schimbi răspunsul** în Setări > Confidențialitate > **Trimite date de utilizare de pe acest dispozitiv**.
+- **Comutatorul instalării:** Setări > Confidențialitate > **Permite date anonime de utilizare** (pornit implicit; trebuie dreptul de a modifica setările). Când e oprit, niciun dispozitiv al instalării nu trimite nimic, orice ar fi răspuns, și niciunul nu mai întreabă.
+- Așadar un dispozitiv trimite doar dacă utilizatorul lui a spus da **și** comutatorul e pornit.

@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import {
   type APIRequestContext,
@@ -9,6 +9,7 @@ import {
 } from '@playwright/test'
 
 import { TEST_SERVERS } from '../playwright.config'
+import { USAGE_DATA_ANSWER_KEY } from '../src/features/analytics/services/usageDataAnswerKey'
 
 /** No cookies yet: this is where the sessions are made. */
 const SIGNED_OUT = { cookies: [], origins: [] }
@@ -43,7 +44,18 @@ setup('authenticate as super admin', async () => {
         data: { key: 'onboarding_pending', value: 'false' },
       })
       expect(onboardingRes.ok()).toBeTruthy()
+      // No spec sends usage data, nor meets the question "share usage data?"
+      // in front of its page: the installation's switch is off, and the
+      // browsers have answered no. The usage-data specs undo both.
+      const usageDataRes = await chromium.put('/api/analytics', {
+        data: { enabled: false },
+      })
+      expect(usageDataRes.ok()).toBeTruthy()
       await saveSession(chromium, server.storageState)
+      answerUsageDataNo(server.storageState, [
+        server.baseURL,
+        server.publicAppUrl,
+      ])
 
       // The server gives WebKit a different cookie than Chromium (see
       // buildUserAuthCookie), so the WebKit project signs in as WebKit does
@@ -57,6 +69,10 @@ setup('authenticate as super admin', async () => {
       })
       await signInAsSuperAdmin(webkit, server.databasePath)
       await saveSession(webkit, server.webkitStorageState)
+      answerUsageDataNo(server.webkitStorageState, [
+        server.baseURL,
+        server.publicAppUrl,
+      ])
     }),
   )
 })
@@ -97,4 +113,14 @@ async function saveSession(
   mkdirSync(dirname(path), { recursive: true })
   await request.storageState({ path })
   await request.dispose()
+}
+
+/** The browsers' own answer to sharing usage data, saved in each origin's localStorage. */
+function answerUsageDataNo(path: string, origins: string[]): void {
+  const state = JSON.parse(readFileSync(path, 'utf8'))
+  state.origins = origins.map((origin) => ({
+    origin,
+    localStorage: [{ name: USAGE_DATA_ANSWER_KEY, value: 'declined' }],
+  }))
+  writeFileSync(path, JSON.stringify(state, null, 2))
 }

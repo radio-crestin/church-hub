@@ -1,30 +1,58 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { applyConsent } from '~/posthog'
-import { fetchConsent, saveConsent } from '../services/analyticsConsent'
+import {
+  type AnalyticsConsent,
+  fetchConsent,
+  saveConsent,
+} from '../services/analyticsConsent'
+import {
+  answerIn,
+  answersAsComputer,
+  getLocalAnswer,
+  saveAnswer,
+} from '../services/deviceAnswer'
 
-const QUERY_KEY = ['analytics', 'consent']
+const CONSENT_KEY = ['analytics', 'consent']
+const LOCAL_ANSWER_KEY = ['analytics', 'local-answer']
 
-/** The install's "Share anonymous usage data" choice, and a way to change it. */
+/**
+ * The installation's switch (for every device) and this device's own answer,
+ * with ways to change them; PostHog follows both at once.
+ */
 export function useAnalyticsConsent() {
   const queryClient = useQueryClient()
-  const { data, isLoading } = useQuery({
-    queryKey: QUERY_KEY,
+  const { data: consent, isLoading } = useQuery({
+    queryKey: CONSENT_KEY,
     queryFn: fetchConsent,
   })
+  // Re-read when changed here, so every component using it agrees.
+  const { data: localAnswer = null } = useQuery({
+    queryKey: LOCAL_ANSWER_KEY,
+    queryFn: getLocalAnswer,
+    enabled: !answersAsComputer(),
+  })
 
-  const { mutateAsync, isPending } = useMutation({
+  const applied = (next: AnalyticsConsent) => {
+    queryClient.setQueryData(CONSENT_KEY, next)
+    queryClient.setQueryData(LOCAL_ANSWER_KEY, getLocalAnswer())
+    applyConsent(next)
+  }
+  const switchChange = useMutation({
     mutationFn: saveConsent,
-    onSuccess: (consent) => {
-      queryClient.setQueryData(QUERY_KEY, consent)
-      applyConsent(consent)
-    },
+    onSuccess: applied,
+  })
+  const answerChange = useMutation({
+    mutationFn: saveAnswer,
+    onSuccess: applied,
   })
 
   return {
-    enabled: data?.enabled ?? false,
+    enabled: consent?.enabled ?? false,
+    answer: answersAsComputer() ? answerIn(consent ?? null) : localAnswer,
     isLoading,
-    isSaving: isPending,
-    setEnabled: mutateAsync,
+    isSaving: switchChange.isPending || answerChange.isPending,
+    setEnabled: switchChange.mutateAsync,
+    setAnswer: answerChange.mutateAsync,
   }
 }

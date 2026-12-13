@@ -1,7 +1,7 @@
 import type { CaptureResult } from 'posthog-js'
 
 import { getCurrentRoute } from './currentRoute'
-import { scrubValue } from './scrubText'
+import { scrubSecretsIn } from '../../../../../server/src/service/analytics/scrubSecrets'
 import {
   CLIENT_EVENTS,
   COMMON_PROPERTIES,
@@ -27,7 +27,8 @@ function isAllowed(event: string, key: string): boolean {
 
 /**
  * PostHog's `before_send`: lets through only the events and properties in
- * analyticsEvents.ts, takes addresses and IPs out of every text, and puts
+ * analyticsEvents.ts, takes secrets, addresses and user folders out of every
+ * text (scrubSecrets.ts, shared with the server), and puts
  * the route pattern where PostHog would put the page's address. Returns null
  * for any other event (rage clicks, web vitals, surveys, …).
  */
@@ -38,7 +39,7 @@ export function sanitizeEvent(
 
   const properties: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(event.properties ?? {})) {
-    if (isAllowed(event.event, key)) properties[key] = scrubValue(value)
+    if (isAllowed(event.event, key)) properties[key] = scrubSecretsIn(value)
   }
 
   const route = getCurrentRoute()
