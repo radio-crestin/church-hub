@@ -108,8 +108,11 @@ export async function bootBrowserServer(
     } else markSongLibraryPending()
     report('search')
     rebuildStaleSearchIndexes()
-    report('save')
-    await saveToFile(storage, file)
+    // Kept in this browser (OPFS); the demo's lives in memory only.
+    if (storage.pool) {
+      report('save')
+      await saveToFile(storage, storage.pool, file)
+    }
   }
 
   rebuildStaleSearchIndexes()

@@ -64,12 +64,24 @@ async function holdLaterSongs(
 }
 
 /**
- * The landing page's side (an init script): records the messages it hears
- * (`heard`) and what the demo's frame shows the moment it says it is ready
- * (`atReady`).
+ * An init script. The landing page records the messages it hears (`heard`)
+ * and what the demo's frame shows the moment it says it is ready
+ * (`atReady`); the demo, each line its loading page said (`said`).
  */
 function recordFrameAtReady(expected: { title: string; slide: string }) {
-  if (window.top !== window) return
+  if (window.top !== window) {
+    const said: string[] = []
+    Object.assign(window, { said })
+    new MutationObserver(() => {
+      const line = document.getElementById('loading-message')?.textContent
+      if (line && said.at(-1) !== line) said.push(line)
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
+    return
+  }
   const heard: string[] = []
   Object.assign(window, { heard })
   window.addEventListener('message', (event) => {
@@ -164,6 +176,12 @@ test.describe
         slide: true,
         waits: 0,
       })
+      // Its loading page said what it did; it never saved, in memory only.
+      const said = await demo.evaluate(
+        () => (window as unknown as { said: string[] }).said,
+      )
+      expect(said.length).toBeGreaterThan(0)
+      expect(said.join('|')).not.toMatch(/Saving to this device/)
       // Ready while the rest of the library is still on its way: the
       // landing's song open and live, its four bookmarks.
       expect(await libraryLoading(demo)).toMatchObject({ songs: true })
