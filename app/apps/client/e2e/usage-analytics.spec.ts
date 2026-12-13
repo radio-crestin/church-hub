@@ -60,6 +60,12 @@ const SECRETS = [
   ['dir ', 'C:\\Users\\Maria\\Documents'],
   ['dir ', '/home/maria/songs'],
   ['dir ', '/Users/maria/Library'],
+  ['deviceToken: ', 'devTok9a8'],
+  ['auth_token=', 'authTok1b2'],
+  ['"session_token":"', 'sesTok3c4'],
+  ['newPassword=', 'newPwd5e6'],
+  ['relay /signal/', 'sigRoom7f8'],
+  ['link /listen/', 'h1listen9g0'],
 ] as const
 
 test.describe('Anonymous usage data', () => {

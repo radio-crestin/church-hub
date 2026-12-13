@@ -1,8 +1,12 @@
 import type { CaptureResult } from 'posthog-js'
 
+import { churchSlug } from '~/utils/appBasepath'
 import { getCurrentRoute } from './currentRoute'
 import { maskSnapshot } from './maskSnapshot'
-import { scrubSecretsIn } from '../../../../../server/src/service/analytics/scrubSecrets'
+import {
+  type KnownSecrets,
+  scrubSecretsIn,
+} from '../../../../../server/src/service/analytics/scrubSecrets'
 import {
   CLIENT_EVENTS,
   COMMON_PROPERTIES,
@@ -26,12 +30,18 @@ function isAllowed(event: string, key: string): boolean {
   return !!prefix && key.startsWith(prefix)
 }
 
+/** The web app's church, by its address (`/<slug>/…`): never in what is sent. */
+function knownSecrets(): KnownSecrets {
+  const slug = churchSlug()
+  return slug ? { names: [slug] } : {}
+}
+
 /**
  * PostHog's `before_send`: lets through only the events and properties in
  * analyticsEvents.ts, takes secrets, addresses and user folders out of every
  * text (scrubSecrets.ts, shared with the server) and the screen recording
- * (maskSnapshot.ts), and puts the route pattern where PostHog would put the
- * page's address. Returns null for any other event (rage clicks, web vitals,
+ * (maskSnapshot.ts), and puts the route pattern wherever an address or path
+ * would be. Returns null for any other event (rage clicks, web vitals,
  * surveys, …).
  */
 export function sanitizeEvent(
@@ -41,13 +51,14 @@ export function sanitizeEvent(
 
   const route = getCurrentRoute()
   const page = `app://church-hub${route}`
+  const known = knownSecrets()
   const properties: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(event.properties ?? {})) {
     if (!isAllowed(event.event, key)) continue
     properties[key] =
       key === '$snapshot_data'
-        ? maskSnapshot(value, page, {})
-        : scrubSecretsIn(value)
+        ? maskSnapshot(value, page, known)
+        : scrubSecretsIn(value, known)
   }
   if (properties.$snapshot_data === null) return null
 
@@ -60,7 +71,7 @@ export function sanitizeEvent(
       $current_url: page,
       $host: 'church-hub',
       $pathname: route,
-      route: properties.route ?? route,
+      route,
       // Anonymous: no person profile, PostHog keeps no IP and looks up no place.
       $process_person_profile: false,
       $ip: null,

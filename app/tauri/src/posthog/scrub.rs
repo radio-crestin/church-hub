@@ -11,15 +11,23 @@ use serde_json::Value;
 /// A path separator as messages print it: `/`, `\`, or `\\` (JSON, `{:?}`).
 const SEPARATOR: &str = r"(?:\\{1,2}|/)+";
 
+/// A name that holds a secret, in any case or style: `deviceToken`, `auth_token`, `x-api-key`.
+const SECRET_NAME: &str = "token|secret|password|passwd|pwd|api[_-]?key|authorization|cookie|credential|passphrase|private[_-]?key";
+
+static SECRET_KEY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("(?i){SECRET_NAME}")).unwrap());
+
 static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
     [
         // Sign-in links: /api/auth/user/<token>
         (r#"(?i)/api/auth/user/[^\s/?#"'<>]+"#, "/api/auth/user/<redacted>"),
+        // Relay rooms, listener and song links: /signal/<secret>/check, /listen/<secret>, /song/<link>
+        (r#"(?i)/(signal|listen|song)/[^\s/?#"'<>]+"#, "/${1}/<redacted>"),
         // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
         (r#"([?#&][\w.-]+=)[^&#\s"'<>]*"#, "${1}<redacted>"),
         (r"(?i)\b(Bearer|Basic)\s+[\w.~+/=-]+", "${1} <redacted>"),
         (
-            r#"(?i)\b(authorization|cookie|set-cookie|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|client[_-]?secret|password|passwd|pwd)(["']?\s*[:=]\s*["']?)[^\s"',;&]+"#,
+            r#"(?i)\b([\w-]*?(?:SECRET_NAME)[\w-]*)(["']?\s*[:=]\s*["']?)[^\s"',;&]+"#,
             "${1}${2}<redacted>",
         ),
         (
@@ -40,7 +48,10 @@ static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
         (r#"/(?:Users|home)/[^/\s"']+"#, "~"),
     ]
     .into_iter()
-    .map(|(pattern, replacement)| (Regex::new(pattern).unwrap(), replacement))
+    .map(|(pattern, replacement)| {
+        let pattern = pattern.replace("SECRET_NAME", SECRET_NAME);
+        (Regex::new(&pattern).unwrap(), replacement)
+    })
     .collect()
 });
 
@@ -97,7 +108,7 @@ pub fn scrub_text(text: &str, known: &Known) -> String {
     )
 }
 
-/// The same scrub over every string in a JSON value.
+/// The same scrub over every string in a JSON value; a text under a secret's name goes whole.
 pub fn scrub_value(value: Value, known: &Known) -> Value {
     match value {
         Value::String(text) => Value::String(scrub_text(&text, known)),
@@ -107,7 +118,13 @@ pub fn scrub_value(value: Value, known: &Known) -> Value {
             .collect(),
         Value::Object(map) => map
             .into_iter()
-            .map(|(key, item)| (key, scrub_value(item, known)))
+            .map(|(key, item)| {
+                let item = match item {
+                    Value::String(_) if SECRET_KEY.is_match(&key) => "<redacted>".into(),
+                    other => scrub_value(other, known),
+                };
+                (key, item)
+            })
             .collect(),
         other => other,
     }
@@ -189,6 +206,16 @@ mod tests {
     }
 
     #[test]
+    fn removes_relay_listener_and_song_link_secrets() {
+        assert_eq!(
+            scrub("GET https://relay.example/signal/sigS9/check failed"),
+            "GET <address>/signal/<redacted>/check failed"
+        );
+        assert_eq!(scrub("open /listen/h1abcdef now"), "open /listen/<redacted> now");
+        assert_eq!(scrub("/song/lnk123?s=x"), "/song/<redacted>?s=<redacted>");
+    }
+
+    #[test]
     fn removes_credentials_and_keys() {
         assert_eq!(
             scrub("Authorization: Bearer eyJ.abc-def"),
@@ -203,6 +230,25 @@ mod tests {
             r#"{"api_key":"<redacted>"}"#
         );
         assert_eq!(scrub("key sk-abcdefghijklmnopqrstu"), "key <key>");
+    }
+
+    #[test]
+    fn removes_secrets_under_any_name_and_style() {
+        assert_eq!(scrub("deviceToken: dt9a8b"), "deviceToken: <redacted>");
+        assert_eq!(scrub("auth_token=at1b2c"), "auth_token=<redacted>");
+        assert_eq!(
+            scrub(r#"{"session_token":"st3c4d"}"#),
+            r#"{"session_token":"<redacted>"}"#
+        );
+        assert_eq!(scrub("newPassword=np5e6f"), "newPassword=<redacted>");
+        assert_eq!(scrub("x-api-key: xk7g8h"), "x-api-key: <redacted>");
+        assert_eq!(
+            scrub_value(
+                json!({ "deviceToken": "dt9a8b", "nested": { "refresh_token": "r1", "ok": "fine", "apiKeyConfigured": true } }),
+                &Known::default(),
+            ),
+            json!({ "deviceToken": "<redacted>", "nested": { "refresh_token": "<redacted>", "ok": "fine", "apiKeyConfigured": true } })
+        );
     }
 
     #[test]

@@ -1,9 +1,10 @@
 /**
  * Takes out of a text sent to PostHog anything that could point at a person,
- * a church or a way in (docs/privacy-policy.md): sign-in links, tokens in
- * query strings and fragments, credentials, API keys, emails, web and IP
- * addresses, home and user folders. Pure (no Node), so the client and the
- * server share it; the desktop shell has the same rules in Rust
+ * a church or a way in (docs/privacy-policy.md): sign-in, listener, relay and
+ * song links, tokens in query strings and fragments, credentials under any
+ * name (`deviceToken`, `auth_token`, `newPassword`), API keys, emails, web
+ * and IP addresses, home and user folders. Pure (no Node), so the client and
+ * the server share it; the desktop shell has the same rules in Rust
  * (app/tauri/src/posthog/scrub.rs).
  */
 
@@ -15,15 +16,25 @@ export interface KnownSecrets {
 
 const SEPARATOR = String.raw`(?:\\{1,2}|/)+`
 
+/** A name that holds a secret, in any case or style: `deviceToken`, `auth_token`, `x-api-key`. */
+const SECRET_NAME =
+  'token|secret|password|passwd|pwd|api[_-]?key|authorization|cookie|credential|passphrase|private[_-]?key'
+const SECRET_KEY = new RegExp(SECRET_NAME, 'i')
+
 const RULES: [RegExp, string][] = [
   // Sign-in links: /api/auth/user/<token>
   [/\/api\/auth\/user\/[^\s/?#"'<>]+/gi, '/api/auth/user/<redacted>'],
+  // Relay rooms, listener and song links: /signal/<secret>/check, /listen/<secret>, /song/<link>
+  [/\/(signal|listen|song)\/[^\s/?#"'<>]+/gi, '/$1/<redacted>'],
   // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
   [/([?#&][\w.-]+=)[^&#\s"'<>]*/g, '$1<redacted>'],
   [/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, '$1 <redacted>'],
   // name: value and name=value secrets, as headers, JSON and settings print them
   [
-    /\b(authorization|cookie|set-cookie|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|client[_-]?secret|password|passwd|pwd)(["']?\s*[:=]\s*["']?)[^\s"',;&]+/gi,
+    new RegExp(
+      `\\b([\\w-]*?(?:${SECRET_NAME})[\\w-]*)(["']?\\s*[:=]\\s*["']?)[^\\s"',;&]+`,
+      'gi',
+    ),
     '$1$2<redacted>',
   ],
   // API keys by their known shapes (OpenAI, Google, GitHub, Slack, AWS)
@@ -92,7 +103,7 @@ export function scrubSecrets(text: string, known: KnownSecrets = {}): string {
   )
 }
 
-/** The same over every string in a JSON-like value. */
+/** The same over every string in a JSON-like value; a text under a secret's name goes whole. */
 export function scrubSecretsIn<T>(value: T, known: KnownSecrets = {}): T {
   if (typeof value === 'string') return scrubSecrets(value, known) as T
   if (Array.isArray(value)) {
@@ -102,9 +113,22 @@ export function scrubSecretsIn<T>(value: T, known: KnownSecrets = {}): T {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [
         key,
-        scrubSecretsIn(item, known),
+        typeof item === 'string' && SECRET_KEY.test(key)
+          ? '<redacted>'
+          : scrubSecretsIn(item, known),
       ]),
     ) as T
   }
   return value
+}
+
+/**
+ * A request's path as its route (`/api/songs/12` → `/api/songs/:id`): ids
+ * and anything not a plain word go, and the secrets above.
+ */
+export function routeOf(path: string): string {
+  return scrubSecrets(path)
+    .split('/')
+    .map((part) => (/^[a-z][a-z_-]*$|^<\w+>$|^$/i.test(part) ? part : ':id'))
+    .join('/')
 }

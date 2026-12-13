@@ -3,8 +3,10 @@
  * Logs request method, path, duration, status code, and errors.
  * Controlled by DEBUG environment variable.
  */
+
 import { createLogger } from './logger'
 import { reportError } from './reportError'
+import { routeOf } from '../service/analytics'
 
 const logger = createLogger('http')
 
@@ -90,5 +92,6 @@ export function logApiError(
 
   // reportError persists to the on-disk log AND PostHog (previously this was
   // PostHog-only, so API errors never reached the log file users attach).
-  reportError(err, 'api-handler', { method, path, duration })
+  // The route, not the path: its ids and secrets stay in the line above.
+  reportError(err, 'api-handler', { method, route: routeOf(path), duration })
 }
