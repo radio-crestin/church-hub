@@ -16,6 +16,8 @@ What Google Play and the App Store need to list the phone app (`docs/mobile-apps
 
 Every text below is within its store's limit: the counts in brackets are characters, measured on the text as written here.
 
+**File the data forms only once `fix/shell-telemetry-privacy` is in the release.** The answers below describe the app after it: PostHog is opt-in on each device (nothing is sent until that device's user accepts, and Settings > Privacy still stops every device), every report is anonymous (a random device id, `$ip: null`, `$geoip_disable`, no person profiles), and the native shell sends nothing from phones. Before it, the shell reported its start and crashes whatever the setting said, so crash logs and diagnostics would have been required.
+
 ## Romanian (primary)
 
 ### Name and title
@@ -44,7 +46,7 @@ Words already in the name or subtitle (Church, Hub, cântări, Biblia, proiector
 proiecție,biserică,versete,slujbă,telecomandă,imnuri,laudă,închinare,predică,biblie,psalmi
 ```
 
-### Description, both stores [1551 / 4000]
+### Description, both stores [1514 / 4000]
 
 ```text
 Cu Church Hub pe telefon afișezi cântările și Biblia pe ecranul bisericii de oriunde din sală, chiar și de lângă amvon.
@@ -70,7 +72,7 @@ Church Hub e gratuit, fără abonament și fără reclame. Codul e public pe Git
 
 Datele rămân ale bisericii
 
-Cântările, prezentările și setările stau pe calculatorul bisericii. Camera e folosită doar ca să scanezi codul de conectare. Aplicația trimite date anonime de utilizare, pe care biserica le poate opri din Setări > Confidențialitate.
+Cântările, prezentările și setările stau pe calculatorul bisericii. Camera e folosită doar ca să scanezi codul de conectare. Datele anonime de utilizare se trimit doar dacă le accepți pe telefon.
 
 Ai nevoie de un calculator cu Church Hub. Îl descarci gratuit de pe hub.radiocrestin.ro.
 ```
@@ -109,7 +111,7 @@ Scan the code on the church computer and move through a song's slides from anywh
 worship,lyrics,projector,presentation,remote,slides,hymns,sermon,verses,praise,romanian,scripture
 ```
 
-### Description, both stores [1486 / 4000]
+### Description, both stores [1462 / 4000]
 
 ```text
 With Church Hub on your phone, you put songs and Bible verses on the church screen from anywhere in the room, even from the pulpit.
@@ -135,7 +137,7 @@ Church Hub is free, with no subscription and no ads. Its code is public on GitHu
 
 The church's data stays the church's
 
-Songs, presentations and settings stay on the church computer. The camera is used only to scan the pairing code. The app sends anonymous usage data, which the church can turn off in Settings > Privacy.
+Songs, presentations and settings stay on the church computer. The camera is used only to scan the pairing code. Anonymous usage data is sent only if you accept it on the phone.
 
 You need a computer with Church Hub. Download it for free at hub.radiocrestin.ro.
 ```
@@ -232,15 +234,14 @@ Data types collected (all others: not collected):
 
 | Data type | Collected | Shared | Processed ephemerally | Required or optional | Purposes |
 |---|---|---|---|---|---|
-| App activity: App interactions (pages opened by their route pattern, buttons pressed by their code name, the masked screen recording) | Yes | No | No | Optional: Settings > Privacy turns it off | Analytics |
-| App info and performance: Crash logs | Yes | No | No | Required | Analytics |
-| App info and performance: Diagnostics (start-up failures, warnings, system and browser engine versions, screen size) | Yes | No | No | Required | Analytics |
-| Device or other IDs (a random id for the device and one for the installation, made by the app) | Yes | No | No | Optional: Settings > Privacy turns it off | Analytics |
+| App activity: App interactions (pages opened by their route pattern, buttons pressed by their code name, the masked screen recording) | Yes | No | No | Optional | Analytics |
+| App info and performance: Crash logs (the error, its type and where in the code) | Yes | No | No | Optional | Analytics |
+| App info and performance: Diagnostics (start-up failures, warnings, system and browser engine versions, screen size) | Yes | No | No | Optional | Analytics |
+| Device or other IDs (a random id for the device and one for the installation, made by the app) | Yes | No | No | Optional | Analytics |
 
-**Uncertain:**
-- Crash logs and diagnostics are "required" because the app's native shell (`app/tauri/src/lib.rs`) reports its start and its crashes to PostHog whatever Settings > Privacy says. Once it obeys that setting, both become optional.
-- "Optional" here means the church can turn usage data off (it is on by default, and needs the right to edit settings). If Play reads optional as opt-in only, mark them required.
-- Remote access: to connect from outside the church's network, the phone and the computer swap their connection details (WebRTC offers, which hold network addresses) through our signaling relay, kept 60 seconds. Play has no IP-address data type and they are not used for location, so they are not declared. Mark "Approximate location" if Play's reviewer asks.
+All four are optional because each device asks its user first and sends nothing until they accept; Settings > Privacy stops them on every device. None is sold.
+
+**Uncertain:** to connect from outside the church's network (Access from anywhere), the phone and the computer swap their connection details (WebRTC offers, which hold network addresses) through our signaling relay, kept 60 seconds. Play has no IP-address data type and they are not used for location, so they are not declared. Mark "Approximate location" if Play's reviewer asks.
 
 When Google sign-in reaches the phone (the no-account mode is the web app's, which signs in with Google for Church Hub Cloud), add Personal info: Email address and Name, collected, not shared, optional, for Account management and App functionality. A deletion link then becomes required, and there is none yet: see [Before you submit](#before-you-submit).
 
@@ -258,7 +259,7 @@ When Google sign-in reaches the phone (the no-account mode is the web app's, whi
 | Diagnostics: Other Diagnostic Data | No | No | Analytics |
 | Identifiers: Device ID (random, made by the app) | No | No | Analytics |
 
-**Uncertain:** "Not linked" rests on the ids being random and made by the app, with no account, name, email or IP address beside them (`person_profiles: 'never'`, `$ip: null`). Apple's definition counts data tied to a device as linked unless it is de-identified. If you read the persistent random id as such a tie, mark all four as linked; that changes the label, not the app.
+Not linked: every report carries only a random id the app made, with no account, name, email or IP address beside it (`person_profiles: 'never'`, `$ip: null`, `$geoip_disable`), and nothing is collected until the device's user accepts. **Uncertain:** Apple counts data tied to a device as linked unless it is de-identified; if App Review reads the persistent random id as such a tie, mark all four as linked. That changes the label, not the app.
 
 With Google sign-in on the phone: Contact Info: Email Address and Name, linked, not tracking, App Functionality.
 
@@ -290,7 +291,7 @@ Does the app contain, show or access third-party content? Yes: the song lyrics a
 ## Before you submit
 
 - **The demo on the first screen** (phone-start, phone-demo): both stores' reviewers need it to get in.
-- **The native shell's PostHog** (`app/tauri/src/lib.rs:105-150`) sends its start and crash reports whatever Settings > Privacy says, with an id made of the system and the user name. Fixing it makes crash data optional on both forms and keeps the privacy policy's promise.
+- **`fix/shell-telemetry-privacy` in the release**: the forms above assume it (opt-in per device, anonymous reports, no shell reports from phones).
 - **Google sign-in on the phone**, if the no-account mode brings it:
   - Apple 4.8 asks for an equivalent sign-in that limits data to name and email and lets the user hide the email (Sign in with Apple qualifies).
   - Apple 5.1.1(v) asks for account deletion inside the app, and Play asks for a deletion link. `DELETE /backup/account` exists in churchhub-backend, but nothing in the app calls it.
