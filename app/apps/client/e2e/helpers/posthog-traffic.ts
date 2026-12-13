@@ -42,21 +42,32 @@ const recorderScript = () =>
     'utf8',
   )
 
-/** What PostHog's project settings answer: the recording on, or off. */
-const remoteConfig = (recording: boolean) => ({
-  featureFlags: {},
-  flags: {},
-  sessionRecording: recording ? { endpoint: '/s/' } : false,
-})
+/**
+ * What PostHog's project settings answer: the recording on or off, and, with
+ * `networkAndConsole`, asking for network requests and console messages too.
+ */
+function remoteConfig(recording: boolean, networkAndConsole: boolean) {
+  const everything = networkAndConsole && {
+    consoleLogRecordingEnabled: true,
+    networkPayloadCapture: { recordHeaders: true, recordBody: true },
+  }
+  return {
+    featureFlags: {},
+    flags: {},
+    capturePerformance: networkAndConsole && { network_timing: true },
+    sessionRecording: recording ? { endpoint: '/s/', ...everything } : false,
+  }
+}
 
 /**
  * Answers every PostHog request and keeps what was sent. The page looks like
  * a person's browser, not an automated one: PostHog drops a bot's events.
- * With `recording`, the project records the screen, as PostHog's would.
+ * With `recording`, the project records the screen, as PostHog's would; with
+ * `networkAndConsole`, its settings ask for requests and console messages too.
  */
 export async function interceptPostHog(
   page: Page,
-  { recording = false } = {},
+  { recording = false, networkAndConsole = false } = {},
 ): Promise<PostHogTraffic> {
   const traffic: PostHogTraffic = { requests: [], events: [] }
   await page.addInitScript(() => {
@@ -88,7 +99,9 @@ export async function interceptPostHog(
       return route.fulfill({ contentType: 'text/javascript', body: '' })
     }
     if (/\/flags|\/config/.test(request.url())) {
-      return route.fulfill({ json: remoteConfig(recording) })
+      return route.fulfill({
+        json: remoteConfig(recording, networkAndConsole),
+      })
     }
     return route.fulfill({ json: { status: 1 } })
   })

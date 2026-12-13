@@ -58,6 +58,9 @@ export function postHogOptions(distinctId: string): Partial<PostHogConfig> {
     mask_all_element_attributes: true,
     disable_surveys: true,
     disable_session_recording: false,
+    // No console messages or network requests in the replay: off here (and
+    // capture_performance above), and their events dropped again in
+    // before_send (maskSnapshot.ts), whatever PostHog's project settings ask.
     enable_recording_console_log: false,
     session_recording: {
       maskAllInputs: true,

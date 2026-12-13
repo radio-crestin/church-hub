@@ -74,3 +74,40 @@ test('the screen recording keeps no name, email, address or link secret', async 
   }
   expect(sent).not.toContain(new URL(baseURL ?? '').host)
 })
+
+test('the recording holds no network request or console message, whatever PostHog asks for', async ({
+  page,
+}) => {
+  await setUsageData(page, true)
+  const traffic = await interceptPostHog(page, {
+    recording: true,
+    networkAndConsole: true,
+  })
+  await forgetAnswer(page)
+  await answer(page, true)
+  await page.reload()
+  // Once the recorder runs (its first full snapshot went), so it would hear them.
+  await expect
+    .poll(() => recorded(traffic).some(({ type }) => type === 2), {
+      timeout: 30000,
+    })
+    .toBe(true)
+
+  await page.evaluate(async (secret) => {
+    // biome-ignore lint/suspicious/noConsole: a console message the recording must not hold
+    console.log(`console ${secret}`)
+    // biome-ignore lint/suspicious/noConsole: a console error the recording must not hold
+    console.error(`console error ${secret}`)
+    await fetch(`/api/analytics?probe=${secret}`)
+    document.body.insertAdjacentHTML('beforeend', '<i class="rec-probe-2"></i>')
+  }, PERSON.secret)
+
+  await expect
+    .poll(() => JSON.stringify(recorded(traffic)).includes('rec-probe-2'), {
+      timeout: 30000,
+    })
+    .toBe(true)
+  const events = recorded(traffic)
+  expect(events.filter(({ type }) => type === 6)).toEqual([])
+  expect(JSON.stringify(events)).not.toContain(PERSON.secret)
+})

@@ -9,7 +9,9 @@ import {
  * they reach before_send) with nothing that could point at a person, a church
  * or a way in. Its text and inputs come masked (postHogOptions.ts); rrweb
  * masks no attribute, so this does: what people read (a title, a label) is
- * starred, addresses are emptied, the page's address becomes its route.
+ * starred, addresses are emptied, the page's address becomes its route. And
+ * whatever PostHog's project settings ask for, no network request or console
+ * message goes: every rrweb plugin event is dropped.
  */
 
 /** Attributes people read: their text could be a name or an email. */
@@ -50,6 +52,8 @@ const EVENT_FULL_SNAPSHOT = 2
 const EVENT_INCREMENTAL = 3
 const EVENT_META = 4
 const EVENT_CUSTOM = 5
+/** rrweb plugins' events: rrweb/network@1 (requests), rrweb/console@1 (console). */
+const EVENT_PLUGIN = 6
 const SOURCE_MUTATION = 0
 
 type Attributes = Record<string, unknown>
@@ -152,18 +156,28 @@ function maskEvent(
   }
 }
 
-/** One recorded event, or posthog-js's batch of them. */
+const isRecordedEvent = (value: unknown): value is RecordedEvent =>
+  !!value && typeof value === 'object' && 'type' in value
+
+/**
+ * Whether the event may go once masked: never a plugin event, nor one
+ * posthog-js compressed (it marks those with `cv`; compress_events: false
+ * should prevent it), whose content cannot be checked.
+ */
+const mayGo = (event: unknown): event is RecordedEvent =>
+  isRecordedEvent(event) && event.type !== EVENT_PLUGIN && !('cv' in event)
+
+/** One recorded event, or posthog-js's batch of them; null when nothing in it may go. */
 export function maskSnapshot(
   snapshot: unknown,
   page: string,
   known: KnownSecrets,
 ): unknown {
   if (Array.isArray(snapshot)) {
-    return snapshot.map((event) => maskSnapshot(event, page, known))
+    const kept = snapshot
+      .map((event) => maskSnapshot(event, page, known))
+      .filter((event) => event !== null)
+    return kept.length > 0 ? kept : null
   }
-  if (snapshot && typeof snapshot === 'object' && 'type' in snapshot) {
-    return maskEvent(snapshot as RecordedEvent, page, known)
-  }
-  // Compressed after all: nothing in it can be checked, so nothing goes.
-  return null
+  return mayGo(snapshot) ? maskEvent(snapshot, page, known) : null
 }
