@@ -1,4 +1,6 @@
+import { claimDemoSession } from './demoSession'
 import type { Tour } from './tour'
+import { DEMO_SESSION_PARAM } from '../../../client/src/features/demo/demoSession'
 
 /**
  * The hero's real app. On a wide screen it is what the visitor meets: the
@@ -9,9 +11,11 @@ import type { Tour } from './tour'
  * "Watch the video tour" switches to the guided tour (src/client/tour.ts)
  * and "Try the app" back, the app kept as the visitor left it. Below 64rem,
  * or without the preload, the tour plays and "Try the app" loads the app on
- * request (below 64rem it opens the whole demo). The contract:
- * docs/landing-demo.md. `data-mode`: app or tour; `data-live`: loading
- * (frames requested), booting (the app's page is up), ready (it said so).
+ * request (below 64rem it opens the whole demo). Once it is ready, the
+ * church's screen opens in a tab of its own, in step with the app (this
+ * tab's demo session). The contract: docs/landing-demo.md. `data-mode`: app
+ * or tour; `data-live`: loading (frames requested), booting (the app's page
+ * is up), ready (it said so).
  */
 const WIDE = '(width >= 64rem)'
 const READY = 'church-hub-demo:ready'
@@ -87,24 +91,33 @@ function scaledFrame(
   return frame
 }
 
+/** `url` as a page of this tab's demo session, when it has one. */
+function inSession(url: string, session: string | null) {
+  const page = new URL(url, location.href)
+  if (session) page.searchParams.set(DEMO_SESSION_PARAM, session)
+  return page.href
+}
+
 interface Parts {
   start: HTMLAnchorElement
   appScreen: Element
   screen: Element
+  openScreen: HTMLAnchorElement
 }
 
 function connectDemo(scene: HTMLElement, tour: Tour, parts: Parts) {
-  const { start, appScreen, screen } = parts
+  const { start, appScreen, screen, openScreen } = parts
   const wide = matchMedia(WIDE)
 
   /** The app and its screen, once: they stay while the tour plays. */
-  function load() {
+  async function load() {
     if (scene.dataset.live) return
     scene.dataset.live = 'loading'
+    const session = await claimDemoSession()
     const app = scaledFrame(
       appScreen,
       {
-        src: start.href,
+        src: inSession(start.href, session),
         title: start.dataset.frameTitle ?? '',
         sandbox: APP_SANDBOX,
       },
@@ -131,6 +144,11 @@ function connectDemo(scene: HTMLElement, tour: Tour, parts: Parts) {
       if (event.origin !== location.origin || event.data?.type !== READY) return
       scene.dataset.live = 'ready'
     })
+    // Where tabs can share the demo's server, its screen opens in one.
+    if (session) {
+      openScreen.href = inSession(openScreen.href, session)
+      openScreen.hidden = false
+    }
   }
 
   function setMode(mode: Mode) {
@@ -138,7 +156,7 @@ function connectDemo(scene: HTMLElement, tour: Tour, parts: Parts) {
     if (mode === 'app') {
       tour.pause()
       tour.show(OPENING_STEP)
-      load()
+      void load()
     } else {
       tour.restart()
     }
@@ -163,7 +181,7 @@ function connectDemo(scene: HTMLElement, tour: Tour, parts: Parts) {
   if (wide.matches && mayPreload()) {
     scene.dataset.mode = 'app'
     tour.show(OPENING_STEP)
-    whenSettledAndNear(scene, load)
+    whenSettledAndNear(scene, () => void load())
   }
 }
 
@@ -172,7 +190,10 @@ export function setUpDemo(tour: Tour) {
   const start = scene?.querySelector<HTMLAnchorElement>('[data-demo-start]')
   const appScreen = scene?.querySelector('.app-screen')
   const screen = scene?.querySelector('.projection-screen .stage')
-  if (scene && start && appScreen && screen) {
-    connectDemo(scene, tour, { start, appScreen, screen })
+  const openScreen = scene?.querySelector<HTMLAnchorElement>(
+    '[data-demo-open-screen]',
+  )
+  if (scene && start && appScreen && screen && openScreen) {
+    connectDemo(scene, tour, { start, appScreen, screen, openScreen })
   }
 }

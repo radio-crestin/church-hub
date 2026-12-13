@@ -154,6 +154,7 @@
       "start": "Try the app",
       "frame": "Church Hub demo",
       "screen": "Church screen showing what the app projects",
+      "openScreen": "Open the screen in a new tab",
       "loading": "Loading the app…",
       "readyLead": "Try it, it’s the real app.",
       "ready": "Pick a song, press “Next” and watch the church screen.",
