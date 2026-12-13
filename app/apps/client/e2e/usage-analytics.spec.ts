@@ -7,6 +7,7 @@ import {
   COMMON_PROPERTIES,
   POSTHOG_PROPERTIES,
   POSTHOG_PROPERTY_PREFIXES,
+  SHELL_EVENTS,
 } from '../src/features/analytics/analyticsEvents'
 
 /**
@@ -260,6 +261,10 @@ test.describe('Anonymous usage data', () => {
       const events = page.getByTestId('privacy-clientEvents')
       for (const name of Object.keys(CLIENT_EVENTS)) {
         await expect(events.getByText(name, { exact: true })).toBeVisible()
+      }
+      const shellEvents = page.getByTestId('privacy-shellEvents')
+      for (const name of Object.keys(SHELL_EVENTS)) {
+        await expect(shellEvents.getByText(name, { exact: true })).toBeVisible()
       }
     })
   }

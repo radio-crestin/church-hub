@@ -14,6 +14,7 @@
     "whatTitle": "What we collect",
     "clientEventsTitle": "From the app window",
     "serverEventsTitle": "From the app's server",
+    "shellEventsTitle": "From the desktop app itself",
     "propertiesLabel": "Also sent",
     "noProperties": "nothing else",
     "propertiesTitle": "What each detail means",
@@ -33,7 +34,7 @@
     "neverTitle": "What is never collected",
     "never": "Button and page text, song lyrics, Bible verses, presentations and the items in them, anything you type, file and folder names, names, email addresses, passwords, your IP address, or addresses on your network.",
     "offTitle": "How to turn it off",
-    "off": "Turn off “Share anonymous usage data” above. App windows and the server will stop sending events, errors, and screen recordings for every device connected to the app."
+    "off": "Turn off “Share anonymous usage data” above. App windows, the server, and the desktop app will stop sending events, errors, and screen recordings for every device connected to the app."
   },
   "clientEvents": {
     "button_pressed": "Someone clicked or pressed a button, link, menu item, tab, or switch.",
@@ -50,6 +51,10 @@
     "app_started": "The server started.",
     "server_message": "A problem the server noticed.",
     "$exception": "An error occurred on the server. We send its message, type, and location in the code."
+  },
+  "shellEvents": {
+    "app_started": "The desktop app started.",
+    "$exception": "The desktop app crashed or hit an error, such as its server stopping unexpectedly. We send its message, type, and location in the code."
   },
   "properties": {
     "element": "The button’s name in the code (test id). The button’s text is never sent.",
@@ -70,7 +75,7 @@
     "user_agent": "Text that identifies the browser engine",
     "message": "The error or warning message (addresses removed)",
     "source": "Which part of the code reported it",
-    "component": "App window (client) or server",
+    "component": "App window (client), server, or desktop app (tauri)",
     "level": "How serious the problem is",
     "distinct_id": "This device’s random ID",
     "install_id": "This installation’s random ID",

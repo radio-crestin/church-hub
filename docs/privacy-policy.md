@@ -33,7 +33,16 @@ Church Hub sends anonymous usage data so we can see how the app is used, find pr
 | `server_message` | A problem the server noticed | `level`, `message`, `source` |
 | `$exception` | An error in the server: its message, type and where in the code | `source` |
 
-**Sent with every event:** `distinct_id` (this device's random id), `route`, `install_id` (this installation's random id), `component` (client or server), `runtime` (desktop app or browser), `release` (the app's version), `environment`.
+**From the desktop app itself** (on a computer, the program that opens the window and starts the server)
+
+| Event | What it means | Sent with it |
+| --- | --- | --- |
+| `app_started` | The desktop app started | nothing else |
+| `$exception` | The desktop app crashed or hit an error, such as its server stopping unexpectedly: its message, type and where in the code | nothing else |
+
+It reads your choice from `analytics.json` (see below) before each event, so the switch counts even while the server is down. The phone apps send none of these: there, only the app window reports.
+
+**Sent with every event:** `distinct_id` (this device's random id), `route`, `install_id` (this installation's random id), `component` (client, server or tauri for the desktop app itself), `runtime` (desktop app or browser), `release` (the app's version), `environment`.
 
 **Device and app:** the operating system and its version, the browser engine and its version, the screen and window size, the app's version and the PostHog library's version.
 
@@ -58,7 +67,7 @@ As long as PostHog's plan for the project allows: about one year for events and 
 - Each device gets a random id (kept in the browser's storage), and each installation another one (kept next to the database, in `analytics.json`); neither is linked to your name, email, computer name or account. Before this, the server used the computer's name: it no longer does.
 - No person profiles are created (`person_profiles: 'never'`, `$process_person_profile: false`), and `identify()` is never called.
 - Your IP address is not stored: every event carries `$ip: null`, so PostHog does not fill it in, and `$geoip_disable: true`, so it is not used to find your location. The PostHog project's "Discard client IP data" setting is meant to be on as well.
-- Web addresses and IP addresses (also local network ones) are removed from everything sent; the server also removes your home folder (it holds the computer's user name).
+- Web addresses and IP addresses (also local network ones) are removed from everything sent; the server and the desktop app also remove your home folder (it holds the computer's user name).
 
 ### What is never collected
 
@@ -66,7 +75,7 @@ The text of buttons and pages, song lyrics, Bible verses, programs and their ite
 
 ### How to turn it off
 
-Settings > Privacy > **Share anonymous usage data** (on by default; needs the right to edit settings). From then on no event, error or screen recording is sent, neither by the app windows nor by the server, on every device connected to this app. A window that has heard it is off does not start PostHog at all on its next start; a new device sends nothing until it has asked the server.
+Settings > Privacy > **Share anonymous usage data** (on by default; needs the right to edit settings). From then on no event, error or screen recording is sent, neither by the app windows, nor by the server, nor by the desktop app itself, on every device connected to this app. A window that has heard it is off does not start PostHog at all on its next start; a new device sends nothing until it has asked the server.
 
 ## Română
 
@@ -79,7 +88,7 @@ Aceleași evenimente și detalii ca în tabelele de mai sus (numele lor sunt cel
 - `button_pressed`: a fost apăsat un buton, un link, un element de meniu, o filă sau un comutator.
 - `shortcut_used`: a fost apăsată o scurtătură de tastatură (niciodată în timp ce scrii într-un câmp).
 - `$pageview` / `$pageleave`: a fost deschisă / părăsită o pagină.
-- `app_started`: fereastra aplicației (sau serverul) a pornit.
+- `app_started`: fereastra aplicației (sau serverul, sau aplicația desktop) a pornit.
 - `startup_failed`: la pornire, aplicația nu a putut ajunge la server.
 - `$exception`, `warning`, `server_message`: erori și probleme, cu mesajul lor (fără adrese).
 - `$snapshot`: o bucată din înregistrarea ecranului, cu textele ascunse.
@@ -110,4 +119,4 @@ Textul butoanelor și al paginilor, versurile cântărilor, versetele biblice, p
 
 ### Cum oprești trimiterea
 
-Setări > Confidențialitate > **Trimite date anonime de utilizare** (pornit implicit; trebuie dreptul de a modifica setările). De atunci nu se mai trimite niciun eveniment, nicio eroare și nicio înregistrare a ecranului, nici din ferestrele aplicației, nici din server, pe toate dispozitivele conectate la această aplicație.
+Setări > Confidențialitate > **Trimite date anonime de utilizare** (pornit implicit; trebuie dreptul de a modifica setările). De atunci nu se mai trimite niciun eveniment, nicio eroare și nicio înregistrare a ecranului, nici din ferestrele aplicației, nici din server, nici din aplicația desktop, pe toate dispozitivele conectate la această aplicație.

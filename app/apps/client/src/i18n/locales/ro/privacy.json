@@ -14,6 +14,7 @@
     "whatTitle": "Ce colectăm",
     "clientEventsTitle": "Din fereastra aplicației",
     "serverEventsTitle": "De la serverul aplicației",
+    "shellEventsTitle": "De la aplicația desktop",
     "propertiesLabel": "Se mai trimite",
     "noProperties": "nimic altceva",
     "propertiesTitle": "Ce înseamnă fiecare detaliu",
@@ -33,7 +34,7 @@
     "neverTitle": "Ce nu colectăm niciodată",
     "never": "Textul butoanelor și al paginilor, versurile cântărilor, versetele biblice, prezentările și elementele din ele, nimic din ce scrii, nume de fișiere și foldere, nume, adrese de email, parole, adresa ta IP sau adresele din rețeaua ta.",
     "offTitle": "Cum oprești trimiterea",
-    "off": "Oprește opțiunea „Trimite date anonime de utilizare” de mai sus. Nici ferestrele aplicației, nici serverul nu vor mai trimite evenimente, erori sau înregistrări ale ecranului pentru vreun dispozitiv conectat la aplicație."
+    "off": "Oprește opțiunea „Trimite date anonime de utilizare” de mai sus. Nici ferestrele aplicației, nici serverul, nici aplicația desktop nu vor mai trimite evenimente, erori sau înregistrări ale ecranului pentru vreun dispozitiv conectat la aplicație."
   },
   "clientEvents": {
     "button_pressed": "Cineva a folosit un buton, un link, o opțiune din meniu, o filă sau un comutator.",
@@ -50,6 +51,10 @@
     "app_started": "Serverul a pornit.",
     "server_message": "O problemă observată de server.",
     "$exception": "A apărut o eroare pe server. Trimitem mesajul, tipul erorii și locul din cod unde a apărut."
+  },
+  "shellEvents": {
+    "app_started": "Aplicația desktop a pornit.",
+    "$exception": "A apărut o eroare în aplicația desktop sau aceasta s-a închis brusc, de exemplu când serverul ei s-a oprit pe neașteptate. Trimitem mesajul, tipul erorii și locul din cod unde a apărut."
   },
   "properties": {
     "element": "Numele butonului în cod (test id). Textul de pe buton nu este trimis.",
@@ -70,7 +75,7 @@
     "user_agent": "Textul care identifică motorul browserului",
     "message": "Mesajul erorii sau al avertismentului (fără adrese)",
     "source": "Partea din cod care a raportat problema",
-    "component": "Fereastra aplicației (client) sau serverul",
+    "component": "Fereastra aplicației (client), serverul sau aplicația desktop (tauri)",
     "level": "Cât de gravă este problema",
     "distinct_id": "ID-ul aleatoriu al acestui dispozitiv",
     "install_id": "ID-ul aleatoriu al acestei instalări",
