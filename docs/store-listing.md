@@ -77,13 +77,13 @@ Cântările, prezentările și setările stau pe calculatorul bisericii. Camera 
 Ai nevoie de un calculator cu Church Hub. Îl descarci gratuit de pe hub.radiocrestin.ro.
 ```
 
-When the phone's first screen offers the demo and the no-account mode (the phone-start and phone-demo work), add after the first paragraph, and drop the last one:
+When the phone's first screen offers the demo and the no-account choice (the phone-start and phone-demo work), replace the last paragraph with these two (the description is then 1723 / 4000). The button names are the app's own (`sections.apiUrl.demo.try` and `sections.apiUrl.start.guest.title` in `settings.json`).
 
 ```text
-Nu ai încă un calculator cu Church Hub? Apasă „Încearcă demo” și vezi cum merge, fără cont.
-```
+Nu ai calculatorul bisericii la îndemână? Apasă „Încearcă demo-ul” și vezi cum merge, într-o biserică demo. Sau alege „Folosește fără cont”: cântările, Biblia și prezentările rămân pe telefon, fără cont și fără calculator.
 
-Check the button's wording against the app once it lands.
+Aplicația pentru calculator o descarci gratuit de pe hub.radiocrestin.ro.
+```
 
 ## English
 
@@ -142,10 +142,12 @@ Songs, presentations and settings stay on the church computer. The camera is use
 You need a computer with Church Hub. Download it for free at hub.radiocrestin.ro.
 ```
 
-With the demo and the no-account mode:
+With the demo and the no-account choice, replace the last paragraph with (then 1651 / 4000):
 
 ```text
-No Church Hub computer yet? Tap "Try the demo" and see how it works, with no account.
+No church computer at hand? Tap "Try the demo" and see how it works in a demo church. Or choose "Use without an account": your songs, Bible and presentations stay on your phone, with no account and no computer.
+
+Download the computer app for free at hub.radiocrestin.ro.
 ```
 
 ## Graphics
@@ -186,7 +188,7 @@ The iPad shots are landscape because the iOS build targets iPad and its wide lay
 Choose "All or some functionality is restricted", and give these instructions:
 
 > Church Hub is the phone remote for the Church Hub desktop app (free, https://hub.radiocrestin.ro): it connects to the church's computer by scanning a QR code.
-> To try it without a church computer, open the app and tap "Try the demo" on the first screen. No account or sign-in is needed.
+> To try it without a church computer, tap "Try the demo" on the first screen (a demo church; nothing you change is kept), or "Use without an account" (the songs and the Bible on the phone itself). Neither needs an account or a sign-in.
 
 This depends on the phone's first screen offering the demo (the phone-start and phone-demo work). Until it lands, a reviewer has nothing to connect to: either wait for it, or keep a test computer running with **Access from anywhere** on during review and give its sign-in link (Settings > Phones on the computer, the link under the QR code), to paste into the app's "Server address" field. Its token signs in to that computer only; make a reviewer account with the Presenter role for it, and delete it after review.
 
@@ -273,7 +275,7 @@ Every content question: None. Messaging, user-generated content, advertising, ga
 - Notes, for the reviewer:
 
 > Church Hub is the phone remote for the Church Hub desktop app (free for macOS, Windows and Linux: https://hub.radiocrestin.ro). A church operator scans the QR code the computer shows in Settings > Phones, then runs the service from the phone: songs, Bible verses and the service plan, shown on the church's projector.
-> To review it without a church computer, tap "Try the demo" on the first screen: it opens the same app on sample data, with no account.
+> To review it without a church computer, tap "Try the demo" on the first screen: it opens the same app in a demo church, with no account. "Use without an account" also works without a computer: the songs and the Bible stay on the phone.
 > The camera is used only to scan that QR code.
 
 The same caveat as Play's App access: this needs the demo on the first screen. Without it, Apple's guidelines 2.1 (app completeness) and 4.2 (minimum functionality) are likely rejections; the fallback is a test computer with Access from anywhere on during review, its sign-in link in the notes, and a short video of the app driving a projector.
@@ -282,7 +284,7 @@ The same caveat as Play's App access: this needs the demo on the first screen. W
 
 - Does the app use encryption? Yes: HTTPS (TLS), and WebRTC's DTLS for remote access, both from the operating system's own networking and WebView.
 - It qualifies for the exemption (standard encryption only, no proprietary algorithms): no export documentation and no French declaration.
-- To skip the question on every upload, `ITSAppUsesNonExemptEncryption` = `NO` can go in `app/tauri/Info.ios.plist`. Not added yet.
+- `ITSAppUsesNonExemptEncryption` = `NO` is set in `app/tauri/Info.ios.plist` (`feat/mobile-store-builds`), so App Store Connect does not ask on each upload.
 
 ### Content rights
 
