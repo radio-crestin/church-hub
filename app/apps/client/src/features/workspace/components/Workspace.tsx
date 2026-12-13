@@ -17,16 +17,24 @@ import {
   Group,
   Panel,
   useDefaultLayout,
-  usePanelRef,
+  useGroupRef,
 } from 'react-resizable-panels'
 
+import { isWebApp } from '~/config'
+import { isDemoPage } from '~/features/demo/demoPaths'
 import { WorkspaceColumnView } from './WorkspaceColumnView'
 import { WorkspaceEditToolbar } from './WorkspaceEditToolbar'
 import { WorkspaceSeparator } from './WorkspaceSeparator'
 import { WorkspaceTabs } from './WorkspaceTabs'
+import {
+  COLUMN_MIN_PERCENT,
+  useLastColumnToggle,
+} from '../hooks/useLastColumnToggle'
+import { usePreviewColumnToggle } from '../hooks/usePreviewColumnToggle'
 import { useWorkspaceEditing } from '../hooks/useWorkspaceEditing'
 import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout'
 import { moveWorkspacePanel } from '../service/moveWorkspacePanel'
+import { sizesWithColumnHidden } from '../service/sizesWithColumnHidden'
 import { parseDropZoneId } from '../service/workspaceDropZoneId'
 import { sizesStorageKey } from '../service/workspaceStorage'
 import type {
@@ -43,6 +51,13 @@ interface WorkspaceProps {
   defaultLayout: WorkspaceLayout
   /** Width each default column opens at, e.g. `['30%', '40%', '30%']`. */
   defaultColumnSizes?: string[]
+  /**
+   * The panel showing the slide (the page's preview). Its column gets a
+   * hide/show button on the divider before it, like the last column's, and
+   * on the web app it opens hidden, its width shared by the columns beside
+   * it, until the operator shows it (a choice the stored sizes keep).
+   */
+  previewPanelId?: string
   /**
    * `true` on small screens: panels stack in their default order, with no
    * resizing and no dragging. The stored desktop arrangement is left untouched.
@@ -84,6 +99,7 @@ export function Workspace({
   panels,
   defaultLayout,
   defaultColumnSizes,
+  previewPanelId,
   stacked,
   stackedAsTabs = false,
   activeTab,
@@ -135,16 +151,30 @@ export function Workspace({
     storage: typeof window === 'undefined' ? undefined : window.localStorage,
   })
 
-  // The last column (the side panels on most pages) can be hidden and brought
-  // back from the divider before it, not only by dragging that divider home.
-  const lastColumnRef = usePanelRef()
-  const [lastColumnCollapsed, setLastColumnCollapsed] = useState(false)
-  const toggleLastColumn = () => {
-    const panel = lastColumnRef.current
-    if (!panel) return
-    if (panel.isCollapsed()) panel.expand()
-    else panel.collapse()
-  }
+  // The last column (the side panels on most pages) and the preview's can be
+  // hidden and brought back from the divider before them, not only by
+  // dragging that divider home. A preview in the first column has no divider
+  // before it, so it gets neither the button nor the hidden start.
+  const lastIndex = columns.length - 1
+  const previewIndex = previewPanelId
+    ? columns.findIndex((column) => column.panelIds.includes(previewPanelId))
+    : -1
+  // The landing's demo keeps its preview: the landing shows a picture of
+  // the page it opens on until it is up (docs/landing-demo.md).
+  const previewStartsHidden = isWebApp && !isDemoPage() && previewIndex > 0
+  const columnDefaultSizes =
+    previewStartsHidden && defaultColumnSizes
+      ? sizesWithColumnHidden(defaultColumnSizes, previewIndex)
+      : defaultColumnSizes
+  const groupRef = useGroupRef()
+  const lastColumn = useLastColumnToggle(defaultColumnSizes?.[lastIndex])
+  const previewColumn = usePreviewColumnToggle(
+    groupRef,
+    previewIndex > 0 && previewIndex < lastIndex
+      ? columns[previewIndex].id
+      : undefined,
+    Number.parseFloat(defaultColumnSizes?.[previewIndex] ?? '40%'),
+  )
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -226,6 +256,7 @@ export function Workspace({
       // sizes are mounted afresh rather than resized from the previous one's.
       key={id}
       id={`${id}-columns`}
+      groupRef={groupRef}
       orientation="horizontal"
       className={
         editing ? 'min-h-0 min-w-0 flex-1' : `min-h-0 min-w-0 ${className}`
@@ -234,17 +265,23 @@ export function Workspace({
       onLayoutChanged={onLayoutChanged}
     >
       {columns.map((column, index) => {
-        const isLastColumn = index > 0 && index === columns.length - 1
+        const isLastColumn = index > 0 && index === lastIndex
+        const isPreviewColumn = index > 0 && index === previewIndex
+        const toggle = isLastColumn ? lastColumn : previewColumn
         return (
           <Fragment key={column.id}>
             {index > 0 ? (
               <WorkspaceSeparator
                 orientation="horizontal"
                 columnToggle={
-                  isLastColumn
+                  isLastColumn || isPreviewColumn
                     ? {
-                        collapsed: lastColumnCollapsed,
-                        onToggle: toggleLastColumn,
+                        collapsed: toggle.collapsed,
+                        onToggle: toggle.toggle,
+                        holds: isPreviewColumn ? 'preview' : 'side',
+                        atEnd: isLastColumn,
+                        besideHiddenColumn:
+                          index - 1 === previewIndex && previewColumn.collapsed,
                       }
                     : undefined
                 }
@@ -255,13 +292,11 @@ export function Workspace({
               className="min-h-0 min-w-0"
               collapsible
               collapsedSize="0%"
-              minSize="10%"
-              defaultSize={defaultColumnSizes?.[index]}
-              panelRef={isLastColumn ? lastColumnRef : undefined}
+              minSize={`${COLUMN_MIN_PERCENT}%`}
+              defaultSize={columnDefaultSizes?.[index]}
+              panelRef={isLastColumn ? lastColumn.panelRef : undefined}
               onResize={
-                isLastColumn
-                  ? (size) => setLastColumnCollapsed(size.asPercentage === 0)
-                  : undefined
+                isLastColumn || isPreviewColumn ? toggle.onResize : undefined
               }
             >
               <WorkspaceColumnView

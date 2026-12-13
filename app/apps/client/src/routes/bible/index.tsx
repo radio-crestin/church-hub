@@ -1775,6 +1775,7 @@ function BiblePage() {
               panels={workspacePanels}
               defaultLayout={BIBLE_WORKSPACE_LAYOUT}
               defaultColumnSizes={['30%', '40%', '30%']}
+              previewPanelId="control"
               stacked={!isLargeScreen}
               stackedAsTabs
               activeTab={phoneTab}

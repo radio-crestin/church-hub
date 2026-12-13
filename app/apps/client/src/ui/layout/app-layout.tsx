@@ -1,5 +1,5 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
@@ -14,6 +14,7 @@ import { useSidebarConfig } from '~/features/sidebar-config'
 import { WebviewRouteManager } from '~/features/sidebar-config/components/WebviewRouteManager'
 import { useDebugMode } from '~/hooks/useDebugMode'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { followKeyboard } from './follow-keyboard'
 import { MobileTabBar } from './mobile-tab-bar'
 import { PhoneBottomBarSlotContext } from './phone-bottom-bar'
 import { Sidebar } from '../sidebar/sidebar'
@@ -49,6 +50,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Auto-clear highlights when slide changes (works globally)
   useAutoClearHighlights()
 
+  // The window ends above a phone's on-screen keyboard (.app-shell).
+  useEffect(followKeyboard, [])
+
   // Full-screen mode for screen/display windows
   if (location.pathname.startsWith('/screen/')) {
     return <>{children}</>
@@ -57,9 +61,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Standalone mode - hide sidebar for native page windows
   if (isStandalone) {
     return (
-      <div className="flex h-screen overflow-hidden bg-app">
+      <div className="app-shell flex overflow-hidden bg-app">
         <main className="flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-right safe-area-bottom overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-app p-3 sm:p-4 md:p-6">
+          <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain bg-app p-3 sm:p-4 md:p-6">
             {children}
           </div>
         </main>
@@ -70,7 +74,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div
-      className="flex h-screen overflow-hidden bg-app"
+      className="app-shell flex overflow-hidden bg-app"
       data-app-pending={pagesLoading || undefined}
     >
       <WebviewRouteManager />
@@ -78,8 +82,16 @@ export function AppLayout({ children }: AppLayoutProps) {
         isMobileMenuOpen={isMobileMenuOpen}
         onMobileMenuChange={setIsMobileMenuOpen}
       />
-      <main className="flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-right safe-area-bottom overflow-hidden">
-        <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto flex flex-col bg-app safe-area-top">
+      {/* The status bar and the home indicator stay clear of the page: the
+          top here, above its scrolling area, so a header stuck to that
+          area's top sits under the status bar, not behind it; the bottom
+          under the phone's bars (they paint behind the home indicator),
+          else here. */}
+      <main className="flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-top safe-area-right max-md:pl-[env(safe-area-inset-left,0px)] lg:pb-(--bottom-inset) overflow-hidden">
+        <div
+          data-page-scroll
+          className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain flex flex-col bg-app"
+        >
           <PhoneDemoBar />
           {/* The top padding is deliberately tighter than the sides: in the
               desktop window the OS title bar already sits above this, so a
@@ -99,7 +111,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             and for the tab bar too unless the bar keeps it). A page keeps its
             phone layout, and so its bar, up to `lg`; the tab bar gives way to
             the sidebar from `md`. */}
-        <div className="group lg:hidden shrink-0">
+        <div className="group lg:hidden shrink-0 pb-(--bottom-inset) has-[[data-testid=mobile-tab-bar],[data-phone-bottom-bar]]:bg-panel">
           <div ref={setPhoneBottomBarSlot} />
           {isPhone && (
             <div className="group-has-[[data-replaces-tab-bar]]:hidden">

@@ -96,7 +96,9 @@
     "newPosition": "Poziție nouă",
     "layout": "Aranjare",
     "hideColumn": "Ascunde coloana laterală",
-    "showColumn": "Afișează coloana laterală"
+    "showColumn": "Afișează coloana laterală",
+    "hidePreview": "Ascunde previzualizarea",
+    "showPreview": "Afișează previzualizarea"
   },
   "actionsMenu": {
     "trigger": "Arată alte acțiuni"

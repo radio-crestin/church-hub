@@ -115,7 +115,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
   - The key is never blue or light blue.
 - **Bookmark:** outline icon in `text-label`; filled in `bookmark` when set.
 - **Preview panel:** the panel keeps the height its row gives it, whatever slide is on screen. Previous / Next sit at its bottom, and the screen fills the room above them (a size container, `PreviewStage`), as large as its proportions allow and centred both ways. The buttons never dim while a slide change is in flight; extra presses are ignored instead.
-- **Column toggle:** the hide/show button on a column divider sits at the top, level with the panel headers.
+- **Column toggle:** the hide/show button on a column divider sits at the top, level with the panel headers. The last column has one (a chevron), and so does the preview's ("Show preview"): a panel opening or closing, never an arrow that could pass for the slides' next; while the preview is hidden it sits in the middle of the gap its two dividers leave. On the web app (not the landing's demo) the preview's column opens hidden, its width shared by the columns beside it, until the operator shows it; the device keeps that choice.
 - **Start-up screen:** a static skeleton of the page being opened, in the theme's colours (three columns for Songs, Bible and Presentations; a stage for Control Room; a nav and panel for Settings). The status sits in a small card at the bottom. No full-screen spinner.
 - **Web app start:** from the sign-in coming back (or a church picked) to its pages, one status card in a 384px column (the logo row above it), drawn in the same place on every page load: a one-line status with a small spinner, and a 4px `primary` bar that fills by step. Only its words change, so nothing moves; it stays until the app has drawn its page. No skeleton here. There is no sign-in page: signing in and choosing a church happen in the church menu.
 - **App icons:** the app icon on every platform, the favicon, the Apple touch icon and the PWA icons are the app mark, rendered from `app/tauri/app-icon.svg`: full-bleed for Windows, Linux and the web, on Apple's 824px grid with a soft shadow for macOS (`app-icon-macos.png`), square and opaque for iOS (`app-icon-ios.png`), and an adaptive foreground and background for Android (`app-icon.json`). The theme colour stays `#0070dd`.
@@ -126,7 +126,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 
 - **Wide screens:** on screens 1360px and wider, the window never scrolls. Panels fill the height, and their lists scroll inside.
 - **Narrower screens:** panels wrap.
-- **Phones:** bottom tabs (Songs, Bible, Schedule, Live), a live mini-player above them, and the side panels in a bottom sheet.
+- **Phones:** bottom tabs (Songs, Bible, Schedule, Live), a live mini-player above them, and the side panels in a bottom sheet. The page title row stays at the top and the bars at the bottom; only the content between them scrolls, never the page itself. The window is the screen the browser shows (`dvh`), ends above the on-screen keyboard, keeps clear of the status bar, and the bottom bars paint behind the home indicator.
 
 ## Light and dark
 

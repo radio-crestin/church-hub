@@ -1137,6 +1137,7 @@ export function SchedulePresenter({
         defaultColumnSizes={
           showAutomationSection ? ['35%', '43%', '22%'] : ['40%', '60%']
         }
+        previewPanelId="preview"
         stacked={!isLargeScreen}
         stackedAsTabs
         className="lg:flex-1 lg:min-h-0"

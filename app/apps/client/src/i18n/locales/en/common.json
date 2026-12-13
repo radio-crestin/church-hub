@@ -96,7 +96,9 @@
     "doneEditing": "Finish",
     "newPosition": "New position",
     "hideColumn": "Hide side column",
-    "showColumn": "Show side column"
+    "showColumn": "Show side column",
+    "hidePreview": "Hide preview",
+    "showPreview": "Show preview"
   },
   "actionsMenu": {
     "trigger": "Show more actions"
