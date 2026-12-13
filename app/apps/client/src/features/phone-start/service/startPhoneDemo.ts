@@ -17,11 +17,11 @@ const logger = createLogger('phone-demo')
 const isOffline = (error: unknown) =>
   !navigator.onLine || error instanceof TypeError
 
-/** The demo can't start without the internet: said plainly, not reported. */
-function showNeedsInternet(): void {
+/** A demo that can't start yet (offline, no sample songs): said plainly, not reported. */
+function showDemoNotice(offline: boolean): void {
   setLoadingError(
-    startupText('demoNeedsInternet'),
-    startupText('demoNeedsInternetHint'),
+    startupText(offline ? 'demoNeedsInternet' : 'demoUnavailable'),
+    startupText(offline ? 'demoNeedsInternetHint' : 'demoUnavailableHint'),
     { label: startupText('retry'), onClick: () => window.location.reload() },
     undefined,
     false,
@@ -30,9 +30,9 @@ function showNeedsInternet(): void {
 
 /**
  * The demo church in the phone app: the web app's demo server in this
- * webview, its songs and Bible read from the backend, then set up as the
- * landing page shows it, a song live (seedDemo). True once the app may
- * show; false: it failed, and the loading page says so.
+ * webview, the sample songs and a Bible read from the internet, then set
+ * up as the landing page shows it, the first song live (seedDemo). True
+ * once the app may show; false: it couldn't, and the loading page says so.
  */
 export async function startPhoneDemo(): Promise<boolean> {
   updateLoadingMessage(startupText('starting'))
@@ -41,8 +41,15 @@ export async function startPhoneDemo(): Promise<boolean> {
     options.language === 'system' ? detectSystemLanguage() : options.language
   try {
     await openDemoServer()
-    await fillPhoneDemoLibrary(language)
-    await seedDemo(options)
+    const titles = await fillPhoneDemoLibrary(language)
+    if (!titles) {
+      showDemoNotice(false)
+      return false
+    }
+    await seedDemo(
+      options,
+      titles.map((title) => ({ title })),
+    )
     return true
   } catch (error) {
     if (!isOffline(error)) {
@@ -50,7 +57,7 @@ export async function startPhoneDemo(): Promise<boolean> {
       return false
     }
     logger.warn(`The demo needs the internet: ${error}`)
-    showNeedsInternet()
+    showDemoNotice(true)
     return false
   }
 }

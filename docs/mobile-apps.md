@@ -14,14 +14,31 @@ The QR code holds the account's sign-in link, `http://<computer>:<port>/api/auth
 ## Without a church computer
 
 With no computer paired, the app opens on a first screen (`app/apps/client/src/features/phone-start/`) with two choices:
-- **Use without an account** runs the web app's guest server inside the app (`startGuest`, features/public-app) on sqlite-wasm in the webview, kept on the phone between launches. It starts empty, in the first screen's language and theme.
-- **Connect to a church computer** is the pairing screen above. It also offers **Try the demo**, the landing page's demo church (features/demo) on `/demo`: storage in memory, nothing kept, a fresh start each time. It needs the internet (offline, the pairing screen says so, and so does its loading page if the library can't be read).
+- **Use without an account** runs the web app's guest server inside the app (`startGuest`, features/public-app) on sqlite-wasm in the webview, kept on the phone between launches. It starts in the first screen's language and theme, with the sample songs (below) and no Bible. When they can't come (offline, or none uploaded yet), it opens without them, and its empty songs list says so with **Add sample songs** to try again; they come once. **Download songs** isn't there: its sources are the church computer's.
+- **Connect to a church computer** is the pairing screen above. It also offers **Try the demo**, the landing page's demo church (features/demo) on `/demo`: storage in memory, nothing kept, a fresh start each time, the sample songs bookmarked and the first one live. It needs the internet: offline, the pairing screen and its loading page say so; while no sample songs are uploaded, its loading page says it isn't available yet.
 
-The phone app ships no song lyrics and no Bible text (`build:phone` leaves the library's seed fixtures out: `shipLibrary` in `browserServerBuild.ts`). The demo reads them when it starts (`startPhoneDemo`): its four songs from Church Hub's library on the backend (`GET <backend>/sync/libraries/church-hub` gives the manifest's URL; the manifest and its shards come from the bucket under `/cdn`), and a Bible in its language from Radio Crestin's Holy-Bible-XML-Format repository on GitHub, the one the church computer downloads Bibles from (`raw.githubusercontent.com`, which a webview may read; `github.com`'s redirect to it may not be).
+The phone app ships no song lyrics and no Bible text (`build:phone` leaves the library's seed fixtures out: `shipLibrary` in `browserServerBuild.ts`; the Bible topics stay, references only). Churches add their own songs; default song lists are for later. The demo's Bible, in its language, is read when it starts from Radio Crestin's Holy-Bible-XML-Format repository on GitHub, the one the church computer downloads Bibles from: Cornilescu 1928 or the KJV, from `raw.githubusercontent.com` (which a webview may read; `github.com`'s redirect to it may not be).
 
-What the backend must serve for the demo:
-- **Church Hub's curated library published**: `libraries/church-hub/manifest.json` and its shards, holding at least the demo's songs ("Cât de mare eşti Isus", "Lauda pe Domnul o suflete", "Doamne sfinte Te marim", "Mare e Domnul").
-- **CORS for the app's origins on `/sync/libraries/*`**: `tauri://localhost` (iOS) and `http://tauri.localhost` (Android) in the backend's allowed origins. `/cdn/*` already answers `*`.
+### Sample songs
+
+The guest and the demo read a small library of sample songs from the hub's public bucket, under `/cdn` (`readSampleSongs` in features/phone-start): `https://hub.radiocrestin.ro/cdn/libraries/church-hub-samples/manifest.json` and its shards, in the shared library format (`@church-hub/song-formats`). `/cdn` answers `Access-Control-Allow-Origin: *` and sets each file's Cache-Control itself (manifests a minute, shards for good).
+
+An admin picks the songs (their rights must allow it), and uploads them by hand; nothing publishes them automatically and no token is needed:
+
+1. Put the songs' OpenSong files in a ZIP (or export them from Church Hub as a `.chsongs` bundle).
+2. In `app/apps/server`, write the library's files without sending anything:
+
+   ```bash
+   bun scripts/publish-library.ts --out <dir> <songs.zip> church-hub-samples "Sample songs"
+   ```
+
+   It prints every file it wrote:
+   - `<dir>/libraries/church-hub-samples/manifest.json`
+   - `<dir>/libraries/church-hub-samples/shards/<sha256>.json.gz` (one or a few)
+3. Upload them to the public bucket at the same keys, `libraries/church-hub-samples/manifest.json` and `libraries/church-hub-samples/shards/<sha256>.json.gz`: the folder `<dir>/libraries/` goes to the bucket's root as it is. Set Content-Type `application/json` on the manifest and `application/gzip` on the shards, and no `Content-Encoding` (the app unzips the shards itself). Upload the shards before the manifest, so the manifest never names a shard that isn't there yet.
+4. To change the songs, run it again and upload the new files; old shards may stay.
+
+Until the files are there, the demo says it isn't available yet and a guest starts without songs.
 
 Both modes lead back to the first screen: the sidebar's last row, Settings > Server connection and, in the demo, the bar above every page. A guest's data stays for the next time. Pairing a computer always takes precedence over the guest mode (`phoneServerMode` in `config.ts`).
 

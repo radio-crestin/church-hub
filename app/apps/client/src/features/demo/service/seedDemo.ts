@@ -1,14 +1,19 @@
 import { demoApi } from './demoApi'
 import type { DemoOptions } from '../utils/readDemoOptions'
 
+/** A song the demo bookmarks, with the key it sets for it. */
+export interface DemoSong {
+  title: string
+  keyLine?: string
+}
+
 /** The landing page's song first, then the others in its bookmarks. */
-export const DEMO_SONGS = [
-  'Cât de mare eşti Isus',
-  'Lauda pe Domnul o suflete',
-  'Doamne sfinte Te marim',
-  'Mare e Domnul',
+const LANDING_SONGS: DemoSong[] = [
+  { title: 'Cât de mare eşti Isus', keyLine: 'Do major' },
+  { title: 'Lauda pe Domnul o suflete', keyLine: 'Sol major' },
+  { title: 'Doamne sfinte Te marim', keyLine: 'Re major' },
+  { title: 'Mare e Domnul', keyLine: 'La minor' },
 ]
-const DEMO_KEYS = ['Do major', 'Sol major', 'Re major', 'La minor']
 
 interface Slide {
   content: string
@@ -49,22 +54,28 @@ async function tidySong(id: number, keyLine: string): Promise<void> {
 /**
  * Sets the demo's fresh server up as the landing page shows it: past the
  * first-run onboarding, in the visitor's language and theme, its songs
- * keyed and bookmarked, the first slide of "Cât de mare ești Isus" live.
- * Returns that song's id, the page the demo opens on.
+ * keyed and bookmarked, the first slide of the first ("Cât de mare ești
+ * Isus") live. Returns that song's id, the page the demo opens on. The
+ * phone's demo passes its sample songs, which keep their own keys.
  */
-export async function seedDemo(options: DemoOptions): Promise<number> {
+export async function seedDemo(
+  options: DemoOptions,
+  songs: DemoSong[] = LANDING_SONGS,
+): Promise<number> {
   const settings = {
     onboarding_pending: 'false',
     language: options.language,
     theme: options.theme,
   }
   const [songIds] = await Promise.all([
-    Promise.all(DEMO_SONGS.map(findSong)),
+    Promise.all(songs.map(({ title }) => findSong(title))),
     ...Object.entries(settings).map(([key, value]) =>
       demoApi('/api/settings/app_settings', { key, value }),
     ),
   ])
-  await Promise.all(songIds.map((id, i) => tidySong(id, DEMO_KEYS[i])))
+  await Promise.all(
+    songs.map(({ keyLine }, i) => keyLine && tidySong(songIds[i], keyLine)),
+  )
   for (const songId of songIds) {
     await demoApi('/api/song-bookmarks', { songId })
   }

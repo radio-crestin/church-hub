@@ -3,12 +3,14 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
-import {
-  cutHubLibrary,
-  routeHubLibrary,
-  routeRadioCrestinBibles,
-} from './helpers/hub-library'
 import { PhoneAppServer } from './helpers/phone-app'
+import {
+  cutSampleSongs,
+  routeNoSampleSongs,
+  routeRadioCrestinBibles,
+  routeSampleSongs,
+  SAMPLE_SONGS,
+} from './helpers/sample-songs'
 import { findSong, pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
 
 /**
@@ -19,15 +21,16 @@ import { findSong, pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
  * is the pairing screen, where the demo church can be tried instead,
  * keeping nothing. Both lead back to the first screen. It runs the phone
  * build (`build:phone`), which ships no lyrics or Bible text: the guest
- * starts empty, the demo reads its songs and Bible from the internet, and
- * the built-in backgrounds are the public web app's on the hub, all
- * intercepted here.
+ * and the demo read the sample songs an admin uploads to the hub, the
+ * demo a Bible from GitHub, and the built-in backgrounds are the public
+ * web app's on the hub, all intercepted here (no sample songs uploaded,
+ * unless a test says otherwise).
  */
 
 const PHONE = { width: 390, height: 844 }
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-const DEMO_SONG = 'Cât de mare ești Isus'
+const [FIRST_SAMPLE, SECOND_SAMPLE] = SAMPLE_SONGS.map((song) => song.title)
 
 const phoneApp = new PhoneAppServer()
 
@@ -72,6 +75,7 @@ async function openPhoneApp(browser: Browser) {
       },
     })
   })
+  await routeNoSampleSongs(phone)
   const app = await phone.newPage()
   await app.goto('/')
   return { phone, app }
@@ -98,6 +102,7 @@ test.describe('The phone app with no church computer', () => {
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
+    await routeSampleSongs(phone)
     // The phone in light: its first screen too.
     await app.evaluate(() => localStorage.setItem('church-hub-theme', 'light'))
     await app.reload()
@@ -116,14 +121,15 @@ test.describe('The phone app with no church computer', () => {
     // new computer's library starts with (Romanian, dark).
     await expect(app.locator('html')).toHaveClass(/\blight\b/)
     await expect(app.getByTestId('mobile-tab-more')).toHaveText('More')
-    // It starts empty: the phone app ships no songs and no Bible.
+    // The phone app ships no songs and no Bible: the guest starts with
+    // the sample songs from the hub, and no Bible.
     expect(
       phoneApp
         .assets()
         .filter((name) => /^default-(songs|bibles)\./.test(name)),
     ).toEqual([])
-    const library = await pageApi(app, 'GET', '/api/songs/search?q=isus')
-    expect(library.json?.data).toEqual([])
+    expect(await findSong(app, FIRST_SAMPLE)).toBeDefined()
+    expect(await findSong(app, SECOND_SAMPLE)).toBeDefined()
     const bibles = await pageApi(app, 'GET', '/api/bible/translations')
     expect(bibles.json?.data).toEqual([])
 
@@ -134,11 +140,22 @@ test.describe('The phone app with no church computer', () => {
     })
     expect(created.status, JSON.stringify(created.json)).toBe(201)
 
-    // The next launch opens straight on it, with what it kept.
+    // The next launch opens straight on it, with what it kept, the sample
+    // songs once.
     await app.reload()
     await waitForApp(app)
     await expect(firstScreen(app)).toBeHidden()
     expect(await findSong(app, title)).toBeDefined()
+    const samples = await pageApi(
+      app,
+      'GET',
+      `/api/songs/search?q=${encodeURIComponent(FIRST_SAMPLE)}`,
+    )
+    expect(
+      (samples.json?.data as { title: string }[]).filter(
+        (song) => song.title === FIRST_SAMPLE,
+      ),
+    ).toHaveLength(1)
 
     // Settings › Server connection says how the phone is used.
     await app.getByTestId('mobile-tab-more').click()
@@ -162,6 +179,33 @@ test.describe('The phone app with no church computer', () => {
     await app.getByTestId('phone-start-guest').click()
     await waitForApp(app)
     expect(await findSong(app, title)).toBeDefined()
+    await phone.close()
+  })
+
+  test('a guest whose sample songs couldn’t come is offered them again under its empty songs list', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await app.getByTestId('phone-start-guest').click()
+    await waitForApp(app)
+
+    // None uploaded yet: the app opens anyway, its songs list says so.
+    await app.getByTestId('mobile-tab-songs').click()
+    await expect(
+      app.getByText('Sample songs aren’t available right now.', {
+        exact: false,
+      }),
+    ).toBeVisible()
+    // The church computer's song sources aren't on the phone.
+    await expect(
+      app.getByRole('button', { name: 'Download songs' }),
+    ).toHaveCount(0)
+
+    await routeSampleSongs(phone)
+    await app.getByTestId('sample-songs-add').click()
+    await expect(app.getByText(FIRST_SAMPLE).first()).toBeVisible()
+    await expect(app.getByTestId('sample-songs-add')).toHaveCount(0)
+    expect(await findSong(app, SECOND_SAMPLE)).toBeDefined()
     await phone.close()
   })
 
@@ -290,7 +334,7 @@ test.describe('The phone app with no church computer', () => {
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
-    await routeHubLibrary(phone)
+    await routeSampleSongs(phone)
     await routeRadioCrestinBibles(phone)
     await app.getByTestId('phone-start-connect').click()
     await expect(
@@ -307,8 +351,8 @@ test.describe('The phone app with no church computer', () => {
     await expect(app.getByTestId('phone-demo-bar')).toContainText(
       'Nothing you change is kept.',
     )
-    // It opens on the control room, the demo's song live.
-    await expect(app.getByText(DEMO_SONG, { exact: true })).toBeVisible()
+    // It opens on the control room, the first sample song live.
+    await expect(app.getByText(FIRST_SAMPLE, { exact: true })).toBeVisible()
     // Its Bible, in its language, is Radio Crestin's, read from GitHub.
     const translations = await pageApi(app, 'GET', '/api/bible/translations')
     expect(translations.json?.data).toEqual([
@@ -325,7 +369,7 @@ test.describe('The phone app with no church computer', () => {
     await phone.close()
   })
 
-  test('the demo says it needs the internet when the phone is offline', async ({
+  test('the demo says it needs the internet offline, and that it isn’t available while no sample songs are uploaded', async ({
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
@@ -339,15 +383,21 @@ test.describe('The phone app with no church computer', () => {
     )
     expect(new URL(app.url()).pathname).toBe('/')
 
-    // The library out of reach once the demo opened: its loading page says so.
+    // Online, no sample songs uploaded yet: its loading page says so.
     await phone.setOffline(false)
-    await cutHubLibrary(phone)
     await app.getByTestId('phone-try-demo').click()
     const card = app.getByTestId('startup-card')
-    await expect(card).toContainText('The demo needs the internet', {
+    await expect(card).toContainText('The demo isn’t available yet', {
       timeout: 60_000,
     })
     await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+    // The hub out of reach once the demo opened: it needs the internet.
+    await cutSampleSongs(phone)
+    await card.getByRole('button', { name: 'Try again' }).click()
+    await expect(card).toContainText('The demo needs the internet', {
+      timeout: 60_000,
+    })
     await phone.close()
   })
 })

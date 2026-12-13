@@ -9,6 +9,7 @@ export type PhoneMode = 'guest' | 'demo'
 
 const GUEST_CHOSEN_KEY = 'church-hub-phone-guest'
 const GUEST_LOOK_KEY = 'church-hub-phone-guest-look'
+const SAMPLE_SONGS_KEY = 'church-hub-phone-guest-samples'
 
 /** The first screen's language and theme, which the guest's app goes on in. */
 export interface FirstScreenLook {
@@ -37,4 +38,13 @@ export function takeFirstScreenLook(): Partial<FirstScreenLook> {
 
 export function forgetGuestChoice(): void {
   localStorage.removeItem(GUEST_CHOSEN_KEY)
+}
+
+/** Whether the guest's library got the sample songs (they come once). */
+export function sampleSongsAdded(): boolean {
+  return localStorage.getItem(SAMPLE_SONGS_KEY) === '1'
+}
+
+export function markSampleSongsAdded(): void {
+  localStorage.setItem(SAMPLE_SONGS_KEY, '1')
 }

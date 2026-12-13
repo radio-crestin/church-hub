@@ -495,5 +495,9 @@
       "shares_few": "{{count}} distribuiri",
       "shares_other": "{{count}} de distribuiri"
     }
+  },
+  "sampleSongs": {
+    "unavailable": "Cântările de exemplu nu sunt disponibile acum. Au nevoie de internet.",
+    "add": "Adaugă cântările de exemplu"
   }
 }

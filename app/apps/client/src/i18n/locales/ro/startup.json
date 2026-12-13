@@ -42,5 +42,8 @@
   "screenLookupFailed": "Nu găsim acest ecran fiindcă Church Hub nu răspunde",
   "screenLookupFailedHint": "Verifică conexiunea la internet a acestui dispozitiv. Aplicația va încerca din nou automat.",
   "demoNeedsInternet": "Demo-ul are nevoie de internet",
-  "demoNeedsInternetHint": "Conectează telefonul la internet, apoi încearcă din nou."
+  "demoNeedsInternetHint": "Conectează telefonul la internet, apoi încearcă din nou.",
+  "demoUnavailable": "Demo-ul nu este disponibil încă",
+  "demoUnavailableHint": "Încearcă din nou mai târziu.",
+  "addingSampleSongs": "Se adaugă cântările de exemplu"
 }

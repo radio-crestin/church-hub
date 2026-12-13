@@ -42,5 +42,8 @@
   "screenLookupFailed": "Can’t find this screen because Church Hub isn’t responding",
   "screenLookupFailedHint": "Check this device’s internet connection. The app will try again automatically.",
   "demoNeedsInternet": "The demo needs the internet",
-  "demoNeedsInternetHint": "Connect this phone to the internet, then try again."
+  "demoNeedsInternetHint": "Connect this phone to the internet, then try again.",
+  "demoUnavailable": "The demo isn’t available yet",
+  "demoUnavailableHint": "Try again later.",
+  "addingSampleSongs": "Adding sample songs"
 }
