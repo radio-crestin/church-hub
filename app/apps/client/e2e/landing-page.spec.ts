@@ -497,7 +497,7 @@ test.describe('Landing page', () => {
         viewport: { width, height: 800 },
       })
       const note = hero(page).getByText(
-        'Church Hub se instalează pe calculatorul bisericii.',
+        'Deschide pagina pe calculatorul bisericii ca să descarci și să instalezi Church Hub.',
       )
       await expect(note).toBeVisible()
       await expect(heroLink(page)).toHaveAttribute('href', '#download')

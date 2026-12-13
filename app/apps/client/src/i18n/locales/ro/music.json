@@ -68,7 +68,7 @@
   },
   "player": {
     "title": "Redare",
-    "nowPlaying": "Piesa curentă",
+    "nowPlaying": "Acum se redă",
     "queue": "Listă de redare",
     "queueCount_one": "{{count}} piesă în lista de redare",
     "queueCount_few": "{{count}} piese în lista de redare",

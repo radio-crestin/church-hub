@@ -116,7 +116,7 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
   // Start it on the Live Stream page, as the operator does.
   await page.goto('/livestream')
   await page
-    .getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ })
+    .getByRole('button', { name: /^(Start livestream|Pornește transmisiunea)/ })
     .click()
   const status = page.getByTestId('stream-source-status')
   await expect(status).toHaveAttribute('data-receiving', 'true', {
@@ -127,7 +127,9 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
   const later = await context.newPage()
   await later.goto('/livestream')
   await expect(
-    later.getByRole('button', { name: /^(Stop Stream|Oprește live-ul)/ }),
+    later.getByRole('button', {
+      name: /^(Stop livestream|Oprește transmisiunea)/,
+    }),
   ).toBeVisible()
   await later.close()
 
@@ -157,7 +159,7 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
   })
 
   await page
-    .getByRole('button', { name: /^(Stop Stream|Oprește live-ul)/ })
+    .getByRole('button', { name: /^(Stop livestream|Oprește transmisiunea)/ })
     .click()
   await expect(status).toHaveCount(0, { timeout: 30_000 })
   await expect.poll(playlist).toMatch(/#EXT-X-ENDLIST\n$/)

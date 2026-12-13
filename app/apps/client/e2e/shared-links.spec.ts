@@ -137,8 +137,8 @@ test.describe('Shared links', () => {
       await setAppLanguage(page, 'en')
       await page.goto('/settings/shared-links')
       const row = page.locator(`[data-link-id="${link.id}"]`)
-      await expect(row).toContainText(`${stage.name} · Stage Monitor`)
-      await expect(row).toContainText('No expiry')
+      await expect(row).toContainText(`${stage.name} · Stage screen`)
+      await expect(row).toContainText('Doesn’t expire')
       await expect(row.getByTestId('share-screen-viewers')).toHaveText(
         'Nobody watching',
       )

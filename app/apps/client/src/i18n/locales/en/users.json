@@ -57,7 +57,7 @@
     "message": "The app removes the church from this device, then opens another saved church or switches to guest mode. To reconnect, use a new link or a Google account with access.",
     "cancel": "Cancel",
     "sectionTitle": "This device",
-    "sectionBody": "If you leave, this church and its data will be removed from this device. To come back, sign in again or use a join link.",
+    "sectionBody": "Removing the church takes it and its data off this device. To come back, sign in again or use a join link.",
     "thisChurch": "this church"
   }
 }

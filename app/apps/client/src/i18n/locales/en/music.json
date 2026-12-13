@@ -66,7 +66,7 @@
   },
   "player": {
     "title": "Player",
-    "nowPlaying": "Current track",
+    "nowPlaying": "Now playing",
     "queue": "Queue",
     "queueCount_one": "{{count}} track in queue",
     "queueCount_other": "{{count}} tracks in queue",

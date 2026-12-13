@@ -140,7 +140,7 @@ test.describe('Control Room live link', () => {
       `[data-testid="share-screen-option"][data-screen-id="${stage.id}"]`,
     )
     await expect(option).toContainText(stage.name)
-    await expect(option).toContainText('Stage Monitor')
+    await expect(option).toContainText('Stage screen')
     await expect(option.locator('.aspect-video')).toBeVisible()
 
     await option.click()

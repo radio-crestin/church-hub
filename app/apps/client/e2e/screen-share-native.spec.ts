@@ -293,7 +293,7 @@ test('the picker lists every source at once and shows each preview as it arrives
 
   // Every source is listed before any preview is captured; each preview
   // shimmers until it arrives.
-  const picker = page.getByRole('dialog', { name: 'Share a screen or window' })
+  const picker = page.getByRole('dialog', { name: 'Choose a screen or window' })
   const screenSource = picker.locator('[data-source-id="monitor:1"]')
   const windowSource = picker.locator('[data-source-id="window:42"]')
   await expect(screenSource).toContainText('Main display')
@@ -308,7 +308,7 @@ test('the picker lists every source at once and shows each preview as it arrives
   await sendThumbnail(page, 'window:42', null)
   await expect(windowSource).toContainText('No preview')
   await expect(loading).toHaveCount(0)
-  await expect(picker.getByText(/No previews\?/)).toBeHidden()
+  await expect(picker.getByText(/if previews are blank/)).toBeHidden()
 
   // A refresh lists again; when no preview can be taken, the picker says why.
   await picker.getByRole('button', { name: 'Refresh' }).click()
@@ -316,7 +316,7 @@ test('the picker lists every source at once and shows each preview as it arrives
   await sendThumbnail(page, 'monitor:1', null)
   await sendThumbnail(page, 'window:42', null)
   await expect(loading).toHaveCount(0)
-  await expect(picker.getByText(/No previews\?/)).toBeVisible()
+  await expect(picker.getByText(/if previews are blank/)).toBeVisible()
 })
 
 test('the desktop app picks a window and captures it natively', async ({

@@ -268,7 +268,7 @@ test.describe
       // On a phone the church menu is under More; no "Log out" in it, and
       // leaving is in Settings › Church Hub Cloud.
       const menu = await openChurchMenu(page)
-      await expect(menu.getByText('Log out')).toHaveCount(0)
+      await expect(menu.getByText('Sign out')).toHaveCount(0)
       await page.keyboard.press('Escape')
       await leaveChurch(page)
 

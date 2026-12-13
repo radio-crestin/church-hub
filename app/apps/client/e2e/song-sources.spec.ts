@@ -154,7 +154,7 @@ test.describe('Song sources', () => {
       .getByLabel(/Public bucket address|Adresa publică a bucketului/)
       .fill(`${s3.endpoint}/church`)
     await page
-      .getByRole('button', { name: /Save storage|Salvează setările S3/ })
+      .getByRole('button', { name: /Save S3 settings|Salvează setările S3/ })
       .click()
 
     // The secret stays on the server. (Saved now, not by an earlier run:

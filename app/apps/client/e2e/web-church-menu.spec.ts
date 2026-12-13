@@ -60,7 +60,7 @@ const TEXTS = {
     choose: 'Alege-ți biserica',
     signIn: 'Conectează-te cu Google',
     join: 'Alătură-te sau adaugă o biserică',
-    leave: 'Ieși din biserică',
+    leave: 'Scoate de pe acest dispozitiv',
     signOut: 'Deconectează-te',
     noChurch: 'Încă nu ești la nicio biserică.',
   },

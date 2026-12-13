@@ -151,7 +151,7 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
   // Start: Church Hub listens, then starts OBS, which streams to it.
   await page.goto('/livestream')
   await page
-    .getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ })
+    .getByRole('button', { name: /^(Start livestream|Pornește transmisiunea)/ })
     .click()
   const status = page.getByTestId('stream-source-status')
   await expect(status).toHaveAttribute('data-receiving', 'true', {
@@ -185,7 +185,7 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored',
 
   // Stop: OBS stops, the playlist ends.
   await page
-    .getByRole('button', { name: /^(Stop Stream|Oprește live-ul)/ })
+    .getByRole('button', { name: /^(Stop livestream|Oprește transmisiunea)/ })
     .click()
   await expect(status).toHaveCount(0, { timeout: 30_000 })
   await expect.poll(playlist).toMatch(/#EXT-X-ENDLIST\n$/)
