@@ -2,6 +2,7 @@ import { type Context, Hono } from 'hono'
 import { acceptTransfer } from '../sync/owner/acceptTransfer'
 import { listOwnedChurches } from '../sync/owner/listOwnedChurches'
 import { finishOwnerSignIn, startOwnerSignIn } from '../sync/owner/ownerSignIn'
+import { signInProviders } from '../sync/owner/signInProviders'
 import { ticketFromHeader, verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { replaceServer } from '../sync/owner/replaceServer'
 import { transferOwnership } from '../sync/owner/transferOwnership'
@@ -49,16 +50,20 @@ function requireInstallation(c: OwnerContext) {
   return installation
 }
 
-/** GET /sync/owner/sign-in?returnUrl&nonce[&backupChallenge]: to Google's account chooser. */
+/** GET /sync/owner/providers: who this backend signs accounts in with. */
+syncOwner.get('/sync/owner/providers', (c) =>
+  c.json({ providers: signInProviders(c.env) })
+)
+
+/** GET /sync/owner/sign-in?returnUrl&nonce[&provider][&backupChallenge]: to Google's account chooser, or Apple's. */
 syncOwner.get('/sync/owner/sign-in', async (c) =>
   c.redirect(
-    await startOwnerSignIn(
-      c.env,
-      publicBaseUrl(c.env, c.req.url),
-      c.req.query('returnUrl'),
-      c.req.query('nonce'),
-      c.req.query('backupChallenge')
-    )
+    await startOwnerSignIn(c.env, publicBaseUrl(c.env, c.req.url), {
+      provider: c.req.query('provider'),
+      returnUrl: c.req.query('returnUrl'),
+      nonce: c.req.query('nonce'),
+      backupChallenge: c.req.query('backupChallenge'),
+    })
   )
 )
 

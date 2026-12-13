@@ -103,12 +103,31 @@ export const ownerOpenApiPaths = {
       },
     },
   },
+  '/sync/owner/providers': {
+    get: {
+      summary: 'Who this backend signs accounts in with',
+      description:
+        'The providers /sync/owner/sign-in takes here, Apple first: a client shows a button for each and no other.',
+      responses: {
+        '200': ok('The providers', {
+          providers: { type: 'array', items: { type: 'string', enum: ['apple', 'google'] } },
+        }),
+      },
+    },
+  },
   '/sync/owner/sign-in': {
     get: {
-      summary: 'Start the owner’s Google sign-in',
+      summary: 'Start a sign-in with Google or Apple',
       description:
-        'Redirects to Google’s account chooser (scopes openid email). The PKCE verifier, the return URL and the PC’s nonce travel sealed in the OAuth state (AES-GCM, a key derived from SYNC_SECRET).',
+        'Redirects to Google’s account chooser (scopes openid email), or to Sign in with Apple (scope email, answered by a form post to /sync/apple/callback). The return URL and the client’s nonce travel sealed in the OAuth state (AES-GCM, a key derived from SYNC_SECRET), with Google’s PKCE verifier or the nonce Apple’s identity token must carry. Both providers answer alike (see /sync/owner/callback); an Apple account’s ticket names it `apple:<sub>`.',
       parameters: [
+        {
+          name: 'provider',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', enum: ['google', 'apple'], default: 'google' },
+          description: 'Who signs the account in. Released apps omit it: Google.',
+        },
         {
           name: 'returnUrl',
           in: 'query',
@@ -134,9 +153,9 @@ export const ownerOpenApiPaths = {
         },
       ],
       responses: {
-        '302': { description: 'To Google' },
-        '400': error('returnUrl not allowed, no nonce, or a malformed backupChallenge'),
-        '503': error('Google sign-in is not configured'),
+        '302': { description: 'To Google or Apple' },
+        '400': error('returnUrl not allowed, no nonce, an unknown provider or a malformed backupChallenge'),
+        '503': error('That provider’s sign-in is not configured here'),
       },
     },
   },

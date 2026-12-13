@@ -12,6 +12,7 @@ import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
 import { screenLinksOpenApiPaths } from '../screenLinks/screenLinksOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
+import { appleOpenApiPaths } from './apple/appleOpenApi'
 import { deviceAccountSchema } from './deviceAccount'
 import { sharedScreenMediaOpenApiPaths } from '../sharedScreens/sharedScreenMediaOpenApi'
 import { mediaOpenApiPaths } from './media/mediaOpenApi'
@@ -756,6 +757,7 @@ export const syncOpenApi = {
     ...sharedScreenMediaOpenApiPaths,
     ...mediaOpenApiPaths,
     ...ownerOpenApiPaths,
+    ...appleOpenApiPaths,
     ...libraryOpenApiPaths,
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,

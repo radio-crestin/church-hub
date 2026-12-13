@@ -104,6 +104,25 @@ export interface Bindings {
   GOOGLE_AUTH_URL?: string
   GOOGLE_TOKEN_URL?: string
   GOOGLE_USERINFO_URL?: string
+  /**
+   * Sign in with Apple (src/sync/apple), beside Google, for the same owner
+   * and web sign-ins. The team, the Services ID (the web flow's client id),
+   * the app's bundle id (its native sign-in and Apple's server-to-server
+   * notifications), and the Sign in with Apple key: its id and its .p8
+   * (PEM; `\n` escapes are read as newlines). Unset = Apple answers 503.
+   */
+  APPLE_TEAM_ID?: string
+  APPLE_SERVICES_ID?: string
+  APPLE_BUNDLE_ID?: string
+  APPLE_KEY_ID?: string
+  APPLE_PRIVATE_KEY?: string
+  /** The return URL registered on the Services ID (default: <this service>/sync/apple/callback). */
+  APPLE_REDIRECT_URI?: string
+  /** Apple's endpoints, for a test's stand-in (default: appleid.apple.com). */
+  APPLE_AUTH_URL?: string
+  APPLE_TOKEN_URL?: string
+  APPLE_KEYS_URL?: string
+  APPLE_REVOKE_URL?: string
   /** Abuse guard for registering a church (optional binding). */
   SYNC_RATE_LIMITER?: RateLimit
   /** Abuse guard for churches' public pages, per IP (optional binding). */

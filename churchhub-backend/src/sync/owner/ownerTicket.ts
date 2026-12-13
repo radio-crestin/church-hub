@@ -78,7 +78,7 @@ export async function verifyTicket(
   const refused = new SyncError(
     401,
     'owner_unauthorized',
-    'Sign in with Google again'
+    'Sign in again'
   )
   const match = ticket?.match(TICKET)
   if (!match || match[1] !== PREFIX[kind]) throw refused

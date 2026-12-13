@@ -1,12 +1,18 @@
 import { stateCipherKey } from '../state/stateCipherKey'
+import type { SignInProvider } from './accountSubject'
 import { base64urlToBytes, bytesToBase64url } from './base64url'
 
 const INFO = 'church-hub-owner-oauth-v1'
 const IV_BYTES = 12
 
-/** What the owner sign-in carries through Google, in its `state` parameter. */
+/** What the owner sign-in carries through Google or Apple, in its `state` parameter. */
 export interface OwnerOAuthState {
-  codeVerifier: string
+  /** Who signs the account in; absent: Google. */
+  provider?: SignInProvider
+  /** Google's PKCE verifier. */
+  codeVerifier?: string
+  /** The nonce Apple must put in its identity token. */
+  appleNonce?: string
   /** The PC's local callback the ticket goes to. */
   returnUrl: string
   /** The PC's own nonce, handed back so it accepts only its own sign-in. */
@@ -20,8 +26,8 @@ export interface OwnerOAuthState {
 }
 
 /**
- * Seals the state with AES-GCM (a key derived from SYNC_SECRET): Google and
- * the browser see only ciphertext, so the PKCE verifier stays secret and the
+ * Seals the state with AES-GCM (a key derived from SYNC_SECRET): the provider
+ * and the browser see only ciphertext, so the PKCE verifier stays secret and the
  * return address can't be swapped. No cookie is needed.
  */
 export async function sealOAuthState(

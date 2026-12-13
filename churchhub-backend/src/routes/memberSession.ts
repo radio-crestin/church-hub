@@ -153,7 +153,7 @@ memberSession.post('/sync/member/session/refresh', async (c) => {
   const session = await readLiveWebSession(store, readWebSessionCookie(c))
   if (!session) {
     deleteWebSessionCookie(c)
-    throw new SyncError(401, 'no_session', 'Sign in with Google again')
+    throw new SyncError(401, 'no_session', 'Sign in again')
   }
   return c.json(await renew(c, session, store.secret))
 })

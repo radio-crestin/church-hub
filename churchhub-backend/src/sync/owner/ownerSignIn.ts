@@ -1,20 +1,29 @@
-import { grantForOwnerSignIn } from '../../backup/auth/grantForOwnerSignIn'
 import type { Bindings } from '../../types'
 import { buildAuthUrl, exchangeCodeForTokens } from '../../utils/oauth'
 import { generateCodeChallenge, generateCodeVerifier } from '../../utils/pkce'
+import { appleAuthUrl } from '../apple/appleAuthUrl'
+import { appleSettings } from '../apple/appleSettings'
 import { SyncError } from '../SyncError'
-import { adminTicketFor } from './adminTicket'
-import { isAllowedReturnUrl, isLoopback } from './isAllowedReturnUrl'
-import { createOwnerTicket } from './ownerTicket'
-import { openOAuthState, sealOAuthState } from './sealOAuthState'
+import type { SignInProvider } from './accountSubject'
+import { isAllowedReturnUrl } from './isAllowedReturnUrl'
+import { openOAuthState, type OwnerOAuthState, sealOAuthState } from './sealOAuthState'
+import { failedSignIn, signedInAnswer } from './signInAnswer'
 
 /** A sign-in left unfinished this long is refused. */
-const SIGN_IN_MAX_AGE_MS = 10 * 60 * 1000
+export const SIGN_IN_MAX_AGE_MS = 10 * 60 * 1000
 const SCOPE = 'openid email'
 /** base64url SHA-256: 43 characters. */
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/
 
-function settings(env: Bindings, baseUrl: string) {
+/** What a client asks a sign-in for. */
+export interface SignInRequest {
+  provider: string | undefined
+  returnUrl: string | undefined
+  nonce: string | undefined
+  backupChallenge?: string
+}
+
+function googleSettings(env: Bindings, baseUrl: string) {
   if (!env.SYNC_SECRET || !env.YOUTUBE_CLIENT_ID) {
     throw new SyncError(503, 'not_configured', 'Google sign-in is not configured')
   }
@@ -27,20 +36,16 @@ function settings(env: Bindings, baseUrl: string) {
   }
 }
 
-/**
- * Starts the owner's Google sign-in: the PC's return address and nonce are
- * sealed into the OAuth state with the PKCE verifier, and the browser goes
- * to Google's account chooser. A PC that also wants cloud backup sends the
- * hash of its backup verifier (`backupChallenge`); released apps send none.
- */
-export async function startOwnerSignIn(
-  env: Bindings,
-  baseUrl: string,
-  returnUrl: string | undefined,
-  nonce: string | undefined,
-  backupChallenge?: string
-): Promise<string> {
-  const { secret, clientId, redirectUri } = settings(env, baseUrl)
+/** The provider asked for: Google when none is named (released apps name none). */
+function readProvider(provider: string | undefined): SignInProvider {
+  if (provider === undefined || provider === 'google') return 'google'
+  if (provider === 'apple') return 'apple'
+  throw new SyncError(400, 'invalid_request', 'provider is not supported')
+}
+
+/** What the sign-in keeps sealed whichever provider it goes through, checked. */
+function checkedStart(env: Bindings, request: SignInRequest): Omit<OwnerOAuthState, 'provider'> {
+  const { returnUrl, nonce, backupChallenge } = request
   if (!returnUrl || !isAllowedReturnUrl(returnUrl, env.ALLOWED_ORIGINS)) {
     throw new SyncError(400, 'invalid_request', 'returnUrl is not allowed')
   }
@@ -50,6 +55,35 @@ export async function startOwnerSignIn(
   if (backupChallenge !== undefined && !CHALLENGE.test(backupChallenge)) {
     throw new SyncError(400, 'invalid_request', 'backupChallenge is invalid')
   }
+  return {
+    returnUrl,
+    nonce,
+    ...(backupChallenge && { backupChallenge }),
+    createdAt: Date.now(),
+  }
+}
+
+/**
+ * Starts a sign-in with Google (its account chooser) or Apple: the
+ * client's return address and nonce are sealed into the OAuth state, with
+ * Google's PKCE verifier or the nonce Apple's identity token must carry.
+ * A PC that also wants cloud backup sends the hash of its backup verifier
+ * (`backupChallenge`); released apps send neither it nor a provider.
+ */
+export async function startOwnerSignIn(
+  env: Bindings,
+  baseUrl: string,
+  request: SignInRequest
+): Promise<string> {
+  const provider = readProvider(request.provider)
+  if (provider === 'apple') {
+    const settings = appleSettings(env, baseUrl)
+    const appleNonce = generateCodeVerifier()
+    const state = { ...checkedStart(env, request), provider, appleNonce }
+    return appleAuthUrl(settings, await sealOAuthState(state, settings.secret), appleNonce)
+  }
+  const { secret, clientId, redirectUri } = googleSettings(env, baseUrl)
+  const start = checkedStart(env, request)
   const codeVerifier = generateCodeVerifier()
   const url = new URL(
     buildAuthUrl({
@@ -62,58 +96,28 @@ export async function startOwnerSignIn(
       endpoint: env.GOOGLE_AUTH_URL,
     })
   )
-  url.searchParams.set(
-    'state',
-    await sealOAuthState(
-      {
-        codeVerifier,
-        returnUrl,
-        nonce,
-        ...(backupChallenge && { backupChallenge }),
-        createdAt: Date.now(),
-      },
-      secret
-    )
-  )
+  url.searchParams.set('state', await sealOAuthState({ ...start, codeVerifier }, secret))
   return url.toString()
 }
 
 /**
- * Finishes the sign-in: exchanges Google's code, reads the account's
- * verified id and email, and returns the PC's callback URL carrying a
- * signed owner ticket and the PC's nonce (or the error). When the PC sent
- * a backup challenge and this backend runs cloud backup, a backup `grant`
- * for the same account rides along, usable only with the PC's verifier.
+ * Finishes a Google sign-in: exchanges Google's code, reads the account's
+ * verified id and email, and returns the client's address carrying a
+ * signed owner ticket and its nonce (signedInAnswer), or the error.
  */
 export async function finishOwnerSignIn(
   env: Bindings,
   baseUrl: string,
   query: { code?: string; state?: string; error?: string }
 ): Promise<string> {
-  const { secret, clientId, redirectUri } = settings(env, baseUrl)
+  const { secret, clientId, redirectUri } = googleSettings(env, baseUrl)
   const state = query.state ? await openOAuthState(query.state, secret) : null
-  if (!state) {
+  if (!state?.codeVerifier || (state.provider ?? 'google') !== 'google') {
     throw new SyncError(400, 'invalid_request', 'Invalid or expired sign-in')
   }
-  // The PC's loopback page reads the answer from the query; a web page gets
-  // it in the fragment, which never reaches its server's logs.
-  const params = new URLSearchParams({ nonce: state.nonce })
-  const answer = () => {
-    const back = new URL(state.returnUrl)
-    if (isLoopback(back)) {
-      for (const [key, value] of params) back.searchParams.set(key, value)
-    } else {
-      back.hash = params.toString()
-    }
-    return back.toString()
-  }
-  const fail = (error: string) => {
-    params.set('error', error)
-    return answer()
-  }
-  if (query.error) return fail(query.error)
-  if (!query.code) return fail('missing_code')
-  if (Date.now() - state.createdAt > SIGN_IN_MAX_AGE_MS) return fail('expired')
+  if (query.error) return failedSignIn(state, query.error)
+  if (!query.code) return failedSignIn(state, 'missing_code')
+  if (Date.now() - state.createdAt > SIGN_IN_MAX_AGE_MS) return failedSignIn(state, 'expired')
 
   const tokens = await exchangeCodeForTokens({
     code: query.code,
@@ -126,7 +130,7 @@ export async function finishOwnerSignIn(
     console.error('[sync] owner sign-in: token exchange failed:', error)
     return null
   })
-  if (!tokens) return fail('token_exchange_failed')
+  if (!tokens) return failedSignIn(state, 'token_exchange_failed')
   const response = await fetch(
     env.GOOGLE_USERINFO_URL || 'https://openidconnect.googleapis.com/v1/userinfo',
     { headers: { Authorization: `Bearer ${tokens.access_token}` } }
@@ -139,30 +143,7 @@ export async function finishOwnerSignIn(
       })
     : null
   if (!user?.sub || !user.email || user.email_verified !== true) {
-    return fail('unverified_account')
+    return failedSignIn(state, 'unverified_account')
   }
-
-  const email = user.email.toLowerCase()
-  const { ticket, expiresAt } = await createOwnerTicket(
-    { subject: user.sub, email },
-    secret
-  )
-  params.set('ticket', ticket)
-  params.set('expiresAt', String(expiresAt))
-  const adminTicket = await adminTicketFor(
-    env,
-    { subject: user.sub, email },
-    new URL(state.returnUrl),
-    secret
-  )
-  if (adminTicket) params.set('adminTicket', adminTicket)
-  const grant = state.backupChallenge
-    ? await grantForOwnerSignIn(
-        env,
-        { sub: user.sub, email },
-        state.backupChallenge
-      )
-    : null
-  if (grant) params.set('grant', grant)
-  return answer()
+  return signedInAnswer(env, state, { subject: user.sub, email: user.email.toLowerCase() }, secret)
 }
