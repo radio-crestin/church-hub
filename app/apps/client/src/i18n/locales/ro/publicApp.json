@@ -60,7 +60,7 @@
     "invalid": "Linkul e incomplet",
     "invalidHint": "Deschide linkul complet din mesajul inițial.",
     "video": {
-      "notDirect": "Ca să urmărești videoclipul, conectează acest dispozitiv direct la calculatorul bisericii.",
+      "notDirect": "Videoclipul va porni când dispozitivul se conectează direct la calculatorul bisericii.",
       "full": "S-a atins limita de spectatori. Videoclipul va porni când se eliberează un loc."
     },
     "layout": {

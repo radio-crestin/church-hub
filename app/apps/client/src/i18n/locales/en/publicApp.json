@@ -60,7 +60,7 @@
     "invalid": "This link is incomplete",
     "invalidHint": "Open the full link from the original message.",
     "video": {
-      "notDirect": "To watch the video, connect this device directly to the church computer.",
+      "notDirect": "Video will start when this device connects directly to the church computer.",
       "full": "The video has reached its viewer limit. Playback will start when a spot opens up."
     },
     "layout": {

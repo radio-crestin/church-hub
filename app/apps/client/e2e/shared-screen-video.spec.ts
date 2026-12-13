@@ -270,7 +270,9 @@ test.describe
         await expect(notice).toHaveAttribute('data-block', 'notDirect', {
           timeout: 15_000,
         })
-        await expect(notice).toContainText('direct connection')
+        await expect(notice).toContainText(
+          'connects directly to the church computer',
+        )
         await expect(
           viewer.getByText(`Relay slide ${tag}`, { exact: true }).last(),
         ).toBeVisible()
