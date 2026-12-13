@@ -1192,7 +1192,7 @@
       },
       "cloudLink": {
         "title": "Copii de rezervă în cloud",
-        "description": "Găsești copiile de rezervă în cloud și sincronizarea în Church Hub Cloud."
+        "description": "Gestionează copiile de rezervă și sincronizarea din Church Hub Cloud."
       }
     },
     "churchHubCloud": {
@@ -1210,7 +1210,7 @@
         "label": "Unde păstrezi datele bisericii",
         "local": {
           "title": "Doar pe acest calculator",
-          "caption": "Nu ai nevoie de cont. Faci tu copiile de rezervă, în Google Drive sau într-un fișier."
+          "caption": "Nu ai nevoie de cont Church Hub. Poți salva copiile de rezervă într-un fișier sau poți conecta Google Drive."
         },
         "cloud": {
           "local": "Sincronizare pe toate dispozitivele și copii de rezervă automate",
@@ -1221,11 +1221,11 @@
         }
       },
       "benefits": {
-        "title": "Ce primești cu Church Hub Cloud",
+        "title": "Funcțiile Church Hub Cloud",
         "devices": "Aceleași cântări și prezentări pe toate calculatoarele și telefoanele.",
         "backups": "Copii de rezervă automate și gratuite, cu {{size}} GB de spațiu. Fiecare copie se păstrează timp de {{days}} de zile.",
         "alwaysOn": "Găsești cântările pe telefon sau pe pagina bisericii chiar și când calculatorul bisericii e oprit.",
-        "newComputer": "Pe un calculator nou, recuperezi totul conectându-te cu același cont."
+        "newComputer": "Pe un calculator nou, conectează-te cu același cont ca să recuperezi datele bisericii."
       },
       "guest": {
         "title": "Nu vrei să te conectezi?"
@@ -1243,10 +1243,10 @@
         "button": "Șterge contul",
         "cancel": "Anulează",
         "confirmTitle": "Ștergi contul?",
-        "confirmMessage": "Te deconectăm peste tot, iar acest browser uită bisericile deschise cu acest cont. Ca să confirmi, te conectezi din nou cu acest cont.",
-        "confirmOwner_one": "Deții {{count}} biserică: rămâne așa cum e, cu toate datele, dar fără proprietar.",
-        "confirmOwner_few": "Deții {{count}} biserici: rămân așa cum sunt, cu toate datele, dar fără proprietar.",
-        "confirmOwner_other": "Deții {{count}} de biserici: rămân așa cum sunt, cu toate datele, dar fără proprietar."
+        "confirmMessage": "Te vom deconecta de pe toate dispozitivele. Bisericile deschise cu acest cont vor dispărea din lista acestui browser. Pentru confirmare, conectează-te din nou cu același cont.",
+        "confirmOwner_one": "Deții {{count}} biserică. Aceasta își păstrează toate datele și rămâne fără proprietar.",
+        "confirmOwner_few": "Deții {{count}} biserici. Acestea își păstrează toate datele și rămân fără proprietar.",
+        "confirmOwner_other": "Deții {{count}} de biserici. Acestea își păstrează toate datele și rămân fără proprietar."
       }
     },
     "cloudDetails": {
@@ -1283,7 +1283,7 @@
     },
     "secretStore": {
       "title": "Parole și chei salvate",
-      "description": "Parolele, cheile API și datele de conectare salvate pe acest computer sunt criptate.",
+      "description": "Parolele, cheile API și datele de conectare salvate pe acest calculator sunt criptate.",
       "keptIn": {
         "credentialManager": "Cheia care le deblochează rămâne în Windows Credential Manager. Nu se salvează niciodată în baza de date sau în copiile de rezervă ale acesteia.",
         "secretService": "Cheia care le deblochează rămâne în seiful de parole al sistemului. Nu se salvează niciodată în baza de date sau în copiile de rezervă ale acesteia.",
@@ -1291,13 +1291,13 @@
       },
       "locked": "Church Hub nu a putut debloca parolele și cheile salvate. Deblochează seiful de parole al sistemului, apoi repornește Church Hub.",
       "otherComputer": "Când restaurezi o copie de rezervă pe alt calculator, conectează-te și introdu din nou cheile pe acel calculator.",
-      "notInCloud": "Copiile de rezervă din cloud și din Google Drive nu includ cheile API, parolele OBS, adresele webhook-urilor sau datele de conectare la YouTube și Google Drive. Configurează-le din nou după restaurare. Pentru o copie completă, fă o copie de rezervă pe acest calculator.",
+      "notInCloud": "Copiile de rezervă din cloud și din Google Drive nu includ cheile API, parolele OBS, adresele webhook-urilor sau datele de conectare la YouTube și Google Drive. Configurează-le din nou după restaurare. Pentru a le include, salvează o copie de rezervă locală.",
       "reset": {
         "title": "Church Hub a șters datele de conectare și cheile salvate pentru că nu le-a putut debloca pe acest calculator. Configurează-le din nou.",
         "features": {
           "youtube": "YouTube: conectează-te din nou",
           "googleDrive": "Copii de rezervă în Google Drive: conectează-te din nou",
-          "cloudSync": "Sincronizare în cloud: proprietarul bisericii trebuie să o reconecteze",
+          "cloudSync": "Sincronizare în cloud: roagă proprietarul bisericii să se reconecteze",
           "listenerLink": "Traducere live: distribuie noul link pentru ascultători",
           "remoteAccess": "Telefoane: scanează din nou codul de conectare",
           "cloudBackup": "Copii de rezervă în Church Hub Cloud: conectează-te din nou",
@@ -1305,10 +1305,10 @@
           "songSources": "Surse de cântări: introdu din nou cheia secretă S3",
           "aiSearch": "Căutare AI: introdu din nou cheia API",
           "liveTranslation": "Traducere live: introdu din nou cheile API",
-          "users": "Utilizatori: conectează din nou telefoanele cu un cod nou",
+          "users": "Utilizatori: conectează-te din nou pe fiecare telefon cu un cod nou",
           "livestreamHls": "HLS și S3: reintrodu cheia secretă S3, apoi repornește încărcarea",
           "webhooks": "Webhook-uri: reintrodu adresele și cheile de semnare, apoi reactivează webhook-urile",
-          "streamSource": "Sursa transmisiunii: configurează din nou OBS cu noua cheie (OBS → Church Hub)"
+          "streamSource": "Sursa transmisiunii: configurează din nou OBS cu cheia nouă (OBS → Church Hub)"
         },
         "dismiss": "Gata"
       }
@@ -1339,7 +1339,7 @@
         "signedInAs": "Conectat cu {{email}}",
         "yourChurches": "Bisericile tale",
         "thisPc": "Acest calculator",
-        "offered": "Acceptă biserica pentru a deveni proprietarul ei.",
+        "offered": "Acceptă transferul ca să devii proprietarul bisericii.",
         "churchDetails_one": "{{count}} dispozitiv · actualizare {{updated}}",
         "churchDetails_few": "{{count}} dispozitive · actualizare {{updated}}",
         "churchDetails_other": "{{count}} de dispozitive · actualizare {{updated}}",
@@ -1347,18 +1347,18 @@
         "listFailed": "Bisericile tale nu s-au putut încărca. Încearcă din nou.",
         "recover": "Folosește pe acest calculator",
         "accept": "Acceptă",
-        "transferTitle": "Transferă biserica",
-        "transferHint": "Biserica rămâne a ta până când noul proprietar se conectează cu acel cont și acceptă transferul.",
+        "transferTitle": "Transferă proprietatea",
+        "transferHint": "Rămâi proprietar până când destinatarul se conectează cu acel cont și acceptă transferul.",
         "transferPlaceholder": "Adresa de email a noului proprietar",
         "transfer": "Transferă",
-        "transferSent": "Ai trimis oferta de transfer la {{email}}. Biserica va avea un nou proprietar după acceptare.",
+        "transferSent": "Cererea de transfer a fost trimisă la {{email}}. Proprietarul se schimbă când destinatarul acceptă transferul.",
         "revokeTitle": "Retrage accesul tuturor dispozitivelor",
-        "revokeHint": "Folosește această opțiune dacă pierzi un telefon sau dacă o copie de rezervă ajunge pe mâini străine. Va trebui să conectezi din nou toate dispozitivele.",
+        "revokeHint": "Folosește această opțiune dacă pierzi un telefon sau dacă altcineva obține o copie de rezervă. Va trebui să reconectezi celelalte dispozitive.",
         "revokeAll": "Retrage accesul",
-        "revokeConfirm": "Telefoanele și calculatoarele vor pierde accesul, iar biserica se mută la o adresă privată nouă. Acest calculator se sincronizează în continuare. Conectează apoi din nou telefoanele.",
+        "revokeConfirm": "Biserica primește o nouă adresă privată. Acest calculator continuă să se sincronizeze. Celelalte calculatoare și telefoane pierd accesul până când le reconectezi.",
         "revokedAll": "Accesul a fost retras pentru toate dispozitivele. Conectează din nou telefoanele.",
         "actionFailed": "Nu s-a putut finaliza acțiunea. Conectează-te din nou și mai încearcă o dată.",
-        "otherUser": "Altcineva de pe acest calculator e conectat cu contul proprietarului și doar acea persoană poate administra biserica aici. Ca să o administrezi tu, conectează-te cu contul proprietarului."
+        "otherUser": "Alt utilizator de pe acest calculator e conectat ca proprietar al bisericii. Ca să administrezi biserica, conectează-te cu contul proprietarului."
       },
       "conflict": {
         "title": "Biserica este și pe alt calculator",
@@ -1369,7 +1369,7 @@
         "unknownTime": "recent"
       },
       "signIn": {
-        "waiting": "Termină conectarea în browser…",
+        "waiting": "Finalizează conectarea în browser…",
         "failed": "Conectarea nu a pornit. Verifică dacă ești conectat la internet și încearcă din nou."
       }
     },
@@ -1379,7 +1379,7 @@
       "loading": "Se încarcă starea sincronizării…",
       "toggle": {
         "title": "Sincronizarea bibliotecii în timp real",
-        "description": "Trimite automat modificările tale către celelalte dispozitive și primește-le pe ale lor.",
+        "description": "Modificările se sincronizează automat între dispozitivele tale.",
         "notConnectedHint": "Conectează Google Drive mai sus ca să activezi sincronizarea."
       },
       "interval": {
@@ -1402,7 +1402,7 @@
         "syncUpToDate": "Totul e deja la zi",
         "syncDisabled": "Sincronizarea e oprită",
         "syncNotConnected": "Conectează Google Drive ca să sincronizezi.",
-        "syncFailed": "Nu s-a putut face sincronizarea ({{error}}).",
+        "syncFailed": "Sincronizarea nu a reușit ({{error}}). Încearcă din nou.",
         "configFailed": "Nu s-au putut salva setările de sincronizare. Încearcă din nou."
       },
       "changes": {
@@ -1454,7 +1454,7 @@
         "showMore": "Arată mai multe",
         "receivedEmpty": "Modificările de pe celelalte dispozitive vor apărea aici după sincronizare.",
         "onDevice": "pe {{device}}",
-        "markAllSeen": "Marchează ca văzute",
+        "markAllSeen": "Marchează-le pe toate ca văzute",
         "kind": {
           "added": "Adăugat",
           "updated": "Modificat",
@@ -1500,7 +1500,7 @@
       "groups": {
         "look": "Aspect",
         "idle": "Când nu se afișează nimic",
-        "where": "Unde apare",
+        "where": "Unde se deschide ecranul",
         "more": "Mai multe opțiuni",
         "slides": "Slide-uri"
       },
@@ -1523,7 +1523,7 @@
       },
       "closeOnEscape": {
         "label": "Închide fereastra când nu se afișează nimic",
-        "description": "După Escape sau Ascunde, fereastra se închide și proiectorul arată desktopul până la următorul slide. Lasă setarea oprită ca să rămână vizibile ceasul și fundalul.",
+        "description": "Când apeși Esc sau alegi „Ascunde”, fereastra se închide. Proiectorul afișează desktopul până la următorul slide. Lasă opțiunea dezactivată ca să rămână vizibile ceasul și fundalul.",
         "enabled": "Fereastra se închide când nu se afișează nimic",
         "disabled": "Fereastra rămâne deschisă",
         "error": "Nu s-a putut salva setarea de închidere. Încearcă din nou."
@@ -1589,7 +1589,7 @@
         "note": "Fișierele HTML se încarcă mai repede în OBS și nu au nevoie de un browser separat.",
         "serverUrl": {
           "label": "Conexiune la server",
-          "localhost": "Localhost",
+          "localhost": "Acest calculator",
           "networkInterface": "Conexiune de rețea",
           "custom": "Adresă personalizată",
           "result": "Adresa serverului"
@@ -1631,7 +1631,7 @@
         "network": "Doar în rețeaua aceasta",
         "networkHint": "Recomandat. Dispozitivul se conectează direct la acest calculator, prin aceeași rețea Wi-Fi sau rețea locală.",
         "address": "Adresa acestui calculator",
-        "internetOff": "Accesul de la distanță e oprit. Pornește-l din Setări › Telefoane ca să distribui ecranul prin internet."
+        "internetOff": "Activează „Acces de oriunde” din Setări › Telefoane ca să distribui ecranul prin internet."
       },
       "share": {
         "action": "Distribuie ecranul live",
@@ -1655,7 +1655,7 @@
         "copy": "Copiază",
         "open": "Deschide",
         "copied": "Copiat",
-        "expires": "Expiră {{time}}",
+        "expires": "Expiră: {{time}}",
         "noExpiry": "Nu expiră",
         "insteadHint": "Distribuie ecranul live pentru întreaga adunare.",
         "delete": "Șterge",
@@ -1668,8 +1668,8 @@
       }
     },
     "sharing": {
-      "action": "Invită",
-      "title": "Invită",
+      "action": "Distribuie",
+      "title": "Distribuie",
       "popOut": "Deschide într-o fereastră",
       "back": "Înapoi",
       "allLinks": "Vezi toate linkurile",
@@ -1677,18 +1677,18 @@
       "done": "Gata",
       "kinds": {
         "screen": {
-          "title": "Invită la ecranul live",
+          "title": "Distribuie ecranul live",
           "description": "Oricine are linkul poate urmări ecranul live pe telefon sau laptop, fără să poată schimba nimic."
         },
         "access": {
-          "title": "Invită în aplicație",
+          "title": "Distribuie accesul la aplicație",
           "description": "Cine deschide linkul se conectează ca utilizatorul pe care îl alegi, cu permisiunile lui."
         }
       },
       "steps": {
         "kind": {
-          "title": "Invită",
-          "description": "La ce vrei să inviți?"
+          "title": "Distribuie",
+          "description": "Ce vrei să distribui?"
         },
         "screen": {
           "title": "Alege ecranul",
@@ -1713,26 +1713,26 @@
         "namePlaceholder": "Telefonul lui Andrei",
         "advanced": "Setări avansate",
         "networkOnly": "Doar în rețeaua bisericii",
-        "networkOnlyHint": "Linkul merge doar în rețeaua bisericii, fără Church Hub Cloud.",
-        "notConnected": "Conectează acest calculator la Church Hub Cloud ca să creezi un link care merge de oriunde.",
+        "networkOnlyHint": "Linkul funcționează doar în rețeaua bisericii, fără Church Hub Cloud.",
+        "notConnected": "Conectează acest calculator la Church Hub Cloud ca să creezi un link care funcționează de oriunde.",
         "create": "Creează linkul",
         "createError": "Linkul nu a putut fi creat. Încearcă din nou.",
         "linkLabel": "Link de acces",
         "qrAlt": "Cod QR pentru linkul de acces",
         "linkHint": "Cine deschide linkul se conectează ca {{name}} până când ștergi linkul.",
         "reach": {
-          "cloud": "Merge de oriunde.",
-          "network": "Merge doar în rețeaua bisericii."
+          "cloud": "Funcționează de oriunde.",
+          "network": "Funcționează doar în rețeaua bisericii."
         },
         "kind": {
           "cloud": "De oriunde",
           "network": "Rețeaua bisericii"
         },
-        "createdOn": "Creat pe {{date}}",
-        "lastUsed": "Ultima utilizare pe {{date}}",
+        "createdOn": "Creat la {{date}}",
+        "lastUsed": "Ultima utilizare: {{date}}",
         "deleted": "Link șters. Nu mai dă acces la aplicație.",
         "deleteError": "Linkul nu a putut fi șters. Încearcă din nou.",
-        "notAllowed": "Pentru a da acces ca alt utilizator, trebuie să ai toate permisiunile lui. Alege alt utilizator.",
+        "notAllowed": "Alege alt utilizator. Poți acorda doar permisiuni pe care le ai și tu.",
         "userGone": "Acest utilizator nu mai există sau a fost dezactivat. Alege alt utilizator.",
         "notUsedYet": "Încă nefolosit",
         "permissions_one": "{{count}} permisiune",
@@ -1745,7 +1745,7 @@
         "screens": "Linkuri pentru ecrane live",
         "screensDescription": "Copiază un link ca să-l distribui din nou. Dacă îl ștergi, cei care îl folosesc nu mai văd ecranul din acel moment.",
         "access": "Linkuri de acces",
-        "accessDescription": "Copiază un link ca să dai din nou acces ca utilizatorul ales. Dacă îl ștergi, linkul nu mai funcționează din acel moment.",
+        "accessDescription": "Oricine are linkul se poate conecta în numele utilizatorului ales. Șterge linkul ca să retragi imediat accesul.",
         "noScreenLinks": "Creează un link ca să distribui un ecran live.",
         "noAccessLinks": "Creează un link ca să dai acces la aplicație."
       },
@@ -1756,8 +1756,8 @@
       "description": "Setări avansate pentru dezvoltatori și depanare."
     },
     "factoryReset": {
-      "title": "Resetare la setările din fabrică",
-      "description": "Readuce aplicația la setările implicite.",
+      "title": "Restabilirea setărilor implicite",
+      "description": "Revino la setările implicite ale aplicației.",
       "card": {
         "title": "Revenire la setările implicite",
         "description": "Șterge ecranele și setările, apoi le readuce la valorile implicite. Cântările și traducerile Bibliei se păstrează."
@@ -1790,7 +1790,7 @@
         "rebuilding": "Se reface indexul…"
       },
       "toast": {
-        "success": "Index de căutare refăcut ({{duration}}ms)",
+        "success": "Index de căutare refăcut ({{duration}} ms)",
         "failed": "Nu s-a putut reface indexul de căutare ({{error}})."
       }
     },
@@ -1812,7 +1812,7 @@
         "refresh": "Actualizează",
         "refreshing": "Se actualizează…",
         "serverHeading": "Jurnalele serverului",
-        "tauriHeading": "Jurnalele aplicației (Tauri)",
+        "tauriHeading": "Jurnalele aplicației desktop",
         "levels": {
           "error": "Erori",
           "warning": "Avertismente",
@@ -1866,10 +1866,10 @@
         "unavailable": "Church Hub nu a putut alege programul de instalare pentru acest calculator. Descarcă-l de pe GitHub.",
         "openRelease": "Deschide pe GitHub",
         "errors": {
-          "network": "Programul de instalare nu s-a putut descărca de pe GitHub. Verifică dacă ești conectat la internet și dacă un proxy sau firewall blochează accesul, apoi încearcă din nou.",
+          "network": "Nu s-a putut descărca programul de instalare de pe GitHub. Verifică dacă ai internet și dacă rețeaua permite accesul la GitHub, apoi încearcă din nou.",
           "http": "Programul de instalare nu s-a putut descărca de pe GitHub. Așteaptă puțin și încearcă din nou.",
           "unknown": "Actualizarea nu s-a putut descărca. Încearcă din nou.",
-          "signature": "Fișierul nu a fost instalat pentru că semnătura lui nu a trecut verificarea. Încearcă din nou sau descarcă versiunea de pe GitHub dacă problema se repetă.",
+          "signature": "Church Hub nu a putut verifica semnătura actualizării și a oprit instalarea. Încearcă din nou. Dacă problema se repetă, descarcă versiunea de pe GitHub.",
           "install": "Actualizarea nu s-a putut instala. Folosești în continuare versiunea curentă. Încearcă din nou sau instalează versiunea de pe GitHub. Versiunile de dezvoltare nu se pot actualiza singure."
         }
       },
@@ -1883,7 +1883,7 @@
       "title": "Pornire",
       "description": "Ce se întâmplă când pornește calculatorul.",
       "openOnLogin": "Deschide Church Hub la pornirea calculatorului",
-      "openOnLoginDescription": "O prezentare setată să pornească odată cu Church Hub începe automat.",
+      "openOnLoginDescription": "Dacă ai ales o prezentare care să pornească odată cu Church Hub, va porni și ea automat.",
       "error": "Setarea de pornire nu a putut fi schimbată. Încearcă din nou."
     },
     "about": {
@@ -1912,10 +1912,10 @@
       }
     },
     "cloudDevices": {
-      "title": "Conectare cu un link",
+      "title": "Alătură-te cu un link",
       "description": "Deschide linkul pe telefon sau în browser, de oriunde. Dispozitivul rămâne conectat la această biserică.",
       "notConnected": "Conectează mai întâi calculatorul la Church Hub Cloud. Acolo se păstrează cântările bisericii, ca să le poți vedea pe dispozitivele conectate chiar și când calculatorul e oprit.",
-      "connect": "Conectează la Church Hub Cloud",
+      "connect": "Conectează-te la Church Hub Cloud",
       "connecting": "Se conectează…",
       "connectFailed": "Nu s-a putut stabili conexiunea cu Church Hub Cloud ({{error}}).",
       "account": "Cont",
@@ -1925,7 +1925,7 @@
       "create": "Creează linkul",
       "creating": "Se creează…",
       "createFailed": "Linkul nu a putut fi creat ({{error}}).",
-      "linkHint": "Scanează codul cu telefonul sau trimite linkul persoanei care îl va folosi. Linkul apare o singură dată și dă acces, așa că distribuie-l doar acelei persoane.",
+      "linkHint": "Scanează codul QR sau trimite linkul persoanei care are nevoie de acces. Linkul apare o singură dată. Distribuie-l doar acelei persoane.",
       "another": "Adaugă alt dispozitiv",
       "devices": "Dispozitive",
       "none": "Încă nu s-a conectat niciun dispozitiv printr-un link.",
@@ -1954,7 +1954,7 @@
       "addressHint": "Folosește litere mici și cifre, cu cratime între cuvinte. Adresa veche duce în continuare aici.",
       "promptTitle": "Numele bisericii",
       "editTitle": "Profilul și pagina bisericii",
-      "description": "Scrie numele bisericii, localitatea și țara ca să îi creezi o pagină web. Tu alegi ce poate vedea oricine pe pagină.",
+      "description": "Scrie numele bisericii, localitatea și țara ca să creezi pagina web a bisericii. Tu alegi ce publici.",
       "save": "Salvează",
       "signInToSave": "Conectează-te ca să salvezi",
       "edit": "Editează",
@@ -1975,7 +1975,7 @@
       "allSongs": "Toate cântările",
       "chosenCategories": "Doar aceste categorii",
       "programs": "Prezentări",
-      "programsHint": "Pe pagina bisericii apar titlurile, cântările și citirile din prezentările bifate.",
+      "programsHint": "Pe pagina bisericii apar titlurile, cântările și lecturile biblice din prezentările bifate.",
       "noPrograms": "Încă nu ai nicio prezentare.",
       "save": "Salvează și publică",
       "failed": "Nu s-a putut salva. Verifică conexiunea și încearcă din nou.",
@@ -1983,12 +1983,12 @@
       "nameFirst": "Scrie numele bisericii în Setări › Church Hub Cloud ca să îi creezi o pagină.",
       "cloudFirst": "Pornește sincronizarea în cloud din Setări › Church Hub Cloud ca să creezi pagina bisericii.",
       "summary": {
-        "nothing": "Încă nu ai publicat nimic",
+        "nothing": "Nu ai publicat încă nimic.",
         "allSongs": "Toate cântările",
-        "categories_one": "Cântările dintr-o categorie",
+        "categories_one": "Cântările din {{count}} categorie",
         "categories_few": "Cântările din {{count}} categorii",
         "categories_other": "Cântările din {{count}} de categorii",
-        "programs_one": "O prezentare",
+        "programs_one": "{{count}} prezentare",
         "programs_few": "{{count}} prezentări",
         "programs_other": "{{count}} de prezentări"
       }
@@ -2002,7 +2002,7 @@
       "description": "Găsește cauza problemelor din Church Hub și conectează alte aplicații.",
       "debugging": "Modul de depanare și folderul cu jurnale",
       "api": "Documentația API și tokenul de sistem",
-      "database": "Index de căutare, import, export și resetare la setările din fabrică"
+      "database": "Index de căutare, import, export și resetarea setărilor"
     },
     "debugging": {
       "title": "Depanare",

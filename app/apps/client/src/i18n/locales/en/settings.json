@@ -1184,7 +1184,7 @@
       },
       "cloudLink": {
         "title": "Cloud backups",
-        "description": "Find cloud backups and sync together in Church Hub Cloud."
+        "description": "Manage backups and sync in Church Hub Cloud."
       }
     },
     "churchHubCloud": {
@@ -1202,7 +1202,7 @@
         "label": "Where to keep church data",
         "local": {
           "title": "Only on this computer",
-          "caption": "No account needed. Make backups yourself in Google Drive or in a file."
+          "caption": "No Church Hub account needed. You can save backups to a file or connect Google Drive."
         },
         "cloud": {
           "local": "Synced on every device, with automatic backups",
@@ -1213,11 +1213,11 @@
         }
       },
       "benefits": {
-        "title": "What Church Hub Cloud gives you",
+        "title": "Church Hub Cloud features",
         "devices": "The same songs and presentations on every computer and phone.",
         "backups": "Free automatic backups: {{size}} GB of space, with each backup kept for {{days}} days.",
         "alwaysOn": "Find the songs on your phone or on the church’s web page even when the church computer is off.",
-        "newComputer": "On a new computer, get everything back by signing in with the same account."
+        "newComputer": "Sign in with the same account on a new computer to recover your church’s data."
       },
       "guest": {
         "title": "Rather not sign in?"
@@ -1235,9 +1235,9 @@
         "button": "Delete account",
         "cancel": "Cancel",
         "confirmTitle": "Delete your account?",
-        "confirmMessage": "You’ll be signed out everywhere, and this browser forgets the churches you opened with this account. To confirm, you’ll sign in to this account again.",
-        "confirmOwner_one": "You own {{count}} church: it stays as it is, with all its data, but without an owner.",
-        "confirmOwner_other": "You own {{count}} churches: they stay as they are, with all their data, but without an owner."
+        "confirmMessage": "You’ll be signed out on all devices. This browser will remove the churches you opened with this account from its list. Sign in again to confirm.",
+        "confirmOwner_one": "You own {{count}} church. It will keep all its data and have no owner.",
+        "confirmOwner_other": "You own {{count}} churches. They will keep all their data and have no owner."
       }
     },
     "cloudDetails": {
@@ -1273,7 +1273,7 @@
     },
     "secretStore": {
       "title": "Saved passwords and keys",
-      "description": "The passwords, API keys and sign-ins this computer saves are encrypted.",
+      "description": "This computer encrypts saved passwords, API keys, and sign-in details.",
       "keptIn": {
         "credentialManager": "The key that unlocks them stays in Windows Credential Manager. It’s never stored in the database or its backups.",
         "secretService": "The key that unlocks them stays in the system keyring. It’s never stored in the database or its backups.",
@@ -1281,13 +1281,13 @@
       },
       "locked": "Church Hub couldn’t unlock the saved passwords and keys. Unlock the system keyring, then restart Church Hub.",
       "otherComputer": "When you restore a backup on another computer, sign in again and re-enter the keys there.",
-      "notInCloud": "Cloud and Google Drive backups never include API keys, OBS passwords, webhook URLs, or YouTube and Google Drive sign-ins. Set them up again after restoring. For a complete backup, back up on this computer.",
+      "notInCloud": "Cloud and Google Drive backups exclude API keys, OBS passwords, webhook URLs, and YouTube and Google Drive sign-ins. Set them up again after restoring. To include them, save a local backup.",
       "reset": {
         "title": "Church Hub removed saved sign-ins and keys because it couldn’t open them on this computer. Set them up again.",
         "features": {
           "youtube": "YouTube: sign in again",
           "googleDrive": "Google Drive backups: sign in again",
-          "cloudSync": "Cloud sync: have the church owner reconnect",
+          "cloudSync": "Cloud sync: ask the church owner to reconnect",
           "listenerLink": "Live translation: share the new listener link",
           "remoteAccess": "Phones: scan the pairing code again",
           "cloudBackup": "Church Hub Cloud backup: sign in again",
@@ -1295,10 +1295,10 @@
           "songSources": "Song sources: enter the S3 secret key again",
           "aiSearch": "AI search: enter the API key again",
           "liveTranslation": "Live translation: enter the API keys again",
-          "users": "Users: phones sign in again with a new code",
+          "users": "Users: sign in again on each phone with a new code",
           "livestreamHls": "HLS and S3: re-enter the S3 secret key, then turn uploads back on",
           "webhooks": "Webhooks: re-enter the URLs and signing keys, then turn the webhooks back on",
-          "streamSource": "Stream source: set OBS up again with the new key (OBS → Church Hub)"
+          "streamSource": "Livestream source: set up OBS again with the new key (OBS → Church Hub)"
         },
         "dismiss": "Done"
       }
@@ -1329,7 +1329,7 @@
         "signedInAs": "Signed in with {{email}}",
         "yourChurches": "Your churches",
         "thisPc": "This computer",
-        "offered": "Accept this church to become its owner.",
+        "offered": "Accept the transfer to become the church’s owner.",
         "churchDetails_one": "{{count}} device · updated {{updated}}",
         "churchDetails_other": "{{count}} devices · updated {{updated}}",
         "noChurches": "This account doesn’t own a church yet.",
@@ -1337,17 +1337,17 @@
         "recover": "Use on this computer",
         "accept": "Accept",
         "transferTitle": "Transfer ownership",
-        "transferHint": "The church stays yours until the new owner signs in with that account and accepts it.",
+        "transferHint": "You remain the owner until the recipient signs in with that account and accepts the transfer.",
         "transferPlaceholder": "New owner’s email address",
         "transfer": "Transfer",
-        "transferSent": "Transfer offered to {{email}}. The church becomes theirs when they accept.",
+        "transferSent": "Transfer request sent to {{email}}. Ownership changes when the recipient accepts.",
         "revokeTitle": "Remove all device access",
-        "revokeHint": "Use this if you lose a phone or a backup falls into someone else’s hands. You’ll need to reconnect every device.",
+        "revokeHint": "Use this if you lose a phone or someone gets a copy of your backup. You’ll need to reconnect your other devices.",
         "revokeAll": "Remove all access",
-        "revokeConfirm": "Phones and computers lose access, and the church moves to a new private address. This computer keeps syncing. Connect the phones again afterward.",
+        "revokeConfirm": "The church gets a new private address. This computer keeps syncing. Other computers and phones lose access until you reconnect them.",
         "revokedAll": "Access removed for all devices. Connect your phones again.",
         "actionFailed": "Couldn’t finish the action. Sign in again and try again.",
-        "otherUser": "Someone else on this computer is signed in with the owner’s account. Only they can manage the church here, so sign in with the owner’s account to manage it yourself."
+        "otherUser": "Another user on this computer is signed in as the church owner. To manage the church, sign in with the owner’s account."
       },
       "conflict": {
         "title": "This church is also on another computer",
@@ -1358,7 +1358,7 @@
         "unknownTime": "recently"
       },
       "signIn": {
-        "waiting": "Finish signing in in the browser…",
+        "waiting": "Finish signing in through your browser…",
         "failed": "Couldn’t start sign-in. Check your internet connection and try again."
       }
     },
@@ -1368,7 +1368,7 @@
       "loading": "Loading sync status…",
       "toggle": {
         "title": "Real-time library sync",
-        "description": "Share your changes with your other devices and get theirs automatically.",
+        "description": "Changes sync automatically between your devices.",
         "notConnectedHint": "Connect Google Drive above to enable sync."
       },
       "interval": {
@@ -1391,7 +1391,7 @@
         "syncUpToDate": "Already up to date",
         "syncDisabled": "Sync is off",
         "syncNotConnected": "Connect Google Drive to sync.",
-        "syncFailed": "Couldn’t sync ({{error}}).",
+        "syncFailed": "Couldn’t sync ({{error}}). Try again.",
         "configFailed": "Couldn’t save sync settings. Try again."
       },
       "changes": {
@@ -1476,7 +1476,7 @@
       "groups": {
         "look": "Appearance",
         "idle": "When nothing is shown",
-        "where": "Where it shows",
+        "where": "Where the screen opens",
         "more": "More options",
         "slides": "Slides"
       },
@@ -1499,7 +1499,7 @@
       },
       "closeOnEscape": {
         "label": "Close the window when nothing is shown",
-        "description": "After Escape or Hide, the window closes and the projector shows the desktop until the next slide. Leave this off to keep the clock and background visible.",
+        "description": "Pressing Esc or choosing “Hide” closes the window. The projector shows your desktop until the next slide. Leave this off to keep the clock and background visible.",
         "enabled": "Window closes when nothing is shown",
         "disabled": "Window stays open",
         "error": "Couldn’t save the window closing setting. Try again."
@@ -1565,7 +1565,7 @@
         "note": "HTML files load faster in OBS and don’t need a separate browser.",
         "serverUrl": {
           "label": "Server connection",
-          "localhost": "Localhost",
+          "localhost": "This computer",
           "networkInterface": "Network connection",
           "custom": "Custom address",
           "result": "Server address"
@@ -1607,7 +1607,7 @@
         "network": "Only on this network",
         "networkHint": "Recommended. The device connects directly to this computer over the same Wi-Fi or local network.",
         "address": "Address of this computer",
-        "internetOff": "Remote access is off. Turn it on in Settings › Phones to share the screen over the internet."
+        "internetOff": "Turn on “Access from anywhere” in Settings › Phones to share this screen over the internet."
       },
       "share": {
         "action": "Share screen live",
@@ -1653,7 +1653,7 @@
       "kinds": {
         "screen": {
           "title": "Share screen live",
-          "description": "Anyone with the link can watch the screen live on a phone or laptop. They can only watch."
+          "description": "Anyone with the link can watch the screen live on a phone or laptop. Viewers can’t change what’s on screen."
         },
         "access": {
           "title": "Share app access",
@@ -1667,7 +1667,7 @@
         },
         "screen": {
           "title": "Choose the screen",
-          "description": "Anyone with the link can watch the screen live. They can only watch."
+          "description": "Anyone with the link can watch the screen live but can’t change what’s on it."
         },
         "access": {
           "title": "Choose the user",
@@ -1703,11 +1703,11 @@
           "cloud": "From anywhere",
           "network": "Church network"
         },
-        "createdOn": "Created {{date}}",
-        "lastUsed": "Last used {{date}}",
+        "createdOn": "Created on {{date}}",
+        "lastUsed": "Last used on {{date}}",
         "deleted": "Link deleted. It no longer gives access to the app.",
         "deleteError": "Couldn’t delete the link. Try again.",
-        "notAllowed": "You can only share access as a user whose permissions you already have. Choose another user.",
+        "notAllowed": "Choose another user. You can only share permissions you have yourself.",
         "userGone": "This user no longer exists or has been deactivated. Choose another user.",
         "notUsedYet": "Not used yet",
         "permissions_one": "{{count}} permission",
@@ -1719,7 +1719,7 @@
         "screens": "Live screen links",
         "screensDescription": "Copy a link to share it again. Deleting it immediately stops live viewing through that link.",
         "access": "Access links",
-        "accessDescription": "Copy a link to share access as the selected user. Deleting the link makes it stop working right away.",
+        "accessDescription": "Anyone with the link can sign in as the selected user. Delete the link to revoke access immediately.",
         "noScreenLinks": "Create a link to share a screen live.",
         "noAccessLinks": "Create a link to share access to the app."
       },
@@ -1730,7 +1730,7 @@
       "description": "Advanced settings for developers and debugging."
     },
     "factoryReset": {
-      "title": "Factory reset",
+      "title": "Reset app settings",
       "description": "Restore the app’s default settings.",
       "card": {
         "title": "Reset to defaults",
@@ -1764,7 +1764,7 @@
         "rebuilding": "Rebuilding…"
       },
       "toast": {
-        "success": "Search index rebuilt ({{duration}}ms)",
+        "success": "Search index rebuilt ({{duration}} ms)",
         "failed": "Couldn’t rebuild the search index ({{error}})."
       }
     },
@@ -1786,7 +1786,7 @@
         "refresh": "Refresh",
         "refreshing": "Refreshing…",
         "serverHeading": "Server logs",
-        "tauriHeading": "App (Tauri) logs",
+        "tauriHeading": "Desktop app logs",
         "levels": {
           "error": "Errors",
           "warning": "Warnings",
@@ -1840,10 +1840,10 @@
         "unavailable": "Church Hub couldn’t choose an installer for this computer. Download the installer from GitHub.",
         "openRelease": "Open on GitHub",
         "errors": {
-          "network": "Couldn’t reach GitHub to download the installer. Check your internet connection and whether a proxy or firewall is blocking it, then try again.",
+          "network": "Couldn’t download the installer from GitHub. Check your internet connection and make sure your network allows access to GitHub, then try again.",
           "http": "Couldn’t download the installer from GitHub. Wait a moment and try again.",
           "unknown": "Couldn’t download the update. Try again.",
-          "signature": "The file wasn’t installed because its signature didn’t pass the check. Try again, or get the release from GitHub if the problem continues.",
+          "signature": "Church Hub couldn’t verify the update’s signature, so it didn’t install the update. Try again. If the problem continues, download the release from GitHub.",
           "install": "Couldn’t install the update. You’re still using the current version. Try again or install the release from GitHub. Development builds can’t update themselves."
         }
       },
@@ -1857,7 +1857,7 @@
       "title": "Startup",
       "description": "What happens when the computer starts.",
       "openOnLogin": "Open Church Hub when the computer starts",
-      "openOnLoginDescription": "A presentation set to start with Church Hub starts automatically.",
+      "openOnLoginDescription": "If you’ve set a presentation to start with Church Hub, it opens automatically too.",
       "error": "Couldn’t change the startup setting. Try again."
     },
     "about": {
@@ -1899,7 +1899,7 @@
       "create": "Create link",
       "creating": "Creating…",
       "createFailed": "Couldn’t create the link ({{error}}).",
-      "linkHint": "Scan the code with the phone or send the link to the person who will use it. It appears once and gives access, so share it only with that person.",
+      "linkHint": "Scan the QR code or send the link to the person who needs access. The link appears only once. Share it only with that person.",
       "another": "Add another device",
       "devices": "Devices",
       "none": "No devices have joined with a link yet.",
@@ -1928,7 +1928,7 @@
       "addressHint": "Use lowercase letters and digits, with hyphens between words. The old address still works.",
       "promptTitle": "Church name",
       "editTitle": "Church profile and page",
-      "description": "Enter the church name, city, and country to give it a web page. You choose what anyone can see there.",
+      "description": "Enter your church’s name, city, and country to create its web page. You choose what to make public.",
       "save": "Save",
       "signInToSave": "Sign in to save",
       "edit": "Edit",
@@ -1949,7 +1949,7 @@
       "allSongs": "All songs",
       "chosenCategories": "Only these categories",
       "programs": "Presentations",
-      "programsHint": "The church’s page shows the titles, songs, and readings from the presentations you check.",
+      "programsHint": "The church page shows the titles, songs, and readings from the presentations you select.",
       "noPrograms": "No presentations yet.",
       "save": "Save and publish",
       "failed": "Couldn't save. Check your connection and try again.",
@@ -1957,7 +1957,7 @@
       "nameFirst": "Name your church in Settings › Church Hub Cloud to give it a page.",
       "cloudFirst": "Turn on cloud sync in Settings › Church Hub Cloud to give your church a page.",
       "summary": {
-        "nothing": "Nothing published yet",
+        "nothing": "Nothing published yet.",
         "allSongs": "All songs",
         "categories_one": "Songs in {{count}} category",
         "categories_other": "Songs in {{count}} categories",
@@ -1974,7 +1974,7 @@
       "description": "Find the cause of app problems and connect other apps.",
       "debugging": "Debug mode and the logs folder",
       "api": "API docs and the system token",
-      "database": "Search index, import, export, and factory reset"
+      "database": "Search index, import, export, and reset settings"
     },
     "debugging": {
       "title": "Debugging",

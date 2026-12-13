@@ -269,12 +269,14 @@ test.describe('Shared links', () => {
     await page.goto('/present')
     await page.getByTestId('control-room-share-live').click()
     const modal = page.getByTestId('share-dialog')
-    await expect(modal.getByRole('heading', { level: 2 })).toHaveText('Invită')
+    await expect(modal.getByRole('heading', { level: 2 })).toHaveText(
+      'Distribuie',
+    )
     await expect(modal.getByTestId('share-kind-screen')).toContainText(
-      'Invită la ecranul live',
+      'Distribuie ecranul live',
     )
     await expect(modal.getByTestId('share-kind-access')).toContainText(
-      'Invită în aplicație',
+      'Distribuie accesul la aplicație',
     )
     await modal.getByTestId('share-kind-access').click()
     await expect(modal.getByRole('heading', { level: 2 })).toHaveText(

@@ -89,7 +89,7 @@ const DEVELOPER: Subpage[] = [
     id: 'database',
     path: '/settings/developer/database',
     page: 'developer-settings-database',
-    setting: 'Factory reset',
+    setting: 'Reset app settings',
   },
 ]
 

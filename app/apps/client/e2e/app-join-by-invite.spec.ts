@@ -12,7 +12,7 @@ import { relayToService } from './helpers/relay-to-service'
 import { SyncService } from './helpers/sync-service'
 
 /**
- * An invite ("Invită în aplicație", `/<slug>/join#t=…`) opened in the phone
+ * An invite ("Distribuie accesul la aplicație", `/<slug>/join#t=…`) opened in the phone
  * app connects the phone to that church's computer, as the web app joins
  * it (features/phone-join): the sync service names the computer's room,
  * the phone connects over WebRTC and signs in with the device token as
