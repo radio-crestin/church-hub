@@ -1090,14 +1090,21 @@ function BiblePage() {
       // Mark as navigated so sync effect works for subsequent chapter changes
       hasNavigatedOnOpen.current = true
       navigation.presentVerse(index)
-      // Clear select from URL so searchedIndex effect doesn't re-apply stale verse
+      // Clear select from URL so searchedIndex effect doesn't re-apply stale
+      // verse. The verse names its own chapter: picked in a neighbouring
+      // chapter of the list, it is presented after the page has moved there,
+      // through a callback that still holds the chapter it was picked from.
       if (urlSelectOnly) {
         navigate({
           to: '/bible',
           search: {
-            book: navigation.state.bookId,
-            bookName: navigation.state.bookName,
-            chapter: navigation.state.chapter,
+            book: verse.bookId,
+            // The name the page shows the book by, unless it is another book
+            bookName:
+              verse.bookId === navigation.state.bookId
+                ? navigation.state.bookName
+                : verse.bookName,
+            chapter: verse.chapter,
             verse: verse.verse,
           },
           replace: true,
