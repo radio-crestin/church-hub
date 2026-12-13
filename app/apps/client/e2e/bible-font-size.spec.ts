@@ -10,8 +10,8 @@ const fontSizeOf = (locator: Locator) =>
 
 /** Walks the reader down to John 3 and returns the first verse on show. */
 async function walkToJohn3(page: Page) {
-  // A verse left on screen by an earlier test, or the chapter last visited on
-  // this device, would open /bible there instead of on the book list.
+  // The chapter last visited on this device would open /bible there instead
+  // of on the book list, and a verse left on screen would be live in it.
   await page.request.post('/api/presentation/clear-temporary')
   await page.goto('/')
   await page.evaluate(() => localStorage.removeItem('church-hub-last-visited'))
