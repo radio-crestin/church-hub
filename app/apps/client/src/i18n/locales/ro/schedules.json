@@ -726,5 +726,18 @@
     "clearMessage": "Toate elementele vor fi scoase din listă.",
     "clearConfirm": "Golește",
     "open": "Deschide prezentarea"
+  },
+  "files": {
+    "presentationOrMarkdown": "Prezentare Church Hub sau fișier Markdown",
+    "zip": "Arhivă ZIP",
+    "invalid": "Nu s-a putut citi prezentarea. Alege un fișier .churchprogram salvat în Church Hub.",
+    "noItems": "Nu sunt elemente de importat. Verifică fișierul și încearcă din nou.",
+    "createSong": "Nu s-a putut adăuga cântarea „{{title}}”. Încearcă să o imporți din nou.",
+    "exportFailed": "Nu s-a putut crea arhiva. Încearcă să exporți din nou prezentarea."
+  },
+  "textErrors": {
+    "format": "Încheie fiecare rând cu [C], [A], [V], [VT] sau [SC].",
+    "unknown": "Verifică acest cod de la sfârșitul rândului.",
+    "empty": "Scrie textul înaintea codului."
   }
 }

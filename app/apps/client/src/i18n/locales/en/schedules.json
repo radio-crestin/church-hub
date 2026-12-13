@@ -697,5 +697,18 @@
     "clearMessage": "All items will be removed from the queue.",
     "clearConfirm": "Clear",
     "open": "Open presentation"
+  },
+  "files": {
+    "presentationOrMarkdown": "Church Hub presentation or Markdown file",
+    "zip": "ZIP archive",
+    "invalid": "Couldn’t read this presentation. Choose a .churchprogram file saved in Church Hub.",
+    "noItems": "No items to import. Check the file and try again.",
+    "createSong": "Couldn’t add “{{title}}”. Try importing the song again.",
+    "exportFailed": "Couldn’t create the archive. Try exporting the presentation again."
+  },
+  "textErrors": {
+    "format": "End each line with [S], [A], [V], [VT], or [SC].",
+    "unknown": "Check the code at the end of the line.",
+    "empty": "Enter text before the code."
   }
 }

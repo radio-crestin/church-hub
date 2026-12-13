@@ -1,3 +1,5 @@
+import i18n from 'i18next'
+
 import type { ChurchProgramData, ExportedScheduleItem } from '../types'
 
 /**
@@ -52,7 +54,7 @@ export function parseChurchProgram(jsonString: string): ParseResult {
     if (!isValidChurchProgram(data)) {
       return {
         success: false,
-        error: 'Invalid church program format',
+        error: i18n.t('schedules:files.invalid'),
       }
     }
 
@@ -60,10 +62,10 @@ export function parseChurchProgram(jsonString: string): ParseResult {
       success: true,
       data,
     }
-  } catch (error) {
+  } catch {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to parse JSON',
+      error: i18n.t('schedules:files.invalid'),
     }
   }
 }

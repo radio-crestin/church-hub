@@ -1,3 +1,4 @@
+import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
 import type { ChurchProgramData } from '../types'
@@ -61,7 +62,12 @@ async function openTauriFileDialog(): Promise<
   const { readTextFile } = await import('@tauri-apps/plugin-fs')
 
   const filePath = await open({
-    filters: [{ name: 'Church Program, Markdown', extensions: EXTENSIONS }],
+    filters: [
+      {
+        name: i18n.t('schedules:files.presentationOrMarkdown'),
+        extensions: EXTENSIONS,
+      },
+    ],
     multiple: false,
   })
 
@@ -115,7 +121,7 @@ export function useLoadScheduleFromFile() {
       if (!parseResult.success) {
         return {
           success: false,
-          error: parseResult.error ?? 'Failed to parse file',
+          error: parseResult.error ?? i18n.t('schedules:files.invalid'),
         }
       }
 
