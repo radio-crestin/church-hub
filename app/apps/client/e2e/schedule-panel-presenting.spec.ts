@@ -590,29 +590,19 @@ test.describe('Programe panel presents and advances the program', () => {
       expect(passage.status()).toBe(201)
 
       // The panel has to be open on BOTH pages: the list is where the row is
-      // clicked, the song page is where the live ring is then read.
-      //
-      // The remembered last-visited song is load-bearing, not decoration: the
-      // list's one-shot "open on the presented song" effect only spends itself
-      // when it has something to act on, and a list opened with nothing
-      // remembered would still be armed — it would then follow the projector
-      // on its own and hide a regression here. Seeding it puts the test in the
-      // operator's real position: the list has already settled, and the only
-      // thing that can take them to the song is the row click itself.
+      // clicked, the song page is where the live ring is then read. The list
+      // never follows the projector, so only the row click can take the
+      // operator to the song.
       await page.addInitScript(
-        ({ scheduleId, songId }: { scheduleId: number; songId: number }) => {
+        ({ scheduleId }: { scheduleId: number }) => {
           window.localStorage.setItem('songs-list:schedules-open', 'true')
           window.localStorage.setItem('song-detail:schedules-open', 'true')
           window.localStorage.setItem(
             'songPage.selectedScheduleId',
             String(scheduleId),
           )
-          window.localStorage.setItem(
-            'church-hub-last-visited',
-            JSON.stringify({ songs: { songId } }),
-          )
         },
-        { scheduleId: schedule.id, songId: song.id },
+        { scheduleId: schedule.id },
       )
       await page.setViewportSize({ width: 1400, height: 900 })
       await page.goto('/songs')
