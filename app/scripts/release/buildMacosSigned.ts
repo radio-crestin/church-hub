@@ -16,6 +16,7 @@
  * Usage, from app/: bun run release:macos:build [-- --arch arm64|x64]
  * (SMOKE_PORT moves the smoke run off port 3098.)
  */
+import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -64,6 +65,19 @@ function pickTargets(): MacosTarget[] {
   const targets = MACOS_TARGETS.filter((target) => target.arch === arch)
   if (targets.length === 0) throw new Error('Usage: --arch arm64|x64')
   return targets
+}
+
+/** The Intel build is smoke-tested through Rosetta on an Apple Silicon Mac. */
+function checkIntelBuildCanRun(targets: MacosTarget[]): void {
+  if (!targets.some((target) => target.arch === 'x64')) return
+  const probe = spawnSync('arch', ['-x86_64', '/usr/bin/true'], {
+    timeout: 30_000,
+  })
+  if (probe.status !== 0) {
+    throw new Error(
+      'This Mac cannot run Intel code, which the Intel build is smoke-tested with: run softwareupdate --install-rosetta --agree-to-license, or build with --arch arm64.',
+    )
+  }
 }
 
 function buildTarget(target: MacosTarget, build: Build): void {
@@ -119,6 +133,7 @@ function buildTarget(target: MacosTarget, build: Build): void {
 
 const version = readTauriConfig().version
 const targets = pickTargets()
+checkIntelBuildCanRun(targets)
 const { commit, dirty } = checkoutState()
 const identity = developerIdIdentity()
 const notary = notaryKey()

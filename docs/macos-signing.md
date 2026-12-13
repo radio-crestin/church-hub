@@ -27,10 +27,10 @@ If CI's macOS jobs are re-run after step 3, they upload unsigned files again: ru
 2. signs every Mach-O file among the bundle's resources (today `midi-native/midi.node`) with the Developer ID. Tauri signs the app and its `externalBin` (sidecar, FFmpeg) but not resources, and Apple refuses unsigned code anywhere in the bundle;
 3. runs `tauri build --target <triple> --bundles app,dmg`. Tauri signs with the hardened runtime and `app/tauri/Entitlements.plist`, notarizes and staples the `.app`, signs the DMG, and signs the updater archive (`church-hub.app.tar.gz` + `.sig`) with the updater key;
 4. notarizes and staples the DMG, which Tauri only signs;
-5. checks the result before keeping it: `codesign --verify --deep --strict`, `spctl` must say `accepted, source=Notarized Developer ID` for the `.app` and the DMG, `stapler validate` passes for both, all native code in the `.app` is built for that Mac's CPU (`apps/server/scripts/check-bundle-archs.ts`, which CI also runs on every build), the `.sig` verifies against `plugins.updater.pubkey`, and `bun run smoke:sidecar --app <the .app>` passes on the signed bundle (the Intel one through Rosetta);
+5. checks the result before keeping it: `codesign --verify --deep --strict`, `spctl` must say `accepted, source=Notarized Developer ID` for the `.app` and the DMG, `stapler validate` passes for both, all native code in the `.app` is built for that Mac's CPU (`apps/server/scripts/check-bundle-archs.ts`, which CI also runs on every build), the `.sig` verifies against `plugins.updater.pubkey`, and `bun run smoke:sidecar --app <the .app>` passes on the signed bundle (the Intel one through Rosetta). Besides the API, workers, MIDI and FFmpeg, that run checks with the sidecar acting as Bun (`BUN_BE_BUN=1`, `apps/server/scripts/jitProbe.ts`) that its signature lets JavaScriptCore JIT JavaScript and WebAssembly and start a Worker;
 6. copies the DMG, the updater archive and its signature to `~/Library/Caches/church-hub/macos-release/v<version>/`, under CI's names: `church-hub-macos-<arm64|x64>-v-<version>.dmg`, `church-hub_<version>_<aarch64|x64>.dmg`, `church-hub_<version>_<aarch64|x64>.app.tar.gz[.sig]`. `build-info.json` there records the commit it was built from.
 
-`--arch arm64` or `--arch x64` builds one Mac only (the publish step wants both). `SMOKE_PORT` moves the smoke run off port 3098.
+`--arch arm64` or `--arch x64` builds one Mac only (the publish step wants both). On an Apple Silicon Mac the Intel build's smoke run needs Rosetta (`softwareupdate --install-rosetta --agree-to-license`); the build checks for it before it starts. `SMOKE_PORT` moves the smoke run off port 3098.
 
 ## What the publish step does
 
@@ -51,7 +51,7 @@ Otherwise it uploads the eight macOS files with `--clobber`, so the download lin
 | `device.camera`, `device.audio-input` | FFmpeg captures the camera and microphone for the "Camera" stream source |
 | `cs.allow-jit` | Bun's JavaScriptCore JIT; without it `bun:ffi`, which opens CoreMIDI, fails with "bun:ffi requires the JIT" |
 
-Nothing else is needed, as tested under the hardened runtime on arm64, and on x64 through Rosetta:
+Nothing else is needed, as tested under the hardened runtime on arm64, and on x64 through Rosetta. With `allow-jit` alone the JIT is on: hot JavaScript gets DFG-compiled and a WebAssembly loop runs about 18 times faster than without it. Workers, FFmpeg and MIDI work, so these are not needed:
 - not `disable-library-validation`: the one native module loaded from disk (`midi.node`) carries the same Team ID;
 - not `allow-unsigned-executable-memory`, `disable-executable-page-protection` or `allow-dyld-environment-variables`, which Bun's documentation lists. Leaving out the DYLD one keeps other processes from injecting libraries into the app.
 
