@@ -5,7 +5,7 @@ import { appleClientSecret } from '../sync/apple/appleClientSecret'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { createCodeStorage } from './createCodeStorage'
 import { createMemoryTtlStore } from './createMemoryTtlStore'
-import { GOOGLE_CALLBACK_PATH } from './googleCallback'
+import { googleRedirectUri } from './googleCallback'
 import { CODE_RATE_LIMITS, CODE_SECONDS, CODE_SIGN_IN_PATH, CODE_TRIES, SEND_CODE_PATH } from './email/codeRules'
 import { guardCodeRequest } from './email/guardCodeRequest'
 import { guardCodeTry } from './email/guardCodeTry'
@@ -37,7 +37,8 @@ export function accountsOptions(
   settings: AccountsSettings,
   secret: string,
   store: SyncStore,
-  base: string
+  base: string,
+  googleCallback: string
 ): BetterAuthOptions {
   const secure = base.startsWith('https://')
   const { google, apple, email } = settings
@@ -77,7 +78,7 @@ export function accountsOptions(
         google: {
           clientId: google.clientId,
           clientSecret: google.clientSecret,
-          redirectURI: `${base}${GOOGLE_CALLBACK_PATH}`,
+          redirectURI: googleCallback,
           authorizationEndpoint: google.authUrl,
           disableDefaultScope: true,
           scope: ['openid', 'email'],
@@ -115,14 +116,14 @@ export function accountsOptions(
             expiresIn: CODE_SECONDS,
             allowedAttempts: CODE_TRIES,
             storeOTP: 'hashed',
-            sendVerificationOTP: sendCodeEmail(email),
+            sendVerificationOTP: sendCodeEmail(email, store),
           }),
         ]
       : [],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         refuseClosedRoute(ctx)
-        if (email && ctx.path === SEND_CODE_PATH) await guardCodeRequest(ctx, store, email)
+        if (email && ctx.path === SEND_CODE_PATH) return guardCodeRequest(ctx, store, email)
         if (email && ctx.path === CODE_SIGN_IN_PATH) await guardCodeTry(ctx, store)
       }),
     },

@@ -1,6 +1,6 @@
 import type { GenericEndpointContext, Session } from 'better-auth'
 import { rememberAccount } from '../sync/account/accountRecord'
-import { currentSessionGeneration } from '../sync/members/webSessionGeneration'
+import { sessionGenerationAtSignIn } from '../sync/members/webSessionGeneration'
 import { appleSubject, emailSubject } from '../sync/owner/accountSubject'
 import type { SyncStore } from '../sync/state/ChurchState'
 import type { AccountProvider } from './Accounts'
@@ -50,5 +50,5 @@ export async function stampSession(
       console.error('[accounts] Apple login record not kept:', error)
     )
   }
-  return { provider, subject, generation: await currentSessionGeneration(store, email) }
+  return { provider, subject, generation: await sessionGenerationAtSignIn(store, email) }
 }

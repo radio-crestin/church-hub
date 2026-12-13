@@ -1,12 +1,13 @@
-import { memberPrefix } from '../../sync/members/memberIndex'
+import { hasSignedIn } from '../../sync/members/webSessionGeneration'
 import { listOwnerMarkers } from '../../sync/owner/ownerIndex'
 import type { SyncStore } from '../../sync/state/ChurchState'
 
-/** Whether a church already knows `email`: it owns one, or is on one's user list (their markers). */
+/**
+ * Whether the address has proven itself here: it owns a church, or it has
+ * signed in before. A church's user list is no proof (the church writes
+ * it, unverified), so it never draws on the reserve.
+ */
 export async function isKnownAddress(store: SyncStore, email: string): Promise<boolean> {
-  const [owned, member] = await Promise.all([
-    listOwnerMarkers(store, email),
-    memberPrefix(store, email).then((prefix) => store.states.list(prefix)),
-  ])
-  return owned.length > 0 || member.length > 0
+  const [owned, signedIn] = await Promise.all([listOwnerMarkers(store, email), hasSignedIn(store, email)])
+  return owned.length > 0 || signedIn
 }

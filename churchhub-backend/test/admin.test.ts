@@ -107,6 +107,15 @@ test('the admin session cookie is HttpOnly, Secure, SameSite=Strict and short-li
   expect(page.headers.get('Content-Security-Policy')).toContain("script-src 'nonce-")
 })
 
+test('the port-forwarded panel signs in at its registered ADMIN_REDIRECT_URI, through /admin/callback', async () => {
+  harness.env.ADMIN_REDIRECT_URI = 'https://admin.test/admin/callback'
+  harness.env.OWNER_REDIRECT_URI = 'https://hub.test/api/sync/owner/callback'
+  const { status, cookie, redirectUri } = await harness.adminSignIn(ADMIN)
+  expect(redirectUri).toBe('https://admin.test/admin/callback')
+  expect(status).toBe(200)
+  expect(cookie).toMatch(/^__Secure-chadmin=/)
+})
+
 test('every change needs the CSRF token and a same-origin request', async () => {
   const { id } = await userAccount()
   const { cookie, csrf } = await signedInAdmin()

@@ -27,6 +27,9 @@ const env = {
   // Configured on the hub, as the deployment does.
   YOUTUBE_REDIRECT_URI: `${HUB}/auth/youtube/callback`,
   DRIVE_REDIRECT_URI: `${HUB}/auth/drive/callback`,
+  // Registered before better-auth: the owner's on the hub, the admin listener's.
+  OWNER_REDIRECT_URI: `${HUB}/sync/owner/callback`,
+  ADMIN_REDIRECT_URI: 'http://localhost:8788/admin/callback',
   COOKIE_ENCRYPTION_KEY: '00'.repeat(32),
   COOKIE_NAME: 'yt_oauth_state',
   COOKIE_MAX_AGE: 600,

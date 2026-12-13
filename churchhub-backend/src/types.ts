@@ -105,6 +105,14 @@ export interface Bindings {
    * <base>/sync/owner/callback registered on it.
    */
   BETTER_AUTH_SECRET?: string
+  /**
+   * The Google callbacks registered on that client, kept from before
+   * better-auth (googleRedirectUri): the owner sign-in's (default
+   * <base>/sync/owner/callback) and the admin listener's (e.g.
+   * http://localhost:8788/admin/callback), each used on its own base.
+   */
+  OWNER_REDIRECT_URI?: string
+  ADMIN_REDIRECT_URI?: string
   /** Set by the Node runtime, never configured: better-auth for a public base. */
   ACCOUNTS?: AccountsFactory
   /**

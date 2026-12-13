@@ -8,9 +8,10 @@ import { SyncError } from '../../sync/SyncError'
 const INFO = 'church-hub-email-ledger-v1'
 /** A write that keeps losing the race to another gives up (503). */
 const MAX_ATTEMPTS = 5
-/** Codes one address gets in a window of minutes, and how long it waits between two. */
+/** Codes one address gets in a window of minutes, in a day, and how long it waits between two. */
 export const CODES_PER_ADDRESS = 5
 export const ADDRESS_WINDOW_MS = 15 * 60_000
+export const CODES_PER_ADDRESS_DAY = 10
 export const ADDRESS_WAIT_MS = 60_000
 /** Codes asked from one network address a day (a church's Wi-Fi is many people). */
 export const CODES_PER_IP = 20
@@ -26,14 +27,14 @@ interface Ledger {
   codes: number
   /** Whether the day's one alert went out (an email too). */
   alerted: boolean
-  /** By hmac(email): codes sent in the window that began `since`, and when the last one was. */
-  addresses: Record<string, { count: number; since: number; lastAt: number }>
+  /** By hmac(email): codes sent today, in the window that began `since`, and when the last one was. */
+  addresses: Record<string, { today: number; count: number; since: number; lastAt: number }>
   /** By hmac(IP): codes asked. */
   ips: Record<string, number>
 }
 
 /** Why a code isn't sent. */
-export type CodeRefusal = 'daily_limit' | 'too_soon' | 'address_limit' | 'ip_limit'
+export type CodeRefusal = 'daily_limit' | 'too_soon' | 'address_limit' | 'address_daily_limit' | 'ip_limit'
 
 /** A code's slot: refused, or taken; `alert` when it filled what anyone may take, so the one alert goes out too. */
 export type CodeSlot = { refused: CodeRefusal } | { refused: null; alert: boolean }
@@ -90,9 +91,9 @@ export const ledgerDay = (now: number): string => new Date(now).toISOString().sl
 /**
  * Takes a slot for one sign-in code to `email`, asked from `ip`, in the
  * ledger of the day `now` falls on (UTC), checking the network address
- * first: 20 codes a day per IP; 5 per address in 15 minutes, a minute
- * apart; then the day's allowance (codeAllowance), the reserve only for a
- * `known` address.
+ * first: 20 codes a day per IP; 10 a day per address, 5 in 15 minutes, a
+ * minute apart; then the day's allowance (codeAllowance), the reserve only
+ * for a `known` address.
  */
 export async function reserveCode(
   store: SyncStore,
@@ -109,13 +110,15 @@ export async function reserveCode(
     if ((ledger.ips[ip] ?? 0) >= CODES_PER_IP) return { refused: 'ip_limit' }
     const last = ledger.addresses[address]
     if (last && now - last.lastAt < ADDRESS_WAIT_MS) return { refused: 'too_soon' }
+    const today = last?.today ?? 0
+    if (today >= CODES_PER_ADDRESS_DAY) return { refused: 'address_daily_limit' }
     const window = last && now - last.since < ADDRESS_WINDOW_MS ? last : { count: 0, since: now }
     if (window.count >= CODES_PER_ADDRESS) return { refused: 'address_limit' }
     if (ledger.codes >= (request.known ? allowance.known : allowance.anyone)) {
       return { refused: 'daily_limit' }
     }
     ledger.codes += 1
-    ledger.addresses[address] = { count: window.count + 1, since: window.since, lastAt: now }
+    ledger.addresses[address] = { today: today + 1, count: window.count + 1, since: window.since, lastAt: now }
     ledger.ips[ip] = (ledger.ips[ip] ?? 0) + 1
     const alert = ledger.codes >= allowance.anyone && !ledger.alerted
     if (alert) ledger.alerted = true

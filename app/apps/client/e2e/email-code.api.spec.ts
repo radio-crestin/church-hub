@@ -11,13 +11,14 @@ import { mintOwnerTicket, SyncService } from './helpers/sync-service'
  * 6-digit code sent from EMAIL_FROM through Telnyx (its key, an
  * idempotency key, the visitor's language), an owner ticket for
  * `email:<address>`; a code dies after 5 tries, and parallel guesses never
- * share one; one code a minute per address; codes are kept sealed in the
- * bucket, the day's ledger only for its day. With a daily limit of 3
- * emails, the 1st code takes the last slot anyone may take and the one
- * alert goes to ADMIN_ALERT_EMAIL; the next stranger is refused, while an
- * address a church knows (an owner) still gets the slot kept for it. One
- * network address gets 30 tries in 10 minutes, whatever address its
- * request claims.
+ * share one, nor does a request better-auth wouldn't take give them back;
+ * one code a minute per address; codes are kept sealed in the bucket, the
+ * day's ledger only for its day. With a daily limit of 3 emails, the 1st
+ * code takes the last slot anyone may take and the one alert goes to
+ * ADMIN_ALERT_EMAIL; a stranger past it is answered as if a code went out,
+ * and none does, while an address a church knows (an owner) still gets the
+ * slot kept for it. One network address gets 30 tries in 10 minutes,
+ * whatever address its request claims.
  */
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -183,6 +184,11 @@ test('a code dies after 5 wrong tries', async () => {
   const dead = await signIn(browser, email, code)
   expect(dead.status()).toBe(403)
   expect((await dead.json()).code).toBe('TOO_MANY_ATTEMPTS')
+  // An address better-auth wouldn't take as written gives no tries back.
+  const padded = await askCode(browser, ` ${email}`)
+  expect(padded.status()).toBe(400)
+  expect((await padded.json()).code).toBe('invalid_email')
+  expect((await signIn(browser, email, code)).status()).toBe(403)
   await browser.dispose()
 })
 
@@ -238,13 +244,15 @@ test('the day’s ledger outlives a restart: with a limit of 3, today’s codes 
   await service.dispose()
   await startService({ EMAIL_DAILY_LIMIT: '3' })
   const { browser } = await openCodePage()
-  const refused = await askCode(browser, `after.restart.${RUN}@example.com`)
-  expect(refused.status()).toBe(429)
-  expect((await refused.json()).code).toBe('daily_limit')
+  const email = `after.restart.${RUN}@example.com`
+  const answered = await askCode(browser, email)
+  expect(answered.status()).toBe(200)
+  expect(await answered.json()).toEqual({ success: true })
+  expect(telnyx.to(email)).toHaveLength(0)
   await browser.dispose()
 })
 
-test('the daily limit: strangers fill their share and the one alert goes; an address a church knows still gets its kept slot', async () => {
+test('the daily limit: strangers fill their share and the one alert goes, then get a code sent that never goes; an address a church knows still gets its kept slot', async () => {
   // A new day: today's ledger gone, an old day's left behind.
   const today = [...s3.objects.keys()].find((key) =>
     key.includes('/email-ledger/'),
@@ -280,13 +288,17 @@ test('the daily limit: strangers fill their share and the one alert goes; an add
   // The day's first code deleted the old day's ledger: a ledger lasts its day.
   expect(s3.objects.has(oldDay)).toBe(false)
 
-  const stranger = await askCode(browser, `limit.b.${RUN}@example.com`)
-  expect(stranger.status()).toBe(429)
-  expect((await stranger.json()).code).toBe('daily_limit')
+  // Past their share, strangers get the same answer as a code sent; none goes.
+  for (const stranger of [
+    `limit.b.${RUN}@example.com`,
+    `limit.c.${RUN}@example.com`,
+  ]) {
+    const answered = await askCode(browser, stranger)
+    expect(answered.status()).toBe(200)
+    expect(await answered.json()).toEqual({ success: true })
+  }
   expect((await askCode(browser, owner)).status()).toBe(200)
-  const refused = await askCode(browser, `limit.c.${RUN}@example.com`)
-  expect(refused.status()).toBe(429)
-  expect((await refused.json()).code).toBe('daily_limit')
+  expect(telnyx.to(owner)).toHaveLength(1)
   expect(telnyx.sent).toHaveLength(3)
   expect(alerts()).toHaveLength(1)
   await browser.dispose()

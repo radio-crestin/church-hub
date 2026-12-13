@@ -3,6 +3,7 @@ import {
   ADDRESS_WAIT_MS,
   ADDRESS_WINDOW_MS,
   CODES_PER_ADDRESS,
+  CODES_PER_ADDRESS_DAY,
   CODES_PER_IP,
   codeAllowance,
   reserveCode,
@@ -41,6 +42,20 @@ describe('reserveCode', () => {
     expect(await ask(NOON + CODES_PER_ADDRESS * ADDRESS_WAIT_MS)).toEqual({ refused: 'address_limit' })
     expect(await ask(NOON + (CODES_PER_ADDRESS - 1) * ADDRESS_WAIT_MS + 1000)).toEqual({ refused: 'too_soon' })
     expect((await ask(NOON + ADDRESS_WINDOW_MS)).refused).toBeNull()
+  })
+
+  test('an address gets 10 codes a day at most, however the 15-minute windows fall', async () => {
+    const store = memoryStore()
+    const ask = (now: number) =>
+      reserveCode(store, LIMIT, { email: 'bombed@example.com', ip: `ip-${now}`, known: false }, now)
+    const windows = Math.ceil(CODES_PER_ADDRESS_DAY / CODES_PER_ADDRESS)
+    for (let window = 0; window < windows; window++) {
+      for (let index = 0; index < CODES_PER_ADDRESS; index++) {
+        const at = NOON - 6 * 60 * 60 * 1000 + window * ADDRESS_WINDOW_MS + index * ADDRESS_WAIT_MS
+        expect((await ask(at)).refused).toBeNull()
+      }
+    }
+    expect(await ask(NOON)).toEqual({ refused: 'address_daily_limit' })
   })
 
   test('a fifth of the day is kept for addresses a church knows; the alert goes when the rest is used up', async () => {

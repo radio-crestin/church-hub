@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { secureHeaders } from 'hono/secure-headers'
 import { accountsAt } from '../accounts/accountsOf'
+import { ADMIN_CALLBACK_PATH, asGoogleCallback } from '../accounts/googleCallback'
 import { readLiveSession } from '../accounts/readLiveSession'
 import { isGoogleConfigured } from '../accounts/readAccountsSettings'
 import { refuseFraming } from '../middleware/refuseFraming'
@@ -130,6 +131,15 @@ adminApp.get('/admin/sign-in', async (c) => {
   const base = panelBase(c.env, c.req.url)
   return accountsAt(c.env, base).startSocialSignIn('google', `${base}/admin/finish`)
 })
+
+/**
+ * GET /admin/callback: Google's answer at the admin callback registered
+ * before better-auth (the admin listener's ADMIN_REDIRECT_URI), handed on
+ * to better-auth's callback on the panel's base.
+ */
+adminApp.get(ADMIN_CALLBACK_PATH, (c) =>
+  accountsAt(c.env, panelBase(c.env, c.req.url)).handle(asGoogleCallback(c.req.raw))
+)
 
 /**
  * The finish's page: straight on to the panel (`../admin`, relative, so

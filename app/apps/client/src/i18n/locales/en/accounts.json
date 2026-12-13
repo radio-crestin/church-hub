@@ -3,7 +3,7 @@
     "title": "Sign in with email",
     "emailLabel": "Email",
     "sendCode": "Email me a code",
-    "sentTo": "We sent a 6-digit code to {{email}}.",
+    "sentTo": "If this address can get a code, we sent a 6-digit code to {{email}}.",
     "codeLabel": "Code",
     "signIn": "Sign in",
     "otherEmail": "Use another email",
@@ -13,9 +13,9 @@
       "invalid_otp": "That code isn’t right. Check it and try again.",
       "otp_expired": "That code has expired. Ask for a new one.",
       "too_many_attempts": "Too many wrong codes. Ask for a new one.",
-      "daily_limit": "Sign-in codes are paused until tomorrow. Sign in with Apple or Google, or try again tomorrow.",
       "too_soon": "Wait a minute before asking for another code.",
       "address_limit": "This address got several codes in a few minutes. Try again in 15 minutes.",
+      "address_daily_limit": "This address got enough codes today. Try again tomorrow.",
       "ip_limit": "Too many codes were asked from this network today. Try again tomorrow.",
       "rate_limited": "Too many tries from this network. Wait a few minutes and try again.",
       "failed": "Something went wrong. Try again."
@@ -29,6 +29,6 @@
   },
   "alertEmail": {
     "subject": "Church Hub: today’s sign-in codes are running out ({{limit}} a day)",
-    "body": "Church Hub has sent {{codes}} sign-in codes today ({{day}}, UTC). Until midnight UTC, new codes go only to addresses a church already knows ({{reserve}} more at most); everyone else is refused, and signing in with Apple or Google still works."
+    "body": "Church Hub has sent {{codes}} sign-in codes today ({{day}}, UTC). Until midnight UTC, new codes go only to addresses that own a church or have signed in before ({{reserve}} more at most); everyone else gets the same answer but no code, and signing in with Apple or Google still works."
   }
 }

@@ -4,6 +4,7 @@ import type { Bindings } from '../types'
 import type { Accounts } from './Accounts'
 import { accountsOptions } from './accountsOptions'
 import { accountsSecret } from './accountsSecret'
+import { googleRedirectUri } from './googleCallback'
 import { atBase } from './atBase'
 import { readAccountsSettings } from './readAccountsSettings'
 import { toAccountSession } from './toAccountSession'
@@ -19,7 +20,10 @@ function redirectWithCookies(url: string, headers: Headers): Response {
 export function createAccounts(env: Bindings, base: string): Accounts {
   const settings = readAccountsSettings(env)
   const store = createSyncStore(env)
-  const built = accountsSecret(env, store).then((secret) => betterAuth(accountsOptions(settings, secret, store, base)))
+  const googleCallback = googleRedirectUri(env, base)
+  const built = accountsSecret(env, store).then((secret) =>
+    betterAuth(accountsOptions(settings, secret, store, base, googleCallback))
+  )
   return {
     handle: async (request) => (await built).handler(atBase(request, base)),
     async startSocialSignIn(provider, callbackUrl) {

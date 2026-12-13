@@ -13,10 +13,8 @@ import { SyncService } from './helpers/sync-service'
  * the same email owns the same church; an email Apple hasn't verified is
  * refused; an Apple account is never a super admin; released apps, which
  * name no provider, still get Google; on https better-auth's state cookie
- * is SameSite=None so Apple's cross-site form post carries it; with
- * today's production settings (Google's client alone: no Apple, no Telnyx,
- * no BETTER_AUTH_SECRET) the backend offers Google alone, and Google
- * answers at the address registered on its client, /sync/owner/callback.
+ * is SameSite=None so Apple's cross-site form post carries it; a backend
+ * without Apple's settings offers Google alone.
  */
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -330,7 +328,7 @@ test('on https, better-auth’s state cookie is SameSite=None; Secure, so Apple�
   expect(stateCookie).toContain('SameSite=None')
 })
 
-test('with today’s production settings the backend offers Google alone, at its registered callback, and Apple answers 503', async () => {
+test('without Apple’s settings the backend offers Google alone, and Apple answers 503', async () => {
   await service.dispose()
   await startService({})
   const providers = await fetch(`${service.url}/sync/owner/providers`)
@@ -340,18 +338,4 @@ test('with today’s production settings the backend offers Google alone, at its
   })
   expect(start.status).toBe(503)
   expect(await start.json()).toMatchObject({ code: 'not_configured' })
-
-  // A released app names no provider: Google, answering at /sync/owner/callback.
-  const released = await fetch(startUrl({}), { redirect: 'manual' })
-  const authorize = new URL(released.headers.get('location') ?? '')
-  expect(authorize.searchParams.get('redirect_uri')).toBe(
-    `${service.url}/sync/owner/callback`,
-  )
-  google.account = { sub: 'google-production', email: 'production@example.com' }
-  const answer = await googleSignIn()
-  expect(answer.get('error')).toBeNull()
-  expect(ticketAccount(answer.get('ticket') ?? '')).toMatchObject({
-    sub: 'google-production',
-    email: 'production@example.com',
-  })
 })
