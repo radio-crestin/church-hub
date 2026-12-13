@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   MAX_TEXT,
   scrubSecrets,
+  scrubSecretsIn,
   TRUNCATED,
 } from '../../server/src/service/analytics/scrubSecrets'
 
@@ -22,6 +23,13 @@ const WORST_CASES = {
   dots: `${'a.'.repeat(50_000)}@`,
   ampersands: '&a'.repeat(50_000),
   spaces: `Bearer${' '.repeat(100_000)}`,
+  linkNames: 't:"'.repeat(33_334),
+  quotedLink: `"t":"${'a'.repeat(100_000)}`,
+  percents: '%41'.repeat(33_334),
+  brokenPercents: '%E2%82'.repeat(16_667),
+  base64: 'aB3+/'.repeat(20_000),
+  pathWords: 'abc/'.repeat(25_000),
+  mixedCase: 'aB'.repeat(50_000),
 }
 
 test('a 100 KB worst-case text scrubs in well under 100 ms, cut at 8 KB', () => {
@@ -39,7 +47,7 @@ test('a 100 KB worst-case text scrubs in well under 100 ms, cut at 8 KB', () => 
 })
 
 test('a secret is redacted after any name length and any spaces', () => {
-  const name = `${'a'.repeat(195)}Token`
+  const name = `${'a'.repeat(195)}token`
   expect(scrubSecrets(`${name}: value123`)).toBe(`${name}: <redacted>`)
   expect(scrubSecrets('password:          hunter2')).toBe(
     'password:          <redacted>',
@@ -80,8 +88,70 @@ test('random-looking runs go, in paths and text; built file names stay', () => {
     'session <redacted> ended',
   )
   const stackLine =
-    'at WebSocketContext-B9xk2Lq1Zz8aaa9bbbb.js:12:3 in useAnalyticsConsentHookWithFallback'
+    'at WebSocketContext-B9xk2Lq1Zz8aaa9bbbb.js:12:3 in useAnalyticsConsent'
   expect(scrubSecrets(stackLine)).toBe(stackLine)
+})
+
+test('percent-encoded secrets and links are decoded, then scrubbed', () => {
+  expect(scrubSecrets('sent password%3Dhunter2')).toBe(
+    'sent password=<redacted>',
+  )
+  expect(scrubSecrets('twice password%253Dhunter2')).toBe(
+    'twice password=<redacted>',
+  )
+  expect(
+    scrubSecrets('open https%3A%2F%2Frelay.example%2Flisten%2Fh1abcdefgh'),
+  ).toBe('open <address>/listen/<redacted>')
+  expect(scrubSecrets('100%25 done, bad %E2%82 kept')).toBe(
+    '100% done, bad %E2%82 kept',
+  )
+})
+
+test("a join link's bare t=…&g=… and its t, g, c token keys are redacted", () => {
+  expect(scrubSecrets('t=tokabc123def456&g=grp987654321zz')).toBe(
+    't=<redacted>&g=<redacted>',
+  )
+  expect(scrubSecrets('g=grp987654321zz')).toBe('g=<redacted>')
+  expect(scrubSecrets('{"t":"AbCdEfGh12345678","g":"short","c":"x"}')).toBe(
+    '{"t":"<redacted>","g":"short","c":"x"}',
+  )
+  expect(scrubSecretsIn({ c: 'AbCdEfGh12345678', t: 'x' })).toEqual({
+    c: '<redacted>',
+    t: 'x',
+  })
+  expect(scrubSecrets('count=5 items')).toBe('count=5 items')
+  expect(scrubSecrets('set t=5 now')).toBe('set t=5 now')
+})
+
+test('a standard base64 key with + / = goes as one run', () => {
+  expect(
+    scrubSecrets(
+      'key MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1SU1L+7/abc== end',
+    ),
+  ).toBe('key <redacted> end')
+})
+
+test('pass, auth, sid, session, jwt and key name a secret as a whole part of a name, not inside a word', () => {
+  expect(
+    scrubSecrets(
+      'db_pass=a1 userPass: a2 x-auth: a3 sid=a4 jwt: a5 apiKey=a6 sessionId=a7',
+    ),
+  ).toBe(
+    'db_pass=<redacted> userPass: <redacted> x-auth: <redacted> sid=<redacted> jwt: <redacted> apiKey=<redacted> sessionId=<redacted>',
+  )
+  const ordinary = 'keyboard: qwerty compass=north bypass=yes monkey=1'
+  expect(scrubSecrets(ordinary)).toBe(ordinary)
+  expect(
+    scrubSecretsIn({ userPass: 'a', session: 'b', keyboard: 'c' }),
+  ).toEqual({ userPass: '<redacted>', session: '<redacted>', keyboard: 'c' })
+})
+
+test('letter-only runs of 22 or more in both cases are tokens', () => {
+  expect(scrubSecrets('id ABcdEFghIJklMNopQRstUV end')).toBe(
+    'id <redacted> end',
+  )
+  const ordinary = 'id abcdefghijklmnopqrstuvwxyz ABcdEFghIJklMNopQRstU'
+  expect(scrubSecrets(ordinary)).toBe(ordinary)
 })
 
 test('a secret or an email across the 8 KB cut is scrubbed before the cut', () => {

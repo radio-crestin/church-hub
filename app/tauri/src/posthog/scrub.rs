@@ -24,6 +24,46 @@ const SECRET_NAME: &str = "token|secret|password|passwd|pwd|api[_-]?key|authoriz
 
 static SECRET_KEY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!("(?i){SECRET_NAME}")).unwrap());
+/// Short words that name a secret only as a whole part of a name (`dbPass`, `x-auth`, `sid`), not inside one (`keyboard`).
+const SECRET_WORDS: [&str; 6] = ["pass", "auth", "sid", "session", "jwt", "key"];
+
+/// A name's parts: `userPass` → user, pass; `x-auth_key` → x, auth, key.
+fn name_parts(name: &str) -> Vec<String> {
+    let mut parts = vec![String::new()];
+    let mut previous = ' ';
+    for c in name.chars() {
+        let new_word = !c.is_ascii_alphanumeric()
+            || (c.is_ascii_uppercase()
+                && (previous.is_ascii_lowercase() || previous.is_ascii_digit()));
+        if new_word && !parts.last().is_some_and(String::is_empty) {
+            parts.push(String::new());
+        }
+        if c.is_ascii_alphanumeric() {
+            parts.last_mut().unwrap().push(c.to_ascii_lowercase());
+        }
+        previous = c;
+    }
+    parts
+}
+
+fn is_secret_name(name: &str) -> bool {
+    SECRET_KEY.is_match(name)
+        || name_parts(name)
+            .iter()
+            .any(|part| SECRET_WORDS.contains(&part.as_str()))
+}
+
+/// A join link's own parameters (`t`, `g`, `c`): secret when their value looks like a token.
+fn is_link_param(name: &str) -> bool {
+    matches!(name, "t" | "g" | "c")
+}
+static TOKEN_VALUE: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[A-Za-z0-9_-]{12,}$").unwrap());
+static LINK_TOKEN: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[A-Za-z0-9_-]{12,}").unwrap());
+
+/// A value that is a secret by its name alone: `password`, `userPass`, a link's `t` holding a token.
+fn holds_secret(name: &str, value: &str) -> bool {
+    is_secret_name(name) || (is_link_param(name) && TOKEN_VALUE.is_match(value))
+}
 
 /// One scrub step over a text.
 type Rule = Box<dyn Fn(&str) -> String + Send + Sync>;
@@ -35,6 +75,7 @@ fn replace(pattern: &str, replacement: &'static str) -> Rule {
 
 static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     vec![
+        Box::new(decode_percents),
         // Sign-in links: /api/auth/user/<token>
         replace(
             r#"(?i)/api/auth/user/[^\s/?#"'<>]+"#,
@@ -45,6 +86,8 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             r#"(?i)/(signal|listen|song)/[^\s/?#"'<>]+"#,
             "/${1}/<redacted>",
         ),
+        // A bare query string or fragment opening the text: `t=…&g=…`, `token=…&x=…`
+        Box::new(redact_opening_query),
         // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
         replace(r#"([?#&][\w.-]+=)[^&#\s"'<>]*"#, "${1}<redacted>"),
         replace(r"(?i)\b(Bearer|Basic)\s+[\w.~+/=-]+", "${1} <redacted>"),
@@ -76,14 +119,54 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
 static WHOLE_LINE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("(?i)cookie|authorization").unwrap());
 
-/// A name holding a secret word and what joins it to its value (`:`, `=`,
-/// quotes, escaped JSON's `\"`); group 2 opens a quoted value.
-static SECRET_NAME_JOINT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(&format!(
-        r#"(?i)\b([\w-]*?(?:{SECRET_NAME})[\w-]*)\\?["']?\s*[:=]\s*(\\?["']?)"#
-    ))
-    .unwrap()
-});
+static PERCENT_ENCODED: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("(?:%[0-9A-Fa-f]{2})+").unwrap());
+
+/// One run of `%XX` as text; None when its bytes are not UTF-8.
+fn decode_run(run: &str) -> Option<String> {
+    let bytes = run
+        .as_bytes()
+        .chunks(3)
+        .map(|chunk| u8::from_str_radix(std::str::from_utf8(&chunk[1..]).ok()?, 16).ok())
+        .collect::<Option<Vec<u8>>>()?;
+    String::from_utf8(bytes).ok()
+}
+
+/// Percent-encoded text decoded (twice encoded too), so the rules see `password=…` and encoded links.
+fn decode_percents(text: &str) -> String {
+    let mut decoded = text.to_string();
+    for _ in 0..3 {
+        let next = PERCENT_ENCODED
+            .replace_all(&decoded, |found: &Captures| {
+                decode_run(&found[0]).unwrap_or_else(|| found[0].to_string())
+            })
+            .into_owned();
+        if next == decoded {
+            break;
+        }
+        decoded = next;
+    }
+    decoded
+}
+
+static OPENING_QUERY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"^([\w.-]+=)[^&#\s"'<>]*(&?)"#).unwrap());
+
+/// A text that opens with a query string (`name=value&…`) or a link's own `t=`, `g=`, `c=`.
+fn redact_opening_query(text: &str) -> String {
+    match OPENING_QUERY.captures(text) {
+        Some(found) if !found[2].is_empty() || is_link_param(found[1].trim_end_matches('=')) => {
+            let value_end = found.get(0).map_or(0, |all| all.end()) - found[2].len();
+            format!("{}<redacted>{}", &found[1], &text[value_end..])
+        }
+        _ => text.to_string(),
+    }
+}
+
+/// A name and what joins it to its value (`:`, `=`, quotes, escaped JSON's `\"`); group 1 opens a quoted value.
+static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new("[A-Za-z0-9_-]+").unwrap());
+static AFTER_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"^\\?["']?\s*[:=]\s*(\\?["']?)"#).unwrap());
 
 static DOUBLE_QUOTED: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"^(?:[^"\\\r\n]|\\.)*"#).unwrap());
@@ -106,15 +189,31 @@ fn value_len(rest: &str, quote: &str, name: &str) -> usize {
 }
 
 /// name: value and name=value secrets, as headers, JSON (escaped too) and
-/// settings print them, whatever the name's length and spacing.
+/// settings print them, whatever the name's length and spacing: one pass
+/// over the names, each tested whole (is_secret_name). A link's `t`, `g`,
+/// `c` count when a token follows (`"t":"…"`), read by its own characters
+/// only, so the scan stays linear.
 fn redact_secret_values(text: &str) -> String {
     let mut scrubbed = String::with_capacity(text.len());
     let (mut copied, mut at) = (0, 0);
-    while let Some(found) = SECRET_NAME_JOINT.captures_at(text, at) {
-        let start = found.get(0).map_or(at, |joint| joint.end());
-        let len = value_len(&text[start..], &found[2], &found[1]);
+    while let Some(found) = NAME.find_at(text, at) {
+        at = found.end();
+        let name = found.as_str();
+        let secret = is_secret_name(name);
+        if !secret && !is_link_param(name) {
+            continue;
+        }
+        let Some(joint) = AFTER_NAME.captures(&text[at..]) else {
+            continue;
+        };
+        let start = at + joint[0].len();
+        let rest = &text[start..];
+        let len = if secret {
+            value_len(rest, &joint[1], name)
+        } else {
+            LINK_TOKEN.find(rest).map_or(0, |token| token.end())
+        };
         if len == 0 {
-            at = start;
             continue;
         }
         scrubbed.push_str(&text[copied..start]);
@@ -126,24 +225,48 @@ fn redact_secret_values(text: &str) -> String {
     scrubbed
 }
 
-/// A run of 20 or more id characters: a token, a hash, a secret path, when it holds letters and digits.
-static LONG_RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new("[A-Za-z0-9_-]{20,}").unwrap());
+/// A run of 20 or more id or base64 characters: a token, a hash, a key, a secret path.
+static LONG_RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new("[A-Za-z0-9+/=_-]{20,}").unwrap());
+/// A run with a lowercase word between slashes is a path (`/churches/<id>/snapshots`): its parts are judged one by one.
+static PATH_WORD: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("(?:^|/)[a-z]{3,}(?:/|$)").unwrap());
 /// A built file's name (`WebSocketContext-B9xk2Lq1.js`): code, not a secret.
 static CODE_FILE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\.(?:m?js|cjs|css|map|wasm|tsx?)\b").unwrap());
 
-/// Random-looking runs, in addresses and text alike (`/churches/<id>-<secret>/`).
+/// Random-looking: letters with digits, or 22+ letters in both cases.
+fn looks_random(run: &str) -> bool {
+    let has = |test: fn(&u8) -> bool| run.bytes().any(|b| test(&b));
+    run.len() >= 20
+        && ((has(u8::is_ascii_digit) && has(u8::is_ascii_alphabetic))
+            || (run.len() >= 22 && has(u8::is_ascii_lowercase) && has(u8::is_ascii_uppercase)))
+}
+
+fn redact_run(run: &str) -> String {
+    let hide = |part: &str| {
+        if looks_random(part) {
+            "<redacted>"
+        } else {
+            part
+        }
+        .to_string()
+    };
+    if run.contains('/') && PATH_WORD.is_match(run) {
+        run.split('/').map(hide).collect::<Vec<_>>().join("/")
+    } else {
+        hide(run)
+    }
+}
+
+/// Random-looking runs, in addresses and text alike (`/churches/<id>-<secret>/`, base64 keys).
 fn redact_random_runs(text: &str) -> String {
     LONG_RUN
         .replace_all(text, |found: &Captures| {
-            let run = &found[0];
             let after = &text[found.get(0).map_or(0, |m| m.end())..];
-            let random = run.bytes().any(|b| b.is_ascii_digit())
-                && run.bytes().any(|b| b.is_ascii_alphabetic());
-            if random && !CODE_FILE.is_match(after) {
-                "<redacted>".to_string()
+            if CODE_FILE.is_match(after) {
+                found[0].to_string()
             } else {
-                run.to_string()
+                redact_run(&found[0])
             }
         })
         .into_owned()
@@ -246,7 +369,7 @@ pub fn scrub_value(value: Value, known: &Known) -> Value {
             .into_iter()
             .map(|(key, item)| {
                 let item = match item {
-                    Value::String(_) if SECRET_KEY.is_match(&key) => "<redacted>".into(),
+                    Value::String(text) if holds_secret(&key, &text) => "<redacted>".into(),
                     other => scrub_value(other, known),
                 };
                 (key, item)
@@ -428,15 +551,84 @@ mod tests {
             scrub("session a1B2c3D4e5F6g7H8i9J0k ended"),
             "session <redacted> ended"
         );
+        let stack_line = "at WebSocketContext-B9xk2Lq1Zz8aaa9bbbb.js:12:3 in useAnalyticsConsent";
+        assert_eq!(scrub(stack_line), stack_line);
+    }
+
+    #[test]
+    fn decodes_percent_encoded_text_before_scrubbing() {
+        assert_eq!(scrub("sent password%3Dhunter2"), "sent password=<redacted>");
         assert_eq!(
-            scrub("at WebSocketContext-B9xk2Lq1Zz8aaa9bbbb.js:12:3 in useAnalyticsConsentHookWithFallback"),
-            "at WebSocketContext-B9xk2Lq1Zz8aaa9bbbb.js:12:3 in useAnalyticsConsentHookWithFallback"
+            scrub("twice password%253Dhunter2"),
+            "twice password=<redacted>"
+        );
+        assert_eq!(
+            scrub("open https%3A%2F%2Frelay.example%2Flisten%2Fh1abcdefgh"),
+            "open <address>/listen/<redacted>"
+        );
+        assert_eq!(
+            scrub("100%25 done, bad %E2%82 kept"),
+            "100% done, bad %E2%82 kept"
         );
     }
 
     #[test]
+    fn redacts_a_join_links_bare_query_and_token_keys() {
+        assert_eq!(
+            scrub("t=tokabc123def456&g=grp987654321zz"),
+            "t=<redacted>&g=<redacted>"
+        );
+        assert_eq!(scrub("g=grp987654321zz"), "g=<redacted>");
+        assert_eq!(
+            scrub(r#"{"t":"AbCdEfGh12345678","g":"short","c":"x"}"#),
+            r#"{"t":"<redacted>","g":"short","c":"x"}"#
+        );
+        assert_eq!(
+            scrub_value(
+                json!({ "c": "AbCdEfGh12345678", "t": "x" }),
+                &Known::default()
+            ),
+            json!({ "c": "<redacted>", "t": "x" })
+        );
+        assert_eq!(scrub("count=5 items"), "count=5 items");
+        assert_eq!(scrub("set t=5 now"), "set t=5 now");
+    }
+
+    #[test]
+    fn redacts_a_standard_base64_key_as_one_run() {
+        assert_eq!(
+            scrub("key MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1SU1L+7/abc== end"),
+            "key <redacted> end"
+        );
+    }
+
+    #[test]
+    fn short_secret_words_count_as_whole_parts_of_a_name_only() {
+        assert_eq!(
+            scrub("db_pass=a1 userPass: a2 x-auth: a3 sid=a4 jwt: a5 apiKey=a6 sessionId=a7"),
+            "db_pass=<redacted> userPass: <redacted> x-auth: <redacted> sid=<redacted> jwt: <redacted> apiKey=<redacted> sessionId=<redacted>"
+        );
+        let ordinary = "keyboard: qwerty compass=north bypass=yes monkey=1";
+        assert_eq!(scrub(ordinary), ordinary);
+        assert_eq!(
+            scrub_value(
+                json!({ "userPass": "a", "session": "b", "keyboard": "c" }),
+                &Known::default()
+            ),
+            json!({ "userPass": "<redacted>", "session": "<redacted>", "keyboard": "c" })
+        );
+    }
+
+    #[test]
+    fn letter_only_runs_of_22_in_both_cases_are_tokens() {
+        assert_eq!(scrub("id ABcdEFghIJklMNopQRstUV end"), "id <redacted> end");
+        let ordinary = "id abcdefghijklmnopqrstuvwxyz ABcdEFghIJklMNopQRstU";
+        assert_eq!(scrub(ordinary), ordinary);
+    }
+
+    #[test]
     fn redacts_after_any_name_length_and_any_spaces() {
-        let name = format!("{}Token", "a".repeat(195));
+        let name = format!("{}token", "a".repeat(195));
         assert_eq!(
             scrub(&format!("{name}: value123")),
             format!("{name}: <redacted>")
@@ -473,6 +665,13 @@ mod tests {
             "a@".repeat(50_000),
             "a.".repeat(50_000) + "@",
             "ș".repeat(50_000),
+            "t:\"".repeat(33_334),
+            format!("\"t\":\"{}", "a".repeat(100_000)),
+            "%41".repeat(33_334),
+            "%E2%82".repeat(16_667),
+            "aB3+/".repeat(20_000),
+            "abc/".repeat(25_000),
+            "aB".repeat(50_000),
         ];
         let known = Known::default();
         scrub_text("warm up", &known);

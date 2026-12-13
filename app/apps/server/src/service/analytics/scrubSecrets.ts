@@ -27,6 +27,31 @@ const WINDOW = MAX_TEXT + 256
 /** A name that holds a secret, in any case or style: `deviceToken`, `auth_token`, `x-api-key`. */
 const SECRET_KEY =
   /token|secret|password|passwd|pwd|api[_-]?key|authorization|cookie|credential|passphrase|private[_-]?key/i
+/** Short words that name a secret only as a whole part of a name (`dbPass`, `x-auth`, `sid`), not inside one (`keyboard`). */
+const SECRET_WORDS = new Set(['pass', 'auth', 'sid', 'session', 'jwt', 'key'])
+
+/** A name's parts: `userPass` → user, pass; `x-auth_key` → x, auth, key. */
+const nameParts = (name: string) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+
+function isSecretName(name: string): boolean {
+  return (
+    SECRET_KEY.test(name) ||
+    nameParts(name).some((part) => SECRET_WORDS.has(part))
+  )
+}
+
+/** A join link's own parameters (`t`, `g`, `c`): secret when their value looks like a token. */
+const LINK_PARAM = /^[tgc]$/
+const TOKEN_VALUE = /^[A-Za-z0-9_-]{12,}$/
+const LINK_TOKEN = /[A-Za-z0-9_-]{12,}/y
+
+/** A value that is a secret by its name alone: `password`, `userPass`, a link's `t` holding a token. */
+const holdsSecret = (name: string, value: string) =>
+  isSecretName(name) || (LINK_PARAM.test(name) && TOKEN_VALUE.test(value))
 
 type Rule = (text: string) => string
 
@@ -58,23 +83,33 @@ function valueEnd(text: string, at: number, quote: string, name: string) {
   return value.test(text) ? value.lastIndex : at
 }
 
+/** Where a token at `start` ends (`start` when none): only its own characters are read, so the scan stays linear. */
+function linkTokenEnd(text: string, start: number): number {
+  LINK_TOKEN.lastIndex = start
+  return LINK_TOKEN.test(text) ? LINK_TOKEN.lastIndex : start
+}
+
 /**
  * name: value and name=value secrets, as headers, JSON (escaped too) and
  * settings print them, whatever the name's length: one pass over the
- * names, each tested whole against SECRET_KEY; a quoted value goes to its
- * closing quote, a cookie or Authorization value to the line's end.
+ * names, each tested whole (isSecretName); a quoted value goes to its
+ * closing quote, a cookie or Authorization value to the line's end. A
+ * link's `t`, `g`, `c` count when a token follows (`"t":"…"`).
  */
 function redactSecretValues(text: string): string {
   let scrubbed = ''
   let copied = 0
   NAME.lastIndex = 0
   for (let name = NAME.exec(text); name; name = NAME.exec(text)) {
-    if (!SECRET_KEY.test(name[0])) continue
+    const secret = isSecretName(name[0])
+    if (!secret && !LINK_PARAM.test(name[0])) continue
     AFTER_NAME.lastIndex = NAME.lastIndex
     const joint = AFTER_NAME.exec(text)
     if (!joint) continue
     const start = AFTER_NAME.lastIndex
-    const end = valueEnd(text, start, joint[1] ?? '', name[0])
+    const end = secret
+      ? valueEnd(text, start, joint[1] ?? '', name[0])
+      : linkTokenEnd(text, start)
     if (end === start) continue
     scrubbed += `${text.slice(copied, start)}<redacted>`
     copied = NAME.lastIndex = end
@@ -82,20 +117,55 @@ function redactSecretValues(text: string): string {
   return scrubbed + text.slice(copied)
 }
 
-/** A run of 20 or more id characters with letters and digits: a token, a hash, a secret path. */
-const LONG_RUN = /[A-Za-z0-9_-]{20,}/g
+/** A run of 20 or more id or base64 characters: a token, a hash, a key, a secret path. */
+const LONG_RUN = /[A-Za-z0-9+/=_-]{20,}/g
+/** A run with a lowercase word between slashes is a path (`/churches/<id>/snapshots`): its parts are judged one by one. */
+const PATH_WORD = /(?:^|\/)[a-z]{3,}(?:\/|$)/
 /** A built file's name (`WebSocketContext-B9xk2Lq1.js`): code, not a secret. */
 const CODE_FILE = /^\.(?:m?js|cjs|css|map|wasm|tsx?)\b/
 
-/** Random-looking runs, in addresses and text alike (`/churches/<id>-<secret>/`). */
+/** Random-looking: letters with digits, or 22+ letters in both cases. */
+const looksRandom = (run: string) =>
+  run.length >= 20 &&
+  ((/\d/.test(run) && /[A-Za-z]/.test(run)) ||
+    (run.length >= 22 && /[a-z]/.test(run) && /[A-Z]/.test(run)))
+
+const redactRun = (run: string) =>
+  run.includes('/') && PATH_WORD.test(run)
+    ? run
+        .split('/')
+        .map((part) => (looksRandom(part) ? '<redacted>' : part))
+        .join('/')
+    : looksRandom(run)
+      ? '<redacted>'
+      : run
+
+/** Random-looking runs, in addresses and text alike (`/churches/<id>-<secret>/`, base64 keys). */
 function redactRandomRuns(text: string): string {
-  return text.replace(LONG_RUN, (run: string, at: number) => {
-    const random = /\d/.test(run) && /[A-Za-z]/.test(run)
-    const codeFile = CODE_FILE.test(
-      text.slice(at + run.length, at + run.length + 6),
-    )
-    return random && !codeFile ? '<redacted>' : run
-  })
+  return text.replace(LONG_RUN, (run: string, at: number) =>
+    CODE_FILE.test(text.slice(at + run.length, at + run.length + 6))
+      ? run
+      : redactRun(run),
+  )
+}
+
+const PERCENT_ENCODED = /(?:%[0-9A-Fa-f]{2})+/g
+
+/** Percent-encoded text decoded (twice encoded too), so the rules see `password=…` and encoded links. */
+function decodePercents(text: string): string {
+  let decoded = text
+  for (let pass = 0; pass < 3; pass++) {
+    const next = decoded.replace(PERCENT_ENCODED, (run) => {
+      try {
+        return decodeURIComponent(run)
+      } catch {
+        return run
+      }
+    })
+    if (next === decoded) break
+    decoded = next
+  }
+  return decoded
 }
 
 // From each @ only, so the scan stays linear (a letter TLD, so `church-hub@0.1.108` stays a version)
@@ -117,10 +187,13 @@ function redactEmails(text: string): string {
 }
 
 const RULES: Rule[] = [
+  decodePercents,
   // Sign-in links: /api/auth/user/<token>
   replace(/\/api\/auth\/user\/[^\s/?#"'<>]+/gi, '/api/auth/user/<redacted>'),
   // Relay rooms, listener and song links: /signal/<secret>/check, /listen/<secret>, /song/<link>
   replace(/\/(signal|listen|song)\/[^\s/?#"'<>]+/gi, '/$1/<redacted>'),
+  // A bare query string or fragment opening the text: `t=…&g=…`, `token=…&x=…`
+  replace(/^([tgc]=|[\w.-]+=(?=[^&#\s"'<>]*&))[^&#\s"'<>]*/, '$1<redacted>'),
   // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
   replace(/([?#&][\w.-]+=)[^&#\s"'<>]*/g, '$1<redacted>'),
   // `\s+` before a class without spaces: no backtracking blow-up
@@ -213,7 +286,7 @@ export function scrubSecretsIn<T>(value: T, known: KnownSecrets = {}): T {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [
         key,
-        typeof item === 'string' && SECRET_KEY.test(key)
+        typeof item === 'string' && holdsSecret(key, item)
           ? '<redacted>'
           : scrubSecretsIn(item, known),
       ]),
