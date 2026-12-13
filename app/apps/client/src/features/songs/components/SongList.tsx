@@ -541,10 +541,15 @@ export function SongList({
   // Alphabet mode also requires that no AI search is showing its own results.
   const alphabetMode = alphabetEligible && !isAISearchActive
   const libraryLoading = useLibraryLoading()
-  // Not while a first sync fills the library: the list refreshes as it goes.
+  // More songs still arriving: a church's first sync, or a guest's library.
+  const songsArriving = libraryLoading.church || libraryLoading.songs
+  const arrivingText = libraryLoading.church
+    ? 'libraryLoading.more'
+    : 'libraryLoading.moreSongs'
+  // Not while the library fills in: the list refreshes as it goes.
   const { data: alphabetData } = useAllSongsAlphabetical(
     songFilters,
-    alphabetMode && !libraryLoading.church,
+    alphabetMode && !songsArriving,
   )
   // Until the whole list is in (tens of thousands of songs), the first page
   // shows: the page never waits for the rail.
@@ -1115,7 +1120,13 @@ export function SongList({
                 ? t('search.noResults', { query: localQuery })
                 : t('noSongs')
             }
-            hint={isSearching ? undefined : t('noSongsDescription')}
+            hint={
+              isSearching
+                ? songsArriving
+                  ? t('libraryLoading.searchHint')
+                  : undefined
+                : t('noSongsDescription')
+            }
             action={
               hasActiveFilters && (
                 <button
@@ -1147,12 +1158,12 @@ export function SongList({
                 {t('search.sortLastPlayed')}
               </span>
             )}
-            {libraryLoading.church && (
+            {songsArriving && (
               <span
                 className="text-xs text-fg-hint"
                 data-testid="songs-library-loading-more"
               >
-                · {t('libraryLoading.more')}
+                · {t(arrivingText)}
               </span>
             )}
           </p>
