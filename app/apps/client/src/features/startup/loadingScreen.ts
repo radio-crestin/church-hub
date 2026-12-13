@@ -155,6 +155,26 @@ function ensureChild(id: string, tag: string, style: string): HTMLElement {
 }
 
 /**
+ * Replaces the spinner with a message and its hint, nothing to press: why
+ * the page waits (a projection whose demo closed). A projection hides the
+ * loading page's content (index.html) so it starts plain black; this shows
+ * there too.
+ */
+export function showLoadingNotice(message: string, hint: string): void {
+  const content = byId('loading-content')
+  if (content) {
+    content.style.display = 'flex'
+    // Room for the whole message, over as many lines as it takes.
+    content.dataset.state = 'error'
+  }
+  const spinner = byId('loading-spinner')
+  if (spinner) spinner.style.display = 'none'
+  renderProgress(null)
+  updateLoadingMessage(message)
+  updateLoadingHint(hint)
+}
+
+/**
  * Replaces the spinner with what went wrong, an optional technical detail and
  * one button that moves forward (retry, or restart the server). `reported`:
  * false for a notice that is no failure (a revoked screen link).
@@ -167,19 +187,10 @@ export function setLoadingError(
   reported = true,
 ): void {
   if (!byId('loading-screen')) return
-  // A projection hides the loading page's content (index.html) so it starts
-  // plain black; a failed start shows there too, never as a black screen (T-138).
+  // A failed start shows on a projection too, never as a black screen (T-138).
+  showLoadingNotice(message, hint)
   const content = byId('loading-content')
-  if (content) {
-    content.style.display = 'flex'
-    // Room for the whole message, over as many lines as it takes.
-    content.dataset.state = 'error'
-  }
   const spinner = byId('loading-spinner')
-  if (spinner) spinner.style.display = 'none'
-  renderProgress(null)
-  updateLoadingMessage(message)
-  updateLoadingHint(hint)
 
   const detailEl = ensureChild(
     'loading-detail',
