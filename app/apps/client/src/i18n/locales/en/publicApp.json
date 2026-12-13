@@ -104,7 +104,8 @@
   "homePage": "Church Hub home page",
   "signInWith": {
     "apple": "Sign in with Apple",
-    "google": "Sign in with Google"
+    "google": "Sign in with Google",
+    "email": "Sign in with email"
   },
   "noAccess": {
     "title": "You don’t have access to {{church}}",

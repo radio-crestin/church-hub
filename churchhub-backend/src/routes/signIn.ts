@@ -1,15 +1,17 @@
 import { Hono } from 'hono'
 import { accountsOf } from '../accounts/accountsOf'
 import { finishSignIn } from '../accounts/finishSignIn'
+import { showCodePage } from '../accounts/showCodePage'
 import { startSignIn } from '../accounts/startSignIn'
 import { handleSyncError } from '../sync/handleSyncError'
 import type { Bindings } from '../types'
 
 /**
  * Signing in, through better-auth (Node only): its own routes under
- * /accounts (the providers' callbacks), and our start and finish around
- * it, which every sign-in goes through: start seals the client's flow and
- * hands the person to Google or Apple; finish answers the client.
+ * /accounts (the providers' callbacks, the email codes), and our start and
+ * finish around it, which every sign-in goes through: start seals the
+ * client's flow and hands the person to Google, Apple or the email code
+ * page; finish answers the client.
  */
 const signIn = new Hono<{ Bindings: Bindings }>()
 signIn.onError(handleSyncError)
@@ -19,6 +21,9 @@ signIn.all('/accounts/*', (c) => accountsOf(c.env, c.req.url).handle(c.req.raw))
 
 /** GET /sync/auth/start?flow: a sealed sign-in (a deletion's confirmation), to its provider. */
 signIn.get('/sync/auth/start', (c) => startSignIn(c.env, c.req.url, c.req.query('flow')))
+
+/** GET /sync/auth/email?flow: the page an email sign-in asks for, then takes, its code on. */
+signIn.get('/sync/auth/email', (c) => showCodePage(c.env, c.req.query('flow')))
 
 /** GET /sync/auth/finish?flow[&error]: where better-auth comes back; to the client's page. */
 signIn.get('/sync/auth/finish', async (c) =>

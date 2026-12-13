@@ -6,10 +6,10 @@ import { backendUrl } from '../../backend'
 const logger = createLogger('sync')
 const DEADLINE_MS = 3_000
 
-/** Who signs an account in. */
-export type SignInProvider = 'apple' | 'google'
+/** Who signs an account in: Apple, Google, or a code sent by email. */
+export type SignInProvider = 'apple' | 'google' | 'email'
 
-const KNOWN: readonly SignInProvider[] = ['apple', 'google']
+const KNOWN: readonly SignInProvider[] = ['apple', 'google', 'email']
 /** A service from before Apple (the legacy Worker), or one that doesn't answer: Google, as always. */
 const GOOGLE_ONLY: SignInProvider[] = ['google']
 

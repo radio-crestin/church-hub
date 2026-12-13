@@ -106,7 +106,8 @@
   "homePage": "Pagina principală Church Hub",
   "signInWith": {
     "apple": "Conectează-te cu Apple",
-    "google": "Conectează-te cu Google"
+    "google": "Conectează-te cu Google",
+    "email": "Conectează-te cu emailul"
   },
   "noAccess": {
     "title": "Nu ai acces la {{church}}",

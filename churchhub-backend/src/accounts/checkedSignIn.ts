@@ -3,7 +3,7 @@ import { signInProviders } from '../sync/owner/signInProviders'
 import { isAllowedReturnUrl } from '../sync/owner/isAllowedReturnUrl'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
-import type { SocialProvider } from './Accounts'
+import type { AccountProvider } from './Accounts'
 import type { SignInFlow } from './signInFlow'
 
 /** What a client asks a sign-in for. */
@@ -21,9 +21,9 @@ const CHALLENGE = /^[A-Za-z0-9_-]{43}$/
 const NONCE = /^[A-Za-z0-9_-]{16,128}$/
 
 /** The provider asked for, Google when none is named (released apps name none): 503 when it isn't set up here. */
-function readProvider(env: Bindings, { provider, deleteSubject }: SignInRequest): SocialProvider {
+function readProvider(env: Bindings, { provider, deleteSubject }: SignInRequest): AccountProvider {
   const asked = deleteSubject ? providerOf(deleteSubject) : (provider ?? 'google')
-  if (asked !== 'google' && asked !== 'apple') {
+  if (asked !== 'google' && asked !== 'apple' && asked !== 'email') {
     throw new SyncError(400, 'invalid_request', 'provider is not supported')
   }
   if (!signInProviders(env).includes(asked)) {

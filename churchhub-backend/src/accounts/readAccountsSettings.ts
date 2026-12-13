@@ -1,4 +1,5 @@
 import { type AppleSettings, appleSettings, isAppleConfigured } from '../sync/apple/appleSettings'
+import { type EmailSettings, emailSettings, isEmailConfigured } from './email/emailSettings'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
 
@@ -20,6 +21,8 @@ export interface AccountsSettings {
   secret: string
   google: GoogleSettings | null
   apple: AppleSettings | null
+  /** Email sign-in codes, sent through Telnyx. */
+  email: EmailSettings | null
   /** The web apps (ALLOWED_ORIGINS) and Apple's form post, beside this base's own origin. */
   trustedOrigins: string[]
 }
@@ -34,7 +37,8 @@ export function readAccountsSettings(env: Bindings): AccountsSettings {
       }
     : null
   const apple = isAppleConfigured(env) ? appleSettings(env) : null
-  if (!env.BETTER_AUTH_SECRET || (!google && !apple)) {
+  const email = isEmailConfigured(env) ? emailSettings(env) : null
+  if (!env.BETTER_AUTH_SECRET || (!google && !apple && !email)) {
     throw new SyncError(503, 'not_configured', 'Sign-in is not configured')
   }
   const webApps = (env.ALLOWED_ORIGINS ?? '').split(',').map((origin) => origin.trim())
@@ -42,6 +46,7 @@ export function readAccountsSettings(env: Bindings): AccountsSettings {
     secret: env.BETTER_AUTH_SECRET,
     google,
     apple,
+    email,
     trustedOrigins: [...webApps, ...(apple ? [new URL(apple.authUrl).origin] : [])].filter(Boolean),
   }
 }

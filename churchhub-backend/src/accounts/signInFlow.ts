@@ -1,6 +1,6 @@
 import { base64urlToBytes, bytesToBase64url } from '../sync/owner/base64url'
 import { stateCipherKey } from '../sync/state/stateCipherKey'
-import type { SocialProvider } from './Accounts'
+import type { AccountProvider } from './Accounts'
 
 const INFO = 'church-hub-sign-in-flow-v1'
 const IV_BYTES = 12
@@ -14,7 +14,7 @@ export const SIGN_IN_MAX_AGE_MS = 10 * 60 * 1000
  */
 export interface SignInFlow {
   /** Who signs the person in. */
-  provider: SocialProvider
+  provider: AccountProvider
   /** The client's page (the PC's local callback, or a web page) the answer goes to. */
   returnUrl: string
   /** The client's own nonce, handed back so it accepts only its own sign-in. */

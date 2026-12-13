@@ -106,6 +106,19 @@ export interface Bindings {
   BETTER_AUTH_SECRET?: string
   /** Set by the Node runtime, never configured: better-auth for a public base. */
   ACCOUNTS?: AccountsFactory
+  /**
+   * Email sign-in codes (src/accounts/email), sent through Telnyx's Email
+   * API: its key, the sender (a domain verified in Telnyx, e.g.
+   * no-reply@radiocrestin.ro), at most EMAIL_DAILY_LIMIT emails a day
+   * (default 100, the last kept for the one alert to ADMIN_ALERT_EMAIL, an
+   * address only the deployment's environment holds). Unset key or sender:
+   * no email sign-in. TELNYX_API_URL: a test's stand-in.
+   */
+  TELNYX_API_KEY?: string
+  TELNYX_API_URL?: string
+  EMAIL_FROM?: string
+  EMAIL_DAILY_LIMIT?: string
+  ADMIN_ALERT_EMAIL?: string
   /** Google's endpoints, for a self-hosted test's stand-in (default: Google). */
   GOOGLE_AUTH_URL?: string
   GOOGLE_TOKEN_URL?: string

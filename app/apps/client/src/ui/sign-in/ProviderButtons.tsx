@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { Loader2, Mail } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -15,15 +15,28 @@ interface ProviderButtonsProps {
   disabled?: boolean
   /** `stack`: one under the other, full width; `row`: side by side, in an action row. */
   layout?: 'stack' | 'row'
-  /** Google's button's test id; Apple's is the same with `-apple`. */
+  /** Google's button's test id; Apple's and email's are the same with `-apple`, `-email`. */
   testId: string
 }
 
-/** Apple's own colours (black on light, white on dark), Google's outlined, both alike in size. */
+/** Apple's own colours (black on light, white on dark), Google's and email's outlined, all alike in size. */
+const OUTLINED =
+  'bg-transparent text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover'
 const LOOK: Record<SignInProvider, string> = {
   apple: 'bg-apple text-on-apple hover:bg-apple/85',
-  google:
-    'bg-transparent text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover',
+  google: OUTLINED,
+  email: OUTLINED,
+}
+const TEST_ID_SUFFIX: Record<SignInProvider, string> = {
+  google: '',
+  apple: '-apple',
+  email: '-email',
+}
+
+function ProviderMark({ provider }: { provider: SignInProvider }) {
+  if (provider === 'apple') return <AppleMark className="h-4 w-4" />
+  if (provider === 'google') return <GoogleMark className="h-4 w-4" />
+  return <Mail className="h-4 w-4" aria-hidden="true" />
 }
 /** In a row each takes an equal share, side by side while both fit, else one under the other. */
 const SIZE = {
@@ -36,9 +49,9 @@ const WRAP = {
 }
 
 /**
- * "Sign in with Apple" and "Sign in with Google", Apple first (Apple's
- * guidelines: no less prominent than any other), each a button of the
- * same size with its provider's mark.
+ * "Sign in with Apple", "Sign in with Google" and "Sign in with email",
+ * Apple first (Apple's guidelines: no less prominent than any other), each
+ * a button of the same size with its provider's mark.
  */
 export function ProviderButtons({
   providers,
@@ -69,14 +82,12 @@ export function ProviderButtons({
             onChoose(provider)
           }}
           className={`inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${SIZE[layout]} ${LOOK[provider]}`}
-          data-testid={provider === 'google' ? testId : `${testId}-apple`}
+          data-testid={`${testId}${TEST_ID_SUFFIX[provider]}`}
         >
           {busy && chosen === provider ? (
             <Loader2 className="h-4 w-4 animate-spin" />
-          ) : provider === 'apple' ? (
-            <AppleMark className="h-4 w-4" />
           ) : (
-            <GoogleMark className="h-4 w-4" />
+            <ProviderMark provider={provider} />
           )}
           {t(`signInWith.${provider}`)}
         </button>

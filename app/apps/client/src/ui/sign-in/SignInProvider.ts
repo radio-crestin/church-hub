@@ -1,2 +1,2 @@
-/** Who signs a Church Hub account in: Google, or Apple. */
-export type SignInProvider = 'apple' | 'google'
+/** Who signs a Church Hub account in: Apple, Google, or a code sent by email. */
+export type SignInProvider = 'apple' | 'google' | 'email'

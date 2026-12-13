@@ -110,14 +110,14 @@ export const ownerOpenApiPaths = {
         'The providers /sync/owner/sign-in takes here, Apple first: a client shows a button for each and no other. None where better-auth doesn’t run (BETTER_AUTH_SECRET unset).',
       responses: {
         '200': ok('The providers', {
-          providers: { type: 'array', items: { type: 'string', enum: ['apple', 'google'] } },
+          providers: { type: 'array', items: { type: 'string', enum: ['apple', 'google', 'email'] } },
         }),
       },
     },
   },
   '/sync/owner/sign-in': {
     get: {
-      summary: 'Start a sign-in with Google or Apple',
+      summary: 'Start a sign-in with Google, Apple or an email code',
       description:
         'Seals the return URL, the client’s nonce and the backupChallenge into a sign-in flow (AES-GCM, a key derived from SYNC_SECRET), then redirects through better-auth to Google’s account chooser (scopes openid email) or to Sign in with Apple (scope email, answered by a form post to /accounts/callback/apple), with better-auth’s state in an encrypted cookie. Both come back to /sync/auth/finish, which answers the returnUrl; an Apple account’s ticket names it `apple:<sub>`.',
       parameters: [
@@ -125,8 +125,8 @@ export const ownerOpenApiPaths = {
           name: 'provider',
           in: 'query',
           required: false,
-          schema: { type: 'string', enum: ['google', 'apple'], default: 'google' },
-          description: 'Who signs the account in. Released apps omit it: Google.',
+          schema: { type: 'string', enum: ['google', 'apple', 'email'], default: 'google' },
+          description: 'Who signs the account in: Google, Apple, or a code sent by email (the backend’s page /sync/auth/email). Released apps omit it: Google.',
         },
         {
           name: 'returnUrl',
