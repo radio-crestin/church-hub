@@ -42,7 +42,7 @@ const LAPTOP_VIEWPORT = { width: 1440, height: 900 }
 const HERO_SLIDES = [0, 1, 2, 3]
 
 const DEMO_SONGS = [
-  'Cât de mare eşti Isus',
+  'Cât de mare ești Isus',
   'Lauda pe Domnul o suflete',
   'Doamne sfinte Te marim',
   'Mare e Domnul',

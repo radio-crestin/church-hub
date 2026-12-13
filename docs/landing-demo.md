@@ -6,7 +6,8 @@ Open it before you embed the demo, change `app/apps/client/src/features/demo`, o
 ## What it is
 
 - **`/demo`** is the whole web app as a guest on the Church Hub library, its server running in the page (`features/browser-server`, mode `demo`) on a database in memory: fresh on every load, nothing stored.
-  - It opens on the song view of "Cât de mare ești Isus", its first slide live, its key (Do major) and four songs in Bookmarks (`features/demo/service/seedDemo.ts`), past the first-run onboarding.
+  - It opens on the song view of "Cât de mare ești Isus", its first slide live, its key (Do major) and four songs in Bookmarks (`features/demo/service/seedDemo.ts`, its songs by exact title in `features/demo/demoSongs.ts`), past the first-run onboarding.
+  - It opens on the songs its first screens show (those four, a songs list's first page: `songLibraryBuild.ts`); the rest of the library streams in after, seeded and indexed for search as it arrives, then the Bibles (`worker/fillSongLibrary.ts`). Meanwhile the sidebar says "Loading songs…" and search covers the songs in so far.
   - In-app navigation stays in memory (a TanStack memory history): the frame's address stays `/demo`, and a reload starts the demo over.
 - **`/demo/screen`** is what the demo projects: the app's own screen page (`/screen/<id>`), black until the demo is up. It runs no server: it uses the demo's, found among the other frames of the page that embeds both (or the demo window that opened it), over a `MessagePort` (`connectToServerIn`, `shareServer`).
 - **Display windows** the demo opens (Present on a screen) open `/demo/screen?screen=<id>`, never `/screen/<id>`, so they too stay on the demo's server.
@@ -26,7 +27,7 @@ Every message is posted with the page's own origin as `targetOrigin`, so only a 
 
 | Type | From → to | When |
 |---|---|---|
-| `{ type: 'church-hub-demo:ready' }` | demo → the embedding page | The demo's app starts (its server up, its song live) |
+| `{ type: 'church-hub-demo:ready' }` | demo → the embedding page | The demo's app is on screen: its loading page gone, its song open with the first slide live (its server up on its first songs); the rest of the library still loads. Framed, its loading page leaves without a fade: show the frame at this message |
 | `{ type: 'church-hub-demo:started' }` | demo → the other frames of the embedding page | A demo's server starts; a screen frame on an older one reloads and connects to it |
 
 ## Embedding it
@@ -42,13 +43,13 @@ Every message is posted with the page's own origin as `targetOrigin`, so only a 
 - **Sandbox:** `allow-same-origin` is required (the demo's worker, and the screen reaching the demo's frame); `allow-forms` keeps its search fields and dialogs working; leaving out `allow-top-navigation` keeps it from navigating the landing.
 - **Both frames on one page:** the screen finds the demo through `window.parent.frames`, so they must be siblings in the same document, same-origin with it.
 - **Reset:** reload the demo frame (`frame.contentWindow.location.reload()`); the screen frame follows it on its own.
-- **Load on intent:** a cold start downloads about 15 MB (the song library and Bibles, the app, sqlite-wasm) and builds the database in memory: about 6 s on a fast machine and a local server (e2e, Chromium), more on a slow phone or network. Load it when the visitor asks for it or scrolls to it, not with the page.
+- **Load on intent:** a cold start downloads the app, sqlite-wasm and the demo's first songs (15 KB) before it is ready, about 1.5 MB over the wire: about 0.4 s on a fast machine and a local server (Chromium), about 14 s on DevTools' Slow 4G. The rest of the library (8.2 MB of songs, 3 MB of Bibles) follows once the app is on screen, so it never holds the app's own code: about 7 s on a fast machine, a minute on Slow 4G. Load it when the visitor asks for it or scrolls to it, not with the page.
 
 ## Kept apart from the web app
 
 - **Storage:** an inline script at the top of `app/apps/client/index.html` replaces `localStorage` and `sessionStorage` with in-memory ones on `/demo*`, before any other script, seeded with `?lang` and `?theme`. The demo never reads or writes the web app's church binding, session or settings.
 - **Database:** in memory only: no OPFS and no Web Lock, so a web app open in another tab is never refused or touched.
-- **Nothing else:** no sign-in, no sync, no service worker registered, no PostHog (`isPostHogDisabledRoute`).
+- **Nothing else:** no sign-in (its web session calls the backend for none: the hub's sign-in cookie is the visitor's own web app's), no sync, no service worker registered, no PostHog (`isPostHogDisabledRoute`).
 - **Test:** `app/apps/client/e2e/web-app-demo.spec.ts`.
 
 ## Headers and hosting

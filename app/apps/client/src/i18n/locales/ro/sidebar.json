@@ -63,6 +63,7 @@
   },
   "libraryLoading": {
     "church": "Se sincronizează biblioteca bisericii…",
+    "songs": "Se încarcă cântările…",
     "bible": "Se descarcă Biblia…"
   },
   "backendStatus": {

@@ -3,10 +3,14 @@
  * fixture is a gzipped asset (browserServerBuild.ts) that registers its URL
  * here; the worker downloads the ones a database is seeded from before the
  * migrations run (loadFixtures). A fixture not loaded reads as none, so its
- * seed is skipped, as the server's seeds already do without one.
+ * seed is skipped, as the server's seeds already do without one. The
+ * library's first songs come inside the worker's script instead: a guest's
+ * or the demo's start needs them at once, a download later on a slow link.
  */
 const urls = new Map<string, string>()
 const loaded = new Map<string, unknown>()
+/** The fixtures carried in the script: their key → their JSON text. */
+const carried = new Map<string, string>()
 
 /** Called by each fixture's module: its file name → its asset URL. */
 export function registerFixture(name: string, url: string): string {
@@ -14,26 +18,78 @@ export function registerFixture(name: string, url: string): string {
   return url
 }
 
-async function download(url: string): Promise<unknown> {
-  const response = await fetch(url)
+/** Called by a fixture's module that carries its own text (no download). */
+export function registerCarriedFixture(name: string, text: string): string {
+  const key = `carried:${name}`
+  carried.set(key, text)
+  return registerFixture(name, key)
+}
+
+function urlOf(name: string): string {
+  const url = urls.get(name)
+  if (!url) throw new Error(`No fixture named ${name}`)
+  return url
+}
+
+/** A fixture's text as it downloads, unzipped. */
+async function bodyOf(
+  url: string,
+  init?: RequestInit,
+): Promise<ReadableStream<Uint8Array>> {
+  const response = await fetch(url, init)
   if (!response.ok || !response.body) {
     throw new Error(`Fixture ${url}: ${response.status}`)
   }
-  const body = url.endsWith('.gz')
+  return url.endsWith('.gz')
     ? response.body.pipeThrough(new DecompressionStream('gzip'))
     : response.body
-  return new Response(body).json()
+}
+
+async function download(url: string): Promise<unknown> {
+  const text = carried.get(url)
+  if (text !== undefined) return JSON.parse(text)
+  return new Response(await bodyOf(url)).json()
 }
 
 /** Downloads the named fixtures (e.g. `default-songs.json`) for the seeds. */
 export async function loadFixtures(names: string[]): Promise<void> {
   await Promise.all(
     names.map(async (name) => {
-      const url = urls.get(name)
-      if (!url) throw new Error(`No fixture named ${name}`)
+      const url = urlOf(name)
       loaded.set(url, await download(url))
     }),
   )
+}
+
+/**
+ * Reads a fixture of one JSON value per line (`.ndjson`) as it downloads,
+ * at least `batch` values at a time (the last batch fewer), at low priority:
+ * what the page asks for downloads first. Leaving the loop early cancels
+ * the download.
+ */
+export async function* readFixtureLines<T>(
+  name: string,
+  batch: number,
+): AsyncGenerator<T[]> {
+  const body = await bodyOf(urlOf(name), { priority: 'low' })
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader()
+  let rest = ''
+  let values: T[] = []
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      const lines = (rest + (value ?? '')).split('\n')
+      rest = done ? '' : (lines.pop() ?? '')
+      for (const line of lines) if (line) values.push(JSON.parse(line) as T)
+      if (values.length >= batch || (done && values.length > 0)) {
+        yield values
+        values = []
+      }
+      if (done) return
+    }
+  } finally {
+    await reader.cancel()
+  }
 }
 
 /**
@@ -43,9 +99,7 @@ export async function loadFixtures(names: string[]): Promise<void> {
 export async function prefetchFixtures(names: string[]): Promise<void> {
   await Promise.all(
     names.map(async (name) => {
-      const url = urls.get(name)
-      if (!url) throw new Error(`No fixture named ${name}`)
-      const response = await fetch(url)
+      const response = await fetch(urlOf(name))
       await response.arrayBuffer()
     }),
   )

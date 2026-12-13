@@ -7,8 +7,9 @@ import {
 
 /**
  * Keeps what the database still fills in (the `library_loading` event), and
- * once a part of it arrived (the church's library, the Bible) loads every
- * page's data again: it is in all of them (songs, programs, users, settings).
+ * once a part of it arrived (the church's library, the song library, the
+ * Bible) loads every page's data again: it is in all of them (songs,
+ * programs, users, settings).
  */
 export function applyLibraryLoading(
   queryClient: QueryClient,
@@ -18,8 +19,9 @@ export function applyLibraryLoading(
     libraryLoadingQueryKey,
   )
   queryClient.setQueryData(libraryLoadingQueryKey, loading)
-  const arrived =
-    (before?.church && !loading.church) || (before?.bible && !loading.bible)
+  const arrived = (['church', 'songs', 'bible'] as const).some(
+    (part) => before?.[part] && !loading[part],
+  )
   if (!arrived) return
   void queryClient.cancelQueries().then(() => queryClient.invalidateQueries())
 }

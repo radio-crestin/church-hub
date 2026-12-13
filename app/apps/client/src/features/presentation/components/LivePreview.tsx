@@ -67,7 +67,11 @@ export function LivePreview({
   // Don't call useWebSocket() here as it causes re-renders from debug info state updates
 
   const { data: presentationState } = usePresentationState()
-  const { screen: ownScreen, previewScreen } = usePreviewScreen()
+  const {
+    screen: ownScreen,
+    previewScreen,
+    isLoading: screenLoading,
+  } = usePreviewScreen()
   const { getBookName } = useLocalizedBookNames()
   // The operator's own preview types like the screen, unless they asked
   // their system for less motion.
@@ -102,6 +106,7 @@ export function LivePreview({
     isVisible,
     leaving,
     share,
+    isDrawing,
   } = usePresentationContent({
     screen: ownScreen,
     includeNextSlide: false,
@@ -205,13 +210,14 @@ export function LivePreview({
     width: `min(100%, calc(100cqh * ${ratio}))`,
   }
 
-  // Loading state
+  // Loading state: a wait of the app's own while the screen is on its way.
   if (!screen) {
     return (
       <div className={FRAME_CLASS} style={frameStyle}>
         <div
           className={`${BOX_CLASS} flex items-center justify-center`}
           style={{ aspectRatio }}
+          data-app-pending={screenLoading || undefined}
         >
           <div className="text-white/60 text-sm">Loading...</div>
         </div>
@@ -227,6 +233,7 @@ export function LivePreview({
         <div
           ref={previewContainerRef}
           data-testid="live-preview"
+          data-app-pending={isDrawing || undefined}
           className="absolute inset-0"
           onContextMenu={handleContextMenu}
         >

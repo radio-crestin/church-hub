@@ -2,8 +2,10 @@ import {
   createTunnel,
   type Tunnel,
 } from '~/features/remote-access/tunnel/createTunnel'
+import { whenLoadingScreenGone } from '~/features/startup/whenLoadingScreenGone'
 import { createLogger } from '~/utils/logger'
 import { OtherTabError } from './otherTabError'
+import { prefetchSqliteWasm } from './prefetchSqliteWasm'
 import { requestLock, tabsCanShare } from './requestLock'
 import type {
   BootMessage,
@@ -13,6 +15,7 @@ import type {
   MeshReceiveMessage,
   MeshSendMessage,
   PrefetchMessage,
+  ShownMessage,
   StartMessage,
   StopMessage,
 } from '../worker/protocol'
@@ -133,6 +136,7 @@ export function startBrowserServer(
   onRevoked: () => void,
   onPcLive: () => void = () => {},
 ): Promise<BrowserServer> {
+  prefetchSqliteWasm()
   const worker = createServerWorker()
   const channel = {
     send: (text: string) => worker.postMessage(text),
@@ -168,6 +172,9 @@ export function startBrowserServer(
         )
       }
       if (message.type === 'ready') {
+        void whenLoadingScreenGone().then(() =>
+          worker.postMessage({ type: 'shown' } satisfies ShownMessage),
+        )
         const tunnel = createTunnel(channel)
         resolve({
           tunnel,

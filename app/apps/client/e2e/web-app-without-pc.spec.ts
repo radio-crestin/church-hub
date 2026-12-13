@@ -11,7 +11,13 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { findSchedule, findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSchedule,
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 import { leaveChurch, openChurchMenu } from './helpers/web-sign-in'
 
 /**
@@ -289,6 +295,8 @@ test.describe
       expect(me.json?.data).toMatchObject({ name: 'Super Admin' })
       const found = await pageApi(page, 'GET', '/api/songs/search?q=isus')
       expect((found.json?.data as unknown[]).length).toBeGreaterThan(0)
+      // The rest of the library, and the Bible, fill in after it opened.
+      await waitForLibrary(page)
       const bibles = await pageApi(page, 'GET', '/api/bible/translations')
       expect((bibles.json?.data as unknown[]).length).toBeGreaterThan(0)
 

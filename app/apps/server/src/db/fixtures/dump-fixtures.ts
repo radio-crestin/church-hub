@@ -4,13 +4,14 @@
  *
  * Dumps:
  * - Screens (their designs are the factory design of their type, never dumped)
- * - Songs (with slides)
+ * - Songs (with slides), with Romanian's comma-below letters (fixSongLetters)
  * - Song categories
- * - Bible translations (metadata only)
+ * - Bible translations, a Romanian one with comma-below letters
  * - App settings (sidebar config, search synonyms, appearance, etc.)
  */
 
 import { join, resolve } from 'node:path'
+import { fixSongLetters, toCommaBelow } from '@church-hub/song-formats'
 
 import { sanitizeSettingValue } from './sanitize-setting-value'
 import type { FixtureScreenType, ScreenFixture } from './screen-fixture'
@@ -277,7 +278,7 @@ function dumpSongs(db: Database): void {
       })),
     }
 
-    fixtures.push(fixture)
+    fixtures.push(fixSongLetters(fixture))
   }
 
   const outputPath = join(FIXTURES_DIR, 'default-songs.json')
@@ -286,6 +287,10 @@ function dumpSongs(db: Database): void {
   // biome-ignore lint/suspicious/noConsole: CLI script output
   console.log(`✓ Dumped ${fixtures.length} song(s) to default-songs.json`)
 }
+
+/** A Romanian text with comma-below letters; other languages as they are. */
+const lettersOf = (language: string) =>
+  language === 'ro' ? toCommaBelow : (text: string) => text
 
 function dumpBibleTranslations(db: Database): void {
   const translations = db
@@ -309,6 +314,7 @@ function dumpBibleTranslations(db: Database): void {
       .all(translation.id) as BibleBookRow[]
 
     const bookFixtures: BibleBookFixture[] = []
+    const letters = lettersOf(translation.language)
 
     for (const book of books) {
       // Get all verses for this book
@@ -320,10 +326,13 @@ function dumpBibleTranslations(db: Database): void {
 
       bookFixtures.push({
         bookCode: book.book_code,
-        bookName: book.book_name,
+        bookName: letters(book.book_name),
         bookOrder: book.book_order,
         chapterCount: book.chapter_count,
-        verses,
+        verses: verses.map((verse) => ({
+          ...verse,
+          text: letters(verse.text),
+        })),
       })
     }
 

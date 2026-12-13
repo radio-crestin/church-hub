@@ -2,12 +2,18 @@ import { shareServer, startBrowserServer } from '~/features/browser-server'
 import { showBootStep } from '~/features/public-app/service/showBootStep'
 import {
   setLoadingError,
+  skipLoadingScreenFade,
   updateLoadingMessage,
 } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
+import { whenLoadingScreenGone } from '~/features/startup/whenLoadingScreenGone'
 import { captureError } from '~/utils/error-handler'
 import { connectDemoApp } from './connectDemoApp'
-import { announceDemoReady, announceDemoStarted } from './demoMessages'
+import {
+  announceDemoReady,
+  announceDemoStarted,
+  isFramedDemo,
+} from './demoMessages'
 import { openDemoAt } from './demoRoute'
 import { seedDemo } from './seedDemo'
 import { readDemoOptions } from '../utils/readDemoOptions'
@@ -19,8 +25,10 @@ import { readDemoOptions } from '../utils/readDemoOptions'
  * no sync, no analytics, and none of the web app's storage
  * (isolateDemoStorage). It opens on the song the landing page shows, live,
  * and lets the screen frame beside it (`/demo/screen`) show what it projects.
+ * It says it is ready once that song is on screen, the loading page gone.
  */
 export async function startDemo(): Promise<void> {
+  if (isFramedDemo()) skipLoadingScreenFade()
   updateLoadingMessage(startupText('starting'))
   try {
     const server = await startBrowserServer(
@@ -33,6 +41,7 @@ export async function startDemo(): Promise<void> {
     announceDemoStarted()
     shareServer(server)
     await import('~/router')
+    await whenLoadingScreenGone()
     announceDemoReady()
   } catch (error) {
     captureError(error, { source: 'startup', component: 'demo' })
