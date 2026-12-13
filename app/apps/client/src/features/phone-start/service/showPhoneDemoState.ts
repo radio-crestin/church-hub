@@ -2,12 +2,11 @@ import { setLoadingError } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
 import { leavePhoneDemo } from './leavePhoneDemo'
 
-/** Why the demo can't start: offline, no public library yet, or a failure. */
-export type PhoneDemoState = 'offline' | 'unavailable' | 'failed'
+/** Why the demo can't start: offline, or a failure. */
+export type PhoneDemoState = 'offline' | 'failed'
 
 const TEXTS = {
   offline: ['demoNeedsInternet', 'demoNeedsInternetHint'],
-  unavailable: ['demoUnavailable', 'demoUnavailableHint'],
   failed: ['demoFailed', 'demoFailedHint'],
 } as const
 

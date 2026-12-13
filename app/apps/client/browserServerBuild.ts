@@ -7,6 +7,7 @@ import {
   DEFAULT_BACKGROUNDS_MODULE,
   defaultBackgroundsModule,
 } from './defaultBackgroundsBuild'
+import { linkedDemoSongsUrl, publishedDemoSongs } from './demoSongsBuild'
 import { servedPart, splitSongLibrary } from './songLibraryBuild'
 import {
   FIRST_SONGS,
@@ -166,8 +167,9 @@ const LIBRARY_FIXTURES = new Set([FIRST_SONGS, 'default-bibles.json'])
  * and the built-in gallery files (BuiltInMedia); the dev server serves
  * them from the checkout. `shipLibrary`: false leaves the songs and the
  * Bibles out (the desktop and phone builds: only the phone's demo runs a
- * server there, reading them from the internet), registered without a
- * URL, so the seeds skip them.
+ * server there), registered without a URL, so the seeds skip them; linked
+ * (the phone's), the first songs are the demo's, read from the public web
+ * app on the hub (demoSongsBuild.ts), which publishes them.
  */
 export function serverInBrowser({
   builtInMedia = 'none',
@@ -235,7 +237,12 @@ export function serverInBrowser({
         // The song library's later part is left out with it.
         const later =
           name === FIRST_SONGS ? `${register(LATER_SONGS, 'null')}\n` : ''
-        return `${imports}${later}export default ${register(name, 'null')}`
+        // The phone's demo seeds the demo's songs from the hub's copy.
+        const url =
+          name === FIRST_SONGS && mode === 'link'
+            ? JSON.stringify(linkedDemoSongsUrl())
+            : 'null'
+        return `${imports}${later}export default ${register(name, url)}`
       }
       const shipped = (fileName: string, source: string | Buffer) =>
         `import.meta.ROLLUP_FILE_URL_${this.emitFile({
@@ -248,6 +255,11 @@ export function serverInBrowser({
           ? JSON.stringify(`/@fs${path}`)
           : shipped(name, readFileSync(path))
         return `${imports}export default ${register(name, url)}`
+      }
+      // The demo's songs, published on the hub for the phone app's demo.
+      if (mode === 'ship') {
+        const { fileName, source } = publishedDemoSongs()
+        emit(fileName, source)
       }
       // The song library, in its two parts: the first is what seedSongs
       // reads, carried in the script (a start needs it at once).

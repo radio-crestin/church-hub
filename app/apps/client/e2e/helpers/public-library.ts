@@ -31,9 +31,6 @@ export const BIBLE_VERSES = {
 const openSong = (title: string, line: string) =>
   `<?xml version="1.0" encoding="UTF-8"?><song><title>${title}</title><lyrics>[V1]\n ${line}</lyrics></song>`
 
-/** A song whose file isn't OpenSong: the demo skips it. Sorted first. */
-export const BROKEN_SONG = 'Broken song'
-
 /** A Bible file with no book in it: nothing to read. */
 export const EMPTY_BIBLE_XML =
   '<?xml version="1.0" encoding="utf-8"?><bible translation="Empty"></bible>'
@@ -60,10 +57,9 @@ export const ROMANIAN_BIBLE_XML = `<?xml version="1.0" encoding="utf-8"?>
 <book number="43"><chapter number="3"><verse number="16">${JOHN_3_16_CEDILLA}</verse></chapter></book>
 </testament></bible>`
 
-/** Church Hub's public library on the hub, holding PUBLIC_SONGS (and BROKEN_SONG, when asked). */
+/** Church Hub's public library on the hub, holding PUBLIC_SONGS. */
 export async function routePublicLibrary(
   context: BrowserContext,
-  { withBrokenSong = false }: { withBrokenSong?: boolean } = {},
 ): Promise<void> {
   const { manifest, shards } = await buildLibrary(
     {
@@ -73,17 +69,12 @@ export async function routePublicLibrary(
       listed: true,
       publisher: 'Church Hub',
     },
-    [
-      ...PUBLIC_SONGS.map(({ title, line }, index) => ({
-        id: `public-song-${index}`,
-        title,
-        xml: openSong(title, line),
-        lyrics: [line],
-      })),
-      ...(withBrokenSong
-        ? [{ id: 'broken', title: BROKEN_SONG, xml: 'not a song', lyrics: [] }]
-        : []),
-    ],
+    PUBLIC_SONGS.map(({ title, line }, index) => ({
+      id: `public-song-${index}`,
+      title,
+      xml: openSong(title, line),
+      lyrics: [line],
+    })),
   )
   await context.route(`${PUBLIC_LIBRARY}**`, (route) => {
     const path = route.request().url().slice(PUBLIC_LIBRARY.length)
@@ -102,22 +93,6 @@ export async function routeEmptyPublicLibrary(
 ): Promise<void> {
   await context.route(`${PUBLIC_LIBRARY}**`, (route) =>
     route.fulfill({ status: 404, headers: CORS }),
-  )
-}
-
-/** Something at the library's address that isn't a library manifest. */
-export async function routeMalformedPublicLibrary(
-  context: BrowserContext,
-): Promise<void> {
-  await context.route(`${PUBLIC_LIBRARY}**`, (route) =>
-    route.fulfill({ json: { songs: 'none' }, headers: CORS }),
-  )
-}
-
-/** The hub out of reach: no internet. */
-export async function cutPublicLibrary(context: BrowserContext): Promise<void> {
-  await context.route(`${PUBLIC_LIBRARY}**`, (route) =>
-    route.abort('internetdisconnected'),
   )
 }
 

@@ -3,21 +3,23 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
+import {
+  HUB_DEMO_SONGS,
+  LANDING_SONGS,
+  routeHubDemoSongs,
+} from './helpers/hub-demo-songs'
 import { PhoneAppServer } from './helpers/phone-app'
 import {
   BIBLE_VERSES,
-  BROKEN_SONG,
-  cutPublicLibrary,
   EMPTY_BIBLE_XML,
   JOHN_3_16,
   PUBLIC_SONGS,
   ROMANIAN_BIBLE_XML,
   routeEmptyPublicLibrary,
-  routeMalformedPublicLibrary,
   routePublicLibrary,
   routeRadioCrestinBibles,
 } from './helpers/public-library'
-import { findSong, pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
+import { pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
 
 /**
  * The phone app's first screen (features/phone-start), with no church
@@ -27,15 +29,17 @@ import { findSong, pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
  * Hub's public library and a Bible, read only (features/phone-browse), or
  * tries the demo church, keeping nothing; each leads back to the first
  * screen. It runs the phone build (`build:phone`), which ships no lyrics
- * or Bible text: what it reads comes from the hub and GitHub, and the
- * demo's built-in backgrounds from the public web app on the hub, all
- * intercepted here (the public library empty, unless a test fills it).
+ * or Bible text: what it reads comes from the hub and GitHub, the demo's
+ * songs and built-in backgrounds from the public web app on the hub, all
+ * intercepted here (the public library empty, as on the hub, unless a
+ * test fills it).
  */
 
 const PHONE = { width: 390, height: 844 }
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 const [FIRST_SONG, SECOND_SONG] = PUBLIC_SONGS.map((song) => song.title)
+const LIVE_SONG = LANDING_SONGS[0].title
 
 const phoneApp = new PhoneAppServer()
 
@@ -69,7 +73,8 @@ interface PhoneOptions {
 
 /**
  * The Church Hub app on an iPhone, never paired: Tauri's bridge, answering
- * nothing but the hub link it was opened with, if any.
+ * nothing but the hub link it was opened with, if any. The hub as it is:
+ * nothing in the public library, the demo's songs published.
  */
 async function openPhoneApp(
   browser: Browser,
@@ -99,9 +104,10 @@ async function openPhoneApp(
     })
   }, openedWith ?? null)
   await routeEmptyPublicLibrary(phone)
+  const askedForDemoSongs = await routeHubDemoSongs(phone)
   const app = await phone.newPage()
   await app.goto('/')
-  return { phone, app }
+  return { phone, app, askedForDemoSongs }
 }
 
 const firstScreen = (app: Page) => app.getByTestId('phone-start')
@@ -251,12 +257,11 @@ test.describe('The phone app with no church computer', () => {
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
-    await routePublicLibrary(phone)
     await routeRadioCrestinBibles(phone)
     const asked: string[] = []
     let online = true
     // The hub's copy, with the CORS the phone app's server needs to read it.
-    await phone.route(`${HUB_ASSETS}**`, (route) => {
+    await phone.route(`${HUB_ASSETS}*-backgrounds/**`, (route) => {
       const url = route.request().url()
       asked.push(url)
       if (!online) return route.abort('internetdisconnected')
@@ -331,11 +336,10 @@ test.describe('The phone app with no church computer', () => {
     await phone.close()
   })
 
-  test('the demo church reads its songs and Bible from the internet, keeps nothing and leads back to the first screen', async ({
+  test('with the public library empty, as on the hub, the demo church opens on the landing page’s songs from the public web app on the hub, keeps nothing and leads back', async ({
     browser,
   }) => {
-    const { phone, app } = await openPhoneApp(browser)
-    await routePublicLibrary(phone, { withBrokenSong: true })
+    const { phone, app, askedForDemoSongs } = await openPhoneApp(browser)
     await routeRadioCrestinBibles(phone)
     const keptBefore = await phoneStorage(app)
 
@@ -345,11 +349,17 @@ test.describe('The phone app with no church computer', () => {
     await expect(app.getByTestId('phone-demo-bar')).toContainText(
       'Changes won’t be saved.',
     )
-    // It opens on the control room, the public library's first song live;
-    // a song that won't go in is skipped.
-    await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
-    expect(await findSong(app, SECOND_SONG)).toBeDefined()
-    expect(await findSong(app, BROKEN_SONG)).toBeUndefined()
+    // It opens on the control room, the landing page's first song live,
+    // all of them bookmarked, each in its key, as the web demo does.
+    await expect(app.getByText(LIVE_SONG, { exact: true })).toBeVisible()
+    const bookmarks = (await pageApi(app, 'GET', '/api/song-bookmarks')).json
+      ?.data as { songTitle: string; songKeyLine: string }[]
+    expect(
+      bookmarks.map(({ songTitle, songKeyLine }) => ({
+        title: songTitle,
+        keyLine: songKeyLine,
+      })),
+    ).toEqual(LANDING_SONGS)
 
     // The phone's Back moves between the demo's pages, and leaves it only
     // from its first page.
@@ -359,8 +369,12 @@ test.describe('The phone app with no church computer', () => {
       'page',
     )
     await app.goBack()
-    await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
+    await expect(app.getByText(LIVE_SONG, { exact: true })).toBeVisible()
     expect(new URL(app.url()).pathname).toBe('/demo')
+    // Its songs read once, at the very address the public build publishes
+    // them; no projector window (the desktop app's) opened beside it.
+    expect(askedForDemoSongs).toEqual([HUB_DEMO_SONGS])
+    expect(phone.pages()).toHaveLength(1)
     await app.goBack()
     await expect(firstScreen(app)).toBeVisible()
     await app.goForward()
@@ -407,7 +421,6 @@ test.describe('The phone app with no church computer', () => {
     const { phone, app } = await openPhoneApp(browser, {
       openedWith: 'https://hub.radiocrestin.ro/some-church/bible',
     })
-    await routePublicLibrary(phone)
     await routeRadioCrestinBibles(phone)
     await expect(firstScreen(app)).toBeVisible()
 
@@ -419,12 +432,12 @@ test.describe('The phone app with no church computer', () => {
       'aria-current',
       'page',
     )
-    await expect(app.getByText(FIRST_SONG, { exact: true })).toBeVisible()
+    await expect(app.getByText(LIVE_SONG, { exact: true })).toBeVisible()
     expect(new URL(app.url()).pathname).toBe('/demo')
     await phone.close()
   })
 
-  test('the demo says it needs the internet offline, and that it isn’t available while the public library is empty, with a way back', async ({
+  test('the demo says it needs the internet offline, on the first screen and on its loading page, with a way back', async ({
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
@@ -439,25 +452,33 @@ test.describe('The phone app with no church computer', () => {
     )
     expect(new URL(app.url()).pathname).toBe('/')
 
-    // Online, nothing uploaded yet: its loading page says so.
+    // The connection lost while the demo starts: its loading page says so.
     await phone.setOffline(false)
-    await app.getByTestId('phone-try-demo').click()
-    const card = app.getByTestId('startup-card')
-    await expect(card).toContainText('The demo isn’t available yet', {
-      timeout: 60_000,
+    let songsAsked: () => void = () => {}
+    const asked = new Promise<void>((resolve) => {
+      songsAsked = resolve
     })
-    await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible()
-
-    // The hub out of reach once the demo opened: it needs the internet.
-    await cutPublicLibrary(phone)
-    await card.getByRole('button', { name: 'Try again' }).click()
+    let goOffline: () => void = () => {}
+    const offline = new Promise<void>((resolve) => {
+      goOffline = resolve
+    })
+    await phone.route(HUB_DEMO_SONGS, async (route) => {
+      songsAsked()
+      await offline
+      await route.abort('internetdisconnected')
+    })
+    await app.getByTestId('phone-try-demo').click()
+    await asked
+    await phone.setOffline(true)
+    goOffline()
+    const card = app.getByTestId('startup-card')
     await expect(card).toContainText(
       'Connect to the internet to try the demo',
-      {
-        timeout: 60_000,
-      },
+      { timeout: 60_000 },
     )
+    await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible()
     // iOS has no Back: the loading page leads to the first screen.
+    await phone.setOffline(false)
     await card.getByRole('button', { name: 'Back to start' }).click()
     await expect(firstScreen(app)).toBeVisible()
     await app.goBack()
@@ -465,19 +486,17 @@ test.describe('The phone app with no church computer', () => {
     await phone.close()
   })
 
-  test('a demo that fails says so, not that it needs the internet, and leads back', async ({
+  test('a demo whose songs are gone from the hub says it couldn’t start, not that it needs the internet, and leads back', async ({
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser)
-    await routeMalformedPublicLibrary(phone)
+    await routeHubDemoSongs(phone, { missing: true })
     await app.getByTestId('phone-try-demo').click()
     const card = app.getByTestId('startup-card')
     await expect(card).toContainText('The demo couldn’t start', {
       timeout: 60_000,
     })
-    await expect(card).toContainText(
-      'Couldn’t read the song list. Try again later.',
-    )
+    await expect(card).toContainText('404')
     await expect(card).not.toContainText(
       'Connect to the internet to try the demo',
     )
@@ -490,7 +509,6 @@ test.describe('The phone app with no church computer', () => {
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser, { locale: 'ro-RO' })
-    await routePublicLibrary(phone)
     // Radio Crestin's Cornilescu 1928: no book names, cedilla letters.
     await routeRadioCrestinBibles(phone, ROMANIAN_BIBLE_XML)
 

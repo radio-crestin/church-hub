@@ -33,11 +33,18 @@ const DIR = normalizePath(
   ),
 )
 
-/** The file's name with its content's hash before its extension. */
-function hashedName(name: string, source: Buffer): string {
+/**
+ * Where the public build publishes a file under `assets/<folder>/`: its
+ * name with its content's hash before its extension.
+ */
+export function publishedFileName(
+  folder: string,
+  name: string,
+  source: Buffer,
+): string {
   const dot = name.lastIndexOf('.')
   const hash = createHash('sha256').update(source).digest('hex').slice(0, 8)
-  return `${name.slice(0, dot)}-${hash}${name.slice(dot)}`
+  return `assets/${folder}/${name.slice(0, dot)}-${hash}${name.slice(dot)}`
 }
 
 /**
@@ -57,7 +64,7 @@ export function shippedFileUrl(
   if (mode === 'serve') return JSON.stringify(`/@fs${path}`)
   const source = readFileSync(path)
   const name = path.slice(path.lastIndexOf('/') + 1)
-  const fileName = `assets/${folder}/${hashedName(name, source)}`
+  const fileName = publishedFileName(folder, name, source)
   if (mode === 'link') return JSON.stringify(`${HUB_URL}/${fileName}`)
   return `import.meta.ROLLUP_FILE_URL_${emit(fileName, source)}`
 }

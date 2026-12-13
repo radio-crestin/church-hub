@@ -7,7 +7,8 @@
  * library's first songs come inside the worker's script instead: a guest's
  * or the demo's start needs them at once, a download later on a slow link.
  * A build may leave the library out (the phone app ships no lyrics or Bible
- * text): its fixtures register without a URL and read as none.
+ * text): its fixtures register without a URL and read as none, but for the
+ * phone's first songs: the demo's, read from the public web app on the hub.
  */
 const urls = new Map<string, string | null>()
 const loaded = new Map<string, unknown>()

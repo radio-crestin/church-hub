@@ -42,8 +42,6 @@
   "screenLookupFailedHint": "Verifică conexiunea la internet a acestui dispozitiv. Aplicația va încerca din nou automat.",
   "demoNeedsInternet": "Conectează-te la internet pentru demonstrație",
   "demoNeedsInternetHint": "Conectează telefonul la internet, apoi încearcă din nou.",
-  "demoUnavailable": "Demonstrația nu e disponibilă încă",
-  "demoUnavailableHint": "Încearcă din nou mai târziu.",
   "demoFailed": "Demonstrația nu a putut porni",
   "demoFailedHint": "Încearcă din nou sau întoarce-te la început.",
   "backToStart": "Înapoi la început",
