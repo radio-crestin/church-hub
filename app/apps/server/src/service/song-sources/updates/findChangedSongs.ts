@@ -8,6 +8,7 @@ import {
 } from './readSongSourceState'
 import { sourceLyricsHash } from './sourceLyricsHash'
 import type { DiscoveryMatchResult, SourceLink } from '../../songs'
+import { foldSearchText } from '../../text-search/foldSearchText'
 
 /** A library song and the source's newer version of it. */
 export interface ChangedSong {
@@ -56,7 +57,8 @@ function sameSongMatches(
 /**
  * An update lands only on the song it came from: one this source added or
  * was linked to, or (before source links) one from the same file under the
- * same title, never another source's song.
+ * same title (its letters aside: the library's has comma-below letters and
+ * diacritics its lyrics gave it, fixSongLetters), never another source's song.
  */
 function cameFrom(
   sourceId: string,
@@ -67,7 +69,7 @@ function cameFrom(
   if (known.source_id) return known.source_id === sourceId
   return (
     verdict === 'exact-filename' &&
-    known.title.toLowerCase() === song.parsed.title.toLowerCase()
+    foldSearchText(known.title) === foldSearchText(song.parsed.title)
   )
 }
 
