@@ -46,7 +46,7 @@ Words already in the name or subtitle (Church, Hub, cântări, Biblia, proiector
 proiecție,biserică,versete,slujbă,evanghelic,imnuri,laudă,închinare,predică,biblie,psalmi
 ```
 
-### Description, both stores [1561 / 4000]
+### Description, both stores [1611 / 4000]
 
 ```text
 Cu Church Hub pe telefon afișezi cântările și Biblia pe ecranul bisericii de oriunde din sală, chiar și de lângă amvon.
@@ -55,9 +55,9 @@ Telefonul se conectează la calculatorul bisericii pe care e instalat Church Hub
 
 Ce poți face de pe telefon
 
-• Cântări: cauți în cântările bisericii și în biblioteca comună de peste 26.000 de cântări în română, cu sau fără diacritice, și vezi gama fiecăreia.
+• Cântări: cauți în cântările bisericii, cu sau fără diacritice, și vezi gama fiecăreia. Biserica își importă cântările din fișiere OpenSong în Church Hub de pe calculator, iar biblioteca comună de cântări crește cu timpul.
 • Slide-uri: afișezi strofa sau refrenul și treci mai departe cu „Următor”. Ce e pe ecran e încadrat cu roșu.
-• Biblia: scrii „Ioan 3:16” și afișezi versetul. Poți căuta și după cuvânt, în mai multe traduceri.
+• Biblia: scrii „Ioan 3:16” și afișezi versetul. Poți căuta și după cuvânt.
 • Prezentări: deschizi prezentarea pentru slujbă și o parcurgi pas cu pas, cu gama fiecărei cântări.
 • Proiecție: vezi ce e pe ecran acum, mergi înainte sau înapoi și ascunzi ce se afișează.
 • Marcaje: ai la îndemână cântările alese pentru slujba de azi.
@@ -77,21 +77,21 @@ Cântările, prezentările și setările stau pe calculatorul bisericii. Camera 
 Ai nevoie de un calculator cu Church Hub. Îl descarci gratuit de pe hub.radiocrestin.ro.
 ```
 
-Once phone-start and phone-demo land, the last paragraph becomes these two: the demo, and read-only browsing with no church connected. „Încearcă demo-ul” is the app's own button (`sections.apiUrl.demo.try`); take the browsing wording from phone-start's branch once it reports.
+Once phone-start and phone-demo land, the last paragraph becomes these two: the demo, and read-only browsing with no church connected. „Încearcă demo-ul” is the app's own button (`sections.apiUrl.demo.try`); take the browsing wording, and the English Bible's name, from phone-start's branch once it reports.
 
 ```text
-Nu ai calculatorul bisericii la îndemână? Apasă „Încearcă demo-ul” și vezi cum merge, într-o biserică demo. Fără o biserică conectată, poți răsfoi cântările și Biblia.
+Nu ai calculatorul bisericii la îndemână? Apasă „Încearcă demo-ul” și vezi cum merge, într-o biserică demo. Fără o biserică conectată, poți răsfoi câteva cântări de probă și Biblia, în traducerea Cornilescu din 1928.
 
 Aplicația pentru calculator o descarci gratuit de pe hub.radiocrestin.ro.
 ```
 
-With sign-in on the phone (Google and Sign in with Apple), this line goes after the second paragraph; check it against the app's own buttons:
+With sign-in on the phone (Google, Sign in with Apple, a code by email), this line goes after the second paragraph; check it against the app's own buttons:
 
 ```text
-Sau te conectezi cu Google ori cu Apple și îți deschizi bisericile.
+Sau te conectezi cu Google, cu Apple sau cu un cod primit pe e-mail și îți deschizi bisericile.
 ```
 
-With both, the description is 1784 / 4000.
+With both, the description is 1911 / 4000.
 
 ## English
 
@@ -121,7 +121,7 @@ Words already in the name or subtitle (Church, Hub, songs, Bible, screen) are le
 worship,lyrics,projector,presentation,psalms,slides,hymns,sermon,verses,praise,romanian,scripture
 ```
 
-### Description, both stores [1511 / 4000]
+### Description, both stores [1555 / 4000]
 
 ```text
 With Church Hub on your phone, you put songs and Bible verses on the church screen from anywhere in the room, even from the pulpit.
@@ -130,9 +130,9 @@ The phone connects to the church computer running Church Hub (free for macOS, Wi
 
 What you can do from your phone
 
-• Songs: search the church's own songs and the shared library of more than 26,000 Romanian songs, with or without diacritics, and see each song's key.
+• Songs: search the church's own songs, with or without diacritics, and see each song's key. The church imports its songs from OpenSong files into Church Hub on the computer, and the shared song library grows over time.
 • Slides: show a verse or the chorus and move on with "Next". What is on the screen is outlined in red.
-• Bible: type "John 3:16" and show the verse, or search by word, in several translations.
+• Bible: type "John 3:16" and show the verse, or search by word.
 • Presentations: open the plan for the service and go through it step by step, with each song's key.
 • Control room: see what is on the screen now, go forward or back, and hide what is shown.
 • Bookmarks: keep today's songs at hand.
@@ -155,7 +155,7 @@ You need a computer with Church Hub. Download it for free at hub.radiocrestin.ro
 Once phone-start and phone-demo land, the last paragraph becomes:
 
 ```text
-No church computer at hand? Tap "Try the demo" and see how it works in a demo church. With no church connected, you can browse the songs and the Bible.
+No church computer at hand? Tap "Try the demo" and see how it works in a demo church. With no church connected, you can browse a few sample songs and a public-domain Bible.
 
 Download the computer app for free at hub.radiocrestin.ro.
 ```
@@ -163,10 +163,10 @@ Download the computer app for free at hub.radiocrestin.ro.
 With sign-in on the phone, after the second paragraph:
 
 ```text
-Or sign in with Google or Apple and open your churches.
+Or sign in with Google, Apple or a code sent to your email, and open your churches.
 ```
 
-With both, the description is 1698 / 4000.
+With both, the description is 1791 / 4000.
 
 ## Graphics
 
@@ -198,6 +198,7 @@ The screenshots, in their listing order (the number in each file name):
 5. `5-program`: the service plan, item by item, with each song's key.
 
 Re-render once phone-demo and phone-start land (not before):
+- Every shot on a database with no large library: today's `2-songs` shows the test database's count („50 din 26462”), which suggests a library the app does not ship. Seed a few songs imported from OpenSong files (or the sample songs) instead, in `screenshot-demo.ts` or a store-only seed.
 - A browse shot: the songs or the Bible read-only, with no church connected.
 - The first screen ("Încearcă demo-ul" and connecting to a church), if it reads well on its own.
 - Each needs a scene in `SCENES` in `store-assets.ts`; the browse and first-screen shots open the app with no church connected.
@@ -211,7 +212,10 @@ The iPad shots are landscape because the iOS build targets iPad and its wide lay
 Choose "All or some functionality is restricted", and give these instructions:
 
 > Church Hub on the phone works with the Church Hub desktop app (free, https://hub.radiocrestin.ro): it connects to the church's computer by scanning a QR code.
-> To try it without a church computer, tap "Try the demo" on the first screen: a demo church, where nothing you change is kept. With no church connected, you can also browse the songs and the Bible. Neither needs an account or a sign-in.
+> The app ships no song library of its own. Each church imports its own songs into Church Hub on its computer, from OpenSong files ("Import songs", in the Songs settings), and adds its own Bibles there.
+> Without a church computer, the app browses read-only content from the public Church Hub instance. For now that is a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian, and <the KJV or the World English Bible, as phone-start confirms> in English.
+> "Try the demo" on the first screen shows the same sample content in a demo church, so you can try putting songs on the screen without a church computer. Nothing you change there is kept.
+> Neither needs an account.
 
 This depends on the phone's first screen offering the demo (the phone-start and phone-demo work). Until it lands, a reviewer has nothing to connect to: either wait for it, or keep a test computer running with **Access from anywhere** on during review and give its sign-in link (Settings > Phones on the computer, the link under the QR code), to paste into the app's "Server address" field. Its token signs in to that computer only; make a reviewer account with the Presenter role for it, and delete it after review.
 
@@ -270,7 +274,7 @@ Not declared: to connect from outside the church's network (Access from anywhere
 
 #### When sign-in reaches the phone
 
-Sign-in (Google, and Sign in with Apple) opens the churches of your account, and the app can delete the account. On the Play build that carries it, add these rows and change the deletion answer:
+Sign-in (Google, Sign in with Apple, or a code sent by email) opens the churches of your account, and the app can delete the account. On the Play build that carries it, add these rows and change the deletion answer:
 
 | Data type | Collected | Shared | Processed ephemerally | Required or optional | Purposes |
 |---|---|---|---|---|---|
@@ -314,13 +318,19 @@ Every content question: None. Messaging, user-generated content, advertising, ga
 
 ### App Review information
 
-- Sign-in required: no (sign-in is optional; the demo covers every feature).
+- Sign-in required: no (the demo covers every feature).
 - Notes, for the reviewer:
 
 > Church Hub on the phone works with the Church Hub desktop app (free for macOS, Windows and Linux: https://hub.radiocrestin.ro). A church operator scans the QR code the computer shows in Settings > Phones, then runs the service from the phone: songs, Bible verses and the service plan, shown on the church's projector.
-> To review it without a church computer, tap "Try the demo" on the first screen: it opens the same app in a demo church, with no account. With no church connected, the songs and the Bible can also be browsed.
-> Signing in (Google or Apple) is optional and opens the churches of your account; the account can be deleted in the app at <the path in the app, once built>. Deleting it removes the account; the church's data stays with the church.
+> The app ships no song library of its own. Each church imports its own songs into Church Hub on its computer, from OpenSong files ("Import songs", in the Songs settings), and adds its own Bibles there.
+> Without a church computer, the app browses read-only content from the public Church Hub instance. For now that is a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian, and <the KJV or the World English Bible, as phone-start confirms> in English.
+> "Try the demo" on the first screen shows the same sample content in a demo church, so you can try putting songs on the screen without a church computer. Nothing you change there is kept.
+> Neither needs an account.
 > The camera is used only to scan that QR code.
+
+In the build that brings sign-in (not before), add to the notes:
+
+> Signing in (Google, Apple, or a code sent by email) is optional and opens the churches of your account. The account can be deleted in the app at <the path in the app, once built>; deleting it removes the account, and the church's data stays with the church.
 
 The same caveat as Play's App access: this needs the demo on the first screen. Without it, Apple's guidelines 2.1 (app completeness) and 4.2 (minimum functionality) are likely rejections; the fallback is a test computer with Access from anywhere on during review, its sign-in link in the notes, and a short video of the app driving a projector.
 
@@ -332,11 +342,11 @@ The same caveat as Play's App access: this needs the demo on the first screen. W
 
 ### Content rights
 
-- Does the app contain, show or access third-party content? Yes, it accesses content; it contains none. The apps ship no lyrics or Bible texts, and neither does the demo.
+- Does the app contain, show or access third-party content? Yes, it accesses content; it contains none. The apps ship no lyrics or Bible texts; the demo shows what the public instance serves.
 - What it accesses:
-  - each church's own songs, presentations and media, which the church uploads or creates;
-  - the shared library of songs and Bible translations, which Radio Crestin's backend serves at runtime.
-- Do you have the necessary rights? Yes: each church answers for what it adds, and the shared library is Radio Crestin's, served by its own backend.
+  - each church's own songs (imported from OpenSong files), Bibles, presentations and media, on the church's computer;
+  - from the public Church Hub instance (Radio Crestin's backend): a few sample songs, there only to try the app, and one public-domain Bible (Cornilescu 1928 in Romanian; in English, the KJV or the World English Bible, as phone-start confirms).
+- Do you have the necessary rights? Yes: each church answers for what it imports, the Bible is in the public domain, and the sample songs are Radio Crestin's to show.
 
 ## Before you submit
 
@@ -352,3 +362,10 @@ Also:
 - **EU trader status** (App Store Connect and Play): Bringes Technology SRL is a trader, so its address, phone and email are shown on the EU listings.
 - **Support URL**: Apple wants a page with a way to reach you. The landing site links GitHub issues; a contact email on it would be safer.
 - **iPad portrait**: the control room runs off the screen at 1032 px. Apple reviews iPad builds on an iPad.
+
+## Later
+
+When the backend starts distributing default songs to churches, revisit:
+- the content-rights answer (what the public instance serves, and whose rights);
+- the descriptions' line on the shared library, and the browse line;
+- both stores' review notes, which state today's content only: the sample songs, the public-domain Bible, and each church importing its own songs from OpenSong files.
