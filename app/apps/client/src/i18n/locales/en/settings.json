@@ -808,7 +808,7 @@
         "description": "You can change this anytime.",
         "guest": {
           "title": "Use without an account",
-          "hint": "Your songs, Bible and programs stay on this phone."
+          "hint": "Your songs and presentations stay on this phone."
         },
         "connect": {
           "title": "Connect to a church computer",
@@ -824,7 +824,7 @@
         "guest": {
           "title": "Without an account",
           "leave": "Back to start",
-          "description": "This phone isn’t connected to a church computer. Your songs, Bible and programs stay on this phone."
+          "description": "This phone isn’t connected to a church computer. Your songs and presentations stay on this phone."
         },
         "demo": {
           "title": "Demo church",

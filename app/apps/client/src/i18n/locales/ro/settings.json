@@ -814,7 +814,7 @@
         "description": "Poți schimba oricând.",
         "guest": {
           "title": "Folosește fără cont",
-          "hint": "Cântările, Biblia și programele rămân pe acest telefon."
+          "hint": "Cântările și prezentările rămân pe acest telefon."
         },
         "connect": {
           "title": "Conectează-te la calculatorul bisericii",
@@ -830,7 +830,7 @@
         "guest": {
           "title": "Fără cont",
           "leave": "Înapoi la început",
-          "description": "Telefonul nu e conectat la calculatorul bisericii. Cântările, Biblia și programele rămân pe acest telefon."
+          "description": "Telefonul nu e conectat la calculatorul bisericii. Cântările și prezentările rămân pe acest telefon."
         },
         "demo": {
           "title": "Biserică demo",
