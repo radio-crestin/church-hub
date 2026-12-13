@@ -1,4 +1,6 @@
 export { useCloudAction } from './useCloudAction'
 export { useCloudSyncSignIn } from './useCloudSyncSignIn'
 export { ownerChurchesQueryKey, useOwnerChurches } from './useOwnerChurches'
+export { useOwnerProviderChoice } from './useOwnerProviderChoice'
+export { useOwnerProviders } from './useOwnerProviders'
 export { useOwnerSignIn } from './useOwnerSignIn'

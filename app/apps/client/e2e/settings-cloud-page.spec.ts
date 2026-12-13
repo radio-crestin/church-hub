@@ -10,6 +10,7 @@ import {
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { forgetPulledSuperAdmins } from './helpers/forget-pulled-super-admins'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
@@ -155,7 +156,7 @@ async function signInOnPc(request: APIRequestContext) {
     data: { intent: 'manage' },
   })
   expect(started.status()).toBe(200)
-  await fetch((await started.json()).data.authUrl)
+  await followSignIn((await started.json()).data.authUrl)
 }
 
 test.describe

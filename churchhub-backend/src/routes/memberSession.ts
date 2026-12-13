@@ -1,6 +1,7 @@
 import { type Context, Hono } from 'hono'
+import { accountsOf } from '../accounts/accountsOf'
+import { type LiveSession, readLiveSession } from '../accounts/readLiveSession'
 import { deletePanelCookie, setPanelCookie } from '../admin/adminCookies'
-import { isAllowedAdmin } from '../admin/adminAllowlist'
 import {
   ADMIN_SESSION_TTL_SECONDS,
   createAdminSession,
@@ -8,24 +9,12 @@ import {
 } from '../admin/adminSession'
 import { isPanelRequest } from '../admin/isPanelRequest'
 import { openAuditLog } from '../admin/openAuditLog'
+import { panelPathOnThisBase } from '../admin/panelPathOnThisBase'
 import { readBackupSettings } from '../backup/backupSettings'
 import { isAllowedOrigin } from '../middleware/security'
 import { handleSyncError } from '../sync/handleSyncError'
-import { verifyAdminTicket } from '../sync/owner/adminTicket'
-import { createTicket, ticketFromHeader, ticketKind, verifyOwnerTicket } from '../sync/owner/ownerTicket'
-import {
-  createWebSession,
-  readLiveWebSession,
-  readWebSession,
-  type WebSession,
-} from '../sync/members/webSession'
 import { endWebSessions } from '../sync/members/webSessionGeneration'
-import {
-  deleteWebSessionCookie,
-  panelPathOnThisBase,
-  readWebSessionCookie,
-  setWebSessionCookie,
-} from '../sync/members/webSessionCookie'
+import { createTicket } from '../sync/owner/ownerTicket'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
@@ -34,19 +23,17 @@ import { clientIp } from '../utils/clientIp'
 type SessionContext = Context<{ Bindings: Bindings }>
 
 /**
- * The web app's sign-in, kept: after Google, the web app trades its ticket
- * for an HttpOnly cookie (`__Secure-chweb`, SameSite=Strict, scoped to
- * the member routes' path), which later visits trade for a fresh hour-long
- * member ticket (`chm_`, a super admin's `chma_`), kept in the page's
- * memory only. So nobody signs in with Google on every visit, while the
- * member routes still take nothing but tickets. Those tickets work on the
- * member routes only: the owner's routes (recover, reset, transfer, the
- * church's profile…) take a fresh Google sign-in's, and so does starting a
- * session, so a session never makes another. A member's session lasts 30
- * days from the Google sign-in; a super admin's 12 hours, an admin ticket
- * minted only while the account is on the allowlist. Signing out ends
- * every session of the account (webSessionGeneration). The admin panel's
- * own page renews its session here too (single sign-on).
+ * The web app's sign-in, kept: the session better-auth set in this browser
+ * when the person signed in (an encrypted HttpOnly cookie on this base's
+ * routes), which every visit trades for a fresh hour-long member ticket
+ * (`chm_`, a super admin's `chma_`), kept in the page's memory only. So
+ * nobody signs in on every visit, while the member routes still take
+ * nothing but tickets. Those tickets work on the member routes only: the
+ * owner's routes (recover, reset, transfer, the church's profile…) take a
+ * fresh sign-in's. A session lasts 30 days from the sign-in, a super
+ * admin's (a Google sign-in on the allowlist) 12 hours, never extended.
+ * Signing out ends every session of the account (webSessionGeneration).
+ * The admin panel's own page renews its session here too (single sign-on).
  */
 const memberSession = new Hono<{ Bindings: Bindings }>()
 memberSession.onError(handleSyncError)
@@ -77,10 +64,10 @@ function requireOwnOrigin(c: SessionContext) {
  * on the base it is served on) for an account still on the allowlist,
  * written to the audit log like a sign-in.
  */
-async function signInPanel(c: SessionContext, session: WebSession) {
+async function signInPanel(c: SessionContext, { session }: LiveSession) {
   const panelPath = panelPathOnThisBase(c.env)
   if (!panelPath || !isPanelRequest(c, panelPath)) return
-  const admin = { sub: session.sub, email: session.email }
+  const admin = { sub: session.subject, email: session.email }
   const { secret } = readBackupSettings(c.env)
   await openAuditLog(c.env)({
     at: Date.now(),
@@ -104,73 +91,60 @@ async function signInPanel(c: SessionContext, session: WebSession) {
  * What the page gets: the account, and a fresh ticket for the member
  * routes, ending with the session at the latest.
  */
-async function renew(c: SessionContext, session: WebSession, secret: string) {
-  const identity = { googleSub: session.sub, email: session.email }
-  const superAdmin = session.admin && isAllowedAdmin(c.env, session)
+async function renew(c: SessionContext, live: LiveSession, secret: string) {
+  const { session, superAdmin, endsAt } = live
   const { ticket, expiresAt } = await createTicket(
     superAdmin ? 'memberAdmin' : 'member',
-    identity,
+    { subject: session.subject, email: session.email },
     secret,
     undefined,
-    session.exp
+    endsAt
   )
-  if (superAdmin) await signInPanel(c, session)
-  return {
-    email: session.email,
-    superAdmin,
-    ticket,
-    expiresAt,
-    sessionExpiresAt: session.exp,
-  }
+  if (superAdmin) await signInPanel(c, live)
+  return { email: session.email, superAdmin, ticket, expiresAt, sessionExpiresAt: endsAt }
 }
 
-/**
- * POST /sync/member/session (Bearer cho_/cha_ from the Google sign-in, never
- * a ticket a session renewed): keep this browser signed in; a super
- * admin's session only with an admin ticket.
- */
-memberSession.post('/sync/member/session', async (c) => {
-  await limit(c)
-  const store = createSyncStore(c.env)
-  const ticket = ticketFromHeader(c.req.header('Authorization'))
-  const admin = ticketKind(ticket) === 'admin'
-  const account = admin
-    ? await verifyAdminTicket(c.env, ticket, store.secret)
-    : await verifyOwnerTicket(ticket, store.secret)
-  const { token, session } = await createWebSession(store, account, admin)
-  setWebSessionCookie(c, token, session.exp - Math.floor(Date.now() / 1000))
-  return c.json(await renew(c, session, store.secret), 201)
-})
+/** Takes this browser's session away: better-auth's cookies, expired, on the answer. */
+async function clearSession(c: SessionContext) {
+  const cleared = await accountsOf(c.env, c.req.url).signOut(c.req.raw)
+  for (const cookie of cleared.getSetCookie()) c.header('Set-Cookie', cookie, { append: true })
+}
 
-/**
- * POST /sync/member/session/refresh (the cookie): a fresh ticket, while the
- * session lasts and the account hasn't signed out since.
- */
-memberSession.post('/sync/member/session/refresh', async (c) => {
+/** A fresh ticket from this browser's session, while it lasts and the account hasn't signed out since. */
+async function refreshSession(c: SessionContext) {
   requireOwnOrigin(c)
   await limit(c)
-  const store = createSyncStore(c.env)
-  const session = await readLiveWebSession(store, readWebSessionCookie(c))
-  if (!session) {
-    deleteWebSessionCookie(c)
-    throw new SyncError(401, 'no_session', 'Sign in with Google again')
+  const live = await readLiveSession(c.env, c.req.raw)
+  if (!live) {
+    await clearSession(c)
+    return c.json({ error: 'Sign in again', code: 'no_session' }, 401)
   }
-  return c.json(await renew(c, session, store.secret))
-})
+  return c.json(await renew(c, live, createSyncStore(c.env).secret))
+}
+
+/** POST /sync/member/session/refresh (the session cookie): a fresh ticket. */
+memberSession.post('/sync/member/session/refresh', refreshSession)
+
+/**
+ * POST /sync/member/session: where a web app released before better-auth,
+ * still cached in a browser, posts its ticket once signed in. Its ticket
+ * proves nothing here: the session the sign-in just left answers, as a
+ * refresh.
+ */
+memberSession.post('/sync/member/session', refreshSession)
 
 /**
  * DELETE /sync/member/session: sign out, here and wherever else the
- * account's web sessions are (and out of the panel on the same base).
+ * account's sessions are (and out of the panel on the same base).
  */
 memberSession.delete('/sync/member/session', async (c) => {
   requireOwnOrigin(c)
   await limit(c)
-  const store = createSyncStore(c.env)
-  const session = await readWebSession(readWebSessionCookie(c), store.secret)
-  if (session) await endWebSessions(store, session.sub)
-  deleteWebSessionCookie(c)
+  const session = await accountsOf(c.env, c.req.url).readSession(c.req.raw)
+  if (session) await endWebSessions(createSyncStore(c.env), session.email)
   const panelPath = panelPathOnThisBase(c.env)
   if (panelPath) deletePanelCookie(c, SESSION_COOKIE, panelPath)
+  await clearSession(c)
   return c.json({ signedOut: true })
 })
 

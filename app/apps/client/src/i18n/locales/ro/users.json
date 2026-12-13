@@ -35,7 +35,7 @@
   "switchUser": "Schimbă utilizatorul",
   "logout": "Deconectează-te",
   "superAdmin": "Superadministrator",
-  "googleAccount": "Cont Google: {{email}}",
+  "signInEmail": "Email de conectare: {{email}}",
   "profile": {
     "title": "Cont",
     "user": "Utilizator",
@@ -54,7 +54,7 @@
   "leaveChurch": {
     "button": "Scoate de pe acest dispozitiv",
     "title": "Scoți {{church}} de pe acest dispozitiv?",
-    "message": "Aplicația scoate biserica de pe acest dispozitiv, apoi deschide altă biserică salvată sau trece în modul invitat. Ca să te reconectezi, folosește un link nou sau un cont Google cu acces.",
+    "message": "Aplicația scoate biserica de pe acest dispozitiv, apoi deschide altă biserică salvată sau trece în modul invitat. Ca să te reconectezi, folosește un link nou sau un cont cu acces.",
     "cancel": "Anulează",
     "sectionTitle": "Acest dispozitiv",
     "sectionBody": "Dacă scoți biserica, ea și datele ei dispar de pe acest dispozitiv. Ca să revii, conectează-te din nou sau folosește un link de alăturare.",

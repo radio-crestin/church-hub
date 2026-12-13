@@ -90,10 +90,12 @@
       "title": "Alege-ți biserica",
       "noChurch": "Încă nicio biserică"
     },
-    "signIn": "Conectează-te cu Google",
+    "signIn": "Conectează-te",
     "signInTitle": "Conectează-te ca să-ți vezi bisericile",
-    "signInHint": "Folosește contul Google pe care biserica l-a adăugat pentru tine.",
+    "signInHint": "Folosește contul pe care biserica l-a adăugat pentru tine.",
     "signInFailed": "Nu te-ai putut conecta. Încearcă din nou.",
+    "accountDeleted": "Contul tău a fost șters. Bisericile își păstrează toate datele.",
+    "accountDeletedAppleKept": "Contul tău a fost șters. Ca să închizi și accesul Church Hub la contul tău Apple, scoate-l de la „Conectare cu Apple” din setările contului Apple.",
     "signedInAs": "Contul conectat",
     "signOut": "Deconectează-te",
     "churches": "Bisericile tale",
@@ -107,7 +109,7 @@
     "joinWithLink": "Alătură-te cu un link",
     "opening": "Se deschide…",
     "signInFor": "Conectează-te ca să ai acces la {{church}}",
-    "signInForHint": "Doar cei de la {{church}} pot vedea această pagină. Folosește contul Google pe care biserica l-a adăugat pentru tine.",
+    "signInForHint": "Doar cei de la {{church}} pot vedea această pagină. Folosește contul pe care biserica l-a adăugat pentru tine.",
     "switchTo": "Schimbă biserica",
     "allChurches": "Toate bisericile"
   },

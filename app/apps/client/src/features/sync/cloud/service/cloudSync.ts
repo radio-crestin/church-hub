@@ -1,4 +1,5 @@
 import type { ChurchProfileInput } from '~/features/church-profile/service/churchProfile'
+import type { SignInProvider } from '~/ui/sign-in'
 import { fetcher } from '~/utils/fetcher'
 
 interface ApiResponse<T> {
@@ -8,6 +9,18 @@ interface ApiResponse<T> {
 
 /** Why the owner signs in: turn sync on, claim a guest church, or manage their churches. */
 export type OwnerSignInIntent = 'connect' | 'claim' | 'manage'
+
+/** How the owner signs in: with whom (Google when none), and the church's name to give it once connected. */
+export interface OwnerSignInOptions {
+  provider?: SignInProvider
+  profile?: ChurchProfileInput
+}
+
+/** Starts the owner's sign-in for `intent` (useOwnerSignIn). */
+export type OwnerSignIn = (
+  intent: OwnerSignInIntent,
+  options?: OwnerSignInOptions,
+) => void
 
 /** A church server the signed-in owner owns, or is offered by a transfer. */
 export interface OwnedChurch {
@@ -41,7 +54,7 @@ async function call<T>(
   return res.data
 }
 
-/** Turns cloud sync on as a guest church (no Google account). */
+/** Turns cloud sync on as a guest church (nobody signed in). */
 export function connectAsGuest(): Promise<unknown> {
   return call('/api/sync/cloud', 'POST', {})
 }
@@ -51,14 +64,28 @@ export function disconnectCloud(): Promise<unknown> {
 }
 
 /**
- * The Google sign-in page to open; the server finishes the rest, naming
- * the church with `profile` once it is connected and owned.
+ * The provider's sign-in page to open (Google's, or Apple's); the server
+ * finishes the rest, naming the church with `profile` once it is
+ * connected and owned.
  */
 export function startOwnerSignIn(
   intent: OwnerSignInIntent,
-  profile?: ChurchProfileInput,
+  { provider, profile }: OwnerSignInOptions = {},
 ): Promise<{ authUrl: string }> {
-  return call('/api/sync/cloud/owner/sign-in', 'POST', { intent, profile })
+  return call('/api/sync/cloud/owner/sign-in', 'POST', {
+    intent,
+    provider,
+    profile,
+  })
+}
+
+/** Who the sync service signs the owner in with, Apple first. */
+export async function fetchOwnerProviders(): Promise<SignInProvider[]> {
+  const { providers } = await call<{ providers: SignInProvider[] }>(
+    '/api/sync/cloud/owner/providers',
+    'GET',
+  )
+  return providers
 }
 
 /** Signs out of Church Hub Cloud: cloud backup, the owner, an owned church's sync. */

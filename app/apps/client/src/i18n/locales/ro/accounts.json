@@ -1,0 +1,34 @@
+{
+  "emailPage": {
+    "title": "Conectează-te cu emailul",
+    "emailLabel": "Email",
+    "sendCode": "Trimite-mi un cod",
+    "sentTo": "Dacă adresa poate primi un cod, ți-am trimis un cod de 6 cifre la {{email}}.",
+    "codeLabel": "Cod",
+    "signIn": "Conectează-te",
+    "otherEmail": "Folosește alt email",
+    "resend": "Trimite un cod nou",
+    "errors": {
+      "invalid_email": "Scrie o adresă de email validă.",
+      "invalid_otp": "Codul nu e corect. Verifică-l și încearcă din nou.",
+      "otp_expired": "Codul a expirat. Cere unul nou.",
+      "too_many_attempts": "Prea multe coduri greșite. Cere unul nou.",
+      "too_soon": "Așteaptă un minut înainte să ceri alt cod.",
+      "address_limit": "Adresa asta a primit mai multe coduri în câteva minute. Încearcă din nou peste 15 minute.",
+      "address_daily_limit": "Adresa asta a primit destule coduri azi. Încearcă din nou mâine.",
+      "ip_limit": "Din rețeaua asta s-au cerut prea multe coduri azi. Încearcă din nou mâine.",
+      "rate_limited": "Prea multe încercări din rețeaua asta. Așteaptă câteva minute și încearcă din nou.",
+      "failed": "Ceva n-a mers. Încearcă din nou."
+    }
+  },
+  "codeEmail": {
+    "subject": "Codul tău Church Hub: {{code}}",
+    "heading": "Codul tău de conectare",
+    "body": "Introdu acest cod ca să te conectezi la Church Hub. E valabil 10 minute.",
+    "ignore": "Dacă nu l-ai cerut tu, poți ignora acest email."
+  },
+  "alertEmail": {
+    "subject": "Church Hub: codurile de conectare de azi sunt pe terminate ({{limit}} pe zi)",
+    "body": "Church Hub a trimis azi ({{day}}, UTC) {{codes}} coduri de conectare. Până la miezul nopții (UTC), coduri noi primesc doar adresele care dețin o biserică sau s-au mai conectat (cel mult încă {{reserve}}); ceilalți primesc același răspuns, dar fără cod, iar conectarea cu Apple sau Google merge în continuare."
+  }
+}

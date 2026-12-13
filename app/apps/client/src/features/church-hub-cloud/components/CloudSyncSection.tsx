@@ -4,6 +4,7 @@ import { SettingsSection } from '~/features/settings'
 import {
   CloudSyncOff,
   CloudSyncOn,
+  type OwnerSignIn,
   type OwnerSignInIntent,
   type SyncStatus,
   yourOwnerSession,
@@ -12,9 +13,9 @@ import { CloudAccountBar } from './CloudAccountBar'
 
 interface CloudSyncSectionProps {
   status: SyncStatus
-  /** The Google account this PC is signed in to Church Hub Cloud with. */
+  /** The account this PC is signed in to Church Hub Cloud with. */
   email: string | null
-  signIn: (intent: OwnerSignInIntent) => void
+  signIn: OwnerSignIn
   waitingFor: OwnerSignInIntent | null
 }
 

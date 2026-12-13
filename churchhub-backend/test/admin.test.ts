@@ -93,9 +93,9 @@ test('the Worker has no admin routes', async () => {
 })
 
 test('the admin session cookie is HttpOnly, Secure, SameSite=Strict and short-lived', async () => {
-  const start = await harness.admin.request('https://admin.test/admin/sign-in', {}, harness.env)
-  expect(start.headers.getSetCookie().join()).toMatch(/__Secure-chadmin-flow=.*HttpOnly.*Secure.*SameSite=Lax/i)
-  const { setCookie } = await harness.adminSignIn(ADMIN)
+  // The sign-in runs through better-auth on the listener's own address.
+  const { setCookie, redirectUri } = await harness.adminSignIn(ADMIN)
+  expect(redirectUri).toBe('https://admin.test/sync/owner/callback')
   const session = setCookie.split('\n').find((line) => line.startsWith('__Secure-chadmin='))
   expect(session).toMatch(/Max-Age=3600/)
   // Only the panel's own pages are ever sent it.
@@ -105,6 +105,15 @@ test('the admin session cookie is HttpOnly, Secure, SameSite=Strict and short-li
   expect(session).toMatch(/SameSite=Strict/)
   const page = await harness.admin.request('https://admin.test/admin', {}, harness.env)
   expect(page.headers.get('Content-Security-Policy')).toContain("script-src 'nonce-")
+})
+
+test('the port-forwarded panel signs in at its registered ADMIN_REDIRECT_URI, through /admin/callback', async () => {
+  harness.env.ADMIN_REDIRECT_URI = 'https://admin.test/admin/callback'
+  harness.env.OWNER_REDIRECT_URI = 'https://hub.test/api/sync/owner/callback'
+  const { status, cookie, redirectUri } = await harness.adminSignIn(ADMIN)
+  expect(redirectUri).toBe('https://admin.test/admin/callback')
+  expect(status).toBe(200)
+  expect(cookie).toMatch(/^__Secure-chadmin=/)
 })
 
 test('every change needs the CSRF token and a same-origin request', async () => {

@@ -31,9 +31,9 @@ export interface DeviceRecord {
   expiresAt?: number | null
 }
 
-/** The Google account that owns a church (T-172). */
+/** The account that owns a church (T-172). */
 export interface ChurchOwner {
-  /** Google's stable account id (`sub`). */
+  /** The account's subject (accountSubject): Google's `sub`, or `apple:<sub>`; named for the first. */
   googleSub: string
   email: string
   claimedAt: number

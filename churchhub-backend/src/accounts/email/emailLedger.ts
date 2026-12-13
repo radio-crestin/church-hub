@@ -1,0 +1,127 @@
+import { hashToken } from '../../sync/hashToken'
+import { forgetExpiredCodes } from '../forgetExpiredCodes'
+import type { SyncStore } from '../../sync/state/ChurchState'
+import { openJson } from '../../sync/state/openJson'
+import { sealJson } from '../../sync/state/sealJson'
+import { SyncError } from '../../sync/SyncError'
+
+const INFO = 'church-hub-email-ledger-v1'
+/** A write that keeps losing the race to another gives up (503). */
+const MAX_ATTEMPTS = 5
+/** Codes one address gets in a window of minutes, in a day, and how long it waits between two. */
+export const CODES_PER_ADDRESS = 5
+export const ADDRESS_WINDOW_MS = 15 * 60_000
+export const CODES_PER_ADDRESS_DAY = 10
+export const ADDRESS_WAIT_MS = 60_000
+/** Codes asked from one network address a day (a church's Wi-Fi is many people). */
+export const CODES_PER_IP = 20
+
+const PREFIX = 'email-ledger/'
+
+/**
+ * One UTC day of sent email, sealed at `email-ledger/<YYYY-MM-DD>`, kept
+ * only for that day: the next day's first code deletes it (forgetEarlierDays).
+ */
+interface Ledger {
+  /** Codes sent. */
+  codes: number
+  /** Whether the day's one alert went out (an email too). */
+  alerted: boolean
+  /** By hmac(email): codes sent today, in the window that began `since`, and when the last one was. */
+  addresses: Record<string, { today: number; count: number; since: number; lastAt: number }>
+  /** By hmac(IP): codes asked. */
+  ips: Record<string, number>
+}
+
+/** Why a code isn't sent. */
+export type CodeRefusal = 'daily_limit' | 'too_soon' | 'address_limit' | 'address_daily_limit' | 'ip_limit'
+
+/** A code's slot: refused, or taken; `alert` when it filled what anyone may take, so the one alert goes out too. */
+export type CodeSlot = { refused: CodeRefusal } | { refused: null; alert: boolean }
+
+const EMPTY: Ledger = { codes: 0, alerted: false, addresses: {}, ips: {} }
+
+/**
+ * The day's codes out of `dailyLimit` emails: the last email is the alert;
+ * a fifth of them is kept for addresses a church already knows, so a flood
+ * of unknown addresses never locks out the people already signed up.
+ */
+export function codeAllowance(dailyLimit: number): { anyone: number; known: number } {
+  const known = dailyLimit - 1
+  return { anyone: known - Math.ceil(dailyLimit / 5), known }
+}
+
+/**
+ * Reads the day's ledger, lets `decide` change it, and writes it back only
+ * if it changed, conditionally (the ETag it read), so two requests never
+ * both take the last slot.
+ */
+async function updateDay<T>(store: SyncStore, day: string, decide: (ledger: Ledger) => T): Promise<T> {
+  const key = `${PREFIX}${day}`
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const found = await store.states.get(key)
+    const ledger = found ? await openJson<Ledger>(found.bytes, key, store.secret, INFO) : structuredClone(EMPTY)
+    const before = JSON.stringify(ledger)
+    const result = decide(ledger)
+    if (JSON.stringify(ledger) === before) return result
+    const written = await store.states.put(key, await sealJson(ledger, key, store.secret, INFO), {
+      contentType: 'application/octet-stream',
+      cacheControl: 'no-store',
+      ...(found ? { ifMatch: found.etag } : { ifNoneMatch: '*' }),
+    })
+    if (written === null) continue
+    if (!found) await forgetEarlierDays(store, key)
+    return result
+  }
+  throw new SyncError(503, 'busy', 'Try again')
+}
+
+/**
+ * A new day's first code: the ledgers of the days before `today` go (their
+ * keys sort by date), and so do the codes nobody came back to use.
+ */
+async function forgetEarlierDays(store: SyncStore, today: string): Promise<void> {
+  const earlier = (await store.states.list(PREFIX)).filter((key) => key < today)
+  await Promise.all([...earlier.map((key) => store.states.delete(key)), forgetExpiredCodes(store)])
+}
+
+/** The UTC day a moment falls on, as the ledger names it. */
+export const ledgerDay = (now: number): string => new Date(now).toISOString().slice(0, 10)
+
+/**
+ * Takes a slot for one sign-in code to `email`, asked from `ip`, in the
+ * ledger of the day `now` falls on (UTC), checking the network address
+ * first: 20 codes a day per IP; 10 a day per address, 5 in 15 minutes, a
+ * minute apart; then the day's allowance (codeAllowance), the reserve only
+ * for a `known` address.
+ */
+export async function reserveCode(
+  store: SyncStore,
+  dailyLimit: number,
+  request: { email: string; ip: string; known: boolean },
+  now: number
+): Promise<CodeSlot> {
+  const [address, ip] = await Promise.all([
+    hashToken(`email-ledger:${request.email}`, store.secret),
+    hashToken(`email-ledger-ip:${request.ip}`, store.secret),
+  ])
+  const allowance = codeAllowance(dailyLimit)
+  return updateDay(store, ledgerDay(now), (ledger): CodeSlot => {
+    if ((ledger.ips[ip] ?? 0) >= CODES_PER_IP) return { refused: 'ip_limit' }
+    const last = ledger.addresses[address]
+    if (last && now - last.lastAt < ADDRESS_WAIT_MS) return { refused: 'too_soon' }
+    const today = last?.today ?? 0
+    if (today >= CODES_PER_ADDRESS_DAY) return { refused: 'address_daily_limit' }
+    const window = last && now - last.since < ADDRESS_WINDOW_MS ? last : { count: 0, since: now }
+    if (window.count >= CODES_PER_ADDRESS) return { refused: 'address_limit' }
+    if (ledger.codes >= (request.known ? allowance.known : allowance.anyone)) {
+      return { refused: 'daily_limit' }
+    }
+    ledger.codes += 1
+    ledger.addresses[address] = { today: today + 1, count: window.count + 1, since: window.since, lastAt: now }
+    ledger.ips[ip] = (ledger.ips[ip] ?? 0) + 1
+    const alert = ledger.codes >= allowance.anyone && !ledger.alerted
+    if (alert) ledger.alerted = true
+    return { refused: null, alert }
+  })
+}

@@ -236,7 +236,7 @@ test.describe('Opening a church from the web sign-in', () => {
     const returned = calls.findIndex(({ call }) => call === 'RETURN')
     expect(returned).toBeGreaterThan(-1)
     expect(startCalls(calls.slice(returned + 1))).toEqual([
-      'POST /sync/member/session',
+      'POST /sync/member/session/refresh',
       'GET /sync/member/churches',
       'POST /sync/member/churches/:id/devices',
     ])

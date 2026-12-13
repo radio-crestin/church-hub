@@ -50,7 +50,7 @@ type Member = typeof ONE
 const TEXTS = {
   en: {
     choose: 'Choose your church',
-    signIn: 'Sign in with Google',
+    signIn: 'Sign in',
     join: 'Join or add a church',
     leave: 'Remove from this device',
     signOut: 'Sign out',
@@ -58,7 +58,7 @@ const TEXTS = {
   },
   ro: {
     choose: 'Alege-ți biserica',
-    signIn: 'Conectează-te cu Google',
+    signIn: 'Conectează-te',
     join: 'Alătură-te sau adaugă o biserică',
     leave: 'Scoate de pe acest dispozitiv',
     signOut: 'Deconectează-te',

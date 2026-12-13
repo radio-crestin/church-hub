@@ -8,6 +8,7 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeDrive } from './helpers/fake-drive'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import {
   SECRETS,
   toPlainTextShape,
@@ -115,7 +116,7 @@ test.afterAll(async () => {
 test('a Church Hub Cloud backup holds no saved sign-in, key or password', async () => {
   const started = await api.post('/api/backup/cloud/sign-in', { data: {} })
   expect(started.status()).toBe(200)
-  await fetch((await started.json()).data.authUrl)
+  await followSignIn((await started.json()).data.authUrl)
 
   const backup = await api.post('/api/backup/cloud/backups', {
     data: {},

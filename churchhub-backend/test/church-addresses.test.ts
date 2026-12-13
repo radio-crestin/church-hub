@@ -19,7 +19,7 @@ import { backupEnv, BackupHarness } from './support/backupHarness'
  * there. Run with `bun test` from churchhub-backend/.
  */
 const SYNC_SECRET = 'test-sync-secret'
-const ALICE = { googleSub: 'sub-alice', email: 'alice@example.com' }
+const ALICE = { subject: 'sub-alice', email: 'alice@example.com' }
 
 const env = backupEnv({
   SYNC_SECRET,

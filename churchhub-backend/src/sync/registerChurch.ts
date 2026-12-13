@@ -1,6 +1,7 @@
 import type { Installation } from './checkInstallation'
 import { churchPrefix } from './churchPrefix'
 import { createDeviceToken } from './createDeviceToken'
+import { churchOwner } from './owner/churchOwner'
 import { addOwnerMarker } from './owner/ownerIndex'
 import type { OwnerIdentity } from './owner/OwnerIdentity'
 import { publishHead } from './publishHead'
@@ -60,7 +61,7 @@ export async function registerChurch(
     roles: [],
     users: [],
     versions: {},
-    owner: owner && { ...owner, claimedAt: now },
+    owner: owner && churchOwner(owner, now),
     pendingOwnerEmail: null,
     createdAt: now,
     updatedAt: now,

@@ -26,6 +26,10 @@ export {
   type OwnerSignInIntent,
   startOwnerSignIn,
 } from './cloud/ownerSignIn'
+export {
+  ownerSignInProviders,
+  type SignInProvider,
+} from './cloud/ownerSignInProviders'
 export { signOutOfChurchHubCloud } from './cloud/signOutOfChurchHubCloud'
 export { signOutUserDevices } from './cloud/signOutUserDevices'
 export {

@@ -89,10 +89,12 @@
       "title": "Choose your church",
       "noChurch": "No church yet"
     },
-    "signIn": "Sign in with Google",
+    "signIn": "Sign in",
     "signInTitle": "Sign in to see your churches",
-    "signInHint": "Use the Google account your church added for you.",
+    "signInHint": "Use the account your church added for you.",
     "signInFailed": "Couldn’t sign in. Try again.",
+    "accountDeleted": "Your account is deleted. Your churches keep all their data.",
+    "accountDeletedAppleKept": "Your account is deleted. To end Church Hub’s access to your Apple account too, remove it under Sign in with Apple in your Apple account settings.",
     "signedInAs": "Signed-in account",
     "signOut": "Sign out",
     "churches": "Your churches",
@@ -106,7 +108,7 @@
     "joinWithLink": "Join with a link",
     "opening": "Opening…",
     "signInFor": "Sign in to access {{church}}",
-    "signInForHint": "Only people from {{church}} can view this page. Use the Google account the church added for you.",
+    "signInForHint": "Only people from {{church}} can view this page. Use the account the church added for you.",
     "switchTo": "Switch to",
     "allChurches": "All churches"
   },

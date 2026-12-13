@@ -378,7 +378,7 @@
       },
       "cloud": {
         "title": "Church Hub Cloud",
-        "body": "Sincronizează cântările și prezentările pe calculatoarele și telefoanele bisericii. E opțional, iar cu un cont Google ai și copii de rezervă."
+        "body": "Sincronizează cântările și prezentările pe calculatoarele și telefoanele bisericii. E opțional, iar dacă te conectezi ai și copii de rezervă."
       }
     }
   },
@@ -451,7 +451,7 @@
       },
       {
         "question": "Am nevoie de cont?",
-        "answer": "Poți instala aplicația și afișa conținut pe ecran fără cont. Și Church Hub Cloud merge fără cont; cu un cont Google devii proprietarul bisericii și ai copii de rezervă în cloud."
+        "answer": "Poți instala aplicația și afișa conținut pe ecran fără cont. Și Church Hub Cloud merge fără cont; dacă te conectezi, devii proprietarul bisericii și ai copii de rezervă în cloud."
       },
       {
         "question": "Merge fără internet?",

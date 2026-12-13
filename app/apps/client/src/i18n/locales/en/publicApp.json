@@ -116,9 +116,14 @@
     "signIn": "Sign in"
   },
   "homePage": "Church Hub home page",
+  "signInWith": {
+    "apple": "Sign in with Apple",
+    "google": "Sign in with Google",
+    "email": "Sign in with email"
+  },
   "noAccess": {
     "title": "You don’t have access to {{church}}",
-    "body": "This Google account isn't on the user list for {{church}}. Ask a church administrator to add it or sign in with another account.",
+    "body": "This account isn't on the user list for {{church}}. Ask a church administrator to add it or sign in with another account.",
     "otherAccount": "Use another account",
     "churchPage": "Visit church page"
   },
@@ -127,5 +132,19 @@
     "text": "Open this page in the app",
     "open": "Open",
     "dismiss": "Close"
+  },
+  "deletion": {
+    "wrongAccount": "That was another account, so nothing was deleted. Sign in with {{email}} and try again.",
+    "failed": "Your account wasn’t deleted. Try again."
+  },
+  "account": {
+    "title": "Your Church Hub account",
+    "signInPrompt": "Sign in to see your account or delete it.",
+    "deleteHint": "Deleting your account signs you out everywhere. Your churches keep all their data; the ones you own stay, without an owner. To confirm, you’ll sign in to this account again.",
+    "delete": "Delete account",
+    "confirmTitle": "Delete your account?",
+    "confirmMessage": "This can’t be undone. You’ll sign in to this account once more to confirm.",
+    "cancel": "Cancel",
+    "signOut": "Sign out"
   }
 }

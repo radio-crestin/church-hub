@@ -34,6 +34,8 @@
   --ch-scrollbar: #c4c4c4;
   --ch-scrollbar-hover: #a8a8a8;
   --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --ch-apple: #000000;
+  --ch-on-apple: #ffffff;
 }
 
 .dark {
@@ -62,6 +64,8 @@
   --ch-scrollbar: #333333;
   --ch-scrollbar-hover: #4a4a4a;
   --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --ch-apple: #ffffff;
+  --ch-on-apple: #000000;
 }
 
 @theme inline {
@@ -88,4 +92,6 @@
   --color-keycap: var(--ch-keycap);
   --color-keycap-ring: var(--ch-keycap-ring);
   --shadow-popover: var(--ch-shadow-popover);
+  --color-apple: var(--ch-apple);
+  --color-on-apple: var(--ch-on-apple);
 }

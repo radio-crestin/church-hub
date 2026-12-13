@@ -3,7 +3,7 @@ import {
   type LibraryShard,
   readLibraryShard,
 } from '@church-hub/song-formats'
-import type { APIRequestContext } from '@playwright/test'
+import { type APIRequestContext, request as browsers } from '@playwright/test'
 
 import type { FakeS3 } from './fake-s3'
 import { SYNC_BUCKET } from './sync-service'
@@ -44,7 +44,8 @@ export function readPendingSubmissions(s3: FakeS3): PendingSubmission[] {
 }
 
 /**
- * A Google sign-in followed by hand up to the PC's callback, whose ticket
+ * A Google sign-in followed by hand up to the PC's callback, in a browser
+ * of its own (better-auth's cookies kept between its hops), whose ticket
  * is returned instead of handed to the PC: a spec calls the service's
  * curator routes (kept for released apps) with it.
  */
@@ -55,13 +56,18 @@ export async function takeCuratorTicket(
     data: { intent: 'manage' },
   })
   let url: string = (await started.json()).data.authUrl
-  for (let hop = 0; hop < 6; hop++) {
-    const ticket = new URL(url).searchParams.get('ticket')
-    if (ticket) return ticket
-    const response = await fetch(url, { redirect: 'manual' })
-    const next = response.headers.get('location')
-    if (!next) throw new Error(`sign-in stopped at ${response.status}`)
-    url = new URL(next, url).toString()
+  const browser = await browsers.newContext()
+  try {
+    for (let hop = 0; hop < 8; hop++) {
+      const ticket = new URL(url).searchParams.get('ticket')
+      if (ticket) return ticket
+      const response = await browser.get(url, { maxRedirects: 0 })
+      const next = response.headers().location
+      if (!next) throw new Error(`sign-in stopped at ${response.status()}`)
+      url = new URL(next, url).toString()
+    }
+  } finally {
+    await browser.dispose()
   }
   throw new Error('sign-in never reached the callback')
 }

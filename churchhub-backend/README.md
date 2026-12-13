@@ -92,7 +92,7 @@ connects two relay-only peers through the TURN server.
 
 The one writer of every church's synced library
 (`docs/design/cloud-sync-and-shared-library.md` §3-6). A church server
-registers, owned by a Google account or as a guest (`POST /sync/churches`),
+registers, owned by an account (a verified email) or as a guest (`POST /sync/churches`),
 mints device tokens for its users (`POST …/devices`), and every device writes
 through `POST …/changes` (roles and users included, T-173): authenticated by
 its token, each change authorized against its author's permissions (a phone's
@@ -139,17 +139,27 @@ so the rest of the Worker deploys without them.
 | `SYNC_COMPACT_AFTER` | Segments between snapshots (default 40) |
 | `LOG_LEVEL` | Optional: `debug` logs each step's time of the web sign-in's slow calls (the church list, opening a church) as `[timing]` lines (`src/utils/debugTimer.ts`) |
 | `SYNC_RATE_LIMITER` | Rate-limit binding on registration and on founding a church from the web app (bound in `wrangler.toml`: 3/min per IP; optional when self-hosted) |
-| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Google OAuth client the owner sign-in uses (the one YouTube and Drive share) |
-| `OWNER_REDIRECT_URI` | Optional: the sign-in's callback, registered on that client (default `<this service>/sync/owner/callback`) |
-| `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL` | Optional: Google's endpoints, for a test's stand-in |
+| `BETTER_AUTH_SECRET` | Optional, Node only: better-auth's secret, which encrypts its session, state and account cookies (secret; 32+ random bytes, `openssl rand -hex 32`). Unset = one derived from `SYNC_SECRET` for better-auth alone; setting it later signs everyone out once |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Google OAuth client sign-ins use (the one YouTube and Drive share); register `<this service>/sync/owner/callback` on it (the address registered before better-auth, handed on to its Google callback) |
+| `APPLE_TEAM_ID`, `APPLE_SERVICES_ID`, `APPLE_BUNDLE_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Optional: Sign in with Apple (the key's .p8 as PEM, `\n` escapes read as newlines); register `<this service>/accounts/callback/apple` as the Services ID's return URL and `<this service>/sync/apple/notifications` for its notifications |
+| `TELNYX_API_KEY`, `EMAIL_FROM` | Optional: sign-in by a 6-digit code sent by email, through Telnyx's Email API (secret key), from an address on a domain verified in Telnyx. Unset = no email sign-in |
+| `EMAIL_DAILY_LIMIT` | Optional: emails a day at most (default 100, at least 3), the last one kept for the alert and a fifth for addresses that own a church or have signed in before (a church's user list is no proof: the church writes it), so a flood of unknown addresses can't lock them out; the alert goes when the rest is used up, and past it a stranger gets the same answer as a code sent, and none goes, so the answer never tells whether an address is known. 20 codes a day per IP, then 10 a day per address, 5 in 15 minutes, a minute apart, counted by HMAC in a sealed ledger kept only for its day (`src/accounts/email/emailLedger.ts`); the day's first code also deletes the codes nobody used. Each code has 5 tries, counted in the bucket before better-auth checks one (`reserveCodeTry.ts`), given back only once better-auth has made a new code, and better-auth limits each IP to 10 codes asked and 30 tried in 10 minutes |
+| `ADMIN_ALERT_EMAIL` | Optional: where the one alert a day goes when the limit is reached (kept only in the deployment's environment) |
+| `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL`, `APPLE_AUTH_URL`, `APPLE_KEYS_URL`, `APPLE_REVOKE_URL`, `TELNYX_API_URL` | Optional: the providers' endpoints, for a test's stand-in |
 
-**The owner** (§6). `GET /sync/owner/sign-in?returnUrl&nonce` sends the
-browser to Google (scopes `openid email`); the callback reads the account's
-verified id and email and redirects to `returnUrl` (the church PC's loopback
-page, or an `ALLOWED_ORIGINS` one) with the PC's nonce and an owner ticket:
-`cho_<payload>.<HMAC>`, signed with `SYNC_SECRET`, valid one hour. The PKCE
-verifier, return URL and nonce travel sealed in the OAuth `state` (AES-GCM),
-so no cookie is needed. The owner is kept in the church's state; empty
+**The owner** (§6). `GET /sync/owner/sign-in?returnUrl&nonce[&provider]`
+seals the return URL and nonce into a sign-in flow (AES-GCM) and sends the
+browser through better-auth (`src/accounts`, Node only) to Google (scopes
+`openid email`) or Apple. better-auth runs without a database: its OAuth
+state and the session are encrypted cookies, and a session carries its
+account's generation, so signing out or deleting the account ends it. It
+comes back to `/sync/auth/finish`, which redirects to `returnUrl` (the
+church PC's loopback page, or an `ALLOWED_ORIGINS` one) with the PC's nonce
+and an owner ticket: `cho_<payload>.<HMAC>`, signed with `SYNC_SECRET`,
+valid one hour. With `provider=email` the browser goes to the backend's
+own code page (`/sync/auth/email`), which emails a 6-digit code through
+Telnyx and signs in with it. One email is one account, whichever way it
+signs in: a church's owner is matched by verified email. The owner is kept in the church's state; empty
 marker objects `sync-owners/<hmac(email)>/<churchId>` list an account's
 churches. With a ticket (`Authorization: Bearer cho_…`) the owner lists
 their churches, recovers one on a new PC (`…/recover`: a fresh server
@@ -157,25 +167,25 @@ token), revokes every device and rotates the path (`…/reset`), and offers
 the church to another account (`…/transfer`), which accepts it
 (`…/accept`). A guest church is claimed by its server (`POST …/owner`).
 
-**The web app keeps its sign-in.** After the Google sign-in the web app
-trades its ticket for a session (`POST /sync/member/session`): an HttpOnly,
-Secure, SameSite=Strict cookie, `__Secure-chweb`, scoped to the member
-routes' path on its base (`/api/sync/member` on the hub), signed with
-`SYNC_SECRET`; 30 days for a member, 12 hours for a super admin's admin
-ticket, counted from the Google sign-in and never extended. Each later visit
-trades it for a fresh member ticket (`POST …/session/refresh`, from an
-`ALLOWED_ORIGINS` page or this base's own; `401 no_session` once it ended),
-an hour at most and never past the session's end, which the page keeps in
-memory only: `chm_`, or `chma_` for a super admin while the account is on
-the allowlist. Only the member routes take them: the owner's routes
-(`/sync/owner/*`, claiming a church, the curator's) and starting a session
-take a fresh Google sign-in's `cho_` ticket, so a session never makes
-another. `DELETE …/session` signs out everywhere: each account has a
-session generation in the private store (`sync-web-sessions/<hmac(sub)>`),
-every session carries the one it was made in, refresh checks it, and
-signing out moves it on, which ends the account's sessions in every browser,
-a copied cookie too (`src/routes/memberSession.ts`,
-`src/sync/members/webSessionGeneration.ts`).
+**The web app keeps its sign-in.** Every sign-in (`/sync/owner/sign-in`,
+through better-auth) leaves a session in the browser: better-auth's
+HttpOnly cookies (`church-hub.session_token` and the encrypted
+`church-hub.session_data`, `__Secure-` on https), scoped to the base's
+routes (`/api` on the hub), no server-side store; 30 days from the sign-in,
+12 hours for a super admin (a Google sign-in on the allowlist), never
+extended. Each visit trades it for a fresh member ticket
+(`POST /sync/member/session/refresh`, from an `ALLOWED_ORIGINS` page or this
+base's own; `401 no_session` once it ended), an hour at most and never past
+the session's end, which the page keeps in memory only: `chm_`, or `chma_`
+for a super admin. Only the member routes take them: the owner's routes
+(`/sync/owner/*`, claiming a church, the curator's) take a fresh sign-in's
+`cho_` ticket. `DELETE …/session` signs out everywhere: each account (its
+verified email) has a session generation in the private store
+(`sync-web-sessions/<hmac(email)>`), every session is stamped with the one
+it was made in, every read checks it, and signing out (or deleting the
+account) moves it on, which ends the account's sessions in every browser, a
+copied cookie too (`src/routes/memberSession.ts`,
+`src/accounts/readSignedIn.ts`, `src/sync/members/webSessionGeneration.ts`).
 
 **A church founded on the web app.** Someone signed in on the web app who is
 in no church can start one: `POST /sync/member/churches` (an owner ticket;
@@ -220,8 +230,9 @@ runs it (`bun src/node/server.ts`) against an S3 stand-in, and
 `cloud-owner.spec.ts` with a Google stand-in too.
 
 For the owner sign-in in production, register
-`https://churchub-backend.radiocrestin.ro/sync/owner/callback` as an
-authorized redirect URI on the Google OAuth client.
+`<PUBLIC_BASE_URL>/sync/owner/callback` (and each alias base's) as an
+authorized redirect URI on the Google OAuth client: better-auth sends Google
+there, and the route hands the answer on to its own callback.
 
 ## Shared screens (`/shared-screens/*`)
 
@@ -505,11 +516,15 @@ for released apps that have the old curator page.
   base keeps one cookie scope and one Google callback to register. The page
   uses relative links, so it works under a base's path prefix, beside a web
   app served on the same host.
-- **Identity**: Google sign-in (PKCE, a nonce bound to a flow cookie in the
-  browser that started it; the callback is on the base the sign-in started
-  on, like the other callbacks), then the allowlist: `ADMIN_GOOGLE_SUBS`
-  and/or `ADMIN_EMAILS` (Google-verified), checked again on every call.
-  Nobody is an admin while both are empty.
+- **Identity**: a Google sign-in through better-auth on the panel's base
+  (`/admin/sign-in`, Google's answer at `<base>/sync/owner/callback`,
+  then `/admin/finish`; on the admin listener the base is its own address,
+  e.g. register `http://localhost:8788/sync/owner/callback` for a
+  port-forward), then the allowlist: `ADMIN_GOOGLE_SUBS` and/or
+  `ADMIN_EMAILS` (Google-verified; Apple and email-code sign-ins are never
+  admins), checked again on every call. Nobody is an admin while both are
+  empty. On a public base the same sign-in is the web app's, and signing out
+  of the panel signs the web app out too.
 - **Session**: one hour, in a `__Secure-chadmin` cookie (HttpOnly, Secure,
   SameSite=Strict, `Path` = the panel's path, so no other page of its host
   is sent it). Every changing call needs the session's `X-CSRF-Token` and a
@@ -525,10 +540,11 @@ for released apps that have the old curator page.
 
 **Super admins on the web app.** The same allowlist makes an account a
 Church Hub super admin on the web app (its church menu, and its Admin page
-at `/admin`). Signing in there (the owner sign-in, returning to the web
-app's `/login` address) an allowlisted account also gets
-an admin ticket (`cha_`, an hour); only that ticket, and the `chma_` its
-kept sign-in renews, give an admin's powers on the member routes
+at `/admin`). Signing in there with Google (the owner sign-in, returning
+to the web app's `/login` address) an allowlisted account also gets an
+admin ticket (`cha_`, an hour), and its kept sign-in renews `chma_`
+tickets for 12 hours; an Apple or email-code sign-in of the same email is
+a member's. Only those tickets give an admin's powers on the member routes
 (`src/routes/members.ts`), the allowlist checked again on every call; an
 owner ticket (`cho_`) or a member ticket (`chm_`) is a member's, whoever
 holds it.
@@ -551,9 +567,9 @@ read path nor give a user a new web sign-in email (`403 admin_device`).
 served on, the panel's page renews its own session from the web app's
 (`…/session/refresh`, called from the panel: a cookie scoped to the
 panel's path, for an account still on the allowlist, audited as a
-`sign_in` `via: web_session`), and the panel's own Google sign-in also
-signs the web app in; signing out of either ends both (the web app's in
-every browser). The panel's API takes its own cookie only, never a ticket:
+`sign_in` `via: web_session`), and the panel's own Google sign-in is the
+web app's too (one better-auth session on the base); signing out of either
+ends both (the web app's in every browser). The panel's API takes its own cookie only, never a ticket:
 a super admin's web session reaches it only through that renewal, from the
 panel's own page, within the session's 12 hours and while the account is on
 the allowlist. Its "Open web app"
@@ -566,7 +582,6 @@ in and opens the web app's church menu).
 | `ADMIN_HOST` | Its address (default `127.0.0.1`; `0.0.0.0` in a pod, behind an internal-only Service) |
 | `ADMIN_PUBLIC_BASE` | The one public base (`PUBLIC_BASE_URL` or one of its aliases) the panel is also served on, at `<base>/admin`; unset = the admin listener only |
 | `ADMIN_GOOGLE_SUBS`, `ADMIN_EMAILS` | Comma-separated allowlist (the panel, and super admins on the web app) |
-| `ADMIN_REDIRECT_URI` | The admin listener's sign-in callback, registered on the Google client (default `<the request's base>/admin/callback`). On a public base it is always `<base>/admin/callback`, unless this names one on that base: register that one too |
 
 **Metrics** (admin listener only, `GET /metrics`, Prometheus text):
 `churchhub_admin_signin_total{result="success|failure"}` and
@@ -588,8 +603,8 @@ PORT=8787 node dist/server.mjs      # or, in development: bun src/node/server.ts
 It reads the settings of [Cloud sync](#cloud-sync-sync) and
 [Production Deployment](#production-deployment) from the environment
 (`SYNC_SECRET`, `S3_*`, `YOUTUBE_*`, `COOKIE_ENCRYPTION_KEY`,
-`ALLOWED_ORIGINS`, `DRIVE_REDIRECT_URI`,
-`OWNER_REDIRECT_URI`; `YOUTUBE_SCOPE`, `DRIVE_SCOPE`, `COOKIE_NAME` and
+`ALLOWED_ORIGINS`, `DRIVE_REDIRECT_URI`, `BETTER_AUTH_SECRET`,
+`APPLE_*`; `YOUTUBE_SCOPE`, `DRIVE_SCOPE`, `COOKIE_NAME` and
 `COOKIE_MAX_AGE` default to `wrangler.toml`'s values), plus:
 
 | Name | |
@@ -598,7 +613,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `SINGLE_INSTANCE` | `true` = exactly one replica runs, so production may leave `REDIS_URL` unset: signaling rooms and the rate limits live in its memory and reset on restart |
 | `TRUSTED_PROXY_CIDRS` | Comma-separated CIDRs of every proxy in front: the ingress pods, plus any outer proxy the ingress trusts. Only a peer inside them may pass the client address in `X-Forwarded-For`, which is read from the right, skipping these addresses; required in production (the server refuses to start without it), empty elsewhere = trust nobody |
 | `PUBLIC_BASE_URL` | This service's public base, an origin with an optional path prefix (`https://hub.example.org/api`), for the links it hands out (the listener page, the sign-in callbacks) instead of the request's `Host` (also honoured on Cloudflare). A request under the prefix reaches the routes without it (`src/node/createHubFetch.ts`) |
-| `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `OWNER_`, `BACKUP_`, `ADMIN_REDIRECT_URI`, each kept only when it is on that base) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
+| `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `BACKUP_REDIRECT_URI`, each kept only when it is on that base, and better-auth's `<base>/accounts/callback/*`) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
 | `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |

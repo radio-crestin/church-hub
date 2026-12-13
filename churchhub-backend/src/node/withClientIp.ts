@@ -1,4 +1,4 @@
-const CLIENT_IP_HEADER = 'CF-Connecting-IP'
+import { CLIENT_IP_HEADER } from '../utils/requestIp'
 
 /**
  * The request with `CF-Connecting-IP` set to the resolved client address,

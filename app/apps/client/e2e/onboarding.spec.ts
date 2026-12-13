@@ -265,7 +265,9 @@ test.describe('first-run onboarding', () => {
     const popup = page.waitForEvent('popup')
     await onboarding.getByRole('button', { name: SIGN_IN }).click()
     expect((await popup).url()).toBe(FAKE_GOOGLE_URL)
-    expect(cloud.signInBodies).toEqual([{ intent: 'connect', profile: CHURCH }])
+    expect(cloud.signInBodies).toEqual([
+      { intent: 'connect', provider: 'google', profile: CHURCH },
+    ])
 
     // The browser sign-in finished: the server now has cloud sync and
     // cloud backups on.

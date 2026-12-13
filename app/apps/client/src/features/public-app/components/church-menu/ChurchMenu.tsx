@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { ChurchMenuPanel } from './ChurchMenuPanel'
+import { signInNoticeOf } from './ChurchMenuSignIn'
 import { ChurchMenuSurface } from './ChurchMenuSurface'
 import { ChurchMenuTrigger } from './ChurchMenuTrigger'
 import { useSwitcherChurches } from '../../hooks/useSwitcherChurches'
@@ -13,6 +14,7 @@ import {
 } from '../../service/churchMenuRequest'
 import { goToChurch } from '../../service/goToChurch'
 import { pageChurch } from '../../service/pageChurch'
+import { signInProviders } from '../../service/signInProviders'
 import { fetchMemberChurches } from '../../service/webSignIn'
 
 const JoinOrStartDialog = lazy(() =>
@@ -23,7 +25,7 @@ const JoinOrStartDialog = lazy(() =>
 
 /**
  * The web app's church menu, at the foot of its sidebar (bottom left):
- * signing in with Google, the church open here and the others to switch
+ * signing in with Apple or Google, the church open here and the others to switch
  * to, joining or starting one, and signing out. It opens by itself when
  * the app was asked to (`?signin`, a sign-in just back, a shared page to
  * sign in for: churchMenuRequest).
@@ -67,6 +69,8 @@ export function ChurchMenu({ isCollapsed }: { isCollapsed: boolean }) {
         isCollapsed={isCollapsed}
         open={open}
         onClick={() => setOpen((was) => !was)}
+        // Asked as the menu is reached for, so its sign-in buttons are there when it opens.
+        onReach={() => void signInProviders()}
       />
       {open && (
         <ChurchMenuSurface
@@ -75,7 +79,7 @@ export function ChurchMenu({ isCollapsed }: { isCollapsed: boolean }) {
           onClose={close}
         >
           <ChurchMenuPanel
-            signInFailed={request?.kind === 'failed'}
+            notice={signInNoticeOf(request)}
             signInFor={request?.kind === 'signInFor' ? request : null}
             onJoin={() => {
               setOpen(false)

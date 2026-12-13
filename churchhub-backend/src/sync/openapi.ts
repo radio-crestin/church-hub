@@ -12,6 +12,9 @@ import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
 import { screenLinksOpenApiPaths } from '../screenLinks/screenLinksOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
+import { signInOpenApiPaths } from '../accounts/signInOpenApi'
+import { accountOpenApiPaths } from './account/accountOpenApi'
+import { appleOpenApiPaths } from './apple/appleOpenApi'
 import { deviceAccountSchema } from './deviceAccount'
 import { sharedScreenMediaOpenApiPaths } from '../sharedScreens/sharedScreenMediaOpenApi'
 import { mediaOpenApiPaths } from './media/mediaOpenApi'
@@ -99,16 +102,16 @@ export const syncOpenApi = {
       webSession: {
         type: 'apiKey',
         in: 'cookie',
-        name: '__Secure-chweb',
+        name: '__Secure-church-hub.session_token',
         description:
-          'The web app’s kept sign-in (POST /sync/member/session): HttpOnly, Secure, SameSite=Strict, sent only to the member routes’ path; 30 days for a member, 12 hours for a super admin, from the Google sign-in, never extended; it ends on sign-out, in every browser. It only mints member tickets (POST /sync/member/session/refresh), sent with an Origin of an allowed web app or this service.',
+          'The sign-in better-auth keeps in this browser (with its encrypted __Secure-church-hub.session_data): HttpOnly, Secure, SameSite=Lax, sent only to this base’s routes (`/api` on the hub); 30 days from the sign-in, 12 hours for a super admin (a Google sign-in on the allowlist), never extended; it ends on sign-out or the account’s deletion, in every browser. On the member routes it only mints member tickets (POST /sync/member/session/refresh), sent with an Origin of an allowed web app or this service.',
       },
       adminSession: {
         type: 'apiKey',
         in: 'cookie',
         name: '__Secure-chadmin',
         description:
-          'The admin panel’s session (GET /admin/sign-in): an hour, HttpOnly, Secure, SameSite=Strict, sent only to the panel’s path. Changing calls also send its CSRF token (X-CSRF-Token, from GET /admin/api/session) from the panel’s own pages (Sec-Fetch-Site same-origin, a Referer under the panel).',
+          'The admin panel’s session (GET /admin/sign-in, then /admin/finish): an hour, HttpOnly, Secure, SameSite=Strict, sent only to the panel’s path. Changing calls also send its CSRF token (X-CSRF-Token, from GET /admin/api/session) from the panel’s own pages (Sec-Fetch-Site same-origin, a Referer under the panel).',
       },
       adminTicket: {
         type: 'http',
@@ -756,6 +759,9 @@ export const syncOpenApi = {
     ...sharedScreenMediaOpenApiPaths,
     ...mediaOpenApiPaths,
     ...ownerOpenApiPaths,
+    ...appleOpenApiPaths,
+    ...signInOpenApiPaths,
+    ...accountOpenApiPaths,
     ...libraryOpenApiPaths,
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,

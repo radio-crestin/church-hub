@@ -6,15 +6,17 @@ import { SyncError } from '../SyncError'
 const MAX_ATTEMPTS = 5
 
 /**
- * Each Google account's web session generation, kept in the private store
- * (`sync-web-sessions/<hmac(sub)>`, JSON `{ generation }`; none yet: 0).
- * Every web session carries the generation it was made in, and renews only
- * while it is still the account's: a sign-out moves it on, which ends every
- * session of the account, in this browser and any other, a copied cookie
- * too.
+ * Each account's session generation, by its verified email, kept in the
+ * private store (`sync-web-sessions/<hmac(email)>`, JSON `{ generation }`),
+ * written at the account's first sign-in (so it also tells that the
+ * address has signed in: hasSignedIn). Every session carries the
+ * generation it was made in (stampSession), and counts only while it is
+ * still the account's (readSignedIn): a sign-out or a deletion moves it
+ * on, which ends every session of the account, in this browser and any
+ * other, a copied cookie too.
  */
-async function generationKey(store: SyncStore, sub: string): Promise<string> {
-  return `sync-web-sessions/${await hashToken(`web-session:${sub}`, store.secret)}`
+async function generationKey(store: SyncStore, email: string): Promise<string> {
+  return `sync-web-sessions/${await hashToken(`web-session:${email}`, store.secret)}`
 }
 
 async function readStored(store: SyncStore, key: string) {
@@ -26,14 +28,34 @@ async function readStored(store: SyncStore, key: string) {
   return { generation, etag: found.etag }
 }
 
-/** The account's current generation: what a new session is made in. */
-export async function currentSessionGeneration(store: SyncStore, sub: string): Promise<number> {
-  return (await readStored(store, await generationKey(store, sub))).generation
+/** The account's current generation (0 before its first sign-in). */
+export async function currentSessionGeneration(store: SyncStore, email: string): Promise<number> {
+  return (await readStored(store, await generationKey(store, email))).generation
+}
+
+/** What a new session is made in: the current generation, its record written at the first sign-in. */
+export async function sessionGenerationAtSignIn(store: SyncStore, email: string): Promise<number> {
+  const key = await generationKey(store, email)
+  const { generation, etag } = await readStored(store, key)
+  if (etag === null) {
+    // A sign-in racing this one may write it first: either way it is 0.
+    await store.states.put(key, new TextEncoder().encode(JSON.stringify({ generation: 0 })), {
+      contentType: 'application/json',
+      cacheControl: 'no-store',
+      ifNoneMatch: '*',
+    })
+  }
+  return generation
+}
+
+/** Whether the address has ever signed in here (its generation's record). */
+export async function hasSignedIn(store: SyncStore, email: string): Promise<boolean> {
+  return (await store.states.etag(await generationKey(store, email))) !== null
 }
 
 /** Ends every web session of the account (compare-and-swap on the stored generation). */
-export async function endWebSessions(store: SyncStore, sub: string): Promise<void> {
-  const key = await generationKey(store, sub)
+export async function endWebSessions(store: SyncStore, email: string): Promise<void> {
+  const key = await generationKey(store, email)
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const { generation, etag } = await readStored(store, key)
     const written = await store.states.put(

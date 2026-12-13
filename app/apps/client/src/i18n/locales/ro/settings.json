@@ -471,9 +471,9 @@
         "urlCopied": "Link copiat",
         "error": "Nu s-a putut finaliza acțiunea. Încearcă din nou."
       },
-      "email": "Adresă de email Google (opțional)",
-      "emailPlaceholder": "nume@gmail.com",
-      "emailHint": "Cu această adresă de email, utilizatorul poate deschide Church Hub cu aceste permisiuni chiar dacă acest calculator e oprit. Se poate conecta în aplicația web din pagina bisericii sau din „Conectează-te”."
+      "email": "Email de conectare (opțional)",
+      "emailPlaceholder": "nume@exemplu.ro",
+      "emailHint": "Adresa contului său Google sau Apple. Cu ea, utilizatorul poate deschide Church Hub cu aceste permisiuni chiar dacă acest calculator e oprit, conectându-se în aplicația web din pagina bisericii sau din „Conectează-te”. Dacă își ascunde emailul în contul Apple, vede în meniul bisericii, după ce se conectează, adresa pe care trebuie să ți-o dea."
     },
     "categories": {
       "title": "Categorii de cântări",
@@ -1112,7 +1112,7 @@
         "on": "Copiile de rezervă în cloud sunt pornite",
         "off": {
           "title": "Copiile de rezervă în cloud sunt oprite",
-          "description": "Pornește-le ca să faci gratuit copii de rezervă ale bisericii cu contul tău Google. Fiecare copie este criptată pe acest calculator înainte să fie trimisă.",
+          "description": "Copiile de rezervă folosesc un cont Google: pornește-le și conectează-te cu Google ca să faci gratuit copii de rezervă ale bisericii. Fiecare copie este criptată pe acest calculator înainte să fie trimisă.",
           "turnOn": "Activează copiile",
           "cancel": "Anulează",
           "waiting": "Termină conectarea în browser, apoi revino aici.",
@@ -1168,7 +1168,7 @@
           "deletedAll": "Copiile de rezervă din cloud au fost șterse"
         },
         "errors": {
-          "cloud_sign_in_required": "Sesiunea ta Church Hub Cloud a expirat. Conectează-te din nou cu Google.",
+          "cloud_sign_in_required": "Sesiunea ta Church Hub Cloud a expirat. Conectează-te din nou.",
           "quota_exceeded": "Spațiul gratuit este plin. Șterge o copie mai veche din cloud sau așteaptă să expire cele vechi după 30 de zile.",
           "too_large": "Baza de date e prea mare pentru o copie de rezervă gratuită.",
           "daily_limit": "Ai atins limita de copii pentru astăzi. Încearcă din nou mâine.",
@@ -1197,12 +1197,12 @@
     },
     "churchHubCloud": {
       "title": "Church Hub Cloud",
-      "description": "Sincronizează datele și fă copii de rezervă în cloud folosind același cont Google.",
+      "description": "Sincronizează datele și fă copii de rezervă în cloud cu o singură conectare.",
       "account": {
-        "signedInWith": "Conectat cu Google",
+        "signedInAs": "Contul conectat",
         "signOut": "Deconectează-te",
         "signOutTitle": "Te deconectezi de la Church Hub Cloud?",
-        "signOutMessage": "Calculatorul nu se va mai sincroniza și nu va mai face copii de rezervă în cloud. Biserica și copiile rămân în cloud și le poți recupera dacă te conectezi din nou cu același cont Google.",
+        "signOutMessage": "Calculatorul nu se va mai sincroniza și nu va mai face copii de rezervă în cloud. Biserica și copiile rămân în cloud și le poți recupera dacă te conectezi din nou cu același cont.",
         "signedOut": "Te-ai deconectat de la Church Hub Cloud",
         "signOutFailed": "Deconectarea nu a reușit. Verifică conexiunea la internet și încearcă din nou."
       },
@@ -1225,22 +1225,33 @@
         "devices": "Aceleași cântări și prezentări pe toate calculatoarele și telefoanele.",
         "backups": "Copii de rezervă automate și gratuite, cu {{size}} GB de spațiu. Fiecare copie se păstrează timp de {{days}} de zile.",
         "alwaysOn": "Găsești cântările pe telefon sau pe pagina bisericii chiar și când calculatorul bisericii e oprit.",
-        "newComputer": "Pe un calculator nou, recuperezi totul cu contul tău Google."
+        "newComputer": "Pe un calculator nou, recuperezi totul conectându-te cu același cont."
       },
       "guest": {
-        "title": "Fără cont Google?"
+        "title": "Nu vrei să te conectezi?"
       },
       "localOnly": {
         "title": "Ții datele doar pe acest calculator?",
-        "message": "Cântările, prezentările și setările rămân pe acest calculator. Sincronizarea și copiile de rezervă în cloud se opresc. Biserica și copiile ei rămân în cloud și te poți conecta oricând din nou cu același cont Google.",
+        "message": "Cântările, prezentările și setările rămân pe acest calculator. Sincronizarea și copiile de rezervă în cloud se opresc. Biserica și copiile ei rămân în cloud și te poți conecta oricând din nou cu același cont.",
         "guestMessage": "Cântările, prezentările și setările rămân pe acest calculator, iar sincronizarea se oprește. Biserica nu poate fi recuperată din cloud pentru că nu are proprietar."
       },
       "syncTitle": "Sincronizarea în cloud",
-      "backupsTitle": "Copii de rezervă în cloud"
+      "backupsTitle": "Copii de rezervă în cloud",
+      "deleteAccount": {
+        "title": "Șterge contul",
+        "description": "Șterge contul tău Church Hub, {{email}}. Bisericile tale își păstrează toate datele.",
+        "button": "Șterge contul",
+        "cancel": "Anulează",
+        "confirmTitle": "Ștergi contul?",
+        "confirmMessage": "Te deconectăm peste tot, iar acest browser uită bisericile deschise cu acest cont. Ca să confirmi, te conectezi din nou cu acest cont.",
+        "confirmOwner_one": "Deții {{count}} biserică: rămâne așa cum e, cu toate datele, dar fără proprietar.",
+        "confirmOwner_few": "Deții {{count}} biserici: rămân așa cum sunt, cu toate datele, dar fără proprietar.",
+        "confirmOwner_other": "Deții {{count}} de biserici: rămân așa cum sunt, cu toate datele, dar fără proprietar."
+      }
     },
     "cloudDetails": {
       "title": "Detalii",
-      "account": "Cont Google",
+      "account": "Cont",
       "notSignedIn": "Neconectat",
       "church": "Biserica",
       "page": "Pagina bisericii",
@@ -1263,10 +1274,9 @@
       "upToDate": "Totul e sincronizat",
       "lastError": "Ultima eroare",
       "manageOnWeb": "Gestionează pe web",
-      "signIn": "Conectează-te",
       "otherChurches": {
         "title": "Celelalte biserici ale tale",
-        "description": "Poți deschide aceste biserici pe web cu contul tău Google.",
+        "description": "Poți deschide aceste biserici pe web cu contul tău.",
         "owner": "Ești proprietar",
         "open": "Deschide pe web"
       }
@@ -1307,24 +1317,20 @@
       "off": {
         "title": "Sincronizarea în cloud este oprită",
         "description": "Pornește sincronizarea ca să ai aceleași cântări și prezentări pe toate calculatoarele și telefoanele, dar și pe web.",
-        "signIn": "Pornește sincronizarea în cloud",
         "guest": "Continuă ca invitat",
         "ownerHint": "Dacă intri ca invitat, biserica nu are proprietar sau copii de rezervă în cloud. Te poți conecta mai târziu ca să devii proprietar.",
         "failed": "Sincronizarea în cloud nu a pornit. Verifică dacă ești conectat la internet și încearcă din nou."
       },
       "recover": {
         "title": "Ai configurat biserica pe alt calculator?",
-        "description": "Conectează-te cu contul Google al proprietarului ca să recuperezi biserica pe acest calculator.",
-        "signIn": "Recuperează cu Google"
+        "description": "Conectează-te cu contul proprietarului ca să recuperezi biserica pe acest calculator."
       },
       "on": {
         "title": "Sincronizarea în cloud este pornită",
         "owner": "Proprietar: {{email}}",
         "guest": "Biserică fără proprietar",
-        "claimHint": "Conectează-te cu Google ca să devii proprietarul bisericii. Biserica rămâne aici și o poți recupera pe alt calculator.",
-        "claim": "Conectează-te cu Google",
+        "claimHint": "Conectează-te ca să devii proprietarul bisericii. Biserica rămâne aici și o poți recupera pe alt calculator.",
         "manageHint": "Conectează-te ca proprietar ca să vezi bisericile tale, să transferi proprietatea sau să retragi accesul tuturor dispozitivelor.",
-        "manage": "Conectează-te ca proprietar",
         "turnOff": "Oprește sincronizarea în cloud",
         "turnOffTitle": "Oprești sincronizarea în cloud?",
         "turnOffConfirm": "Acest calculator nu se va mai sincroniza. Biserica rămâne în cloud, iar proprietarul o poate recupera mai târziu."
@@ -1342,8 +1348,8 @@
         "recover": "Folosește pe acest calculator",
         "accept": "Acceptă",
         "transferTitle": "Transferă biserica",
-        "transferHint": "Biserica rămâne a ta până când noul proprietar se conectează cu acel cont Google și acceptă transferul.",
-        "transferPlaceholder": "Adresa de Gmail a noului proprietar",
+        "transferHint": "Biserica rămâne a ta până când noul proprietar se conectează cu acel cont și acceptă transferul.",
+        "transferPlaceholder": "Adresa de email a noului proprietar",
         "transfer": "Transferă",
         "transferSent": "Ai trimis oferta de transfer la {{email}}. Biserica va avea un nou proprietar după acceptare.",
         "revokeTitle": "Retrage accesul tuturor dispozitivelor",
@@ -1352,7 +1358,7 @@
         "revokeConfirm": "Telefoanele și calculatoarele vor pierde accesul, iar biserica se mută la o adresă privată nouă. Acest calculator se sincronizează în continuare. Conectează apoi din nou telefoanele.",
         "revokedAll": "Accesul a fost retras pentru toate dispozitivele. Conectează din nou telefoanele.",
         "actionFailed": "Nu s-a putut finaliza acțiunea. Conectează-te din nou și mai încearcă o dată.",
-        "otherUser": "Altcineva de pe acest calculator e conectat cu contul Google al proprietarului și doar acea persoană poate administra biserica aici. Ca să o administrezi tu, conectează-te cu contul proprietarului."
+        "otherUser": "Altcineva de pe acest calculator e conectat cu contul proprietarului și doar acea persoană poate administra biserica aici. Ca să o administrezi tu, conectează-te cu contul proprietarului."
       },
       "conflict": {
         "title": "Biserica este și pe alt calculator",
@@ -1950,9 +1956,9 @@
       "editTitle": "Profilul și pagina bisericii",
       "description": "Scrie numele bisericii, localitatea și țara ca să îi creezi o pagină web. Tu alegi ce poate vedea oricine pe pagină.",
       "save": "Salvează",
-      "signInToSave": "Conectează-te cu Google ca să salvezi",
+      "signInToSave": "Conectează-te ca să salvezi",
       "edit": "Editează",
-      "signInToEdit": "Conectează-te cu Google ca să editezi",
+      "signInToEdit": "Conectează-te ca să editezi",
       "cancel": "Anulează",
       "copy": "Copiază linkul",
       "open": "Deschide",

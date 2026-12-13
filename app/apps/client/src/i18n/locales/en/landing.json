@@ -378,7 +378,7 @@
       },
       "cloud": {
         "title": "Church Hub Cloud",
-        "body": "Keep songs and presentations in sync on the church’s computers and phones. It’s optional, and with a Google account you also get backups."
+        "body": "Keep songs and presentations in sync on the church’s computers and phones. It’s optional, and when you sign in you also get backups."
       }
     }
   },
@@ -451,7 +451,7 @@
       },
       {
         "question": "Do I need an account?",
-        "answer": "You can install the app and show content on screen without an account. Church Hub Cloud works without one too; with a Google account you become your church’s owner and get cloud backups."
+        "answer": "You can install the app and show content on screen without an account. Church Hub Cloud works without one too; when you sign in, you become your church’s owner and get cloud backups."
       },
       {
         "question": "Does it work offline?",

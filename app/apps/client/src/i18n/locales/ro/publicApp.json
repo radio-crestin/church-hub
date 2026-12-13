@@ -118,9 +118,14 @@
     "signIn": "Conectează-te"
   },
   "homePage": "Pagina principală Church Hub",
+  "signInWith": {
+    "apple": "Conectează-te cu Apple",
+    "google": "Conectează-te cu Google",
+    "email": "Conectează-te cu emailul"
+  },
   "noAccess": {
     "title": "Nu ai acces la {{church}}",
-    "body": "Acest cont Google nu e pe lista de utilizatori de la {{church}}. Roagă un administrator al bisericii să-l adauge sau conectează-te cu alt cont.",
+    "body": "Acest cont nu e pe lista de utilizatori de la {{church}}. Roagă un administrator al bisericii să-l adauge sau conectează-te cu alt cont.",
     "otherAccount": "Folosește alt cont",
     "churchPage": "Vezi pagina bisericii"
   },
@@ -129,5 +134,19 @@
     "text": "Deschide pagina în aplicație",
     "open": "Deschide",
     "dismiss": "Închide"
+  },
+  "deletion": {
+    "wrongAccount": "Te-ai conectat cu alt cont, așa că nu s-a șters nimic. Conectează-te cu {{email}} și încearcă din nou.",
+    "failed": "Contul nu a fost șters. Încearcă din nou."
+  },
+  "account": {
+    "title": "Contul tău Church Hub",
+    "signInPrompt": "Conectează-te ca să-ți vezi contul sau să-l ștergi.",
+    "deleteHint": "Dacă îți ștergi contul, te deconectăm peste tot. Bisericile tale își păstrează toate datele; cele pe care le deții rămân fără proprietar. Ca să confirmi, te conectezi din nou cu acest cont.",
+    "delete": "Șterge contul",
+    "confirmTitle": "Ștergi contul?",
+    "confirmMessage": "Ștergerea nu se poate anula. Ca să confirmi, te mai conectezi o dată cu acest cont.",
+    "cancel": "Anulează",
+    "signOut": "Deconectează-te"
   }
 }

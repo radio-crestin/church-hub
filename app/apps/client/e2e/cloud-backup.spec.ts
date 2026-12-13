@@ -9,6 +9,7 @@ import {
 
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { SyncService } from './helpers/sync-service'
 import { TEST_DB_PATH } from '../playwright.config'
 
@@ -91,8 +92,9 @@ async function signIn(request: APIRequestContext) {
     data: {},
   })
   expect(started.status()).toBe(200)
-  const back = await fetch((await started.json()).data.authUrl)
-  expect(await back.text()).toContain('Signed in to Church Hub Cloud')
+  expect(await followSignIn((await started.json()).data.authUrl)).toContain(
+    'Signed in to Church Hub Cloud',
+  )
 }
 
 test.describe

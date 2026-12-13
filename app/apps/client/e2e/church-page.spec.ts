@@ -3,6 +3,7 @@ import { type APIRequestContext, devices, expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { postHogRequests, scriptsLoaded } from './helpers/page-scripts'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
@@ -42,7 +43,7 @@ async function connectNamed(request: APIRequestContext) {
     data: { intent: 'connect', profile: CHURCH },
   })
   expect(started.status()).toBe(200)
-  await fetch((await started.json()).data.authUrl)
+  await followSignIn((await started.json()).data.authUrl)
   await expect
     .poll(
       async () => {

@@ -65,10 +65,10 @@ const renewedSession = json('The account and a fresh ticket for the member route
   superAdmin: { type: 'boolean' },
   ticket: {
     type: 'string',
-    description: 'chma_… for a super admin still on the allowlist, else chm_…: for the member routes only (the owner’s routes and POST /sync/member/session refuse it); an hour, never past the session’s end.',
+    description: 'chma_… for a super admin’s session (a Google sign-in on the allowlist), else chm_…: for the member routes only (the owner’s routes refuse it); an hour, never past the session’s end.',
   },
   expiresAt: { type: 'integer', description: 'When the ticket expires (unix seconds).' },
-  sessionExpiresAt: { type: 'integer', description: 'When the session ends and Google is needed again (unix seconds).' },
+  sessionExpiresAt: { type: 'integer', description: 'When the session ends and a sign-in is needed again (unix seconds).' },
 })
 
 const ownOrigin = error('Not called from an allowed web app or this service’s own page (forbidden_origin)')
@@ -76,20 +76,21 @@ const ownOrigin = error('Not called from an allowed web app or this service’s 
 export const memberOpenApiPaths = {
   '/sync/member/session': {
     post: {
-      summary: 'Keep this browser signed in',
+      summary: 'A fresh ticket, for a web app released before better-auth',
       description:
-        'After the Google sign-in, the web app trades its ticket for the web session cookie (__Secure-chweb), so later visits need no Google: 30 days for a member’s ticket, 12 hours for a super admin’s admin ticket, from now, never extended. Only a Google sign-in’s ticket starts one (a ticket a session renewed is refused: 401). Answers like refresh.',
-      security: [{ ownerTicket: [] }, { adminTicket: [] }],
+        'Where a web app released before better-auth, still cached in a browser, posts its ticket once signed in. The ticket proves nothing here: the session the sign-in just left answers, exactly as /sync/member/session/refresh.',
+      security: [{ webSession: [] }],
       responses: {
-        '201': renewedSession,
-        ...signInErrors,
-        '403': error('An admin ticket whose account left the allowlist (not_admin)'),
+        '200': renewedSession,
+        '401': error('No session: sign in again (no_session)'),
+        '403': ownOrigin,
+        '429': error('Too many requests (rate_limited)'),
       },
     },
     delete: {
       summary: 'Sign out everywhere',
       description:
-        'Ends every web session of the account (this browser’s, its other browsers’, any copy of the cookie: the account’s session generation moves on), and the admin panel’s session here when the panel is served on the same base.',
+        'Ends every session of the account (this browser’s, its other browsers’, any copy of the cookie: the account’s session generation moves on), takes this browser’s session cookies away, and the admin panel’s session here when the panel is served on the same base.',
       security: [{ webSession: [] }],
       responses: {
         '200': json('Signed out', { signedOut: { type: 'boolean' } }),
@@ -102,11 +103,11 @@ export const memberOpenApiPaths = {
     post: {
       summary: 'A fresh ticket from the kept sign-in',
       description:
-        'The web app calls it on every visit and before its ticket expires; the ticket is kept in the page’s memory only. A super admin gets an admin ticket only while still on the allowlist (else a member’s). When the admin panel’s own page calls it (on the base the panel is served on), an allowlisted admin also gets the panel’s session cookie, written to the audit log as a sign-in: one Google sign-in for both.',
+        'The web app calls it on every visit (a sign-in, through /sync/owner/sign-in, leaves the session in this browser) and before its ticket expires; the ticket is kept in the page’s memory only. A super admin (a Google sign-in on the allowlist) gets an admin ticket, for the session’s 12 hours; anyone else a member’s, for its 30 days. When the admin panel’s own page calls it (on the base the panel is served on), a super admin also gets the panel’s session cookie, written to the audit log as a sign-in: one Google sign-in for both.',
       security: [{ webSession: [] }],
       responses: {
         '200': renewedSession,
-        '401': error('No session, it expired, or the account signed out since: sign in with Google again (no_session)'),
+        '401': error('No session, it ended, or the account signed out since: sign in again (no_session); its cookies are taken away'),
         '403': ownOrigin,
         '429': error('Too many requests (rate_limited)'),
       },

@@ -6,7 +6,7 @@ import type { CloudSetup } from '../cloudSetup'
 
 interface DataLocationPickerProps {
   setup: CloudSetup
-  /** The Google account this PC is signed in to Church Hub Cloud with. */
+  /** The account this PC is signed in to Church Hub Cloud with. */
   email: string | null
   signingIn: boolean
   disabled: boolean

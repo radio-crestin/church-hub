@@ -1,3 +1,4 @@
+import { accountsFor } from '../accounts/accountsFor'
 import { createLiveRegistry } from '../live/createLiveRegistry'
 import { createMemoryHub } from '../sharedScreens/createMemoryHub'
 import type { SharedScreenHub } from '../sharedScreens/types'
@@ -14,8 +15,9 @@ import { WORKER_VAR_DEFAULTS } from './workerVarDefaults'
  * The Worker's bindings for the same app on Node: settings from the
  * environment, and in place of Cloudflare's KV and rate limiters either Redis
  * (shared by every replica) or this process's memory (one replica only),
- * the shared screens' hub (Redis Pub/Sub, or memory), and the live state's
- * registry on that hub (this process's memory: one replica only).
+ * the shared screens' hub (Redis Pub/Sub, or memory), the live state's
+ * registry on that hub (this process's memory: one replica only), and
+ * better-auth for signing in (Accounts, which the Worker never has).
  */
 export function buildNodeBindings(
   settings: NodeSettings,
@@ -43,6 +45,7 @@ export function buildNodeBindings(
     LIVE_RATE_LIMITER: limiter('LIVE_RATE_LIMITER'),
     LIVE_REGISTRY: createLiveRegistry(hub),
     SIGNAL_RATE_LIMITER: limiter('SIGNAL_RATE_LIMITER'),
+    ACCOUNTS: accountsFor,
   }
 }
 

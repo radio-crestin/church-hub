@@ -10,7 +10,7 @@ import {
 import { endWebSignIn } from '../../service/webSession'
 
 /**
- * The church menu's foot, signed in: the Google account, once, as quiet
+ * The church menu's foot, signed in: the account, once, as quiet
  * context (whole, wrapping), and Sign out.
  */
 export function ChurchMenuAccount({ email }: { email: string }) {
