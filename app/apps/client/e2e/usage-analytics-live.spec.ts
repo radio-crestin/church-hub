@@ -146,4 +146,26 @@ test.describe('Usage-data answers, live', () => {
     await page.waitForTimeout(SETTLE_MS)
     expect(traffic.requests.slice(afterThat)).toEqual([])
   })
+
+  test('a page with no WebSocket stops at its next check once the switch is off', async ({
+    page,
+  }) => {
+    await setUsageData(page, true)
+    // No announcement can reach this page: its WebSocket goes nowhere.
+    await page.routeWebSocket(/.*/, () => {})
+    const traffic = await interceptPostHog(page)
+    await forgetAnswer(page)
+    await answer(page, true)
+    await expect.poll(() => starts(traffic), { timeout: 20000 }).toBe(1)
+
+    await setUsageData(page, false)
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange')),
+    )
+    await quietFrom(traffic, () => page.waitForTimeout(SETTLE_MS))
+    await page.locator('a[href="/settings/privacy"]').first().click()
+    await page.keyboard.press('PageDown')
+    await page.waitForTimeout(SETTLE_MS)
+    expect(traffic.requests).toEqual([])
+  })
 })

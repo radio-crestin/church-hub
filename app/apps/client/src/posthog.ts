@@ -41,19 +41,19 @@ const logger = createLogger('analytics')
 const CONSENT_ATTEMPTS = 90
 
 /**
- * Routes that must NEVER show PostHog UI. /screen/* is rendered on
- * projectors and OBS scenes — surfacing the support widget there would
- * leak our internal chrome onto the church's main screen.
- *
- * We don't merely hide the widget on these routes; we skip `posthog.init`
- * entirely so no token, no replay, no events are set up. A reload
- * onto a non-screen route gets a fresh init. The landing page's demo
- * (`/demo`, its screen too) sends nothing either.
+ * Pages where PostHog never starts: no token, no replay, no events. The
+ * projection screens (/screen/*, on projectors and OBS scenes), the
+ * three-second monitor badges, and the landing page's demo (`/demo`, its
+ * screen too). A reload onto another page starts afresh.
  */
 export function isPostHogDisabledRoute(): boolean {
   // Under a church's address too (`/<slug>/screen/2`).
   const route = appRouteOf(window.location.pathname)
-  return route.startsWith('/screen/') || isDemoPage()
+  return (
+    route.startsWith('/screen/') ||
+    route.startsWith('/monitor-badge/') ||
+    isDemoPage()
+  )
 }
 
 /**
@@ -210,6 +210,20 @@ export function initPostHog(): void {
   if (isPostHogDisabledRoute()) return
   if (!answersAsComputer() && getLocalAnswer() !== 'accepted') forgetDeviceId()
   window.addEventListener('storage', onAnswerElsewhere)
+  keepConsentFresh()
   void syncConsent()
 }
 
+/** How often a visible window asks again, for pages with no WebSocket (a shared song or screen). */
+const RECHECK_MS = 60_000
+
+/** Asks the server again whenever the window shows, and every minute while it does. */
+function keepConsentFresh(): void {
+  const visible = () => document.visibilityState === 'visible'
+  document.addEventListener('visibilitychange', () => {
+    if (visible()) void refreshConsent()
+  })
+  window.setInterval(() => {
+    if (visible()) void refreshConsent()
+  }, RECHECK_MS)
+}
