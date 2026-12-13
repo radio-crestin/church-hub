@@ -341,7 +341,6 @@
     "allReleases": "All releases on GitHub",
     "testVersion": "test version",
     "unavailable": "See on GitHub",
-    "macNote": "If macOS says the app is damaged, run the command below in Terminal.",
     "linuxNote": "On Linux, make the file executable (chmod +x) and open it."
   },
   "faq": {
