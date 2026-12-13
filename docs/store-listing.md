@@ -170,7 +170,9 @@ With both, the description is 1932 / 4000.
 
 ## Graphics
 
-`app/apps/client/scripts/store-assets.ts` renders them into `store-assets/<lang>/` at the repo root, which git ignores. It starts a test server on a fresh database (its song library and Bibles, plus the README's demo program, keys and bookmarks: `scripts/screenshot-demo.ts`), takes the real client in the light theme, and stops the server.
+`app/apps/client/scripts/store-assets.ts` renders them into `store-assets/<lang>/` at the repo root, which git ignores, all in the light theme:
+- The first five are the real client, paired, on a test server the script starts on a fresh database and stops. The database holds no large library, as a church starts: its default songs and Bibles are removed, eight songs made up for the shots (`scripts/store-songs.ts`, words and titles) come in from OpenSong files, and the public-domain Bible the phone browses is imported, Cornilescu 1928 or the King James Version (downloaded from Radio Crestin's Holy-Bible-XML-Format). Radio Crestin's files name no book and the import names them in English, so Cornilescu 1928 gets the app's Romanian book names first; drop that once the import names them itself. Then a program, keys and bookmarks (`scripts/store-demo.ts`).
+- The last two are the phone app with no church computer (`scripts/store-phone.ts`): the phone build (`build:phone`, built by the script), whose public library holds the same made-up songs. Nothing else goes online.
 
 ```sh
 cd app/apps/client
@@ -192,16 +194,12 @@ It uses `<port>` and the next port (the server's LAN stand-in); the services the
 The screenshots, in their listing order (the number in each file name):
 
 1. `1-song-live`: a song with its chorus on the screen, Previous / Next at the bottom.
-2. `2-songs`: the song library with keys and bookmarks.
-3. `3-control-room`: the control room running the program "Duminică dimineața".
-4. `4-bible`: John 3:16 on the screen.
+2. `2-songs`: the song library, eight songs, with keys and bookmarks.
+3. `3-control-room`: the control room running the program („Duminică dimineața” / "Sunday morning").
+4. `4-bible`: John 3:16, found by its words, on the screen, from Cornilescu 1928 / the KJV.
 5. `5-program`: the service plan, item by item, with each song's key.
-
-Re-render once `feat/phone-demo` is in the release (not before):
-- Every shot on a database with no large library: today's `2-songs` shows the test database's count („50 din 26462”), which suggests a library the app does not ship. Seed a few made-up songs imported from OpenSong files instead (never real copyrighted lyrics), in a store-only seed or `screenshot-demo.ts`.
-- A browse shot: the songs or the Bible read-only, with no church connected.
-- The first screen ("Încearcă demo-ul" and connecting to a church), if it reads well on its own.
-- Each needs a scene in `SCENES` in `store-assets.ts`; the browse and first-screen shots open the app with no church connected.
+6. `6-browse`: with no church computer, „Răsfoiește cântările și Biblia” / "Browse songs and the Bible": the songs, read only.
+7. `7-first-screen`: the first screen, „Church Hub pe telefon” / "Church Hub on your phone": connecting to the church computer, browsing, and „Încearcă demo-ul” / "Try the demo".
 
 The iPad shots are landscape because the iOS build targets iPad and its wide layout (1376 px) shows the whole app; in portrait (1032 px) the control room runs off the screen. App Store Connect takes either orientation for the 13" iPad. The clock on the slides reads 10:00.
 

@@ -1,8 +1,8 @@
 /**
  * The demo the app's screenshots show (the README's, the landing page's and
- * the store listings'): a signed-in page on a fresh database, with its song
- * library and Bibles, and a small program, Marcaje and a presented song
- * seeded here. No church data.
+ * the store listings'): a signed-in page on a fresh database, and a small
+ * program, Marcaje and a presented song seeded here, from the default song
+ * library (seedDemo) or the songs given (seedProgram). No church data.
  */
 import type {
   APIRequestContext,
@@ -10,6 +10,8 @@ import type {
   BrowserContextOptions,
   Page,
 } from '@playwright/test'
+
+import { USAGE_DATA_ANSWER_KEY } from '../src/features/analytics/services/usageDataAnswerKey.ts'
 
 export interface Demo {
   songIds: number[]
@@ -66,6 +68,11 @@ export async function newSignedInPage(
     colorScheme: look.theme,
   })
   await signIn(context.request)
+  // Asked whether it may share usage data, this browser said no.
+  await context.addInitScript(
+    (key) => localStorage.setItem(key, 'declined'),
+    USAGE_DATA_ANSWER_KEY,
+  )
   // The saved language would win over localStorage.
   await context.route('**/api/settings/app_settings/language', (route) =>
     route.fulfill({
@@ -137,6 +144,61 @@ async function addMissingComma(request: APIRequestContext, songId: number) {
   )
 }
 
+/** A demo program's words, in the language of its shots. */
+export interface DemoProgram {
+  title: string
+  /** John's book, as the Bible names it: the program reads John 3:16-18. */
+  bookName: string
+  announcement: string
+}
+
+/**
+ * The program, Marcaje and Song Keys' history the shots show, from songs in
+ * the library: the first two, John 3:16-18, two more and an announcement;
+ * four bookmarked; all but the first presented once.
+ */
+export async function seedProgram(
+  request: APIRequestContext,
+  songIds: number[],
+  program: DemoProgram,
+): Promise<Demo> {
+  const schedule = await json<{ id: number }>(
+    await request.post('/api/schedules', { data: { title: program.title } }),
+  )
+  const translations = await json<{ id: number }[]>(
+    await request.get('/api/bible/translations'),
+  )
+  const passage = {
+    translationId: translations[0].id,
+    bookCode: 'JHN',
+    bookName: program.bookName,
+    startChapter: 3,
+    startVerse: 16,
+    endChapter: 3,
+    endVerse: 18,
+  }
+  const items = [
+    { songId: songIds[0] },
+    { songId: songIds[1] },
+    { biblePassage: passage },
+    { songId: songIds[2] },
+    { songId: songIds[3] },
+    { slideType: 'announcement', slideContent: program.announcement },
+  ]
+  for (const data of items)
+    await json(
+      await request.post(`/api/schedules/${schedule.id}/items`, { data }),
+    )
+  for (const songId of songIds.slice(0, 4))
+    await json(await request.post('/api/song-bookmarks', { data: { songId } }))
+
+  // Song Keys lists what was presented.
+  for (const songId of songIds.slice(1)) await present(request, songId)
+  await stopPresenting(request)
+  return { songIds, scheduleId: schedule.id }
+}
+
+/** The README's demo: songs of the default library, keyed, one edited. */
 export async function seedDemo(request: APIRequestContext): Promise<Demo> {
   const songIds: number[] = []
   for (const title of DEMO_SONGS) songIds.push(await findSong(request, title))
@@ -155,45 +217,11 @@ export async function seedDemo(request: APIRequestContext): Promise<Demo> {
 
   await addMissingComma(request, songIds[0])
 
-  const schedule = await json<{ id: number }>(
-    await request.post('/api/schedules', {
-      data: { title: 'Duminică dimineața' },
-    }),
-  )
-  const translations = await json<{ id: number }[]>(
-    await request.get('/api/bible/translations'),
-  )
-  const passage = {
-    translationId: translations[0].id,
-    bookCode: 'JHN',
+  return seedProgram(request, songIds, {
+    title: 'Duminică dimineața',
     bookName: 'Ioan',
-    startChapter: 3,
-    startVerse: 16,
-    endChapter: 3,
-    endVerse: 18,
-  }
-  const items = [
-    { songId: songIds[0] },
-    { songId: songIds[1] },
-    { biblePassage: passage },
-    { songId: songIds[2] },
-    { songId: songIds[3] },
-    {
-      slideType: 'announcement',
-      slideContent: '<p>Joi, la ora 19:00, seară de rugăciune</p>',
-    },
-  ]
-  for (const data of items)
-    await json(
-      await request.post(`/api/schedules/${schedule.id}/items`, { data }),
-    )
-  for (const songId of songIds.slice(0, 4))
-    await json(await request.post('/api/song-bookmarks', { data: { songId } }))
-
-  // Song Keys lists what was presented.
-  for (const songId of songIds.slice(1)) await present(request, songId)
-  await stopPresenting(request)
-  return { songIds, scheduleId: schedule.id }
+    announcement: '<p>Joi, la ora 19:00, seară de rugăciune</p>',
+  })
 }
 
 export async function open(page: Page, path: string) {
