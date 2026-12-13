@@ -126,7 +126,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 
 - **Wide screens:** on screens 1360px and wider, the window never scrolls. Panels fill the height, and their lists scroll inside.
 - **Narrower screens:** panels wrap.
-- **Phones:** bottom tabs (Songs, Bible, Schedule, Live), a live mini-player above them, and the side panels in a bottom sheet.
+- **Phones:** bottom tabs (Songs, Bible, Schedule, Live), a live mini-player above them, and the side panels in a bottom sheet. The page title row stays at the top and the bars at the bottom; only the content between them scrolls, never the page itself. The window is the screen the browser shows (`dvh`), ends above the on-screen keyboard, keeps clear of the status bar, and the bottom bars paint behind the home indicator.
 
 ## Light and dark
 

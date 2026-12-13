@@ -1249,6 +1249,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         defaultColumnSizes={
           isPowerpointLayout ? ['74%', '26%'] : ['30%', '40%', '30%']
         }
+        previewPanelId="control"
         stacked={!isLargeScreen}
         stackedAsTabs
         className="flex-1 lg:min-h-0"
