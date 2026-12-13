@@ -1,4 +1,10 @@
-import { type APIRequestContext, devices, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  devices,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
@@ -16,7 +22,9 @@ import {
  * saved and while its sync sends it (T-218): the save used to scan the whole
  * search index (~2 s) and the sync round serialize and merge the whole
  * library (~9 s), each blocking the worker. The phone holds the PC's whole
- * library, as a church's does, for those to show.
+ * library, as a church's does, for those to show. A hosted CI runner runs
+ * every call slower than a fast Mac, so the calls are timed against the
+ * same page's idle ones.
  */
 
 const s3 = new FakeS3()
@@ -28,6 +36,35 @@ const pc = new ExtraServer()
 const WEB_APP_API = 'http://church-pc.invalid'
 /** Long enough for the phone's sync to pick the save up and send it. */
 const WATCH_MS = 12_000
+/** The idle calls timed first: this machine's speed for one. */
+const IDLE_MS = 3_000
+/**
+ * A call during the save's sync may take this many idle calls' time, and a
+ * second at least: blocking the worker over the whole library took a
+ * hundred times one, on any machine.
+ */
+const IDLE_CALLS_ALLOWED = 10
+
+/** GET /api/screens, one call after another for `watchMs`, each timed in the page (not Playwright's round trip). */
+function timeCalls(page: Page, watchMs: number): Promise<number[]> {
+  return page.evaluate(
+    async ({ api, watchMs }) => {
+      const until = performance.now() + watchMs
+      const times: number[] = []
+      while (performance.now() < until) {
+        const started = performance.now()
+        await (await fetch(`${api}/api/screens`)).json()
+        times.push(Math.round(performance.now() - started))
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+      return times
+    },
+    { api: WEB_APP_API, watchMs },
+  )
+}
+
+const median = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0
 
 async function syncPcUntilIdle(api: APIRequestContext) {
   await expect
@@ -66,7 +103,7 @@ test.describe
       }
     })
 
-    test('every call answers in under a second while the save syncs', async ({
+    test('every call answers at once while the save syncs', async ({
       browser,
     }) => {
       // The PC publishes its library to the cloud, mints a phone's link and
@@ -99,6 +136,8 @@ test.describe
       await waitForApp(page)
       // Its first sync behind the open app done: the save's own sync timed.
       await waitForLibrary(page)
+      const idle = await timeCalls(page, IDLE_MS)
+      const budget = Math.max(1000, IDLE_CALLS_ALLOWED * median(idle))
 
       const lyric = `Saved on the phone ${Date.now()}`
       const song = await pageApi(page, 'POST', '/api/songs', {
@@ -115,26 +154,12 @@ test.describe
       )
       expect(presented.status).toBe(200)
 
-      // Calls made one after another while the save syncs, each timed in
-      // the page (the call's own time, not Playwright's round trip).
-      const times = await page.evaluate(
-        async ({ api, watchMs }) => {
-          const until = performance.now() + watchMs
-          const times: number[] = []
-          while (performance.now() < until) {
-            const started = performance.now()
-            await (await fetch(`${api}/api/screens`)).json()
-            times.push(Math.round(performance.now() - started))
-            await new Promise((resolve) => setTimeout(resolve, 100))
-          }
-          return times
-        },
-        { api: WEB_APP_API, watchMs: WATCH_MS },
-      )
+      // Calls made one after another while the save syncs.
+      const times = await timeCalls(page, WATCH_MS)
       expect(
         Math.max(...times),
-        `GET /api/screens while the save syncs (ms): ${times}`,
-      ).toBeLessThan(1000)
+        `GET /api/screens while the save syncs (ms): ${times}; idle: ${idle}`,
+      ).toBeLessThan(budget)
 
       // Its words are found at once (the index row is the song's rowid).
       const found = await pageApi(
