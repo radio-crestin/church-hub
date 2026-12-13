@@ -1,6 +1,7 @@
 import { join } from '@tauri-apps/api/path'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import { mkdir, writeFile } from '@tauri-apps/plugin-fs'
+import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
 import type { SongWithSlides } from '~/features/songs/types'
@@ -94,7 +95,9 @@ export function useExportSongs() {
       if (isTauri) {
         savePath = await save({
           defaultPath: defaultFilename,
-          filters: [{ name: 'ZIP Archive', extensions: ['zip'] }],
+          filters: [
+            { name: i18n.t('schedules:files.zip'), extensions: ['zip'] },
+          ],
         })
 
         if (!savePath) {
@@ -118,7 +121,7 @@ export function useExportSongs() {
             success: false,
             songCount: 0,
             filename: '',
-            error: 'No songs to export',
+            error: i18n.t('songs:exportFiles.empty'),
           }
         }
 
@@ -202,7 +205,7 @@ export function useExportSongs() {
           success: false,
           songCount: 0,
           filename: '',
-          error: 'Folder export is only available in desktop app',
+          error: i18n.t('songs:exportFiles.desktop'),
         }
       }
 
@@ -213,7 +216,7 @@ export function useExportSongs() {
       const selectedFolder = await open({
         directory: true,
         multiple: false,
-        title: 'Select Export Folder',
+        title: i18n.t('songs:exportFiles.folder'),
       })
 
       if (!selectedFolder || typeof selectedFolder !== 'string') {
@@ -236,7 +239,7 @@ export function useExportSongs() {
             success: false,
             songCount: 0,
             filename: '',
-            error: 'No songs to export',
+            error: i18n.t('songs:exportFiles.empty'),
           }
         }
 

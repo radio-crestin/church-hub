@@ -713,5 +713,8 @@
   },
   "songMatch": {
     "done": "All songs matched or skipped."
+  },
+  "fileTypes": {
+    "text": "Presentation text file"
   }
 }

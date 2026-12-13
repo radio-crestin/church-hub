@@ -221,5 +221,8 @@
     "meta_other": "{{publisher}} · {{count}} songs",
     "add": "Add",
     "added": "Added"
+  },
+  "openedFile": {
+    "unavailable": "This song file is no longer available. Open it again."
   }
 }

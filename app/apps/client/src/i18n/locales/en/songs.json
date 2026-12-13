@@ -492,5 +492,11 @@
       "shares_one": "{{count}} share",
       "shares_other": "{{count}} shares"
     }
+  },
+  "exportFiles": {
+    "empty": "No songs to export. Choose a category with songs.",
+    "desktop": "To export to a folder, use the desktop app.",
+    "folder": "Choose an export folder",
+    "bundle": "Church Hub song file"
   }
 }

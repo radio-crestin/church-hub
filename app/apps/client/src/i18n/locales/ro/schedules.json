@@ -742,5 +742,8 @@
   },
   "songMatch": {
     "done": "Toate cântările au fost găsite sau omise."
+  },
+  "fileTypes": {
+    "text": "Fișier text cu prezentarea"
   }
 }

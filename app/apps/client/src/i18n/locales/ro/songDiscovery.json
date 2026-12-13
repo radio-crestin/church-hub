@@ -235,5 +235,8 @@
     "meta_other": "{{publisher}} · {{count}} de cântări",
     "add": "Adaugă",
     "added": "Adăugată"
+  },
+  "openedFile": {
+    "unavailable": "Fișierul de cântări nu mai este disponibil. Deschide-l din nou."
   }
 }

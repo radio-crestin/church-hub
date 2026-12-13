@@ -497,5 +497,11 @@
       "shares_few": "{{count}} distribuiri",
       "shares_other": "{{count}} de distribuiri"
     }
+  },
+  "exportFiles": {
+    "empty": "Nu sunt cântări de exportat. Alege o categorie care conține cântări.",
+    "desktop": "Pentru a exporta într-un folder, folosește aplicația desktop.",
+    "folder": "Alege un folder pentru export",
+    "bundle": "Fișier de cântări Church Hub"
   }
 }
