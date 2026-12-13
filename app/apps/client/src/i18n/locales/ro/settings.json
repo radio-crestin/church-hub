@@ -1668,8 +1668,8 @@
       }
     },
     "sharing": {
-      "action": "Distribuie",
-      "title": "Distribuie",
+      "action": "Invită",
+      "title": "Invită",
       "popOut": "Deschide într-o fereastră",
       "back": "Înapoi",
       "allLinks": "Vezi toate linkurile",
@@ -1677,18 +1677,18 @@
       "done": "Gata",
       "kinds": {
         "screen": {
-          "title": "Distribuie ecranul live",
+          "title": "Invită la ecranul live",
           "description": "Oricine are linkul poate urmări ecranul live pe telefon sau laptop, fără să poată schimba nimic."
         },
         "access": {
-          "title": "Distribuie accesul la aplicație",
+          "title": "Invită în aplicație",
           "description": "Cine deschide linkul se conectează ca utilizatorul pe care îl alegi, cu permisiunile lui."
         }
       },
       "steps": {
         "kind": {
-          "title": "Distribuie",
-          "description": "Ce vrei să distribui?"
+          "title": "Invită",
+          "description": "La ce vrei să inviți?"
         },
         "screen": {
           "title": "Alege ecranul",

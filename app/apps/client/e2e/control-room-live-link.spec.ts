@@ -87,7 +87,7 @@ test.describe('Control Room live link', () => {
     await request.post('/api/presentation/clear-temporary')
   })
 
-  test('reads "Share", and "Distribuie" in Romanian, apart from projecting this screen', async ({
+  test('reads "Share", and "Invită" in Romanian, apart from projecting this screen', async ({
     page,
   }) => {
     await setAppLanguage(page, 'en')
@@ -102,7 +102,7 @@ test.describe('Control Room live link', () => {
     await setAppLanguage(page, 'ro')
     await page.goto('/present')
     await expect(page.getByTestId('control-room-share-live')).toHaveText(
-      'Distribuie',
+      'Invită',
     )
     await expect(
       page.getByRole('button', { name: 'Proiectează ecranul meu' }),
