@@ -319,7 +319,7 @@
         "noOutputDevices": "Nu s-a găsit niciun dispozitiv MIDI de ieșire",
         "refresh": "Caută din nou",
         "requestPermission": "Permite accesul MIDI",
-        "permissionError": "Accesul MIDI nu a fost permis ({{error}}). Verifică permisiunile din browser.",
+        "permissionError": "Nu s-au putut accesa dispozitivele MIDI. {{error}}",
         "fullyConnected": "Intrare și ieșire conectate",
         "inputOnly": "Intrare conectată (fără semnalizare LED)",
         "outputOnly": "Ieșire conectată (butoanele nu trimit comenzi)",
@@ -2016,5 +2016,17 @@
       "title": "Baza de date",
       "description": "Gestionează indexul de căutare, importă sau exportă baza de date de pe acest calculator și resetează setările aplicației."
     }
+  },
+  "aiProvider": {
+    "custom": "Alt furnizor compatibil cu OpenAI",
+    "saveFailed": "Nu s-au putut salva setările de căutare AI. Încearcă din nou."
+  },
+  "updateCheck": {
+    "failed": "Nu s-a putut verifica dacă există actualizări. Verifică conexiunea și încearcă din nou."
+  },
+  "midiErrors": {
+    "connection": "Verifică legătura cu calculatorul bisericii și încearcă din nou.",
+    "unsupported": "Acest browser nu acceptă MIDI. Încearcă aplicația desktop.",
+    "access": "Permite accesul la dispozitivele MIDI în browser și încearcă din nou."
   }
 }

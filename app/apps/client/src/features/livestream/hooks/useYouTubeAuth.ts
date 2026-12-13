@@ -48,7 +48,9 @@ export function useYouTubeAuth() {
     },
     onError: (error) => {
       setAuthError(
-        error instanceof Error ? error.message : 'Failed to store tokens',
+        error instanceof Error
+          ? error.message
+          : t('youtubeConnection.saveFailed'),
       )
       setIsAuthenticating(false)
     },
@@ -120,14 +122,16 @@ export function useYouTubeAuth() {
             })
           } catch (err) {
             setAuthError(
-              err instanceof Error ? err.message : 'Failed to store tokens',
+              err instanceof Error
+                ? err.message
+                : t('youtubeConnection.saveFailed'),
             )
             setIsAuthenticating(false)
           }
 
           popup?.close()
         } else if (event.data?.type === 'youtube-auth-error') {
-          setAuthError(event.data.error || 'Authentication failed')
+          setAuthError(event.data.error || t('errors.youtubeAuthFailed'))
           setIsAuthenticating(false)
           popup?.close()
         }
@@ -148,10 +152,12 @@ export function useYouTubeAuth() {
         }
       }, 500)
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Authentication failed')
+      setAuthError(
+        err instanceof Error ? err.message : t('errors.youtubeAuthFailed'),
+      )
       setIsAuthenticating(false)
     }
-  }, [storeMutation])
+  }, [storeMutation, t])
 
   return {
     ...query,

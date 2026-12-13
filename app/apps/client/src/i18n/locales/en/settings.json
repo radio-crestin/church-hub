@@ -319,7 +319,7 @@
         "noOutputDevices": "No MIDI output devices found",
         "refresh": "Refresh devices",
         "requestPermission": "Allow MIDI access",
-        "permissionError": "Couldn’t access MIDI ({{error}}). Check your browser permissions.",
+        "permissionError": "Couldn’t access MIDI. {{error}}",
         "fullyConnected": "Input and output connected",
         "inputOnly": "Input connected (no LED indicators)",
         "outputOnly": "Output connected (buttons can’t send commands)",
@@ -1988,5 +1988,17 @@
       "title": "Database",
       "description": "Manage the search index, import or export the database on this computer, and reset app settings."
     }
+  },
+  "aiProvider": {
+    "custom": "Custom (OpenAI-compatible)",
+    "saveFailed": "Couldn’t save AI search settings. Try again."
+  },
+  "updateCheck": {
+    "failed": "Couldn’t check for updates. Check your connection and try again."
+  },
+  "midiErrors": {
+    "connection": "Check the connection to the church computer and try again.",
+    "unsupported": "This browser doesn’t support MIDI. Try the desktop app.",
+    "access": "Allow MIDI access in your browser and try again."
   }
 }
