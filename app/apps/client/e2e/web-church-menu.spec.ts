@@ -62,7 +62,7 @@ const TEXTS = {
     join: 'Alătură-te sau adaugă o biserică',
     leave: 'Scoate de pe acest dispozitiv',
     signOut: 'Deconectează-te',
-    noChurch: 'Încă nu ești la nicio biserică.',
+    noChurch: 'Încă nu ai acces la nicio biserică.',
   },
 }
 

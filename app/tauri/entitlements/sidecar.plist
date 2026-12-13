@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  church-hub-sidecar's entitlements (signMacBinary.ts, from compile.ts).
+  They take effect only under the hardened runtime (codesign options
+  runtime), which a Developer ID build adds; today's ad hoc signing has
+  none, so nothing here is enforced yet (docs/macos-signing.md).
+  Bun's recommended set, without allow-dyld-environment-variables:
+  JavaScriptCore's JIT (allow-jit), bun:ffi's stubs compiled at run time
+  (the CoreMIDI client: unsigned executable memory, no page protection),
+  and the MIDI prebuild midi.node, signed by another team or ad hoc
+  (disable-library-validation). No camera or microphone: FFmpeg captures.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+	<key>com.apple.security.cs.disable-executable-page-protection</key>
+	<true/>
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+</dict>
+</plist>

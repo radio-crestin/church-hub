@@ -1,7 +1,9 @@
 import {
   bindingOfSlug,
+  churchRemovedAt,
   churchRemovedNoted,
   getChurchBinding,
+  noteChurchRemoved,
   saveChurchBinding,
 } from './churchBinding'
 import {
@@ -30,7 +32,8 @@ const moveTo = (path: string) =>
  * An old address moves to the current one. Null too when the address is
  * no church's; on a browser with a church of its own, an address that
  * leads nowhere (or offline) starts the app as well. A church that just
- * removed this device: the app starts, to say so, whatever its address.
+ * removed this device: the app starts, to say so, whatever its address;
+ * later, at that church's app addresses too.
  */
 export async function openChurchPage(): Promise<ChurchPageResult | null> {
   const slug = churchSlugOfPath()
@@ -41,6 +44,10 @@ export async function openChurchPage(): Promise<ChurchPageResult | null> {
   const kept = bindingOfSlug(slug)
   if (appPath && kept) {
     requestChurch(kept.churchId)
+    return null
+  }
+  if (appPath && churchRemovedAt(slug)) {
+    noteChurchRemoved()
     return null
   }
   const result = await fetchPublicChurch(slug)

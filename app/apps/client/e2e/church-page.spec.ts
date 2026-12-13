@@ -188,7 +188,7 @@ test.describe
         `${publicApp.url}/${SLUG}`,
       )
       await expect(card.getByTestId('public-user-summary')).toContainText(
-        'nothing is public yet',
+        'Nothing published yet',
       )
       await card.getByTestId('public-user-edit').click()
       const editor = card.getByTestId('public-access-editor')
@@ -198,7 +198,7 @@ test.describe
       await editor.getByText(PROGRAM).click()
       await editor.getByTestId('public-access-save').click()
       await expect(card.getByTestId('public-user-summary')).toContainText(
-        'Songs in 1 category · 1 program',
+        'Songs in 1 category · 1 presentation',
       )
       // The songs go out as a share, in the background.
       await expect

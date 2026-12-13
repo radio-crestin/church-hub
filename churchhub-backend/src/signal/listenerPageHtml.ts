@@ -48,7 +48,6 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
 .lang-option{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;background:#334155;border:2px solid transparent;border-radius:10px;cursor:pointer;transition:all .15s;color:#e2e8f0;font-size:.9rem;font-weight:500;text-align:left}
 .lang-option:hover{background:#3f4f6b}
 .lang-option.selected{background:#1e3a5f;border-color:#3b82f6;color:#bfdbfe}
-.lang-option .code{font-size:.7rem;font-weight:700;background:#1e293b;padding:2px 6px;border-radius:4px;letter-spacing:.05em}
 .empty-langs{color:#64748b;font-size:.85rem;padding:1rem;text-align:center;background:#0f172a;border-radius:8px}
 .mode-toggle{display:flex;gap:.4rem;margin-top:.75rem;background:#0f172a;border-radius:10px;padding:.25rem}
 .mode-btn{flex:1;background:transparent;border:none;color:#94a3b8;padding:.55rem .5rem;border-radius:8px;cursor:pointer;font-weight:600;font-size:.8rem;transition:background .15s,color .15s;display:flex;align-items:center;justify-content:center;gap:.4rem}
@@ -186,6 +185,8 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
     transcriptEl.appendChild(transcriptEmpty);
   }
 
+  // Each language in its own words: a guest finds theirs whatever the
+  // language of the phone or of the church's app.
   var LANG_NAMES = {
     ro: 'Română',
     en: 'English',
@@ -229,13 +230,8 @@ p.info{font-size:.75rem;color:#64748b;margin-top:1rem;min-height:1.2em}
       var btn = document.createElement('button');
       btn.className = 'lang-option' + (selectedTargetId === lang.targetId ? ' selected' : '');
       btn.type = 'button';
-      var codeSpan = document.createElement('span');
-      codeSpan.className = 'code';
-      codeSpan.textContent = String(lang.code || '').toUpperCase();
-      var nameSpan = document.createElement('span');
-      nameSpan.textContent = langName(lang.code);
-      btn.appendChild(codeSpan);
-      btn.appendChild(nameSpan);
+      btn.lang = lang.code;
+      btn.textContent = langName(lang.code);
       btn.addEventListener('click', function() {
         if (selectedTargetId !== lang.targetId) clearTranscript();
         selectedTargetId = lang.targetId;

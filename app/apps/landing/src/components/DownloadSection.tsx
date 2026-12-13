@@ -103,15 +103,9 @@ export function DownloadSection() {
               <DownloadRow key={platform} platform={platform} />
             ))}
           </ul>
-          <div className="space-y-3 border-t border-line px-5 py-5 text-sm text-fg-label">
-            <p>
-              {download.macNote}{' '}
-              <code className="code mt-2 block w-fit max-w-full overflow-x-auto whitespace-nowrap">
-                xattr -c /Applications/church-hub.app
-              </code>
-            </p>
-            <p>{download.linuxNote}</p>
-          </div>
+          <p className="border-t border-line px-5 py-5 text-sm text-fg-label">
+            {download.linuxNote}
+          </p>
         </div>
       </div>
     </section>

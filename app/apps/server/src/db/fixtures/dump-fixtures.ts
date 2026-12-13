@@ -1,25 +1,39 @@
 /**
  * Script to dump database configurations to fixture files.
- * Run with: bun run fixtures
+ * Run with: bun run fixtures (`-- --out <dir>` writes them there instead)
  *
  * Dumps:
  * - Screens (their designs are the factory design of their type, never dumped)
- * - Songs (with slides)
+ * - Songs (with slides), with Romanian's own letters (fixSongLetters) and
+ *   nothing of this machine: no folder paths, keys, play counts or edit marks
  * - Song categories
- * - Bible translations (metadata only)
+ * - Bible translations, a Romanian one with comma-below letters
  * - App settings (sidebar config, search synonyms, appearance, etc.)
  */
 
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { fixSongLetters, toCommaBelow } from '@church-hub/song-formats'
 
+import { fileNameOnly } from './file-name-only'
 import { sanitizeSettingValue } from './sanitize-setting-value'
+import type { FixtureScreenType, ScreenFixture } from './screen-fixture'
 import { writeFixture } from './write-fixture'
 import Database from 'bun:sqlite'
 import { getDatabasePath } from '../../utils/paths'
 
 // Use the same database path as the dev server
 const DB_PATH = getDatabasePath()
-const FIXTURES_DIR = join(import.meta.dir)
+
+/** Where the fixtures go: `--out <dir>`, else next to this script. */
+function outputDir(): string {
+  const at = process.argv.indexOf('--out')
+  if (at === -1) return import.meta.dir
+  const dir = process.argv[at + 1]
+  if (!dir) throw new Error('--out needs a directory')
+  return resolve(dir)
+}
+
+const FIXTURES_DIR = outputDir()
 
 // ============================================================================
 // Types
@@ -28,20 +42,15 @@ const FIXTURES_DIR = join(import.meta.dir)
 interface ScreenRow {
   id: number
   name: string
-  type: 'primary' | 'stage' | 'livestream' | 'kiosk'
+  type: FixtureScreenType
   is_active: number
   open_mode: string
   is_fullscreen: number
+  close_on_escape: number
+  always_on_top: number
+  is_preview_screen: number
+  open_on_startup: number
   sort_order: number
-}
-
-interface ScreenFixture {
-  name: string
-  type: 'primary' | 'stage' | 'livestream' | 'kiosk'
-  isActive: boolean
-  openMode: string
-  isFullscreen: boolean
-  sortOrder: number
 }
 
 interface SongCategoryRow {
@@ -68,11 +77,7 @@ interface SongRow {
   theme: string | null
   alt_theme: string | null
   hymn_number: string | null
-  key_line: string | null
   presentation_order: string | null
-  presentation_count: number
-  last_presented_at: number | null
-  last_manual_edit: number | null
 }
 
 interface SongFixture {
@@ -87,11 +92,7 @@ interface SongFixture {
   theme: string | null
   altTheme: string | null
   hymnNumber: string | null
-  keyLine: string | null
   presentationOrder: string | null
-  presentationCount: number
-  lastPresentedAt: number | null
-  lastManualEdit: number | null
   slides: Array<{
     content: string
     label: string | null
@@ -168,12 +169,17 @@ function dumpScreens(db: Database): void {
     return
   }
 
-  const fixtures: ScreenFixture[] = screens.map((screen) => ({
+  // Every field seed-screens reads, so a dump never drops one.
+  const fixtures: Required<ScreenFixture>[] = screens.map((screen) => ({
     name: screen.name,
     type: screen.type,
     isActive: screen.is_active === 1,
     openMode: screen.open_mode,
     isFullscreen: screen.is_fullscreen === 1,
+    closeOnEscape: screen.close_on_escape === 1,
+    alwaysOnTop: screen.always_on_top === 1,
+    isPreviewScreen: screen.is_preview_screen === 1,
+    openOnStartup: screen.open_on_startup === 1,
     sortOrder: screen.sort_order,
   }))
 
@@ -245,7 +251,8 @@ function dumpSongs(db: Database): void {
       categoryName: song.category_id
         ? (categoryMap.get(song.category_id) ?? null)
         : null,
-      sourceFilename: song.source_filename,
+      sourceFilename:
+        song.source_filename && fileNameOnly(song.source_filename),
       author: song.author,
       copyright: song.copyright,
       ccli: song.ccli,
@@ -254,11 +261,7 @@ function dumpSongs(db: Database): void {
       theme: song.theme,
       altTheme: song.alt_theme,
       hymnNumber: song.hymn_number,
-      keyLine: song.key_line,
       presentationOrder: song.presentation_order,
-      presentationCount: song.presentation_count,
-      lastPresentedAt: song.last_presented_at,
-      lastManualEdit: song.last_manual_edit,
       slides: slides.map((s) => ({
         content: s.content,
         label: s.label,
@@ -266,7 +269,7 @@ function dumpSongs(db: Database): void {
       })),
     }
 
-    fixtures.push(fixture)
+    fixtures.push(fixSongLetters(fixture))
   }
 
   const outputPath = join(FIXTURES_DIR, 'default-songs.json')
@@ -275,6 +278,10 @@ function dumpSongs(db: Database): void {
   // biome-ignore lint/suspicious/noConsole: CLI script output
   console.log(`✓ Dumped ${fixtures.length} song(s) to default-songs.json`)
 }
+
+/** A Romanian text with comma-below letters; other languages as they are. */
+const lettersOf = (language: string) =>
+  language === 'ro' ? toCommaBelow : (text: string) => text
 
 function dumpBibleTranslations(db: Database): void {
   const translations = db
@@ -298,6 +305,7 @@ function dumpBibleTranslations(db: Database): void {
       .all(translation.id) as BibleBookRow[]
 
     const bookFixtures: BibleBookFixture[] = []
+    const letters = lettersOf(translation.language)
 
     for (const book of books) {
       // Get all verses for this book
@@ -309,10 +317,13 @@ function dumpBibleTranslations(db: Database): void {
 
       bookFixtures.push({
         bookCode: book.book_code,
-        bookName: book.book_name,
+        bookName: letters(book.book_name),
         bookOrder: book.book_order,
         chapterCount: book.chapter_count,
-        verses,
+        verses: verses.map((verse) => ({
+          ...verse,
+          text: letters(verse.text),
+        })),
       })
     }
 

@@ -123,14 +123,14 @@ export function useDatabaseFile(storage: Storage, file: string | null): void {
  */
 export async function saveToFile(
   storage: Storage,
+  pool: Pool,
   file: string,
 ): Promise<void> {
-  if (!storage.pool) return
   const bytes = storage.sqlite3.capi.sqlite3_js_db_export(
     getRawDatabase().wasm.pointer as number,
   )
   closeDatabase()
-  await storage.pool.importDb(file, bytes)
+  await pool.importDb(file, bytes)
   useDatabaseFile(storage, file)
   connectDatabase()
 }

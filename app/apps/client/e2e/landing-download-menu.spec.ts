@@ -268,10 +268,10 @@ test.describe('Landing page download menu', () => {
             (element) =>
               element.getBoundingClientRect().right > window.innerWidth + 0.5,
           )
-          // Not the hidden, the scrolling code, nor a screen zoomed inside its clipping window.
+          // Not the hidden, the scrolling code, nor a device a story room crops.
           .filter(
             (element) =>
-              !element.closest('[hidden], .hidden, code, .story-window'),
+              !element.closest('[hidden], .hidden, code, .story-room > *'),
           )
           .map((element) => element.outerHTML.slice(0, 80)),
       )

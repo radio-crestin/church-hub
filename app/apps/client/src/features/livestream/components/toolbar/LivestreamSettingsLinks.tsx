@@ -57,7 +57,7 @@ export function LivestreamSettingsLinks() {
         </button>
       )}
       {isShown && (
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:mt-0 xl:grid-cols-4">
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:mt-0 xl:grid-cols-3">
           {SUBPAGES.map((subpage) => (
             <SettingsLinkButton key={subpage.id} subpage={subpage} />
           ))}

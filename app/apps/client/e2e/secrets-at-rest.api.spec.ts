@@ -103,6 +103,24 @@ test('the first start seals every secret and leaves no plain copy', async () => 
   ).toBe(SECRETS.liveHostKey)
   expect(
     openStored(
+      "SELECT value FROM server_secrets WHERE key = 'livestream_ingest_key'",
+      'server_secrets.value:livestream_ingest_key',
+    ),
+  ).toBe(SECRETS.ingestKey)
+  expect(
+    openStored(
+      "SELECT value FROM server_secrets WHERE key = 'livestream_obs_previous_service'",
+      'server_secrets.value:livestream_obs_previous_service',
+    ),
+  ).toContain(SECRETS.obsOwnStreamKey)
+  expect(
+    openStored(
+      "SELECT value FROM server_secrets WHERE key = 'livestream_ingest_past_keys'",
+      'server_secrets.value:livestream_ingest_past_keys',
+    ),
+  ).toContain(SECRETS.ingestPastKey)
+  expect(
+    openStored(
       'SELECT refresh_token AS value FROM youtube_auth',
       'youtube_auth.refresh_token',
     ),
@@ -221,6 +239,18 @@ test('after the restart every feature still uses its secret', async () => {
     hasUrl: true,
     hasSecret: true,
   })
+
+  // OBS → Church Hub: the key opens, only in the URLs to copy into OBS;
+  // OBS's own stream settings, kept to give back, never leave the server.
+  await apiA.put('/api/livestream/source/config', {
+    data: { source: 'obs-relay' },
+  })
+  const source = await json(apiA.get('/api/livestream/source/config'))
+  expect(source.data.ingest.local).toContain(`passphrase=${SECRETS.ingestKey}&`)
+  const obsSetup = await apiA.get('/api/livestream/source/obs')
+  const obsSetupText = await obsSetup.text()
+  expect(JSON.parse(obsSetupText).data).toMatchObject({ canRestore: true })
+  expect(obsSetupText).not.toContain(SECRETS.obsOwnStreamKey)
 
   const status = await json(apiA.get('/api/secret-store'))
   expect(status.data).toEqual({
@@ -378,6 +408,7 @@ test('a backup restored on another computer asks to set its features up again', 
     'obs',
     'remote-access',
     'song-sources',
+    'stream-source',
     'users',
     'webhooks',
     'youtube',
@@ -403,6 +434,12 @@ test('a backup restored on another computer asks to set its features up again', 
 
   const obs = await json(apiB.get('/api/livestream/obs/config'))
   expect(obs.data.password).toBe('')
+  // A new ingest key; OBS's own stream settings are gone, nothing to give back.
+  const source = await json(apiB.get('/api/livestream/source/config'))
+  expect(source.data.ingest.local).toMatch(/passphrase=[\w-]{20}&/)
+  expect(source.data.ingest.local).not.toContain(SECRETS.ingestKey)
+  const obsSetup = await json(apiB.get('/api/livestream/source/obs'))
+  expect(obsSetup.data).toMatchObject({ canRestore: false })
   const youtube = await json(apiB.get('/api/livestream/youtube/status'))
   expect(youtube.data.isAuthenticated).toBe(false)
   const storage = await json(apiB.get('/api/song-sources/storage'))

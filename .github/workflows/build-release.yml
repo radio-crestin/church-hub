@@ -145,18 +145,6 @@ jobs:
 
           ---
 
-          ## macOS Installation Note
-
-          After installing, if you see **"church-hub.app is damaged and can't be opened"**, run this command in Terminal:
-
-          \`\`\`bash
-          xattr -c /Applications/church-hub.app
-          \`\`\`
-
-          This removes the quarantine flag from unsigned apps.
-
-          ---
-
           ## Documentation
 
           - [README](https://github.com/radio-crestin/church-hub#readme)

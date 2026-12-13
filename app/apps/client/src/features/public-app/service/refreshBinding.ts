@@ -1,6 +1,6 @@
 import {
   type ChurchBinding,
-  forgetChurchBinding,
+  forgetRemovedChurch,
   saveChurchBinding,
 } from './churchBinding'
 import { fetchDevice } from './fetchDevice'
@@ -27,7 +27,7 @@ export async function refreshBinding(
     return fresh
   } catch (error) {
     if (!(error instanceof DeviceRefusedError)) return binding
-    forgetChurchBinding(binding.churchId)
+    forgetRemovedChurch(binding.churchId)
     return null
   }
 }

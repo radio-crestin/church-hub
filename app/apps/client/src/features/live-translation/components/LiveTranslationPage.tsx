@@ -22,8 +22,9 @@ import { PageHeader } from '~/ui/page'
 import { AudioLevelMeter } from './AudioLevelMeter'
 import { TranscriptionDisplay } from './TranscriptionDisplay'
 import { TranslationProblemNotice } from './TranslationProblemNotice'
+import { useLanguageName } from '../hooks/useLanguageName'
 import {
-  LANGUAGES,
+  LANGUAGE_CODES,
   type OutputModality,
   type OutputMode,
   type TranslationEngine,
@@ -134,17 +135,18 @@ export function LiveTranslationPage() {
     [settings.engine],
   )
 
+  const languageName = useLanguageName()
   const languageOptions = useMemo(
-    () => LANGUAGES.map((l) => ({ value: l.code, label: l.name })),
-    [],
+    () =>
+      LANGUAGE_CODES.map((code) => ({
+        value: code,
+        label: languageName(code),
+      })),
+    [languageName],
   )
 
-  const availableLanguagesForNewTarget = useMemo(
-    () =>
-      LANGUAGES.filter(
-        (l) => !settings.targets.some((t) => t.targetLanguage === l.code),
-      ).map((l) => ({ value: l.code, label: l.name })),
-    [settings.targets],
+  const nextTargetLanguage = LANGUAGE_CODES.find(
+    (code) => !settings.targets.some((t) => t.targetLanguage === code),
   )
 
   const inputDeviceOptions = useMemo(
@@ -501,12 +503,10 @@ export function LiveTranslationPage() {
                     </div>
                   ))}
 
-                  {availableLanguagesForNewTarget.length > 0 && (
+                  {nextTargetLanguage && (
                     <button
                       type="button"
-                      onClick={() =>
-                        addTarget(availableLanguagesForNewTarget[0]?.value)
-                      }
+                      onClick={() => addTarget(nextTargetLanguage)}
                       disabled={state.isActive}
                       className="flex items-center justify-center gap-2 w-full px-3 py-2 text-sm font-medium border border-dashed border-line-strong text-fg-label hover:bg-hover hover:text-fg rounded-lg transition-colors disabled:opacity-50"
                     >
@@ -622,12 +622,15 @@ export function LiveTranslationPage() {
               {ENGINE_INFO[settings.engine].label}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-field rounded-lg text-sm">
+          <div
+            data-testid="live-translation-languages"
+            className="flex flex-wrap items-center gap-1.5 max-w-full px-3 py-1.5 bg-field rounded-lg text-sm"
+          >
             <span className="font-medium text-fg-body">
-              {LANGUAGES.find((l) => l.code === settings.sourceLanguage)?.name}
+              {languageName(settings.sourceLanguage)}
             </span>
             <span className="text-fg-hint">→</span>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {settings.targets.map((tgt) => (
                 <span
                   key={tgt.id}
@@ -636,11 +639,8 @@ export function LiveTranslationPage() {
                       ? 'bg-selected font-semibold text-fg'
                       : 'text-fg-hint'
                   }`}
-                  title={
-                    LANGUAGES.find((l) => l.code === tgt.targetLanguage)?.name
-                  }
                 >
-                  {tgt.targetLanguage.toUpperCase()}
+                  {languageName(tgt.targetLanguage)}
                 </span>
               ))}
             </div>
@@ -718,14 +718,17 @@ export function LiveTranslationPage() {
 
       {/* Per-target listener counts */}
       {state.isActive && state.targets.length > 0 && (
-        <div className="flex flex-wrap gap-2 flex-shrink-0">
+        <div
+          data-testid="live-translation-listeners"
+          className="flex flex-wrap gap-2 flex-shrink-0"
+        >
           {state.targets.map((tgt) => (
             <span
               key={tgt.id}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-panel border border-line rounded-full"
             >
               <span className="font-semibold text-fg-body">
-                {tgt.targetLanguage.toUpperCase()}
+                {languageName(tgt.targetLanguage)}
               </span>
               <span className="text-fg-hint">·</span>
               <span className="tabular-nums text-fg-hint">

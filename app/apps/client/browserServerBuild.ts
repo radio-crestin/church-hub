@@ -7,6 +7,8 @@ import {
   DEFAULT_BACKGROUNDS_MODULE,
   defaultBackgroundsModule,
 } from './defaultBackgroundsBuild'
+import { servedPart, splitSongLibrary } from './songLibraryBuild'
+import { FIRST_SONGS } from './src/features/browser-server/worker/songLibraryParts'
 import {
   THEME_BACKGROUNDS_MODULE,
   themeBackgroundsModule,
@@ -209,15 +211,29 @@ export function serverInBrowser({ shipBuiltInMedia = false } = {}): Plugin {
       const path = id.slice(FIXTURE_PREFIX.length, -'.js'.length)
       if (!path.endsWith('.json')) return 'export default null'
       const name = path.split('/').pop() as string
-      const url = serving
-        ? JSON.stringify(`/@fs${path}`)
-        : `import.meta.ROLLUP_FILE_URL_${this.emitFile({
-            type: 'asset',
-            name: `${name}.gz`,
-            source: gzipSync(readFileSync(path), { level: 9 }),
-          })}`
-      return `import { registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}
-export default registerFixture(${JSON.stringify(name)}, ${url})`
+      const shipped = (fileName: string, source: string | Buffer) =>
+        `import.meta.ROLLUP_FILE_URL_${this.emitFile({
+          type: 'asset',
+          name: `${fileName}.gz`,
+          source: gzipSync(source, { level: 9 }),
+        })}`
+      const register = (fileName: string, url: string) =>
+        `registerFixture(${JSON.stringify(fileName)}, ${url})`
+      const imports = `import { registerCarriedFixture, registerFixture } from ${JSON.stringify(shim('readFixtureFile.ts'))}\n`
+      if (name !== FIRST_SONGS) {
+        const url = serving
+          ? JSON.stringify(`/@fs${path}`)
+          : shipped(name, readFileSync(path))
+        return `${imports}export default ${register(name, url)}`
+      }
+      // The song library, in its two parts: the first is what seedSongs
+      // reads, carried in the script (a start needs it at once).
+      const [first, later] = splitSongLibrary(path)
+      const laterUrl = serving
+        ? JSON.stringify(`/@fs${servedPart(later)}`)
+        : shipped(later.name, later.text)
+      const carried = `registerCarriedFixture(${JSON.stringify(first.name)}, ${JSON.stringify(first.text)})`
+      return `${imports}${register(later.name, laterUrl)}\nexport default ${carried}`
     },
   }
 }

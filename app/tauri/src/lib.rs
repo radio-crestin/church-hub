@@ -359,6 +359,7 @@ pub fn run() {
             server: Arc::new(Mutex::new(None)),
             server_port,
             shutting_down: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            server_exited: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         };
         app.manage(app_state);
 

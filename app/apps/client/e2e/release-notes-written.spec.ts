@@ -107,7 +107,7 @@ test('Settings > About shows the written notes in the app language, not the comm
   await expect(section).toContainText(WRITTEN.ro.features[0])
   await expect(section).toContainText(WRITTEN.ro.bugFixes[0])
   await expect(section).not.toContainText(WRITTEN.en.features[0])
-  await expect(section).toContainText(/Funcționalități \(1\)/)
+  await expect(section).toContainText(/Funcții \(1\)/)
 
   await setAppLanguage(page, 'en')
   await page.reload()
