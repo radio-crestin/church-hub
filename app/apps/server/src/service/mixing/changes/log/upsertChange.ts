@@ -5,10 +5,10 @@ import { mixingChanges } from '../../../../db/schema'
 import { mixValueKey } from '../mixValueKey'
 import type { MixChange } from '../types'
 
-export type ChangeEntry = Omit<MixChange, 'id' | 'undone' | 'createdAt'> & {
+export type ChangeEntry = Omit<MixChange, 'id' | 'undoneBy' | 'at'> & {
   /** Rewrites this entry (a console knob still moving); a new one when omitted. */
   id?: number
-  createdAt?: number
+  at?: number
 }
 
 const json = (value: boolean | number | null) =>
@@ -27,9 +27,9 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     status: entry.status,
     skipReason: entry.skipReason,
     undoOf: entry.undoOf,
-    userId: entry.userId,
-    userName: entry.userName,
-    createdAt: new Date(entry.createdAt ?? Date.now()),
+    userId: entry.user?.id ?? null,
+    userName: entry.user?.name ?? null,
+    createdAt: new Date(entry.at ?? Date.now()),
   }
   const saved = getDatabase()
     .insert(mixingChanges)
@@ -38,5 +38,5 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     .returning()
     .get()
   if (entry.id === undefined) pruneChanges(saved.id)
-  return toMixChange(saved, false)
+  return toMixChange(saved, null)
 }

@@ -10,7 +10,7 @@ function refusalOf(change: MixChange, force: boolean): UndoRefusal | null {
   if (change.status !== 'applied' || change.before === null) {
     return { changeId: change.id, reason: 'not_undoable' }
   }
-  if (change.undone && !force) {
+  if (change.undoneBy !== null && !force) {
     return { changeId: change.id, reason: 'already_undone' }
   }
   return null

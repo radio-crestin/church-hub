@@ -7,7 +7,10 @@ type ChangeRow = typeof mixingChanges.$inferSelect
 const parse = (value: string | null) =>
   value === null ? null : (JSON.parse(value) as boolean | number)
 
-export function toMixChange(row: ChangeRow, undone: boolean): MixChange {
+export function toMixChange(
+  row: ChangeRow,
+  undoneBy: number | null,
+): MixChange {
   return {
     id: row.id,
     groupId: row.groupId,
@@ -19,9 +22,8 @@ export function toMixChange(row: ChangeRow, undone: boolean): MixChange {
     status: row.status as MixChange['status'],
     skipReason: row.skipReason as SkipReason | null,
     undoOf: row.undoOf,
-    undone,
-    userId: row.userId,
-    userName: row.userName,
-    createdAt: row.createdAt.getTime(),
+    undoneBy,
+    user: row.userId === null ? null : { id: row.userId, name: row.userName },
+    at: row.createdAt.getTime(),
   }
 }

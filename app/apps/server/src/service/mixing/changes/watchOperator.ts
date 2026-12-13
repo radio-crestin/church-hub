@@ -33,9 +33,8 @@ function saveKnob(knob: KnobChange): void {
     status: 'applied',
     skipReason: null,
     undoOf: null,
-    userId: null,
-    userName: null,
-    createdAt: knob.lastAt,
+    user: null,
+    at: knob.lastAt,
   })
   logged.set(knob, { id: saved.id, groupId: row.groupId })
   emitMixingEvent({ type: 'changes' })

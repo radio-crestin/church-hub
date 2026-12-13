@@ -106,10 +106,20 @@ export const mixChange = {
       type: ['integer', 'null'],
       description: 'For an undo: the change it undid.',
     },
-    undone: { type: 'boolean', description: 'Undone since.' },
-    userId: { type: ['integer', 'null'] },
-    userName: { type: ['string', 'null'] },
-    createdAt: { type: 'integer', description: 'Unix time in ms.' },
+    undoneBy: {
+      type: ['integer', 'null'],
+      description: 'The undo that undid this change since, if one did.',
+    },
+    user: {
+      type: ['object', 'null'],
+      description:
+        'The person who made it in Church Hub; null for automation and the console.',
+      properties: {
+        id: { type: 'integer' },
+        name: { type: ['string', 'null'] },
+      },
+    },
+    at: { type: 'integer', description: 'Unix time in ms.' },
   },
 }
 
