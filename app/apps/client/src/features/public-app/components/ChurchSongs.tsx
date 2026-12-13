@@ -61,7 +61,7 @@ export function ChurchSongs({ source, onOpen }: ChurchSongsProps) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t('church.searchSongs', { count: manifest.songCount })}
           aria-label={t('church.searchSongs', { count: manifest.songCount })}
-          className="h-11 w-full rounded-[10px] bg-field pl-9 pr-3 text-base text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus md:h-9 md:text-sm"
+          className="h-11 w-full rounded-[10px] border border-line-strong bg-field pl-9 pr-3 text-base text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus md:h-9 md:text-sm"
           data-testid="church-song-search"
         />
       </div>
