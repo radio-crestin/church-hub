@@ -6,6 +6,7 @@ import { useSidebarItemShortcuts } from '~/features/sidebar-config'
 import { useLibraryLoading, useSyncUpdatesMap } from '~/features/sync'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { revealSearchField } from '~/ui/layout/revealSearchField'
 import {
   type ContextMenuItem,
   isContextMenuKey,
@@ -13,6 +14,7 @@ import {
 } from '~/ui/menu'
 import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
+import { isTouchScreen } from '~/utils/isTouchScreen'
 import { AlphabetSongScroller } from './AlphabetSongScroller'
 import { SongCard } from './SongCard'
 import { SongCategoryFilter } from './SongCategoryFilter'
@@ -519,9 +521,10 @@ export function SongList({
     setLocalQuery(searchQuery)
   }, [searchQuery])
 
-  // Auto-focus search input on mount
+  // Opening the page focuses the search, where there's a keyboard to type
+  // with: on a touch screen it would pop the on-screen keyboard up.
   useEffect(() => {
-    searchInputRef.current?.focus()
+    if (!isTouchScreen()) searchInputRef.current?.focus({ preventScroll: true })
   }, [])
 
   // Focus search input when focusTrigger changes (from keyboard shortcut)
@@ -925,6 +928,7 @@ export function SongList({
             />
             <input
               ref={searchInputRef}
+              data-testid="songs-search"
               data-slide-navigation=""
               type="text"
               value={localQuery}
@@ -947,6 +951,7 @@ export function SongList({
                 e.target.select()
                 hasSelectedAllRef.current = true
                 setSelectedIndex(-1)
+                revealSearchField(e.target)
               }}
               onBlur={() => {
                 hasSelectedAllRef.current = false
