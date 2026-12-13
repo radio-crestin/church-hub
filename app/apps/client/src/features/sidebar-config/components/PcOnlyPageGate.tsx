@@ -13,18 +13,19 @@ import { pcOnlyPageAt } from '../utils/pcOnlyPages'
 /**
  * A page that runs on the church computer (Live Stream, Music, …). The web
  * app connected to the computer shows it with a line saying the computer
- * does the work; with the computer off, what the page needs and a way to
- * reach the computer again.
+ * does the work; with no computer behind the app (the web app's computer
+ * off, a guest on the web or a phone), what the page needs instead.
  */
 export function PcOnlyPageGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation('common')
   const { pathname } = useLocation()
   const pageId = pcOnlyPageAt(pathname)
 
-  if (!pageId || !isWebApp) return <>{children}</>
+  if (!pageId) return <>{children}</>
   if (!hasChurchPc()) {
     return <ChurchPcPageState reason={t(`churchPc.reasons.${pageId}`)} />
   }
+  if (!isWebApp) return <>{children}</>
   return (
     <div className="flex flex-col gap-3 lg:h-full">
       <RemoteControlNotice text={t(`churchPc.remoteControl.${pageId}`)} />

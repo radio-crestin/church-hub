@@ -90,6 +90,11 @@ test.describe('The phone app with no church computer', () => {
       'This phone isn’t connected to a church computer.',
     )
 
+    // A page the church computer runs says it needs one.
+    await app.getByTestId('mobile-tab-more').click()
+    await app.getByTestId('sidebar-link-music').click()
+    await expect(app.getByTestId('church-pc-page-state')).toBeVisible()
+
     // The way back, from the menu: the first screen, the data still there.
     await app.getByTestId('mobile-tab-more').click()
     const row = app.getByTestId('phone-mode-row')
