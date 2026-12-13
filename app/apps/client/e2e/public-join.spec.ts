@@ -214,12 +214,12 @@ test.describe
         phonePage.getByTestId('church-menu-sign-in-block'),
       ).toHaveCount(0)
 
-      // Said once. Later, its address (unlisted, from the PC's name) leads
-      // nowhere: no silent way back in.
+      // Later, at the church's app address too (the browser keeps it until
+      // it joins again): the notice, never a silent way back in.
       await phonePage.goto(`${publicApp.url}/${slug}/songs`)
       await expect(phonePage.getByTestId('session-notice')).toHaveAttribute(
         'data-notice',
-        'church.notFound',
+        'removed',
         { timeout: 60_000 },
       )
       await expect(
