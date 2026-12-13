@@ -1,12 +1,12 @@
 import { demoApi } from '~/features/demo/service/demoApi'
+import { NetworkError } from '~/features/public-app/service/fetchFromInternet'
+import { captureError } from '~/utils/error-handler'
+import { createLogger } from '~/utils/logger'
 import {
   type BibleLanguage,
   fetchBibleXml,
   RADIO_CRESTIN_BIBLES,
-} from '~/features/phone-browse/service/radioCrestinBible'
-import { NetworkError } from '~/features/public-app/service/fetchFromInternet'
-import { captureError } from '~/utils/error-handler'
-import { createLogger } from '~/utils/logger'
+} from './radioCrestinBible'
 
 const logger = createLogger('phone-demo')
 

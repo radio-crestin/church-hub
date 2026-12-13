@@ -813,10 +813,6 @@
           "hint": "Scan the QR code in Church Hub on the computer."
         },
         "withoutComputer": "Away from the church computer?",
-        "browse": {
-          "title": "Browse songs and the Bible",
-          "hint": "Read songs and verses from the public library without editing them."
-        },
         "demo": {
           "title": "Try the demo",
           "hint": "Try Church Hub with sample data. Your changes won’t be saved.",
@@ -829,25 +825,6 @@
           "leave": "Leave the demo",
           "notice": "Demo church. Changes won’t be saved.",
           "description": "You’re in the demo church. Changes won’t be saved."
-        }
-      },
-      "browse": {
-        "title": "Church Hub Library",
-        "tabs": {
-          "songs": "Songs",
-          "bible": "Bible"
-        },
-        "offline": {
-          "title": "You’re offline",
-          "hint": "Connect this phone to the internet and try again."
-        },
-        "retry": "Try again",
-        "bible": {
-          "book": "Book",
-          "chapter": "Chapter",
-          "previous": "Previous chapter",
-          "next": "Next chapter",
-          "unavailable": "Couldn’t load the Bible. Try again later."
         }
       }
     },

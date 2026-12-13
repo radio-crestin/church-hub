@@ -1,4 +1,4 @@
-import { BookOpen, Play, QrCode } from 'lucide-react'
+import { Play, QrCode } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,18 +8,15 @@ import { StartChoice } from './StartChoice'
 
 interface PhoneStartChoicesProps {
   onConnect: () => void
-  onBrowse: () => void
   onTryDemo: () => void
 }
 
 /**
  * The phone's first screen: connecting to the church computer comes
- * first; without one, reading Church Hub's public songs and the Bible, or
- * trying the demo church (online only).
+ * first; without one, trying the demo church (online only).
  */
 export function PhoneStartChoices({
   onConnect,
-  onBrowse,
   onTryDemo,
 }: PhoneStartChoicesProps) {
   const { t } = useTranslation('settings')
@@ -69,13 +66,6 @@ export function PhoneStartChoices({
           <p className="text-sm text-fg-label">
             {t('sections.apiUrl.start.withoutComputer')}
           </p>
-          <StartChoice
-            icon={BookOpen}
-            title={t('sections.apiUrl.start.browse.title')}
-            hint={t('sections.apiUrl.start.browse.hint')}
-            onClick={onBrowse}
-            testId="phone-start-browse"
-          />
           <StartChoice
             icon={Play}
             title={t('sections.apiUrl.start.demo.title')}

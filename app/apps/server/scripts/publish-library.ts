@@ -16,7 +16,7 @@
  * builds resurse-crestine.chsongs (docs/managed-song-sources.md).
  * `--out <dir>` sends nothing and needs no token: it writes the library's
  * files into <dir> at the public bucket's keys, for an admin to upload by
- * hand (the phone app's sample songs, docs/mobile-apps.md).
+ * hand.
  */
 import { readFileSync } from 'node:fs'
 import {

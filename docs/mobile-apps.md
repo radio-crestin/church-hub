@@ -15,33 +15,13 @@ The QR code holds the account's sign-in link, `http://<computer>:<port>/api/auth
 
 Paired with a church computer, the phone is the usual app. With no computer paired, it opens on a first screen (`app/apps/client/src/features/phone-start/`):
 - **Connect to your church computer** (first): the pairing screen above. "Sign in" (Google, Apple), opening the user's churches as the web app does, will join it there.
-- **Browse songs and the Bible**: Church Hub's public library and a Bible, read only (`app/apps/client/src/features/phone-browse/`). Its songs are listed, searched and opened with the web app's church-page views (`ChurchSongs`, `ChurchSongView`); the Bible is read a chapter at a time, in the app's language. Nothing is editable and nothing is kept on the phone: no server runs, no library is stored. Offline, it says it needs the internet; while the public library is empty, that its songs aren't available.
 - **Try the demo**: the landing page's demo church (features/demo) on `/demo`, to try the app. Storage in memory, nothing kept, a fresh start each time, the landing page's songs bookmarked with their keys and the first one live, as on the web. Offline, the first screen and its loading page say it needs the internet; a demo that can't start otherwise (its songs gone from the hub, say) says so, and is reported. The sidebar's last row, Settings > Server connection and the bar above every page lead back to the first screen.
 
 Each view is a step in the page's history, so the phone's Back returns to the first screen. Pairing a computer always takes precedence (`needsApiUrlConfiguration` and `isPhoneDemo` in `config.ts`).
 
-The app ships no song lyrics and no Bible text: the desktop and phone builds leave the library's seed fixtures out, the first songs the public build carries in its worker's script as well as the rest (`shipLibrary` in `browserServerBuild.ts`, set in `vite.config.ts`; only the public web build and the dev server have them, for their guest and demo). The phone's demo reads its songs from the hub (below). The Bible topics stay (references only). Churches add their own songs; default song lists are for later. The Bible (browse and demo) comes from Radio Crestin's Holy-Bible-XML-Format repository on GitHub, the one the church computer downloads Bibles from, release `v1.0.1`, read from `raw.githubusercontent.com` (which a webview may read; `github.com`'s redirect to it may not be). One public-domain version per app language, nothing else (`RADIO_CRESTIN_BIBLES` in features/phone-browse):
+The app ships no song lyrics and no Bible text: the desktop and phone builds leave the library's seed fixtures out, the first songs the public build carries in its worker's script as well as the rest (`shipLibrary` in `browserServerBuild.ts`, set in `vite.config.ts`; only the public web build and the dev server have them, for their guest and demo). The phone's demo reads its songs from the hub (below). The Bible topics stay (references only). Churches add their own songs; default song lists are for later. The demo's Bible comes from Radio Crestin's Holy-Bible-XML-Format repository on GitHub, the one the church computer downloads Bibles from, release `v1.0.1`, read from `raw.githubusercontent.com` (which a webview may read; `github.com`'s redirect to it may not be). One public-domain version per app language, nothing else (`RADIO_CRESTIN_BIBLES` in features/phone-start):
 - Romanian: **Cornilescu 1928** (`data/Romanian1928Bible.xml`, "Romanian Cornilescu 1928", public domain), not the revised Cornilescu (RCCV), which is copyrighted.
 - English: **King James Version** (`data/EnglishKJBible.xml`, "English KJV", public domain). The repository has no World English Bible; in the UK the KJV stays under Crown letters patent.
-
-### The public library
-
-Browsing reads Church Hub's public library from the hub's public bucket, under `/cdn` (`PUBLIC_LIBRARY` in features/phone-browse): `https://hub.radiocrestin.ro/cdn/libraries/church-hub-public/manifest.json` and its shards, in the shared library format (`@church-hub/song-formats`). `/cdn` answers `Access-Control-Allow-Origin: *` and sets each file's Cache-Control itself (manifests a minute, shards for good), so the app's origins need no other setting.
-
-An admin picks the songs (their rights must allow it), whitelists them and uploads them by hand; nothing publishes them automatically and no token is needed:
-
-1. Put the songs' OpenSong files in a ZIP (or export them from Church Hub as a `.chsongs` bundle).
-2. In `app/apps/server`, write the library's files without sending anything:
-
-   ```bash
-   bun scripts/publish-library.ts --out <dir> <songs.zip> church-hub-public "Church Hub"
-   ```
-
-   It prints every file it wrote:
-   - `<dir>/libraries/church-hub-public/manifest.json`
-   - `<dir>/libraries/church-hub-public/shards/<sha256>.json.gz` (one or a few)
-3. Upload them to the public bucket at the same keys, `libraries/church-hub-public/manifest.json` and `libraries/church-hub-public/shards/<sha256>.json.gz`: the folder `<dir>/libraries/` goes to the bucket's root as it is. Set Content-Type `application/json` on the manifest and `application/gzip` on the shards, and no `Content-Encoding` (the app unzips the shards itself). Upload the shards before the manifest, so the manifest never names a shard that isn't there yet.
-4. To change the songs, run it again and upload the new files; old shards may stay.
 
 ### The demo's songs and built-in backgrounds from the hub
 

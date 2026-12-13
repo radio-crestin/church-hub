@@ -9,7 +9,7 @@ import type {
 import { BOOK_ORDER } from './types'
 import romanianBooks from '../../../../client/src/i18n/locales/ro/bibleBooks.json'
 
-// The phone app's read-only Bible parses in the browser too (features/phone-browse).
+// It parses in the browser too: the web app's and the phone demo's server (features/browser-server).
 const DEBUG = typeof process !== 'undefined' && process.env.DEBUG === 'true'
 
 function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {

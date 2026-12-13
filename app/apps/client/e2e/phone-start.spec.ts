@@ -10,35 +10,26 @@ import {
 } from './helpers/hub-demo-songs'
 import { PhoneAppServer } from './helpers/phone-app'
 import {
-  BIBLE_VERSES,
-  EMPTY_BIBLE_XML,
   JOHN_3_16,
-  PUBLIC_SONGS,
   ROMANIAN_BIBLE_XML,
-  routeEmptyPublicLibrary,
-  routePublicLibrary,
   routeRadioCrestinBibles,
-} from './helpers/public-library'
+} from './helpers/radio-crestin-bibles'
 import { pageApi, WEB_APP_API, waitForApp } from './helpers/web-app'
 
 /**
  * The phone app's first screen (features/phone-start), with no church
  * computer set: what an App Store reviewer or a new user without one
  * sees. "Connect to your church computer" is the pairing screen, after
- * which the phone is the usual app. Without one, it browses Church
- * Hub's public library and a Bible, read only (features/phone-browse), or
- * tries the demo church, keeping nothing; each leads back to the first
- * screen. It runs the phone build (`build:phone`), which ships no lyrics
- * or Bible text: what it reads comes from the hub and GitHub, the demo's
- * songs and built-in backgrounds from the public web app on the hub, all
- * intercepted here (the public library empty, as on the hub, unless a
- * test fills it).
+ * which the phone is the usual app. Without one, it tries the demo church,
+ * keeping nothing; each leads back to the first screen. It runs the phone
+ * build (`build:phone`), which ships no lyrics or Bible text: the demo's
+ * songs and built-in backgrounds come from the public web app on the hub,
+ * its Bible from GitHub, all intercepted here.
  */
 
 const PHONE = { width: 390, height: 844 }
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-const [FIRST_SONG, SECOND_SONG] = PUBLIC_SONGS.map((song) => song.title)
 const LIVE_SONG = LANDING_SONGS[0].title
 
 const phoneApp = new PhoneAppServer()
@@ -73,8 +64,8 @@ interface PhoneOptions {
 
 /**
  * The Church Hub app on an iPhone, never paired: Tauri's bridge, answering
- * nothing but the hub link it was opened with, if any. The hub as it is:
- * nothing in the public library, the demo's songs published.
+ * nothing but the hub link it was opened with, if any. The hub publishes
+ * the demo's songs.
  */
 async function openPhoneApp(
   browser: Browser,
@@ -103,7 +94,6 @@ async function openPhoneApp(
       },
     })
   }, openedWith ?? null)
-  await routeEmptyPublicLibrary(phone)
   const askedForDemoSongs = await routeHubDemoSongs(phone)
   const app = await phone.newPage()
   await app.goto('/')
@@ -157,88 +147,6 @@ test.describe('The phone app with no church computer', () => {
   })
 
   test.afterAll(() => phoneApp.stop())
-
-  test('without a church computer, it browses the public songs and the Bible, read only, and leads back to the first screen', async ({
-    browser,
-  }) => {
-    const { phone, app } = await openPhoneApp(browser)
-    await routePublicLibrary(phone)
-    await routeRadioCrestinBibles(phone)
-    await expect(
-      app.getByRole('heading', { name: 'Church Hub on your phone' }),
-    ).toBeVisible()
-    // The phone app ships no songs and no Bible.
-    expect(
-      phoneApp
-        .assets()
-        .filter((name) => /^default-(songs|bibles)\./.test(name)),
-    ).toEqual([])
-    const keptBefore = await phoneStorage(app)
-
-    await app.getByTestId('phone-start-browse').click()
-    const browse = app.getByTestId('phone-browse')
-    await expect(browse.getByTestId('church-song')).toHaveText([
-      FIRST_SONG,
-      SECOND_SONG,
-    ])
-    await browse.getByTestId('church-song-search').fill('morning')
-    await expect(browse.getByTestId('church-song')).toHaveText([SECOND_SONG])
-    await browse.getByTestId('church-song').click()
-    await expect(browse.getByTestId('church-song-view')).toContainText(
-      PUBLIC_SONGS[1].line,
-    )
-    // Nothing to edit, present or save.
-    await expect(
-      browse.getByRole('button', { name: /edit|save|present/i }),
-    ).toHaveCount(0)
-    // The phone's Back: the list, then the first screen.
-    await app.goBack()
-    await expect(browse.getByTestId('church-song-search')).toBeVisible()
-
-    await browse.getByTestId('browse-tab-bible').click()
-    const bible = browse.getByTestId('browse-bible')
-    await expect(bible).toContainText(BIBLE_VERSES.genesis1)
-    await expect(bible.getByTestId('browse-bible-book')).toHaveValue('0')
-    await bible.getByTestId('browse-bible-next').click()
-    await expect(bible).toContainText(BIBLE_VERSES.genesis2)
-    await bible.getByTestId('browse-bible-next').click()
-    await expect(bible).toContainText(BIBLE_VERSES.exodus1)
-    await expect(bible.getByTestId('browse-bible-next')).toBeDisabled()
-    await bible.getByTestId('browse-bible-book').selectOption('0')
-    await expect(bible).toContainText(BIBLE_VERSES.genesis1)
-
-    // Offline, it says it needs the internet.
-    await phone.setOffline(true)
-    await expect(browse).toContainText('You’re offline')
-    await phone.setOffline(false)
-    await expect(bible).toContainText(BIBLE_VERSES.genesis1)
-
-    await app.goBack()
-    await expect(firstScreen(app)).toBeVisible()
-    expect(await phoneStorage(app)).toBe(keptBefore)
-    await phone.close()
-  })
-
-  test('while the public library is empty, browsing says its songs aren’t available, and a Bible with no book that it can’t be read', async ({
-    browser,
-  }) => {
-    const { phone, app } = await openPhoneApp(browser)
-    await routeRadioCrestinBibles(phone, EMPTY_BIBLE_XML)
-    await app.getByTestId('phone-start-browse').click()
-    await app.getByTestId('browse-tab-bible').click()
-    await expect(app.getByTestId('phone-browse')).toContainText(
-      'Couldn’t load the Bible. Try again later.',
-    )
-    await app.getByTestId('browse-tab-songs').click()
-    await expect(app.getByTestId('phone-browse')).toContainText(
-      // The web app's church pages' own text.
-      "The songs aren't available right now.",
-      { timeout: 30_000 },
-    )
-    await app.getByTestId('phone-start-back').click()
-    await expect(firstScreen(app)).toBeVisible()
-    await phone.close()
-  })
 
   test('the pairing screen leads back to the first screen', async ({
     browser,
@@ -336,11 +244,17 @@ test.describe('The phone app with no church computer', () => {
     await phone.close()
   })
 
-  test('with the public library empty, as on the hub, the demo church opens on the landing page’s songs from the public web app on the hub, keeps nothing and leads back', async ({
+  test('the demo church opens on the landing page’s songs, read from the public web app on the hub, keeps nothing and leads back', async ({
     browser,
   }) => {
     const { phone, app, askedForDemoSongs } = await openPhoneApp(browser)
     await routeRadioCrestinBibles(phone)
+    // The phone app ships no songs and no Bible.
+    expect(
+      phoneApp
+        .assets()
+        .filter((name) => /^(default-(songs|bibles)\.|demo-songs$)/.test(name)),
+    ).toEqual([])
     const keptBefore = await phoneStorage(app)
 
     await app.getByTestId('phone-try-demo').click()
@@ -505,19 +419,12 @@ test.describe('The phone app with no church computer', () => {
     await phone.close()
   })
 
-  test('in Romanian, its Bible names the books in Romanian and writes ș ț, in browsing and in the demo', async ({
+  test('in Romanian, the demo’s Bible names the books in Romanian and writes ș ț', async ({
     browser,
   }) => {
     const { phone, app } = await openPhoneApp(browser, { locale: 'ro-RO' })
     // Radio Crestin's Cornilescu 1928: no book names, cedilla letters.
     await routeRadioCrestinBibles(phone, ROMANIAN_BIBLE_XML)
-
-    await app.getByTestId('phone-start-browse').click()
-    await app.getByTestId('browse-tab-bible').click()
-    const bible = app.getByTestId('browse-bible')
-    await expect(bible.getByTestId('browse-bible-book')).toContainText('Ioan')
-    await expect(bible).toContainText(JOHN_3_16)
-    await app.goBack()
 
     await app.getByTestId('phone-try-demo').click()
     await app.waitForURL(/\/demo\?lang=ro&theme=dark$/)

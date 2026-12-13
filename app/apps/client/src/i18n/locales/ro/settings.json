@@ -819,10 +819,6 @@
           "hint": "Scanează codul QR din Church Hub de pe calculator."
         },
         "withoutComputer": "Nu ești lângă calculatorul bisericii?",
-        "browse": {
-          "title": "Răsfoiește cântările și Biblia",
-          "hint": "Poți citi cântările și versetele din biblioteca publică, fără să le modifici."
-        },
         "demo": {
           "title": "Încearcă demonstrația",
           "hint": "Încearcă Church Hub cu date de exemplu. Modificările nu se salvează.",
@@ -835,25 +831,6 @@
           "leave": "Închide demonstrația",
           "notice": "Demonstrație. Modificările nu se salvează.",
           "description": "Folosești o biserică de exemplu. Modificările nu se salvează."
-        }
-      },
-      "browse": {
-        "title": "Biblioteca Church Hub",
-        "tabs": {
-          "songs": "Cântări",
-          "bible": "Biblia"
-        },
-        "offline": {
-          "title": "Nu ai conexiune la internet",
-          "hint": "Conectează telefonul la internet și încearcă din nou."
-        },
-        "retry": "Încearcă din nou",
-        "bible": {
-          "book": "Cartea",
-          "chapter": "Capitolul",
-          "previous": "Capitolul anterior",
-          "next": "Capitolul următor",
-          "unavailable": "Nu s-a putut încărca Biblia. Încearcă din nou mai târziu."
         }
       }
     },
