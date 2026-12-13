@@ -9,6 +9,7 @@ import { ScreenContentLayers } from './ScreenContentLayers'
 import { TypewriterContext } from './TypewriterContext'
 import { backgroundTransition } from './utils/backgroundTransition'
 import { getNextVerse } from '../../../bible/service/bible'
+import { canAutoFocus } from '../../../demo'
 import { useKioskSettings } from '../../../kiosk'
 import { useOBSScenes } from '../../../livestream/hooks'
 import { useClearSlide, useNavigateTemporary, useWebSocket } from '../../hooks'
@@ -588,7 +589,7 @@ export function ScreenRenderer({
   // never come back to it.
   const attachRoot = useCallback((node: HTMLDivElement | null) => {
     rootRef.current = node
-    node?.focus({ preventScroll: true })
+    if (canAutoFocus()) node?.focus({ preventScroll: true })
   }, [])
   useEffect(() => {
     const takeKeyboard = () => rootRef.current?.focus({ preventScroll: true })
