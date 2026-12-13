@@ -188,9 +188,12 @@ pub fn run() {
         .plugin(tauri_plugin_os::init());
     println!("[startup] plugins_core: {:?}", t.elapsed());
 
-    // The phone apps scan the computer's pairing QR code (Settings > Phones).
+    // The phone apps scan the computer's pairing QR code (Settings > Phones),
+    // and open the hub's links in the app (src/features/app-links).
     #[cfg(mobile)]
-    let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
+    let builder = builder
+        .plugin(tauri_plugin_barcode_scanner::init())
+        .plugin(tauri_plugin_deep_link::init());
 
     // Start the embedded audio player (rodio) with internal HTTP API
     #[cfg(desktop)]
