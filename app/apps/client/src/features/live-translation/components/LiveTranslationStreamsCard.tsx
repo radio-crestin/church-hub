@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { createLogger } from '~/utils/logger'
 import { serverFetch } from '~/utils/serverFetch'
 import { ListenerLinkChangedNotice } from './ListenerLinkChangedNotice'
-import { LANGUAGES, type TranslationTarget } from '../hooks/useLiveTranslation'
+import { useLanguageName } from '../hooks/useLanguageName'
+import type { TranslationTarget } from '../hooks/useLiveTranslation'
 
 const logger = createLogger('app:live-translation')
 
@@ -20,6 +21,7 @@ export function LiveTranslationStreamsCard() {
   const [linkChanged, setLinkChanged] = useState(false)
   const [targets, setTargets] = useState<TranslationTarget[]>([])
   const [copied, setCopied] = useState(false)
+  const languageName = useLanguageName()
 
   useEffect(() => {
     serverFetch(`/api/live-translation/stream-secret`)
@@ -39,9 +41,6 @@ export function LiveTranslationStreamsCard() {
       })
       .catch(() => {})
   }, [])
-
-  const langName = (code: string) =>
-    LANGUAGES.find((l) => l.code === code)?.name || code.toUpperCase()
 
   const dismissLinkChanged = () => {
     setLinkChanged(false)
@@ -116,18 +115,16 @@ export function LiveTranslationStreamsCard() {
         {targets.length === 0 ? (
           <p className="text-sm text-fg-hint">{t('dashboard.noLanguages')}</p>
         ) : (
-          <div className="flex flex-wrap gap-1.5">
+          <div
+            data-testid="live-translation-card-languages"
+            className="flex flex-wrap gap-1.5"
+          >
             {targets.map((tgt) => (
               <span
                 key={tgt.id}
-                className="inline-flex items-center gap-1.5 text-xs text-fg-body"
+                className="px-2 py-0.5 text-xs font-medium text-fg-body bg-field rounded-md"
               >
-                <span className="font-semibold">
-                  {tgt.targetLanguage.toUpperCase()}
-                </span>
-                <span className="text-fg-hint">
-                  {langName(tgt.targetLanguage)}
-                </span>
+                {languageName(tgt.targetLanguage)}
               </span>
             ))}
           </div>
