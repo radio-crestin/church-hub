@@ -65,6 +65,11 @@
       "completed": "Transmisiunea a pornit",
       "error": "Nu s-a putut porni transmisiunea."
     },
+    "refused": {
+      "notOnChurchHub": "OBS nu transmite la Church Hub. Configurează-l mai întâi.",
+      "stillOnChurchHub": "OBS încă transmite la Church Hub. Pune mai întâi la loc setările lui.",
+      "open": "Deschide Sursa transmisiunii"
+    },
     "cancelConfirm": {
       "title": "Anulezi pornirea transmisiunii?",
       "message": "Transmisiunea tocmai pornește. Dacă o oprești acum, anulezi pornirea.",
@@ -409,18 +414,19 @@
     },
     "relay": {
       "title": "Destinația transmisiunii OBS",
-      "description": "În OBS, alege „Custom” la Settings › Stream › Service. Church Hub poate completa setările pentru tine.",
+      "description": "În OBS, alege „Custom” la Settings › Stream › Service, lipește unul dintre serverele de mai jos și lasă Stream Key gol. Church Hub poate completa setările pentru tine.",
       "port": "Port",
       "portHint": "1935, dacă nu îl folosește alt program.",
       "serverLocal": "Server pentru OBS de pe acest calculator",
       "serverLan": "Server pentru OBS de pe alt calculator",
-      "key": "Cheie de transmisiune",
       "newKey": "Creează cheia",
       "keyframes": "În OBS, setează Output › Keyframe Interval la 2 s pentru transmisiunea pe web.",
       "obs": {
         "notConnected": "Church Hub nu e conectat la OBS. Introdu aceste setări în OBS sau <obs>conectează OBS</obs> mai întâi.",
         "usesChurchHub": "OBS transmite către Church Hub.",
         "elsewhere": "OBS transmite în altă parte.",
+        "outdated": "OBS transmite la Church Hub cu o adresă sau o cheie veche.",
+        "tooOld": "Church Hub are nevoie de OBS 28 sau mai nou. Ai OBS {{version}}.",
         "setUp": "Configurează OBS",
         "restore": "Restaurează setările OBS",
         "failed": "Nu s-au putut schimba setările OBS ({{error}}).",
@@ -441,7 +447,8 @@
         "message": "Dacă OBS e conectat, Church Hub îi actualizează cheia. Altfel, introdu cheia nouă în OBS ca să poată transmite în continuare către Church Hub.",
         "confirm": "Creează cheia nouă"
       },
-      "portInvalid": "Alege un port între 1024 și 65535."
+      "portInvalid": "Alege un port între 1024 și 65535.",
+      "keyHint": "Cheia e în adresa serverului (SRT, criptat). O cheie nouă schimbă adresa."
     },
     "camera": {
       "title": "Camera și microfonul",

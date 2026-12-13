@@ -82,20 +82,24 @@ function cameraArgs(
 /**
  * The `camera` source: FFmpeg captures the camera and microphone, encodes
  * them (the GPU's encoder when there is one) and sends them to YouTube and
- * the local HLS folder.
+ * the local HLS folder. `signal` (Stop) ends it between steps: no further
+ * attempt starts once it is aborted.
  */
 export async function startCameraStream({
   hlsDir,
   youtubeUrl,
   camera,
+  signal,
 }: {
   hlsDir: string
   youtubeUrl: string | null
   camera: CameraSettings
+  signal: AbortSignal
 }): Promise<void> {
   const devices = await chosenDevices(camera)
   const attempts = attemptsFor(await pickVideoEncoder())
   for (const [index, attempt] of attempts.entries()) {
+    signal.throwIfAborted()
     try {
       await startStreamEngine({
         source: 'camera',
@@ -107,7 +111,7 @@ export async function startCameraStream({
       })
       return
     } catch (error) {
-      if (index === attempts.length - 1) throw error
+      if (signal.aborted || index === attempts.length - 1) throw error
       logger.warning(
         `The camera did not start (${attempt.encoder}, ${attempt.deviceMode ? `${camera.resolution} ${camera.fps} fps` : 'its own size'}): ${error instanceof Error ? error.message : error}`,
       )

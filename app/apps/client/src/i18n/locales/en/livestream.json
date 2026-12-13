@@ -65,6 +65,11 @@
       "completed": "Livestream started",
       "error": "Couldn’t start the livestream."
     },
+    "refused": {
+      "notOnChurchHub": "OBS doesn't stream to Church Hub. Set it up first.",
+      "stillOnChurchHub": "OBS still streams to Church Hub. Restore its settings first.",
+      "open": "Open Stream source"
+    },
     "cancelConfirm": {
       "title": "Cancel livestream startup?",
       "message": "The livestream is starting. Stopping now cancels the start.",
@@ -408,18 +413,19 @@
     },
     "relay": {
       "title": "OBS destination",
-      "description": "In OBS, choose “Custom” under Settings › Stream › Service. Church Hub can fill in the settings for you.",
+      "description": "In OBS, choose “Custom” under Settings › Stream › Service, paste one of the servers below and leave Stream Key empty. Church Hub can fill in the settings for you.",
       "port": "Port",
       "portHint": "1935, unless another program uses it.",
       "serverLocal": "Server for OBS on this computer",
       "serverLan": "Server for OBS on another computer",
-      "key": "Stream key",
       "newKey": "Create key",
       "keyframes": "In OBS, set Output › Keyframe Interval to 2 s for web streaming.",
       "obs": {
         "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first.",
         "usesChurchHub": "OBS streams to Church Hub.",
         "elsewhere": "OBS streams somewhere else.",
+        "outdated": "OBS streams to Church Hub with an old address or key.",
+        "tooOld": "Church Hub needs OBS 28 or newer. You have OBS {{version}}.",
         "setUp": "Set up OBS",
         "restore": "Restore OBS settings",
         "failed": "Couldn’t change the OBS settings ({{error}}).",
@@ -440,7 +446,8 @@
         "message": "Church Hub updates the key in OBS if it’s connected. Otherwise, enter the new key in OBS so it can keep streaming to Church Hub.",
         "confirm": "Create new key"
       },
-      "portInvalid": "Choose a port from 1024 to 65535."
+      "portInvalid": "Choose a port from 1024 to 65535.",
+      "keyHint": "The key is in the server address (SRT, encrypted). A new key changes the address."
     },
     "camera": {
       "title": "Camera and microphone",

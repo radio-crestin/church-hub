@@ -76,9 +76,11 @@ function json(res: import('node:http').ServerResponse, body: unknown) {
 interface MockYouTubeOptions {
   /**
    * Where each stream key's video goes (liveStreams.list part=cdn): a local
-   * RTMP receiver standing in for YouTube's (rtmp-receiver.ts).
+   * RTMP receiver standing in for YouTube's RTMPS address (rtmp-receiver.ts;
+   * no TLS here). The plain RTMP address leads nowhere: Church Hub must not
+   * use it.
    */
-  ingestion?: { ingestionAddress: string; streamName: string }
+  ingestion?: { rtmpsIngestionAddress: string; streamName: string }
 }
 
 export async function startMockYouTubeApi({
@@ -190,7 +192,15 @@ export async function startMockYouTubeApi({
           items: STREAM_KEYS.filter((k) => !id || k.id === id).map((k) => ({
             id: k.id,
             snippet: { title: k.title },
-            ...(withCdn && ingestion && { cdn: { ingestionInfo: ingestion } }),
+            ...(withCdn &&
+              ingestion && {
+                cdn: {
+                  ingestionInfo: {
+                    ingestionAddress: 'rtmp://127.0.0.1:9/plain-rtmp-unused',
+                    ...ingestion,
+                  },
+                },
+              }),
           })),
         })
       }

@@ -83,9 +83,6 @@
         "role": "Editor"
       }
     ],
-    "macOS": {
-      "entitlements": "./Entitlements.plist"
-    },
     "windows": {
       "nsis": {
         "installerHooks": "./windows/hooks.nsh"

@@ -155,6 +155,7 @@ export type StreamStartStep =
   | 'starting_engine'
   | 'starting_obs'
   | 'completed'
+  | 'cancelled'
   | 'error'
 
 export interface StreamStartProgress {
@@ -163,6 +164,8 @@ export interface StreamStartProgress {
   message: string
   broadcastId?: string
   error?: string
+  /** A refused start: OBS sends somewhere the source does not. */
+  errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
   updatedAt: number
 }
 
@@ -203,7 +206,11 @@ export interface StreamSourceConfig {
   ingestPort: number
   camera: CameraSettings
   /** What OBS is given; the key only for who may change the settings. */
-  ingest: { local: string; lan: string | null; key: string | null }
+  /**
+   * OBS → Church Hub: the SRT URLs OBS streams to, their passphrase (the
+   * key) only for who may change the settings; null for the other sources.
+   */
+  ingest: { local: string; lan: string | null } | null
 }
 
 export type StreamSourceConfigUpdate = Partial<
@@ -233,9 +240,12 @@ export type VideoEncoderName =
 
 export interface ObsRelaySetup {
   connected: boolean
-  /** OBS streams to Church Hub's ingest now, with its port and key. */
+  obsVersion: string | null
+  /** OBS is older than 28: it cannot stream to Church Hub. */
+  obsTooOld: boolean
+  /** OBS streams to Church Hub's ingest now: address, port and key. */
   usesChurchHub: boolean
-  /** OBS streams to a Church Hub ingest address, even an outdated one. */
+  /** OBS streams to a Church Hub ingest, even an outdated one. */
   pointsToChurchHub: boolean
   canRestore: boolean
 }

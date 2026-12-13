@@ -10,15 +10,17 @@ import {
   getIngestKey,
   getStreamEngineStatus,
   getStreamSourceConfig,
-  ingestServerUrls,
+  ingestAddresses,
   keepObsOnChurchHub,
   listCaptureDevices,
+  ObsTooOldError,
   obsRelaySetup,
   pickVideoEncoder,
   pointObsToChurchHub,
   renewIngestKey,
   restoreObsStreamService,
   type StreamSourceConfigUpdate,
+  srtCallerUrl,
   updateStreamSourceConfig,
 } from '../service/livestream/stream-engine'
 import { getStreamSession } from '../service/livestream/stream-session'
@@ -53,17 +55,30 @@ export const STREAM_SOURCE_PERMISSIONS: RoutePermission[] = [
   { method: 'POST', path: `${BASE}/obs/restore`, permission: 'settings.edit' },
 ]
 
-/** The settings, with the ingest key only for who may change them (to copy into OBS). */
+/**
+ * Where OBS streams to, with OBS → Church Hub: the SRT URLs to copy into
+ * OBS, their passphrase (the ingest key, made on first use) only for who
+ * may change the settings.
+ */
+function ingestOf(port: number, canEdit: boolean) {
+  const { local, lan } = ingestAddresses()
+  const url = (address: string) =>
+    canEdit
+      ? srtCallerUrl(address, port, getIngestKey())
+      : `srt://${address}:${port}`
+  return { local: url(local), lan: lan ? url(lan) : null }
+}
+
 function configResponse(context: RequestContext | null) {
   const config = getStreamSourceConfig()
   const canEdit = holdsPermission(context, 'settings.edit')
   return Response.json({
     data: {
       ...config,
-      ingest: {
-        ...ingestServerUrls(config.ingestPort),
-        key: canEdit ? getIngestKey() : null,
-      },
+      ingest:
+        config.source === 'obs-relay'
+          ? ingestOf(config.ingestPort, canEdit)
+          : null,
     },
   })
 }
@@ -88,14 +103,18 @@ async function followInObs(): Promise<void> {
   }
 }
 
-/** Runs an OBS request; OBS's refusal goes back as a 502 with its reason. */
+/**
+ * Runs an OBS request; OBS's refusal goes back as a 502 with its reason,
+ * an OBS older than 28 as a 409.
+ */
 async function obsAction(action: () => Promise<void>): Promise<Response> {
   try {
     await action()
     return Response.json({ data: await obsRelaySetup() })
   } catch (error) {
     logger.error(`OBS stream settings not changed: ${toErrorMessage(error)}`)
-    return Response.json({ error: toErrorMessage(error) }, { status: 502 })
+    const status = error instanceof ObsTooOldError ? 409 : 502
+    return Response.json({ error: toErrorMessage(error) }, { status })
   }
 }
 

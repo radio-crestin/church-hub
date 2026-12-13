@@ -20,9 +20,13 @@ export function ObsRelaySetupRow({ locked }: { locked: boolean }) {
 
   const state = !setup.connected
     ? 'notConnected'
-    : setup.usesChurchHub
-      ? 'usesChurchHub'
-      : 'elsewhere'
+    : setup.obsTooOld
+      ? 'tooOld'
+      : setup.usesChurchHub
+        ? 'usesChurchHub'
+        : setup.pointsToChurchHub
+          ? 'outdated'
+          : 'elsewhere'
 
   return (
     <div
@@ -35,7 +39,9 @@ export function ObsRelaySetupRow({ locked }: { locked: boolean }) {
           {state === 'notConnected' ? (
             <ObsNotConnected />
           ) : (
-            t(`sourceSettings.relay.obs.${state}`)
+            t(`sourceSettings.relay.obs.${state}`, {
+              version: setup.obsVersion,
+            })
           )}
         </p>
         {error && (
@@ -47,7 +53,7 @@ export function ObsRelaySetupRow({ locked }: { locked: boolean }) {
       {setup.connected && (
         <div className="flex flex-wrap gap-2">
           {setup.canRestore && <RestoreObsButton disabled={locked} />}
-          {!setup.usesChurchHub && (
+          {!setup.usesChurchHub && !setup.obsTooOld && (
             <Button
               size="sm"
               className={TOUCH_BUTTON}
