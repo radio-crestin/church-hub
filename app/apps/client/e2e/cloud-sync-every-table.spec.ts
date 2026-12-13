@@ -499,6 +499,6 @@ test.describe
         .getByRole('listitem')
         .filter({ hasText: 'Not allowed' })
         .filter({ hasText: before ?? '' })
-      await expect(refused.first()).toContainText('Needs: Edit songs')
+      await expect(refused.first()).toContainText('Requires Edit songs')
     })
   })
