@@ -1,4 +1,5 @@
 export * from './canSeeUserEmails'
+export * from './generateUserToken'
 export * from './getUserUuid'
 export * from './login-pairing'
 export * from './types'

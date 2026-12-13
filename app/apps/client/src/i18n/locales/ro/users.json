@@ -59,5 +59,9 @@
     "sectionTitle": "Acest dispozitiv",
     "sectionBody": "Dacă scoți biserica de pe acest dispozitiv, se șterg și datele ei de aici. Ca să te reconectezi, folosește contul tău sau un link de alăturare.",
     "thisChurch": "această biserică"
+  },
+  "defaultAccounts": {
+    "public": "Public",
+    "worship_team": "Echipa de laudă"
   }
 }

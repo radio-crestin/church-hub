@@ -59,5 +59,9 @@
     "sectionTitle": "This device",
     "sectionBody": "Removing this church also removes its data from this device. To reconnect, sign in again or use a join link.",
     "thisChurch": "this church"
+  },
+  "defaultAccounts": {
+    "public": "Public",
+    "worship_team": "Worship team"
   }
 }

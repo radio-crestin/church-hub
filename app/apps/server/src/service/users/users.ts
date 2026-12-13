@@ -1,5 +1,7 @@
 import { asc, desc, eq, sql } from 'drizzle-orm'
 
+import { DEFAULT_ACCOUNTS } from './defaultAccounts'
+import { generateUserToken } from './generateUserToken'
 import type {
   CreateUserInput,
   CreateUserResult,
@@ -17,19 +19,6 @@ import { createLogger } from '../../utils/logger'
 import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 
 const logger = createLogger('users')
-
-/**
- * Generates a secure random user token
- */
-export function generateUserToken(): string {
-  const bytes = new Uint8Array(24)
-  crypto.getRandomValues(bytes)
-  const base64 = btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '')
-  return `usr_${base64}`
-}
 
 /**
  * Hashes a login password using Argon2id (Bun's built-in, no native dep).
@@ -640,6 +629,7 @@ export function getLocalUsers(withEmail = false): LocalUser[] {
     const records = db
       .select({
         id: users.id,
+        uuid: users.uuid,
         name: users.name,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
@@ -655,6 +645,7 @@ export function getLocalUsers(withEmail = false): LocalUser[] {
       name: u.name,
       isSuperAdmin: u.isSuperAdmin,
       hasPassword: !!u.passwordHash,
+      isDefaultAccount: DEFAULT_ACCOUNTS.some(({ uuid }) => uuid === u.uuid),
       ...(withEmail && { email: u.email }),
     }))
   } catch (error) {

@@ -99,12 +99,16 @@ export function LoginGate({ children }: { children: ReactNode }) {
 
   // A single passwordless account requires no choice — unless the user just
   // logged out on purpose, in which case we show the picker so they stay out.
-  const soleAutoLogin =
-    !!users && users.length === 1 && !users[0].hasPassword && !skipSoleAutoLogin
+  // The accounts every install starts with (Public, Worship Team) are no
+  // choice on the PC.
+  const choices = users?.filter((user) => !user.isDefaultAccount)
+  const soleChoice =
+    choices?.length === 1 && !choices[0].hasPassword ? choices[0] : null
+  const soleAutoLogin = !!soleChoice && !skipSoleAutoLogin
 
   // Auto-login that single passwordless account (fresh install).
   useEffect(() => {
-    if (!needsList || !users || autoLoginTried) return
+    if (!needsList || !soleChoice || autoLoginTried) return
     if (soleAutoLogin) {
       // A deliberate logout suppresses this one auto-login so the user stays out.
       try {
@@ -118,7 +122,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
       }
       setAutoLoginTried(true)
       setAutoLoggingIn(true)
-      const user = users[0]
+      const user = soleChoice
       login(user.id)
         .then(() => refresh())
         // Refused, or from another device, where it needs a pairing code:
@@ -131,7 +135,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
         })
         .finally(() => setAutoLoggingIn(false))
     }
-  }, [needsList, users, autoLoginTried, soleAutoLogin, refresh])
+  }, [needsList, soleChoice, autoLoginTried, soleAutoLogin, refresh])
 
   // LoginScreen already called `login()`, which set the session cookie via its
   // fetch response (it round-trips cross-site in the desktop webview). A pure

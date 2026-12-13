@@ -5,6 +5,10 @@ import { FakeS3 } from './helpers/fake-s3'
 import { withDatabase } from './helpers/plain-secrets'
 import { type Change, published } from './helpers/published-changes'
 import { SyncService } from './helpers/sync-service'
+import {
+  DEFAULT_ACCOUNTS,
+  PUBLIC_ACCOUNT,
+} from '../../server/src/service/users/defaultAccounts'
 
 /**
  * A start seeds each default (a system role and its permissions, a song
@@ -91,6 +95,13 @@ async function publishedRole(name: string): Promise<Change> {
   const [role] = await latestOf('role', (change) => change.data?.name === name)
   expect(role, `role ${name} in the bucket`).toBeTruthy()
   return role
+}
+
+/** The user `uuid` as the church's bucket holds it last. */
+async function publishedUser(uuid: string): Promise<Change> {
+  const [user] = await latestOf('user', (change) => change.uuid === uuid)
+  expect(user, `user ${uuid} in the bucket`).toBeTruthy()
+  return user
 }
 
 /** The church's admin, on a phone, sets a role's permissions; the PC applies it. */
@@ -264,4 +275,48 @@ test('an update from a version that seeded on every start keeps what the church 
   expect(await rolePermissions('viewer')).not.toContain(NEW_PERMISSION)
   expect(await categoryNames()).not.toContain(REMOVED_CATEGORY)
   expect(await setting(REMOVED_SETTING)).toBeNull()
+})
+
+test('the default accounts reach the church once, each under its one uuid, and a deletion keeps one away', async () => {
+  for (const account of DEFAULT_ACCOUNTS) {
+    const [inChurch] = await latestOf(
+      'user',
+      (change) => change.uuid === account.uuid,
+    )
+    expect(inChurch?.op, account.key).toBe('upsert')
+  }
+  const users = (await (await api.get('/api/users')).json()).data as {
+    id: number
+    name: string
+  }[]
+  const publicName = (await publishedUser(PUBLIC_ACCOUNT.uuid)).data?.name
+  const user = users.find((entry) => entry.name === publicName)
+  expect((await api.delete(`/api/users/${user?.id}`)).ok()).toBe(true)
+  // A deletion is no pending change: wait for the church to have it.
+  await expect
+    .poll(
+      async () => {
+        await api.post('/api/sync/now')
+        return (await publishedUser(PUBLIC_ACCOUNT.uuid)).op
+      },
+      { timeout: 60_000, intervals: [500, 1000, 2000] },
+    )
+    .toBe('delete')
+
+  // A start that never seeded it (an older version's database, its local
+  // deletion forgotten): the church deleted it, so it is not made again.
+  const sent = await restartPc((db) => {
+    db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+      `user:${PUBLIC_ACCOUNT.key}`,
+    )
+    db.prepare('DELETE FROM sync_tombstones WHERE entity_uuid = ?').run(
+      PUBLIC_ACCOUNT.uuid,
+    )
+  })
+
+  expect(sent).toEqual([])
+  const after = (await (await api.get('/api/users')).json()).data as {
+    name: string
+  }[]
+  expect(after.map((entry) => entry.name)).not.toContain(publicName)
 })
