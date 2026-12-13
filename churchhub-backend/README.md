@@ -92,7 +92,7 @@ connects two relay-only peers through the TURN server.
 
 The one writer of every church's synced library
 (`docs/design/cloud-sync-and-shared-library.md` §3-6). A church server
-registers, owned by a Google account or as a guest (`POST /sync/churches`),
+registers, owned by an account (a verified email) or as a guest (`POST /sync/churches`),
 mints device tokens for its users (`POST …/devices`), and every device writes
 through `POST …/changes` (roles and users included, T-173): authenticated by
 its token, each change authorized against its author's permissions (a phone's
