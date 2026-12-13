@@ -14,9 +14,10 @@ import { decodeHtmlEntities } from '../text-search/text/decodeHtmlEntities'
 import { joinedTokens } from '../text-search/text/joinedTokens'
 import { joinedWordVariants } from '../text-search/text/joinedWordVariants'
 import {
-  addVocabularyWords,
   getVocabulary,
+  isVocabularyLoaded,
   resetVocabulary,
+  updateVocabulary,
 } from '../text-search/vocabularyStore'
 
 const logger = createLogger('song-search')
@@ -129,6 +130,7 @@ export function updateSearchIndex(songId: number): void {
     const normalizedContent = normalizeForIndex(combinedContent)
 
     // Update standard FTS index: its row is the song's own rowid (T-218)
+    const removed = indexedSongWords([songId])
     db.query('DELETE FROM songs_fts WHERE rowid = ?').run(songId)
     db.query(`
       INSERT INTO songs_fts (rowid, song_id, title, category_name, content)
@@ -142,12 +144,9 @@ export function updateSearchIndex(songId: number): void {
     )
 
     // A song saved a moment ago is found with a typo straight away.
-    addVocabularyWords(
-      SONGS_FTS_TABLE,
-      indexedWords(
-        `${normalizedTitle} ${normalizedCategory} ${normalizedContent}`,
-      ),
-    )
+    updateVocabulary(SONGS_FTS_TABLE, removed, [
+      indexedWords([normalizedTitle, normalizedCategory, normalizedContent]),
+    ])
     // …and compared as a version with what it says now.
     refreshLibrarySong(songId)
 
@@ -167,7 +166,9 @@ export function removeFromSearchIndex(songId: number): void {
     logger.debug(`Removing song from search index: ${songId}`)
 
     const db = getRawDatabase()
+    const removed = indexedSongWords([songId])
     db.query('DELETE FROM songs_fts WHERE rowid = ?').run(songId)
+    updateVocabulary(SONGS_FTS_TABLE, removed, [])
     removeLibrarySong(songId)
 
     // Otherwise a deleted song keeps showing up in cached result sets.
@@ -220,25 +221,55 @@ export function writeSongsSearchIndex(songIds: number[]): void {
     category_name: string
     content: string
   }>
+  const removed = indexedSongWords(songIds)
   db.query(`DELETE FROM songs_fts WHERE rowid IN (${placeholders})`).run(
     ...songIds,
   )
   const ftsInsert = db.query(
     'INSERT INTO songs_fts (rowid, song_id, title, category_name, content) VALUES (?, ?, ?, ?, ?)',
   )
+  const tracksVocabulary = isVocabularyLoaded(SONGS_FTS_TABLE)
+  const added: string[][] = []
   for (const song of songs) {
-    ftsInsert.run(
-      song.id,
-      song.id,
-      normalizeForIndex(joinSearchTitles(song.title, song.alternate_titles)),
-      normalizeForIndex(song.category_name),
-      normalizeForIndex(song.content),
+    const title = normalizeForIndex(
+      joinSearchTitles(song.title, song.alternate_titles),
     )
+    const category = normalizeForIndex(song.category_name)
+    const content = normalizeForIndex(song.content)
+    ftsInsert.run(song.id, song.id, title, category, content)
+    if (tracksVocabulary) added.push(indexedWords([title, category, content]))
   }
-  // Clear the search cache and vocabulary since the index changed
   clearSearchCache()
-  resetVocabulary(SONGS_FTS_TABLE)
   for (const songId of songIds) refreshLibrarySong(songId)
+  // The vocabulary takes these songs' words, instead of being dropped: a
+  // first sync indexes a library slice by slice, and every search between
+  // two slices then reloaded it whole (up to ~0.7 s on a phone). Last, so
+  // nothing here fails after it.
+  updateVocabulary(SONGS_FTS_TABLE, removed, added)
+}
+
+/**
+ * The words of these songs' rows in the FTS index, one list per row, for a
+ * loaded vocabulary to forget before the rows change (none when it isn't
+ * loaded: the next search reads it whole).
+ */
+function indexedSongWords(songIds: number[]): string[][] {
+  if (!isVocabularyLoaded(SONGS_FTS_TABLE)) return []
+  const placeholders = songIds.map(() => '?').join(',')
+  const rows = getRawDatabase()
+    .query(
+      `SELECT title, category_name, content FROM songs_fts WHERE rowid IN (${placeholders})`,
+    )
+    .all(...songIds) as IndexedSongTexts[]
+  return rows.map((row) =>
+    indexedWords([row.title, row.category_name, row.content]),
+  )
+}
+
+interface IndexedSongTexts {
+  title: string | null
+  category_name: string | null
+  content: string | null
 }
 
 /**
@@ -366,10 +397,9 @@ export function rebuildSearchIndex(
   }
 }
 
-/** The words the FTS tokenizer stores for an indexed text. */
-function indexedWords(normalizedText: string): string[] {
-  return normalizedText
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length > 0)
+const WORD_RE = /[\p{L}\p{N}]+/gu
+
+/** The words the FTS tokenizer stores for a row's normalized columns. */
+function indexedWords(columns: (string | null)[]): string[] {
+  return columns.join(' ').toLowerCase().match(WORD_RE) ?? []
 }
