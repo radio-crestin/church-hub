@@ -4,12 +4,16 @@ import { expect, type Page, test } from '@playwright/test'
 
 /**
  * The bundled Bible and songs write Romanian's ș ț with a comma below, not
- * the cedilla ş ţ, and a song title its lyrics spell with diacritics has
- * them. Search finds both however the letters are typed: with comma-below
- * letters, with cedillas (an old keyboard) or without diacritics.
+ * the cedilla ş ţ, a Romanian song writes ă, not the ã of an old encoding,
+ * and a song title its lyrics spell with diacritics has them. Search finds
+ * both however the letters are typed: with comma-below letters, with
+ * cedillas (an old keyboard) or without diacritics.
  */
 
 const CEDILLA = /[şţŞŢ]/
+const TILDE_A = /[ãÃ]/
+/** Letters only Romanian writes, of the languages whose ã is right. */
+const ROMANIAN = /[ăĂîÎșțȘȚ]/
 
 const fixture = (name: string) =>
   fileURLToPath(
@@ -22,6 +26,13 @@ const GENESIS_1_1 = 'La început, Dumnezeu a făcut cerurile și pământul.'
 const FIXED_TITLE = 'Când mă strigă sfântul Miel'
 /** A bundled title that had cedillas. */
 const COMMA_BELOW_TITLE = 'Mare e Domnul și de laudă e demn'
+/** A bundled title that was "Al Sãu Cuvânt plin de slavã". */
+const BREVE_A_TITLE = 'Al Său Cuvânt plin de slavă'
+
+interface SongFixture {
+  title: string
+  slides: { content: string }[]
+}
 
 async function firstBibleResult(page: Page, query: string) {
   await page
@@ -38,6 +49,16 @@ test('the bundled Bible and songs have no cedilla letters', () => {
   for (const name of ['default-bibles.json', 'default-songs.json']) {
     expect(CEDILLA.test(readFileSync(fixture(name), 'utf8')), name).toBe(false)
   }
+})
+
+test('no bundled Romanian song keeps the ã of an old encoding', () => {
+  const songs = JSON.parse(
+    readFileSync(fixture('default-songs.json'), 'utf8'),
+  ) as SongFixture[]
+  const withTildeA = songs
+    .map((song) => [song.title, ...song.slides.map((s) => s.content)].join(' '))
+    .filter((text) => TILDE_A.test(text) && ROMANIAN.test(text))
+  expect(withTildeA).toEqual([])
 })
 
 test('the Romanian Bible names its books with comma-below letters', async ({
@@ -83,6 +104,10 @@ test.describe('Song search finds the bundled titles with their letters', () => {
         'Mare e Domnul şi de laudă e demn',
         'mare e domnul si de lauda e demn',
       ],
+    ],
+    [
+      BREVE_A_TITLE,
+      ['Al Sãu Cuvânt plin de slavã', 'al sau cuvant plin de slava'],
     ],
   ] as const) {
     for (const query of queries) {
