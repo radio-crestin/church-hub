@@ -43,7 +43,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { ensureShell, SHELL_BINARY, shellEntry } from './review-shell'
@@ -58,7 +58,6 @@ import {
 
 const USAGE =
   'usage: bun app/scripts/review-build.ts <task id, e.g. T-023> [--out <dir>]'
-const SIDECAR = 'church-hub-sidecar'
 const CLIENT_DIST = 'client-dist'
 
 function parseArgs() {
@@ -166,22 +165,33 @@ function copyShell(shell: string, layout: Layout) {
   return layout.app
 }
 
-/** The newest compiled sidecar for this OS, named as Tauri's bundler names it. */
-function copySidecar(app: string, layout: Layout) {
-  const bin = join(app, 'tauri', 'bin')
-  const newest = readdirSync(bin)
-    .filter((file) => file.startsWith(`${SIDECAR}-`))
-    .sort(
-      (a, b) => statSync(join(bin, b)).mtimeMs - statSync(join(bin, a)).mtimeMs,
-    )[0]
-  if (!newest) throw new Error(`no ${SIDECAR}-* in ${bin}`)
-  const name = process.platform === 'win32' ? `${SIDECAR}.exe` : SIDECAR
-  copyFileSync(
-    join(bin, newest),
-    join(layout.exeDir, name),
-    constants.COPYFILE_FICLONE,
+/**
+ * Each external binary (tauri.conf.json `externalBin`: the sidecar, FFmpeg),
+ * its newest build for this OS, named as Tauri's bundler names it.
+ */
+function copyExternalBins(app: string, layout: Layout) {
+  const conf = JSON.parse(
+    readFileSync(join(app, 'tauri', 'tauri.conf.json'), 'utf8'),
   )
-  return newest
+  const bin = join(app, 'tauri', 'bin')
+  const copied = (conf.bundle.externalBin as string[]).map((entry) => {
+    const base = basename(entry)
+    const newest = readdirSync(bin)
+      .filter((file) => file.startsWith(`${base}-`))
+      .sort(
+        (a, b) =>
+          statSync(join(bin, b)).mtimeMs - statSync(join(bin, a)).mtimeMs,
+      )[0]
+    if (!newest) throw new Error(`no ${base}-* in ${bin}`)
+    const name = process.platform === 'win32' ? `${base}.exe` : base
+    copyFileSync(
+      join(bin, newest),
+      join(layout.exeDir, name),
+      constants.COPYFILE_FICLONE,
+    )
+    return newest
+  })
+  return copied.join(', ')
 }
 
 /** The task's bundle resources (tauri.conf.json), the web client aside. */
@@ -256,7 +266,7 @@ step('app copied', () => copyShell(shell, layout))
 step('client', () =>
   buildClient(app, port, join(layout.resources, CLIENT_DIST)),
 )
-step('sidecar copied', () => copySidecar(app, layout))
+step('binaries copied', () => copyExternalBins(app, layout))
 step('resources', () => copyResources(app, layout))
 step('settings', () => writeSettings(layout, taskId, port, dataDir))
 step('identity', () => renameMacApp(layout, taskId, name))

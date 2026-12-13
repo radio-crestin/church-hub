@@ -69,7 +69,6 @@ const SERVER_ONLY_PACKAGES = [
   'google-auth-library',
   'googleapis',
   'music-metadata',
-  'obs-websocket-js',
   'posthog-node',
   'ppt-to-text',
   'spessasynth_core',

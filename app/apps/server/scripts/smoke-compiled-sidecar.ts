@@ -9,7 +9,8 @@
  * The binary is laid out like the desktop bundle (macOS: inside
  * `<App>.app/Contents/MacOS/` with resources in `Contents/Resources/`;
  * Windows: resources next to it; Linux, as the .deb and AppImage:
- * `usr/bin/` with resources in `usr/lib/church-hub/`), it gets the resources
+ * `usr/bin/` with resources in `usr/lib/church-hub/`; FFmpeg next to the
+ * binary on every OS, as `externalBin`), it gets the resources
  * folder as the desktop shell passes it, and its database lives in a temp
  * folder, never in real app data.
  *
@@ -18,6 +19,7 @@
  * Prints one line per check and exits 1 on the first failure.
  */
 import {
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -31,6 +33,7 @@ import { join, resolve } from 'node:path'
 import { type Subprocess, spawn } from 'bun'
 
 import { setLinuxRunpath } from './setLinuxRunpath'
+import { signMacBinary } from './signMacBinary'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
@@ -38,11 +41,22 @@ import {
   DEFAULT_BACKGROUND_MEDIA_RESOURCE_DIR,
 } from '../src/service/background-media/constants'
 import {
+  FFMPEG_BINARY,
+  ffmpegBinFile,
+} from '../src/service/livestream/stream-engine/ffmpeg/ffmpegBinFile'
+import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
+import {
   OS_STORE_SERVICE,
   osEntryName,
 } from '../src/service/secret-store/data-key/osKeyStore'
 
 const PORT = 3098
+/** Where `bun install` fetched this OS's FFmpeg (scripts/fetch-ffmpeg.ts). */
+const FETCHED_FFMPEG = resolve(
+  import.meta.dir,
+  '../../../tauri/bin',
+  ffmpegBinFile(hostTargetTriple()),
+)
 // 127.0.0.1, not "localhost": Bun on Linux resolves localhost to ::1 first
 // while the server binds IPv4 only, so a fetch would hang.
 const BASE_URL = `http://127.0.0.1:${PORT}`
@@ -126,6 +140,8 @@ async function compile(binaryPath: string) {
   if (!existsSync(binaryPath)) throw new Error(`no binary at ${binaryPath}`)
   // As compile.ts leaves it, so the check runs the sidecar the AppImage ships.
   if (process.platform === 'linux') await setLinuxRunpath(binaryPath)
+  // Signed with its own entitlements, as compile.ts signs the bundled one.
+  if (process.platform === 'darwin') signMacBinary(binaryPath, 'sidecar')
 }
 
 /**
@@ -195,6 +211,9 @@ async function main() {
     binDir,
     process.platform === 'win32' ? 'sidecar.exe' : 'sidecar',
   )
+  // FFmpeg next to the sidecar, as Tauri's externalBin installs it.
+  const exe = process.platform === 'win32' ? '.exe' : ''
+  copyFileSync(FETCHED_FFMPEG, join(binDir, `${FFMPEG_BINARY}${exe}`))
   let proc: Subprocess<'ignore', 'pipe', 'pipe'> | undefined
   /** The run's throwaway key in the OS secret store, removed at the end. */
   let osKeyId: string | null = null
@@ -353,6 +372,27 @@ async function main() {
         )
       },
     )
+    await check(
+      'the bundled FFmpeg runs next to the sidecar (the stream encoder probe)',
+      async () => {
+        const res = await fetch(`${BASE_URL}/api/livestream/source/encoder`, {
+          headers: { cookie: await adminCookie() },
+        })
+        const { data } = (await res.json()) as { data?: { encoder: string } }
+        process.stdout.write(`  video encoder: ${data?.encoder}\n`)
+        return res.status === 200 && !!data?.encoder
+      },
+    )
+    await check('the bundled FFmpeg speaks SRT and RTMPS', () => {
+      const protocols = Bun.spawnSync([
+        FETCHED_FFMPEG,
+        '-hide_banner',
+        '-protocols',
+      ])
+        .stdout.toString()
+        .split(/\s+/)
+      return ['srt', 'rtmps'].every((p) => protocols.includes(p))
+    })
     await check(
       'no ReferenceError on the way',
       () => !output.stderr.includes('ReferenceError'),

@@ -214,6 +214,21 @@ export function setOBSStatusProvider(
   getOBSStatusCallback = callback
 }
 
+// The running stream, for new clients (null: none started by Church Hub)
+let getLivestreamStatusCallback:
+  | (() => LivestreamStatusMessage['payload'] | null)
+  | null = null
+
+/**
+ * Register a callback that gives a new WebSocket client the stream Church
+ * Hub runs, so a page opened mid-stream shows it live, YouTube or not.
+ */
+export function setLivestreamStatusProvider(
+  callback: () => LivestreamStatusMessage['payload'] | null,
+) {
+  getLivestreamStatusCallback = callback
+}
+
 // Callback to get initial music player state for new clients
 let getMusicStateCallback:
   | (() => MusicPlayerStateMessage['payload'] | null)
@@ -316,6 +331,16 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
         `Failed to send initial OBS status to ${clientId}: ${error}`,
       )
     }
+  }
+
+  const livestreamStatus = getLivestreamStatusCallback?.()
+  if (livestreamStatus) {
+    ws.send(
+      JSON.stringify({
+        type: 'livestream_status',
+        payload: livestreamStatus,
+      } satisfies LivestreamStatusMessage),
+    )
   }
 
   // Send initial music player state to the new client
@@ -803,8 +828,10 @@ export type StreamStartStep =
   | 'creating_broadcast'
   | 'waiting_for_ready'
   | 'delay_before_stream'
+  | 'starting_engine'
   | 'starting_obs'
   | 'completed'
+  | 'cancelled'
   | 'error'
 
 export type StreamStartProgressMessage = {
@@ -815,6 +842,8 @@ export type StreamStartProgressMessage = {
     message: string
     broadcastId?: string
     error?: string
+    /** A refused start: what the pages explain and offer to fix. */
+    errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
     updatedAt: number
   }
 }

@@ -1,19 +1,19 @@
 import { Check, Loader2, type LucideIcon } from 'lucide-react'
 
-interface DataLocationOptionProps {
+interface RadioCardProps {
   icon: LucideIcon
   title: string
   caption: string
   selected: boolean
-  /** The choice is being made (the sign-in is open): a spinner shows. */
+  /** The choice is being made (a sign-in is open): a spinner shows. */
   busy?: boolean
   disabled: boolean
   onSelect: () => void
   testId: string
 }
 
-/** One choice of where the church's data lives: a radio drawn as a card. */
-export function DataLocationOption({
+/** One choice among a few, each explained: a radio drawn as a card. */
+export function RadioCard({
   icon: Icon,
   title,
   caption,
@@ -22,7 +22,7 @@ export function DataLocationOption({
   disabled,
   onSelect,
   testId,
-}: DataLocationOptionProps) {
+}: RadioCardProps) {
   return (
     <button
       type="button"

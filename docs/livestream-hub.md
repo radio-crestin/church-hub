@@ -8,9 +8,20 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
 | --- | --- | --- |
 | Stream session | `app/apps/server/src/service/livestream/stream-session/` | One `StreamSession` per Start…Stop. `stream-control` starts and ends it. Listeners (`onStreamSession`) run synchronously on `started`, `updated` and `ended`. Its `folder` (`2026-12-13_10-00_<id>`) names the stream locally (`<data>/streams/<folder>/`) and in S3 (`<prefix>/<folder>/`). |
 | Live events | `app/apps/server/src/service/live-events/` | `onLiveEvent(listener)` gets every `LiveEvent` (`types.ts`): the event's name, the stream (YouTube URL, title, HLS URL, offset), what the presentation holds (`LiveContent`: song id and slide, verses, announcement, media) and the screens' state (presenting, blanked, OBS scene). The names are in `LIVE_EVENT_NAMES`. Listeners must return at once and queue slow work. |
-| Stream engine | `service/livestream/stream-engine/` (bundled ffmpeg) | Sources `obs-direct` (today's flow), `obs-relay` (OBS → RTMP ingest → ffmpeg) and `camera` (ffmpeg capture, hardware encoder first). It pushes to YouTube's ingestion URL and writes the local HLS (below). |
+| Stream engine | `service/livestream/stream-engine/` (bundled ffmpeg) | Sources `obs-direct` (today's flow), `obs-relay` (OBS → SRT ingest, the key as passphrase → ffmpeg) and `camera` (ffmpeg capture, hardware encoder first). It pushes to YouTube's ingestion URL and writes the local HLS (below). |
 | HLS uploader | `service/livestream/hls/` | Watches the session's local HLS folder. Uploads each segment and playlist to S3 as it appears, adds the WebVTT subtitles rendition and the master playlist, writes `metadata/events.jsonl`, and sets `hlsUrl` on the session. |
 | Webhooks | `service/webhooks/` | Each webhook has a URL and a secret (both sealed on the PC) and the events it receives. Each event is a signed `POST` of the `LiveEvent`: the format, delivery and signature are in [webhooks.md](webhooks.md). |
+
+### Stream engine: OBS, YouTube, Stop and quit
+
+- **OBS → Church Hub** needs OBS 28 or newer (read with obs-websocket's `GetVersion`): the Stream source page says so, and Set up OBS refuses an older one. OBS streams SRT to `srt://<address>:<port>?mode=caller&passphrase=<ingest key>&…`; the passphrase shows in OBS's Server field.
+- **Church Hub's URL in OBS is recognised by its passphrase**, a key Church Hub gave out (the current one or one of the last 20, sealed in `server_secrets`), whatever address it names: an OBS on another computer keeps an address that may have changed. A new key, port or address reaches such an OBS without asking; any other destination, an SRT one too, changes only after the user agrees.
+- **OBS's own destination** is kept (sealed) when Set up OBS replaces it: the first one only, until Restore gives it back, and never a Church Hub one.
+- **Before a start**, where OBS sends must fit the source: `obs-relay` while OBS sends elsewhere, or `obs-direct` while it still sends to Church Hub, is refused (`errorCode` on the `stream_start_progress` message), and the page offers the Stream source page to fix it. With OBS not connected, nothing is checked.
+- **YouTube gets RTMPS only** (`cdn.ingestionInfo.rtmpsIngestionAddress`): over plain RTMP its stream key would cross the network readable. The macOS and Linux FFmpeg builds use OpenSSL and get the OS's CA bundle (`SSL_CERT_FILE`); Windows' uses Schannel and the system store.
+- **Stop cancels a start** at its next step, the countdown and a camera waiting for its first picture included, and ends what it began. A start that fails or is cancelled leaves no FFmpeg.
+- **FFmpeg on macOS** is signed with the camera and microphone entitlements only: [macos-signing.md](macos-signing.md).
+- **Quitting the app** ends a relay or camera stream properly: the shell writes `SIDECAR SHUTDOWN` to the sidecar's stdin and waits up to 15 s; the sidecar stops the stream (playlist ended, YouTube broadcast ended) within 10 s, then exits. OBS's own stream to YouTube goes on.
 
 ### Local HLS folder (stream engine → HLS uploader)
 
@@ -42,5 +53,8 @@ What the HLS uploader writes, while Settings › Live Stream › HLS & S3 is on 
 
 Known limits:
 
+- **The stream keys are on FFmpeg's command line:** the SRT passphrase in the listener URL, YouTube's stream key in the RTMPS URL. FFmpeg 9.1 reads neither from a file (`-/` loads only FFmpeg's own options, not `-i` or protocol options), so another user signed in to the same computer can see them with `ps` on macOS and Linux. Church Hub never logs them.
+
 - **The subtitles lead the picture** by the ingest latency: a cue is timed when the screens changed, the video segment's EXT-X-PROGRAM-DATE-TIME when the engine received its frames, which left the camera or OBS a moment earlier.
 - **The HLS URL is announced before its first segment exists:** webhooks and events carry it from `stream.started`, and it answers 404 until the first segment and the master playlist are up, a few seconds later.
+

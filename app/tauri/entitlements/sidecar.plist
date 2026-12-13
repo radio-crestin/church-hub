@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  church-hub-sidecar's entitlements (signMacBinary.ts, from compile.ts):
+  Bun's JavaScriptCore compiles JavaScript at run time (MAP_JIT), which the
+  hardened runtime allows only with allow-jit. Nothing else: no camera or
+  microphone (FFmpeg captures), no DYLD variables, no unsigned memory.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+</dict>
+</plist>

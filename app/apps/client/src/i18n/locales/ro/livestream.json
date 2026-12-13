@@ -42,8 +42,6 @@
       "step2Instruction2": "Mergi la Tools → WebSocket Server Settings",
       "step2Instruction3": "Bifează „Enable WebSocket server” și pune parola de mai sus",
       "step3Description": "Copiază parola și pune-o în OBS → Tools → WebSocket Server Settings:",
-      "copy": "Copiază",
-      "copied": "Copiat!",
       "addressTitle": "Adresa OBS",
       "addressDescription": "Adresa calculatorului pe care rulează OBS: „localhost” dacă e acesta, altfel adresa lui IP.",
       "addressPlaceholder": "localhost",
@@ -62,9 +60,15 @@
       "creating_broadcast": "Se creează transmisiunea",
       "waiting_for_ready": "Se așteaptă YouTube",
       "delay_before_stream": "Se pregătește transmisiunea",
+      "starting_engine": "Se pornește transmisiunea",
       "starting_obs": "Se pornește OBS",
       "completed": "Transmisiunea a pornit",
       "error": "Eroare la pornirea transmisiunii"
+    },
+    "refused": {
+      "notOnChurchHub": "OBS nu transmite la Church Hub. Configurează-l mai întâi.",
+      "stillOnChurchHub": "OBS încă transmite la Church Hub. Pune mai întâi la loc setările lui.",
+      "open": "Deschide Sursa transmisiunii"
     },
     "cancelConfirm": {
       "title": "Anulezi pornirea transmisiunii?",
@@ -233,6 +237,9 @@
   "settingsPages": {
     "navLabel": "Setările transmisiunii live",
     "openPage": "Deschide Live Stream",
+    "source": {
+      "button": "Setări sursă"
+    },
     "youtube": {
       "button": "Setări YouTube"
     },
@@ -262,6 +269,7 @@
     },
     "railGroup": "Setări",
     "rail": {
+      "source": "Sursa transmisiunii",
       "youtube": "YouTube",
       "obs": "OBS",
       "mixer": "Mixer audio",
@@ -269,7 +277,8 @@
       "hls": "HLS și S3"
     },
     "overview": {
-      "description": "Tot ce trebuie pentru transmisiune: canalul YouTube, OBS, mixerul audio și scenele.",
+      "description": "Tot ce trebuie pentru transmisiune: de unde vine, canalul YouTube, OBS, mixerul audio și scenele.",
+      "source": "OBS, OBS prin Church Hub sau o cameră",
       "youtube": "Canalul, șablonul și detaliile fiecărei transmisiuni noi",
       "obs": "Legătura cu OBS Studio și parola ei",
       "mixer": "Mixerul și canalele comutate odată cu scenele",
@@ -382,6 +391,101 @@
     "steps": {
       "title": "Configurează OBS o singură dată"
     }
+  },
+  "sourceSettings": {
+    "title": "Sursa transmisiunii",
+    "subtitle": "De unde vin imaginea și sunetul transmisiunii. Prin Church Hub, transmisiunea ajunge și pe web (HLS).",
+    "source": {
+      "title": "Sursa",
+      "description": "Alege una.",
+      "stopFirst": "Transmisiunea rulează: oprește-o ca să-i schimbi sursa sau setările.",
+      "obs-direct": {
+        "title": "OBS → YouTube",
+        "caption": "OBS trimite transmisiunea direct pe YouTube. Church Hub o pornește și schimbă scenele."
+      },
+      "obs-relay": {
+        "title": "OBS → Church Hub",
+        "caption": "OBS trimite transmisiunea la Church Hub, care o dă mai departe pe YouTube și pe web, neschimbată."
+      },
+      "camera": {
+        "title": "Cameră",
+        "caption": "Church Hub transmite pe YouTube și pe web o cameră și un microfon conectate la acest calculator. Fără OBS."
+      }
+    },
+    "relay": {
+      "title": "Unde transmite OBS",
+      "description": "În OBS: Settings › Stream, Service „Custom”, unul dintre serverele de mai jos și Stream Key gol. Church Hub le poate completa pentru tine.",
+      "port": "Port",
+      "portHint": "1935, dacă nu îl folosește alt program.",
+      "serverLocal": "Server, pentru OBS de pe acest calculator",
+      "serverLan": "Server, pentru OBS de pe alt calculator",
+      "newKey": "Cheie nouă",
+      "keyframes": "În OBS, pune Output › Keyframe Interval la 2 s: transmisiunea pe web are nevoie de asta.",
+      "obs": {
+        "notConnected": "Church Hub nu e conectat la OBS: scrie-le tu în OBS sau <obs>conectează OBS</obs> mai întâi.",
+        "usesChurchHub": "OBS transmite la Church Hub.",
+        "elsewhere": "OBS transmite în altă parte.",
+        "outdated": "OBS transmite la Church Hub cu o adresă sau o cheie veche.",
+        "tooOld": "Church Hub are nevoie de OBS 28 sau mai nou. Ai OBS {{version}}.",
+        "setUp": "Configurează OBS",
+        "restore": "Pune la loc setările OBS",
+        "failed": "OBS nu a primit schimbarea: {{error}}",
+        "stillOnChurchHub": "OBS transmite încă la Church Hub."
+      },
+      "setUpConfirm": {
+        "title": "Schimbi setările de transmisie din OBS?",
+        "message": "OBS va transmite la Church Hub (Settings › Stream: serverul Church Hub, cu cheia lui, și Stream Key gol). Church Hub păstrează setările de acum ale OBS și se oferă să le pună la loc când alegi din nou „OBS → YouTube”.",
+        "confirm": "Schimbă setările OBS"
+      },
+      "restoreConfirm": {
+        "title": "Pui la loc setările de transmisie ale OBS?",
+        "message": "OBS va transmite unde transmitea înainte ca Church Hub să le schimbe.",
+        "confirm": "Pune-le la loc"
+      },
+      "newKeyConfirm": {
+        "title": "Creezi o cheie nouă?",
+        "message": "Church Hub îi dă noua cheie lui OBS dacă e conectat la el; altfel scrie-o tu în OBS, ca OBS să poată transmite în continuare la Church Hub.",
+        "confirm": "Creează o cheie nouă"
+      },
+      "portInvalid": "Alege un port între 1024 și 65535.",
+      "keyHint": "Cheia e în adresa serverului (SRT, criptat). O cheie nouă schimbă adresa."
+    },
+    "camera": {
+      "title": "Camera și microfonul",
+      "description": "Ce captează acest calculator și la ce calitate trimite.",
+      "video": "Cameră",
+      "firstCamera": "Prima cameră găsită",
+      "noCamera": "Nu s-a găsit nicio cameră",
+      "audio": "Microfon",
+      "firstMicrophone": "Primul microfon găsit",
+      "noSound": "Fără sunet",
+      "refresh": "Caută din nou dispozitivele",
+      "devicesFailed": "Dispozitivele nu au putut fi listate: {{error}}",
+      "resolution": "Rezoluție",
+      "fps": "Cadre pe secundă",
+      "fpsValue": "{{fps}} fps",
+      "videoBitrate": "Bitrate video (kbit/s)",
+      "videoBitrateHint": "4500 pentru 1080p; 2500 pentru 720p.",
+      "audioBitrate": "Bitrate audio (kbit/s)",
+      "encoder": "Encoder",
+      "encoderHardware": "{{name}}, prin hardware: procesorul rămâne liber",
+      "encoderSoftware": "{{name}}, pe procesor: niciun encoder hardware nu merge pe acest calculator",
+      "encoderChecking": "Se verifică encoderul…",
+      "videoBitrateInvalid": "Alege un bitrate video între 500 și 20000 kbit/s."
+    },
+    "cancel": "Anulează",
+    "saveFailed": "Nu s-a salvat: {{error}}",
+    "loadFailed": "Setările sursei nu s-au putut încărca: {{error}}"
+  },
+  "sourceStatus": {
+    "waitingForObs": "Se așteaptă OBS",
+    "receivingFromObs": "Primește de la OBS",
+    "toYouTubeAndWeb": "YouTube și web (HLS)",
+    "webOnly": "Doar pe web (HLS): YouTube nu e configurat",
+    "restarts_one": "Repornită o dată",
+    "restarts_few": "Repornită de {{count}} ori",
+    "restarts_other": "Repornită de {{count}} de ori",
+    "stopped": "Oprită: {{error}}"
   },
   "mixerSettings": {
     "title": "Setări mixer audio",

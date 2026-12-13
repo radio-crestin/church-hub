@@ -8,6 +8,7 @@ import path from 'node:path'
 import { $ } from 'bun'
 
 import { setLinuxRunpath } from './setLinuxRunpath'
+import { signMacBinary } from './signMacBinary'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import packageJson from '../../../package.json'
 
@@ -130,6 +131,11 @@ async function main() {
   console.log('\x1b[34mCopying MIDI native modules...\x1b[0m')
   copyMidiPrebuilds(os, arch)
 
+  // The bundled FFmpeg (Tauri externalBin bin/church-hub-ffmpeg), this
+  // target's only: a build without it must not pass.
+  console.log('\x1b[34mFetching FFmpeg...\x1b[0m')
+  await $`bun ${path.join(__dirname, 'fetch-ffmpeg.ts')} --strict`
+
   // No credentials are embedded in the binary: Google OAuth (YouTube AND the
   // Drive backup) goes through Church Hub's backend, which holds the client
   // id/secret server-side.
@@ -139,6 +145,7 @@ async function main() {
   // (the backend's, getBackendBaseUrl).
   await $`bun build --compile --production --minify --minify-syntax --target bun --env=${'CHURCH_HUB_BUILD_*'} --bundle ./src/index.ts ${WORKER_ENTRYPOINTS.map((entry) => `./${entry}`)} --outfile ${outfile}`
   if (os === 'linux') await setLinuxRunpath(outfile)
+  if (os === 'darwin') signMacBinary(outfile, 'sidecar')
 
   console.log('\x1b[32mDone! Binary created at:\x1b[0m', outfile)
 }

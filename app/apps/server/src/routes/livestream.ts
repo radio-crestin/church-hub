@@ -7,6 +7,7 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
 }
 
 import { LIVESTREAM_PERMISSIONS } from './livestream-permissions'
+import { handleStreamSourceRoutes } from './stream-source'
 import { holdsPermission } from '../middleware/permissions'
 import {
   type CheckPermission,
@@ -93,6 +94,14 @@ export async function handleLivestreamRoutes(
   context: RequestContext | null,
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/livestream/')) return null
+  const sourceResponse = await handleStreamSourceRoutes(
+    req,
+    url,
+    handleCors,
+    checkPermission,
+    context,
+  )
+  if (sourceResponse) return sourceResponse
   const refused = checkRoutePermission(
     req,
     url.pathname,
@@ -950,12 +959,14 @@ export async function handleLivestreamRoutes(
         ),
       )
     } else {
+      // Refused (OBS sends elsewhere) or cancelled (Stop): no server fault.
+      const status = result.refused || result.cancelled ? 409 : 500
       return handleCors(
         req,
-        new Response(JSON.stringify({ error: result.error }), {
-          status: 500,
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({ error: result.error, refused: result.refused }),
+          { status, headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
   }

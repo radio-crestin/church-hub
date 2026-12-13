@@ -323,6 +323,21 @@ jobs:
             --outfile "$OUTFILE" \
             ./src/index.ts
 
+      # The sidecar's own entitlements (Bun's JIT only), as compile.ts signs
+      # the one it builds: Tauri gives external binaries none of their own.
+      - name: Sign the sidecar with its entitlements
+        if: runner.os == 'macOS'
+        working-directory: app/apps/server
+        shell: bash
+        run: bun scripts/signMacBinary.ts "../../tauri/bin/church-hub-sidecar-${{ matrix.sidecar_suffix }}" sidecar
+
+      # The bundled FFmpeg (externalBin bin/church-hub-ffmpeg) for the target,
+      # not the runner: the Intel Mac is cross-built on an ARM runner.
+      - name: Fetch FFmpeg for the target
+        working-directory: app/apps/server
+        shell: bash
+        run: bun scripts/fetch-ffmpeg.ts ${{ matrix.rust_target }} --strict
+
       - name: Verify sidecar binary
         shell: bash
         run: |

@@ -72,27 +72,33 @@
   !insertmacro CH_UPDATEFILEASSOC
 !macroend
 
-; Pre-install hook - make sure the sidecar is gone before files are replaced.
-; The app stops it before handing over to the installer; this covers a
-; sidecar that outlived the app anyway. Tauri's own check only looks for
-; church-hub.exe, and a locked church-hub-sidecar.exe would be skipped
-; silently by the installer, leaving a new app next to an old sidecar.
+; Stops a process of the app by its .exe name, if it runs.
 ; Same per-user / per-machine split as Tauri's own CheckIfAppIsRunning.
-!macro NSIS_HOOK_PREINSTALL
+!macro CH_STOP_PROCESS EXE
   !if "${INSTALLMODE}" == "currentUser"
-    nsis_tauri_utils::FindProcessCurrentUser "church-hub-sidecar.exe"
+    nsis_tauri_utils::FindProcessCurrentUser "${EXE}"
   !else
-    nsis_tauri_utils::FindProcess "church-hub-sidecar.exe"
+    nsis_tauri_utils::FindProcess "${EXE}"
   !endif
   Pop $R0
   ${If} $R0 = 0
-    DetailPrint "Stopping church-hub-sidecar.exe"
+    DetailPrint "Stopping ${EXE}"
     !if "${INSTALLMODE}" == "currentUser"
-      nsis_tauri_utils::KillProcessCurrentUser "church-hub-sidecar.exe"
+      nsis_tauri_utils::KillProcessCurrentUser "${EXE}"
     !else
-      nsis_tauri_utils::KillProcess "church-hub-sidecar.exe"
+      nsis_tauri_utils::KillProcess "${EXE}"
     !endif
     Pop $R0
     Sleep 500
   ${EndIf}
+!macroend
+
+; Pre-install hook - make sure the sidecar and the stream's FFmpeg are gone
+; before files are replaced. The app stops them before handing over to the
+; installer; this covers ones that outlived the app anyway. Tauri's own check
+; only looks for church-hub.exe, and a locked .exe would be skipped silently
+; by the installer, leaving a new app next to an old sidecar or FFmpeg.
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro CH_STOP_PROCESS "church-hub-sidecar.exe"
+  !insertmacro CH_STOP_PROCESS "church-hub-ffmpeg.exe"
 !macroend

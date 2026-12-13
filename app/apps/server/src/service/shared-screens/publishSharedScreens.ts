@@ -15,7 +15,7 @@ import { refreshShareQr } from './showShareQr'
 import type { SharedScreen } from './types'
 import { log } from '../../utils/fileLogger'
 import { onDisplayChange, onPresentationStateBroadcast } from '../../websocket'
-import { obsConnection } from '../livestream/obs/connection'
+import { obsConnection } from '../livestream/obs/websocket-client'
 import { getPresentationState } from '../presentation'
 import type { PresentationState } from '../presentation/types'
 

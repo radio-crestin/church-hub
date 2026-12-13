@@ -458,6 +458,9 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
         app_state
             .shutting_down
             .store(false, std::sync::atomic::Ordering::SeqCst);
+        app_state
+            .server_exited
+            .store(false, std::sync::atomic::Ordering::SeqCst);
         let mut server_lock = app_state.server.lock();
         *server_lock = Some(child);
         Some(app_state.shutting_down.clone())
@@ -507,6 +510,9 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                     if let Some(app_state) = app_handle_clone.try_state::<AppState>() {
                         let mut server_lock = app_state.server.lock();
                         *server_lock = None;
+                        app_state
+                            .server_exited
+                            .store(true, std::sync::atomic::Ordering::SeqCst);
                     }
 
                     let intentional = shutting_down
@@ -538,6 +544,48 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
     Ok(())
 }
 
+/// Kills what the sidecar started (a running stream's FFmpeg) along with it:
+/// the sidecar's hard kill would leave it streaming, holding its port and,
+/// on Windows, its .exe locked against an update. Windows ends the whole
+/// tree, the sidecar included; macOS and Linux end its child processes.
+fn kill_sidecar_children(sidecar_pid: u32) {
+    let pid = sidecar_pid.to_string();
+    #[cfg(windows)]
+    let result = {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        Command::new("taskkill")
+            .args(["/F", "/T", "/PID", &pid])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+    };
+    #[cfg(unix)]
+    let result = Command::new("pkill").args(["-KILL", "-P", &pid]).output();
+    if let Err(err) = result {
+        crate::logging::log_line(
+            "WARN",
+            &format!("[sidecar] could not stop its child processes: {err}"),
+        );
+    }
+}
+
+/// How long a stop waits for the sidecar to shut down by itself: a relay or
+/// camera stream it runs ends properly (FFmpeg closes its files, the YouTube
+/// broadcast ends) within 10 s; nothing else takes long.
+const SIDECAR_EXIT_WAIT: Duration = Duration::from_secs(15);
+
+/// Whether the sidecar exited within `limit`.
+fn wait_for_exit(exited: &std::sync::atomic::AtomicBool, limit: Duration) -> bool {
+    let deadline = Instant::now() + limit;
+    while Instant::now() < deadline {
+        if exited.load(std::sync::atomic::Ordering::SeqCst) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    exited.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
     println!("[sidecar] Shutting down server...");
     if let Some(app_state) = app_handle.try_state::<AppState>() {
@@ -546,26 +594,25 @@ pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
         app_state
             .shutting_down
             .store(true, std::sync::atomic::Ordering::SeqCst);
-        let mut server_lock = app_state.server.lock();
-        if server_lock.is_none() {
+        // Taken out of the lock: the process-event loop takes it on exit.
+        let server = app_state.server.lock().take();
+        let Some(mut server) = server else {
             println!("[sidecar] Server is not running. Shutdown not needed.");
             return Ok(());
-        }
-        if let Some(mut server) = server_lock.take() {
-            server.write("SIDECAR SHUTDOWN\n".as_bytes()).ok();
-            match server.kill() {
-                Ok(_) => {
-                    println!("[sidecar] Server terminated successfully.");
-                    return Ok(());
-                }
-                Err(err) => {
-                    let msg = format!("Failed to terminate sidecar: {err}");
-                    println!("[sidecar] {msg}");
-                    crate::report::error("sidecar-shutdown", &msg, serde_json::json!({}));
-                    return Err(err.to_string());
-                }
-            }
         };
+        server.write("SIDECAR SHUTDOWN\n".as_bytes()).ok();
+        if wait_for_exit(&app_state.server_exited, SIDECAR_EXIT_WAIT) {
+            println!("[sidecar] Server shut down by itself.");
+            return Ok(());
+        }
+        kill_sidecar_children(server.pid());
+        if let Err(err) = server.kill() {
+            let msg = format!("Failed to terminate sidecar: {err}");
+            println!("[sidecar] {msg}");
+            crate::report::error("sidecar-shutdown", &msg, serde_json::json!({}));
+            return Err(err.to_string());
+        }
+        println!("[sidecar] Server terminated successfully.");
     }
     Ok(())
 }

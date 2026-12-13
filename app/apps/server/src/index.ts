@@ -48,6 +48,8 @@ import {
   initializeOBSAutoConnect,
   initializeOBSCallbacks,
 } from './service/livestream/obs'
+import { endEngineStreamBeforeExit } from './service/livestream/stream-control'
+import { killOrphanedFfmpeg } from './service/livestream/stream-engine'
 import {
   initializeMIDI,
   setAllLEDs,
@@ -435,6 +437,9 @@ async function runFinalizeBoot(): Promise<void> {
   t = performance.now()
   initializeOBSCallbacks()
   logTiming('init_obs_callbacks', t)
+
+  // A stream FFmpeg the last run left (a force quit) stops streaming now.
+  killOrphanedFfmpeg()
 }
 
 /**
@@ -718,7 +723,14 @@ async function startRealServer(): Promise<void> {
  * port) alive: closeDatabase throws "database is locked" while prepared
  * statements are alive, which left the server running (T-149).
  */
+const STREAM_STOP_ON_EXIT_MS = 10_000
+let shuttingDown = false
 async function shutdown() {
+  if (shuttingDown) return
+  shuttingDown = true
+  // A relay or camera stream ends properly: its playlist closed, its
+  // YouTube broadcast ended (the shell waits for it, src/server.rs).
+  await endEngineStreamBeforeExit(STREAM_STOP_ON_EXIT_MS)
   // The PC lets the live state go, so a browser can present at once.
   await stopLiveSync()
   try {

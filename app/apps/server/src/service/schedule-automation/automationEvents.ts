@@ -38,3 +38,11 @@ export function onOutputsChanged(
     })
   }
 }
+
+/**
+ * A camera stream (no OBS) started or stopped: the programs whose start or
+ * stop trigger is the stream hear it as they hear OBS's.
+ */
+export function onCameraStreamChanged(isStreaming: boolean): void {
+  void runTriggers({ event: isStreaming ? 'stream_started' : 'stream_stopped' })
+}

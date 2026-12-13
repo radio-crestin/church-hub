@@ -16,11 +16,37 @@ export interface MockObs {
   /** The stream goes live or ends, through OBS's in-between state. */
   setStreaming: (active: boolean) => void
   setRecording: (active: boolean) => void
+  /** Where OBS streams to (Settings › Stream), as Church Hub last set it. */
+  streamService: () => StreamService
+  /** The operator changes OBS's Settings › Stream by hand. */
+  setStreamService: (service: StreamService) => void
+  /** Plays another OBS version (GetVersion). */
+  setObsVersion: (version: string) => void
+}
+
+export interface StreamService {
+  streamServiceType: string
+  streamServiceSettings: Record<string, unknown>
+}
+
+/** OBS set up for YouTube, as before Church Hub changes anything. */
+export const OBS_YOUTUBE_SERVICE: StreamService = {
+  streamServiceType: 'rtmp_common',
+  streamServiceSettings: {
+    service: 'YouTube - RTMPS',
+    server: 'rtmps://a.rtmps.youtube.com:443/live2',
+    key: 'obs-own-youtube-key',
+  },
 }
 
 interface MockObsOptions {
   /** Already streaming when Church Hub connects. */
   streaming?: boolean
+  /**
+   * Called when Church Hub starts or stops OBS's stream, with where OBS
+   * streams to: a spec pushes a stream there, as OBS would.
+   */
+  onStream?: (active: boolean, service: StreamService) => void
 }
 
 const OP = {
@@ -34,10 +60,13 @@ const OP = {
 
 export async function startMockObs({
   streaming: streamingAtStart = false,
+  onStream,
 }: MockObsOptions = {}): Promise<MockObs> {
   let streaming = streamingAtStart
+  let streamService: StreamService = structuredClone(OBS_YOUTUBE_SERVICE)
   let recording = false
   let scene = 'Live'
+  let obsVersion = '31.0.2'
   const server = new WebSocketServer({
     host: '127.0.0.1',
     port: 0,
@@ -66,6 +95,19 @@ export async function startMockObs({
         return { outputActive: streaming }
       case 'GetRecordStatus':
         return { outputActive: recording }
+      case 'GetVersion':
+        return { obsVersion, obsWebSocketVersion: '5.5.0', rpcVersion: 1 }
+      case 'GetStreamServiceSettings':
+        return structuredClone(streamService)
+      case 'SetStreamServiceSettings':
+        streamService = {
+          streamServiceType: String(data.streamServiceType),
+          streamServiceSettings: data.streamServiceSettings as Record<
+            string,
+            unknown
+          >,
+        }
+        return {}
       default:
         return {}
     }
@@ -96,6 +138,7 @@ export async function startMockObs({
       })
       if (type === 'StartStream' || type === 'StopStream') {
         streaming = type === 'StartStream'
+        onStream?.(streaming, streamService)
         send(ws, OP.Event, {
           eventType: 'StreamStateChanged',
           eventIntent: 64,
@@ -128,6 +171,13 @@ export async function startMockObs({
         outputActive: active,
         outputState: outputState(active),
       })
+    },
+    streamService: () => structuredClone(streamService),
+    setStreamService: (service) => {
+      streamService = structuredClone(service)
+    },
+    setObsVersion: (version) => {
+      obsVersion = version
     },
     setRecording: (active) => {
       recording = active
