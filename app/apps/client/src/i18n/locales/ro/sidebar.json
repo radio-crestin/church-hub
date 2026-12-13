@@ -120,14 +120,14 @@
     "recommended": "Recomandat",
     "native": {
       "title": "Aplicația desktop",
-      "body": "Merge fără internet și controlează proiectorul."
+      "body": "Controlează proiectorul de pe calculatorul bisericii, chiar și fără internet."
     },
     "web": {
       "title": "Aplicația web",
       "body": "Se deschide ca o aplicație, fără să descarci nimic.",
       "install": "Instalează",
       "homeScreen": "Apasă Partajează, apoi „Adaugă pe ecranul principal”.",
-      "dock": "În Safari, alege Fișier › Adaugă în Dock."
+      "dock": "Alege Fișier › Adaugă în Dock."
     }
   }
 }
