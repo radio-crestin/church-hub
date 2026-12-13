@@ -159,6 +159,7 @@ test.describe("The computer's server", () => {
 
   /** Long enough for the boot heartbeat (app_started) to have gone. */
   const SETTLE_MS = 4000
+  const CLIENT_ERROR = 'E2E error a declined device posted'
 
   test('reports nothing before the computer accepts, and only under its id while the switch is on', async () => {
     const standIn = await startPostHogStandIn()
@@ -197,6 +198,19 @@ test.describe("The computer's server", () => {
           $process_person_profile: false,
         })
       }
+
+      // A device's error posted for the local log never goes on to PostHog
+      // under the computer's answer: only the device's own SDK sends it.
+      const api = await playwrightRequest.newContext({
+        baseURL: server.baseURL,
+      })
+      const posted = await api.post('/api/client-errors', {
+        data: { errors: [{ message: CLIENT_ERROR, source: 'e2e' }] },
+      })
+      expect(posted.ok()).toBeTruthy()
+      await api.dispose()
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+      expect(JSON.stringify(standIn.events)).not.toContain(CLIENT_ERROR)
 
       standIn.events.length = 0
       await boot({ ...accepted, enabled: false })
