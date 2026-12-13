@@ -60,6 +60,7 @@ import {
   shutdownMIDI,
 } from './service/midi'
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
+import { onMixingEvent, startMixing } from './service/mixing'
 import { getFileById } from './service/music/getFiles'
 import {
   addMultipleToNowPlaying,
@@ -125,6 +126,7 @@ import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
   broadcastMIDIMessage,
+  broadcastMixingEvent,
   broadcastMusicState,
   handleWebSocketClose,
   handleWebSocketMessage,
@@ -545,6 +547,11 @@ async function startRealServer(): Promise<void> {
   t = performance.now()
   void initializeMIDI()
   logTiming('init_midi', t)
+
+  // Mixing: pages hear the console's status and strips; this computer's
+  // console connects again (not awaited: it may not answer yet).
+  onMixingEvent(broadcastMixingEvent)
+  void startMixing()
 
   // Load MIDI shortcuts configuration from database
   t = performance.now()
