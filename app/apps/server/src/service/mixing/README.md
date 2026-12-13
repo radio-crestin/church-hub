@@ -89,7 +89,7 @@ applyTracked({
   reason: string | null,  // what it was for: "Amazing grace", "Scene: Predica"
   groupId?: string,        // changes undone together (one override switch); made when omitted
   userId?: number | null,  // the person who asked (operator, undo, an applied AI proposal)
-  userRule?: boolean,      // the user's own moved mute rules: no protected-strip or step checks
+  userRule?: boolean,      // the user's saved settings (default mix, scene/song overrides, moved mute rules): no protected-strip or step checks
 }): Promise<{
   groupId: string,
   applied: MixChange[],    // logged: id, before → after, source, reason, time, user

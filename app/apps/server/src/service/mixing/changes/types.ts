@@ -31,8 +31,10 @@ export interface TrackedApply {
   /** The person who asked, for `operator`, `undo` and an applied `ai` proposal. */
   userId?: number | null
   /**
-   * The user's own mute rules (the scene rules moved from the livestream
-   * mixer): their intent, so the protected-strip and step checks don't apply.
+   * The user's saved settings (the default mix, scene and song overrides,
+   * the mute rules moved from the livestream mixer): their intent, so the
+   * protected-strip and step checks don't apply; they still apply to the
+   * assistant and to heuristic automation.
    * Locks and the rate limit still do.
    */
   userRule?: boolean
