@@ -1,7 +1,7 @@
 import { createLogger } from '~/utils/logger'
 import {
   type ChurchBinding,
-  forgetChurchBinding,
+  forgetRemovedChurch,
   noteChurchRemoved,
 } from './churchBinding'
 import { fetchDevice } from './fetchDevice'
@@ -20,7 +20,7 @@ export async function reloadIfRemoved(binding: ChurchBinding): Promise<void> {
     logger.warn('The sync service refused this device, but it is still joined')
   } catch (error) {
     if (error instanceof DeviceRefusedError) {
-      forgetChurchBinding(binding.churchId)
+      forgetRemovedChurch(binding.churchId)
       noteChurchRemoved()
       window.location.reload()
     } else logger.warn('Could not check whether this device was removed', error)
