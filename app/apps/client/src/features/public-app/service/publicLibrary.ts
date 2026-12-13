@@ -6,6 +6,7 @@ import {
   readLibraryShard,
 } from '@church-hub/song-formats'
 
+import { startupText } from '~/features/startup/startupText'
 import { fetchFromInternet } from './fetchFromInternet'
 import { isLibraryManifest } from '../utils/isLibraryManifest'
 import { shardUrl } from '../utils/shardUrl'
@@ -22,10 +23,13 @@ export async function fetchManifest(
 ): Promise<LibraryManifest | null> {
   const response = await fetchFromInternet(manifestUrl, { cache: 'no-cache' })
   if (response.status === 404 || response.status === 403) return null
-  if (!response.ok) throw new Error(`Manifest: ${response.status}`)
+  if (!response.ok)
+    throw new Error(
+      startupText('libraryLoadFailed', { status: String(response.status) }),
+    )
   const manifest: unknown = await response.json()
   if (!isLibraryManifest(manifest)) {
-    throw new Error(`Not a library manifest: ${manifestUrl}`)
+    throw new Error(startupText('libraryInvalid'))
   }
   return manifest
 }
@@ -46,7 +50,12 @@ export async function fetchLibrarySongs(
       const response = await fetchFromInternet(
         shardUrl(shard.path, manifestUrl),
       )
-      if (!response.ok) throw new Error(`Shard: ${response.status}`)
+      if (!response.ok)
+        throw new Error(
+          startupText('songsDownloadFailed', {
+            status: String(response.status),
+          }),
+        )
       const { songs } = await readLibraryShard(
         new Uint8Array(await response.arrayBuffer()),
         shard,

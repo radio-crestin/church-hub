@@ -37,11 +37,6 @@ function formatDate(ms: number): string {
   return new Date(ms).toLocaleString()
 }
 
-/** Compact, unit-agnostic label for an interval pill: 6→"6h", 24→"1d", 168→"7d". */
-function intervalLabel(hours: number): string {
-  return hours % 24 === 0 ? `${hours / 24}d` : `${hours}h`
-}
-
 const INTERVAL_OPTIONS = [6, 12, 24, 48, 168]
 
 const MIN_RETAINED_BACKUPS = 1
@@ -473,7 +468,13 @@ export function BackupManager() {
                               : 'text-fg-label hover:bg-hover hover:text-fg'
                           }`}
                         >
-                          {intervalLabel(h)}
+                          {h % 24 === 0
+                            ? t('sections.backup.cloud.auto.short.days', {
+                                count: h / 24,
+                              })
+                            : t('sections.backup.cloud.auto.short.hours', {
+                                count: h,
+                              })}
                         </button>
                       )
                     })}

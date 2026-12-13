@@ -781,7 +781,7 @@
     "apiUrl": {
       "title": "Conexiune la server",
       "label": "Adresa serverului",
-      "hint": "Introdu linkul de conectare din Church Hub, de exemplu http://192.168.1.100:3000/api/auth/user/usr_TOKEN.",
+      "hint": "Lipește linkul de conectare din Church Hub de pe calculatorul bisericii.",
       "settingsDescription": "Alege serverul la care se conectează aplicația mobilă.",
       "testConnection": "Testează conexiunea",
       "testing": "Se testează…",
@@ -789,8 +789,8 @@
       "save": "Salvează și continuă",
       "saved": "Adresa serverului a fost salvată",
       "connectionSuccess": "Conexiune stabilită",
-      "joinedByInvite": "Conectat prin invitație la {{church}}",
-      "joinedByInviteUnnamed": "Conectat prin invitație",
+      "joinedByInvite": "Conectat printr-o invitație la {{church}}",
+      "joinedByInviteUnnamed": "Conectat printr-o invitație",
       "scan": "Scanează codul QR",
       "authTokenDetected": "Cod de acces detectat",
       "reconnect": "Reconectează",
@@ -805,7 +805,7 @@
       },
       "errors": {
         "emptyUrl": "Introdu adresa serverului.",
-        "invalidUrl": "Introdu o adresă validă, de exemplu http://192.168.1.100:3000/api/auth/user/usr_TOKEN.",
+        "invalidUrl": "Verifică adresa sau lipește linkul complet de conectare din Church Hub.",
         "connectionFailed": "Nu s-a putut stabili conexiunea la server. Verifică adresa și încearcă din nou.",
         "testFirst": "Testează conexiunea înainte să salvezi.",
         "cameraDenied": "Church Hub are nevoie de cameră ca să scaneze codul. Permite accesul din setările telefonului.",
@@ -813,28 +813,28 @@
       },
       "start": {
         "title": "Church Hub pe telefon",
-        "description": "După conectare, vezi aici cântările, prezentările și proiecția de pe calculatorul bisericii.",
+        "description": "Conectează-te ca să vezi cântările, prezentările și slide-urile de pe calculatorul bisericii.",
         "connect": {
           "title": "Conectează-te la calculatorul bisericii",
           "hint": "Scanează codul QR din Church Hub de pe calculator."
         },
-        "withoutComputer": "Nu ai calculatorul bisericii la îndemână?",
+        "withoutComputer": "Nu ești lângă calculatorul bisericii?",
         "browse": {
           "title": "Răsfoiește cântările și Biblia",
-          "hint": "Doar de citit, din biblioteca publică Church Hub."
+          "hint": "Poți citi cântările și versetele din biblioteca publică, fără să le modifici."
         },
         "demo": {
-          "title": "Încearcă demo-ul",
-          "hint": "O biserică demo, ca să încerci aplicația. Nu se păstrează nimic.",
-          "offline": "Demo-ul are nevoie de internet. Conectează telefonul, apoi încearcă din nou."
+          "title": "Încearcă demonstrația",
+          "hint": "Încearcă Church Hub cu date de exemplu. Modificările nu se salvează.",
+          "offline": "Conectează telefonul la internet ca să încerci demonstrația."
         }
       },
       "phoneMode": {
         "demo": {
-          "title": "Biserică demo",
-          "leave": "Ieși din demo",
-          "notice": "Biserică demo. Nu se păstrează nimic din ce schimbi.",
-          "description": "Ești în biserica demo. Nu se păstrează nimic din ce schimbi."
+          "title": "Biserică de exemplu",
+          "leave": "Închide demonstrația",
+          "notice": "Demonstrație. Modificările nu se salvează.",
+          "description": "Folosești o biserică de exemplu. Modificările nu se salvează."
         }
       },
       "browse": {
@@ -844,8 +844,8 @@
           "bible": "Biblia"
         },
         "offline": {
-          "title": "Răsfoirea are nevoie de internet",
-          "hint": "Conectează telefonul, apoi încearcă din nou."
+          "title": "Nu ai conexiune la internet",
+          "hint": "Conectează telefonul la internet și încearcă din nou."
         },
         "retry": "Încearcă din nou",
         "bible": {
@@ -853,7 +853,7 @@
           "chapter": "Capitolul",
           "previous": "Capitolul anterior",
           "next": "Capitolul următor",
-          "unavailable": "Biblia nu poate fi citită acum."
+          "unavailable": "Nu s-a putut încărca Biblia. Încearcă din nou mai târziu."
         }
       }
     },
@@ -895,7 +895,7 @@
     },
     "database": {
       "title": "Administrarea bazei de date",
-      "description": "Administrează locația și copiile de rezervă ale bazei de date SQLite.",
+      "description": "Vezi unde e salvată baza de date și gestionează copiile de rezervă.",
       "path": "Calea bazei de date",
       "copyPath": "Copiază calea",
       "openFolder": "Deschide folderul",
@@ -920,7 +920,7 @@
         },
         "categories": {
           "title": "Alege datele de importat",
-          "copyAndMigrate": "Copiere și migrare (recomandat)",
+          "copyAndMigrate": "Importă tot (recomandat)",
           "copyAndMigrateDescription": "Copiază toată baza de date și îi actualizează structura. Alege opțiunea pentru baze de date din versiuni mai vechi.",
           "orSelectiveImport": "Sau alege doar anumite date",
           "songs": "Cântări",
@@ -942,11 +942,11 @@
       "toast": {
         "pathCopied": "Calea bazei de date a fost copiată",
         "exportSuccess": "Baza de date a fost exportată în {{path}}",
-        "exportFailed": "Nu s-a putut exporta baza de date ({{error}}).",
+        "exportFailed": "Nu s-a putut exporta baza de date ({{error}}). Verifică folderul de destinație și încearcă din nou.",
         "openFolderFailed": "Nu s-a putut deschide folderul. Verifică dacă calea este corectă.",
         "importSuccess": "Baza de date a fost importată. Se reîncarcă…",
-        "importFailed": "Nu s-a putut importa baza de date ({{error}}).",
-        "restartFailed": "Nu s-a putut reporni serverul ({{error}})."
+        "importFailed": "Nu s-a putut importa baza de date ({{error}}). Verifică fișierul și încearcă din nou.",
+        "restartFailed": "Nu s-a putut reporni serverul ({{error}}). Repornește Church Hub."
       }
     },
     "backup": {
@@ -960,7 +960,7 @@
       },
       "expired": {
         "title": "Reconectează Google Drive",
-        "description": "Sesiunea Google a expirat, iar copiile de rezervă sunt puse pe pauză. Reconectează contul ca să le reiei.",
+        "description": "Sesiunea Google a expirat. Reconectează contul ca să reiei salvarea copiilor de rezervă.",
         "button": "Reconectează"
       },
       "status": {
@@ -995,7 +995,7 @@
       "restoreModal": {
         "title": "Restaurezi copia de rezervă?",
         "message": "Se va restaura copia de rezervă din {{date}}.",
-        "warning": "Toate datele actuale de pe acest calculator vor fi înlocuite. Baza de date actuală se păstrează într-o copie de rezervă separată.",
+        "warning": "Se vor înlocui datele actuale din Church Hub de pe acest calculator. Aplicația păstrează separat o copie de rezervă a bazei de date actuale.",
         "cancel": "Anulează",
         "confirm": "Restaurează",
         "restoring": "Se restaurează…"
@@ -1023,9 +1023,9 @@
         "confirm": "Șterge"
       },
       "storage": {
-        "summary": "{{used}} folosit din {{total}} · {{free}} liber",
+        "summary": "Spațiu folosit: {{used}} din {{total}} · Disponibil: {{free}}",
         "warningTitle": "Spațiu insuficient în Google Drive",
-        "warningMessage": "Ai {{free}} liberi în Google Drive, iar următoarea copie de rezervă are nevoie de aproximativ {{needed}}. Eliberează spațiu ca să poți face în continuare copii de rezervă."
+        "warningMessage": "Spațiu disponibil în Google Drive: {{free}}. Următoarea copie de rezervă necesită aproximativ {{needed}}. Eliberează spațiu ca să poți face în continuare copii de rezervă."
       },
       "local": {
         "title": "Copie de rezervă locală",
@@ -1036,12 +1036,12 @@
         "chooseFolder": "Alege folder",
         "clearFolder": "Scoate",
         "pathPlaceholder": "Calea completă, de ex., /Users/eu/CopiiChurchHub",
-        "folderHint": "Copiile de rezervă au aceleași nume ca în Google Drive. Cele vechi se șterg după aceeași limită.",
+        "folderHint": "Copiile locale au aceleași nume ca în Google Drive. Se păstrează același număr de copii.",
         "button": "Fă o copie locală",
         "backingUp": "Se face copia…",
         "lastBackup": "Ultima copie de rezervă locală",
         "listTitle": "Copii de rezervă locale",
-        "empty": "Încă nu ai nicio copie de rezervă locală",
+        "empty": "Nu ai încă nicio copie de rezervă locală.",
         "pathSaved": "Folderul pentru copii de rezervă a fost salvat",
         "pathCleared": "Copiile de rezervă locale au fost oprite",
         "toast": {
@@ -1058,18 +1058,18 @@
           "choose": "Alege folderul care conține copia de rezervă",
           "label": "Restaurează din folder",
           "browsing": "Se afișează copiile de rezervă din {{path}}",
-          "stopBrowsing": "Înapoi la folderul de rezervă",
+          "stopBrowsing": "Înapoi la folderul cu copii de rezervă",
           "restore": "Restaurează copia"
         },
         "clearModal": {
-          "title": "Oprești copiile în acest folder?",
+          "title": "Oprești salvarea copiilor în acest folder?",
           "message": "Nu se vor mai salva copii de rezervă locale în acest folder. Cele deja salvate rămân acolo.",
           "confirm": "Scoate folderul"
         },
         "restoreModal": {
           "title": "Restaurezi această copie de rezervă?",
           "message": "Copia de rezervă din {{date}} va înlocui baza de date.",
-          "warning": "Tot ce ai adăugat de atunci se va pierde. O copie a bazei de date actuale rămâne lângă ea, în caz că restaurarea nu reușește.",
+          "warning": "Vei pierde modificările făcute de atunci. Church Hub păstrează separat o copie a bazei de date actuale în caz că restaurarea nu reușește.",
           "cancel": "Anulează",
           "confirm": "Restaurează",
           "restoring": "Se restaurează…"
@@ -1077,7 +1077,7 @@
       },
       "retention": {
         "title": "Număr de copii păstrate",
-        "description": "Google Drive păstrează cele mai recente copii de rezervă, până la {{total}}. Când o copie nouă depășește limita, cea mai veche se șterge automat."
+        "description": "Numărul maxim de copii păstrate în Google Drive este {{total}}. Când atingi limita, fiecare copie nouă o înlocuiește pe cea mai veche."
       },
       "inspectModal": {
         "title": "Conținutul copiei de rezervă",
@@ -1112,18 +1112,18 @@
         "on": "Copiile de rezervă în cloud sunt pornite",
         "off": {
           "title": "Copiile de rezervă în cloud sunt oprite",
-          "description": "Copiile de rezervă folosesc un cont Google: pornește-le și conectează-te cu Google ca să faci gratuit copii de rezervă ale bisericii. Fiecare copie este criptată pe acest calculator înainte să fie trimisă.",
+          "description": "Activează copiile de rezervă și conectează-te cu Google ca să salvezi gratuit datele bisericii. Church Hub criptează copia pe acest calculator înainte de a o încărca.",
           "turnOn": "Activează copiile",
           "cancel": "Anulează",
-          "waiting": "Termină conectarea în browser, apoi revino aici.",
+          "waiting": "Finalizează conectarea în browser, apoi revino aici.",
           "failed": "Nu s-a putut începe conectarea. Verifică conexiunea la internet și încearcă din nou.",
           "timedOut": "Conectarea nu a fost finalizată. Încearcă din nou."
         },
         "usage": "Spațiu folosit: {{used}} din {{total}}",
         "deleteAccount": {
-          "button": "Șterge-mi copiile",
+          "button": "Șterge copiile mele",
           "title": "Ștergi toate copiile de rezervă din cloud?",
-          "message": "Toate copiile de rezervă ale acestui cont vor fi șterse definitiv din Church Hub Cloud, iar copiile în cloud se vor opri pe acest calculator. Sincronizarea în cloud rămâne pornită. Orice pauză sau spațiu suplimentar acordat rămâne valabil timp de 90 de zile. Copiile de pe acest calculator și din Google Drive nu sunt afectate.",
+          "message": "Toate copiile de rezervă ale acestui cont vor fi șterse definitiv din Church Hub Cloud. Calculatorul nu va mai face copii în cloud, dar sincronizarea continuă. Restricțiile de încărcare și spațiul suplimentar se păstrează timp de 90 de zile. Copiile locale și cele din Google Drive rămân intacte.",
           "confirm": "Șterge tot"
         },
         "now": {
@@ -1138,7 +1138,7 @@
           "title": "Copii de rezervă automate",
           "description": "Copiile de rezervă se salvează la intervale regulate în Church Hub Cloud, cât timp aplicația e deschisă.",
           "interval": "Cât de des",
-          "everyHours": "La fiecare {{hours}} ore",
+          "everyHours": "La fiecare {{hours}} h",
           "short": {
             "hours": "{{count}}h",
             "days": "{{count}}z"
@@ -1169,18 +1169,18 @@
         },
         "errors": {
           "cloud_sign_in_required": "Sesiunea ta Church Hub Cloud a expirat. Conectează-te din nou.",
-          "quota_exceeded": "Spațiul gratuit este plin. Șterge o copie mai veche din cloud sau așteaptă să expire cele vechi după 30 de zile.",
-          "too_large": "Baza de date e prea mare pentru o copie de rezervă gratuită.",
+          "quota_exceeded": "Spațiul gratuit e plin. Șterge o copie de rezervă mai veche sau așteaptă să expire una după 30 de zile.",
+          "too_large": "Baza de date e prea mare pentru o copie gratuită în cloud. Salvează o copie de rezervă locală.",
           "daily_limit": "Ai atins limita de copii pentru astăzi. Încearcă din nou mâine.",
           "rate_limited": "Ai făcut prea multe solicitări. Așteaptă un minut și încearcă din nou.",
-          "busy": "Se face deja o copie de rezervă sau e în curs o restaurare.",
+          "busy": "Se salvează sau se restaurează deja o copie de rezervă. Așteaptă să se termine și încearcă din nou.",
           "upload_in_progress": "Încă se încarcă o copie de rezervă. Încearcă din nou peste câteva minute.",
           "backup_unreadable": "Copia de rezervă nu se poate deschide. A fost modificată sau aparține altui cont.",
-          "not_found": "Această copie de rezervă nu mai există.",
+          "not_found": "Această copie de rezervă nu mai există. Alege alta.",
           "service_unreachable": "Nu s-a putut stabili conexiunea cu Church Hub Cloud. Verifică dacă ești conectat la internet.",
-          "not_configured": "Church Hub Cloud nu este disponibil momentan.",
+          "not_configured": "Church Hub Cloud nu e disponibil acum. Încearcă din nou mai târziu.",
           "generic": "A apărut o problemă cu Church Hub Cloud. Încearcă din nou.",
-          "quota_exceeded_details": "Copia de rezervă are nevoie de {{needed}}, dar ai doar {{free}} liberi din {{total}}. Șterge o copie mai veche din cloud sau așteaptă să expire cele vechi după 30 de zile.",
+          "quota_exceeded_details": "Pentru această copie ai nevoie de {{needed}}. Spațiu disponibil: {{free}} din {{total}}. Șterge o copie mai veche sau așteaptă să expire una după 30 de zile.",
           "suspended": "Copiile de rezervă în cloud sunt puse pe pauză pentru acest cont. Cere ajutor echipei Church Hub.",
           "not_available": "Church Hub Cloud nu este disponibil încă în această versiune. Va fi disponibil după o actualizare."
         },

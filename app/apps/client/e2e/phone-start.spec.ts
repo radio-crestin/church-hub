@@ -203,7 +203,7 @@ test.describe('The phone app with no church computer', () => {
 
     // Offline, it says it needs the internet.
     await phone.setOffline(true)
-    await expect(browse).toContainText('Browsing needs the internet')
+    await expect(browse).toContainText('You’re offline')
     await phone.setOffline(false)
     await expect(bible).toContainText(BIBLE_VERSES.genesis1)
 
@@ -221,7 +221,7 @@ test.describe('The phone app with no church computer', () => {
     await app.getByTestId('phone-start-browse').click()
     await app.getByTestId('browse-tab-bible').click()
     await expect(app.getByTestId('phone-browse')).toContainText(
-      'The Bible can’t be read right now.',
+      'Couldn’t load the Bible. Try again later.',
     )
     await app.getByTestId('browse-tab-songs').click()
     await expect(app.getByTestId('phone-browse')).toContainText(
@@ -343,7 +343,7 @@ test.describe('The phone app with no church computer', () => {
     await app.waitForURL(/\/demo\?lang=en&theme=dark$/)
     await waitForApp(app)
     await expect(app.getByTestId('phone-demo-bar')).toContainText(
-      'Nothing you change is kept.',
+      'Changes won’t be saved.',
     )
     // It opens on the control room, the public library's first song live;
     // a song that won't go in is skipped.
@@ -435,7 +435,7 @@ test.describe('The phone app with no church computer', () => {
     await phone.setOffline(true)
     await app.getByTestId('phone-try-demo').click()
     await expect(app.getByTestId('phone-demo-note')).toHaveText(
-      'The demo needs the internet. Connect this phone, then try again.',
+      'Connect your phone to the internet to try the demo.',
     )
     expect(new URL(app.url()).pathname).toBe('/')
 
@@ -475,7 +475,9 @@ test.describe('The phone app with no church computer', () => {
     await expect(card).toContainText('The demo couldn’t start', {
       timeout: 60_000,
     })
-    await expect(card).toContainText('Not a library manifest')
+    await expect(card).toContainText(
+      'Couldn’t read the song list. Try again later.',
+    )
     await expect(card).not.toContainText(
       'Connect to the internet to try the demo',
     )

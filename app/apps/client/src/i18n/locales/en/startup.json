@@ -48,5 +48,8 @@
   "demoFailedHint": "Try again or go back to the start.",
   "backToStart": "Back to start",
   "demoClosed": "The demo was closed",
-  "demoClosedHint": "Open the Church Hub page again and click its church screen."
+  "demoClosedHint": "Open the Church Hub page again and click its church screen.",
+  "libraryLoadFailed": "Couldn’t load the song list ({{status}}). Try again later.",
+  "libraryInvalid": "Couldn’t read the song list. Try again later.",
+  "songsDownloadFailed": "Couldn’t download the songs ({{status}}). Try again later."
 }

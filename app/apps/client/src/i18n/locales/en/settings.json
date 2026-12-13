@@ -775,7 +775,7 @@
     "apiUrl": {
       "title": "Server connection",
       "label": "Server address",
-      "hint": "Enter the sign-in link from Church Hub, for example http://192.168.1.100:3000/api/auth/user/usr_TOKEN.",
+      "hint": "Paste the sign-in link from Church Hub on the church computer.",
       "settingsDescription": "Choose which server the mobile app connects to.",
       "testConnection": "Test connection",
       "testing": "Testing…",
@@ -783,8 +783,8 @@
       "save": "Save and continue",
       "saved": "Server address saved",
       "connectionSuccess": "Connected",
-      "joinedByInvite": "Connected by invite to {{church}}",
-      "joinedByInviteUnnamed": "Connected by invite",
+      "joinedByInvite": "Connected by invitation to {{church}}",
+      "joinedByInviteUnnamed": "Connected by invitation",
       "scan": "Scan the QR code",
       "authTokenDetected": "Access code detected",
       "reconnect": "Reconnect",
@@ -799,7 +799,7 @@
       },
       "errors": {
         "emptyUrl": "Enter a server address.",
-        "invalidUrl": "Enter a valid address, for example http://192.168.1.100:3000/api/auth/user/usr_TOKEN.",
+        "invalidUrl": "Check the address or paste the full sign-in link from Church Hub.",
         "connectionFailed": "Couldn’t connect to the server. Check the address and try again.",
         "testFirst": "Test the connection before saving.",
         "cameraDenied": "Church Hub needs the camera to scan the code. Allow it in the phone settings.",
@@ -807,39 +807,39 @@
       },
       "start": {
         "title": "Church Hub on your phone",
-        "description": "Once connected, you see your church computer’s songs, presentations and projection here.",
+        "description": "Connect to see the songs, presentations, and slides on the church computer.",
         "connect": {
           "title": "Connect to your church computer",
           "hint": "Scan the QR code in Church Hub on the computer."
         },
-        "withoutComputer": "No church computer at hand?",
+        "withoutComputer": "Away from the church computer?",
         "browse": {
           "title": "Browse songs and the Bible",
-          "hint": "Read only, from Church Hub’s public library."
+          "hint": "Read songs and verses from the public library without editing them."
         },
         "demo": {
           "title": "Try the demo",
-          "hint": "A demo church, to try the app. Nothing is kept.",
-          "offline": "The demo needs the internet. Connect this phone, then try again."
+          "hint": "Try Church Hub with sample data. Your changes won’t be saved.",
+          "offline": "Connect your phone to the internet to try the demo."
         }
       },
       "phoneMode": {
         "demo": {
           "title": "Demo church",
           "leave": "Leave the demo",
-          "notice": "Demo church. Nothing you change is kept.",
-          "description": "You’re in the demo church. Nothing you change is kept."
+          "notice": "Demo church. Changes won’t be saved.",
+          "description": "You’re in the demo church. Changes won’t be saved."
         }
       },
       "browse": {
-        "title": "Church Hub library",
+        "title": "Church Hub Library",
         "tabs": {
           "songs": "Songs",
           "bible": "Bible"
         },
         "offline": {
-          "title": "Browsing needs the internet",
-          "hint": "Connect this phone, then try again."
+          "title": "You’re offline",
+          "hint": "Connect this phone to the internet and try again."
         },
         "retry": "Try again",
         "bible": {
@@ -847,7 +847,7 @@
           "chapter": "Chapter",
           "previous": "Previous chapter",
           "next": "Next chapter",
-          "unavailable": "The Bible can’t be read right now."
+          "unavailable": "Couldn’t load the Bible. Try again later."
         }
       }
     },
@@ -889,7 +889,7 @@
     },
     "database": {
       "title": "Database management",
-      "description": "Manage your SQLite database location and backups.",
+      "description": "See where your database is stored and manage backups.",
       "path": "Database path",
       "copyPath": "Copy path",
       "openFolder": "Open folder",
@@ -914,7 +914,7 @@
         },
         "categories": {
           "title": "Choose data to import",
-          "copyAndMigrate": "Copy and migrate (recommended)",
+          "copyAndMigrate": "Import everything (recommended)",
           "copyAndMigrateDescription": "Copies the entire database and updates its structure. Use this for databases from older versions.",
           "orSelectiveImport": "Or choose specific data",
           "songs": "Songs",
@@ -936,11 +936,11 @@
       "toast": {
         "pathCopied": "Database path copied",
         "exportSuccess": "Database exported to {{path}}",
-        "exportFailed": "Couldn’t export the database ({{error}}).",
+        "exportFailed": "Couldn’t export the database ({{error}}). Check the destination folder and try again.",
         "openFolderFailed": "Couldn’t open the folder. Check the path.",
         "importSuccess": "Database imported. Reloading…",
-        "importFailed": "Couldn’t import the database ({{error}}).",
-        "restartFailed": "Couldn’t restart the server ({{error}})."
+        "importFailed": "Couldn’t import the database ({{error}}). Check the file and try again.",
+        "restartFailed": "Couldn’t restart the server ({{error}}). Restart Church Hub."
       }
     },
     "backup": {
@@ -989,7 +989,7 @@
       "restoreModal": {
         "title": "Restore backup?",
         "message": "This restores the backup from {{date}}.",
-        "warning": "This replaces all current data on this computer. A separate backup of the current database is kept.",
+        "warning": "This replaces the current Church Hub data on this computer. The app keeps a separate backup of your current database.",
         "cancel": "Cancel",
         "confirm": "Restore",
         "restoring": "Restoring…"
@@ -1030,12 +1030,12 @@
         "chooseFolder": "Choose folder",
         "clearFolder": "Remove",
         "pathPlaceholder": "Full path, e.g., /Users/me/ChurchHubBackups",
-        "folderHint": "Backups use the same names as in Google Drive. Old backups are deleted according to the same limit.",
+        "folderHint": "Local backups use the same file names and retention limit as Google Drive backups.",
         "button": "Back up locally",
         "backingUp": "Backing up…",
         "lastBackup": "Last local backup",
         "listTitle": "Local backups",
-        "empty": "No local backups yet",
+        "empty": "No local backups yet.",
         "pathSaved": "Backup folder saved",
         "pathCleared": "Local backups turned off",
         "toast": {
@@ -1063,7 +1063,7 @@
         "restoreModal": {
           "title": "Restore this backup?",
           "message": "The database will be replaced with the copy made on {{date}}.",
-          "warning": "You’ll lose everything added since then. A copy of the current database stays next to it in case the restore doesn’t work.",
+          "warning": "Changes made since then will be lost. Church Hub keeps a separate copy of the current database in case the restore fails.",
           "cancel": "Cancel",
           "confirm": "Restore",
           "restoring": "Restoring…"
@@ -1071,7 +1071,7 @@
       },
       "retention": {
         "title": "Number of backups to keep",
-        "description": "Google Drive keeps the {{total}} most recent backups. When a new backup goes over the limit, the oldest one is deleted."
+        "description": "Google Drive keeps up to {{total}} backups. When you reach the limit, each new backup replaces the oldest one."
       },
       "inspectModal": {
         "title": "Backup contents",
@@ -1104,10 +1104,10 @@
         "on": "Cloud backups are on",
         "off": {
           "title": "Cloud backups are off",
-          "description": "Backups use a Google account: turn them on and sign in with Google to back up this church for free. Each backup is encrypted on this computer before it is sent.",
+          "description": "Turn on backups and sign in with Google to back up your church’s data for free. Church Hub encrypts the backup on this computer before uploading it.",
           "turnOn": "Turn on backups",
           "cancel": "Cancel",
-          "waiting": "Finish signing in in your browser, then come back here.",
+          "waiting": "Finish signing in through your browser, then come back here.",
           "failed": "Couldn’t start the sign-in. Check the internet connection and try again.",
           "timedOut": "Sign-in didn’t finish. Try again."
         },
@@ -1115,7 +1115,7 @@
         "deleteAccount": {
           "button": "Delete my backups",
           "title": "Delete all cloud backups?",
-          "message": "This permanently deletes every backup for this account in Church Hub Cloud and turns off cloud backups on this computer. Cloud sync stays on. Any pause or extra storage you were granted stays in effect for 90 days. Backups on this computer and in Google Drive are unaffected.",
+          "message": "This permanently deletes all backups for this account in Church Hub Cloud and stops cloud backups on this computer. Cloud sync stays on. Any upload restrictions or extra storage still apply for 90 days. Local and Google Drive backups stay intact.",
           "confirm": "Delete all"
         },
         "now": {
@@ -1161,18 +1161,18 @@
         },
         "errors": {
           "cloud_sign_in_required": "Your Church Hub Cloud session expired. Sign in again.",
-          "quota_exceeded": "The free storage is full. Delete an older cloud backup, or wait until older ones expire after 30 days.",
-          "too_large": "This database is too large for a free backup.",
+          "quota_exceeded": "Your free storage is full. Delete an older backup or wait for one to expire after 30 days.",
+          "too_large": "This database is too large for a free cloud backup. Save a local backup instead.",
           "daily_limit": "You have reached today’s backup limit. Try again tomorrow.",
           "rate_limited": "Too many requests. Wait a minute and try again.",
-          "busy": "A backup or restore is already running.",
+          "busy": "A backup or restore is in progress. Wait for it to finish and try again.",
           "upload_in_progress": "A backup is still uploading. Try again in a few minutes.",
           "backup_unreadable": "Couldn’t open this backup. It was changed or belongs to another account.",
-          "not_found": "This backup no longer exists.",
+          "not_found": "This backup no longer exists. Choose another backup.",
           "service_unreachable": "Couldn’t reach Church Hub Cloud. Check your internet connection.",
-          "not_configured": "Church Hub Cloud is not available right now.",
+          "not_configured": "Church Hub Cloud is unavailable. Try again later.",
           "generic": "Something went wrong with Church Hub Cloud. Try again.",
-          "quota_exceeded_details": "This backup needs {{needed}}, but only {{free}} of your {{total}} is free. Delete an older cloud backup, or wait until older ones expire after 30 days.",
+          "quota_exceeded_details": "This backup needs {{needed}}. You have {{free}} free out of {{total}}. Delete an older backup or wait for one to expire after 30 days.",
           "suspended": "Cloud backups are paused for this account. Contact Church Hub for help.",
           "not_available": "Church Hub Cloud is not available in this version yet. It will be available after an update."
         },
