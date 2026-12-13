@@ -29,6 +29,7 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
 
 - `index.m3u8`: an EVENT playlist (`hls_playlist_type event`) with `EXT-X-PROGRAM-DATE-TIME` on its segments (`hls_flags program_date_time+temp_file`). It ends with `EXT-X-ENDLIST` once the stream stops.
 - `segment_00000.ts`, `segment_00001.ts`, …: MPEG-TS, about 4 s each. A segment is complete once the playlist lists it.
+- When FFmpeg starts again mid-stream (a crash, OBS back), the same playlist goes on (`append_list`): the next segment takes the next number, never a name already listed, after one `EXT-X-DISCONTINUITY` per restart. So the uploader never overwrites a segment already in the bucket.
 
 ### S3 layout of one stream
 
