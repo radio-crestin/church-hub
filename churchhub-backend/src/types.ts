@@ -199,8 +199,6 @@ export interface Bindings {
    * admin listener.
    */
   ADMIN_PANEL_PATH?: string
-  /** The admin sign-in's callback (default: <the request's base>/admin/callback). */
-  ADMIN_REDIRECT_URI?: string
   /**
    * The web app's sign-in page the panel links to ("Open web app"),
    * default: /login on the panel's own host (the hub's web app).

@@ -118,5 +118,9 @@
     "text": "Open this page in the app",
     "open": "Open",
     "dismiss": "Close"
+  },
+  "deletion": {
+    "wrongAccount": "That was another account, so nothing was deleted. Sign in with {{email}} and try again.",
+    "failed": "Your account wasn’t deleted. Try again."
   }
 }

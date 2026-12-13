@@ -12,20 +12,29 @@ const FAILED_KEY = 'church-hub-account-deletion-failed'
 /** The answer to a deletion's confirming sign-in. */
 export type DeletionReturn =
   | { kind: 'deleted'; appleRevokeFailed: boolean; churchIds: string[] }
-  | { kind: 'deletionFailed'; error: string; returnTo: string }
+  | ({ kind: 'deletionFailed'; returnTo: string } & DeletionFailure)
+
+/** Why a deletion didn't happen (`wrong_account`, …), and the account it was for. */
+export interface DeletionFailure {
+  error: string
+  email: string
+}
 
 /** A path of this site (never another origin's address). */
 const ownPath = (path: string) =>
   path.startsWith('/') && !path.startsWith('//') ? path : '/'
 
 /**
- * Starts deleting the signed-in account: the backend answers its
- * provider's sign-in (Google's or Apple's), where the same account signs
- * in again to confirm; it comes back to SIGN_IN_RETURN_PATH
- * (finishSignIn). `churchIds`: the churches it opens, forgotten here once
- * it is deleted.
+ * Starts deleting the signed-in account (`email`): the backend answers its
+ * provider's sign-in (Google's, Apple's or an email code), where the same
+ * account signs in again to confirm; it comes back to SIGN_IN_RETURN_PATH
+ * (finishSignIn), signed out of that sign-in. `churchIds`: the churches it
+ * opens, forgotten here once it is deleted.
  */
-export async function startAccountDeletion(churchIds: string[]): Promise<void> {
+export async function startAccountDeletion(
+  email: string,
+  churchIds: string[],
+): Promise<void> {
   const nonce = crypto.randomUUID()
   const returnTo = `${window.location.pathname}${window.location.search}`
   savePendingSignIn({
@@ -33,7 +42,7 @@ export async function startAccountDeletion(churchIds: string[]): Promise<void> {
     slug: null,
     add: false,
     rest: null,
-    deletion: { returnTo, churchIds },
+    deletion: { email, returnTo, churchIds },
   })
   const { url } = await memberRequest<{ url: string }>(
     '/account/deletion',
@@ -46,14 +55,14 @@ export async function startAccountDeletion(churchIds: string[]): Promise<void> {
 /** What the provider's answer says of the deletion it confirms. */
 export function deletionReturn(
   params: URLSearchParams,
-  { returnTo, churchIds }: PendingDeletion,
+  { email, returnTo, churchIds }: PendingDeletion,
 ): DeletionReturn {
   if (params.get('deleted') === '1') {
     const appleRevokeFailed = params.get('appleRevoke') === 'failed'
     return { kind: 'deleted', appleRevokeFailed, churchIds }
   }
   const error = params.get('error') ?? 'failed'
-  return { kind: 'deletionFailed', error, returnTo: ownPath(returnTo) }
+  return { kind: 'deletionFailed', error, email, returnTo: ownPath(returnTo) }
 }
 
 /**
@@ -77,13 +86,20 @@ async function afterDeleted(
   return false
 }
 
-/** Not deleted: back to the page it was started from (true), which says why. */
-function afterFailed(
-  answer: Extract<DeletionReturn, { kind: 'deletionFailed' }>,
-) {
-  logger.warn(`Deleting the account failed: ${answer.error}`)
-  sessionStorage.setItem(FAILED_KEY, answer.error)
-  window.location.replace(answer.returnTo)
+/**
+ * Not deleted: back to the page it was started from (true), which says
+ * why (DeletionFailedNotice), signed in or not: another account that
+ * confirmed isn't kept signed in.
+ */
+function afterFailed({
+  error,
+  email,
+  returnTo,
+}: Extract<DeletionReturn, { kind: 'deletionFailed' }>) {
+  logger.warn(`Deleting the account failed: ${error}`)
+  const failure: DeletionFailure = { error, email }
+  sessionStorage.setItem(FAILED_KEY, JSON.stringify(failure))
+  window.location.replace(returnTo)
   return true
 }
 
@@ -95,9 +111,11 @@ export function finishAccountDeletion(
   return Promise.resolve(afterFailed(answer))
 }
 
-/** Why the last deletion failed (`wrong_account`, …), taken; null for none. */
-export function takeDeletionFailure(): string | null {
-  const error = sessionStorage.getItem(FAILED_KEY)
+/** Why the last deletion failed, taken; null for none. */
+export function takeDeletionFailure(): DeletionFailure | null {
+  const failure = JSON.parse(
+    sessionStorage.getItem(FAILED_KEY) ?? 'null',
+  ) as DeletionFailure | null
   sessionStorage.removeItem(FAILED_KEY)
-  return error
+  return failure
 }

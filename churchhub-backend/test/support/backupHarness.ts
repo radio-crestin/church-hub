@@ -13,10 +13,12 @@ export const OWNER_RETURN_URL = 'http://localhost:4100/api/sync/cloud/owner/call
 const allow = { limit: async () => ({ success: true }) }
 /**
  * What signing in needs besides Google: better-auth (its secret, 32+
- * characters) and the bucket it stamps sessions from (the in-memory S3).
+ * characters) and the private store it stamps sessions from (the
+ * in-memory S3, sealed with SYNC_SECRET).
  */
 export const SIGN_IN_ENV = {
   BETTER_AUTH_SECRET: 'test-better-auth-secret-0123456789abcdef',
+  SYNC_SECRET: 'test-sync-secret',
   ACCOUNTS: createAccounts,
   S3_ENDPOINT: 'https://s3.test',
   S3_BUCKET: 'sync',
@@ -240,27 +242,48 @@ export class BackupHarness {
     return null
   }
 
-  /** An admin's sign-in through Google: the session cookie, or null if refused. */
-  async adminSignIn(account: GoogleAccount) {
-    const { base, serve } = this.panel
-    const start = await serve(new Request(`${base}/admin/sign-in`))
-    const flow = BackupHarness.cookie(start, '__Secure-chadmin-flow')
+  /**
+   * A browser following a sign-in `start` to Google as `account`, through
+   * `serve`: better-auth's callback, then where it goes on to; with the
+   * cookies the browser then holds (better-auth's session).
+   */
+  async throughGoogle(
+    start: Response,
+    account: GoogleAccount,
+    serve: (request: Request) => Response | Promise<Response>
+  ) {
     const google = new URL(start.headers.get('Location') ?? '')
     const code = randomBytes(8).toString('hex')
     this.codes.set(code, account)
-    const callback = await serve(
-      new Request(
-        `${base}/admin/callback?${new URLSearchParams({ code, state: google.searchParams.get('state') ?? '' })}`,
-        { headers: { Cookie: `__Secure-chadmin-flow=${flow}` } }
-      )
+    const callback = new URL(google.searchParams.get('redirect_uri') ?? '')
+    callback.searchParams.set('code', code)
+    callback.searchParams.set('state', google.searchParams.get('state') ?? '')
+    const signedIn = await serve(new Request(callback, { headers: { Cookie: cookieJar(start) } }))
+    const cookie = cookieJar(start, signedIn)
+    const next = await serve(
+      new Request(signedIn.headers.get('Location') ?? '', { headers: { Cookie: cookie } })
     )
-    const session = BackupHarness.cookie(callback, '__Secure-chadmin')
+    return { redirectUri: callback.origin + callback.pathname, signedIn, cookie, next }
+  }
+
+  /**
+   * An admin's sign-in through Google, as the panel starts it (better-auth
+   * on the panel's base, then /admin/finish): the panel's session cookie
+   * (null if refused), and the sign-in's own cookies (the web app's session
+   * on the same base).
+   */
+  async adminSignIn(account: GoogleAccount) {
+    const { base, serve } = this.panel
+    const start = await serve(new Request(`${base}/admin/sign-in`))
+    const { redirectUri, signedIn, cookie, next: finish } = await this.throughGoogle(start, account, serve)
+    const session = BackupHarness.cookie(finish, '__Secure-chadmin')
     return {
-      status: callback.status,
+      status: finish.status,
       cookie: session ? `__Secure-chadmin=${session}` : null,
-      setCookie: callback.headers.getSetCookie().join('\n'),
-      redirectUri: google.searchParams.get('redirect_uri'),
-      page: await callback.text(),
+      setCookie: [...signedIn.headers.getSetCookie(), ...finish.headers.getSetCookie()].join('\n'),
+      webCookie: cookie,
+      redirectUri,
+      page: await finish.text(),
     }
   }
 

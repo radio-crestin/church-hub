@@ -2,18 +2,21 @@ import { UserX } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { DeletionFailedNotice } from '~/features/public-app/components/DeletionFailedNotice'
 import {
+  type DeletionFailure,
   startAccountDeletion,
-  takeDeletionFailure,
 } from '~/features/public-app/service/accountDeletion'
 import { SettingsSection } from '~/features/settings'
 import { Button } from '~/ui/button/Button'
 import { ConfirmModal } from '~/ui/modal'
 import type { WebAccount } from '../hooks/useWebAccount'
 
-/** Why the last attempt didn't delete the account, as the section says it. */
-const failureKey = (error: string) =>
-  error === 'wrong_account' ? 'wrongAccount' : 'failed'
+interface DeleteAccountSectionProps {
+  account: WebAccount
+  /** Why the last attempt didn't delete the account, when it came back here. */
+  failure: DeletionFailure | null
+}
 
 /**
  * Settings › Church Hub Cloud on the web app, signed in, at the bottom:
@@ -22,11 +25,14 @@ const failureKey = (error: string) =>
  * owner); the account's provider then signs it in again to confirm
  * (startAccountDeletion). Back here when that fails, saying why.
  */
-export function DeleteAccountSection({ account }: { account: WebAccount }) {
+export function DeleteAccountSection({
+  account,
+  failure: lastFailure,
+}: DeleteAccountSectionProps) {
   const { t } = useTranslation('settings')
   const [confirming, setConfirming] = useState(false)
   const [starting, setStarting] = useState(false)
-  const [failure, setFailure] = useState(() => takeDeletionFailure())
+  const [failure, setFailure] = useState(lastFailure)
   const owned = account.churches.filter((church) => church.isOwner).length
   const message = [
     t('sections.churchHubCloud.deleteAccount.confirmMessage'),
@@ -40,11 +46,12 @@ export function DeleteAccountSection({ account }: { account: WebAccount }) {
     setStarting(true)
     setFailure(null)
     startAccountDeletion(
+      account.email,
       account.churches.map((church) => church.churchId),
     ).catch(() => {
       setStarting(false)
       setConfirming(false)
-      setFailure('failed')
+      setFailure({ error: 'failed', email: account.email })
     })
   }
 
@@ -66,15 +73,9 @@ export function DeleteAccountSection({ account }: { account: WebAccount }) {
         {t('sections.churchHubCloud.deleteAccount.button')}
       </Button>
       {failure && (
-        <p
-          role="alert"
-          className="mt-3 text-sm font-medium text-fg"
-          data-testid="delete-account-failed"
-        >
-          {t(`sections.churchHubCloud.deleteAccount.${failureKey(failure)}`, {
-            email: account.email,
-          })}
-        </p>
+        <div className="mt-3">
+          <DeletionFailedNotice failure={failure} />
+        </div>
       )}
       <ConfirmModal
         isOpen={confirming}

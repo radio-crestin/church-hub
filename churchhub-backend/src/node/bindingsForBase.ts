@@ -5,7 +5,6 @@ const CALLBACKS = {
   YOUTUBE_REDIRECT_URI: '/auth/youtube/callback',
   DRIVE_REDIRECT_URI: '/auth/drive/callback',
   BACKUP_REDIRECT_URI: '/backup/callback',
-  ADMIN_REDIRECT_URI: '/admin/callback',
 } as const
 
 /**
@@ -25,6 +24,5 @@ export function bindingsForBase(env: Bindings, base: string): Bindings {
     YOUTUBE_REDIRECT_URI: onBase('YOUTUBE_REDIRECT_URI'),
     DRIVE_REDIRECT_URI: onBase('DRIVE_REDIRECT_URI'),
     BACKUP_REDIRECT_URI: onBase('BACKUP_REDIRECT_URI'),
-    ADMIN_REDIRECT_URI: onBase('ADMIN_REDIRECT_URI'),
   }
 }

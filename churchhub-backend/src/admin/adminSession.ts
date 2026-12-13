@@ -6,8 +6,6 @@ import { createSignedToken, readSignedToken } from '../backup/auth/signedToken'
 export const ADMIN_SESSION_TTL_SECONDS = 60 * 60
 /** Sent as __Secure-chadmin (adminCookies): HttpOnly, Secure, SameSite=Strict, the panel's path only. */
 export const SESSION_COOKIE = 'chadmin'
-/** The sign-in in progress (__Secure-chadmin-flow): Lax, to survive Google's redirect back. */
-export const FLOW_COOKIE = 'chadmin-flow'
 
 export interface AdminSession {
   sub: string

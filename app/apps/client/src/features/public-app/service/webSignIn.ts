@@ -38,19 +38,11 @@ export interface MemberChurchesPage {
 }
 
 export type SignInReturn =
-  | ({
-      kind: 'signedIn'
-      /**
-       * What the member routes are called with: a Church Hub super admin's
-       * admin ticket when the backend gave one (it opens every church),
-       * else the account's own ticket.
-       */
-      ticket: string
-    } & SignInStart)
+  | ({ kind: 'signedIn' } & SignInStart)
   | ({ kind: 'failed'; error: string } & SignInStart)
   | DeletionReturn
 
-/** What a sign-in was started for, carried through Google or Apple. */
+/** What a sign-in was started for, carried through its provider. */
 export interface SignInStart {
   /** The church page it was started from: that church opens when the account is one of its users. */
   slug: string | null
@@ -61,7 +53,7 @@ export interface SignInStart {
 }
 
 /**
- * Sends the browser to the sign-in with Google or Apple (the backend's, the
+ * Sends the browser to the sign-in with Google, Apple or an email code (the backend's, the
  * one the church PC's owner uses); it comes back to SIGN_IN_RETURN_PATH
  * (finishSignIn), which carries on with what it was started for.
  */
@@ -97,8 +89,10 @@ function signInParams(): URLSearchParams {
 /**
  * The sign-in's answer, checked against the nonce this browser started it
  * with (for a deletion's confirming sign-in, whether it deleted the
- * account); null when the page wasn't opened by a sign-in. The caller
- * takes the answer (its ticket) off the address at once.
+ * account); null when the page wasn't opened by a sign-in. Signed in, the
+ * backend kept the session in this browser: the ticket it also hands over
+ * (the church PC's proof) isn't needed here. The caller takes the answer
+ * off the address at once.
  */
 export function readSignInReturn(): SignInReturn | null {
   const params = signInParams()
@@ -120,11 +114,10 @@ export function readSignInReturn(): SignInReturn | null {
     // Checked again: it becomes an address once the church opens.
     rest: pending.rest ? safeRest(pending.rest) : null,
   }
-  const ticket = params.get('adminTicket') ?? params.get('ticket')
-  if (!ticket) {
+  if (!params.has('ticket')) {
     return { kind: 'failed', error: params.get('error') ?? 'failed', ...start }
   }
-  return { kind: 'signedIn', ticket, ...start }
+  return { kind: 'signedIn', ...start }
 }
 
 /**

@@ -48,6 +48,8 @@ export function accountsOptions(
     secondaryStorage: createCodeStorage(store, createMemoryTtlStore()),
     session: {
       expiresIn: SESSION_SECONDS,
+      // A session ends a fixed time after its sign-in, never extended by use.
+      disableSessionRefresh: true,
       additionalFields: {
         provider: { type: 'string', input: false },
         subject: { type: 'string', input: false },
@@ -124,6 +126,8 @@ export function accountsOptions(
     advanced: {
       cookiePrefix: 'church-hub',
       useSecureCookies: secure,
+      // Only the base's own routes get the cookies (`/api` on the hub), not the web app's pages.
+      defaultCookieAttributes: { path: new URL(base).pathname.replace(/\/+$/, '') || '/' },
       ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
       ...(secure && {
         cookies: { oauth_state: { attributes: { sameSite: 'none', secure: true } } },

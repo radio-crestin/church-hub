@@ -4,6 +4,8 @@ const PENDING_KEY = 'church-hub-web-sign-in'
 
 /** A deletion this sign-in confirms (startAccountDeletion). */
 export interface PendingDeletion {
+  /** The account being deleted, to name when another one confirms. */
+  email: string
   /** The page it was started from: back there when it fails. */
   returnTo: string
   /** The churches this browser opened with the account: forgotten once it is deleted. */

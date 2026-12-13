@@ -37,8 +37,6 @@ beforeEach(() => {
       PUBLIC_BASE_URL: HUB,
       PUBLIC_BASE_URL_ALIASES: OLD,
       ADMIN_PUBLIC_BASE: `${HUB}/`,
-      // The local listener's callback, as a deployment keeps it configured.
-      ADMIN_REDIRECT_URI: 'http://localhost:8788/admin/callback',
       PUBLIC_RATE_LIMITER: allow,
     } as unknown as Partial<Bindings>)
   )
@@ -67,7 +65,7 @@ test('the panel opens on the one base it is configured on, nowhere else', async 
 
 test('its sign-in comes back to its base; its cookies are for the panel’s path only', async () => {
   const signedIn = await harness.adminSignIn(ADMIN)
-  expect(signedIn.redirectUri).toBe(`${HUB}/admin/callback`)
+  expect(signedIn.redirectUri).toBe(`${HUB}/accounts/callback/google`)
   expect(signedIn.status).toBe(200)
   expect(signedIn.page).toContain('url=../admin')
   const session = signedIn.setCookie.split('\n').find((line) => line.startsWith('__Secure-chadmin='))

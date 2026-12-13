@@ -38,6 +38,8 @@ export interface Accounts {
   startSocialSignIn(provider: SocialProvider, callbackUrl: string): Promise<Response>
   /** The request's session, not yet checked against its account's generation (readSignedIn). */
   readSession(request: Request): Promise<AccountSession | null>
+  /** The Set-Cookie headers that take this browser's session (and sign-in state) away. */
+  signOut(request: Request): Promise<Headers>
 }
 
 /** Builds Accounts for one public base (the Node runtime's bindings carry it). */

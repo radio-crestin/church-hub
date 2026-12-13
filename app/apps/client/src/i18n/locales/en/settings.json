@@ -1189,9 +1189,7 @@
         "confirmTitle": "Delete your account?",
         "confirmMessage": "You’ll be signed out everywhere, and this browser forgets the churches you opened with this account. To confirm, you’ll sign in to this account again.",
         "confirmOwner_one": "You own {{count}} church: it stays as it is, with all its data, but without an owner.",
-        "confirmOwner_other": "You own {{count}} churches: they stay as they are, with all their data, but without an owner.",
-        "wrongAccount": "That was another account, so nothing was deleted. Try again and sign in with {{email}}.",
-        "failed": "Your account wasn’t deleted. Try again."
+        "confirmOwner_other": "You own {{count}} churches: they stay as they are, with all their data, but without an owner."
       }
     },
     "cloudDetails": {

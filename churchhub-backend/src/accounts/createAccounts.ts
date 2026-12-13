@@ -31,5 +31,9 @@ export function createAccounts(env: Bindings, base: string): Accounts {
     async readSession(request) {
       return toAccountSession(await auth.api.getSession({ headers: request.headers }))
     },
+    async signOut(request) {
+      const { headers } = await auth.api.signOut({ headers: request.headers, returnHeaders: true })
+      return headers
+    },
   }
 }

@@ -120,5 +120,9 @@
     "text": "Deschide pagina în aplicație",
     "open": "Deschide",
     "dismiss": "Închide"
+  },
+  "deletion": {
+    "wrongAccount": "Te-ai conectat cu alt cont, așa că nu s-a șters nimic. Conectează-te cu {{email}} și încearcă din nou.",
+    "failed": "Contul nu a fost șters. Încearcă din nou."
   }
 }

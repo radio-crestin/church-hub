@@ -13,7 +13,7 @@ const BROWSER_ROUTES = new Set([
   '/sign-in/email-otp',
 ])
 /** The ones only our routes call, in-process (auth.api). */
-const SERVER_ROUTES = new Set(['/sign-in/social', '/get-session'])
+const SERVER_ROUTES = new Set(['/sign-in/social', '/get-session', '/sign-out'])
 
 /**
  * Closes every better-auth route we don't use (linking, unlinking, email

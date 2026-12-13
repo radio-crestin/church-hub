@@ -46,7 +46,6 @@ export async function deleteAccount(
     ...memberKeys.map((key) => store.states.delete(key)),
     ...owned.map((churchId) => removeOwnerMarker(store, account.email, churchId)),
   ])
-  await endWebSessions(store, account.subject)
   await endWebSessions(store, account.email)
   await forgetAccount(store, account.subject)
   return {

@@ -6,15 +6,16 @@ import { SyncError } from '../SyncError'
 const MAX_ATTEMPTS = 5
 
 /**
- * Each Google account's web session generation, kept in the private store
- * (`sync-web-sessions/<hmac(sub)>`, JSON `{ generation }`; none yet: 0).
- * Every web session carries the generation it was made in, and renews only
- * while it is still the account's: a sign-out moves it on, which ends every
+ * Each account's session generation, by its verified email, kept in the
+ * private store (`sync-web-sessions/<hmac(email)>`, JSON `{ generation }`;
+ * none yet: 0). Every session carries the generation it was made in
+ * (stampSession), and counts only while it is still the account's
+ * (readSignedIn): a sign-out or a deletion moves it on, which ends every
  * session of the account, in this browser and any other, a copied cookie
  * too.
  */
-async function generationKey(store: SyncStore, sub: string): Promise<string> {
-  return `sync-web-sessions/${await hashToken(`web-session:${sub}`, store.secret)}`
+async function generationKey(store: SyncStore, email: string): Promise<string> {
+  return `sync-web-sessions/${await hashToken(`web-session:${email}`, store.secret)}`
 }
 
 async function readStored(store: SyncStore, key: string) {
@@ -27,13 +28,13 @@ async function readStored(store: SyncStore, key: string) {
 }
 
 /** The account's current generation: what a new session is made in. */
-export async function currentSessionGeneration(store: SyncStore, sub: string): Promise<number> {
-  return (await readStored(store, await generationKey(store, sub))).generation
+export async function currentSessionGeneration(store: SyncStore, email: string): Promise<number> {
+  return (await readStored(store, await generationKey(store, email))).generation
 }
 
 /** Ends every web session of the account (compare-and-swap on the stored generation). */
-export async function endWebSessions(store: SyncStore, sub: string): Promise<void> {
-  const key = await generationKey(store, sub)
+export async function endWebSessions(store: SyncStore, email: string): Promise<void> {
+  const key = await generationKey(store, email)
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const { generation, etag } = await readStored(store, key)
     const written = await store.states.put(

@@ -41,21 +41,23 @@ const locationOf = (response: { headers(): Record<string, string> }) =>
   response.headers().location ?? ''
 
 /**
- * Follows a sign-in in a browser of its own (better-auth's cookies kept)
- * until it leaves the backend; `toProvider` plays the provider's part.
- * The client's answer: its query on the PC's loopback, else its fragment.
+ * Follows a sign-in in a browser (better-auth's cookies kept) until it
+ * leaves the backend; `toProvider` plays the provider's part. A browser
+ * of its own unless `kept` is given, which then holds the session. The
+ * client's answer: its query on the PC's loopback, else its fragment.
  */
 async function signInThrough(
   url: string,
   toProvider: (browser: APIRequestContext, at: string) => Promise<string>,
+  kept?: APIRequestContext,
 ) {
-  const browser = await request.newContext()
+  const browser = kept ?? (await request.newContext())
   const start = await browser.get(url, { maxRedirects: 0 })
   let next = await toProvider(browser, locationOf(start))
   while (next.startsWith(service.url)) {
     next = locationOf(await browser.get(next, { maxRedirects: 0 }))
   }
-  await browser.dispose()
+  if (!kept) await browser.dispose()
   const back = new URL(next)
   return back.hash ? new URLSearchParams(back.hash.slice(1)) : back.searchParams
 }
@@ -93,23 +95,13 @@ async function churchesOf(ticket: string, query = '') {
   ).churches
 }
 
-/** A kept web sign-in for the ticket's account: its cookie. */
-async function webSession(ticket: string): Promise<string> {
-  const response = await fetch(`${service.url}/sync/member/session`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${ticket}`, Origin: WEB },
-  })
-  expect(response.status).toBe(201)
-  return (response.headers.get('set-cookie') ?? '').split(';')[0]
-}
-
-/** Whether the kept sign-in still renews. */
-async function sessionStatus(cookie: string): Promise<number> {
-  const response = await fetch(`${service.url}/sync/member/session/refresh`, {
-    method: 'POST',
-    headers: { Cookie: cookie, Origin: WEB },
-  })
-  return response.status
+/** Whether the sign-in a browser keeps still renews, as the web app asks. */
+async function sessionStatus(browser: APIRequestContext): Promise<number> {
+  const response = await browser.post(
+    `${service.url}/sync/member/session/refresh`,
+    { headers: { Origin: WEB } },
+  )
+  return response.status()
 }
 
 /** Starts deleting the ticket's account: the provider's sign-in to confirm it. */
@@ -127,16 +119,31 @@ async function startDeletion(ticket: string): Promise<string> {
 }
 
 /** A sign-in with Apple (its form post, from Apple's page), and the client's answer. */
-const confirmWithApple = (url: string) =>
-  signInThrough(url, async (browser, authorize) => {
-    const { action, fields } = apple.answer(authorize)
-    const posted = await browser.post(action, {
-      form: Object.fromEntries(fields),
-      headers: { Origin: apple.url },
-      maxRedirects: 0,
-    })
-    return locationOf(posted)
-  })
+const confirmWithApple = (url: string, kept?: APIRequestContext) =>
+  signInThrough(
+    url,
+    async (browser, authorize) => {
+      const { action, fields } = apple.answer(authorize)
+      const posted = await browser.post(action, {
+        form: Object.fromEntries(fields),
+        headers: { Origin: apple.url },
+        maxRedirects: 0,
+      })
+      return locationOf(posted)
+    },
+    kept,
+  )
+
+/** A browser that signed in on the web app with Apple as `account`, its session kept. */
+async function appleSession(account: Account): Promise<APIRequestContext> {
+  apple.account = account
+  const browser = await request.newContext()
+  await confirmWithApple(
+    `${service.url}/sync/owner/sign-in?${new URLSearchParams({ provider: 'apple', returnUrl: `${WEB}/login`, nonce: NONCE })}`,
+    browser,
+  )
+  return browser
+}
 
 /** A sign-in with Google (its account chooser), and the client's answer. */
 const confirmWithGoogle = (url: string) =>
@@ -202,8 +209,8 @@ test('an Apple account deletes itself: confirmed with Apple, its grant revoked, 
   const ticket = appleTicket(account)
   const name = `E2E Deleted Owner ${RUN}`
   const church = await foundChurch(ticket, name)
-  const cookie = await webSession(ticket)
-  expect(await sessionStatus(cookie)).toBe(200)
+  const browser = await appleSession(account)
+  expect(await sessionStatus(browser)).toBe(200)
 
   const url = await startDeletion(ticket)
   expect(url).toContain(`${service.url}/sync/auth/start?flow=`)
@@ -224,7 +231,8 @@ test('an Apple account deletes itself: confirmed with Apple, its grant revoked, 
     },
   ])
   // The account is gone: its sessions, its churches, the device it opened.
-  expect(await sessionStatus(cookie)).toBe(401)
+  expect(await sessionStatus(browser)).toBe(401)
+  await browser.dispose()
   expect(await churchesOf(appleTicket(account))).toEqual([])
   expect(await deviceStatus(church.churchId, church.token)).toBe(401)
 
@@ -305,18 +313,21 @@ test('Apple’s notifications: consent revoked signs the account out, a deleted 
       .status,
   ).toBe(400)
 
-  let cookie = await webSession(ticket)
+  const revoked = await appleSession(account)
+  expect(await sessionStatus(revoked)).toBe(200)
   expect(
     (await notify(apple.notification('consent-revoked', account.sub))).status,
   ).toBe(200)
-  expect(await sessionStatus(cookie)).toBe(401)
+  expect(await sessionStatus(revoked)).toBe(401)
   expect(await churchesOf(appleTicket(account))).toHaveLength(1)
 
-  cookie = await webSession(appleTicket(account))
+  const deleted = await appleSession(account)
+  expect(await sessionStatus(deleted)).toBe(200)
   expect(
     (await notify(apple.notification('account-delete', account.sub))).status,
   ).toBe(200)
-  expect(await sessionStatus(cookie)).toBe(401)
+  expect(await sessionStatus(deleted)).toBe(401)
+  await Promise.all([revoked.dispose(), deleted.dispose()])
   expect(await churchesOf(appleTicket(account))).toEqual([])
   expect(await deviceStatus(church.churchId, church.token)).toBe(401)
 })

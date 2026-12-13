@@ -1,4 +1,7 @@
 import { Hono } from 'hono'
+import { accountsAt } from '../accounts/accountsOf'
+import { readLiveSession } from '../accounts/readLiveSession'
+import { isGoogleConfigured } from '../accounts/readAccountsSettings'
 import { bodyLimit } from 'hono/body-limit'
 import { secureHeaders } from 'hono/secure-headers'
 import { refuseFraming } from '../middleware/refuseFraming'
@@ -30,36 +33,25 @@ import { countAdminRefused, countAdminSignIn } from './adminMetrics'
 import { adminPage } from './adminPage'
 import {
   ADMIN_SESSION_TTL_SECONDS,
-  FLOW_COOKIE,
   SESSION_COOKIE,
   createAdminSession,
   csrfMatches,
   readAdminSession,
 } from './adminSession'
-import { finishAdminSignIn, startAdminSignIn } from './adminSignIn'
 import { type AuditEntry, appendAudit, readAudit } from './auditLog'
 import { describeAccount } from './describeAccount'
 import { isPanelRequest } from './isPanelRequest'
 import { listAdminAccounts } from './listAdminAccounts'
-import { isPublicPanel, panelPath } from './panelPath'
+import { panelBase } from './panelBase'
+import { isPublicPanel } from './panelPath'
 import { webAppUrl } from './webAppUrl'
-import { createWebSession } from '../sync/members/webSession'
 import { endWebSessions } from '../sync/members/webSessionGeneration'
 import { createSyncStore } from '../sync/state/createSyncStore'
-import {
-  deleteWebSessionCookie,
-  memberPathUnder,
-  prefixOfPanel,
-  setWebSessionCookie,
-} from '../sync/members/webSessionCookie'
 
 /** The highest quota an admin may give one account. */
 export const MAX_ADMIN_QUOTA_BYTES = 50 * 1024 * 1024 * 1024
 const ACCOUNT_ID = /^[0-9a-f]{64}$/
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
-
-/** The web app's member routes on the panel's base, where its session cookie lives. */
-const webSessionPath = (env: Bindings) => memberPathUnder(prefixOfPanel(panelPath(env)))
 
 const storage = (c: { env: Bindings }) => {
   const settings = readBackupSettings(c.env)
@@ -127,46 +119,46 @@ adminApp.get('/admin', (c) => {
   return c.html(adminPage(nonce))
 })
 
-/** GET /admin/sign-in: to Google, with this browser's flow cookie. */
+/**
+ * GET /admin/sign-in: to Google, through better-auth on the panel's base
+ * (panelBase), back to /admin/finish. Super admins sign in with Google only.
+ */
 adminApp.get('/admin/sign-in', async (c) => {
-  const { settings } = storage(c)
-  const { url, nonce } = await startAdminSignIn(c.env, settings.secret, c.req.url)
-  setPanelCookie(c, FLOW_COOKIE, nonce, 'Lax', 600)
-  return c.redirect(url)
+  if (!isGoogleConfigured(c.env)) {
+    throw new SyncError(503, 'not_configured', 'Google sign-in is not configured')
+  }
+  const base = panelBase(c.env, c.req.url)
+  return accountsAt(c.env, base).startSocialSignIn('google', `${base}/admin/finish`)
 })
 
 /**
- * The callback's page: straight on to the panel (`../admin`, relative, so
+ * The finish's page: straight on to the panel (`../admin`, relative, so
  * under any base's prefix), which says in its own language what happened.
  */
 const backToPanel = (url: string) =>
   `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${url}"><title>Church Hub</title><a href="${url}">Church Hub</a>`
 
 /**
- * GET /admin/callback: Google's answer. An allowlisted account gets a
+ * GET /admin/finish: back from Google. A super admin's live session (a
+ * Google sign-in on the allowlist, within its 12 hours) gets the panel's
  * session cookie; the page then navigates to the panel itself, so the
  * Strict cookie is sent (it isn't on the redirect chain that started at
- * Google). A refused account is sent to the panel's sign-in (#refused).
+ * Google). The same sign-in is the web app's on the same base. Anyone
+ * else is sent to the panel's sign-in (#refused).
  */
-adminApp.get('/admin/callback', async (c) => {
+adminApp.get('/admin/finish', async (c) => {
   const { settings, bucket } = storage(c)
-  const account = await finishAdminSignIn(
-    c.env,
-    settings.secret,
-    c.req.url,
-    { code: c.req.query('code'), state: c.req.query('state') },
-    readPanelCookie(c, FLOW_COOKIE)
-  )
-  deletePanelCookie(c, FLOW_COOKIE)
-  const allowed = account !== null && isAllowedAdmin(c.env, account)
-  countAdminSignIn(allowed ? 'success' : 'failure')
-  if (!allowed) {
-    console.warn('[admin] sign-in refused: not on the allowlist, or not verified')
+  const accounts = accountsAt(c.env, panelBase(c.env, c.req.url))
+  const live = c.req.query('error') ? null : await readLiveSession(c.env, c.req.raw, accounts)
+  const admin = live?.superAdmin ? { sub: live.session.subject, email: live.session.email } : null
+  countAdminSignIn(admin ? 'success' : 'failure')
+  if (!admin) {
+    console.warn('[admin] sign-in refused: not a Google sign-in on the allowlist')
     return c.html(backToPanel('../admin#refused'), 403)
   }
   await appendAudit(bucket, {
     at: Date.now(),
-    admin: account.email,
+    admin: admin.email,
     action: 'sign_in',
     target: null,
     status: 200,
@@ -174,20 +166,10 @@ adminApp.get('/admin/callback', async (c) => {
   setPanelCookie(
     c,
     SESSION_COOKIE,
-    await createAdminSession(account, settings.secret),
+    await createAdminSession(admin, settings.secret),
     'Strict',
     ADMIN_SESSION_TTL_SECONDS
   )
-  // One sign-in for both: the web app on the same host opens signed in
-  // (its sessions are signed with SYNC_SECRET, like its tickets).
-  if (isPublicPanel(c.env) && c.env.SYNC_SECRET) {
-    const { token, session } = await createWebSession(
-      createSyncStore(c.env),
-      { subject: account.sub, email: account.email },
-      true
-    )
-    setWebSessionCookie(c, token, session.exp - Math.floor(Date.now() / 1000), webSessionPath(c.env))
-  }
   return c.html(backToPanel('../admin'))
 })
 
@@ -275,15 +257,15 @@ adminApp.get('/admin/api/session', (c) => {
 })
 
 /**
- * POST /admin/api/sign-out: out of the panel, and of the web app on the
- * same host, there in every browser (webSessionGeneration).
+ * POST /admin/api/sign-out: out of the panel and of this browser's
+ * sign-in; on a public base, of the web app too, in every browser
+ * (webSessionGeneration).
  */
 adminApp.post('/admin/api/sign-out', async (c) => {
   deletePanelCookie(c, SESSION_COOKIE)
-  if (isPublicPanel(c.env)) {
-    deleteWebSessionCookie(c, webSessionPath(c.env))
-    if (c.env.SYNC_SECRET) await endWebSessions(createSyncStore(c.env), c.get('admin').sub)
-  }
+  if (isPublicPanel(c.env)) await endWebSessions(createSyncStore(c.env), c.get('admin').email)
+  const cleared = await accountsAt(c.env, panelBase(c.env, c.req.url)).signOut(c.req.raw)
+  for (const cookie of cleared.getSetCookie()) c.header('Set-Cookie', cookie, { append: true })
   return c.json({ signedOut: true })
 })
 

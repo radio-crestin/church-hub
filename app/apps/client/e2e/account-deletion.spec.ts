@@ -20,8 +20,9 @@ import {
  * with its provider again to confirm. Deleted, this browser is signed
  * out and forgets the churches it opened with the account, and the
  * church menu says so; Apple's grant is revoked. Another account
- * confirming deletes nothing and says why. Apple, Google and the bucket
- * are stood in for.
+ * confirming deletes nothing, isn't left signed in, and Settings says
+ * which account to sign in with. Apple, Google and the bucket are stood
+ * in for.
  */
 
 const RUN = Date.now()
@@ -168,7 +169,7 @@ test.describe
       await context.close()
     })
 
-    test('another account confirming deletes nothing, and Settings says why', async ({
+    test('another account confirming deletes nothing, is signed out, and Settings says why', async ({
       browser,
     }) => {
       const { account, name } = await ownerWithChurch('kept')
@@ -185,14 +186,14 @@ test.describe
 
       const failed = page.getByTestId('delete-account-failed')
       await expect(failed).toHaveText(
-        `That was another account, so nothing was deleted. Try again and sign in with ${account.email}.`,
+        `That was another account, so nothing was deleted. Sign in with ${account.email} and try again.`,
         { timeout: 150_000 },
       )
+      // The church stays open on this device; nobody is signed in.
       await expect(churchMenuName(page)).toHaveText(name)
       const menu = await openChurchMenu(page)
-      await expect(menu.getByTestId('church-menu-email')).toHaveText(
-        account.email,
-      )
+      await expect(menu.getByTestId('church-menu-email')).toHaveCount(0)
+      await expect(menu.getByTestId('church-menu-sign-in-apple')).toBeVisible()
       await context.close()
     })
   })

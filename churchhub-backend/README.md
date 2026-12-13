@@ -167,25 +167,25 @@ token), revokes every device and rotates the path (`…/reset`), and offers
 the church to another account (`…/transfer`), which accepts it
 (`…/accept`). A guest church is claimed by its server (`POST …/owner`).
 
-**The web app keeps its sign-in.** After the Google sign-in the web app
-trades its ticket for a session (`POST /sync/member/session`): an HttpOnly,
-Secure, SameSite=Strict cookie, `__Secure-chweb`, scoped to the member
-routes' path on its base (`/api/sync/member` on the hub), signed with
-`SYNC_SECRET`; 30 days for a member, 12 hours for a super admin's admin
-ticket, counted from the Google sign-in and never extended. Each later visit
-trades it for a fresh member ticket (`POST …/session/refresh`, from an
-`ALLOWED_ORIGINS` page or this base's own; `401 no_session` once it ended),
-an hour at most and never past the session's end, which the page keeps in
-memory only: `chm_`, or `chma_` for a super admin while the account is on
-the allowlist. Only the member routes take them: the owner's routes
-(`/sync/owner/*`, claiming a church, the curator's) and starting a session
-take a fresh Google sign-in's `cho_` ticket, so a session never makes
-another. `DELETE …/session` signs out everywhere: each account has a
-session generation in the private store (`sync-web-sessions/<hmac(sub)>`),
-every session carries the one it was made in, refresh checks it, and
-signing out moves it on, which ends the account's sessions in every browser,
-a copied cookie too (`src/routes/memberSession.ts`,
-`src/sync/members/webSessionGeneration.ts`).
+**The web app keeps its sign-in.** Every sign-in (`/sync/owner/sign-in`,
+through better-auth) leaves a session in the browser: better-auth's
+HttpOnly cookies (`church-hub.session_token` and the encrypted
+`church-hub.session_data`, `__Secure-` on https), scoped to the base's
+routes (`/api` on the hub), no server-side store; 30 days from the sign-in,
+12 hours for a super admin (a Google sign-in on the allowlist), never
+extended. Each visit trades it for a fresh member ticket
+(`POST /sync/member/session/refresh`, from an `ALLOWED_ORIGINS` page or this
+base's own; `401 no_session` once it ended), an hour at most and never past
+the session's end, which the page keeps in memory only: `chm_`, or `chma_`
+for a super admin. Only the member routes take them: the owner's routes
+(`/sync/owner/*`, claiming a church, the curator's) take a fresh sign-in's
+`cho_` ticket. `DELETE …/session` signs out everywhere: each account (its
+verified email) has a session generation in the private store
+(`sync-web-sessions/<hmac(email)>`), every session is stamped with the one
+it was made in, every read checks it, and signing out (or deleting the
+account) moves it on, which ends the account's sessions in every browser, a
+copied cookie too (`src/routes/memberSession.ts`,
+`src/accounts/readSignedIn.ts`, `src/sync/members/webSessionGeneration.ts`).
 
 **A church founded on the web app.** Someone signed in on the web app who is
 in no church can start one: `POST /sync/member/churches` (an owner ticket;
@@ -515,11 +515,15 @@ for released apps that have the old curator page.
   base keeps one cookie scope and one Google callback to register. The page
   uses relative links, so it works under a base's path prefix, beside a web
   app served on the same host.
-- **Identity**: Google sign-in (PKCE, a nonce bound to a flow cookie in the
-  browser that started it; the callback is on the base the sign-in started
-  on, like the other callbacks), then the allowlist: `ADMIN_GOOGLE_SUBS`
-  and/or `ADMIN_EMAILS` (Google-verified), checked again on every call.
-  Nobody is an admin while both are empty.
+- **Identity**: a Google sign-in through better-auth on the panel's base
+  (`/admin/sign-in`, Google's answer at `<base>/accounts/callback/google`,
+  then `/admin/finish`; on the admin listener the base is its own address,
+  e.g. register `http://localhost:8788/accounts/callback/google` for a
+  port-forward), then the allowlist: `ADMIN_GOOGLE_SUBS` and/or
+  `ADMIN_EMAILS` (Google-verified; Apple and email-code sign-ins are never
+  admins), checked again on every call. Nobody is an admin while both are
+  empty. On a public base the same sign-in is the web app's, and signing out
+  of the panel signs the web app out too.
 - **Session**: one hour, in a `__Secure-chadmin` cookie (HttpOnly, Secure,
   SameSite=Strict, `Path` = the panel's path, so no other page of its host
   is sent it). Every changing call needs the session's `X-CSRF-Token` and a
@@ -535,10 +539,11 @@ for released apps that have the old curator page.
 
 **Super admins on the web app.** The same allowlist makes an account a
 Church Hub super admin on the web app (its church menu, and its Admin page
-at `/admin`). Signing in there (the owner sign-in, returning to the web
-app's `/login` address) an allowlisted account also gets
-an admin ticket (`cha_`, an hour); only that ticket, and the `chma_` its
-kept sign-in renews, give an admin's powers on the member routes
+at `/admin`). Signing in there with Google (the owner sign-in, returning
+to the web app's `/login` address) an allowlisted account also gets an
+admin ticket (`cha_`, an hour), and its kept sign-in renews `chma_`
+tickets for 12 hours; an Apple or email-code sign-in of the same email is
+a member's. Only those tickets give an admin's powers on the member routes
 (`src/routes/members.ts`), the allowlist checked again on every call; an
 owner ticket (`cho_`) or a member ticket (`chm_`) is a member's, whoever
 holds it.
@@ -561,9 +566,9 @@ read path nor give a user a new web sign-in email (`403 admin_device`).
 served on, the panel's page renews its own session from the web app's
 (`…/session/refresh`, called from the panel: a cookie scoped to the
 panel's path, for an account still on the allowlist, audited as a
-`sign_in` `via: web_session`), and the panel's own Google sign-in also
-signs the web app in; signing out of either ends both (the web app's in
-every browser). The panel's API takes its own cookie only, never a ticket:
+`sign_in` `via: web_session`), and the panel's own Google sign-in is the
+web app's too (one better-auth session on the base); signing out of either
+ends both (the web app's in every browser). The panel's API takes its own cookie only, never a ticket:
 a super admin's web session reaches it only through that renewal, from the
 panel's own page, within the session's 12 hours and while the account is on
 the allowlist. Its "Open web app"
@@ -576,7 +581,6 @@ in and opens the web app's church menu).
 | `ADMIN_HOST` | Its address (default `127.0.0.1`; `0.0.0.0` in a pod, behind an internal-only Service) |
 | `ADMIN_PUBLIC_BASE` | The one public base (`PUBLIC_BASE_URL` or one of its aliases) the panel is also served on, at `<base>/admin`; unset = the admin listener only |
 | `ADMIN_GOOGLE_SUBS`, `ADMIN_EMAILS` | Comma-separated allowlist (the panel, and super admins on the web app) |
-| `ADMIN_REDIRECT_URI` | The admin listener's sign-in callback, registered on the Google client (default `<the request's base>/admin/callback`). On a public base it is always `<base>/admin/callback`, unless this names one on that base: register that one too |
 
 **Metrics** (admin listener only, `GET /metrics`, Prometheus text):
 `churchhub_admin_signin_total{result="success|failure"}` and
@@ -608,7 +612,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `SINGLE_INSTANCE` | `true` = exactly one replica runs, so production may leave `REDIS_URL` unset: signaling rooms and the rate limits live in its memory and reset on restart |
 | `TRUSTED_PROXY_CIDRS` | Comma-separated CIDRs of every proxy in front: the ingress pods, plus any outer proxy the ingress trusts. Only a peer inside them may pass the client address in `X-Forwarded-For`, which is read from the right, skipping these addresses; required in production (the server refuses to start without it), empty elsewhere = trust nobody |
 | `PUBLIC_BASE_URL` | This service's public base, an origin with an optional path prefix (`https://hub.example.org/api`), for the links it hands out (the listener page, the sign-in callbacks) instead of the request's `Host` (also honoured on Cloudflare). A request under the prefix reaches the routes without it (`src/node/createHubFetch.ts`) |
-| `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `OWNER_`, `BACKUP_`, `ADMIN_REDIRECT_URI`, each kept only when it is on that base) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
+| `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `BACKUP_REDIRECT_URI`, each kept only when it is on that base, and better-auth's `<base>/accounts/callback/*`) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
 | `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |

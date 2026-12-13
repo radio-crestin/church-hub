@@ -40,8 +40,6 @@ export function ChurchMenu({ isCollapsed }: { isCollapsed: boolean }) {
   const account = useSwitcherChurches('', joining)
 
   useEffect(clearChurchMenuRequest, [])
-  // Asked as the app shows, so the sign-in's buttons are there when it opens.
-  useEffect(() => void signInProviders(), [])
 
   const close = () => {
     setOpen(false)
@@ -71,6 +69,8 @@ export function ChurchMenu({ isCollapsed }: { isCollapsed: boolean }) {
         isCollapsed={isCollapsed}
         open={open}
         onClick={() => setOpen((was) => !was)}
+        // Asked as the menu is reached for, so its sign-in buttons are there when it opens.
+        onReach={() => void signInProviders()}
       />
       {open && (
         <ChurchMenuSurface

@@ -25,14 +25,20 @@ signIn.get('/sync/auth/start', (c) => startSignIn(c.env, c.req.url, c.req.query(
 /** GET /sync/auth/email?flow: the page an email sign-in asks for, then takes, its code on. */
 signIn.get('/sync/auth/email', (c) => showCodePage(c.env, c.req.query('flow')))
 
-/** GET /sync/auth/finish?flow[&error]: where better-auth comes back; to the client's page. */
-signIn.get('/sync/auth/finish', async (c) =>
-  c.redirect(
-    await finishSignIn(c.env, c.req.raw, {
-      flow: c.req.query('flow'),
-      error: c.req.query('error'),
-    })
-  )
-)
+/**
+ * GET /sync/auth/finish?flow[&error]: where better-auth comes back; to the
+ * client's page (a deletion's confirming sign-in signed out first).
+ */
+signIn.get('/sync/auth/finish', async (c) => {
+  const { url, endSession } = await finishSignIn(c.env, c.req.raw, {
+    flow: c.req.query('flow'),
+    error: c.req.query('error'),
+  })
+  if (endSession) {
+    const cleared = await accountsOf(c.env, c.req.url).signOut(c.req.raw)
+    for (const cookie of cleared.getSetCookie()) c.header('Set-Cookie', cookie, { append: true })
+  }
+  return c.redirect(url)
+})
 
 export default signIn

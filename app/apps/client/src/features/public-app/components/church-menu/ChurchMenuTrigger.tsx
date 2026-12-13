@@ -12,6 +12,8 @@ interface ChurchMenuTriggerProps {
   isCollapsed: boolean
   open: boolean
   onClick: () => void
+  /** The pointer or the focus reached the trigger: it may be opened next. */
+  onReach: () => void
 }
 
 /** What the trigger says: the church and who you are in it, or a guest's way in. */
@@ -48,7 +50,7 @@ function useTriggerText() {
 export const ChurchMenuTrigger = forwardRef<
   HTMLButtonElement,
   ChurchMenuTriggerProps
->(function ChurchMenuTrigger({ isCollapsed, open, onClick }, ref) {
+>(function ChurchMenuTrigger({ isCollapsed, open, onClick, onReach }, ref) {
   const { t } = useTranslation('sidebar')
   const text = useTriggerText()
   const hideWhenCollapsed = isCollapsed ? 'md:hidden' : ''
@@ -58,6 +60,8 @@ export const ChurchMenuTrigger = forwardRef<
       ref={ref}
       type="button"
       onClick={onClick}
+      onPointerEnter={onReach}
+      onFocus={onReach}
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-label={`${text.title} · ${t('churchMenu.label')}`}

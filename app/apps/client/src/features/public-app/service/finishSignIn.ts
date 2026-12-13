@@ -6,7 +6,7 @@ import { requestChurchMenu } from './churchMenuRequest'
 import { isChurchSlug } from './churchPage'
 import { openSignedInChurch } from './openSignedInChurch'
 import { signInWithOnlyProvider } from './signInWithOnlyProvider'
-import { keepWebSignIn, resumeWebSignIn } from './webSession'
+import { resumeWebSignIn } from './webSession'
 import {
   readSignInReturn,
   type SignInReturn,
@@ -36,8 +36,9 @@ async function carryOn({ slug, add, rest }: SignInStart): Promise<boolean> {
 }
 
 /**
- * The provider's answer: the sign-in kept (an HttpOnly cookie), then
- * carried on; or the deletion it confirmed (finishAccountDeletion).
+ * The provider's answer: the sign-in the backend kept in this browser (its
+ * session cookie), then carried on; or the deletion it confirmed
+ * (finishAccountDeletion).
  */
 async function keepAnswer(answer: SignInReturn): Promise<boolean> {
   if (answer.kind === 'deleted' || answer.kind === 'deletionFailed') {
@@ -49,7 +50,7 @@ async function keepAnswer(answer: SignInReturn): Promise<boolean> {
     return false
   }
   updateLoadingMessage(startupText('signingIn'))
-  await keepWebSignIn(answer.ticket)
+  if (!(await resumeWebSignIn())) throw new Error('not_signed_in')
   return carryOn(answer)
 }
 
