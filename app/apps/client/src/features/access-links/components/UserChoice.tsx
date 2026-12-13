@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { UserWithPermissions } from '~/features/users/types'
@@ -19,6 +19,14 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?'
 export function UserChoice({ users, userId, onChange }: UserChoiceProps) {
   const { t } = useTranslation()
   const name = useId()
+  const listRef = useRef<HTMLFieldSetElement>(null)
+  // A user just added lands somewhere in the list: keep the pick in sight.
+  useEffect(() => {
+    if (userId === null || !users.some((user) => user.id === userId)) return
+    listRef.current
+      ?.querySelector(`[data-user-id="${userId}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [userId, users])
   const describe = (user: UserWithPermissions) => {
     if (user.isSuperAdmin) return t('users:superAdmin')
     if (user.roleName) {
@@ -31,6 +39,7 @@ export function UserChoice({ users, userId, onChange }: UserChoiceProps) {
 
   return (
     <fieldset
+      ref={listRef}
       data-testid="access-user-choice"
       className="flex max-h-64 flex-col gap-0.5 overflow-y-auto"
     >
