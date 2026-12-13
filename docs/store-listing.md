@@ -38,20 +38,20 @@ Afișează cântările și Biblia pe ecranul bisericii, direct de pe telefon.
 Scanezi codul de pe calculatorul bisericii și schimbi slide-urile cântării de oriunde din sală, chiar și de lângă amvon. Gratuit, fără abonament și fără reclame.
 ```
 
-### App Store keywords [89 / 100]
+### App Store keywords [90 / 100]
 
-Words already in the name or subtitle (Church, Hub, cântări, Biblia, proiector) are indexed anyway and are left out. The list also fits in 100 bytes (95), in case App Store Connect counts the diacritics' two bytes.
+Words already in the name or subtitle (Church, Hub, cântări, Biblia, proiector) are indexed anyway and are left out. The list also fits in 100 bytes (97), in case App Store Connect counts the diacritics' two bytes.
 
 ```text
-proiecție,biserică,versete,slujbă,evanghelic,imnuri,laudă,închinare,predică,biblie,psalmi
+proiecție,biserică,versete,slujbă,creștin,imnuri,laudă,închinare,predică,biblie,psalmi,cor
 ```
 
-### Description, both stores [1611 / 4000]
+### Description, both stores [1749 / 4000]
 
 ```text
-Cu Church Hub pe telefon afișezi cântările și Biblia pe ecranul bisericii de oriunde din sală, chiar și de lângă amvon.
+Church Hub pe telefon funcționează împreună cu aplicația Church Hub de pe calculatorul bisericii. Conectat la calculator, telefonul îți arată cântările, prezentările și Biblia bisericii și ce e acum pe ecran. Afișezi cântările și Biblia pe ecranul bisericii de oriunde din sală, chiar și de lângă amvon.
 
-Telefonul se conectează la calculatorul bisericii pe care e instalat Church Hub (gratuit pentru macOS, Windows și Linux). Pe calculator deschizi Setări > Telefoane, iar pe telefon apeși „Scanează codul QR”. Atât: ești conectat.
+Church Hub pentru calculator e gratuit și merge pe macOS, Windows și Linux. Pe calculator deschizi Setări > Telefoane, iar pe telefon apeși „Scanează codul QR”. Atât: ești conectat.
 
 Ce poți face de pe telefon
 
@@ -91,7 +91,7 @@ With sign-in on the phone (Google, Sign in with Apple, a code by email), this li
 Sau te conectezi cu Google, cu Apple sau cu un cod primit pe e-mail și îți deschizi bisericile.
 ```
 
-With both, the description is 1911 / 4000.
+With both, the description is 2049 / 4000.
 
 ## English
 
@@ -121,12 +121,12 @@ Words already in the name or subtitle (Church, Hub, songs, Bible, screen) are le
 worship,lyrics,projector,presentation,psalms,slides,hymns,sermon,verses,praise,romanian,scripture
 ```
 
-### Description, both stores [1555 / 4000]
+### Description, both stores [1692 / 4000]
 
 ```text
-With Church Hub on your phone, you put songs and Bible verses on the church screen from anywhere in the room, even from the pulpit.
+Church Hub on the phone works together with the Church Hub app on the church computer. Connected to it, the phone shows the church's songs, presentations and Bible, and what is on the screen now. Put songs and Bible verses on the church screen from anywhere in the room, even from the pulpit.
 
-The phone connects to the church computer running Church Hub (free for macOS, Windows and Linux). On the computer, open Settings > Phones; on the phone, tap "Scan the QR code". That's it: you're connected.
+Church Hub for the computer is free and runs on macOS, Windows and Linux. On the computer, open Settings > Phones; on the phone, tap "Scan the QR code". That's it: you're connected.
 
 What you can do from your phone
 
@@ -166,7 +166,7 @@ With sign-in on the phone, after the second paragraph:
 Or sign in with Google, Apple or a code sent to your email, and open your churches.
 ```
 
-With both, the description is 1791 / 4000.
+With both, the description is 1928 / 4000.
 
 ## Graphics
 
@@ -211,7 +211,7 @@ The iPad shots are landscape because the iOS build targets iPad and its wide lay
 
 Choose "All or some functionality is restricted", and give these instructions:
 
-> Church Hub on the phone works with the Church Hub desktop app (free, https://hub.radiocrestin.ro): it connects to the church's computer by scanning a QR code.
+> Church Hub on the phone works together with the Church Hub desktop app on the church computer (free, https://hub.radiocrestin.ro). It connects by scanning a QR code the computer shows; connected, the phone shows the desktop app's content: the church's songs, presentations and Bible, and what is on the screen now.
 > The app ships no song library of its own. Each church imports its own songs into Church Hub on its computer, from OpenSong files ("Import songs", in the Songs settings), and adds its own Bibles there.
 > Without a church computer, the app browses read-only content from the public Church Hub instance. For now that is a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian, and <the KJV or the World English Bible, as phone-start confirms> in English.
 > "Try the demo" on the first screen shows the same sample content in a demo church, so you can try putting songs on the screen without a church computer. Nothing you change there is kept.
@@ -321,7 +321,7 @@ Every content question: None. Messaging, user-generated content, advertising, ga
 - Sign-in required: no (the demo covers every feature).
 - Notes, for the reviewer:
 
-> Church Hub on the phone works with the Church Hub desktop app (free for macOS, Windows and Linux: https://hub.radiocrestin.ro). A church operator scans the QR code the computer shows in Settings > Phones, then runs the service from the phone: songs, Bible verses and the service plan, shown on the church's projector.
+> Church Hub on the phone works together with the Church Hub desktop app on the church computer (free for macOS, Windows and Linux: https://hub.radiocrestin.ro). A church operator scans the QR code the computer shows in Settings > Phones; connected, the phone shows the desktop app's content (the church's songs, presentations and Bible, and what is on the screen now) and puts songs and Bible verses on the church's screen.
 > The app ships no song library of its own. Each church imports its own songs into Church Hub on its computer, from OpenSong files ("Import songs", in the Songs settings), and adds its own Bibles there.
 > Without a church computer, the app browses read-only content from the public Church Hub instance. For now that is a few sample songs, there only to try the app, and one public-domain Bible: Cornilescu 1928 in Romanian, and <the KJV or the World English Bible, as phone-start confirms> in English.
 > "Try the demo" on the first screen shows the same sample content in a demo church, so you can try putting songs on the screen without a church computer. Nothing you change there is kept.
