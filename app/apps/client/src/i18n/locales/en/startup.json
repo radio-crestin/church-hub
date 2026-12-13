@@ -44,6 +44,5 @@
   "demoNeedsInternet": "The demo needs the internet",
   "demoNeedsInternetHint": "Connect this phone to the internet, then try again.",
   "demoUnavailable": "The demo isn’t available yet",
-  "demoUnavailableHint": "Try again later.",
-  "addingSampleSongs": "Adding sample songs"
+  "demoUnavailableHint": "Try again later."
 }

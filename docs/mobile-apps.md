@@ -13,38 +13,37 @@ The QR code holds the account's sign-in link, `http://<computer>:<port>/api/auth
 
 ## Without a church computer
 
-With no computer paired, the app opens on a first screen (`app/apps/client/src/features/phone-start/`) with two choices:
-- **Use without an account** runs the web app's guest server inside the app (`startGuest`, features/public-app) on sqlite-wasm in the webview, kept on the phone between launches. It starts in the first screen's language and theme, with the sample songs (below) and no Bible. When they can't come (offline, or none uploaded yet), it opens without them, and its empty songs list says so with **Add sample songs** to try again; they come once. **Download songs** isn't there: its sources are the church computer's.
-- **Connect to a church computer** is the pairing screen above. It also offers **Try the demo**, the landing page's demo church (features/demo) on `/demo`: storage in memory, nothing kept, a fresh start each time, the sample songs bookmarked and the first one live. It needs the internet: offline, the pairing screen and its loading page say so; while no sample songs are uploaded, its loading page says it isn't available yet.
+Paired with a church computer, the phone is the usual app. With no computer paired, it opens on a first screen (`app/apps/client/src/features/phone-start/`):
+- **Connect to your church computer** (first): the pairing screen above. "Sign in" (Google, Apple), opening the user's churches as the web app does, will join it there.
+- **Browse songs and the Bible**: Church Hub's public library and a Bible, read only (`app/apps/client/src/features/phone-browse/`). Its songs are listed, searched and opened with the web app's church-page views (`ChurchSongs`, `ChurchSongView`); the Bible is read a chapter at a time, in the app's language. Nothing is editable and nothing is kept on the phone: no server runs, no library is stored. Offline, it says it needs the internet; while the public library is empty, that its songs aren't available.
+- **Try the demo**: the landing page's demo church (features/demo) on `/demo`, to try the app. Storage in memory, nothing kept, a fresh start each time, the public library's songs bookmarked and the first one live. Offline, the first screen and its loading page say it needs the internet; while the public library is empty, its loading page says it isn't available yet. The sidebar's last row, Settings > Server connection and the bar above every page lead back to the first screen.
 
-The phone app ships no song lyrics and no Bible text (`build:phone` leaves the library's seed fixtures out: `shipLibrary` in `browserServerBuild.ts`; the Bible topics stay, references only). Churches add their own songs; default song lists are for later. The demo's Bible, in its language, is read when it starts from Radio Crestin's Holy-Bible-XML-Format repository on GitHub, the one the church computer downloads Bibles from: Cornilescu 1928 or the KJV, from `raw.githubusercontent.com` (which a webview may read; `github.com`'s redirect to it may not be).
+Each view is a step in the page's history, so the phone's Back returns to the first screen. Pairing a computer always takes precedence (`needsApiUrlConfiguration` and `isPhoneDemo` in `config.ts`).
 
-### Sample songs
+The app ships no song lyrics and no Bible text: the desktop and phone builds leave the library's seed fixtures out (`shipLibrary` in `browserServerBuild.ts`; only the public web build ships them, for its guest and demo). The Bible topics stay (references only). Churches add their own songs; default song lists are for later. The Bible (browse and demo) comes from Radio Crestin's Holy-Bible-XML-Format repository on GitHub, the one the church computer downloads Bibles from: Cornilescu 1928 or the KJV, from `raw.githubusercontent.com` (which a webview may read; `github.com`'s redirect to it may not be).
 
-The guest and the demo read a small library of sample songs from the hub's public bucket, under `/cdn` (`readSampleSongs` in features/phone-start): `https://hub.radiocrestin.ro/cdn/libraries/church-hub-samples/manifest.json` and its shards, in the shared library format (`@church-hub/song-formats`). `/cdn` answers `Access-Control-Allow-Origin: *` and sets each file's Cache-Control itself (manifests a minute, shards for good).
+### The public library
 
-An admin picks the songs (their rights must allow it), and uploads them by hand; nothing publishes them automatically and no token is needed:
+Browsing and the demo read Church Hub's public library from the hub's public bucket, under `/cdn` (`PUBLIC_LIBRARY` in features/phone-browse): `https://hub.radiocrestin.ro/cdn/libraries/church-hub-public/manifest.json` and its shards, in the shared library format (`@church-hub/song-formats`). `/cdn` answers `Access-Control-Allow-Origin: *` and sets each file's Cache-Control itself (manifests a minute, shards for good), so the app's origins need no other setting.
+
+An admin picks the songs (their rights must allow it), whitelists them and uploads them by hand; nothing publishes them automatically and no token is needed:
 
 1. Put the songs' OpenSong files in a ZIP (or export them from Church Hub as a `.chsongs` bundle).
 2. In `app/apps/server`, write the library's files without sending anything:
 
    ```bash
-   bun scripts/publish-library.ts --out <dir> <songs.zip> church-hub-samples "Sample songs"
+   bun scripts/publish-library.ts --out <dir> <songs.zip> church-hub-public "Church Hub"
    ```
 
    It prints every file it wrote:
-   - `<dir>/libraries/church-hub-samples/manifest.json`
-   - `<dir>/libraries/church-hub-samples/shards/<sha256>.json.gz` (one or a few)
-3. Upload them to the public bucket at the same keys, `libraries/church-hub-samples/manifest.json` and `libraries/church-hub-samples/shards/<sha256>.json.gz`: the folder `<dir>/libraries/` goes to the bucket's root as it is. Set Content-Type `application/json` on the manifest and `application/gzip` on the shards, and no `Content-Encoding` (the app unzips the shards itself). Upload the shards before the manifest, so the manifest never names a shard that isn't there yet.
+   - `<dir>/libraries/church-hub-public/manifest.json`
+   - `<dir>/libraries/church-hub-public/shards/<sha256>.json.gz` (one or a few)
+3. Upload them to the public bucket at the same keys, `libraries/church-hub-public/manifest.json` and `libraries/church-hub-public/shards/<sha256>.json.gz`: the folder `<dir>/libraries/` goes to the bucket's root as it is. Set Content-Type `application/json` on the manifest and `application/gzip` on the shards, and no `Content-Encoding` (the app unzips the shards itself). Upload the shards before the manifest, so the manifest never names a shard that isn't there yet.
 4. To change the songs, run it again and upload the new files; old shards may stay.
-
-Until the files are there, the demo says it isn't available yet and a guest starts without songs.
-
-Both modes lead back to the first screen: the sidebar's last row, Settings > Server connection and, in the demo, the bar above every page. A guest's data stays for the next time. Pairing a computer always takes precedence over the guest mode (`phoneServerMode` in `config.ts`).
 
 ### Built-in backgrounds from the hub
 
-The phone app doesn't bundle the themes' photos and videos or the built-in gallery files. Its guest and demo servers read the public web app's copies on the hub: `https://hub.radiocrestin.ro/assets/theme-backgrounds/<name>-<hash>.<ext>` and `…/assets/default-backgrounds/…`, named by their content's hash, exactly as `build:public` publishes them (`themeBackgroundsBuild.ts`, mode `link`). When a file can't be fetched (offline, or gone from the hub), the slide shows its plain background colour and the "unavailable" mark; nothing retries in a loop.
+The phone app doesn't bundle the themes' photos and videos or the built-in gallery files. Its demo server reads the public web app's copies on the hub: `https://hub.radiocrestin.ro/assets/theme-backgrounds/<name>-<hash>.<ext>` and `…/assets/default-backgrounds/…`, named by their content's hash, exactly as `build:public` publishes them (`themeBackgroundsBuild.ts`, mode `link`). When a file can't be fetched (offline, or gone from the hub), the slide shows its plain background colour and the "unavailable" mark; nothing retries in a loop.
 
 What the hub must guarantee for this, since an installed phone app is usually older than the hub:
 - **Old files stay.** A hashed file under `/assets/theme-backgrounds/` and `/assets/default-backgrounds/` keeps answering after later deploys, even when a newer build no longer has it. The name changes only when the file's content does, so an unchanged file keeps its URL from release to release.

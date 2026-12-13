@@ -805,33 +805,47 @@
       },
       "start": {
         "title": "How do you want to start?",
-        "description": "You can change this anytime.",
-        "guest": {
-          "title": "Use without an account",
-          "hint": "Your songs and presentations stay on this phone."
-        },
+        "description": "Church Hub runs on your church’s computer. Connect this phone to it.",
         "connect": {
-          "title": "Connect to a church computer",
-          "hint": "Control the projection from your phone."
+          "title": "Connect to your church computer",
+          "hint": "Scan the QR code in Church Hub on the computer."
+        },
+        "withoutComputer": "No church computer at hand?",
+        "browse": {
+          "title": "Browse songs and the Bible",
+          "hint": "Read only, from Church Hub’s public library."
+        },
+        "demo": {
+          "title": "Try the demo",
+          "hint": "A demo church, to try the app. Nothing is kept.",
+          "offline": "The demo needs the internet. Connect this phone, then try again."
         }
       },
-      "demo": {
-        "question": "No church computer at hand?",
-        "try": "Try the demo",
-        "hint": "A demo church to try. Nothing you change is kept.",
-        "offline": "The demo needs the internet. Connect this phone, then try again."
-      },
       "phoneMode": {
-        "guest": {
-          "title": "Without an account",
-          "leave": "Back to start",
-          "description": "This phone isn’t connected to a church computer. Your songs and presentations stay on this phone."
-        },
         "demo": {
           "title": "Demo church",
           "leave": "Leave the demo",
           "notice": "Demo church. Nothing you change is kept.",
           "description": "You’re in the demo church. Nothing you change is kept."
+        }
+      },
+      "browse": {
+        "title": "Church Hub library",
+        "tabs": {
+          "songs": "Songs",
+          "bible": "Bible"
+        },
+        "offline": {
+          "title": "Browsing needs the internet",
+          "hint": "Connect this phone, then try again."
+        },
+        "retry": "Try again",
+        "bible": {
+          "book": "Book",
+          "chapter": "Chapter",
+          "previous": "Previous chapter",
+          "next": "Next chapter",
+          "unavailable": "The Bible can’t be read right now."
         }
       }
     },

@@ -2,14 +2,10 @@ import { Server } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { leavePhoneMode } from '../service/leavePhoneMode'
-import type { PhoneMode } from '../service/phoneMode'
+import { leavePhoneDemo } from '../service/leavePhoneDemo'
 
-/**
- * Settings › Server connection on a phone with no church computer: how it
- * is used now, and the way back to the first screen to connect one.
- */
-export function PhoneModeSettings({ mode }: { mode: PhoneMode }) {
+/** Settings › Server connection in the phone's demo church: what it is, and the way out. */
+export function PhoneDemoSettings() {
   const { t } = useTranslation('settings')
 
   return (
@@ -21,10 +17,10 @@ export function PhoneModeSettings({ mode }: { mode: PhoneMode }) {
         </h3>
       </div>
       <p className="text-sm text-fg-label">
-        {t(`sections.apiUrl.phoneMode.${mode}.description`)}
+        {t('sections.apiUrl.phoneMode.demo.description')}
       </p>
-      <Button variant="secondary" size="sm" onClick={leavePhoneMode}>
-        {t(`sections.apiUrl.phoneMode.${mode}.leave`)}
+      <Button variant="secondary" size="sm" onClick={leavePhoneDemo}>
+        {t('sections.apiUrl.phoneMode.demo.leave')}
       </Button>
     </div>
   )

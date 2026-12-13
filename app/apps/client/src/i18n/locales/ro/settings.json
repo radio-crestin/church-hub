@@ -811,33 +811,47 @@
       },
       "start": {
         "title": "Cum vrei să începi?",
-        "description": "Poți schimba oricând.",
-        "guest": {
-          "title": "Folosește fără cont",
-          "hint": "Cântările și prezentările rămân pe acest telefon."
-        },
+        "description": "Church Hub rulează pe calculatorul bisericii. Conectează telefonul la el.",
         "connect": {
           "title": "Conectează-te la calculatorul bisericii",
-          "hint": "Controlează proiecția de pe telefon."
+          "hint": "Scanează codul QR din Church Hub de pe calculator."
+        },
+        "withoutComputer": "Nu ai calculatorul bisericii la îndemână?",
+        "browse": {
+          "title": "Răsfoiește cântările și Biblia",
+          "hint": "Doar de citit, din biblioteca publică Church Hub."
+        },
+        "demo": {
+          "title": "Încearcă demo-ul",
+          "hint": "O biserică demo, ca să încerci aplicația. Nu se păstrează nimic.",
+          "offline": "Demo-ul are nevoie de internet. Conectează telefonul, apoi încearcă din nou."
         }
       },
-      "demo": {
-        "question": "Nu ai calculatorul bisericii la îndemână?",
-        "try": "Încearcă demo-ul",
-        "hint": "O biserică demo, ca să încerci. Nu se păstrează nimic din ce schimbi.",
-        "offline": "Demo-ul are nevoie de internet. Conectează telefonul, apoi încearcă din nou."
-      },
       "phoneMode": {
-        "guest": {
-          "title": "Fără cont",
-          "leave": "Înapoi la început",
-          "description": "Telefonul nu e conectat la calculatorul bisericii. Cântările și prezentările rămân pe acest telefon."
-        },
         "demo": {
           "title": "Biserică demo",
           "leave": "Ieși din demo",
           "notice": "Biserică demo. Nu se păstrează nimic din ce schimbi.",
           "description": "Ești în biserica demo. Nu se păstrează nimic din ce schimbi."
+        }
+      },
+      "browse": {
+        "title": "Biblioteca Church Hub",
+        "tabs": {
+          "songs": "Cântări",
+          "bible": "Biblia"
+        },
+        "offline": {
+          "title": "Răsfoirea are nevoie de internet",
+          "hint": "Conectează telefonul, apoi încearcă din nou."
+        },
+        "retry": "Încearcă din nou",
+        "bible": {
+          "book": "Cartea",
+          "chapter": "Capitolul",
+          "previous": "Capitolul anterior",
+          "next": "Capitolul următor",
+          "unavailable": "Biblia nu poate fi citită acum."
         }
       }
     },

@@ -2,7 +2,6 @@ import { Clock, FolderOpen, Music, Search, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SampleSongsOffer } from '~/features/phone-start'
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
 import { useLibraryLoading, useSyncUpdatesMap } from '~/features/sync'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
@@ -1118,7 +1117,7 @@ export function SongList({
             }
             hint={isSearching ? undefined : t('noSongsDescription')}
             action={
-              hasActiveFilters ? (
+              hasActiveFilters && (
                 <button
                   type="button"
                   onClick={handleClearAllFilters}
@@ -1127,8 +1126,6 @@ export function SongList({
                   <X className="w-4 h-4" />
                   {t('search.clearFiltersForMore')}
                 </button>
-              ) : (
-                !isSearching && <SampleSongsOffer />
               )
             }
           />

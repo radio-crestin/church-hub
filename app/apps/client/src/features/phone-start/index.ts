@@ -1,5 +1,4 @@
 export { PhoneDemoBar } from './components/PhoneDemoBar'
-export { PhoneModeRow } from './components/PhoneModeRow'
-export { PhoneModeSettings } from './components/PhoneModeSettings'
+export { PhoneDemoRow } from './components/PhoneDemoRow'
+export { PhoneDemoSettings } from './components/PhoneDemoSettings'
 export { PhoneStart } from './components/PhoneStart'
-export { SampleSongsOffer } from './components/SampleSongsOffer'

@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next'
 
-import { phoneServerMode } from '~/config'
+import { isPhoneDemo } from '~/config'
 import { Button } from '~/ui/button'
-import { leavePhoneMode } from '../service/leavePhoneMode'
+import { leavePhoneDemo } from '../service/leavePhoneDemo'
 
 /** Above every page of the phone's demo church: nothing is kept, and the way out. */
 export function PhoneDemoBar() {
   const { t } = useTranslation('settings')
-  if (phoneServerMode() !== 'demo') return null
+  if (!isPhoneDemo()) return null
 
   return (
     <div
@@ -17,7 +17,7 @@ export function PhoneDemoBar() {
       <p className="min-w-0 flex-1 text-sm text-fg-body">
         {t('sections.apiUrl.phoneMode.demo.notice')}
       </p>
-      <Button variant="secondary" onClick={leavePhoneMode}>
+      <Button variant="secondary" onClick={leavePhoneDemo}>
         {t('sections.apiUrl.phoneMode.demo.leave')}
       </Button>
     </div>

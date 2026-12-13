@@ -96,7 +96,7 @@ const NO_ROLE: ServerRole = { onLead: () => {}, onStepDown: () => {} }
  * Runs the church server in this browser, a church's or a guest's, shared
  * by every tab (and display window) of this browser on the same database:
  * one runs it, the others use it, and another takes it over when that one
- * goes. False: it couldn't start, and the loading page says so.
+ * goes.
  */
 async function runBrowserServer(
   start: StartMessage,
@@ -104,7 +104,7 @@ async function runBrowserServer(
   role: ServerRole = NO_ROLE,
   onRevoked: () => void = () => {},
   onStarted: () => void = () => {},
-): Promise<boolean> {
+): Promise<void> {
   setAppRuntime(start.mode === 'guest' ? 'guest' : 'browser')
   try {
     const server = await openSharedServer(start, {
@@ -123,14 +123,12 @@ async function runBrowserServer(
     markStep('server-ready')
     onStarted()
     await runApp(app, server.tunnel, server.userToken)
-    return true
   } catch (error) {
     if (error instanceof OtherTabError) {
       failed(startupText('otherTab'), startupText('otherTabHint'))
-      return false
+      return
     }
     failed(startupText('errorWebStart'), startupText('retryHint'), error)
-    return false
   }
 }
 
@@ -159,7 +157,7 @@ async function startChurch(binding: ChurchBinding): Promise<void> {
     return
   }
   let leaveMesh: (() => Promise<void>) | null = null
-  await runBrowserServer(
+  return runBrowserServer(
     {
       type: 'start',
       mode: 'church',
@@ -229,11 +227,8 @@ export async function startWebApp(): Promise<WebAppNotice | null> {
   return null
 }
 
-/**
- * No church: a guest on the library a new PC starts with (the phone app's
- * no-account mode too). False: it couldn't start, and says so.
- */
-export function startGuest(): Promise<boolean> {
+/** No church: a guest on the library a new PC starts with. */
+export function startGuest(): Promise<void> {
   placeApp(null)
   return runBrowserServer({ type: 'start', mode: 'guest' }, loadApp())
 }

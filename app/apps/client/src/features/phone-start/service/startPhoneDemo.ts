@@ -1,3 +1,4 @@
+import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import { openDemoServer } from '~/features/demo/service/openDemoServer'
 import { seedDemo } from '~/features/demo/service/seedDemo'
 import { showDemoFailure } from '~/features/demo/service/showDemoFailure'
@@ -17,7 +18,7 @@ const logger = createLogger('phone-demo')
 const isOffline = (error: unknown) =>
   !navigator.onLine || error instanceof TypeError
 
-/** A demo that can't start yet (offline, no sample songs): said plainly, not reported. */
+/** A demo that can't start yet (offline, the public library empty): said plainly, not reported. */
 function showDemoNotice(offline: boolean): void {
   setLoadingError(
     startupText(offline ? 'demoNeedsInternet' : 'demoUnavailable'),
@@ -30,9 +31,10 @@ function showDemoNotice(offline: boolean): void {
 
 /**
  * The demo church in the phone app: the web app's demo server in this
- * webview, the sample songs and a Bible read from the internet, then set
- * up as the landing page shows it, the first song live (seedDemo). True
- * once the app may show; false: it couldn't, and the loading page says so.
+ * webview, Church Hub's public library and a Bible read from the internet,
+ * then set up as the landing page shows it, the first song live
+ * (seedDemo). True once the app may show; false: it couldn't, and the
+ * loading page says so.
  */
 export async function startPhoneDemo(): Promise<boolean> {
   updateLoadingMessage(startupText('starting'))
@@ -41,6 +43,8 @@ export async function startPhoneDemo(): Promise<boolean> {
     options.language === 'system' ? detectSystemLanguage() : options.language
   try {
     await openDemoServer()
+    // No church computer behind it: its pages say what needs one.
+    setAppRuntime('guest')
     const titles = await fillPhoneDemoLibrary(language)
     if (!titles) {
       showDemoNotice(false)

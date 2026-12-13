@@ -8,7 +8,7 @@ import { Eye, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp, phoneServerMode } from '~/config'
+import { isPhoneDemo, isWebApp } from '~/config'
 import { useFocusSearchEvent } from '~/features/keyboard-shortcuts/utils'
 import { getSongsLastVisited } from '~/features/navigation'
 import { usePresentationState } from '~/features/presentation'
@@ -479,8 +479,8 @@ function SongsPage() {
                 operation — same gate as the create button, same route guard.
                 Songs waiting for approval add a small button that syncs them.
                 The sources are the church PC's: the web app has none, nor
-                the phone app without one. */}
-              {!isWebApp && !phoneServerMode() && (
+                the phone's demo church. */}
+              {!isWebApp && !isPhoneDemo() && (
                 <PermissionGate permission="songs.create">
                   <DiscoverButton />
                 </PermissionGate>

@@ -28,8 +28,8 @@ try {
 import {
   getApiUrl,
   isMobile,
+  isPhoneDemo,
   needsApiUrlConfiguration,
-  phoneServerMode,
 } from './config'
 import { trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
@@ -317,13 +317,12 @@ let phoneFailureReported = false
  */
 async function runMobileStartup(): Promise<void> {
   logClientTiming('mobile_mode')
-  // No church computer: the app on a server of its own (features/phone-start).
-  const phoneMode = phoneServerMode()
-  if (phoneMode) {
-    const { startPhoneServer } = await import(
-      './features/phone-start/service/startPhoneServer'
+  // The demo church: the app on a server of its own (features/phone-start).
+  if (isPhoneDemo()) {
+    const { startPhoneDemo } = await import(
+      './features/phone-start/service/startPhoneDemo'
     )
-    if (await startPhoneServer(phoneMode)) await showApp()
+    if (await startPhoneDemo()) await showApp()
     return
   }
   if (needsApiUrlConfiguration()) {

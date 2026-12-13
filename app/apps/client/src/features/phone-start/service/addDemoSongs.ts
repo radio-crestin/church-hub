@@ -1,13 +1,14 @@
 import { demoApi } from '~/features/demo/service/demoApi'
-import { readSampleSongs } from './readSampleSongs'
+import { readPublicSongs } from '~/features/phone-browse/service/readPublicSongs'
 import { librarySongInput } from '../utils/librarySongInput'
 
 /**
- * The sample songs into the demo's server (the phone app ships no lyrics);
- * their titles, or null while none are uploaded. Throws offline.
+ * Church Hub's public library into the demo's server (the phone app ships
+ * no lyrics); its songs' titles, or null while none are uploaded. Throws
+ * offline.
  */
 export async function addDemoSongs(): Promise<string[] | null> {
-  const songs = await readSampleSongs()
+  const songs = await readPublicSongs()
   if (!songs) return null
   const titles = []
   for (const song of songs) {

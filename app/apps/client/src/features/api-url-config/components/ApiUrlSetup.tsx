@@ -10,7 +10,6 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
-import { TryDemo } from '~/features/phone-start/components/TryDemo'
 import { parseAuthUrl, setApiUrl } from '~/service/api-url'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
@@ -181,8 +180,6 @@ export function ApiUrlSetup({ onComplete, onBack }: ApiUrlSetupProps) {
             </Button>
           </div>
         </div>
-
-        <TryDemo />
       </div>
     </div>
   )

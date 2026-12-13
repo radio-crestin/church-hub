@@ -1,0 +1,33 @@
+/**
+ * Radio Crestin's Bibles (Holy-Bible-XML-Format), the repository the
+ * church computer downloads them from, at a fixed release. Read from
+ * raw.githubusercontent.com, whose answers a webview may read (github.com's
+ * redirect to it isn't). The phone app ships no Bible text.
+ */
+const BIBLES =
+  'https://raw.githubusercontent.com/radio-crestin/Holy-Bible-XML-Format/refs/tags/v1.0.1/data/'
+
+export type BibleLanguage = 'ro' | 'en'
+
+/** The Bible read in each of the app's languages. */
+export const RADIO_CRESTIN_BIBLES = {
+  ro: {
+    file: 'Romanian1928Bible.xml',
+    name: 'Biblia Cornilescu 1928',
+    abbreviation: 'VDC1928',
+  },
+  en: {
+    file: 'EnglishKJBible.xml',
+    name: 'King James Version',
+    abbreviation: 'KJV',
+  },
+} as const
+
+/** A Bible's XML, in the language given. */
+export async function fetchBibleXml(language: BibleLanguage): Promise<string> {
+  const response = await fetch(
+    `${BIBLES}${RADIO_CRESTIN_BIBLES[language].file}`,
+  )
+  if (!response.ok) throw new Error(`Bible: ${response.status}`)
+  return response.text()
+}

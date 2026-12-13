@@ -1,30 +1,19 @@
-import { LogOut, Play, Smartphone } from 'lucide-react'
+import { LogOut, Play } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { leavePhoneMode } from '../service/leavePhoneMode'
-import type { PhoneMode } from '../service/phoneMode'
+import { leavePhoneDemo } from '../service/leavePhoneDemo'
 
-interface PhoneModeRowProps {
-  mode: PhoneMode
-  isCollapsed: boolean
-}
-
-/**
- * The sidebar's account row on a phone with no church computer: which way
- * it is used (without an account, the demo church), and the way back to
- * the first screen.
- */
-export function PhoneModeRow({ mode, isCollapsed }: PhoneModeRowProps) {
+/** The sidebar's account row in the phone's demo church: the way back to the first screen. */
+export function PhoneDemoRow({ isCollapsed }: { isCollapsed: boolean }) {
   const { t } = useTranslation('settings')
-  const title = t(`sections.apiUrl.phoneMode.${mode}.title`)
-  const leave = t(`sections.apiUrl.phoneMode.${mode}.leave`)
-  const Icon = mode === 'demo' ? Play : Smartphone
+  const title = t('sections.apiUrl.phoneMode.demo.title')
+  const leave = t('sections.apiUrl.phoneMode.demo.leave')
   const hideWhenCollapsed = isCollapsed ? 'md:hidden' : ''
 
   return (
     <button
       type="button"
-      onClick={leavePhoneMode}
+      onClick={leavePhoneDemo}
       aria-label={`${title} · ${leave}`}
       title={isCollapsed ? leave : undefined}
       data-testid="phone-mode-row"
@@ -36,7 +25,7 @@ export function PhoneModeRow({ mode, isCollapsed }: PhoneModeRowProps) {
         aria-hidden="true"
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-field"
       >
-        <Icon strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
+        <Play strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
       </span>
       <span className={`min-w-0 flex-1 ${hideWhenCollapsed}`}>
         <span className="block truncate text-sm font-medium leading-5 text-fg">

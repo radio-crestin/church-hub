@@ -490,9 +490,5 @@
       "shares_one": "{{count}} share",
       "shares_other": "{{count}} shares"
     }
-  },
-  "sampleSongs": {
-    "unavailable": "Sample songs aren’t available right now. They need the internet.",
-    "add": "Add sample songs"
   }
 }
