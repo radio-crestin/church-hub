@@ -84,5 +84,51 @@
       "use": "Use the practice mixer",
       "inUse": "In use"
     }
+  },
+  "changes": {
+    "title": "Changes",
+    "close": "Close changes",
+    "loading": "Reading the changes…",
+    "empty": "No changes yet. Every change to the mixer shows here, with Undo.",
+    "older": "Show older",
+    "undo": "Undo",
+    "undoLabel": "Undo the change to {{name}}",
+    "undoAll": "Undo all {{count}}",
+    "undoneTag": "Undone",
+    "undoAnyway": "Undo anyway",
+    "changedSince": "Not undone: it was changed again since.",
+    "notUndoable": "This change can’t be undone.",
+    "partlyUndone_one": "Undone, except {{count}} change that was made again since.",
+    "partlyUndone_other": "Undone, except {{count}} changes that were made again since.",
+    "heldCount_one": "{{count}} held",
+    "heldCount_other": "{{count}} held",
+    "send": "{{channel}} → {{bus}}",
+    "on": "On",
+    "muted": "Muted",
+    "unknown": "?",
+    "param": {
+      "level": "Fader",
+      "on": "Mute"
+    },
+    "source": {
+      "operator": "Someone in Church Hub",
+      "automation": "Automation",
+      "undo": "Undo",
+      "ai": "Assistant",
+      "console": "On the mixer"
+    },
+    "skipped": {
+      "locked": "Not made: held by hand",
+      "protected": "Not made: protected",
+      "step_too_large": "Not made: too big a jump",
+      "rate_limited": "Not made: too many at once"
+    },
+    "locks": {
+      "hint": "Automation leaves these alone until you resume them.",
+      "resume": "Resume",
+      "resumeAll": "Resume all",
+      "title_one": "{{count}} control held by hand",
+      "title_other": "{{count}} controls held by hand"
+    }
   }
 }

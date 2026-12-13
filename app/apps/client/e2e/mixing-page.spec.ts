@@ -254,6 +254,89 @@ test.describe('Mixing page', () => {
     }
   })
 
+  test('the Changes drawer lists a change, undoes it, and resumes what is held', async ({
+    page,
+    request,
+  }) => {
+    await usePracticeMixer(request)
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    const before = await leadVox(request)
+    try {
+      await page.goto('/mixing')
+      await page.getByTestId('mixing-changes-toggle').click()
+      const drawer = page.getByTestId('mixing-changes')
+      await expect(drawer).toBeVisible()
+
+      const newestChange = async () => {
+        const res = await request.get('/api/mixing/changes?limit=1')
+        return (await res.json()).data.changes[0] ?? { id: 0 }
+      }
+      const lastId = (await newestChange()).id as number
+      await page.getByTestId(`mixing-strip-${LEAD_VOX}-mute`).click()
+      // The change the mute made, by its id: the undo is logged above it.
+      let changeId = 0
+      await expect
+        .poll(async () => {
+          const newest = await newestChange()
+          changeId = newest.id
+          return newest.id > lastId ? newest.change : null
+        })
+        .toEqual({
+          target: { kind: 'channel', number: 13 },
+          param: 'on',
+          value: !before.on,
+        })
+      const row = drawer.getByTestId(`mixing-change-${changeId}`)
+      await expect(row).toContainText(before.on ? 'On → Muted' : 'Muted → On')
+      await expect(row.locator('..').locator('..')).toContainText('Super Admin')
+
+      // The operator's own move is held by hand: automation leaves it alone.
+      const lock = drawer.getByTestId('mixing-lock-channel:13:on')
+      await expect(lock).toContainText('Lead Vox · Mute')
+      await expect(page.getByTestId('mixing-changes-toggle')).toContainText(
+        '1 held',
+      )
+
+      await row.getByRole('button', { name: /^Undo the change/ }).click()
+      await expect.poll(async () => (await leadVox(request)).on).toBe(before.on)
+      await expect(row).toContainText('Undone')
+      await expect(
+        drawer
+          .getByTestId(/^mixing-change-\d+$/)
+          .filter({ hasText: 'Lead Vox · Mute' })
+          .first(),
+      ).toContainText(before.on ? 'Muted → On' : 'On → Muted')
+      await expect(
+        drawer.getByTestId('mixing-change-group').first(),
+      ).toContainText('Undo')
+
+      await lock.getByRole('button', { name: 'Resume' }).click()
+      await expect(lock).toHaveCount(0)
+      await expect(page.getByTestId('mixing-changes-toggle')).not.toContainText(
+        'held',
+      )
+
+      // The drawer stays open on this computer until closed.
+      await page.reload()
+      await expect(drawer).toBeVisible()
+      await drawer.getByRole('button', { name: 'Close changes' }).click()
+      await expect(drawer).toHaveCount(0)
+    } finally {
+      await request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            {
+              target: { kind: 'channel', number: 13 },
+              param: 'on',
+              value: before.on,
+            },
+          ],
+        },
+      })
+      await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    }
+  })
+
   test('Setup says when a mixer does not answer, and who may set it up', async ({
     browser,
     page,
