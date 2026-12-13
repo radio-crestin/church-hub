@@ -4,9 +4,9 @@
  * its key. The browser server seeds them before the demo opens (songLibraryBuild.ts).
  */
 export const DEMO_SONGS = [
-  'Cât de mare eşti Isus',
+  'Cât de mare ești Isus',
   'Lauda pe Domnul o suflete',
   'Doamne sfinte Te marim',
-  'Mare e Domnul şi de laudă e demn',
+  'Mare e Domnul și de laudă e demn',
 ]
 export const DEMO_KEYS = ['Do major', 'Sol major', 'Re major', 'La minor']
