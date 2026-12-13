@@ -391,15 +391,17 @@ async function runMobileStartup(): Promise<void> {
 
 /**
  * A hub link tapped while the phone app runs (features/app-links): its
- * page in place when the app shows one of the church's; else the app
- * starts over on it, which opens a shared song or screen without the
- * computer, and any page on a phone not paired yet once it is.
+ * page in place when the app shows one of the church's (not the demo
+ * church's); else the app starts over on it, which opens a shared song
+ * or screen without the computer, and any page on a phone not paired yet
+ * once it is.
  */
 function goToAppAddress(address: string): void {
   const { pathname } = new URL(address, window.location.origin)
   const inPlace =
     reactMounted &&
     !needsApiUrlConfiguration() &&
+    !isPhoneDemo() &&
     !isStandalonePage(window.location.pathname) &&
     !isStandalonePage(pathname)
   if (inPlace) void router.navigate({ href: address })
