@@ -1,6 +1,17 @@
 export { applyTracked } from './changes/applyTracked'
+export {
+  getPreacherChannel,
+  setPreacherChannel,
+} from './changes/guard/preacherChannel'
+export * as safetyLimits from './changes/guard/safetyLimits'
+export { listLocks } from './changes/locks/listLocks'
+export { resumeLocks } from './changes/locks/resumeLocks'
+export { listChanges } from './changes/log/listChanges'
 export { mixValueKey } from './changes/mixValueKey'
 export type * from './changes/types'
+export type * from './changes/undo/types'
+export { undoChange } from './changes/undo/undoChange'
+export { undoGroup } from './changes/undo/undoGroup'
 export { applyMix } from './console/applyMix'
 export {
   connectConsole,
