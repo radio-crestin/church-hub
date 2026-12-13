@@ -235,22 +235,5 @@
     "meta_other": "{{publisher}} · {{count}} de cântări",
     "add": "Adaugă",
     "added": "Adăugată"
-  },
-  "churchHubLibrary": {
-    "title": "Biblioteca Church Hub",
-    "description": "Găsește cântările pe care le cântați și adaugă-le în biblioteca ta.",
-    "search_one": "Caută într-o cântare",
-    "search_few": "Caută în {{count}} cântări",
-    "search_other": "Caută în {{count}} de cântări",
-    "noSongs": "Nicio cântare nu se potrivește căutării.",
-    "moreSongs_one": "Caută după titlu ca să găsești încă o cântare.",
-    "moreSongs_few": "Caută după titlu ca să găsești încă {{count}} cântări.",
-    "moreSongs_other": "Caută după titlu ca să găsești încă {{count}} de cântări.",
-    "add": "Adaugă",
-    "added": "Adăugată",
-    "addFailed": "Cântarea nu a putut fi adăugată: {{error}}",
-    "unavailable": "Biblioteca nu poate fi accesată.",
-    "unavailableHint": "Are nevoie de internet. Verifică conexiunea, apoi încearcă din nou.",
-    "retry": "Încearcă din nou"
   }
 }

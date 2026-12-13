@@ -221,20 +221,5 @@
     "meta_other": "{{publisher}} · {{count}} songs",
     "add": "Add",
     "added": "Added"
-  },
-  "churchHubLibrary": {
-    "title": "Church Hub library",
-    "description": "Find the songs you sing and add them to your library.",
-    "search_one": "Search {{count}} song",
-    "search_other": "Search {{count}} songs",
-    "noSongs": "No songs match your search.",
-    "moreSongs_one": "Search by title to find {{count}} more song.",
-    "moreSongs_other": "Search by title to find {{count}} more songs.",
-    "add": "Add",
-    "added": "Added",
-    "addFailed": "The song couldn’t be added: {{error}}",
-    "unavailable": "The library can’t be reached.",
-    "unavailableHint": "It needs the internet. Check the connection, then try again.",
-    "retry": "Try again"
   }
 }

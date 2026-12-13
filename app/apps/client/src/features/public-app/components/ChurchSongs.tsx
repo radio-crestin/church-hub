@@ -6,10 +6,12 @@ import { useTranslation } from 'react-i18next'
 
 import type { PublicSource } from '../service/churchPage'
 import { fetchManifest } from '../service/publicLibrary'
-import { filterLibrarySongs } from '../utils/filterLibrarySongs'
 
 /** Songs listed at once; the search narrows the rest. */
 const SHOWN = 100
+
+const plain = (text: string) =>
+  text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
 interface ChurchSongsProps {
   source: PublicSource
@@ -28,10 +30,12 @@ export function ChurchSongs({ source, onOpen }: ChurchSongsProps) {
     queryKey: ['public-manifest', source.manifestUrl],
     queryFn: () => fetchManifest(source.manifestUrl),
   })
-  const songs = useMemo(
-    () => filterLibrarySongs(manifest?.songs ?? [], query),
-    [manifest, query],
-  )
+  const songs = useMemo(() => {
+    const words = plain(query).split(/\s+/).filter(Boolean)
+    return (manifest?.songs ?? [])
+      .filter((song) => words.every((word) => plain(song.title).includes(word)))
+      .sort((a, b) => a.title.localeCompare(b.title))
+  }, [manifest, query])
 
   if (isLoading) {
     return <div className="h-40 rounded-xl bg-field" aria-busy="true" />
