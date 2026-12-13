@@ -124,9 +124,9 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
     'data-encoder',
     /^h264_|^libx264$/,
   )
-  const config = (await (await api.get('/api/livestream/source/config')).json())
-    .data
-  expect(config).toMatchObject({
+  const savedConfig = async () =>
+    (await (await api.get('/api/livestream/source/config')).json()).data
+  await expect.poll(savedConfig).toMatchObject({
     source: 'camera',
     camera: {
       videoDevice: 'test',
@@ -214,14 +214,18 @@ test('Stop during the countdown or the camera start leaves no FFmpeg, and Start 
   await page.goto('/livestream')
   const start = () =>
     page
-      .getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ })
+      .getByRole('button', {
+        name: /^(Start livestream|Pornește transmisiunea)/,
+      })
       .click()
   /** The Start button, while starting, asks to cancel; the user agrees. */
   const cancel = async () => {
     await page.getByRole('button', { name: /^(Starting|Se pornește)/ }).click()
     await page
       .getByTestId('cancel-start-dialog')
-      .getByRole('button', { name: /^(Stop Stream|Oprește live-ul)$/ })
+      .getByRole('button', {
+        name: /^(Stop livestream|Oprește transmisiunea)$/,
+      })
       .click()
   }
   const received = receiver.received()
@@ -229,11 +233,13 @@ test('Stop during the countdown or the camera start leaves no FFmpeg, and Start 
   // Stop during YouTube's countdown: FFmpeg never starts, not even after.
   await start()
   await expect(
-    page.getByText(/^(Preparing stream|Se pregătește transmisiunea)/),
+    page.getByText(/^(Waiting to start|Se așteaptă pornirea transmisiunii)/),
   ).toBeVisible()
   await cancel()
   await expect(
-    page.getByRole('button', { name: /^(Start Stream|Pornește live-ul)/ }),
+    page.getByRole('button', {
+      name: /^(Start livestream|Pornește transmisiunea)/,
+    }),
   ).toBeVisible()
   await page.waitForTimeout(7_000)
   expect(await engine()).toMatchObject({ running: false })
@@ -267,7 +273,7 @@ test('Stop during the countdown or the camera start leaves no FFmpeg, and Start 
     timeout: 60_000,
   })
   await page
-    .getByRole('button', { name: /^(Stop Stream|Oprește live-ul)/ })
+    .getByRole('button', { name: /^(Stop livestream|Oprește transmisiunea)/ })
     .click()
   await expect(status).toHaveCount(0, { timeout: 30_000 })
   expect(await engine()).toMatchObject({ running: false })
