@@ -5,6 +5,7 @@ import {
 import { whenLoadingScreenGone } from '~/features/startup/whenLoadingScreenGone'
 import { createLogger } from '~/utils/logger'
 import { OtherTabError } from './otherTabError'
+import { prefetchSqliteWasm } from './prefetchSqliteWasm'
 import { requestLock, tabsCanShare } from './requestLock'
 import type {
   BootMessage,
@@ -135,6 +136,7 @@ export function startBrowserServer(
   onRevoked: () => void,
   onPcLive: () => void = () => {},
 ): Promise<BrowserServer> {
+  prefetchSqliteWasm()
   const worker = createServerWorker()
   const channel = {
     send: (text: string) => worker.postMessage(text),
