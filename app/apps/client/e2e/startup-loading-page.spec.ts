@@ -146,9 +146,7 @@ test.describe('start-up loading page', () => {
     }
     await page.goto('/')
 
-    await expect(loadingMessage(page)).toHaveText(
-      'Church Hub couldn’t finish starting',
-    )
+    await expect(loadingMessage(page)).toHaveText('Church Hub couldn’t start')
     await expect(page.locator('#loading-detail')).toHaveText(
       'migration 0042 failed',
     )

@@ -145,7 +145,7 @@ async function finishedImport(page: Page): Promise<Note[]> {
   )
 }
 
-/** "Import PowerPoint" in the presentation's Add menu, with `file` chosen. */
+/** "Import PowerPoint file" in the presentation's Add menu, with `file` chosen. */
 async function importThroughMenu(page: Page, scheduleId: number, file: string) {
   await page.goto(`/schedules/${scheduleId}`)
   await page.getByTestId('schedule-add-item').click()
@@ -659,7 +659,7 @@ test.describe('PowerPoint import', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('file-drop-overlay')).toHaveCount(0)
 
-    // As slides: the same import as Add > Import PowerPoint.
+    // As slides: the same import as Add > Import PowerPoint file.
     await dropFile(page, fixture('a-inheritance.pptx'), PPTX_MIME)
     const choice = page.getByTestId('pptx-drop-choice')
     await expect(choice).toBeVisible()

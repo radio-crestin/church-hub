@@ -1,7 +1,7 @@
 {
   "serverChanged": {
     "title": "Date din altă aplicație Church Hub",
-    "description": "S-a deschis o altă aplicație Church Hub, iar aici îi vezi acum cântările. Închide cealaltă aplicație și repornește-o pe aceasta ca să vezi din nou datele tale.",
+    "description": "Church Hub s-a deschis încă o dată, iar acum vezi cântările din cealaltă aplicație. Închide cealaltă aplicație și repornește-o pe aceasta ca să-ți vezi din nou cântările.",
     "dismiss": "Închide"
   },
   "serverTabAsleep": {
@@ -33,10 +33,10 @@
     "versesDescription": "Adaugă toate versetele unei teme sau câteva la întâmplare dintr-o temă ori dintr-o carte a Bibliei.",
     "slides": "Slide-uri",
     "slidesDescription": "Creează slide-uri cu text, imagini, videoclipuri și animații.",
-    "importPptx": "Importă PowerPoint",
-    "importPptxDescription": "Importă slide-uri dintr-un fișier .pptx, cu imagini, videoclipuri și animații.",
+    "importPptx": "Importă fișier PowerPoint",
+    "importPptxDescription": "Importă slide-uri dintr-un fișier PowerPoint (.pptx), cu imagini, videoclipuri și animații.",
     "program": "Prezentare",
-    "programDescription": "Adaugă o altă prezentare ca s-o afișezi când ajungi la ea."
+    "programDescription": "Adaugă o altă prezentare în aceasta."
   },
   "fontSize": {
     "increase": "Mărește textul",
@@ -113,7 +113,7 @@
     "stillOff": "Calculatorul bisericii tot nu răspunde. Verifică dacă e pornit și dacă Church Hub e deschis.",
     "reasons": {
       "livestream": "Din pagina Transmisiune live controlezi OBS și YouTube pe calculatorul bisericii.",
-      "music": "Calculatorul bisericii redă la boxe muzica din folderele lui.",
+      "music": "Muzica de pe calculatorul bisericii se aude în boxele lui.",
       "live_translation": "Traducerea live folosește sunetul primit de calculatorul bisericii."
     },
     "remoteControl": {
@@ -130,7 +130,7 @@
     "accessKeyId": "Cheie de acces",
     "secretAccessKey": "Cheie secretă",
     "publicBaseUrl": "Adresa publică a bucketului",
-    "secretKept": "Lasă gol ca să păstrezi cheia",
+    "secretKept": "Lasă câmpul gol ca să păstrezi cheia",
     "placeholder": {
       "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
       "region": "auto",

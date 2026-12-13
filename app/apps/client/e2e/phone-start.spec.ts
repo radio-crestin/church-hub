@@ -451,9 +451,12 @@ test.describe('The phone app with no church computer', () => {
     // The hub out of reach once the demo opened: it needs the internet.
     await cutPublicLibrary(phone)
     await card.getByRole('button', { name: 'Try again' }).click()
-    await expect(card).toContainText('The demo needs the internet', {
-      timeout: 60_000,
-    })
+    await expect(card).toContainText(
+      'Connect to the internet to try the demo',
+      {
+        timeout: 60_000,
+      },
+    )
     // iOS has no Back: the loading page leads to the first screen.
     await card.getByRole('button', { name: 'Back to start' }).click()
     await expect(firstScreen(app)).toBeVisible()
@@ -473,7 +476,9 @@ test.describe('The phone app with no church computer', () => {
       timeout: 60_000,
     })
     await expect(card).toContainText('Not a library manifest')
-    await expect(card).not.toContainText('needs the internet')
+    await expect(card).not.toContainText(
+      'Connect to the internet to try the demo',
+    )
     await card.getByRole('button', { name: 'Back to start' }).click()
     await expect(firstScreen(app)).toBeVisible()
     await phone.close()

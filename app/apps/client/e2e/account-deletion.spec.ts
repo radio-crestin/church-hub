@@ -143,7 +143,7 @@ test.describe
       const panel = page.getByTestId('church-menu-panel')
       await expect(panel).toBeVisible({ timeout: 150_000 })
       await expect(panel.getByTestId('church-menu-notice')).toHaveText(
-        'Your account is deleted. Your churches keep all their data.',
+        'Your account has been deleted. Your churches still have all their data.',
       )
       await expect(panel.getByTestId('church-menu-sign-in-apple')).toBeVisible()
       await expect(panel.getByTestId('church-menu-email')).toHaveCount(0)
@@ -228,7 +228,7 @@ test.describe
       // Back in the app (a guest's, in Romanian), its church menu says so.
       const panel = page.getByTestId('church-menu-panel')
       await expect(panel.getByTestId('church-menu-notice')).toHaveText(
-        /^(Your account is deleted\. Your churches keep all their data\.|Contul tău a fost șters\. Bisericile își păstrează toate datele\.)$/,
+        /^(Your account has been deleted\. Your churches still have all their data\.|Contul tău a fost șters\. Datele bisericilor tale s-au păstrat\.)$/,
         { timeout: 150_000 },
       )
       await expect(churchMenuName(page)).not.toHaveText(name)

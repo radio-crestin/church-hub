@@ -72,7 +72,7 @@ test.describe('Notifications page actions', () => {
     await expect(cards).toHaveCount(2)
     const markAll = page.getByTestId('notifications-mark-all-read')
     await expect(markAll).toHaveAccessibleName(
-      /^(Mark all read|Marchează toate ca citite)$/,
+      /^(Mark all as read|Marchează-le pe toate ca citite)$/,
     )
     await shot(page, 'after-actions')
 
