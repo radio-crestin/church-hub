@@ -59,6 +59,7 @@
     "progress": {
       "creating_broadcast": "Preparing the YouTube livestream…",
       "waiting_for_ready": "Waiting for YouTube…",
+      "startsIn": "Starts in {{seconds}} s",
       "delay_before_stream": "Waiting to start…",
       "starting_engine": "Starting the livestream…",
       "starting_obs": "Starting the livestream in OBS…",

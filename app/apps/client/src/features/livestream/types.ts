@@ -161,7 +161,8 @@ export type StreamStartStep =
 export interface StreamStartProgress {
   step: StreamStartStep
   progress: number
-  message: string
+  /** While waiting for YouTube: the seconds before the video starts. */
+  secondsLeft?: number
   broadcastId?: string
   error?: string
   /** A refused start: OBS sends somewhere the source does not. */
