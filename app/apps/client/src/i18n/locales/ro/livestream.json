@@ -9,7 +9,7 @@
       "start": "Pornește transmisiunea",
       "stop": "Oprește transmisiunea",
       "addShortcut": "Adaugă scurtătură",
-      "conflict": "Deja folosită de „{{action}}”",
+      "conflict": "Folosită deja pentru „{{action}}”",
       "duplicate": "Scurtătura există deja"
     }
   },
@@ -18,9 +18,9 @@
     "logout": "Deconectează YouTube",
     "authenticating": "Se conectează…",
     "privacyStatus": "Confidențialitate",
-    "privacyPublic": "Public",
-    "privacyUnlisted": "Nelistat",
-    "privacyPrivate": "Privat",
+    "privacyPublic": "Publică",
+    "privacyUnlisted": "Nelistată",
+    "privacyPrivate": "Privată",
     "selectStreamKey": "Alege cheia de transmisiune",
     "setup": {
       "selectPlaylist": "Alege un playlist…"
@@ -30,7 +30,7 @@
     "connected": "OBS conectat",
     "disconnected": "OBS deconectat",
     "connecting": "Se conectează…",
-    "connect": "Conectează la OBS",
+    "connect": "Conectează OBS",
     "disconnect": "Deconectează",
     "port": "Port",
     "password": "Parolă",
@@ -64,16 +64,16 @@
       "starting_engine": "Se pornește transmisiunea…",
       "starting_obs": "OBS începe să transmită…",
       "completed": "Transmisiunea a pornit",
-      "error": "Nu s-a putut porni transmisiunea."
+      "error": "Nu s-a putut porni transmisiunea. Verifică setările sursei și încearcă din nou."
     },
     "refused": {
-      "notOnChurchHub": "OBS nu transmite la Church Hub. Configurează-l mai întâi.",
-      "stillOnChurchHub": "OBS încă transmite la Church Hub. Pune mai întâi la loc setările lui.",
-      "open": "Deschide Sursa transmisiunii"
+      "notOnChurchHub": "Înainte să începi, configurează OBS să transmită către Church Hub.",
+      "stillOnChurchHub": "OBS e încă setat să transmită către Church Hub. Restaurează mai întâi setările anterioare din OBS.",
+      "open": "Deschide setările sursei"
     },
     "cancelConfirm": {
       "title": "Anulezi pornirea transmisiunii?",
-      "message": "Transmisiunea tocmai pornește. Dacă o oprești acum, anulezi pornirea.",
+      "message": "Dacă oprești acum, transmisiunea nu va începe.",
       "confirm": "Oprește transmisiunea",
       "cancel": "Continuă"
     }
@@ -93,7 +93,7 @@
   "scenes": {
     "title": "Scene",
     "subtitle": "Scenele din OBS, în ordinea în care apar pe pagina Transmisiune live.",
-    "noScenes": "Încă nu ai nicio scenă OBS. Ghidul de configurare îți arată cum o faci pe prima.",
+    "noScenes": "Nu ai încă scene în OBS. Urmează ghidul de configurare ca să creezi una.",
     "settings": "Setările scenei",
     "sceneSettings": "Setările scenei",
     "displayName": "Nume afișat",
@@ -104,16 +104,16 @@
     "addShortcut": "Adaugă scurtătură",
     "removeShortcut": "Scoate",
     "recordShortcut": "Apasă tastele…",
-    "clickToRecord": "Apasă ca să înregistrezi",
-    "recording": "Se înregistrează…",
+    "clickToRecord": "Setează scurtătura",
+    "recording": "Apasă tastele…",
     "noShortcuts": "Adaugă o scurtătură ca să treci la această scenă.",
-    "shortcutConflict": "Deja folosită de „{{scene}}”",
+    "shortcutConflict": "Folosită deja pentru scena „{{scene}}”",
     "streamSceneSettings": "Pornirea și oprirea transmisiunii",
     "useAsStartScene": "Folosește la început",
     "useAsStartSceneDescription": "OBS trece la această scenă înainte să pornească transmisiunea.",
     "useAsStopScene": "Folosește la final",
     "useAsStopSceneDescription": "OBS trece la această scenă după ce se oprește transmisiunea.",
-    "autoSceneSettings": "Schimbare automată",
+    "autoSceneSettings": "Schimbarea automată a scenei",
     "autoSceneDescription": "OBS trece la această scenă când afișezi pe ecran unul dintre tipurile de conținut alese.",
     "contentTypes": {
       "songTemporary": "Cântări (afișate manual)",
@@ -168,9 +168,9 @@
     "youtubeReauthRequired": "YouTube cere să te conectezi din nou.",
     "broadcastFailed": "Nu s-a putut crea transmisiunea. Verifică legătura cu YouTube și încearcă din nou.",
     "sceneSwitchFailed": "Nu s-a putut schimba scena. Verifică legătura cu OBS și încearcă din nou.",
-    "startStreamFailed": "Nu s-a putut porni transmisiunea.",
+    "startStreamFailed": "Nu s-a putut porni transmisiunea. Verifică setările sursei și încearcă din nou.",
     "stopStreamFailed": "Nu s-a putut opri transmisiunea. Încearcă din nou.",
-    "obsNotConnected": "OBS nu e conectat. Conectează mai întâi OBS.",
+    "obsNotConnected": "Conectează mai întâi OBS.",
     "retry": "Încearcă din nou",
     "dismiss": "Închide"
   },
@@ -239,7 +239,7 @@
     "navLabel": "Setările transmisiunii live",
     "openPage": "Deschide pagina transmisiunii",
     "source": {
-      "button": "Setări sursă"
+      "button": "Setările sursei"
     },
     "youtube": {
       "button": "Setări YouTube"
@@ -279,7 +279,7 @@
     },
     "overview": {
       "description": "Configurează sursa transmisiunii live, canalul YouTube, OBS, mixerul audio și scenele.",
-      "source": "Alege între OBS direct pe YouTube, OBS prin Church Hub sau o cameră.",
+      "source": "Alege cum transmiți din OBS, direct pe YouTube sau prin Church Hub. Poți folosi și o cameră.",
       "youtube": "Alege canalul, șablonul și detaliile fiecărei transmisiuni noi.",
       "obs": "Configurează legătura cu OBS Studio și parola.",
       "mixer": "Conectează mixerul și configurează canalele folosite la schimbarea scenelor.",
@@ -312,13 +312,13 @@
       "title": "Titlu și descriere",
       "description": "Ce văd oamenii pe YouTube.",
       "streamTitle": "Titlu",
-      "streamTitleHint": "Data din titlu (16.11.2025, 16 noiembrie 2025) se schimbă cu data transmisiunii.",
+      "streamTitleHint": "Church Hub înlocuiește data din titlu (de exemplu, 16.11.2025 sau 16 noiembrie 2025) cu data transmisiunii.",
       "streamDescription": "Descriere",
       "streamDescriptionHint": "Apare sub videoclip.",
       "chapters": "Cântările și versetele în descriere",
       "chaptersHint": "Fiecare cântare sau verset biblic afișat în timpul transmisiunii devine un capitol al videoclipului. Textul complet apare sub descriere.",
       "category": "Categorie",
-      "categoryHint": "Ajută YouTube să arate transmisiunea oamenilor potriviți.",
+      "categoryHint": "Ajută YouTube să recomande transmisiunea.",
       "categoryPlaceholder": "Cea implicită a canalului",
       "tags": "Etichete",
       "tagsHint": "Scrie cuvinte pe care le-ar putea căuta oamenii, separate prin virgule."
@@ -330,7 +330,7 @@
       "privacyHint": {
         "public": "Oricine o poate găsi și urmări.",
         "unlisted": "O pot urmări doar cei care au linkul.",
-        "private": "O poți urmări doar tu și cei pe care îi inviți."
+        "private": "Doar tu și persoanele invitate de tine o puteți urmări."
       },
       "madeForKids": "Conținut pentru copii",
       "madeForKidsHint": "Activează opțiunea doar dacă transmisiunea e pentru copii. YouTube oprește comentariile și chatul live."
@@ -339,14 +339,14 @@
       "title": "Transmisiune live",
       "description": "Alege cum ajunge transmisiunea pe YouTube și când începe și se încheie.",
       "streamKey": "Cheie de transmisiune",
-      "streamKeyHint": "Alege aceeași cheie de transmisiune ca în OBS ca să o asociezi transmisiunii.",
+      "streamKeyHint": "Alege cheia de transmisiune pe care o folosești în OBS.",
       "latency": "Întârziere",
       "latencyNormal": "Normală",
       "latencyLow": "Mică",
       "latencyUltraLow": "Foarte mică",
       "latencyHint": {
-        "normal": "Cea mai bună calitate a imaginii. Cei care urmăresc o văd cu aproximativ 15–30 de secunde mai târziu.",
-        "low": "Imaginea ajunge cu câteva secunde mai târziu. E potrivit când vorbești cu cei din chat.",
+        "normal": "Cea mai bună calitate a imaginii, cu o întârziere de aproximativ 15–30 de secunde.",
+        "low": "Întârzierea de câteva secunde îți permite să răspunzi rapid la mesajele din chat.",
         "ultraLow": "Imaginea ajunge aproape în timp real, la o calitate mai slabă și fără 1440p sau 4K."
       },
       "dvr": "Derulare înapoi (DVR)",
@@ -415,7 +415,7 @@
     },
     "relay": {
       "title": "Destinația transmisiunii OBS",
-      "description": "În OBS, alege „Custom” la Settings › Stream › Service, lipește unul dintre serverele de mai jos și lasă Stream Key gol. Church Hub poate completa setările pentru tine.",
+      "description": "În OBS, mergi la Settings › Stream și alege „Custom” la Service. La Server, lipește una dintre adresele de mai jos. Lasă câmpul Stream Key gol. Church Hub poate completa setările pentru tine.",
       "port": "Port",
       "portHint": "1935, dacă nu îl folosește alt program.",
       "serverLocal": "Server pentru OBS de pe acest calculator",
@@ -425,12 +425,12 @@
       "obs": {
         "notConnected": "Church Hub nu e conectat la OBS. Introdu aceste setări în OBS sau <obs>conectează OBS</obs> mai întâi.",
         "usesChurchHub": "OBS transmite către Church Hub.",
-        "elsewhere": "OBS transmite în altă parte.",
-        "outdated": "OBS transmite la Church Hub cu o adresă sau o cheie veche.",
+        "elsewhere": "OBS e configurat să transmită către altă destinație.",
+        "outdated": "OBS folosește o adresă sau o cheie Church Hub veche. Configurează din nou OBS.",
         "tooOld": "Church Hub are nevoie de OBS 28 sau mai nou. Ai OBS {{version}}.",
         "setUp": "Configurează OBS",
         "restore": "Restaurează setările OBS",
-        "failed": "Nu s-au putut schimba setările OBS ({{error}}).",
+        "failed": "Nu s-au putut schimba setările OBS ({{error}}). Verifică legătura cu OBS și încearcă din nou.",
         "stillOnChurchHub": "OBS transmite în continuare către Church Hub."
       },
       "setUpConfirm": {
@@ -445,7 +445,7 @@
       },
       "newKeyConfirm": {
         "title": "Creezi o cheie nouă de transmisiune?",
-        "message": "Dacă OBS e conectat, Church Hub îi actualizează cheia. Altfel, introdu cheia nouă în OBS ca să poată transmite în continuare către Church Hub.",
+        "message": "Cheia nouă schimbă adresa serverului. Dacă OBS e conectat, Church Hub actualizează automat adresa. Altfel, lipește noua adresă în OBS și lasă câmpul Stream Key gol.",
         "confirm": "Creează cheia nouă"
       },
       "portInvalid": "Alege un port între 1024 și 65535.",
@@ -461,7 +461,7 @@
       "firstMicrophone": "Primul microfon disponibil",
       "noSound": "Fără sunet",
       "refresh": "Caută din nou",
-      "devicesFailed": "Nu s-a putut încărca lista dispozitivelor ({{error}}). Încearcă din nou.",
+      "devicesFailed": "Nu s-a putut încărca lista dispozitivelor ({{error}}). Apasă „Caută din nou”.",
       "resolution": "Rezoluție",
       "fps": "Cadre pe secundă",
       "fpsValue": "{{fps}} fps",
@@ -475,11 +475,11 @@
       "videoBitrateInvalid": "Alege o rată de biți video între 500 și 20000 kbit/s."
     },
     "cancel": "Anulează",
-    "saveFailed": "Nu s-au putut salva setările ({{error}}).",
-    "loadFailed": "Nu s-au putut încărca setările sursei ({{error}})."
+    "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou.",
+    "loadFailed": "Nu s-au putut încărca setările sursei ({{error}}). Redeschide pagina ca să încerci din nou."
   },
   "sourceStatus": {
-    "waitingForObs": "Se așteaptă OBS",
+    "waitingForObs": "Se așteaptă semnalul de la OBS",
     "receivingFromObs": "Semnal de la OBS",
     "toYouTubeAndWeb": "YouTube și web (HLS)",
     "webOnly": "Doar pe web (HLS): YouTube nu e configurat",
@@ -514,7 +514,7 @@
       "description": "Folosește un bucket compatibil S3 (AWS S3, Cloudflare R2, MinIO). Fiecare transmisiune are propriul folder, iar cheia secretă rămâne pe acest calculator.",
       "enable": "Încarcă fiecare transmisiune",
       "enabledHint": "Fiecare transmisiune nouă se încarcă în bucket cât timp e live.",
-      "offHint": "Când opțiunea e oprită, transmisiunile ajung doar pe YouTube.",
+      "offHint": "Când opțiunea e oprită, Church Hub nu încarcă transmisiunile în S3.",
       "preview": "Adresa transmisiunii",
       "previewHint": "Numele fiecărui folder include data și ora transmisiunii, plus un cod scurt.",
       "test": "Testează conexiunea",
@@ -523,7 +523,7 @@
       "testFailed": "Nu s-a putut testa conexiunea ({{error}}). Verifică setările bucketului.",
       "save": "Salvează",
       "saved": "Setările HLS și S3 au fost salvate",
-      "saveFailed": "Nu s-au putut salva setările ({{error}})."
+      "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou."
     },
     "lastStream": {
       "title": "Ultima transmisiune",

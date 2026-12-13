@@ -9,7 +9,7 @@
   "row": {
     "events_one": "{{count}} event",
     "events_other": "{{count}} events",
-    "notSent": "Nothing sent yet",
+    "notSent": "No events sent yet.",
     "toggle": "Send events to {{name}}",
     "toggleFailed": "Couldn’t turn {{name}} on or off. {{error}}",
     "off": "Off",
@@ -42,7 +42,7 @@
   },
   "form": {
     "newTitle": "New webhook",
-    "description": "Choose where to send events and which events to send.",
+    "description": "Choose the events to send and where to send them.",
     "notFound": "This webhook no longer exists.",
     "destination": {
       "title": "Destination"
@@ -54,15 +54,15 @@
     },
     "url": {
       "label": "URL",
-      "hint": "Paste the URL with its token. Church Hub sends each event here in a POST request, even to addresses on the church’s network, and stores the URL encrypted on this computer.",
+      "hint": "Paste the full URL, including any token. Church Hub sends each event here in a POST request. You can use an address on the church network. The URL is stored encrypted on this computer.",
       "placeholder": "https://example.org/church-hub",
       "hintSaved": "This URL is stored encrypted on this computer. Leave the field blank to keep it or paste a new one."
     },
     "secret": {
       "label": "Signing secret",
-      "hint": "Use a signing secret so the receiver can verify that the requests come from this Church Hub. Leave the field blank to send requests without a signature.",
+      "hint": "A signing secret lets the recipient check that requests came from your copy of Church Hub. Leave this blank to send unsigned requests.",
       "optional": "Optional",
-      "saved": "Leave blank to keep it",
+      "saved": "Leave blank to keep the current key",
       "again": "Enter it again if the URL changes",
       "generate": "Generate",
       "copy": "Copy",
@@ -123,7 +123,7 @@
   "signature": {
     "body": "If you set a signing secret, each request includes the X-ChurchHub-Signature header with sha256= followed by the HMAC-SHA256 of the request body. Use the same secret to compute the HMAC on the raw body before parsing it, then compare the signatures in constant time. X-ChurchHub-Event gives the event name. X-ChurchHub-Delivery gives the event ID, which stays the same on every retry.",
     "retries": "Respond with 2xx within 5 seconds. Church Hub retries after 1, 5 and 25 seconds if it gets no response or receives 429 or 5xx.",
-    "docs": "Payload format",
+    "docs": "Event data format",
     "description": "For developers building a system that receives webhooks.",
     "howTo": "Verify a request"
   }

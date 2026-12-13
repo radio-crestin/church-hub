@@ -324,7 +324,7 @@ test('OBS is known by its key wherever it points, and its own settings are kept'
     .click()
   const refused = page.getByTestId('stream-start-error')
   await expect(refused).toContainText(
-    /OBS doesn't stream to Church Hub|OBS nu transmite la Church Hub/,
+    /Set up OBS to stream to Church Hub|configurează OBS să transmită către Church Hub/,
   )
   expect(
     (await (await api.get('/api/livestream/source/status')).json()).data,
@@ -332,7 +332,7 @@ test('OBS is known by its key wherever it points, and its own settings are kept'
   expect(push).toBeNull()
   await refused
     .getByRole('button', {
-      name: /^(Open Stream source|Deschide Sursa transmisiunii)$/,
+      name: /^(Open source settings|Deschide setările sursei)$/,
     })
     .click()
   await expect(page).toHaveURL(/\/settings\/livestream\/source$/)
