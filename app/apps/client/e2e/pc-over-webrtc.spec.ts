@@ -54,12 +54,14 @@ async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
   expect(res.ok()).toBe(true)
 }
 
-/** The PC's own pages, that the web app shows connected to it. */
+/**
+ * The PC's own pages, that the web app shows connected to it. Not the
+ * gallery: its files are in the church's storage, so it works without the PC.
+ */
 const PC_PAGES = [
   { id: 'livestream', path: '/livestream' },
   { id: 'music', path: '/music' },
   { id: 'live_translation', path: '/live-translation' },
-  { id: 'gallery', path: '/gallery' },
 ]
 const WHATSAPP_ID = 'custom_e2e_web_whatsapp'
 
@@ -360,6 +362,7 @@ test.describe
         const nav = page.getByTestId('main-sidebar')
         for (const id of [
           ...PC_PAGES.map((pcPage) => pcPage.id),
+          'gallery',
           'song_key',
           WHATSAPP_ID,
         ]) {
