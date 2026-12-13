@@ -16,6 +16,6 @@ export function listLocks(): MixLock[] {
       key: row.paramKey,
       target: JSON.parse(row.target) as MixTarget,
       param: row.param as MixValue['param'],
-      lockedAt: row.lockedAt.getTime(),
+      since: row.lockedAt.getTime(),
     }))
 }

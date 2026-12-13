@@ -13,7 +13,7 @@ export async function undoGroup(
   const applied = getAppliedGroup(groupId)
   if (applied.length === 0) return null
   return undoChanges(
-    applied.filter((change) => !change.undone),
+    applied.filter((change) => change.undoneBy === null),
     options,
   )
 }

@@ -51,11 +51,12 @@ export interface MixChange {
   skipReason: SkipReason | null
   /** The change this one undid. */
   undoOf: number | null
-  /** An applied change undone since. */
-  undone: boolean
-  userId: number | null
-  userName: string | null
-  createdAt: number
+  /** The undo that undid this change since, if one did. */
+  undoneBy: number | null
+  /** The person who made it in Church Hub; null for automation and the console. */
+  user: { id: number; name: string | null } | null
+  /** Unix time in ms. */
+  at: number
 }
 
 export interface TrackedResult {
@@ -72,5 +73,6 @@ export interface MixLock {
   key: string
   target: MixTarget
   param: MixValue['param']
-  lockedAt: number
+  /** Unix time in ms. */
+  since: number
 }

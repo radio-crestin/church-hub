@@ -19,7 +19,7 @@ const lock = {
     },
     target,
     param: { type: 'string', enum: ['on', 'level'] },
-    lockedAt: { type: 'integer', description: 'Unix time in ms.' },
+    since: { type: 'integer', description: 'Unix time in ms.' },
   },
 }
 

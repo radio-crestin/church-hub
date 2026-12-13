@@ -34,7 +34,10 @@ export async function applyTracked(
 ): Promise<TrackedResult> {
   const groupId = input.groupId ?? randomUUID()
   const userId = input.userId ?? null
-  const userName = userId === null ? null : (getUserById(userId)?.name ?? null)
+  const user =
+    userId === null
+      ? null
+      : { id: userId, name: getUserById(userId)?.name ?? null }
   const guarded = isGuarded(input.source)
   const checked = guarded ? await guardChanges(input) : unguarded(input)
   const allowed = checked.filter((c) => c.skip === null)
@@ -51,8 +54,7 @@ export async function applyTracked(
     reason: input.reason,
     change,
     undoOf: undoOf[input.changes.indexOf(change)] ?? null,
-    userId,
-    userName,
+    user,
   })
   const loggedApplied = applied.map(({ change, before, after }) =>
     upsertChange({
