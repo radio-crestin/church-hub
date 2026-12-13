@@ -16,7 +16,11 @@ export async function mixingRequest<T>(
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (status >= 400) {
-    throw new MixingRequestError(status, answer.error ?? `HTTP ${status}`)
+    throw new MixingRequestError(
+      status,
+      answer.error ?? `HTTP ${status}`,
+      answer.data,
+    )
   }
   return answer.data as T
 }

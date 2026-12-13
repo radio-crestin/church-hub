@@ -67,3 +67,57 @@ export interface DiscoveredConsole {
 }
 
 export type MixingTab = 'service' | 'mixer' | 'mixes' | 'setup'
+
+/** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
+export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'
+
+export type SkipReason =
+  | 'locked'
+  | 'protected'
+  | 'step_too_large'
+  | 'rate_limited'
+
+/** One logged change (server: service/mixing/changes/types.ts). */
+export interface MixChange {
+  id: number
+  groupId: string
+  source: ChangeSource
+  /** What it was for: a song's or a scene's name. */
+  reason: string | null
+  change: MixValue
+  /** Null when the console's value wasn't known: it can't be undone. */
+  before: boolean | number | null
+  after: boolean | number | null
+  status: 'applied' | 'skipped'
+  skipReason: SkipReason | null
+  undoOf: number | null
+  /** The undo that undid this change, if one did. */
+  undoneBy: number | null
+  user: { id: number; name: string | null } | null
+  at: number
+}
+
+export interface ChangePage {
+  changes: MixChange[]
+  /** Pass as `before` for the older page; null on the last one. */
+  nextBefore: number | null
+}
+
+/** A parameter the operator moved: automation leaves it alone until resumed. */
+export interface MixLock {
+  key: string
+  target: MixTarget
+  param: MixValue['param']
+  since: number
+}
+
+export interface UndoRefusal {
+  changeId: number
+  reason: 'changed_since' | 'already_undone' | 'not_undoable'
+  current?: boolean | number
+}
+
+export interface UndoResult {
+  undone: MixChange[]
+  refused: UndoRefusal[]
+}
