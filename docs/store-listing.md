@@ -197,8 +197,8 @@ The screenshots, in their listing order (the number in each file name):
 4. `4-bible`: John 3:16 on the screen.
 5. `5-program`: the service plan, item by item, with each song's key.
 
-Re-render once phone-demo and phone-start land (not before):
-- Every shot on a database with no large library: today's `2-songs` shows the test database's count („50 din 26462”), which suggests a library the app does not ship. Seed a few songs imported from OpenSong files (or the sample songs) instead, in `screenshot-demo.ts` or a store-only seed.
+Re-render once `feat/phone-demo` is in the release (not before):
+- Every shot on a database with no large library: today's `2-songs` shows the test database's count („50 din 26462”), which suggests a library the app does not ship. Seed a few made-up songs imported from OpenSong files instead (never real copyrighted lyrics), in a store-only seed or `screenshot-demo.ts`.
 - A browse shot: the songs or the Bible read-only, with no church connected.
 - The first screen ("Încearcă demo-ul" and connecting to a church), if it reads well on its own.
 - Each needs a scene in `SCENES` in `store-assets.ts`; the browse and first-screen shots open the app with no church connected.
@@ -283,7 +283,7 @@ Sign-in (Google, Sign in with Apple, or a code sent by email) opens the churches
 | Personal info: User IDs (the account's id) | Yes | No | No | Optional | Account management, App functionality |
 
 - Optional: the app works without signing in (connecting by QR code, the demo, browsing).
-- Do you provide a way for users to request that their data be deleted? Yes: in the app, and at a web link Play asks for besides it. That page does not exist yet: it needs a URL (on hub.radiocrestin.ro) where a signed-in person can delete their account, or ask to.
+- Do you provide a way for users to request that their data be deleted? Yes: in the app, and at https://hub.radiocrestin.ro/account, the web link Play asks for besides it.
 - What deleting removes: the account (its name, email, id and sign-ins). The church's songs, presentations and settings stay: they belong to the church, not to the person. Say so in the form's note on retained data.
 
 ## App Store forms
@@ -352,11 +352,11 @@ The same caveat as Play's App access: this needs the demo on the first screen. W
 
 The order:
 1. **Both stores** wait for `fix/shell-telemetry-privacy` (the forms assume opt-in per device, anonymous reports, no shell reports from phones) and for the demo on the first screen (phone-start, phone-demo), which both stores' reviewers need to get in.
-2. **Google Play goes first**, with or without sign-in. If its build carries sign-in, file the sign-in rows and the deletion web link with it.
+2. **Google Play goes first**, with or without sign-in. If its build carries sign-in, file the sign-in rows and the deletion link (https://hub.radiocrestin.ro/account) with it.
 3. **The App Store goes with sign-in**: Google and Sign in with Apple, plus account deletion in the app. The phone signs in with Google, so Apple 4.8 asks for an equivalent private sign-in, and 5.1.1(v) for deletion inside the app. File the sign-in rows of App Privacy with it, and put where to delete the account in the review notes.
 
 Also:
-- **The deletion web link** (Play, once sign-in is on the phone): a page on hub.radiocrestin.ro to delete the account, or ask to.
+- **The deletion link** (Play, once sign-in is on the phone): https://hub.radiocrestin.ro/account must let a signed-in person delete their account before the form points to it.
 - **The privacy policy's phone section** (`docs/privacy-policy.md`), once browsing and sign-in land: what the phone reads from Radio Crestin's backend when no church is connected, what signing in sends (name, email, the account's id), and how deleting the account works.
 - **China mainland** stays out of the App Store's countries until there is an ICP filing number.
 - **EU trader status** (App Store Connect and Play): Bringes Technology SRL is a trader, so its address, phone and email are shown on the EU listings.
