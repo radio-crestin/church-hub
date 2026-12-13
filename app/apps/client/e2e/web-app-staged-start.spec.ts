@@ -15,7 +15,8 @@ import { pageApi, waitForApp, waitForLibrary } from './helpers/web-app'
  * first screens show (a songs list's first page, the demo's songs), then
  * streams in every other song, seeded and indexed for search as it
  * arrives, and the Bible after it. The later songs are held back here, so
- * what shows before they arrive is certain.
+ * what shows before they arrive is certain. The demo tells its landing
+ * page it is ready only once its song is on screen, its first slide live.
  */
 
 const publicApp = new PublicAppServer()
@@ -42,6 +43,38 @@ async function holdLaterSongs(context: BrowserContext): Promise<() => void> {
     await route.continue()
   })
   return release
+}
+
+/**
+ * The landing page's side (an init script): records the messages it hears
+ * (`heard`) and what the demo's frame shows the moment it says it is ready
+ * (`atReady`).
+ */
+function recordFrameAtReady(expected: { title: string; slide: string }) {
+  if (window.top !== window) return
+  const heard: string[] = []
+  Object.assign(window, { heard })
+  window.addEventListener('message', (event) => {
+    if (typeof event.data?.type !== 'string') return
+    heard.push(event.data.type)
+    if (event.data.type !== 'church-hub-demo:ready') return
+    const frame = document.querySelector<HTMLIFrameElement>('#demo')
+    const shown = frame?.contentDocument
+    const app = shown?.getElementById('app')
+    const preview = shown?.querySelector<HTMLElement>(
+      '[data-testid="live-preview"]',
+    )
+    Object.assign(window, {
+      atReady: {
+        loadingPage: Boolean(shown?.getElementById('loading-screen')),
+        title: Boolean(app?.innerText.includes(expected.title)),
+        slide: Boolean(preview?.innerText.includes(expected.slide)),
+        waits:
+          app?.querySelectorAll('main .animate-spin, [data-app-pending]')
+            .length ?? -1,
+      },
+    })
+  })
 }
 
 async function songTitles(page: Page | Frame, query: string) {
@@ -82,12 +115,9 @@ test.describe
       await page.route(`${publicApp.url}${LANDING_PATH}`, (route) =>
         route.fulfill({ contentType: 'text/html', body: LANDING_HTML }),
       )
-      await page.addInitScript(() => {
-        const heard: string[] = []
-        Object.assign(window, { heard })
-        window.addEventListener('message', (event) => {
-          if (typeof event.data?.type === 'string') heard.push(event.data.type)
-        })
+      await page.addInitScript(recordFrameAtReady, {
+        title: DEMO_SONG,
+        slide: FIRST_SLIDE,
       })
       await page.goto(`${publicApp.url}${LANDING_PATH}`)
       await expect
@@ -102,10 +132,21 @@ test.describe
       const demo = page.frame({ url: (url) => url.pathname === '/demo' })
       if (!demo) throw new Error('no /demo frame')
 
+      // Ready once its page is on screen: the loading page gone, the song
+      // open with its first slide live, no wait of the app's own showing.
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { atReady: unknown }).atReady,
+        ),
+      ).toEqual({
+        loadingPage: false,
+        title: true,
+        slide: true,
+        waits: 0,
+      })
       // Ready while the rest of the library is still on its way: the
       // landing's song open and live, its four bookmarks.
       expect(await libraryLoading(demo)).toMatchObject({ songs: true })
-      await expect(demo.getByText(DEMO_SONG).first()).toBeVisible()
       const state = await pageApi(demo, 'GET', '/api/presentation/state')
       expect(JSON.stringify(state.json?.data)).toContain('ești Isus')
       const bookmarks = await pageApi(demo, 'GET', '/api/song-bookmarks')
