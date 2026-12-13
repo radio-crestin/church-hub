@@ -78,9 +78,9 @@
       "songs": "Cântări",
       "programs": "Prezentări"
     },
-    "searchSongs_one": "Caută în {{count}} cântare",
-    "searchSongs_few": "Caută în {{count}} cântări",
-    "searchSongs_other": "Caută în {{count}} de cântări",
+    "searchSongs_one": "Caută cântări ({{count}})",
+    "searchSongs_few": "Caută cântări ({{count}})",
+    "searchSongs_other": "Caută cântări ({{count}})",
     "noSongs": "Nicio cântare nu se potrivește căutării.",
     "moreSongs_one": "Caută după titlu ca să găsești încă {{count}} cântare.",
     "moreSongs_few": "Caută după titlu ca să găsești încă {{count}} cântări.",

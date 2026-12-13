@@ -29,7 +29,7 @@
   },
   "alertEmail": {
     "subject": "Church Hub se apropie de limita zilnică de coduri de conectare ({{limit}})",
-    "body": "Coduri de conectare trimise azi ({{day}}, UTC) de Church Hub: {{codes}}. Până la miezul nopții (UTC), doar cei care au adăugat o biserică sau s-au mai conectat pot primi coduri. Mai sunt disponibile cel mult {{reserve}}. Ceilalți văd mesajul obișnuit, dar nu primesc un cod. Conectarea prin Apple și Google funcționează în continuare."
+    "body": "Coduri de conectare trimise azi ({{day}}, UTC) de Church Hub: {{codes}}. Până la miezul nopții (UTC), doar proprietarii bisericilor și cei care s-au mai conectat pot primi coduri. Mai sunt disponibile cel mult {{reserve}}. Ceilalți văd mesajul obișnuit, dar nu primesc un cod. Conectarea prin Apple și Google funcționează în continuare."
   },
   "signInPage": {
     "title": "Conectează-te la Church Hub",

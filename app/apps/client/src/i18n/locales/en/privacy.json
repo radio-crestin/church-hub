@@ -40,9 +40,9 @@
     "retentionTitle": "How long it is kept",
     "retention": "PostHog keeps the data for as long as the project’s plan allows. Events and errors are deleted after about a year, and screen recordings after 30 days.",
     "anonymousTitle": "How it stays anonymous",
-    "anonymous": "A device gets a random ID once you say yes and loses it as soon as you say no; a later yes gives it a new one. Each installation has another ID. These IDs aren’t linked to your name, email address, computer name, or account, and we don’t create personal profiles. We don’t store your IP address or use it to find your location. We remove names, emails, passwords, keys, sign-in links, tokens, folder paths, and all web and IP addresses, including local ones, from the data we send.",
+    "anonymous": "When you agree to share usage data, your device gets a random ID. If you turn sharing off, we remove that ID immediately. If you turn it back on, your device gets a new one. Each installation also has its own ID. We don’t link these IDs to your name, email address, computer name, or account. We don’t create personal profiles, store your IP address, or use it to find your location. Before sending data, we remove names, email addresses, passwords, keys, sign-in links, tokens, folder paths, and all web and IP addresses, including local ones.",
     "neverTitle": "What is never collected",
-    "never": "Button and page text, song lyrics, Bible verses, presentations and the items in them, anything you type, file and folder names, names, email addresses, passwords, your IP address, or addresses on your network.",
+    "never": "We never collect the text on buttons or pages, song lyrics, Bible verses, presentations or their contents, or anything you type. We also exclude file and folder names, people’s names, email addresses, passwords, your IP address, and addresses on your network.",
     "offTitle": "How to stop it",
     "off": "You can change your choice for this device above. On the church computer, your choice in the main window also applies to projection windows, the server, and the desktop app. Turn off “Allow anonymous usage data” to stop sharing on all devices. Changes take effect immediately in all open windows and on all connected devices."
   },

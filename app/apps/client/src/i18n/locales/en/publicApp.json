@@ -78,8 +78,8 @@
       "songs": "Songs",
       "programs": "Presentations"
     },
-    "searchSongs_one": "Search {{count}} song",
-    "searchSongs_other": "Search {{count}} songs",
+    "searchSongs_one": "Search songs ({{count}})",
+    "searchSongs_other": "Search songs ({{count}})",
     "noSongs": "No songs match your search.",
     "moreSongs_one": "Search by title to find {{count}} more song.",
     "moreSongs_other": "Search by title to find {{count}} more songs.",
