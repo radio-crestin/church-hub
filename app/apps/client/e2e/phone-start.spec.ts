@@ -114,6 +114,24 @@ test.describe('The phone app with no church computer', () => {
     await phone.close()
   })
 
+  test('a phone whose own server fails to start tries again from the first screen', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    // The browser server's code never arrives.
+    await phone.route(/browserServer\.worker-[^/]*\.js/, (route) =>
+      route.abort(),
+    )
+    await app.getByTestId('phone-start-guest').click()
+    const retry = app
+      .getByTestId('startup-card')
+      .getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible({ timeout: 30_000 })
+    await retry.click()
+    await expect(firstScreen(app)).toBeVisible()
+    await phone.close()
+  })
+
   test('the demo church, from the pairing screen, keeps nothing and leads back to the first screen', async ({
     browser,
   }) => {
