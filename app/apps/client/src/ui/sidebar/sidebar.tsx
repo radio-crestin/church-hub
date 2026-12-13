@@ -303,12 +303,13 @@ export function Sidebar({
           </div>
         </nav>
 
-        <div className="p-2 border-t border-line">
-          {/* Desktop-only collapse button */}
+        {/* Desktop-only collapse button: on a phone the drawer's list (its
+            Install and account rows last) gets the room. */}
+        <div className="hidden md:block p-2 border-t border-line">
           <button
             onClick={toggleCollapsed}
             data-testid="sidebar-collapse-toggle"
-            className={`hidden md:flex w-full h-9 items-center gap-3 px-2.5 rounded-lg
+            className={`flex w-full h-9 items-center gap-3 px-2.5 rounded-lg
               text-fg-label hover:bg-hover hover:text-fg
               transition-colors ${isCollapsed ? 'justify-center' : ''}`}
             title={
