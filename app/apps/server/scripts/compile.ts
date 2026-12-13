@@ -8,6 +8,7 @@ import path from 'node:path'
 import { $ } from 'bun'
 
 import { setLinuxRunpath } from './setLinuxRunpath'
+import { signMacBinary } from './signMacBinary'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import packageJson from '../../../package.json'
 
@@ -144,6 +145,7 @@ async function main() {
   // (the backend's, getBackendBaseUrl).
   await $`bun build --compile --production --minify --minify-syntax --target bun --env=${'CHURCH_HUB_BUILD_*'} --bundle ./src/index.ts ${WORKER_ENTRYPOINTS.map((entry) => `./${entry}`)} --outfile ${outfile}`
   if (os === 'linux') await setLinuxRunpath(outfile)
+  if (os === 'darwin') signMacBinary(outfile, 'sidecar')
 
   console.log('\x1b[32mDone! Binary created at:\x1b[0m', outfile)
 }

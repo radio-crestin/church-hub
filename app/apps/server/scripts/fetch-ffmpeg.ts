@@ -29,13 +29,13 @@ import { join } from 'node:path'
 
 import { fetchWithRetry } from './fetchWithRetry'
 import { FFMPEG_BUILDS, type FfmpegBuild } from './ffmpeg-builds'
+import { signMacBinary } from './signMacBinary'
 import { userCacheDir } from '../../../scripts/worktree-common'
 import { ffmpegBinFile } from '../src/service/livestream/stream-engine/ffmpeg/ffmpegBinFile'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
 
 const TAURI_DIR = join(import.meta.dir, '..', '..', '..', 'tauri')
 const BIN_DIR = join(TAURI_DIR, 'bin')
-const ENTITLEMENTS = join(TAURI_DIR, 'ffmpeg-entitlements.plist')
 const DOWNLOAD_TIMEOUT_MS = 15 * 60_000
 /**
  * Windows' own bsdtar, by its path: a Git Bash PATH finds GNU tar first,
@@ -90,22 +90,6 @@ async function cachedExecutable(build: FfmpegBuild): Promise<string> {
 }
 
 /**
- * The macOS build comes signed by its builder with the hardened runtime and
- * no entitlements, under which macOS refuses it the camera and microphone.
- * Signed again ad hoc, as the app and the sidecar are (no Developer ID
- * today), with its own entitlements only (camera, microphone). A Developer
- * ID build must sign it again with them: Tauri would give every external
- * binary the app's entitlements.
- */
-function signForCapture(executable: string): void {
-  execFileSync(
-    'codesign',
-    ['--force', '--sign', '-', '--entitlements', ENTITLEMENTS, executable],
-    { stdio: 'pipe', timeout: 60_000 },
-  )
-}
-
-/**
  * Prepared (copied, made executable, signed) in a staging folder, then
  * moved in only when it differs: a dev or e2e server may be running the
  * one in place, which Linux and Windows refuse to overwrite.
@@ -123,7 +107,9 @@ async function fetchFfmpeg(triple: string): Promise<string> {
     copyFileSync(executable, staged)
     chmodSync(staged, 0o755)
     if (triple.endsWith('apple-darwin') && process.platform === 'darwin') {
-      signForCapture(staged)
+      // The builder's signature (hardened runtime, no entitlements) would
+      // refuse it the camera and microphone.
+      signMacBinary(staged, 'ffmpeg')
     }
     const unchanged =
       existsSync(out) && (await sha256Of(out)) === (await sha256Of(staged))
