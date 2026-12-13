@@ -16,8 +16,15 @@
  *
  *   bun scripts/smoke-compiled-sidecar.ts      (from app/apps/server)
  *
+ * With `--app <church-hub.app>` (macOS) it checks the sidecar a built bundle
+ * ships instead of compiling one: a copy of the bundle, signatures kept, so a
+ * signed build runs under the hardened runtime as the installed app does
+ * (scripts/release/buildMacosSigned.ts runs it on every signed build).
+ * SMOKE_PORT moves it off port 3098.
+ *
  * Prints one line per check and exits 1 on the first failure.
  */
+import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
   cpSync,
@@ -49,7 +56,10 @@ import {
   osEntryName,
 } from '../src/service/secret-store/data-key/osKeyStore'
 
-const PORT = 3098
+const PORT = Number(process.env.SMOKE_PORT) || 3098
+const APP_ARG = process.argv.indexOf('--app')
+/** The built bundle to check (`--app`), or null to compile a sidecar. */
+const BUILT_APP = APP_ARG > 0 ? resolve(process.argv[APP_ARG + 1] ?? '') : null
 /** Where `bun install` fetched this OS's FFmpeg (scripts/fetch-ffmpeg.ts). */
 const FETCHED_FFMPEG = resolve(
   import.meta.dir,
@@ -195,8 +205,8 @@ async function removeOsKey(keyId: string): Promise<void> {
   })
 }
 
-async function main() {
-  const workDir = mkdtempSync(join(tmpdir(), 'church-hub-smoke-'))
+/** The bundle's resources and FFmpeg around the sidecar about to be compiled. */
+function layOutForCompile(workDir: string) {
   const { binDir, resourcesDir } = bundleLayout(workDir)
   mkdirSync(binDir, { recursive: true })
   cpSync(
@@ -204,24 +214,40 @@ async function main() {
     join(resourcesDir, DEFAULT_BACKGROUND_MEDIA_RESOURCE_DIR),
     { recursive: true },
   )
-  const binaryPath = join(
-    binDir,
-    process.platform === 'win32' ? 'sidecar.exe' : 'sidecar',
-  )
   // FFmpeg next to the sidecar, as Tauri's externalBin installs it.
   const exe = process.platform === 'win32' ? '.exe' : ''
   copyFileSync(FETCHED_FFMPEG, join(binDir, `${FFMPEG_BINARY}${exe}`))
+  return { binaryPath: join(binDir, `sidecar${exe}`), resourcesDir }
+}
+
+/** A copy of the built bundle; ditto keeps its signatures. */
+function copyBuiltApp(app: string, workDir: string) {
+  execFileSync('ditto', [app, join(workDir, 'church-hub.app')], {
+    stdio: 'pipe',
+    timeout: 120_000,
+  })
+  const { binDir, resourcesDir } = bundleLayout(workDir)
+  return { binaryPath: join(binDir, 'church-hub-sidecar'), resourcesDir }
+}
+
+async function main() {
+  const workDir = mkdtempSync(join(tmpdir(), 'church-hub-smoke-'))
+  const { binaryPath, resourcesDir } = BUILT_APP
+    ? copyBuiltApp(BUILT_APP, workDir)
+    : layOutForCompile(workDir)
   let proc: Subprocess<'ignore', 'pipe', 'pipe'> | undefined
   /** The run's throwaway key in the OS secret store, removed at the end. */
   let osKeyId: string | null = null
 
   try {
-    await check('bun build --compile makes the sidecar', () =>
-      compile(binaryPath),
-    )
-    await check('the build bakes in CHURCH_HUB_BUILD_BACKEND_URL', () =>
-      readFileSync(binaryPath).includes(Buffer.from(BAKED_BACKEND_URL)),
-    )
+    if (!BUILT_APP) {
+      await check('bun build --compile makes the sidecar', () =>
+        compile(binaryPath),
+      )
+      await check('the build bakes in CHURCH_HUB_BUILD_BACKEND_URL', () =>
+        readFileSync(binaryPath).includes(Buffer.from(BAKED_BACKEND_URL)),
+      )
+    }
 
     proc = spawn({
       cmd: [binaryPath],
@@ -276,6 +302,12 @@ async function main() {
         (await fetch(`${BASE_URL}/api/midi/status`)).status === 200 &&
         !output.stderr.includes('panic'),
     )
+    if (BUILT_APP) {
+      await check(
+        "the bundle's MIDI module loads (library validation lets it in)",
+        () => output.stdout.includes('Loaded MIDI native module'),
+      )
+    }
     await check(
       'the bundled default backgrounds are in the gallery',
       async () => {
