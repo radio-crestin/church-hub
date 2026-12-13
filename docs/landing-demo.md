@@ -27,7 +27,7 @@ Every message is posted with the page's own origin as `targetOrigin`, so only a 
 
 | Type | From → to | When |
 |---|---|---|
-| `{ type: 'church-hub-demo:ready' }` | demo → the embedding page | The demo's app is on screen: its loading page gone, its song open with the first slide live (its server up on its first songs); the rest of the library still loads |
+| `{ type: 'church-hub-demo:ready' }` | demo → the embedding page | The demo's app is on screen: its loading page gone, its song open with the first slide live (its server up on its first songs); the rest of the library still loads. Framed, its loading page leaves without a fade: show the frame at this message |
 | `{ type: 'church-hub-demo:started' }` | demo → the other frames of the embedding page | A demo's server starts; a screen frame on an older one reloads and connects to it |
 
 ## Embedding it
@@ -43,7 +43,7 @@ Every message is posted with the page's own origin as `targetOrigin`, so only a 
 - **Sandbox:** `allow-same-origin` is required (the demo's worker, and the screen reaching the demo's frame); `allow-forms` keeps its search fields and dialogs working; leaving out `allow-top-navigation` keeps it from navigating the landing.
 - **Both frames on one page:** the screen finds the demo through `window.parent.frames`, so they must be siblings in the same document, same-origin with it.
 - **Reset:** reload the demo frame (`frame.contentWindow.location.reload()`); the screen frame follows it on its own.
-- **Load on intent:** a cold start downloads the app, sqlite-wasm and the demo's first songs (15 KB) before it is ready, about 1.5 MB over the wire: about 0.6 s on a fast machine and a local server (Chromium), about 16 s on DevTools' Slow 4G. The rest of the library (8.2 MB of songs, 3 MB of Bibles) follows once the app is on screen, so it never holds the app's own code: about 7 s on a fast machine, a minute on Slow 4G. Load it when the visitor asks for it or scrolls to it, not with the page.
+- **Load on intent:** a cold start downloads the app, sqlite-wasm and the demo's first songs (15 KB) before it is ready, about 1.5 MB over the wire: about 0.4 s on a fast machine and a local server (Chromium), about 14 s on DevTools' Slow 4G. The rest of the library (8.2 MB of songs, 3 MB of Bibles) follows once the app is on screen, so it never holds the app's own code: about 7 s on a fast machine, a minute on Slow 4G. Load it when the visitor asks for it or scrolls to it, not with the page.
 
 ## Kept apart from the web app
 
