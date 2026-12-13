@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { applyConsent } from '~/posthog'
 import {
@@ -12,6 +13,7 @@ import {
   getLocalAnswer,
   saveAnswer,
 } from '../services/deviceAnswer'
+import { USAGE_DATA_ANSWER_KEY } from '../services/usageDataAnswerKey'
 
 const CONSENT_KEY = ['analytics', 'consent']
 const LOCAL_ANSWER_KEY = ['analytics', 'local-answer']
@@ -32,6 +34,16 @@ export function useAnalyticsConsent() {
     queryFn: getLocalAnswer,
     enabled: !answersAsComputer(),
   })
+  // Answered in another window of this device: the prompt goes there too.
+  // (A change on the server comes over the WebSocket.)
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== USAGE_DATA_ANSWER_KEY) return
+      queryClient.invalidateQueries({ queryKey: LOCAL_ANSWER_KEY })
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [queryClient])
 
   const applied = (next: AnalyticsConsent) => {
     queryClient.setQueryData(CONSENT_KEY, next)

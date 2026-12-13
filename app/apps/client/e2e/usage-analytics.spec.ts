@@ -1,7 +1,15 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { interceptPostHog } from './helpers/posthog-traffic'
+import {
+  answer,
+  deviceId,
+  forgetAnswer,
+  prompt,
+  SETTLE_MS,
+  setUsageData,
+} from './helpers/usage-data'
 import {
   CLIENT_EVENTS,
   COMMON_PROPERTIES,
@@ -34,38 +42,6 @@ function allowedProperty(event: string, key: string): boolean {
     (!!prefix && key.startsWith(prefix))
   )
 }
-
-async function setUsageData(page: Page, enabled: boolean) {
-  const response = await page.request.put('/api/analytics', {
-    data: { enabled },
-  })
-  expect(response.ok()).toBeTruthy()
-}
-
-/** This browser as one that was never asked (auth.setup.ts answered no for it). */
-async function forgetAnswer(page: Page) {
-  await page.goto('/settings/about')
-  await page.evaluate(
-    (key) => localStorage.removeItem(key),
-    USAGE_DATA_ANSWER_KEY,
-  )
-  await page.reload()
-}
-
-const prompt = (page: Page) => page.getByTestId('usage-data-prompt')
-
-async function answer(page: Page, yes: boolean) {
-  await prompt(page)
-    .getByRole('button', { name: yes ? /^(yes|da)$/i : /^(no|nu)$/i })
-    .click()
-  await expect(prompt(page)).toBeHidden()
-}
-
-const deviceId = (page: Page) =>
-  page.evaluate(() => localStorage.getItem('church-hub:analytics-device-id'))
-
-/** Long enough for anything PostHog had queued, or would start, to go. */
-const SETTLE_MS = 4000
 
 const SECRETS = [
   ['#t=', 'tokT1x9'],

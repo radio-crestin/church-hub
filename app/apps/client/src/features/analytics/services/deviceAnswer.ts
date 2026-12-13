@@ -2,10 +2,10 @@ import { isMobile, isTauri } from '~/config'
 import {
   type AnalyticsConsent,
   fetchConsent,
-  getCachedConsent,
   saveComputerAnswer,
   type UsageDataAnswer,
 } from './analyticsConsent'
+import { forgetDeviceId } from './deviceId'
 import { USAGE_DATA_ANSWER_KEY } from './usageDataAnswerKey'
 
 /**
@@ -28,12 +28,16 @@ export function answerIn(
   return consent?.computer?.answer ?? null
 }
 
-/** Records this device's answer: in its storage, or the computer's server. */
+/**
+ * Records this device's answer, in its storage or with the computer's
+ * server; a no deletes the device's id at once (a later yes makes a new one).
+ */
 export async function saveAnswer(accepted: boolean): Promise<AnalyticsConsent> {
   if (answersAsComputer()) return saveComputerAnswer(accepted)
   localStorage.setItem(
     USAGE_DATA_ANSWER_KEY,
     accepted ? 'accepted' : 'declined',
   )
-  return getCachedConsent() ?? fetchConsent()
+  if (!accepted) forgetDeviceId()
+  return fetchConsent()
 }

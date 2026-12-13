@@ -18,9 +18,9 @@ export function getDeviceId(): string {
 }
 
 /**
- * On a load where this device has not accepted: its id goes, with PostHog's
- * copy of it (and any left by versions that started PostHog unasked); a
- * later yes makes a new one.
+ * This device is not (or no longer) a yes: its id goes at once, with
+ * PostHog's copy of it (and any left by versions that started PostHog
+ * unasked); a later yes makes a new one.
  */
 export function forgetDeviceId(): void {
   localStorage.removeItem(KEY)

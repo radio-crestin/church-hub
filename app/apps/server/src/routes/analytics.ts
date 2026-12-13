@@ -7,6 +7,8 @@ import {
   upsertAnalyticsEnabled,
   upsertComputerAnswer,
 } from '../service/analytics'
+import { USAGE_DATA_SETTING } from '../service/analytics/usageDataSetting'
+import { broadcastSettingsUpdated } from '../websocket'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -47,6 +49,14 @@ function consentFor(req: Request, config: AnalyticsConfig) {
 }
 
 /**
+ * Every open window, on every device, asks again (GET /api/analytics) and
+ * applies the change at once: the payload names it, never carries it.
+ */
+function announceChange(): void {
+  broadcastSettingsUpdated('analytics', USAGE_DATA_SETTING)
+}
+
+/**
  * GET /api/analytics (PUBLIC) — whether the installation lets usage data be
  * sent, and its random id. Public because the client decides before any
  * login whether to start PostHog at all.
@@ -81,6 +91,7 @@ async function handleComputerAnswer(
     })
   }
   const config = upsertComputerAnswer(body.accepted ? 'accepted' : 'declined')
+  announceChange()
   return respond(req, handleCors, 200, { data: consentFor(req, config) })
 }
 
@@ -112,7 +123,7 @@ export async function handleAnalyticsRoutes(
       error: '`enabled` must be a boolean',
     })
   }
-  return respond(req, handleCors, 200, {
-    data: consentFor(req, upsertAnalyticsEnabled(body.enabled)),
-  })
+  const config = upsertAnalyticsEnabled(body.enabled)
+  announceChange()
+  return respond(req, handleCors, 200, { data: consentFor(req, config) })
 }
