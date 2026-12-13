@@ -22,46 +22,44 @@ Every text below is within its store's limit: the counts in brackets are charact
 
 ### Name and title
 
-The name leads with the remote; the subtitle says what it puts on the screen.
-
-- Play title [23 / 30]: `Church Hub: telecomandă`
-- App Store name [23 / 30]: `Church Hub: telecomandă`
+- Play title [29 / 30]: `Church Hub: cântări și Biblia`
+- App Store name [10 / 30]: `Church Hub`
 - App Store subtitle [30 / 30]: `Cântări și Biblia pe proiector`
 
-### Play short description [80 / 80]
+### Play short description [72 / 80]
 
 ```text
-Telecomandă pentru Church Hub: cântări și versete pe ecran, de oriunde din sală.
+Afișează cântările și Biblia pe ecranul bisericii, direct de pe telefon.
 ```
 
-### App Store promotional text [165 / 170]
+### App Store promotional text [161 / 170]
 
 ```text
-Telecomanda pentru calculatorul bisericii: scanezi codul din Church Hub și schimbi slide-urile de oriunde din sală, chiar și de lângă amvon. Gratuit și fără reclame.
+Scanezi codul de pe calculatorul bisericii și schimbi slide-urile cântării de oriunde din sală, chiar și de lângă amvon. Gratuit, fără abonament și fără reclame.
 ```
 
-### App Store keywords [91 / 100]
+### App Store keywords [89 / 100]
 
-„Telecomandă” is in the name, so it is indexed already; `telecomanda` comes first anyway, for searches typed without the diacritic. Words of the subtitle (cântări, Biblia, proiector) are left out. The list also fits in 100 bytes (97), in case App Store Connect counts the diacritics' two bytes.
+Words already in the name or subtitle (Church, Hub, cântări, Biblia, proiector) are indexed anyway and are left out. The list also fits in 100 bytes (95), in case App Store Connect counts the diacritics' two bytes.
 
 ```text
-telecomanda,control,proiecție,biserică,versete,slujbă,imnuri,laudă,închinare,predică,biblie
+proiecție,biserică,versete,slujbă,evanghelic,imnuri,laudă,închinare,predică,biblie,psalmi
 ```
 
-### Description, both stores [1551 / 4000]
+### Description, both stores [1561 / 4000]
 
 ```text
-Telefonul tău devine telecomanda pentru Church Hub de pe calculatorul bisericii: afișezi cântările și Biblia pe ecran de oriunde din sală, chiar și de lângă amvon.
+Cu Church Hub pe telefon afișezi cântările și Biblia pe ecranul bisericii de oriunde din sală, chiar și de lângă amvon.
 
-Pe calculator deschizi Setări > Telefoane, iar pe telefon apeși „Scanează codul QR”. Atât: ești conectat. Church Hub pentru calculator e gratuit, pe macOS, Windows și Linux.
+Telefonul se conectează la calculatorul bisericii pe care e instalat Church Hub (gratuit pentru macOS, Windows și Linux). Pe calculator deschizi Setări > Telefoane, iar pe telefon apeși „Scanează codul QR”. Atât: ești conectat.
 
 Ce poți face de pe telefon
 
-• Slide-uri: afișezi strofa sau refrenul și treci mai departe cu „Următor”. Ce e pe ecran e încadrat cu roșu.
-• Proiecție: vezi ce e pe ecran acum, mergi înainte sau înapoi și ascunzi ce se afișează.
 • Cântări: cauți în cântările bisericii și în biblioteca comună de peste 26.000 de cântări în română, cu sau fără diacritice, și vezi gama fiecăreia.
+• Slide-uri: afișezi strofa sau refrenul și treci mai departe cu „Următor”. Ce e pe ecran e încadrat cu roșu.
 • Biblia: scrii „Ioan 3:16” și afișezi versetul. Poți căuta și după cuvânt, în mai multe traduceri.
 • Prezentări: deschizi prezentarea pentru slujbă și o parcurgi pas cu pas, cu gama fiecărei cântări.
+• Proiecție: vezi ce e pe ecran acum, mergi înainte sau înapoi și ascunzi ce se afișează.
 • Marcaje: ai la îndemână cântările alese pentru slujba de azi.
 
 Și din afara bisericii
@@ -93,50 +91,50 @@ With sign-in on the phone (Google and Sign in with Apple), this line goes after 
 Sau te conectezi cu Google ori cu Apple și îți deschizi bisericile.
 ```
 
-With both, the description is 1774 / 4000.
+With both, the description is 1784 / 4000.
 
 ## English
 
 ### Name and title
 
-- Play title [26 / 30]: `Church Hub: remote control`
-- App Store name [26 / 30]: `Church Hub: remote control`
+- Play title [27 / 30]: `Church Hub: songs and Bible`
+- App Store name [10 / 30]: `Church Hub`
 - App Store subtitle [29 / 30]: `Songs and Bible on the screen`
 
-### Play short description [74 / 80]
+### Play short description [71 / 80]
 
 ```text
-A remote for Church Hub: put songs and verses on the screen from anywhere.
+Put songs and Bible verses on the church screen, right from your phone.
 ```
 
-### App Store promotional text [160 / 170]
+### App Store promotional text [157 / 170]
 
 ```text
-The remote for your church computer: scan the code in Church Hub and move through the slides from anywhere in the room, even from the pulpit. Free, with no ads.
+Scan the code on the church computer and move through a song's slides from anywhere in the room, even from the pulpit. Free, with no subscription and no ads.
 ```
 
-### App Store keywords [88 / 100]
+### App Store keywords [97 / 100]
 
-"Remote control" is in the name and indexed already; `clicker` leads the list as its other name. Words of the subtitle (songs, Bible, screen) are left out.
+Words already in the name or subtitle (Church, Hub, songs, Bible, screen) are left out.
 
 ```text
-clicker,worship,lyrics,projector,presentation,slides,hymns,sermon,verses,praise,romanian
+worship,lyrics,projector,presentation,psalms,slides,hymns,sermon,verses,praise,romanian,scripture
 ```
 
-### Description, both stores [1507 / 4000]
+### Description, both stores [1511 / 4000]
 
 ```text
-Your phone becomes the remote for Church Hub on the church computer: put songs and Bible verses on the screen from anywhere in the room, even from the pulpit.
+With Church Hub on your phone, you put songs and Bible verses on the church screen from anywhere in the room, even from the pulpit.
 
-On the computer, open Settings > Phones; on the phone, tap "Scan the QR code". That's it: you're connected. Church Hub for the computer is free, for macOS, Windows and Linux.
+The phone connects to the church computer running Church Hub (free for macOS, Windows and Linux). On the computer, open Settings > Phones; on the phone, tap "Scan the QR code". That's it: you're connected.
 
 What you can do from your phone
 
-• Slides: show a verse or the chorus and move on with "Next". What is on the screen is outlined in red.
-• Control room: see what is on the screen now, go forward or back, and hide what is shown.
 • Songs: search the church's own songs and the shared library of more than 26,000 Romanian songs, with or without diacritics, and see each song's key.
+• Slides: show a verse or the chorus and move on with "Next". What is on the screen is outlined in red.
 • Bible: type "John 3:16" and show the verse, or search by word, in several translations.
 • Presentations: open the plan for the service and go through it step by step, with each song's key.
+• Control room: see what is on the screen now, go forward or back, and hide what is shown.
 • Bookmarks: keep today's songs at hand.
 
 From outside the church too
@@ -168,7 +166,7 @@ With sign-in on the phone, after the second paragraph:
 Or sign in with Google or Apple and open your churches.
 ```
 
-With both, the description is 1694 / 4000.
+With both, the description is 1698 / 4000.
 
 ## Graphics
 
@@ -186,7 +184,7 @@ It uses `<port>` and the next port (the server's LAN stand-in); the services the
 | File | Size | Store |
 |---|---|---|
 | `google-play/icon-512.png` | 512 × 512, 32-bit | Play app icon: `app/tauri/app-icon-ios.png`, the full square (Play rounds the corners) |
-| `google-play/feature-graphic.png` | 1024 × 500 | Play feature graphic: the mark, the name and the tagline („Telecomanda pentru ecranul bisericii” / "The remote for the church screen") on `#111111` |
+| `google-play/feature-graphic.png` | 1024 × 500 | Play feature graphic: the mark, the name and the tagline („Cântările și Biblia pe ecranul bisericii, de pe telefon” / "Songs and the Bible on the church screen, from your phone") on `#111111` |
 | `google-play/phone/*.png` | 1080 × 1920 | Play phone screenshots |
 | `app-store/iphone-6.9/*.png` | 1320 × 2868 | App Store iPhone 6.9" |
 | `app-store/ipad-13/*.png` | 2752 × 2064 | App Store iPad 13", in landscape |
@@ -200,8 +198,6 @@ The screenshots, in their listing order (the number in each file name):
 5. `5-program`: the service plan, item by item, with each song's key.
 
 Re-render once phone-demo and phone-start land (not before):
-- The feature graphic, for its remote-control tagline (already in the script; the PNGs in `store-assets/` still show the old one).
-- A remote-control shot first: the phone driving the screen, with Previous / Next at hand (today's `1-song-live` comes closest; use phone-demo's own remote view if it brings one).
 - A browse shot: the songs or the Bible read-only, with no church connected.
 - The first screen ("Încearcă demo-ul" and connecting to a church), if it reads well on its own.
 - Each needs a scene in `SCENES` in `store-assets.ts`; the browse and first-screen shots open the app with no church connected.
@@ -214,7 +210,7 @@ The iPad shots are landscape because the iOS build targets iPad and its wide lay
 
 Choose "All or some functionality is restricted", and give these instructions:
 
-> Church Hub is the phone remote for the Church Hub desktop app (free, https://hub.radiocrestin.ro): it connects to the church's computer by scanning a QR code.
+> Church Hub on the phone works with the Church Hub desktop app (free, https://hub.radiocrestin.ro): it connects to the church's computer by scanning a QR code.
 > To try it without a church computer, tap "Try the demo" on the first screen: a demo church, where nothing you change is kept. With no church connected, you can also browse the songs and the Bible. Neither needs an account or a sign-in.
 
 This depends on the phone's first screen offering the demo (the phone-start and phone-demo work). Until it lands, a reviewer has nothing to connect to: either wait for it, or keep a test computer running with **Access from anywhere** on during review and give its sign-in link (Settings > Phones on the computer, the link under the QR code), to paste into the app's "Server address" field. Its token signs in to that computer only; make a reviewer account with the Presenter role for it, and delete it after review.
@@ -321,7 +317,7 @@ Every content question: None. Messaging, user-generated content, advertising, ga
 - Sign-in required: no (sign-in is optional; the demo covers every feature).
 - Notes, for the reviewer:
 
-> Church Hub is the phone remote for the Church Hub desktop app (free for macOS, Windows and Linux: https://hub.radiocrestin.ro). A church operator scans the QR code the computer shows in Settings > Phones, then runs the service from the phone: songs, Bible verses and the service plan, shown on the church's projector.
+> Church Hub on the phone works with the Church Hub desktop app (free for macOS, Windows and Linux: https://hub.radiocrestin.ro). A church operator scans the QR code the computer shows in Settings > Phones, then runs the service from the phone: songs, Bible verses and the service plan, shown on the church's projector.
 > To review it without a church computer, tap "Try the demo" on the first screen: it opens the same app in a demo church, with no account. With no church connected, the songs and the Bible can also be browsed.
 > Signing in (Google or Apple) is optional and opens the churches of your account; the account can be deleted in the app at <the path in the app, once built>. Deleting it removes the account; the church's data stays with the church.
 > The camera is used only to scan that QR code.
@@ -330,7 +326,7 @@ The same caveat as Play's App access: this needs the demo on the first screen. W
 
 ### Export compliance
 
-- Does the app use encryption? Yes: HTTPS (TLS), and WebRTC's DTLS for remote access, both from the operating system's own networking and WebView.
+- Does the app use encryption? Yes: HTTPS (TLS), and WebRTC's DTLS for Access from anywhere, both from the operating system's own networking and WebView.
 - It qualifies for the exemption (standard encryption only, no proprietary algorithms): no export documentation and no French declaration.
 - `ITSAppUsesNonExemptEncryption` = `NO` is set in `app/tauri/Info.ios.plist` (`feat/mobile-store-builds`), so App Store Connect does not ask on each upload.
 
