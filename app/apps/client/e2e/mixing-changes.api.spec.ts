@@ -29,7 +29,7 @@ interface Change {
   status: 'applied' | 'skipped'
   skipReason: string | null
   undoOf: number | null
-  undone: boolean
+  undoneBy: number | null
 }
 
 interface Tracked {
@@ -128,7 +128,7 @@ test.describe('Mixing: changes, undo and the operator', () => {
       source: 'automation',
       reason: 'E2E song',
       status: 'applied',
-      undone: false,
+      undoneBy: null,
     })
     expect(latest?.before).toBeCloseTo(before.level, 0)
     expect(latest?.after).toBeCloseTo(target, 0)
@@ -146,7 +146,7 @@ test.describe('Mixing: changes, undo and the operator', () => {
       0,
     )
     const again = await changes(request)
-    expect(again.find((c) => c.id === logged?.id)?.undone).toBe(true)
+    expect(again.find((c) => c.id === logged?.id)?.undoneBy).toBe(undone[0].id)
     // Once undone, it isn't undone twice.
     const twice = await request.post(`/api/mixing/changes/${logged?.id}/undo`)
     expect(twice.status()).toBe(409)
