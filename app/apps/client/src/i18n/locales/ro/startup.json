@@ -8,7 +8,6 @@
     "bibles": "Adăugăm traducerile Bibliei…",
     "search": "Pregătim căutarea cântărilor…",
     "finishing": "Aproape gata",
-    "download": "Descărcăm cântări și Biblii…",
     "sync": "Sincronizăm biblioteca bisericii…",
     "save": "Salvăm pe acest dispozitiv…"
   },
@@ -40,5 +39,7 @@
   "screenUnreachable": "Nu ne putem conecta la telefonul care distribuie acest ecran",
   "screenUnreachableHint": "Verifică dacă Church Hub e deschis pe acel telefon. Aplicația va încerca din nou automat.",
   "screenLookupFailed": "Nu găsim acest ecran fiindcă Church Hub nu răspunde",
-  "screenLookupFailedHint": "Verifică conexiunea la internet a acestui dispozitiv. Aplicația va încerca din nou automat."
+  "screenLookupFailedHint": "Verifică conexiunea la internet a acestui dispozitiv. Aplicația va încerca din nou automat.",
+  "demoClosed": "Demonstrația s-a închis",
+  "demoClosedHint": "Deschide din nou pagina Church Hub și apasă pe ecranul din sală."
 }

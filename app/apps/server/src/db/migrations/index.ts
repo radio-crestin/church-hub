@@ -34,6 +34,7 @@ import { addYouTubeBroadcastSettings } from './add-youtube-broadcast-settings'
 import { alignFactorySongSlides } from './align-factory-song-slides'
 import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
 import { assignDefaultPageKeys } from './assign-default-page-keys'
+import { commaBelowBibleLetters } from './comma-below-bible-letters'
 import { convertBibleBookmarkStylesToMarkdown } from './convert-bible-bookmark-styles-to-markdown'
 import { dropSongKeyColumn } from './drop-song-key-column'
 import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
@@ -330,6 +331,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Seed bible translations metadata
   runStep('seed_bible_translations', 'Seeding bible translations', () =>
     seedBibleTranslations(rawDb),
+  )
+
+  // Romanian's ș ț in the Bibles seeded with the cedilla ş ţ (not synced).
+  runStep(
+    'comma_below_bible_letters',
+    'Running comma-below Bible letters migration',
+    () => commaBelowBibleLetters(rawDb),
   )
 
   // Seed app settings (sidebar config, search synonyms, appearance, etc.)

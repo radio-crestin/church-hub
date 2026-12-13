@@ -178,9 +178,16 @@ test.describe('Song Versions', () => {
     // Standalone song with edit permission → the versions panel header exposes
     // the "Add a version" CTA that opens the link modal. Match by visible text
     // (i18n could be EN or RO).
+    const addVersion = page.getByRole('button', {
+      name: /add a version|adaug[ăa] o versiune/i,
+    })
+    await expect(addVersion).toBeVisible({ timeout: 10000 })
+
+    // Opened, the link modal puts the keyboard in its search.
+    await addVersion.click()
     await expect(
-      page.getByRole('button', { name: /add a version|adaug[ăa] o versiune/i }),
-    ).toBeVisible({ timeout: 10000 })
+      page.getByPlaceholder(/search by song title|caută după titlu/i),
+    ).toBeFocused()
   })
 
   test('GET /api/songs/:id/similar returns a similarly-titled candidate', async ({

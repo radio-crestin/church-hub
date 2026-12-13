@@ -22,7 +22,7 @@ export interface PageLook {
 }
 
 const DEMO_SONGS = [
-  'Cât de mare eşti Isus',
+  'Cât de mare ești Isus',
   'Lauda pe Domnul o suflete',
   'Doamne sfinte Te marim',
   'Mare e Domnul',
@@ -31,7 +31,9 @@ const DEMO_SONGS = [
 
 const DEMO_KEYS = ['Do major', 'Sol major', 'Re major', 'La minor', 'Fa major']
 
-async function json<T>(res: Awaited<ReturnType<APIRequestContext['get']>>) {
+export async function json<T>(
+  res: Awaited<ReturnType<APIRequestContext['get']>>,
+) {
   if (!res.ok()) throw new Error(`${res.url()} → ${res.status()}`)
   return ((await res.json()) as { data: T }).data
 }
@@ -74,7 +76,14 @@ export async function newSignedInPage(
   await context.route('**/api/settings/app_settings/theme', (route) =>
     route.fulfill({ json: { data: { key: 'theme', value: look.theme } } }),
   )
-  return context.newPage()
+  // The server's own news (song updates found online) pops up over the page.
+  await context.route('**/api/notifications', (route) =>
+    route.fulfill({ json: { data: [] } }),
+  )
+  const page = await context.newPage()
+  // A step that cannot happen fails the shot instead of waiting forever.
+  page.setDefaultTimeout(30_000)
+  return page
 }
 
 async function findSong(request: APIRequestContext, title: string) {
@@ -101,24 +110,28 @@ export async function stopPresenting(request: APIRequestContext) {
   await json(await request.post('/api/presentation/stop'))
 }
 
-/** A real edit for Song history: the comma-below letters Romanian uses. */
-async function fixCedillas(request: APIRequestContext, songId: number) {
+/** A real edit for Song history: the comma the first verse lacks. */
+const MISSING_COMMA = { lacking: 'în slavă sus', fixed: 'în slavă, sus' }
+
+async function addMissingComma(request: APIRequestContext, songId: number) {
   const song = await json<{
     title: string
     slides: { content: string; sortOrder: number; label: string | null }[]
   }>(await request.get(`/api/songs/${songId}`))
-  const fix = (text: string) =>
-    text.replaceAll('ş', 'ș').replaceAll('ţ', 'ț').replaceAll('Ţ', 'Ț')
+  const [first, ...rest] = song.slides
+  if (!first?.content.includes(MISSING_COMMA.lacking)) {
+    throw new Error(`no "${MISSING_COMMA.lacking}" to edit in ${song.title}`)
+  }
+  const content = first.content.replace(
+    MISSING_COMMA.lacking,
+    MISSING_COMMA.fixed,
+  )
   await json(
     await request.post('/api/songs', {
       data: {
         id: songId,
-        title: fix(song.title),
-        slides: song.slides.map(({ content, sortOrder, label }) => ({
-          content: fix(content),
-          sortOrder,
-          label,
-        })),
+        title: song.title,
+        slides: [{ ...first, content }, ...rest],
       },
     }),
   )
@@ -140,7 +153,7 @@ export async function seedDemo(request: APIRequestContext): Promise<Demo> {
     )
   }
 
-  await fixCedillas(request, songIds[0])
+  await addMissingComma(request, songIds[0])
 
   const schedule = await json<{ id: number }>(
     await request.post('/api/schedules', {
@@ -165,6 +178,10 @@ export async function seedDemo(request: APIRequestContext): Promise<Demo> {
     { biblePassage: passage },
     { songId: songIds[2] },
     { songId: songIds[3] },
+    {
+      slideType: 'announcement',
+      slideContent: '<p>Joi, la ora 19:00, seară de rugăciune</p>',
+    },
   ]
   for (const data of items)
     await json(

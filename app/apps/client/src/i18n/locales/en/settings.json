@@ -1240,7 +1240,8 @@
           "liveTranslation": "Live translation: enter the API keys again",
           "users": "Users: phones sign in again with a new code",
           "livestreamHls": "HLS and S3: re-enter the S3 secret key, then turn uploads back on",
-          "webhooks": "Webhooks: re-enter the URLs and signing keys, then turn the webhooks back on"
+          "webhooks": "Webhooks: re-enter the URLs and signing keys, then turn the webhooks back on",
+          "streamSource": "Stream source: set OBS up again with the new key (OBS → Church Hub)"
         },
         "dismiss": "Done"
       }

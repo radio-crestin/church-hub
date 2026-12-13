@@ -1,5 +1,7 @@
+import { fillSongLibrary } from './fillSongLibrary'
 import type { StartMessage } from './protocol'
 import { loadFixtures, unloadFixtures } from './shims/readFixtureFile'
+import { showLibraryProgress } from './showLibraryProgress'
 import { getRawDatabase } from '../../../../../server/src/db'
 import { seedBibleTopics } from '../../../../../server/src/db/migrations/seed-bible-topics'
 import {
@@ -13,7 +15,6 @@ import { getCloudIdentity } from '../../../../../server/src/service/sync/cloud/c
 import { runCloudSyncCycle } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { setLibraryLoading } from '../../../../../server/src/service/sync/libraryLoading'
 import { createLogger } from '../../../../../server/src/utils/logger'
-import { broadcastLibraryProgress } from '../../../../../server/src/websocket'
 
 const logger = createLogger('browser-server')
 
@@ -22,13 +23,6 @@ export const BIBLE_FIXTURES = [
   'default-bibles.json',
   'default-bible-topics.json',
 ]
-
-/**
- * How often the pages read again what a first sync committed so far: its
- * slices go in as they come, and a songs list still at its first page
- * fills in with them (saying more are on their way), not all at the end.
- */
-const SHOW_PROGRESS_MS = 4_000
 
 /** A first sync that failed (offline) is tried again after 5 s, 10 s … 1 min. */
 const RETRY = { firstMs: 5_000, maxMs: 60_000 }
@@ -54,11 +48,11 @@ export async function hasReadChurch(): Promise<boolean> {
  */
 async function readChurchLibrary(): Promise<void> {
   setLibraryLoading({ church: true })
-  const progress = setInterval(broadcastLibraryProgress, SHOW_PROGRESS_MS)
+  const stopProgress = showLibraryProgress()
   try {
     await syncUntilRead()
   } finally {
-    clearInterval(progress)
+    stopProgress()
   }
   setLibraryLoading({ church: false })
 }
@@ -135,14 +129,19 @@ async function seedBible(): Promise<void> {
 
 /**
  * What a database fills in after its pages show (T-175's first start built
- * it all before): a church's library on its first sync, then the Bible.
- * Both go in slices that let the page's requests first (requestPriority);
- * the pages hear what is still loading (library_loading) and refresh once
- * it arrived.
+ * it all before): a church's library on its first sync, or a guest's or the
+ * demo's song library past its first songs, then the Bible. They go in
+ * slices that let the page's requests first (requestPriority); the pages
+ * hear what is still loading (library_loading) and refresh once it arrived.
+ * All but a church's library (the page's own content) download once the
+ * page is on screen (`pageShown`): on a slow link they would hold its code.
  */
-export async function fillLibrary(start: StartMessage): Promise<void> {
-  if (start.mode === 'church' && !(await hasReadChurch())) {
-    await readChurchLibrary()
-  }
+export async function fillLibrary(
+  start: StartMessage,
+  pageShown: Promise<void>,
+): Promise<void> {
+  if (start.mode !== 'church') await fillSongLibrary(() => stopped, pageShown)
+  else if (!(await hasReadChurch())) await readChurchLibrary()
+  await pageShown
   if (!stopped && needsBible()) await seedBible()
 }

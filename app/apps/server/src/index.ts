@@ -48,6 +48,7 @@ import {
   initializeOBSAutoConnect,
   initializeOBSCallbacks,
 } from './service/livestream/obs'
+import { endEngineStreamBeforeExit } from './service/livestream/stream-control'
 import { killOrphanedFfmpeg } from './service/livestream/stream-engine'
 import {
   initializeMIDI,
@@ -117,6 +118,7 @@ import { getListenHost } from './utils/listenHost'
 import { getDatabasePath } from './utils/paths'
 import { registerStandInListener } from './utils/peerAddress'
 import { reportError } from './utils/reportError'
+import { reportRequestError } from './utils/reportRequestError'
 import { getServerPort } from './utils/serverPort'
 import { getTestLanPort, TEST_LAN_PEER } from './utils/testLanListener'
 import {
@@ -480,7 +482,7 @@ async function startRealServer(): Promise<void> {
       // biome-ignore lint/suspicious/noConsole: error logging
       console.error('[SERVER ERROR] Fetch handler error:', error)
 
-      reportError(error, 'fetch-error-handler')
+      reportRequestError(error, 500)
 
       return new Response(
         JSON.stringify({
@@ -723,10 +725,20 @@ async function startRealServer(): Promise<void> {
  * port) alive: closeDatabase throws "database is locked" while prepared
  * statements are alive, which left the server running (T-149).
  */
+const STREAM_STOP_ON_EXIT_MS = 10_000
+let shuttingDown = false
 async function shutdown() {
-  // The PC lets the live state go, so a browser can present at once, and
-  // closes its room, so phones run the church themselves at once.
-  await Promise.all([stopLiveSync(), closeRemoteAccess()])
+  if (shuttingDown) return
+  shuttingDown = true
+  // At once: a relay or camera stream ends properly (its playlist closed, its
+  // YouTube broadcast ended; the shell waits for it, src/server.rs), the PC
+  // lets the live state go, so a browser can present, and closes its room,
+  // so phones run the church themselves.
+  await Promise.all([
+    endEngineStreamBeforeExit(STREAM_STOP_ON_EXIT_MS),
+    stopLiveSync(),
+    closeRemoteAccess(),
+  ])
   try {
     clearHistory()
     shutdownMusicPlayer()

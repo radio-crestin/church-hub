@@ -7,13 +7,14 @@ import { SHELL_NAMESPACES } from './shellNamespaces'
 /**
  * The app's translations, a file per language and namespace, each loaded
  * when first needed: the app downloads its language only, never the other.
- * The other files there are not the app's namespaces (the web app's pages,
- * the start-up texts, the landing page, Bible book names) or unused.
+ * The other files there are not the app's namespaces (the start-up texts,
+ * the landing page, Bible book names) or unused. The web app's pages
+ * (publicApp) are: the phone app opens shared songs and screens with them.
  */
 const translationFiles = import.meta.glob<ResourceKey>(
   [
     './locales/{en,ro}/*.json',
-    '!**/{admin,bibleBooks,landing,publicApp,queue,startup}.json',
+    '!**/{admin,bibleBooks,landing,queue,startup}.json',
   ],
   { import: 'default' },
 )

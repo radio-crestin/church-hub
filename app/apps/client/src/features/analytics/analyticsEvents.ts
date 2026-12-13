@@ -45,6 +45,15 @@ export const SERVER_EVENTS = {
   $exception: ['source'],
 } as const
 
+/**
+ * Sent by the desktop app's shell (app/tauri/src/posthog), under the same
+ * choice; the phone apps' shell sends nothing.
+ */
+export const SHELL_EVENTS = {
+  app_started: [],
+  $exception: [],
+} as const
+
 /** Sent with every client event (`distinct_id` is the random device id). */
 export const COMMON_PROPERTIES = [
   'distinct_id',

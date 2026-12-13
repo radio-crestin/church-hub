@@ -1,7 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { PrivacyPolicy, UsageDataToggle } from '~/features/analytics'
+import {
+  DeviceUsageDataToggle,
+  PrivacyPolicy,
+  UsageDataToggle,
+} from '~/features/analytics'
 import { SettingsLeafGuard, SettingsSection } from '~/features/settings'
 
 export const Route = createFileRoute('/settings/privacy')({
@@ -14,6 +18,7 @@ function PrivacySettings() {
     <SettingsLeafGuard itemId="privacy">
       <div className="space-y-6">
         <SettingsSection title={t('title')} description={t('description')}>
+          <DeviceUsageDataToggle />
           <UsageDataToggle />
         </SettingsSection>
         <SettingsSection title={t('policy.title')}>

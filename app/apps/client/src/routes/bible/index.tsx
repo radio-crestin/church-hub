@@ -26,6 +26,7 @@ import {
   useBibleKeyboardShortcuts,
   useBibleNavigation,
   useBooks,
+  useOwnVerseSends,
   usePresentWhenSelected,
   useSelectedBibleTranslations,
   useToggleVerseBookmark,
@@ -249,6 +250,8 @@ function BiblePage() {
   } | null>(null)
   // Guard to prevent auto-present effect from re-firing after server-triggered chapter changes
   const serverNavigatedChapterRef = useRef(false)
+  // The verses this page sent, so their late echoes never move its cursor back
+  const { sendOwn, judge: judgeServerState, untilLanded } = useOwnVerseSends()
 
   // Initialize navigation with primary translation
   const navigation = useBibleNavigation(primaryTranslation?.id)
@@ -500,6 +503,7 @@ function BiblePage() {
   const serverChapter = presentedTarget?.chapter
   const serverBookId = presentedTarget?.bookId
   const serverVerseIndex = presentedTarget?.verseIndex
+  const serverUpdatedAt = presentationState?.updatedAt
 
   // Sync navigation when server moves to a different chapter (e.g., via navigateTemporary)
   // Only sync if the presentation content matches the primary translation
@@ -529,8 +533,13 @@ function BiblePage() {
       presentedTarget &&
       serverChapter !== undefined &&
       serverBookId !== undefined &&
-      serverVerseIndex !== undefined
+      serverVerseIndex !== undefined &&
+      serverUpdatedAt !== undefined
     ) {
+      // A verse of the page's own still on its way: judged once it lands
+      const verdict = judgeServerState(serverUpdatedAt)
+      if (verdict === 'wait') return
+
       // Check if the SERVER state actually changed (not just client navigation)
       const prevServer = prevServerStateRef.current
       const serverChanged =
@@ -551,6 +560,9 @@ function BiblePage() {
       if (!serverChanged) {
         return
       }
+
+      // The page's own verse coming back: its cursor is already there or past it
+      if (verdict === 'stay') return
 
       const book =
         temporaryBooks.find((b) => b.id === serverBookId) ??
@@ -587,6 +599,8 @@ function BiblePage() {
     serverChapter,
     serverBookId,
     serverVerseIndex,
+    serverUpdatedAt,
+    judgeServerState,
     temporaryBooks,
     primaryBooks,
     navigation,
@@ -949,7 +963,7 @@ function BiblePage() {
       }
 
       // Present temporarily
-      await presentTemporaryBible.mutateAsync({
+      const presented = await presentTemporaryBible.mutateAsync({
         verseId: verse.id,
         reference,
         text: verse.text,
@@ -999,6 +1013,8 @@ function BiblePage() {
         chapter: verse.chapter,
         verse: verse.verse,
       })
+
+      return presented
     },
     [
       currentTranslation?.abbreviation,
@@ -1006,6 +1022,29 @@ function BiblePage() {
       presentTemporaryBible,
       addToHistory,
     ],
+  )
+
+  /**
+   * Presents the verse the page's cursor has just moved to. Its echo finds the
+   * cursor there or already past it, so it is never taken for a move.
+   */
+  const presentCursorVerse = useCallback(
+    (verse: BibleVerse, verseIndex: number, topic?: TopicVerseSource) =>
+      sendOwn(() => presentVerseToScreen(verse, verseIndex, topic)),
+    [sendOwn, presentVerseToScreen],
+  )
+
+  /**
+   * Steps the screen to the next or previous chapter, once the verses the page
+   * already sent have landed: sent earlier, the step could reach the server
+   * before the verse it steps from.
+   */
+  const stepChapter = useCallback(
+    async (direction: 'next' | 'prev') => {
+      await untilLanded()
+      await navigateTemporary.mutateAsync({ direction })
+    },
+    [untilLanded, navigateTemporary],
   )
 
   // Auto-present verse when navigating to a new chapter (for chapter/book transitions)
@@ -1038,10 +1077,10 @@ function BiblePage() {
         if (clampedIndex !== presentedIndex) {
           navigation.presentVerse(clampedIndex)
         }
-        presentVerseToScreen(verse, clampedIndex, shownTopic)
+        presentCursorVerse(verse, clampedIndex, shownTopic)
       }
     }
-  }, [navigation, verses, presentVerseToScreen, shownTopic])
+  }, [navigation, verses, presentCursorVerse, shownTopic])
 
   // Handle verse selection - immediately present it
   const handleSelectVerse = useCallback(
@@ -1051,22 +1090,29 @@ function BiblePage() {
       // Mark as navigated so sync effect works for subsequent chapter changes
       hasNavigatedOnOpen.current = true
       navigation.presentVerse(index)
-      // Clear select from URL so searchedIndex effect doesn't re-apply stale verse
+      // Clear select from URL so searchedIndex effect doesn't re-apply stale
+      // verse. The verse names its own chapter: picked in a neighbouring
+      // chapter of the list, it is presented after the page has moved there,
+      // through a callback that still holds the chapter it was picked from.
       if (urlSelectOnly) {
         navigate({
           to: '/bible',
           search: {
-            book: navigation.state.bookId,
-            bookName: navigation.state.bookName,
-            chapter: navigation.state.chapter,
+            book: verse.bookId,
+            // The name the page shows the book by, unless it is another book
+            bookName:
+              verse.bookId === navigation.state.bookId
+                ? navigation.state.bookName
+                : verse.bookName,
+            chapter: verse.chapter,
             verse: verse.verse,
           },
           replace: true,
         })
       }
-      await presentVerseToScreen(verse, index)
+      await presentCursorVerse(verse, index)
     },
-    [navigation, presentVerseToScreen, urlSelectOnly, navigate],
+    [navigation, presentCursorVerse, urlSelectOnly, navigate],
   )
 
   // A verse presented from a topic, drawn with the topic's template: the page
@@ -1136,7 +1182,7 @@ function BiblePage() {
     if (nextIndex >= verses.length) {
       // If presenting, navigate to next chapter
       if (presentedIndex !== null) {
-        await navigateTemporary.mutateAsync({ direction: 'next' })
+        await stepChapter('next')
       }
       return
     }
@@ -1146,7 +1192,7 @@ function BiblePage() {
       const verse = verses[nextIndex]
       if (verse) {
         navigation.presentVerse(nextIndex)
-        await presentVerseToScreen(verse, nextIndex, shownTopic)
+        await presentCursorVerse(verse, nextIndex, shownTopic)
       }
     } else {
       // Just move selection (not presenting)
@@ -1158,7 +1204,8 @@ function BiblePage() {
     scheduleNav,
     navigation,
     verses,
-    presentVerseToScreen,
+    presentCursorVerse,
+    stepChapter,
     navigateTemporary,
     shownTopic,
   ])
@@ -1188,7 +1235,7 @@ function BiblePage() {
     if (prevIndex < 0) {
       // If presenting, navigate to previous chapter
       if (presentedIndex !== null) {
-        await navigateTemporary.mutateAsync({ direction: 'prev' })
+        await stepChapter('prev')
       }
       return
     }
@@ -1198,7 +1245,7 @@ function BiblePage() {
       const verse = verses[prevIndex]
       if (verse) {
         navigation.presentVerse(prevIndex)
-        await presentVerseToScreen(verse, prevIndex, shownTopic)
+        await presentCursorVerse(verse, prevIndex, shownTopic)
       }
     } else {
       // Just move selection (not presenting)
@@ -1210,7 +1257,8 @@ function BiblePage() {
     scheduleNav,
     navigation,
     verses,
-    presentVerseToScreen,
+    presentCursorVerse,
+    stepChapter,
     navigateTemporary,
     shownTopic,
   ])
@@ -1247,10 +1295,10 @@ function BiblePage() {
             replace: true,
           })
         }
-        await presentVerseToScreen(verse, searchedIndex)
+        await presentCursorVerse(verse, searchedIndex)
       }
     }
-  }, [navigation, verses, presentVerseToScreen, urlSelectOnly, navigate])
+  }, [navigation, verses, presentCursorVerse, urlSelectOnly, navigate])
 
   // The page's own "show the selected verse" shortcut (Settings → Shortcuts →
   // Bible): the verse the search landed on, or the highlighted one; when that

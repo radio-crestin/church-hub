@@ -5,6 +5,9 @@
  * pipe and stdin reaches its end: the sidecar then shuts down instead of
  * living on and holding its port (T-149).
  *
+ * The shell quitting on purpose first writes SIDECAR SHUTDOWN and waits a
+ * moment: the sidecar shuts down properly then (a stream ended, not cut).
+ *
  * Off unless the shell asks for it: a sidecar started any other way (the
  * smoke test, a terminal) may have a stdin that is closed from the start.
  */
@@ -16,12 +19,15 @@ export function exitWithParent(shutdown: () => Promise<void>): void {
     if (gone) return
     gone = true
     // biome-ignore lint/suspicious/noConsole: Shutdown reason for the logs
-    console.log('[shutdown] The desktop shell is gone: shutting down')
+    console.log('[shutdown] The desktop shell quits or is gone: shutting down')
     void shutdown()
   }
   process.stdin.on('end', onParentGone)
   process.stdin.on('close', onParentGone)
-  // The shell writes nothing the sidecar needs: drain it so 'end' can fire.
+  // Drained, so 'end' can fire; the one line the shell writes is its quit.
+  process.stdin.on('data', (chunk) => {
+    if (String(chunk).includes('SIDECAR SHUTDOWN')) onParentGone()
+  })
   process.stdin.resume()
 }
 

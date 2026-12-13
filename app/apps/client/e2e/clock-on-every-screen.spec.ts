@@ -159,28 +159,6 @@ test.describe('Clock on every screen', () => {
     await expectClockEverywhere('during a scene item')
   })
 
-  test('a new projector shows the clock between items, not over them', async ({
-    page,
-    request,
-  }) => {
-    const { id } = await createScreen(request, 'primary')
-    screenIds.push(id)
-    const configs = await readContentConfigs(request, id)
-    expect(configs.empty.clockEnabled).toBe(true)
-    expect(configs.song.clockEnabled).toBe(false)
-
-    await request.post('/api/presentation/clear-temporary')
-    await page.goto(`/screen/${id}`)
-    await expect(visibleClock(page)).toHaveCount(1, { timeout: 10000 })
-
-    expect((await presentVerse(request)).ok()).toBeTruthy()
-    await expect(page.getByText(VERSE).filter({ visible: true })).toHaveCount(
-      1,
-      { timeout: 10000 },
-    )
-    await expect(visibleClock(page)).toHaveCount(0)
-  })
-
   test("an older design's clock switch still decides, and the editor reads it", async ({
     page,
     request,

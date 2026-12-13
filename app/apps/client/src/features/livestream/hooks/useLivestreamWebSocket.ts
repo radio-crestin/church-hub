@@ -192,7 +192,10 @@ export function useLivestreamWebSocket() {
             logger.debug(
               `Stream start progress: ${data.payload.step} (${data.payload.progress}%)`,
             )
-            setStreamStartProgress(data.payload)
+            // A start Stop cancelled leaves nothing to show.
+            setStreamStartProgress(
+              data.payload.step === 'cancelled' ? null : data.payload,
+            )
 
             if (data.payload.step === 'completed') {
               setTimeout(() => setStreamStartProgress(null), 3000)

@@ -142,7 +142,9 @@ test.describe('Bible Feature', () => {
     await page.waitForLoadState('networkidle')
 
     // Click on Geneza (Genesis) to navigate to chapters
-    const genesisButton = page.getByRole('button', { name: /geneza/i }).first()
+    const genesisButton = page
+      .getByRole('button', { name: 'Geneza', exact: true })
+      .first()
     await expect(genesisButton).toBeVisible({ timeout: 5000 })
     await genesisButton.click()
 
@@ -349,17 +351,25 @@ test.describe('Bible Feature', () => {
     await page.waitForLoadState('networkidle')
 
     // Click Geneza (Genesis) in the books list
-    const geneza = page.getByRole('button', { name: /geneza/i }).first()
+    const geneza = page
+      .getByRole('button', { name: 'Geneza', exact: true })
+      .first()
     await expect(geneza).toBeVisible({ timeout: 10000 })
     await geneza.click()
 
-    // Select chapter 2
-    const chapter2 = page.getByRole('button', { name: '2' }).first()
+    // Select chapter 2 (exact: History lists verses like "Geneza 2:25")
+    const chapter2 = page
+      .getByRole('button', { name: '2', exact: true })
+      .first()
     await expect(chapter2).toBeVisible({ timeout: 5000 })
     await chapter2.click()
 
-    // Wait for verses to load
-    const verseButtons = page.locator('.space-y-1 button.w-full.text-left')
+    // Wait for verses to load. The list loads the chapters around this one
+    // too: keep to chapter 2's own group.
+    const verseButtons = page
+      .locator('[data-chapter-group]')
+      .filter({ has: page.locator('.sticky', { hasText: / 2$/ }) })
+      .locator('.space-y-1 button.w-full.text-left')
     await expect(verseButtons.first()).toBeVisible({ timeout: 15000 })
 
     // Click the LAST verse to present it
@@ -401,6 +411,48 @@ test.describe('Bible Feature', () => {
     expect(texts.some((t) => t.includes('3'))).toBe(true)
   })
 
+  test('a verse picked in the next chapter after a search is the one presented', async ({
+    page,
+  }) => {
+    // Bug: after a search (select=true in the URL), a verse picked in the next
+    // chapter of the list went up, then the page went back to the searched
+    // chapter and presented the verse with the same number there.
+    await page.goto('/bible')
+    await page.waitForLoadState('networkidle')
+
+    const searchInput = page.getByPlaceholder(/search|caută/i).first()
+    await expect(searchInput).toBeVisible({ timeout: 5000 })
+    await searchInput.fill('Geneza 2:25')
+    await expect(page.locator('button[data-verse].bg-selected')).toBeVisible({
+      timeout: 15000,
+    })
+    await expect(page).toHaveURL(/select=true/)
+
+    // The list loads chapter 3 below the searched verse.
+    await page
+      .locator('[data-chapter-group]')
+      .filter({ has: page.locator('.sticky', { hasText: / 3$/ }) })
+      .locator('button[data-verse="5"]')
+      .click()
+
+    const screenVerse = async () => {
+      const response = await page.request.get('/api/presentation/state')
+      const content = (await response.json()).data.temporaryContent
+      return content?.type === 'bible'
+        ? `${content.data.chapter}:${content.data.currentVerseIndex + 1}`
+        : null
+    }
+    await expect(
+      page.locator('button.ring-live span.font-semibold').first(),
+    ).toHaveText('5')
+    await expect.poll(screenVerse).toBe('3:5')
+
+    // And it stays there: no late return to the searched chapter.
+    await page.waitForTimeout(1000)
+    await expect(page).toHaveURL(/chapter=3/)
+    expect(await screenVerse()).toBe('3:5')
+  })
+
   test('scrolling after selecting a verse does not warp back to it', async ({
     page,
   }) => {
@@ -415,7 +467,9 @@ test.describe('Bible Feature', () => {
     await page.goto('/bible')
     await page.waitForLoadState('networkidle')
 
-    const geneza = page.getByRole('button', { name: /geneza/i }).first()
+    const geneza = page
+      .getByRole('button', { name: 'Geneza', exact: true })
+      .first()
     await expect(geneza).toBeVisible({ timeout: 10000 })
     await geneza.click()
 
@@ -482,12 +536,16 @@ test.describe('Bible Feature', () => {
     await page.waitForLoadState('networkidle')
 
     // Click Geneza
-    const geneza = page.getByRole('button', { name: /geneza/i }).first()
+    const geneza = page
+      .getByRole('button', { name: 'Geneza', exact: true })
+      .first()
     await expect(geneza).toBeVisible({ timeout: 10000 })
     await geneza.click()
 
     // Select chapter 3
-    const chapter3 = page.getByRole('button', { name: '3' }).first()
+    const chapter3 = page
+      .getByRole('button', { name: '3', exact: true })
+      .first()
     await expect(chapter3).toBeVisible({ timeout: 5000 })
     await chapter3.click()
 

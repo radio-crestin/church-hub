@@ -89,6 +89,15 @@ export interface PrefetchMessage {
   type: 'prefetch'
 }
 
+/**
+ * The page that started the server is on screen, its loading page gone:
+ * what a guest's or the demo's database still lacks downloads from now
+ * on, so it never takes the link from the page's own code (fillLibrary).
+ */
+export interface ShownMessage {
+  type: 'shown'
+}
+
 /** Deletes a church's database: the church removed this device. */
 export interface ForgetMessage {
   type: 'forget'
@@ -120,7 +129,7 @@ export interface MeshReceiveMessage {
 }
 
 /** A first start's steps, shown on the loading screen. */
-export type BootStep = 'download' | 'seed' | 'sync' | 'search' | 'save'
+export type BootStep = 'seed' | 'sync' | 'search' | 'save'
 
 /** What the server tells every tab using it, the one running it too. */
 export type ServerEvent =

@@ -192,7 +192,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
           left-aligned with it. */}
       <div
         ref={panelRef}
-        className="fixed z-[61] overflow-hidden rounded-[10px] border border-line bg-panel p-1 shadow-popover"
+        className="ph-no-capture fixed z-[61] overflow-hidden rounded-[10px] border border-line bg-panel p-1 shadow-popover"
         style={{
           bottom: coords.bottom,
           left: coords.left,
@@ -364,7 +364,8 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   )
 
   return (
-    <div className="relative">
+    // The signed-in person's name and email: left out of the screen recording.
+    <div className="ph-no-capture relative">
       <button
         ref={triggerRef}
         type="button"

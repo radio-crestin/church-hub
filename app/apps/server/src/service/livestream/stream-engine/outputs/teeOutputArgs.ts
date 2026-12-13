@@ -27,9 +27,12 @@ const teeUrl = (url: string) => url.replace(/[\\'|]/g, '\\$&')
 export function teeOutputArgs({
   youtubeUrl,
   append,
+  adtsAudio = false,
 }: {
   youtubeUrl: string | null
   append: boolean
+  /** AAC in ADTS (OBS's MPEG-TS): FLV takes it as AudioSpecificConfig. */
+  adtsAudio?: boolean
 }): string[] {
   const flags = [
     'program_date_time',
@@ -40,7 +43,8 @@ export function teeOutputArgs({
   ].join('+')
   const hls = `[f=hls:use_fifo=0:onfail=ignore:hls_time=4:hls_playlist_type=event:hls_flags=${flags}:hls_segment_filename=${HLS_SEGMENTS}]${HLS_PLAYLIST}`
   if (!youtubeUrl) return ['-f', 'tee', hls]
-  const youtube = `[f=flv:flvflags=no_duration_filesize:onfail=ignore]${teeUrl(youtubeUrl)}`
+  const bsfs = adtsAudio ? ':bsfs/a=aac_adtstoasc' : ''
+  const youtube = `[f=flv:flvflags=no_duration_filesize:onfail=ignore${bsfs}]${teeUrl(youtubeUrl)}`
   return [
     '-use_fifo',
     '1',

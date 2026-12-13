@@ -1,6 +1,7 @@
 import type { Plugin, PluginOption } from 'vite'
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 
+import { appLinkFiles } from './deploy/appLinkFiles'
 import { securityPolicyVersion } from './deploy/securityHeaders'
 
 /**
@@ -15,19 +16,37 @@ export const isPublicAppBuild = process.env.VITE_PUBLIC_APP === '1'
 /** Base path: `/` on Pages; a preview serves it under its own path. */
 export const publicAppBase = process.env.VITE_PUBLIC_BASE || '/'
 
+/*
+ * The worker's navigation route tests these against the path and its query
+ * (`/demo?lang=ro`), so each ends at a `/`, a `?` or the end.
+ */
 /**
  * Paths on the hub (docs/backend-endpoint.md, "One host") the web app never
  * answers: the backend under `/api` (its sign-in callbacks and listener
  * page), the bucket under `/cdn`.
  */
-const OTHER_SERVICES = /^\/(api|cdn)(\/|$)/
+const OTHER_SERVICES = /^\/(api|cdn)([/?]|$)/
 /** The landing page's own pages on the hub; the web app's root elsewhere. */
-const LANDING_PAGES = /^\/(en\/?)?$/
+const LANDING_PAGES = /^\/(en\/?)?(\?|$)/
 /**
  * The landing page's demo (features/demo): always from the network, whose
  * headers let the landing frame it; the precached page's forbid framing.
  */
-const DEMO_PAGES = /^\/demo(\/|$)/
+const DEMO_PAGES = /^\/demo([/?]|$)/
+/** The files iOS and Android read off the hub (appLinkFiles): never the app. */
+const WELL_KNOWN = /^\/\.well-known\//
+
+/** The files that let the hub's links open the store app, into the build. */
+function appLinkFilesInBuild(): Plugin {
+  return {
+    name: 'church-hub-app-link-files',
+    generateBundle() {
+      for (const [fileName, source] of Object.entries(appLinkFiles())) {
+        this.emitFile({ type: 'asset', fileName, source })
+      }
+    },
+  }
+}
 
 /** The desktop entry in index.html, swapped for the public app's. */
 function publicEntry(): Plugin {
@@ -63,24 +82,28 @@ export function securityPolicyInHashes(): Plugin {
   }
 }
 
+const POSTHOG_SLIM = 'posthog-js/dist/module.slim.js'
+const POSTHOG_WEB_APP = '\0church-hub-posthog-web-app'
+
 /**
- * PostHog with its extensions (replay, exception capture) bundled in, so it
- * never loads scripts from its CDN at run time: the web app's CSP allows
- * its own scripts only. posthog.ts sets `disable_external_dependency_loading`.
+ * PostHog's slim build without its script loader, with the scripts its two
+ * extensions (postHogModule.ts: the recorder, error capture) would fetch
+ * bundled in: the web app's CSP allows its own scripts only. posthog.ts sets
+ * `disable_external_dependency_loading`.
  */
 function posthogWithoutExternalScripts(): Plugin {
   return {
     name: 'church-hub-posthog-no-external',
     enforce: 'pre',
-    resolveId(source, importer) {
-      if (source !== 'posthog-js') return null
-      return this.resolve(
-        'posthog-js/dist/module.full.no-external.js',
-        importer,
-        {
-          skipSelf: true,
-        },
-      )
+    resolveId: (source) => (source === POSTHOG_SLIM ? POSTHOG_WEB_APP : null),
+    load(id) {
+      if (id !== POSTHOG_WEB_APP) return null
+      return [
+        "import 'posthog-js/dist/lazy-recorder.js'",
+        "import 'posthog-js/dist/exception-autocapture.js'",
+        "export * from 'posthog-js/dist/module.slim.no-external.js'",
+        "export { default } from 'posthog-js/dist/module.slim.no-external.js'",
+      ].join('\n')
     },
   }
 }
@@ -139,6 +162,7 @@ export function publicAppPlugins(): PluginOption[] {
     publicEntry(),
     posthogWithoutExternalScripts(),
     securityPolicyInHashes(),
+    appLinkFilesInBuild(),
     shell.plugin,
     VitePWA({
       registerType: 'autoUpdate',
@@ -151,7 +175,12 @@ export function publicAppPlugins(): PluginOption[] {
         // is about 1 MB; keepShell fails the build when it is missing.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [OTHER_SERVICES, LANDING_PAGES, DEMO_PAGES],
+        navigateFallbackDenylist: [
+          OTHER_SERVICES,
+          LANDING_PAGES,
+          DEMO_PAGES,
+          WELL_KNOWN,
+        ],
         // `/` is not the app's page by default: on the hub it is the landing.
         directoryIndex: null,
         runtimeCaching: [

@@ -3,7 +3,9 @@ export {
   COMMON_PROPERTIES,
   SERVER_EVENTS,
 } from './analyticsEvents'
+export { DeviceUsageDataToggle } from './components/DeviceUsageDataToggle'
 export { PrivacyPolicy } from './components/PrivacyPolicy'
+export { UsageDataPrompt } from './components/UsageDataPrompt'
 export { UsageDataToggle } from './components/UsageDataToggle'
 export { trackEvent } from './services/trackEvent'
 export { trackPageView } from './services/trackPageView'

@@ -80,8 +80,12 @@ get it only once it is promoted.
    installers for every platform (macOS Apple Silicon and Intel, Windows,
    Linux), writes `latest.json` and publishes the release, keeping the
    pre-release flag.
-3. Download the installers from the release page and try them.
-4. `scripts/release.sh promote`: marks it Latest and checks that
+3. On the release Mac, replace CI's unsigned macOS files with signed and
+   notarized ones: `bun run release:macos:build`, then
+   `bun run release:macos:publish -- v<version>`
+   ([macos-signing.md](macos-signing.md)).
+4. Download the installers from the release page and try them.
+5. `scripts/release.sh promote`: marks it Latest and checks that
    `releases/latest/download/latest.json` now reports its version. Installed
    apps offer the update from then on.
 

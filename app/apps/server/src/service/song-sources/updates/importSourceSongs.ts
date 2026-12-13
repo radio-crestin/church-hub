@@ -1,4 +1,4 @@
-import type { SourceSong } from '@church-hub/song-formats'
+import { fixSongLetters, type SourceSong } from '@church-hub/song-formats'
 
 import type { SongRef } from './types'
 import { getRawDatabase } from '../../../db'
@@ -12,12 +12,13 @@ import {
 } from '../../songs'
 import type { SongSource } from '../types'
 
+/** The source's song as a library song, with Romanian's letters (fixSongLetters). */
 function toBatchSong(
   sourceId: string,
   { id, parsed, sourceFilename }: SourceSong,
 ): BatchImportSongInput {
   const { metadata } = parsed
-  return {
+  return fixSongLetters({
     title: parsed.title,
     sourceFilename,
     sourceId,
@@ -37,7 +38,7 @@ function toBatchSong(
       sortOrder: index,
       label: slide.label ?? null,
     })),
-  }
+  })
 }
 
 /** The source's category, created the first time a source adds songs. */
