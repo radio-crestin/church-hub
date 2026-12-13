@@ -35,7 +35,7 @@
       },
       "live": {
         "title": "Transmisiune live",
-        "body": "Transmite live pe YouTube cu scenele din OBS, dintr-un clic."
+        "body": "Transmite live pe YouTube cu scenele din OBS, cu un clic."
       },
       "phones": {
         "title": "Telecomandă pe telefon",
@@ -220,7 +220,7 @@
   },
   "story": {
     "title": "O duminică, de la început până la sfârșit",
-    "body": "De la prezentarea pe care o pregătești sâmbătă până la lista cântărilor de duminică, așa arată o zi de biserică cu Church Hub.",
+    "body": "Nouă momente dintr-o zi de biserică, fiecare arătat chiar în aplicație.",
     "chapters": [
       {
         "time": "Sâmbătă seara",
@@ -236,15 +236,15 @@
       },
       {
         "time": "10:00",
-        "title": "Condu slujba din Proiecție",
+        "title": "Pornește prezentarea din Proiecție",
         "body": "În Proiecție ai prezentarea lângă ce vede sala și treci mai departe cu Următor. Proiectorul, ecranul de scenă și transmisiunea live au fiecare fereastra și aspectul lor.",
         "alt": "Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran, cu gama Do major și ora 10:00"
       },
       {
         "time": "10:05",
         "title": "Găsește orice cântare din prima",
-        "body": "Cineva cere o cântare care nu e în prezentare? Aplicația are peste 26.000 de cântări în română. Caută cu sau fără diacritice.",
-        "alt": "Lista de cântări din Church Hub, cu câmpul de căutare, gama fiecărei cântări și marcajele pentru slujbă"
+        "body": "Cineva cere o cântare care nu e în prezentare? Aplicația are peste 26.000 de cântări în română. Caută după titlu sau după un vers, cu sau fără diacritice.",
+        "alt": "Cântările din Church Hub: „izbavitorul vietii”, scris fără diacritice, găsește „Isus e Domnul E Salvatorul”, în Fa major, după un vers"
       },
       {
         "time": "10:10",
@@ -261,19 +261,19 @@
       {
         "time": "10:45",
         "title": "Predica, pe limba fiecăruia",
-        "body": "Traducerea live traduce predica pe loc. Oaspeții deschid un link pe telefon, își aleg limba și ascultă sau citesc traducerea. Ai nevoie de internet și de o cheie OpenAI sau Gemini.",
+        "body": "Predica e tradusă pe loc. Oaspeții deschid un link pe telefon, își aleg limba și ascultă sau citesc traducerea. Ai nevoie de internet și de o cheie OpenAI sau Gemini.",
         "alt": "Pagina Traducere live din Church Hub, cu linkul pentru ascultători și traducerea din română în engleză, maghiară și ucraineană"
       },
       {
         "time": "Toată slujba",
         "title": "Transmisiune live pe YouTube cu OBS",
-        "body": "Conectează o dată OBS și YouTube. Apoi pornești transmisiunea dintr-un clic, iar OBS schimbă singur scena când afișezi o cântare, un verset sau un anunț. Ghidul te ajută să pregătești OBS pas cu pas.",
+        "body": "Conectează o dată OBS și YouTube. Apoi pornești transmisiunea cu un clic, iar OBS schimbă singur scena când afișezi o cântare, un verset sau un anunț. Ghidul te ajută să pregătești OBS pas cu pas.",
         "alt": "Pagina Transmisiune live din Church Hub, cu setările YouTube, OBS și ale mixerului audio deasupra scenelor slujbei și scena curentă marcată cu roșu"
       },
       {
         "time": "După slujbă",
         "title": "Vezi ce s-a cântat și în ce gamă",
-        "body": "În Gamele cântărilor vezi cântările afișate azi, de câte ori și în ce gamă, pe calculator sau pe telefon. Poți exporta o cântare ca PDF sau Word și poți salva prezentarea într-un fișier.",
+        "body": "În Gamele cântărilor vezi cântările afișate azi, de câte ori și în ce gamă, pe calculator sau pe telefon.",
         "alt": "Pagina Gamele cântărilor din Church Hub pe telefon, cu cele cinci cântări afișate azi și gama fiecăreia"
       }
     ]
@@ -281,21 +281,25 @@
   "more": {
     "title": "Alte funcții pentru slujbă",
     "items": {
-      "gallery": {
-        "title": "Imagini și videoclipuri",
-        "body": "Încarcă-le în Galerie, apoi dă dublu clic pe un fișier ca să-l afișezi pe ecran. Le poți folosi și ca fundal."
+      "import": {
+        "title": "Import de cântări",
+        "body": "Trage fișierele OpenSong sau PowerPoint în fereastră. Aplicația găsește automat cântările care există deja."
+      },
+      "export": {
+        "title": "Tipărește și distribuie",
+        "body": "Exportă o cântare ca PDF sau Word și salvează prezentarea într-un fișier sau editeaz-o ca text."
+      },
+      "clicker": {
+        "title": "Clicker de prezentare",
+        "body": "Schimbă slide-urile cu un clicker. Apasă butonul de ecran negru ca să ascunzi ce se afișează."
       },
       "music": {
         "title": "Muzică de fundal",
         "body": "Redă muzică din folderele tale în timpul slujbei, cu listă de redare, ordine aleatorie și volum separat."
       },
-      "clicker": {
-        "title": "Telecomandă pentru slide-uri",
-        "body": "Schimbă slide-urile cu telecomanda. Apasă butonul de ecran negru ca să ascunzi ce se afișează."
-      },
-      "import": {
-        "title": "Import de cântări",
-        "body": "Trage fișierele OpenSong sau PowerPoint în fereastră. Aplicația găsește automat cântările care există deja."
+      "gallery": {
+        "title": "Imagini și videoclipuri",
+        "body": "Încarcă-le în Galerie, apoi dă dublu clic pe un fișier ca să-l afișezi pe ecran. Le poți folosi și ca fundal."
       },
       "cloud": {
         "title": "Church Hub Cloud",

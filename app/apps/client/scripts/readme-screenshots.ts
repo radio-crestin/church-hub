@@ -403,6 +403,21 @@ const SHOTS: Shot[] = [
       await open(p, `/schedules/${d.scheduleId}`)
     },
   },
+  // A line of lyrics typed without diacritics finds its song (/songs opens
+  // the live song when there is one).
+  {
+    name: 'songs-search',
+    device: 'laptop',
+    take: async (p) => {
+      await json(await p.request.post('/api/presentation/stop'))
+      await open(p, '/songs')
+      await p
+        .getByPlaceholder(/caută|search/i)
+        .first()
+        .fill('izbavitorul vietii')
+      await p.waitForTimeout(1500)
+    },
+  },
   {
     name: 'control-room-live',
     device: 'laptop',

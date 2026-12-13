@@ -867,8 +867,8 @@ test.describe('Landing page', () => {
       id: 'story-screens',
       screen: 'control-room-live',
       title: {
-        ro: 'Condu slujba din Proiecție',
-        en: 'Lead the service from Control room',
+        ro: 'Pornește prezentarea din Proiecție',
+        en: 'Start the presentation from Control room',
       },
       alt: {
         ro: 'Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran, cu gama Do major și ora 10:00',
@@ -877,14 +877,14 @@ test.describe('Landing page', () => {
     },
     {
       id: 'story-songs',
-      screen: 'songs-list',
+      screen: 'songs-search',
       title: {
         ro: 'Găsește orice cântare din prima',
         en: 'Find any song on the first try',
       },
       alt: {
-        ro: 'Lista de cântări din Church Hub, cu câmpul de căutare, gama fiecărei cântări și marcajele pentru slujbă',
-        en: 'The song list in Church Hub, with a search field, keys for each song, and bookmarks for the service',
+        ro: 'Cântările din Church Hub: „izbavitorul vietii”, scris fără diacritice, găsește „Isus e Domnul E Salvatorul”, în Fa major, după un vers',
+        en: 'Songs in Church Hub: “izbavitorul vietii”, typed without accents, finds “Isus e Domnul E Salvatorul”, in Fa major, by a line of its lyrics',
       },
     },
     {
@@ -1000,13 +1000,14 @@ test.describe('Landing page', () => {
     const { context, page } = await open(browser, WINDOWS_X64)
     const more = page.locator('section[aria-labelledby="more-title"]')
     await expect(more.locator('dt')).toHaveText([
-      'Imagini și videoclipuri',
-      'Muzică de fundal',
-      'Telecomandă pentru slide-uri',
       'Import de cântări',
+      'Tipărește și distribuie',
+      'Clicker de prezentare',
+      'Muzică de fundal',
+      'Imagini și videoclipuri',
       'Church Hub Cloud',
     ])
-    await expect(more.locator('dd')).toHaveCount(5)
+    await expect(more.locator('dd')).toHaveCount(6)
     // Told by the day already: not repeated here.
     await expect(more).not.toContainText('Traducere live')
     await expect(more.locator('svg')).toHaveCount(0)

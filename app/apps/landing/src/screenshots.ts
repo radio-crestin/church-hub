@@ -57,7 +57,8 @@ export const SCREENSHOTS = {
   program: laptopPart(480, 0, 2400, 1500),
   // The presentation running, its first song on the screen.
   'control-room-live': laptopPart(480, 0, 2400, 1760),
-  'songs-list': DESKTOP,
+  // A line of lyrics typed without diacritics, and the songs it finds.
+  'songs-search': laptopPart(496, 136, 1624, 1144),
   // The stage screen itself, 1920 × 1080.
   'stage-screen': DESKTOP,
   bible: DESKTOP,

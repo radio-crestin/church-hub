@@ -13,7 +13,7 @@ const CHAPTERS: { id: string; screen: ScreenshotName }[] = [
   { id: 'story-programs', screen: 'program' },
   { id: 'story-phones', screen: 'phone-songs' },
   { id: 'story-screens', screen: 'control-room-live' },
-  { id: 'story-songs', screen: 'songs-list' },
+  { id: 'story-songs', screen: 'songs-search' },
   { id: 'story-stage', screen: 'stage-screen' },
   { id: 'story-bible', screen: 'bible' },
   { id: 'story-translation', screen: 'live-translation' },
@@ -37,8 +37,6 @@ interface Zoom {
 const PHONE_SCREENS: ScreenshotName[] = ['phone-songs', 'songs-sung']
 
 const ZOOMS: Partial<Record<ScreenshotName, Zoom>> = {
-  // The search field and the first songs.
-  'songs-list': { zoom: 1.645, x: -0.122, y: 0, ratio: 16 / 11 },
   // The search, the highlighted verse and the slide.
   bible: { zoom: 1.6, x: -0.115, y: 0, ratio: 16 / 11 },
 }

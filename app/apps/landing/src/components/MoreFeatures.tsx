@@ -1,12 +1,13 @@
 import { usePage } from './PageContext'
 import type { Strings } from '../i18n/strings'
 
-/** What the church day (ServiceStory) leaves out, in this order. */
+/** What the church day (ServiceStory) leaves out, a church's first question first. */
 const ITEMS: (keyof Strings['more']['items'])[] = [
-  'gallery',
-  'music',
-  'clicker',
   'import',
+  'export',
+  'clicker',
+  'music',
+  'gallery',
   'cloud',
 ]
 
