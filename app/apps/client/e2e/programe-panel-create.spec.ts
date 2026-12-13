@@ -137,7 +137,9 @@ test.describe('make a program in the Programe panel', () => {
     await expect(empty).toBeVisible()
     // It points to the header's green + instead of offering buttons of its own.
     await expect(empty.getByRole('button')).toHaveCount(0)
-    await expect(empty).toContainText(/green \+|verde \+/)
+    await expect(empty).toContainText(
+      /Choose \+ next to the list|Apasă pe \+ de lângă listă/,
+    )
     await expect(panel(page).getByTestId('schedule-picker-new')).toBeVisible()
   })
 })
