@@ -1,6 +1,6 @@
 # churchhub-backend on Node (src/node/server.ts), as a container. Build from
-# the repository root: the backend imports app/packages/song-formats and
-# the admin panel's texts from the client's locales.
+# the repository root: the backend imports app/packages/song-formats and the
+# texts its pages and emails show from the client's locales.
 #   docker buildx build --platform linux/amd64 -f churchhub-backend/Dockerfile -t <image> .
 # Dockerfile.dockerignore keeps the context to what this build reads.
 # The runtime stage only copies files (no RUN), so an arm64 host builds the
@@ -13,11 +13,12 @@ COPY churchhub-backend/package.json churchhub-backend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY churchhub-backend/tsconfig.json churchhub-backend/tsconfig.node.json ./
 COPY churchhub-backend/src ./src
-# The song library format the curated library is built with, and the admin
-# panel's texts (tsconfig paths).
+# The song library format the curated library is built with, and the texts
+# the backend's pages and emails read from the client's locales (tsconfig
+# paths: @church-hub/locales/*). The whole folder, so a new namespace needs no
+# change here.
 COPY app/packages/song-formats/src /src/app/packages/song-formats/src
-COPY app/apps/client/src/i18n/locales/en/admin.json /src/app/apps/client/src/i18n/locales/en/admin.json
-COPY app/apps/client/src/i18n/locales/ro/admin.json /src/app/apps/client/src/i18n/locales/ro/admin.json
+COPY app/apps/client/src/i18n/locales /src/app/apps/client/src/i18n/locales
 RUN npm run build:node
 
 # Distroless Node 24: no shell, no package manager, runs as nonroot (65532).
