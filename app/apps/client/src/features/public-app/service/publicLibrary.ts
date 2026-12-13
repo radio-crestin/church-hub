@@ -6,14 +6,28 @@ import {
   readLibraryShard,
 } from '@church-hub/song-formats'
 
-/** A shared library's list of songs (its manifest), or null when gone. */
+import { fetchFromInternet } from './fetchFromInternet'
+import { isLibraryManifest } from '../utils/isLibraryManifest'
+import { shardUrl } from '../utils/shardUrl'
+
+/** The most a shard may unzip to: far over any real one, short of what hurts a phone. */
+const MAX_SHARD_BYTES = 32 * 1024 * 1024
+
+/**
+ * A shared library's list of songs (its manifest), or null when gone.
+ * Throws a NetworkError offline, and an error for what isn't a manifest.
+ */
 export async function fetchManifest(
   manifestUrl: string,
 ): Promise<LibraryManifest | null> {
-  const response = await fetch(manifestUrl, { cache: 'no-cache' })
+  const response = await fetchFromInternet(manifestUrl, { cache: 'no-cache' })
   if (response.status === 404 || response.status === 403) return null
   if (!response.ok) throw new Error(`Manifest: ${response.status}`)
-  return (await response.json()) as LibraryManifest
+  const manifest: unknown = await response.json()
+  if (!isLibraryManifest(manifest)) {
+    throw new Error(`Not a library manifest: ${manifestUrl}`)
+  }
+  return manifest
 }
 
 /** The songs with these ids, each shard the manifest names for them read once. */
@@ -29,11 +43,14 @@ export async function fetchLibrarySongs(
   const shards = manifest.shards.filter((shard) => paths.has(shard.path))
   const read = await Promise.all(
     shards.map(async (shard) => {
-      const response = await fetch(new URL(shard.path, manifestUrl))
+      const response = await fetchFromInternet(
+        shardUrl(shard.path, manifestUrl),
+      )
       if (!response.ok) throw new Error(`Shard: ${response.status}`)
       const { songs } = await readLibraryShard(
         new Uint8Array(await response.arrayBuffer()),
         shard,
+        { maxBytes: MAX_SHARD_BYTES },
       )
       return songs.filter((song) => wanted.has(song.id))
     }),
