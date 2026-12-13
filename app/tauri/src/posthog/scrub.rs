@@ -75,7 +75,6 @@ fn replace(pattern: &str, replacement: &'static str) -> Rule {
 
 static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     vec![
-        Box::new(decode_percents),
         // Sign-in links: /api/auth/user/<token>
         replace(
             r#"(?i)/api/auth/user/[^\s/?#"'<>]+"#,
@@ -89,16 +88,32 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         // A bare query string or fragment opening the text: `t=…&g=…`, `token=…&x=…`
         Box::new(redact_opening_query),
         // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
-        replace(r#"([?#&][\w.-]+=)[^&#\s"'<>]*"#, "${1}<redacted>"),
-        replace(r"(?i)\b(Bearer|Basic)\s+[\w.~+/=-]+", "${1} <redacted>"),
+        replace(
+            &format!(
+                r#"([?#&{}{}][\w.-]+=)[^&#\s"'<>]*"#,
+                stand_in_of('&'),
+                stand_in_of('#')
+            ),
+            "${1}<redacted>",
+        ),
+        replace(
+            &format!(r"(?i)\b(Bearer|Basic)({}+)[\w.~+/=-]+", *SPACE),
+            "${1}${2}<redacted>",
+        ),
         Box::new(redact_secret_values),
         replace(
             r"\b(?:sk|pk|rk)-[\w-]{16,}|\bAIza[\w-]{35}|\bgh[pousr]_[A-Za-z0-9]{36,}|\bxox[abprs]-[\w-]{10,}|\bAKIA[0-9A-Z]{16}\b",
             "<key>",
         ),
-        replace(r#"\b(?:https?|wss?)://[^\s/"'?#]+"#, "<address>"),
         replace(
-            r#"[^\s@"'<>(),;:]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b"#,
+            &format!(r#"\b(?:https?|wss?)://[^\s/"'?#{}]+"#, *STAND_INS),
+            "<address>",
+        ),
+        replace(
+            &format!(
+                r#"[^\s@"'<>(),;:{}]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{{2,}}\b"#,
+                *STAND_INS
+            ),
             "<email>",
         ),
         replace(
@@ -119,16 +134,58 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
 static WHOLE_LINE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("(?i)cookie|authorization").unwrap());
 
-static PERCENT_ENCODED: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new("(?:%[0-9A-Fa-f]{2})+").unwrap());
+// Percent-encoded text, decoded for the scrub so its rules see `password=…`
+// and encoded links. A decoded character that ends a value (a space, `&`,
+// `#`, a quote, …) becomes a private-use stand-in: part of a value, as its
+// escape was, so `?token=abc%26def` stays one value; neither `\w` nor `\s`,
+// so `\b` still works around it; and the rules that start or end at such a
+// character take its stand-in too. restore_escapes puts the escapes back. A
+// text that already holds one of these private-use characters gets an escape
+// in its place. The same as percentEscapes.ts.
 
-/// Where the rules end a value: decoded, these would cut it short and let its rest through.
-fn ends_a_value(c: char) -> bool {
-    c.is_whitespace() || "&#\"'<>,;".contains(c)
+/// Every character `\s` matches, in Rust's rules or the TypeScript ones.
+const SPACES: &str = "\t\n\u{b}\u{c}\r \u{85}\u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
+const MARKS: &str = "&#\"'<>,;";
+const FIRST_STAND_IN: u32 = 0xE000;
+
+fn value_ends() -> impl Iterator<Item = char> {
+    SPACES.chars().chain(MARKS.chars())
 }
 
-/// One run of `%XX` decoded, except what ends a value (`%26`, `%23`, `%20`, …),
-/// which stays escaped; None when its bytes are not UTF-8.
+/// The private-use stand-in of a character that ends a value; None for any other.
+fn stand_in(c: char) -> Option<char> {
+    value_ends()
+        .position(|end| end == c)
+        .and_then(|index| char::from_u32(FIRST_STAND_IN + index as u32))
+}
+
+fn in_class(code: u32) -> String {
+    format!(r"\x{{{code:X}}}")
+}
+
+/// A value end's stand-in, as a regex writes it.
+fn stand_in_of(c: char) -> String {
+    in_class(stand_in(c).expect("a value end") as u32)
+}
+
+/// For a regex character class: the stand-ins of spaces, and of every value end.
+static SPACE_STAND_INS: LazyLock<String> = LazyLock::new(|| {
+    let last = FIRST_STAND_IN + SPACES.chars().count() as u32 - 1;
+    format!("{}-{}", in_class(FIRST_STAND_IN), in_class(last))
+});
+static STAND_INS: LazyLock<String> = LazyLock::new(|| {
+    let last = FIRST_STAND_IN + value_ends().count() as u32 - 1;
+    format!("{}-{}", in_class(FIRST_STAND_IN), in_class(last))
+});
+/// Spaces, and decoded ones.
+static SPACE: LazyLock<String> = LazyLock::new(|| format!(r"[\s{}]", *SPACE_STAND_INS));
+
+static PERCENT_ENCODED: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("(?:%[0-9A-Fa-f]{2})+").unwrap());
+static STAND_IN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("[{}]", *STAND_INS)).unwrap());
+
+/// One run of `%XX` decoded, what ends a value as its stand-in; None when its bytes are not UTF-8.
 fn decode_run(run: &str) -> Option<String> {
     let bytes = run
         .as_bytes()
@@ -136,22 +193,10 @@ fn decode_run(run: &str) -> Option<String> {
         .map(|chunk| u8::from_str_radix(std::str::from_utf8(&chunk[1..]).ok()?, 16).ok())
         .collect::<Option<Vec<u8>>>()?;
     let decoded = String::from_utf8(bytes).ok()?;
-    Some(decoded.chars().fold(String::new(), |mut kept, c| {
-        if ends_a_value(c) {
-            let mut utf8 = [0; 4];
-            for byte in c.encode_utf8(&mut utf8).bytes() {
-                kept.push_str(&format!("%{byte:02X}"));
-            }
-        } else {
-            kept.push(c);
-        }
-        kept
-    }))
+    Some(decoded.chars().map(|c| stand_in(c).unwrap_or(c)).collect())
 }
 
-/// Percent-encoded text decoded (twice encoded too), so the rules see
-/// `password=…` and encoded links, with every value ending where it did:
-/// `?token=abc%26def` stays one value.
+/// Decoded, twice-encoded text too; what ends a value as its stand-in.
 fn decode_percents(text: &str) -> String {
     let mut decoded = text.to_string();
     for _ in 0..3 {
@@ -168,14 +213,41 @@ fn decode_percents(text: &str) -> String {
     decoded
 }
 
-static OPENING_QUERY: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"^([\w.-]+=)[^&#\s"'<>]*(&?)"#).unwrap());
+/// A character as percent escapes: `&` → `%26`.
+fn escaped(c: char) -> String {
+    let mut utf8 = [0; 4];
+    c.encode_utf8(&mut utf8)
+        .bytes()
+        .map(|byte| format!("%{byte:02X}"))
+        .collect()
+}
 
-/// A text that opens with a query string (`name=value&…`) or a link's own `t=`, `g=`, `c=`.
+/// Every stand-in back to its escape: `%20`, `%26`, `%22`, …
+fn restore_escapes(text: &str) -> String {
+    STAND_IN
+        .replace_all(text, |found: &Captures| {
+            let code = found[0].chars().next().map_or(0, |c| c as u32);
+            value_ends()
+                .nth((code - FIRST_STAND_IN) as usize)
+                .map(escaped)
+                .unwrap_or_default()
+        })
+        .into_owned()
+}
+
+static OPENING_QUERY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"^([\w.-]+=)([^&#\s"'<>]*)(&?)"#).unwrap());
+
+/// A text that opens with a query string (`name=value&…`, a decoded `&` too) or a link's own `t=`, `g=`, `c=`.
 fn redact_opening_query(text: &str) -> String {
+    let decoded_amp = stand_in('&').expect("a value end");
     match OPENING_QUERY.captures(text) {
-        Some(found) if !found[2].is_empty() || is_link_param(found[1].trim_end_matches('=')) => {
-            let value_end = found.get(0).map_or(0, |all| all.end()) - found[2].len();
+        Some(found)
+            if !found[3].is_empty()
+                || found[2].contains(decoded_amp)
+                || is_link_param(found[1].trim_end_matches('=')) =>
+        {
+            let value_end = found.get(2).map_or(0, |value| value.end());
             format!("{}<redacted>{}", &found[1], &text[value_end..])
         }
         _ => text.to_string(),
@@ -184,13 +256,28 @@ fn redact_opening_query(text: &str) -> String {
 
 /// A name and what joins it to its value (`:`, `=`, quotes, escaped JSON's `\"`); group 1 opens a quoted value.
 static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new("[A-Za-z0-9_-]+").unwrap());
-static AFTER_NAME: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"^\\?["']?\s*[:=]\s*(\\?["']?)"#).unwrap());
+static AFTER_NAME: LazyLock<Regex> = LazyLock::new(|| {
+    let quotes = format!("{}{}", stand_in_of('"'), stand_in_of('\''));
+    let space = &*SPACE;
+    Regex::new(&format!(
+        r#"^\\?["'{quotes}]?{space}*[:=]{space}*(\\?["'{quotes}]?)"#
+    ))
+    .unwrap()
+});
 
 static DOUBLE_QUOTED: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"^(?:[^"\\\r\n]|\\.)*"#).unwrap());
 static SINGLE_QUOTED: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"^(?:[^'\\\r\n]|\\.)*"#).unwrap());
+/// A value between decoded quotes (`%22…%22`), to the closing one.
+static DECODED_DOUBLE_QUOTED: LazyLock<Regex> = LazyLock::new(|| {
+    let quote = stand_in_of('"');
+    Regex::new(&format!(r"^(?:[^{quote}\\\r\n]|\\.)*")).unwrap()
+});
+static DECODED_SINGLE_QUOTED: LazyLock<Regex> = LazyLock::new(|| {
+    let quote = stand_in_of('\'');
+    Regex::new(&format!(r"^(?:[^{quote}\\\r\n]|\\.)*")).unwrap()
+});
 static ESCAPED_QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^\\\r\n]*").unwrap());
 static TO_LINE_END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^\r\n]*").unwrap());
 static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"^[^\s"',;&]+"#).unwrap());
@@ -201,6 +288,8 @@ fn value_len(rest: &str, quote: &str, name: &str) -> usize {
         "\"" => &DOUBLE_QUOTED,
         "'" => &SINGLE_QUOTED,
         "\\\"" | "\\'" => &ESCAPED_QUOTED,
+        _ if quote.chars().eq(stand_in('"')) => &DECODED_DOUBLE_QUOTED,
+        _ if quote.chars().eq(stand_in('\'')) => &DECODED_SINGLE_QUOTED,
         _ if WHOLE_LINE.is_match(name) => &TO_LINE_END,
         _ => &WORD,
     };
@@ -361,14 +450,16 @@ fn cut(scrubbed: &str) -> String {
 /// The text scrubbed; a longer one scrubbed over WINDOW, then cut.
 pub fn scrub_text(text: &str, known: &Known) -> String {
     let known_scrubbed = known_rules(known).iter().fold(
-        head(text, WINDOW).to_string(),
+        decode_percents(head(text, WINDOW)),
         |scrubbed, (pattern, replacement)| {
             pattern.replace_all(&scrubbed, *replacement).into_owned()
         },
     );
-    let scrubbed = RULES
-        .iter()
-        .fold(known_scrubbed, |scrubbed, rule| rule(&scrubbed));
+    let scrubbed = restore_escapes(
+        &RULES
+            .iter()
+            .fold(known_scrubbed, |scrubbed, rule| rule(&scrubbed)),
+    );
     if text.len() > MAX_TEXT {
         cut(&scrubbed)
     } else {
@@ -607,6 +698,27 @@ mod tests {
     }
 
     #[test]
+    fn decoded_value_ends_still_bound_the_rules() {
+        assert_eq!(
+            scrub("open%20https%3A%2F%2Fhost.example"),
+            "open%20<address>"
+        );
+        assert_eq!(scrub("ip%2010.0.0.5"), "ip%20<ip>");
+        assert_eq!(scrub("%20C:%5CUsers%5Cbob"), "%20~");
+        assert_eq!(scrub("Bearer%20abc.def"), "Bearer%20<redacted>");
+        assert_eq!(scrub("x%26s=secret"), "x%26s=<redacted>");
+        assert_eq!(scrub("?token=abc%26def"), "?token=<redacted>");
+        assert_eq!(
+            scrub("%22password%22%3A%22x%22"),
+            "%22password%22:%22<redacted>%22"
+        );
+        assert_eq!(
+            scrub("%22password%22%3A%22a%5C%22b%22 end"),
+            "%22password%22:%22<redacted>%22 end"
+        );
+    }
+
+    #[test]
     fn redacts_a_join_links_bare_query_and_token_keys() {
         assert_eq!(
             scrub("t=tokabc123def456&g=grp987654321zz"),
@@ -675,7 +787,7 @@ mod tests {
             scrub("password          = hunter2"),
             "password          = <redacted>"
         );
-        assert_eq!(scrub("Bearer      tok.abc"), "Bearer <redacted>");
+        assert_eq!(scrub("Bearer      tok.abc"), "Bearer      <redacted>");
     }
 
     #[test]
@@ -706,6 +818,11 @@ mod tests {
             "aB3+/".repeat(20_000),
             "abc/".repeat(25_000),
             "aB".repeat(50_000),
+            "%20".repeat(33_334),
+            "%22password%22%3A%22".repeat(5_000),
+            format!("Bearer{}", "%20".repeat(33_334)),
+            "x%26s=".repeat(16_667),
+            format!("%22password%22%3A%22{}", "a".repeat(100_000)),
         ];
         let known = Known::default();
         scrub_text("warm up", &known);

@@ -30,6 +30,10 @@ const WORST_CASES = {
   base64: 'aB3+/'.repeat(20_000),
   pathWords: 'abc/'.repeat(25_000),
   mixedCase: 'aB'.repeat(50_000),
+  escapedSpaces: '%20'.repeat(33_334),
+  escapedQuotedNames: '%22password%22%3A%22'.repeat(5_000),
+  escapedBearer: `Bearer${'%20'.repeat(33_334)}`,
+  escapedAmpersands: 'x%26s='.repeat(16_667),
 }
 
 test('a 100 KB worst-case text scrubs in well under 100 ms, cut at 8 KB', () => {
@@ -55,7 +59,7 @@ test('a secret is redacted after any name length and any spaces', () => {
   expect(scrubSecrets('password          = hunter2')).toBe(
     'password          = <redacted>',
   )
-  expect(scrubSecrets('Bearer      tok.abc')).toBe('Bearer <redacted>')
+  expect(scrubSecrets('Bearer      tok.abc')).toBe('Bearer      <redacted>')
 })
 
 test('escaped JSON, quoted values, every cookie and any Authorization are redacted', () => {
@@ -116,6 +120,23 @@ test('decoding keeps every value whole: an escaped &, #, space or quote does not
   expect(scrubSecrets('?token=abc%C2%A0def')).toBe('?token=<redacted>')
   expect(scrubSecrets('?s=a%20b%22c%27d%3Ce%3Ef%2Cg%3Bh%0Ai%0Dj')).toBe(
     '?s=<redacted>',
+  )
+})
+
+test('decoded spaces, quotes and & still bound addresses, IPs, folders, Bearer tokens and names', () => {
+  expect(scrubSecrets('open%20https%3A%2F%2Fhost.example')).toBe(
+    'open%20<address>',
+  )
+  expect(scrubSecrets('ip%2010.0.0.5')).toBe('ip%20<ip>')
+  expect(scrubSecrets('%20C:%5CUsers%5Cbob')).toBe('%20~')
+  expect(scrubSecrets('Bearer%20abc.def')).toBe('Bearer%20<redacted>')
+  expect(scrubSecrets('x%26s=secret')).toBe('x%26s=<redacted>')
+  expect(scrubSecrets('?token=abc%26def')).toBe('?token=<redacted>')
+  expect(scrubSecrets('%22password%22%3A%22x%22')).toBe(
+    '%22password%22:%22<redacted>%22',
+  )
+  expect(scrubSecrets('%22password%22%3A%22a%5C%22b%22 end')).toBe(
+    '%22password%22:%22<redacted>%22 end',
   )
 })
 

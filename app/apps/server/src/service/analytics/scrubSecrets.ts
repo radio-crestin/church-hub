@@ -9,6 +9,14 @@
  * text is scrubbed over a window, then cut, so no input can make it slow.
  */
 
+import {
+  decodePercents,
+  restoreEscapes,
+  SPACE_STAND_INS,
+  STAND_INS,
+  standIn,
+} from './percentEscapes'
+
 /** What only the running machine knows: its home folder, computer and user name. */
 export interface KnownSecrets {
   paths?: string[]
@@ -64,14 +72,25 @@ const replace =
 const WHOLE_LINE = /cookie|authorization/i
 
 const NAME = /[\w-]+/g
-/** What joins a name to its value (`:`, `=`, quotes, escaped JSON's `\"`); group 1 opens a quoted value. */
-const AFTER_NAME = /\\?["']?\s*[:=]\s*(\\?["']?)/y
+/** Spaces, and decoded ones (percentEscapes.ts). */
+const SPACE = `[\\s${SPACE_STAND_INS}]`
+const AMP = standIn('&')
+const HASH = standIn('#')
+const DQ = standIn('"')
+const SQ = standIn("'")
+/** What joins a name to its value (`:`, `=`, quotes, escaped JSON's `\"`, decoded ones); group 1 opens a quoted value. */
+const AFTER_NAME = new RegExp(
+  `\\\\?["'${DQ}${SQ}]?${SPACE}*[:=]${SPACE}*(\\\\?["'${DQ}${SQ}]?)`,
+  'y',
+)
 /** A quoted value, to its closing quote (or the line's end); read ahead once, never backtracking. */
 const QUOTED: Record<string, RegExp> = {
   '"': /(?:[^"\\\r\n]|\\.)*/y,
   "'": /(?:[^'\\\r\n]|\\.)*/y,
   '\\"': /[^\\\r\n]*/y,
   "\\'": /[^\\\r\n]*/y,
+  [DQ]: new RegExp(`(?:[^${DQ}\\\\\\r\\n]|\\\\.)*`, 'y'),
+  [SQ]: new RegExp(`(?:[^${SQ}\\\\\\r\\n]|\\\\.)*`, 'y'),
 }
 const TO_LINE_END = /[^\r\n]*/y
 const WORD = /[^\s"',;&]+/y
@@ -149,44 +168,9 @@ function redactRandomRuns(text: string): string {
   )
 }
 
-const PERCENT_ENCODED = /(?:%[0-9A-Fa-f]{2})+/g
-/** Where the rules end a value: decoded, these would cut it short and let its rest through. */
-const VALUE_END = /[\s&#"'<>,;]/g
-const UTF8 = new TextEncoder()
-
-/** A character as percent escapes again: `&` → `%26`. */
-const escaped = (character: string) =>
-  [...UTF8.encode(character)]
-    .map((byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`)
-    .join('')
-
-/** One run of escapes decoded, except what ends a value (`%26`, `%23`, `%20`, …), which stays escaped. */
-function decodeRun(run: string): string {
-  try {
-    return decodeURIComponent(run).replace(VALUE_END, escaped)
-  } catch {
-    return run
-  }
-}
-
-/**
- * Percent-encoded text decoded (twice encoded too), so the rules see
- * `password=…` and encoded links, with every value ending where it did:
- * `?token=abc%26def` stays one value.
- */
-function decodePercents(text: string): string {
-  let decoded = text
-  for (let pass = 0; pass < 3; pass++) {
-    const next = decoded.replace(PERCENT_ENCODED, decodeRun)
-    if (next === decoded) break
-    decoded = next
-  }
-  return decoded
-}
-
 // From each @ only, so the scan stays linear (a letter TLD, so `church-hub@0.1.108` stays a version)
 const EMAIL_DOMAIN = /@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g
-const EMAIL_LOCAL = /[^\s@"'<>(),;:]/
+const EMAIL_LOCAL = new RegExp(`[^\\s@"'<>(),;:${STAND_INS}]`)
 
 /** Emails, any letters before the @: back from each domain to where the address starts. */
 function redactEmails(text: string): string {
@@ -203,24 +187,35 @@ function redactEmails(text: string): string {
 }
 
 const RULES: Rule[] = [
-  decodePercents,
   // Sign-in links: /api/auth/user/<token>
   replace(/\/api\/auth\/user\/[^\s/?#"'<>]+/gi, '/api/auth/user/<redacted>'),
   // Relay rooms, listener and song links: /signal/<secret>/check, /listen/<secret>, /song/<link>
   replace(/\/(signal|listen|song)\/[^\s/?#"'<>]+/gi, '/$1/<redacted>'),
   // A bare query string or fragment opening the text: `t=…&g=…`, `token=…&x=…`
-  replace(/^([tgc]=|[\w.-]+=(?=[^&#\s"'<>]*&))[^&#\s"'<>]*/, '$1<redacted>'),
+  replace(
+    new RegExp(`^([tgc]=|[\\w.-]+=(?=[^&#\\s"'<>]*[&${AMP}]))[^&#\\s"'<>]*`),
+    '$1<redacted>',
+  ),
   // Values in query strings and fragments: ?token=, ?s=, #t=, #g=, #c=, #remote=, …
-  replace(/([?#&][\w.-]+=)[^&#\s"'<>]*/g, '$1<redacted>'),
+  replace(
+    new RegExp(`([?#&${AMP}${HASH}][\\w.-]+=)[^&#\\s"'<>]*`, 'g'),
+    '$1<redacted>',
+  ),
   // `\s+` before a class without spaces: no backtracking blow-up
-  replace(/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, '$1 <redacted>'),
+  replace(
+    new RegExp(`\\b(Bearer|Basic)(${SPACE}+)[\\w.~+/=-]+`, 'gi'),
+    '$1$2<redacted>',
+  ),
   redactSecretValues,
   // API keys by their known shapes (OpenAI, Google, GitHub, Slack, AWS)
   replace(
     /\b(?:sk|pk|rk)-[\w-]{16,}|\bAIza[\w-]{35}|\bgh[pousr]_[A-Za-z0-9]{36,}|\bxox[abprs]-[\w-]{10,}|\bAKIA[0-9A-Z]{16}\b/g,
     '<key>',
   ),
-  replace(/\b(?:https?|wss?):\/\/[^\s/"'?#]+/g, '<address>'),
+  replace(
+    new RegExp(`\\b(?:https?|wss?)://[^\\s/"'?#${STAND_INS}]+`, 'g'),
+    '<address>',
+  ),
   redactEmails,
   replace(
     /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g,
@@ -285,9 +280,11 @@ function cut(scrubbed: string): string {
 
 /** The text scrubbed; a longer one scrubbed over WINDOW, then cut. */
 export function scrubSecrets(text: string, known: KnownSecrets = {}): string {
-  const scrubbed = [...knownRules(known), ...RULES].reduce(
-    (scrubbing, rule) => rule(scrubbing),
-    text.slice(0, WINDOW),
+  const scrubbed = restoreEscapes(
+    [...knownRules(known), ...RULES].reduce(
+      (scrubbing, rule) => rule(scrubbing),
+      decodePercents(text.slice(0, WINDOW)),
+    ),
   )
   return text.length > MAX_TEXT ? cut(scrubbed) : scrubbed
 }
