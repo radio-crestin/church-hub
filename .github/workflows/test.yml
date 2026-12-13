@@ -36,11 +36,14 @@ env:
 
 jobs:
   e2e:
-    name: E2E (${{ matrix.os }})
+    # The suite outgrew one job's 90 minutes on hosted runners (2 workers
+    # each), so every OS runs it in three shards.
+    name: E2E (${{ matrix.os }}, ${{ matrix.shard }}/3)
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        shard: [1, 2, 3]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -121,14 +124,14 @@ jobs:
       - name: Run E2E tests (Linux, virtual display)
         if: runner.os == 'Linux'
         working-directory: app/apps/client
-        run: xvfb-run --auto-servernum -- npx playwright test --grep-invert "@obs"
+        run: xvfb-run --auto-servernum -- npx playwright test --grep-invert "@obs" --shard=${{ matrix.shard }}/3
         env:
           CI: true
 
       - name: Run E2E tests
         if: runner.os != 'Linux'
         working-directory: app/apps/client
-        run: npx playwright test --grep-invert "@obs"
+        run: npx playwright test --grep-invert "@obs" --shard=${{ matrix.shard }}/3
         env:
           CI: true
 
@@ -136,7 +139,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: failure()
         with:
-          name: playwright-${{ matrix.os }}
+          name: playwright-${{ matrix.os }}-${{ matrix.shard }}
           path: |
             app/apps/client/playwright-report/
             app/apps/client/test-results/
