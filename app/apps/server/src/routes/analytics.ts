@@ -3,6 +3,7 @@ import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
 import {
   type AnalyticsConfig,
+  CHURCH_COMPUTER_ANSWERS,
   getAnalyticsConfig,
   upsertAnalyticsEnabled,
   upsertComputerAnswer,
@@ -30,14 +31,18 @@ function respond(
   )
 }
 
+/** A request from the church computer's own windows; the browser server has none (its requests all look local). */
+const fromChurchComputer = (req: Request) =>
+  CHURCH_COMPUTER_ANSWERS && isLocalhost(req)
+
 /**
  * The installation's switch and id for everyone; the church computer's own
- * answer and device id only for its own windows (a request from this
- * machine), which follow it instead of asking for themselves.
+ * answer and device id only for its own windows (fromChurchComputer), which
+ * follow it instead of asking for themselves.
  */
 function consentFor(req: Request, config: AnalyticsConfig) {
   const { enabled, installId, computerAnswer, computerDeviceId } = config
-  if (!isLocalhost(req)) return { enabled, installId }
+  if (!fromChurchComputer(req)) return { enabled, installId }
   return {
     enabled,
     installId,
@@ -77,7 +82,7 @@ async function handleComputerAnswer(
   req: Request,
   handleCors: HandleCors,
 ): Promise<Response> {
-  if (!isLocalhost(req)) {
+  if (!fromChurchComputer(req)) {
     return respond(req, handleCors, 403, {
       error: 'Only the church computer answers for itself',
     })
