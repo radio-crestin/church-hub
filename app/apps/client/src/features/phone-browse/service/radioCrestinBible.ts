@@ -1,3 +1,5 @@
+import { fetchFromInternet } from '~/features/public-app/service/fetchFromInternet'
+
 /**
  * Radio Crestin's Bibles (Holy-Bible-XML-Format), the repository the
  * church computer downloads them from, at a fixed release (v1.0.1). Read
@@ -27,9 +29,9 @@ export const RADIO_CRESTIN_BIBLES = {
   },
 } as const
 
-/** A Bible's XML, in the language given. */
+/** A Bible's XML, in the language given; a NetworkError offline. */
 export async function fetchBibleXml(language: BibleLanguage): Promise<string> {
-  const response = await fetch(
+  const response = await fetchFromInternet(
     `${BIBLES}${RADIO_CRESTIN_BIBLES[language].file}`,
   )
   if (!response.ok) throw new Error(`Bible: ${response.status}`)

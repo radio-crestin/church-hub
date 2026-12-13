@@ -1,4 +1,4 @@
-import type { BibleBook } from './parseBibleXml'
+import type { ParsedBook } from '../../../../../server/src/service/bible/types'
 
 /** A place in a Bible: a book's and its chapter's indexes. */
 export interface BiblePlace {
@@ -8,7 +8,7 @@ export interface BiblePlace {
 
 /** The chapter before (-1) or after (+1) `place`, across books; null past either end. */
 export function stepChapter(
-  books: BibleBook[],
+  books: ParsedBook[],
   place: BiblePlace,
   step: -1 | 1,
 ): BiblePlace | null {

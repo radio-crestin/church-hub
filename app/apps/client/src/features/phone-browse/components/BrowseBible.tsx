@@ -29,7 +29,8 @@ export function BrowseBible() {
   if (bible.isPending) {
     return <div className="h-64 rounded-xl bg-field" aria-busy="true" />
   }
-  if (bible.isError) {
+  const books = bible.data ?? []
+  if (books.length === 0) {
     return (
       <EmptyState
         icon={BookX}
@@ -43,7 +44,6 @@ export function BrowseBible() {
     )
   }
 
-  const books = bible.data
   const book = books[place.book]
   const chapter = book.chapters[place.chapter]
   const go = (next: BiblePlace | null) => {
@@ -63,9 +63,9 @@ export function BrowseBible() {
           <NativeSelect
             id="browse-bible-book"
             value={String(place.book)}
-            options={books.map(({ code }, index) => ({
+            options={books.map(({ bookCode, bookName }, index) => ({
               value: String(index),
-              label: BOOK_NAMES[language][code]?.name ?? code,
+              label: BOOK_NAMES[language][bookCode]?.name ?? bookName,
             }))}
             onChange={(index) => go({ book: Number(index), chapter: 0 })}
             testId="browse-bible-book"
@@ -78,9 +78,9 @@ export function BrowseBible() {
           <NativeSelect
             id="browse-bible-chapter"
             value={String(place.chapter)}
-            options={book.chapters.map(({ number }, index) => ({
+            options={book.chapters.map(({ chapter }, index) => ({
               value: String(index),
-              label: String(number),
+              label: String(chapter),
             }))}
             onChange={(index) => go({ ...place, chapter: Number(index) })}
             testId="browse-bible-chapter"
@@ -92,9 +92,9 @@ export function BrowseBible() {
       </p>
       <ol className="space-y-2">
         {chapter.verses.map((verse) => (
-          <li key={verse.number} className="text-lg leading-snug text-fg">
+          <li key={verse.verse} className="text-lg leading-snug text-fg">
             <sup className="mr-1 text-xs font-medium text-fg-hint">
-              {verse.number}
+              {verse.verse}
             </sup>
             {verse.text}
           </li>
