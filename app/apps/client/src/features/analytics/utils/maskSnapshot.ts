@@ -70,9 +70,25 @@ interface RecordedEvent {
   data?: Record<string, unknown>
 }
 
-/** The app's own styles: only this page's address comes out (rrweb makes their links absolute). */
-const withoutOrigin = (css: string) =>
-  css.split(window.location.origin).join('')
+/** An address in CSS: `url(…)`, or `@import "…"`. */
+const CSS_ADDRESS = /url\((['"]?)([^'"()]*)\1\)|@import ?(['"])([^'"]*)\3/g
+
+/**
+ * The page's styles, with every address in them scrubbed (rrweb makes them
+ * absolute; one could carry a token); the rest is the app's own CSS, kept
+ * whole so the replay looks right. Embedded data (fonts) stays.
+ */
+function scrubCss(css: string, known: KnownSecrets): string {
+  return css.replace(
+    CSS_ADDRESS,
+    (address, quote = '', url = '', importQuote, imported) =>
+      importQuote
+        ? `@import ${importQuote}${scrubSecrets(imported, known)}${importQuote}`
+        : url.startsWith('data:')
+          ? address
+          : `url(${quote}${scrubSecrets(url, known)}${quote})`,
+  )
+}
 
 function maskAttribute(name: string, value: unknown, known: KnownSecrets) {
   if (typeof value !== 'string') return scrubSecretsIn(value, known)
@@ -80,7 +96,7 @@ function maskAttribute(name: string, value: unknown, known: KnownSecrets) {
   if (TEXT_ATTRIBUTES.has(key)) return '*'.repeat(value.length)
   // An in-page reference (an SVG icon's `#id`) points at nothing outside.
   if (URL_ATTRIBUTES.has(key)) return value.startsWith('#') ? value : ''
-  if (key === '_csstext') return withoutOrigin(value)
+  if (key === '_csstext') return scrubCss(value, known)
   return scrubSecrets(value, known)
 }
 
@@ -103,7 +119,7 @@ function maskNode(node: SerializedNode, known: KnownSecrets): SerializedNode {
     }),
     ...(typeof textContent === 'string' && {
       textContent: isStyle
-        ? withoutOrigin(textContent)
+        ? scrubCss(textContent, known)
         : scrubSecrets(textContent, known),
     }),
   }
