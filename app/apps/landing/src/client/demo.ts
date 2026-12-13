@@ -140,8 +140,7 @@ function connectDemo(scene: HTMLElement, tour: Tour, parts: Parts) {
       tour.show(OPENING_STEP)
       load()
     } else {
-      tour.show(0)
-      tour.play()
+      tour.restart()
     }
   }
 
