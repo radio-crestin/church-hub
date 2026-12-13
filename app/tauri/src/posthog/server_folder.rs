@@ -22,6 +22,15 @@ fn node_home(
     var(name).map(PathBuf::from).or(os_home)
 }
 
+/// Node's `dirname`: a bare file name lives in `.`, the working folder, which
+/// the sidecar shares with the shell (server.rs sets none of its own).
+fn database_folder(database: &str) -> PathBuf {
+    match Path::new(database).parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+        _ => PathBuf::from("."),
+    }
+}
+
 /// `env`: the environment; `review_dir`: the review build's own folder, which
 /// the shell hands the sidecar as CHURCH_HUB_DATA_DIR (server.rs).
 fn resolve(
@@ -33,7 +42,7 @@ fn resolve(
     // Unset and empty are alike, as `process.env.X ||` reads them.
     let var = |name: &str| env(name).filter(|value| !value.is_empty());
     if let Some(database) = var("DATABASE_PATH") {
-        return Path::new(&database).parent().map(Path::to_path_buf);
+        return Some(database_folder(&database));
     }
     if let Some(dir) = review_dir.or_else(|| var("CHURCH_HUB_DATA_DIR").map(PathBuf::from)) {
         return Some(dir);
@@ -124,6 +133,14 @@ mod tests {
         assert_eq!(
             folder("linux", &[("HOME", "")], None),
             path(&["/os-home", ".config", "church-hub"])
+        );
+    }
+
+    #[test]
+    fn a_bare_database_file_name_lives_in_the_working_folder() {
+        assert_eq!(
+            folder("linux", &[("DATABASE_PATH", "app.db")], None),
+            path(&["."])
         );
     }
 

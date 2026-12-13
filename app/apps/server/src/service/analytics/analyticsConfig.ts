@@ -1,9 +1,18 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import type { AnalyticsConfig, UsageDataAnswer } from './types'
+import { createLogger } from '../../utils/logger'
 import { getDatabasePath } from '../../utils/paths'
+
+const logger = createLogger('analytics')
 
 /*
  * The usage-data choices (AnalyticsConfig), kept in a small file next to the
@@ -20,10 +29,17 @@ function configPath(): string {
   return join(dirname(getDatabasePath()), 'analytics.json')
 }
 
+/**
+ * Written whole, then renamed over the old file (which replaces it on
+ * Windows too): the shell, reading before every event, and the next boot
+ * never see half a file, even after a crash mid-write.
+ */
 function save(config: AnalyticsConfig): void {
   const path = configPath()
+  const draft = `${path}.${process.pid}.tmp`
   mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, JSON.stringify(config, null, 2))
+  writeFileSync(draft, JSON.stringify(config, null, 2))
+  renameSync(draft, path)
 }
 
 const isAnswer = (value: unknown): value is UsageDataAnswer =>
@@ -38,23 +54,36 @@ function computerChoice(saved: Partial<AnalyticsConfig>) {
     : { computerAnswer }
 }
 
+/** The saved choices; `unreadable` for a file that isn't JSON (a disk fault). */
+function readSaved(path: string): Partial<AnalyticsConfig> | 'unreadable' {
+  if (!existsSync(path)) return {}
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) as Partial<AnalyticsConfig>
+  } catch (error) {
+    logger.warning(
+      `${path} is unreadable (${error}): no answer recorded and the switch off until an admin turns it on`,
+    )
+    return 'unreadable'
+  }
+}
+
 function load(): AnalyticsConfig {
-  const path = configPath()
-  if (existsSync(path)) {
-    const saved = JSON.parse(
-      readFileSync(path, 'utf8'),
-    ) as Partial<AnalyticsConfig>
-    if (typeof saved.installId === 'string' && saved.installId) {
-      return {
-        enabled: saved.enabled !== false,
-        installId: saved.installId,
-        ...computerChoice(saved),
-      }
+  const saved = readSaved(configPath())
+  if (
+    saved !== 'unreadable' &&
+    typeof saved.installId === 'string' &&
+    saved.installId
+  ) {
+    return {
+      enabled: saved.enabled !== false,
+      installId: saved.installId,
+      ...computerChoice(saved),
     }
   }
   // The switch is on by default, but nothing is sent before a device's own
-  // user accepts; the id is random, tied to nothing.
-  const fresh = { enabled: true, installId: randomUUID() }
+  // user accepts; the id is random, tied to nothing. Off after an unreadable
+  // file: it may have held an admin's "off", which must not turn into "on".
+  const fresh = { enabled: saved !== 'unreadable', installId: randomUUID() }
   save(fresh)
   return fresh
 }

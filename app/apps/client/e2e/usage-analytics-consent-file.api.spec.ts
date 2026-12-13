@@ -3,7 +3,12 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { dirname, join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  request as playwrightRequest,
+  test,
+} from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import { lanBaseUrl } from './helpers/lan-address'
@@ -195,6 +200,31 @@ test.describe("The computer's server", () => {
 
       standIn.events.length = 0
       await boot({ ...accepted, enabled: false })
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+      expect(standIn.events).toEqual([])
+    } finally {
+      await server.dispose()
+      await standIn.close()
+    }
+  })
+
+  test('an unreadable analytics.json means no answer and the switch off, not a failed boot', async () => {
+    const standIn = await startPostHogStandIn()
+    const server = new ExtraServer()
+    const configPath = join(server.dataDir, 'analytics.json')
+    writeFileSync(configPath, '{ "enabled": tr')
+    try {
+      await server.start({ VITE_PUBLIC_POSTHOG_HOST: standIn.url })
+      const api = await playwrightRequest.newContext({
+        baseURL: server.baseURL,
+      })
+      const { data } = await (await api.get('/api/analytics')).json()
+      await api.dispose()
+      expect(data).toMatchObject({
+        enabled: false,
+        computer: { answer: null, deviceId: null },
+      })
+      expect(readFileSync(configPath, 'utf8')).toContain(data.installId)
       await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
       expect(standIn.events).toEqual([])
     } finally {

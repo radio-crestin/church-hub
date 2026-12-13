@@ -10,7 +10,8 @@ mod scrub;
 mod server_folder;
 
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, OnceLock};
 use std::time::Duration;
 
 use serde_json::{json, Value};
@@ -149,18 +150,48 @@ pub fn capture_exception(exc_type: &str, message: &str) {
     capture_event("$exception", exception(exc_type, message, "error"));
 }
 
-/// Synchronous capture used inside panic hooks — must complete before abort.
+/// Set while a panic is being reported: a panic in the report itself
+/// (on its own thread) is not reported again.
+static REPORTING_PANIC: AtomicBool = AtomicBool::new(false);
+const PANIC_SEND_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Sends a panic before the app goes down. It runs in the panic hook, where
+/// any further panic aborts at once (catch_unwind can't stop that there), so
+/// nothing on this thread may panic: no unwraps, a thread built with
+/// `Builder::spawn`, and the request sent from that thread, because
+/// reqwest's blocking client panics inside a tokio runtime, which the
+/// panicking thread may be. Waits for it a bounded time.
 pub fn capture_panic_blocking(message: &str) {
-    let Some((url, payload)) = consented("$exception", exception("Panic", message, "fatal")) else {
+    if REPORTING_PANIC.swap(true, Ordering::SeqCst) {
         return;
-    };
+    }
+    if let Some((url, payload)) = consented("$exception", exception("Panic", message, "fatal")) {
+        send_and_wait(url, payload);
+    }
+    REPORTING_PANIC.store(false, Ordering::SeqCst);
+}
+
+fn send_and_wait(url: String, payload: Value) {
+    let (sent, done) = mpsc::channel();
+    let sender = std::thread::Builder::new()
+        .name("posthog-panic".into())
+        .spawn(move || {
+            let _ = std::panic::catch_unwind(|| post_blocking(&url, &payload));
+            let _ = sent.send(());
+        });
+    if sender.is_ok() {
+        let _ = done.recv_timeout(PANIC_SEND_TIMEOUT + Duration::from_secs(1));
+    }
+}
+
+fn post_blocking(url: &str, payload: &Value) {
     let Ok(client) = reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(2))
+        .timeout(PANIC_SEND_TIMEOUT)
         .build()
     else {
         return;
     };
-    let _ = client.post(url).json(&payload).send();
+    let _ = client.post(url).json(payload).send();
 }
 
 #[cfg(test)]
@@ -178,6 +209,14 @@ mod tests {
                 names: vec!["MARIA-PC".into()],
             },
         }
+    }
+
+    #[test]
+    fn a_panic_report_never_panics_inside_a_tokio_runtime() {
+        // reqwest's blocking client, built here, would panic; its own thread does not.
+        tauri::async_runtime::block_on(async {
+            send_and_wait("http://127.0.0.1:9/i/v0/e/".into(), json!({}));
+        });
     }
 
     #[test]
