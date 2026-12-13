@@ -11,7 +11,7 @@ import { showWebAppIn } from './helpers/web-sign-in'
  * GitHub's latest release, stood in for); then the web app, through the
  * browser's own install prompt or, on an iPhone, Safari's Add to Home
  * Screen steps. A phone gets no desktop app (the store apps aren't public
- * yet), and the installed web app no Install row.
+ * yet), only where it goes, and the installed web app no Install row.
  */
 
 const RELEASES = 'https://github.com/radio-crestin/church-hub/releases'
@@ -164,9 +164,10 @@ test.describe
         native.getByTestId('install-native-other-systems'),
       ).toHaveAttribute('href', '/en/#download')
 
-      // The web app: the browser's prompt, once; then it's spent.
-      const web = dialog.getByTestId('install-choice-web')
-      await web.getByTestId('install-web-prompt').click()
+      // The web app: the dialog steps aside for the browser's prompt, which
+      // shows once; the offer is then spent.
+      await dialog.getByTestId('install-web-prompt').click()
+      await expect(dialog).toBeHidden()
       await expect
         .poll(() =>
           page.evaluate(
@@ -175,7 +176,9 @@ test.describe
           ),
         )
         .toBe(1)
-      await expect(web).toHaveCount(0)
+      await page.getByTestId('install-app').click()
+      await expect(dialog).toBeVisible()
+      expect(await choiceIds(page)).toEqual(['install-choice-native'])
 
       await dialog.getByTestId('install-dialog-close').click()
       await expect(dialog).toBeHidden()
@@ -205,11 +208,16 @@ test.describe
         'Apasă Partajează, apoi „Adaugă pe ecranul principal”.',
       )
       await expect(dialog.getByTestId('install-web-prompt')).toHaveCount(0)
+      // The desktop app is for the church computer: the phone is told so.
+      await expect(dialog.getByTestId('install-phone-note')).toHaveText(
+        'Deschide pagina pe calculatorul bisericii ca să descarci și să instalezi Church Hub.',
+      )
 
-      // It fits the phone, with a margin on each side.
+      // A bottom sheet: the phone's whole width, at its bottom edge.
       const box = await dialog.boundingBox()
-      expect(box && box.x).toBeGreaterThanOrEqual(16)
-      expect(box && box.x + box.width).toBeLessThanOrEqual(360 - 16)
+      expect(box?.x).toBe(0)
+      expect(box?.width).toBe(360)
+      expect(box && Math.round(box.y + box.height)).toBe(780)
       await page.context().close()
     })
 

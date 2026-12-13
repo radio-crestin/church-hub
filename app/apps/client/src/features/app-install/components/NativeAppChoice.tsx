@@ -1,7 +1,7 @@
 import { Download, Monitor } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { ChoiceCard } from './ChoiceCard'
+import { ChoiceSection } from './ChoiceSection'
 import { InstallerNoteLine } from './InstallerNoteLine'
 import {
   installerLabel,
@@ -26,7 +26,7 @@ export function NativeAppChoice() {
   const allSystems = landingDownloadsHref(language)
 
   return (
-    <ChoiceCard
+    <ChoiceSection
       testId="install-choice-native"
       icon={Monitor}
       title={t('installApp.native.title')}
@@ -66,13 +66,13 @@ export function NativeAppChoice() {
         </span>
         <a
           href={allSystems}
-          className="rounded text-fg-label underline-offset-2 hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          className="rounded text-fg-label underline underline-offset-2 hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
           data-testid="install-native-other-systems"
         >
           {text.cta.moreSystems}
         </a>
       </div>
       {installer && <InstallerNoteLine installer={installer} text={text} />}
-    </ChoiceCard>
+    </ChoiceSection>
   )
 }
