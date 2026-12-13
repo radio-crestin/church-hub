@@ -837,31 +837,162 @@ test.describe('Landing page', () => {
     await moving.context.close()
   })
 
-  test('the Sunday story shows the screen of the chapter being read', async ({
-    browser,
-  }) => {
-    const { context, page } = await open(browser, WINDOWS_X64)
-    const bible = page.locator('[data-chapter="3"]')
-    await bible.evaluate((chapter) => {
-      const top = chapter.getBoundingClientRect().top
-      window.scrollBy(0, top - window.innerHeight / 2 + 20)
+  /**
+   * The church day, in order: each chapter's anchor, its title and the real
+   * screen beside it (src/screenshots.ts), described in each language.
+   */
+  const CHURCH_DAY = [
+    {
+      id: 'story-programs',
+      screen: 'program',
+      title: { ro: 'Pregătește prezentarea', en: 'Prepare the presentation' },
+      alt: {
+        ro: 'Prezentarea „Duminică dimineața” în Church Hub, cu patru cântări și gamele lor, Ioan 3:16-18 și un anunț',
+        en: 'The “Duminică dimineața” presentation in Church Hub, with four songs and their keys, John 3:16-18, and an announcement',
+      },
+    },
+    {
+      id: 'story-phones',
+      screen: 'phone-songs',
+      title: {
+        ro: 'Telefonul devine telecomandă',
+        en: 'Turn your phone into a remote',
+      },
+      alt: {
+        ro: 'Church Hub pe telefon, cu refrenul și butoanele „Anteriorul” și „Următorul”',
+        en: 'Church Hub on a phone, with the chorus and the “Previous” and “Next” buttons',
+      },
+    },
+    {
+      id: 'story-screens',
+      screen: 'control-room-live',
+      title: {
+        ro: 'Condu slujba din Proiecție',
+        en: 'Lead the service from Control room',
+      },
+      alt: {
+        ro: 'Pagina Proiecție din Church Hub, cu prezentarea „Duminică dimineața” și prima strofă din „Cât de mare ești Isus” pe ecran, cu gama Do major și ora 10:00',
+        en: 'Control room in Church Hub, with the “Duminică dimineața” presentation and the first verse of “Cât de mare ești Isus” on screen, with its key, Do major, and the time, 10:00',
+      },
+    },
+    {
+      id: 'story-songs',
+      screen: 'songs-list',
+      title: {
+        ro: 'Găsește orice cântare din prima',
+        en: 'Find any song on the first try',
+      },
+      alt: {
+        ro: 'Lista de cântări din Church Hub, cu câmpul de căutare, gama fiecărei cântări și marcajele pentru slujbă',
+        en: 'The song list in Church Hub, with a search field, keys for each song, and bookmarks for the service',
+      },
+    },
+    {
+      id: 'story-stage',
+      screen: 'stage-screen',
+      title: {
+        ro: 'Muzicienii văd gama pe scenă',
+        en: 'Musicians read the key on stage',
+      },
+      alt: {
+        ro: 'Ecranul de scenă din Church Hub, cu prima strofă din „Doamne sfinte Te mărim”, gama Re major, ora 10:10 și slide-ul următor dedesubt',
+        en: 'The stage screen in Church Hub, with the first verse of “Doamne sfinte Te mărim”, its key, Re major, the time, 10:10, and the next slide below',
+      },
+    },
+    {
+      id: 'story-bible',
+      screen: 'bible',
+      title: { ro: 'Caută în Biblie', en: 'Search the Bible' },
+      alt: {
+        ro: 'Biblia în Church Hub, cu Ioan 3:16 afișat pe ecran',
+        en: 'The Bible in Church Hub, with John 3:16 on screen',
+      },
+    },
+    {
+      id: 'story-translation',
+      screen: 'live-translation',
+      title: {
+        ro: 'Predica, pe limba fiecăruia',
+        en: 'The sermon, in every listener’s language',
+      },
+      alt: {
+        ro: 'Pagina Traducere live din Church Hub, cu linkul pentru ascultători și traducerea din română în engleză, maghiară și ucraineană',
+        en: 'The Live translation page in Church Hub, with the listeners’ link and Romanian translated into English, Hungarian, and Ukrainian',
+      },
+    },
+    {
+      id: 'story-live',
+      screen: 'livestream-scenes',
+      title: {
+        ro: 'Transmisiune live pe YouTube cu OBS',
+        en: 'Livestream on YouTube with OBS',
+      },
+      alt: {
+        ro: 'Pagina Transmisiune live din Church Hub, cu setările YouTube, OBS și ale mixerului audio deasupra scenelor slujbei și scena curentă marcată cu roșu',
+        en: 'The Livestream page in Church Hub, with the YouTube, OBS, and audio mixer settings above the service’s scenes and the current scene marked in red',
+      },
+    },
+    {
+      id: 'story-history',
+      screen: 'songs-sung',
+      title: {
+        ro: 'Vezi ce s-a cântat și în ce gamă',
+        en: 'See what was sung, and in which key',
+      },
+      alt: {
+        ro: 'Pagina Gamele cântărilor din Church Hub, cu cele cinci cântări afișate azi și gama fiecăreia',
+        en: 'Song keys in Church Hub, with the five songs shown today and the key of each',
+      },
+    },
+  ]
+
+  for (const locale of ['ro', 'en'] as const) {
+    test(`the church day goes in order, each chapter beside its own screen (${locale})`, async ({
+      browser,
+    }) => {
+      const { context, page } = await open(
+        browser,
+        { ...WINDOWS_X64, languages: [locale] },
+        locale === 'ro' ? '/' : '/en/',
+      )
+      await expect(page.locator('[data-chapter]')).toHaveCount(
+        CHURCH_DAY.length,
+      )
+      for (const [index, chapter] of CHURCH_DAY.entries()) {
+        const item = page.locator(`#${chapter.id}`)
+        await expect(item).toHaveAttribute('data-chapter', String(index))
+        await expect(item.getByRole('heading')).toContainText(
+          chapter.title[locale],
+        )
+        // Read: the chapter across the middle of the window lights up, and
+        // the sticky screen beside it shows its screenshot.
+        await item.evaluate((element) => {
+          const top = element.getBoundingClientRect().top
+          window.scrollBy(0, top - window.innerHeight / 2 + 20)
+        })
+        await expect(item).toHaveAttribute('data-active', '')
+        const figure = page.locator(`[data-chapter-figure="${index}"]`)
+        await expect(figure).toHaveAttribute('data-active', '')
+        await expect(
+          page.locator('[data-chapter-figure][data-active]'),
+        ).toHaveCount(1)
+        const screen = figure.getByRole('img')
+        await expect(screen).toHaveAttribute('alt', chapter.alt[locale])
+        await expect(screen).toHaveAttribute(
+          'src',
+          new RegExp(
+            `/screenshots/${locale}/${chapter.screen}-light-\\d+-[0-9a-f]{10}\\.webp$`,
+          ),
+        )
+        await expect
+          .poll(() =>
+            screen.evaluate((img: HTMLImageElement) => img.naturalWidth),
+          )
+          .toBeGreaterThan(0)
+      }
+      await context.close()
     })
-    await expect(bible).toHaveAttribute('data-active', '')
-    await expect(page.locator('[data-chapter-figure="3"]')).toHaveAttribute(
-      'data-active',
-      '',
-    )
-    await expect(
-      page.locator('[data-chapter-figure][data-active]'),
-    ).toHaveCount(1)
-    await expect(
-      page.locator('[data-chapter-figure="3"]').getByRole('img'),
-    ).toHaveAttribute(
-      'alt',
-      'Biblia în Church Hub, cu Ioan 3:16 afișat pe ecran',
-    )
-    await context.close()
-  })
+  }
 
   test('screenshots are real, described, sized, lazy below the fold, in both themes', async ({
     browser,

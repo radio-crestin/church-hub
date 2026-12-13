@@ -27,6 +27,19 @@ const LAPTOP: ScreenshotSpec = {
   widths: [960, 1440, 2160],
 }
 
+/**
+ * The part of a laptop screen a story chapter is about, in the capture's
+ * pixels (1440 × 900 at 2x), from the sidebar's edge.
+ */
+function laptopPart(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): ScreenshotSpec {
+  return { width, height, widths: [640, 1280], crop: { x, y, width, height } }
+}
+
 export const SCREENSHOTS = {
   'app-songs': LAPTOP,
   'app-search': LAPTOP,
@@ -36,17 +49,21 @@ export const SCREENSHOTS = {
   'app-slide-3': LAPTOP,
   'app-bible': LAPTOP,
   'app-live': LAPTOP,
+  // The church day (ServiceStory.tsx), in its order.
+  // The presentation and the idle screen beside it.
+  program: laptopPart(480, 0, 2400, 1500),
+  // The presentation running, its first song on the screen.
+  'control-room-live': laptopPart(480, 0, 2400, 1760),
   'songs-list': DESKTOP,
+  // The stage screen itself, 1920 × 1080.
+  'stage-screen': DESKTOP,
   bible: DESKTOP,
-  'schedule-song': DESKTOP,
-  // The OBS and mixer settings over the scenes, the current one in red;
-  // the rest of the page is empty.
-  livestream: {
-    width: 830,
-    height: 240,
-    widths: [415, 830],
-    crop: { x: 656, y: 60, width: 830, height: 240 },
-  },
+  // The listeners' link and languages over the waiting transcript.
+  'live-translation': laptopPart(480, 0, 2400, 1240),
+  // YouTube, OBS and the mixer over the scenes, the current one in red.
+  'livestream-scenes': laptopPart(1080, 0, 1800, 744),
+  // The songs shown today, each with its key.
+  'songs-sung': laptopPart(480, 0, 2400, 1090),
   // Taken at 3x on a 390 × 844 phone.
   'phone-songs': { width: 1170, height: 2532, widths: [585, 1170] },
 } satisfies Record<string, ScreenshotSpec>
