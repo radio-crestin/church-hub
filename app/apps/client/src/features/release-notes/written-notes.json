@@ -2,7 +2,7 @@
   "0.1.109": {
     "en": {
       "features": [
-        "Church Hub on your phone: an app for iPhone and Android that works with the church computer. Without a church you can browse the songs and the Bible or try the demo; with one, you connect by QR code or an invite link.",
+        "Church Hub on your phone: an app for iPhone and Android that works with the church computer. Without a church you can browse the songs and the Bible or try the demo; with one, you connect by QR code or an invite link. It follows your phone's light or dark appearance.",
         "Invite links and Church Hub links open in the phone app, and the web app offers to open the app on phones.",
         "Each device asks before it shares anonymous usage data. After a no, nothing is sent, and passwords, keys and links are removed from everything that is sent.",
         "Delete your Church Hub account from Settings › Church Hub Cloud or from the account page. The church's data stays.",
@@ -17,6 +17,7 @@
       ],
       "bugFixes": [
         "Sharing a song, sending songs to the Church Hub Library and a phone's sync work again on the online service.",
+        "A Romanian Bible downloaded in the app gets Romanian book names and ș and ț, so a search such as Ioan 3:16 finds the verse.",
         "Romanian songs and Bibles use ș and ț with the comma below, the ã of old song files becomes ă, and verse search finds both spellings.",
         "A verse picked in the next chapter after a search is the one shown on screen.",
         "Show brings back a hidden slide, and Escape in a menu closes only the menu.",
@@ -31,7 +32,7 @@
     },
     "ro": {
       "features": [
-        "Church Hub pe telefon: o aplicație pentru iPhone și Android care lucrează împreună cu calculatorul bisericii. Fără biserică poți răsfoi cântările și Biblia sau încerca demo-ul; cu biserică, te conectezi cu un cod QR sau cu un link de invitație.",
+        "Church Hub pe telefon: o aplicație pentru iPhone și Android care lucrează împreună cu calculatorul bisericii. Fără biserică poți răsfoi cântările și Biblia sau încerca demo-ul; cu biserică, te conectezi cu un cod QR sau cu un link de invitație. Urmează tema luminoasă sau întunecată a telefonului.",
         "Linkurile de invitație și cele Church Hub se deschid în aplicația de pe telefon, iar aplicația web îți propune pe telefon să deschizi aplicația.",
         "Fiecare dispozitiv întreabă înainte să trimită date anonime de utilizare. După un „nu” nu se mai trimite nimic, iar parolele, cheile și linkurile sunt scoase din tot ce se trimite.",
         "Îți poți șterge contul Church Hub din Setări › Church Hub Cloud sau de pe pagina contului. Datele bisericii rămân.",
@@ -46,6 +47,7 @@
       ],
       "bugFixes": [
         "Partajarea unei cântări, trimiterea cântărilor în Biblioteca Church Hub și sincronizarea telefonului merg din nou pe serviciul online.",
+        "O Biblie în română descărcată în aplicație are numele cărților în română și ș, ț corecte, așa că o căutare ca „Ioan 3:16” găsește versetul.",
         "Cântările și Bibliile în română folosesc ș și ț cu virgulă dedesubt, ã din fișierele vechi devine ă, iar căutarea versetelor găsește ambele scrieri.",
         "Un verset ales din capitolul următor după o căutare este cel care apare pe ecran.",
         "Arată readuce slide-ul ascuns, iar Escape într-un meniu închide doar meniul.",
