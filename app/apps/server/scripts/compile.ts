@@ -57,7 +57,9 @@ const RESOURCES_DIR = path.join(
 )
 
 /**
- * Copies the target's MIDI native module prebuild to the resources folder
+ * Copies the target's MIDI native module prebuild to the resources folder,
+ * over the one a build for another target left there: a missing prebuild
+ * stops the build rather than ship that one.
  */
 function copyMidiPrebuild(prebuildName: string): void {
   const midiPrebuildsDir = path.join(
@@ -75,8 +77,7 @@ function copyMidiPrebuild(prebuildName: string): void {
   const sourceFile = path.join(sourceDir, 'node-napi-v7.node')
 
   if (!existsSync(sourceFile)) {
-    console.log(`\x1b[33mMIDI prebuild not found at ${sourceFile}\x1b[0m`)
-    return
+    throw new Error(`MIDI prebuild not found at ${sourceFile}`)
   }
 
   // Create resources/midi-native directory if it doesn't exist
