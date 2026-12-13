@@ -104,9 +104,13 @@
     "signIn": "Conectează-te"
   },
   "homePage": "Pagina principală Church Hub",
+  "signInWith": {
+    "apple": "Conectează-te cu Apple",
+    "google": "Conectează-te cu Google"
+  },
   "noAccess": {
     "title": "Nu ai acces la {{church}}",
-    "body": "Acest cont Google nu e pe lista de utilizatori de la {{church}}. Roagă un administrator al bisericii să-l adauge sau conectează-te cu alt cont.",
+    "body": "Acest cont nu e pe lista de utilizatori de la {{church}}. Roagă un administrator al bisericii să-l adauge sau conectează-te cu alt cont.",
     "otherAccount": "Folosește alt cont",
     "churchPage": "Vezi pagina bisericii"
   },

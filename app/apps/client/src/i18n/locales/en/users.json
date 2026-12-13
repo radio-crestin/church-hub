@@ -35,7 +35,7 @@
   "switchUser": "Switch user",
   "logout": "Sign out",
   "superAdmin": "Super administrator",
-  "googleAccount": "Google account: {{email}}",
+  "signInEmail": "Sign-in email: {{email}}",
   "profile": {
     "title": "Account",
     "user": "User",
@@ -54,7 +54,7 @@
   "leaveChurch": {
     "button": "Remove from this device",
     "title": "Remove {{church}} from this device?",
-    "message": "The app removes the church from this device, then opens another saved church or switches to guest mode. To reconnect, use a new link or a Google account with access.",
+    "message": "The app removes the church from this device, then opens another saved church or switches to guest mode. To reconnect, use a new link or an account with access.",
     "cancel": "Cancel",
     "sectionTitle": "This device",
     "sectionBody": "Removing the church takes it and its data off this device. To come back, sign in again or use a join link.",

@@ -10,9 +10,8 @@
     }
   },
   "signIn": {
-    "button": "Sign in with Google",
-    "join": "Sign in with Google to find your church and ask to join it.",
-    "found": "Sign in with Google to add a church. You’ll be its administrator."
+    "join": "Sign in to find your church and ask to join it.",
+    "found": "Sign in to add a church. You’ll be its administrator."
   },
   "join": {
     "findLabel": "Find your church",
@@ -22,10 +21,10 @@
     "yourChurch": "your church",
     "howTitle": "How to join {{church}}",
     "stepAsk": "Ask an administrator at {{church}} to add you as a user with {{email}}.",
-    "stepAdd": "On the church computer, the administrator opens Church Hub and goes to Settings › Users › Add user. They enter your address in “Google email address (optional)”.",
+    "stepAdd": "On the church computer, the administrator opens Church Hub and goes to Settings › Users › Add user. They enter your address in “Sign-in email (optional)”.",
     "stepCheck": "Then tap “Check again” to open the church here.",
     "messageLabel": "A message you can send them",
-    "message": "Hello! Could you add me to {{church}} in Church Hub under Settings › Users › Add user? Enter {{email}} in “Google email address (optional)” so I can sign in at {{link}}",
+    "message": "Hello! Could you add me to {{church}} in Church Hub under Settings › Users › Add user? Enter {{email}} in “Sign-in email (optional)” so I can sign in at {{link}}",
     "copy": "Copy message",
     "copied": "Copied",
     "checkAgain": "Check again",
@@ -43,8 +42,8 @@
     "city": "City",
     "country": "Country",
     "userName": "Your name",
-    "userHint": "You’ll use this Google account to sign in as the church’s administrator with all permissions.",
-    "later": "Everything is stored in Church Hub Cloud. To use it on the church computer later, install the app there, sign in with this Google account under Settings › Church Hub Cloud, and choose “Use on this computer”.",
+    "userHint": "You’ll use this account to sign in as the church’s administrator with all permissions.",
+    "later": "Everything is stored in Church Hub Cloud. To use it on the church computer later, install the app there, sign in with this account under Settings › Church Hub Cloud, and choose “Use on this computer”.",
     "submit": "Add church",
     "failed": "Couldn’t add the church. Try again.",
     "rateLimited": "Too many churches were added from here in a short time. Wait a minute and try again.",

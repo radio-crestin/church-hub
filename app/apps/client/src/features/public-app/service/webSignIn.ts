@@ -5,6 +5,7 @@ import { activateChurch, saveChurchBinding } from './churchBinding'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
 import { memberRequest } from './memberRequest'
 import { SIGN_IN_RETURN_PATH } from './signInPaths'
+import type { SignInProvider } from './signInProviders'
 import { rememberSuperAdmin } from './superAdminHint'
 import { markStep } from '../utils/markStep'
 
@@ -48,7 +49,7 @@ export type SignInReturn =
     } & SignInStart)
   | ({ kind: 'failed'; error: string } & SignInStart)
 
-/** What a sign-in was started for, carried through Google. */
+/** What a sign-in was started for, carried through Google or Apple. */
 export interface SignInStart {
   /** The church page it was started from: that church opens when the account is one of its users. */
   slug: string | null
@@ -59,15 +60,14 @@ export interface SignInStart {
 }
 
 /**
- * Sends the browser to the Google sign-in (the backend's, the one the
- * church PC's owner uses); it comes back to SIGN_IN_RETURN_PATH
+ * Sends the browser to the sign-in with Google or Apple (the backend's, the
+ * one the church PC's owner uses); it comes back to SIGN_IN_RETURN_PATH
  * (finishSignIn), which carries on with what it was started for.
  */
-export function startWebSignIn({
-  slug = null,
-  add = false,
-  rest = null,
-}: Partial<SignInStart> = {}): void {
+export function startWebSignIn(
+  provider: SignInProvider,
+  { slug = null, add = false, rest = null }: Partial<SignInStart> = {},
+): void {
   const nonce = crypto.randomUUID()
   const start: SignInStart = { slug, add, rest }
   sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nonce, ...start }))
@@ -77,6 +77,7 @@ export function startWebSignIn({
     `${window.location.origin}${SIGN_IN_RETURN_PATH}`,
   )
   url.searchParams.set('nonce', nonce)
+  if (provider !== 'google') url.searchParams.set('provider', provider)
   window.location.assign(url.toString())
 }
 

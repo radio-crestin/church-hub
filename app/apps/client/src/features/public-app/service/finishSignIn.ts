@@ -4,12 +4,12 @@ import { createLogger } from '~/utils/logger'
 import { requestChurchMenu } from './churchMenuRequest'
 import { isChurchSlug } from './churchPage'
 import { openSignedInChurch } from './openSignedInChurch'
+import { signInWithOnlyProvider } from './signInWithOnlyProvider'
 import { keepWebSignIn, resumeWebSignIn } from './webSession'
 import {
   readSignInReturn,
   type SignInReturn,
   type SignInStart,
-  startWebSignIn,
 } from './webSignIn'
 
 const logger = createLogger('public-app')
@@ -34,7 +34,7 @@ async function carryOn({ slug, add, rest }: SignInStart): Promise<boolean> {
   return false
 }
 
-/** Google's answer: the sign-in kept (an HttpOnly cookie), then carried on. */
+/** The provider's answer: the sign-in kept (an HttpOnly cookie), then carried on. */
 async function keepAnswer(answer: SignInReturn): Promise<boolean> {
   if (answer.kind === 'failed') {
     logger.warn(`The web sign-in failed: ${answer.error}`)
@@ -46,11 +46,16 @@ async function keepAnswer(answer: SignInReturn): Promise<boolean> {
   return carryOn(answer)
 }
 
-/** Kept already: carried on at once; signed out: to Google first (true). */
+/**
+ * Kept already: carried on at once. Signed out: to the backend's only
+ * provider (true), else the app starts with its church menu offering them
+ * (false), on joining or starting a church when that is what it was for.
+ */
 async function signInFor(start: SignInStart): Promise<boolean> {
   if (await resumeWebSignIn()) return carryOn(start)
-  startWebSignIn(start)
-  return true
+  if (await signInWithOnlyProvider(start)) return true
+  requestChurchMenu({ kind: start.add ? 'add' : 'open' })
+  return false
 }
 
 /** Runs a step of the sign-in; a failure starts the app saying so in its church menu. */
@@ -65,18 +70,18 @@ async function orMenuSaysFailed(step: () => Promise<boolean>) {
 }
 
 /**
- * Asked to sign in (`?signin`, `?signin=add`): signed out, straight to
- * Google (true); signed in, the account's only church opens on a browser
- * with none (true), else the app starts with its church menu open, or on
- * joining or starting a church (false).
+ * Asked to sign in (`?signin`, `?signin=add`): signed out, as signInFor;
+ * signed in, the account's only church opens on a browser with none
+ * (true), else the app starts with its church menu open, or on joining or
+ * starting a church (false).
  */
 export function signInAsked(add: boolean): Promise<boolean> {
   return orMenuSaysFailed(() => signInFor({ slug: null, add, rest: null }))
 }
 
 /**
- * What SIGN_IN_RETURN_PATH (`/login`) does, drawing nothing: with Google's
- * answer, keeps the sign-in and opens the church it should (true: the
+ * What SIGN_IN_RETURN_PATH (`/login`) does, drawing nothing: with the
+ * provider's answer, keeps the sign-in and opens the church it should (true: the
  * browser goes there), else asks the app to start with its church menu
  * open (false). An old link signs in as `?signin` does (`?add=1`: to join
  * or start a church; `?church=<slug>`: from that church's page). The

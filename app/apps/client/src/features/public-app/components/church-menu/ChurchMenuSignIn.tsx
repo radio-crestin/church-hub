@@ -1,22 +1,20 @@
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button/Button'
 import type { ChurchMenuRequest } from '../../service/churchMenuRequest'
-import { startWebSignIn } from '../../service/webSignIn'
-import { GoogleMark } from '../GoogleMark'
+import { SignInButtons } from '../sign-in/SignInButtons'
 
 export type SignInFor = Extract<ChurchMenuRequest, { kind: 'signInFor' }>
 
 interface ChurchMenuSignInProps {
   /** The last sign-in came back failed. */
   failed: boolean
-  /** A church's page someone shared, to sign in for: back on it after Google. */
+  /** A church's page someone shared, to sign in for: back on it after the sign-in. */
   signInFor: SignInFor | null
 }
 
 /**
- * The church menu signed out: signing in with Google (then every church
- * of the account is here), and why; for a shared page, which church it is
+ * The church menu signed out: signing in with Apple or Google (then every
+ * church of the account is here), and why; for a shared page, which church it is
  * and that only its people see it.
  */
 export function ChurchMenuSignIn({ failed, signInFor }: ChurchMenuSignInProps) {
@@ -39,15 +37,7 @@ export function ChurchMenuSignIn({ failed, signInFor }: ChurchMenuSignInProps) {
             : t('churchMenu.signInHint')}
         </p>
       </div>
-      <Button
-        variant="outline"
-        className="h-11 w-full md:h-9"
-        onClick={() => startWebSignIn(signInFor?.target ?? {})}
-        data-testid="church-menu-sign-in"
-      >
-        <GoogleMark className="h-4 w-4" />
-        {t('churchMenu.signIn')}
-      </Button>
+      <SignInButtons start={signInFor?.target} testId="church-menu-sign-in" />
       {failed && (
         <p role="alert" className="text-sm font-medium text-fg">
           {t('churchMenu.signInFailed')}

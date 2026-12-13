@@ -102,9 +102,13 @@
     "signIn": "Sign in"
   },
   "homePage": "Church Hub home page",
+  "signInWith": {
+    "apple": "Sign in with Apple",
+    "google": "Sign in with Google"
+  },
   "noAccess": {
     "title": "You don’t have access to {{church}}",
-    "body": "This Google account isn't on the user list for {{church}}. Ask a church administrator to add it or sign in with another account.",
+    "body": "This account isn't on the user list for {{church}}. Ask a church administrator to add it or sign in with another account.",
     "otherAccount": "Use another account",
     "churchPage": "Visit church page"
   },

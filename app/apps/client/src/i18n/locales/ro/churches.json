@@ -10,9 +10,8 @@
     }
   },
   "signIn": {
-    "button": "Conectează-te cu Google",
-    "join": "Conectează-te cu Google ca să-ți cauți biserica și să ceri să te alături.",
-    "found": "Conectează-te cu Google ca să adaugi o biserică. Vei fi administratorul ei."
+    "join": "Conectează-te ca să-ți cauți biserica și să ceri să te alături.",
+    "found": "Conectează-te ca să adaugi o biserică. Vei fi administratorul ei."
   },
   "join": {
     "findLabel": "Caută-ți biserica",
@@ -22,10 +21,10 @@
     "yourChurch": "biserica ta",
     "howTitle": "Cum te alături · {{church}}",
     "stepAsk": "Roagă un administrator de la {{church}} să te adauge ca utilizator cu adresa {{email}}.",
-    "stepAdd": "Pe calculatorul bisericii, administratorul deschide Church Hub și intră în Setări › Utilizatori › Adaugă utilizator. Îți trece adresa în câmpul „Adresă de email Google (opțional)”.",
+    "stepAdd": "Pe calculatorul bisericii, administratorul deschide Church Hub și intră în Setări › Utilizatori › Adaugă utilizator. Îți trece adresa în câmpul „Email de conectare (opțional)”.",
     "stepCheck": "Apoi apasă „Verifică din nou” ca să deschizi biserica aici.",
     "messageLabel": "Un mesaj pe care i-l poți trimite",
-    "message": "Bună! Mă poți adăuga la {{church}} în Church Hub, din Setări › Utilizatori › Adaugă utilizator? Introdu {{email}} la „Adresă de email Google (opțional)” ca să mă pot conecta la {{link}}",
+    "message": "Bună! Mă poți adăuga la {{church}} în Church Hub, din Setări › Utilizatori › Adaugă utilizator? Introdu {{email}} la „Email de conectare (opțional)” ca să mă pot conecta la {{link}}",
     "copy": "Copiază mesajul",
     "copied": "Copiat",
     "checkAgain": "Verifică din nou",
@@ -43,8 +42,8 @@
     "city": "Localitatea",
     "country": "Țara",
     "userName": "Numele tău",
-    "userHint": "Te vei conecta cu acest cont Google ca administrator al bisericii, cu toate permisiunile.",
-    "later": "Totul se păstrează în Church Hub Cloud. Ca să folosești Church Hub mai târziu pe calculatorul bisericii, instalează aplicația acolo, conectează-te cu acest cont Google în Setări › Church Hub Cloud și alege „Folosește pe acest calculator”.",
+    "userHint": "Te vei conecta cu acest cont ca administrator al bisericii, cu toate permisiunile.",
+    "later": "Totul se păstrează în Church Hub Cloud. Ca să folosești Church Hub mai târziu pe calculatorul bisericii, instalează aplicația acolo, conectează-te cu acest cont în Setări › Church Hub Cloud și alege „Folosește pe acest calculator”.",
     "submit": "Adaugă biserica",
     "failed": "Nu s-a putut adăuga biserica. Încearcă din nou.",
     "rateLimited": "S-au adăugat prea multe biserici de aici într-un timp scurt. Așteaptă un minut și încearcă din nou.",

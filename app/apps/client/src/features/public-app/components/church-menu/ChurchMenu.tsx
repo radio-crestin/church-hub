@@ -13,6 +13,7 @@ import {
 } from '../../service/churchMenuRequest'
 import { goToChurch } from '../../service/goToChurch'
 import { pageChurch } from '../../service/pageChurch'
+import { signInProviders } from '../../service/signInProviders'
 import { fetchMemberChurches } from '../../service/webSignIn'
 
 const JoinOrStartDialog = lazy(() =>
@@ -23,7 +24,7 @@ const JoinOrStartDialog = lazy(() =>
 
 /**
  * The web app's church menu, at the foot of its sidebar (bottom left):
- * signing in with Google, the church open here and the others to switch
+ * signing in with Apple or Google, the church open here and the others to switch
  * to, joining or starting one, and signing out. It opens by itself when
  * the app was asked to (`?signin`, a sign-in just back, a shared page to
  * sign in for: churchMenuRequest).
@@ -38,6 +39,8 @@ export function ChurchMenu({ isCollapsed }: { isCollapsed: boolean }) {
   const account = useSwitcherChurches('', joining)
 
   useEffect(clearChurchMenuRequest, [])
+  // Asked as the app shows, so the sign-in's buttons are there when it opens.
+  useEffect(() => void signInProviders(), [])
 
   const close = () => {
     setOpen(false)

@@ -471,9 +471,9 @@
         "urlCopied": "Link copiat",
         "error": "Nu s-a putut finaliza acțiunea. Încearcă din nou."
       },
-      "email": "Adresă de email Google (opțional)",
-      "emailPlaceholder": "nume@gmail.com",
-      "emailHint": "Cu această adresă de email, utilizatorul poate deschide Church Hub cu aceste permisiuni chiar dacă acest calculator e oprit. Se poate conecta în aplicația web din pagina bisericii sau din „Conectează-te”."
+      "email": "Email de conectare (opțional)",
+      "emailPlaceholder": "nume@exemplu.ro",
+      "emailHint": "Adresa contului său Google sau Apple. Cu ea, utilizatorul poate deschide Church Hub cu aceste permisiuni chiar dacă acest calculator e oprit, conectându-se în aplicația web din pagina bisericii sau din „Conectează-te”. Dacă își ascunde emailul în contul Apple, vede în meniul bisericii, după ce se conectează, adresa pe care trebuie să ți-o dea."
     },
     "categories": {
       "title": "Categorii de cântări",
@@ -1192,7 +1192,7 @@
     },
     "cloudDetails": {
       "title": "Detalii",
-      "account": "Cont Google",
+      "account": "Cont",
       "notSignedIn": "Neconectat",
       "church": "Biserica",
       "page": "Pagina bisericii",
@@ -1215,7 +1215,6 @@
       "upToDate": "Totul e sincronizat",
       "lastError": "Ultima eroare",
       "manageOnWeb": "Gestionează pe web",
-      "signIn": "Conectează-te",
       "otherChurches": {
         "title": "Celelalte biserici ale tale",
         "description": "Poți deschide aceste biserici pe web cu contul tău Google.",
