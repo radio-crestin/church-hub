@@ -160,8 +160,9 @@ const LIBRARY_FIXTURES = new Set(['default-songs.json', 'default-bibles.json'])
  * `builtInMedia`: how the build's worker reaches the themes' backgrounds
  * and the built-in gallery files (BuiltInMedia); the dev server serves
  * them from the checkout. `shipLibrary`: false leaves the songs and the
- * Bibles out (the phone app: its guest starts empty, its demo reads them
- * from the backend), registered without a URL, so the seeds skip them.
+ * Bibles out (the desktop and phone builds: only the phone's demo runs a
+ * server there, reading them from the internet), registered without a
+ * URL, so the seeds skip them.
  */
 export function serverInBrowser({
   builtInMedia = 'none',

@@ -178,7 +178,7 @@ const config = defineConfig(({ mode }) => {
       plugins: () => [
         serverInBrowser({
           builtInMedia: builtInMediaOfBuild(),
-          shipLibrary: !isPhoneAppBuild,
+          shipLibrary: isPublicAppBuild,
         }),
         ...(isPublicAppBuild ? [securityPolicyInHashes()] : []),
       ],
