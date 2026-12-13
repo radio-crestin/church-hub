@@ -14,26 +14,69 @@ export function registerFixture(name: string, url: string): string {
   return url
 }
 
-async function download(url: string): Promise<unknown> {
-  const response = await fetch(url)
+function urlOf(name: string): string {
+  const url = urls.get(name)
+  if (!url) throw new Error(`No fixture named ${name}`)
+  return url
+}
+
+/** A fixture's text as it downloads, unzipped. */
+async function bodyOf(
+  url: string,
+  init?: RequestInit,
+): Promise<ReadableStream<Uint8Array>> {
+  const response = await fetch(url, init)
   if (!response.ok || !response.body) {
     throw new Error(`Fixture ${url}: ${response.status}`)
   }
-  const body = url.endsWith('.gz')
+  return url.endsWith('.gz')
     ? response.body.pipeThrough(new DecompressionStream('gzip'))
     : response.body
-  return new Response(body).json()
+}
+
+async function download(url: string): Promise<unknown> {
+  return new Response(await bodyOf(url)).json()
 }
 
 /** Downloads the named fixtures (e.g. `default-songs.json`) for the seeds. */
 export async function loadFixtures(names: string[]): Promise<void> {
   await Promise.all(
     names.map(async (name) => {
-      const url = urls.get(name)
-      if (!url) throw new Error(`No fixture named ${name}`)
+      const url = urlOf(name)
       loaded.set(url, await download(url))
     }),
   )
+}
+
+/**
+ * Reads a fixture of one JSON value per line (`.ndjson`) as it downloads,
+ * at least `batch` values at a time (the last batch fewer), at low priority:
+ * what the page asks for downloads first. Leaving the loop early cancels
+ * the download.
+ */
+export async function* readFixtureLines<T>(
+  name: string,
+  batch: number,
+): AsyncGenerator<T[]> {
+  const body = await bodyOf(urlOf(name), { priority: 'low' })
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader()
+  let rest = ''
+  let values: T[] = []
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      const lines = (rest + (value ?? '')).split('\n')
+      rest = done ? '' : (lines.pop() ?? '')
+      for (const line of lines) if (line) values.push(JSON.parse(line) as T)
+      if (values.length >= batch || (done && values.length > 0)) {
+        yield values
+        values = []
+      }
+      if (done) return
+    }
+  } finally {
+    await reader.cancel()
+  }
 }
 
 /**
@@ -43,9 +86,7 @@ export async function loadFixtures(names: string[]): Promise<void> {
 export async function prefetchFixtures(names: string[]): Promise<void> {
   await Promise.all(
     names.map(async (name) => {
-      const url = urls.get(name)
-      if (!url) throw new Error(`No fixture named ${name}`)
-      const response = await fetch(url)
+      const response = await fetch(urlOf(name))
       await response.arrayBuffer()
     }),
   )

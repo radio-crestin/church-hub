@@ -44,6 +44,8 @@ const mesh = createMeshBridge((message) => post({ type: 'meshSend', message }))
 let session: ReturnType<typeof createTunnelSession> | null = null
 let target: ReturnType<typeof workerTarget> | null = null
 let storage: Storage | null = null
+/** What the database fills in behind the pages, until it is in (fillLibrary). */
+let filling: Promise<void> = Promise.resolve()
 
 async function start(message: StartMessage): Promise<void> {
   // The browser's other tabs of this database hear what its page hears.
@@ -90,7 +92,7 @@ async function start(message: StartMessage): Promise<void> {
     return
   }
   // The pages show; what the database still lacks fills in behind them.
-  fillLibrary(message).catch((error) =>
+  filling = fillLibrary(message).catch((error) =>
     logger.error(
       `Filling the library failed: ${error instanceof Error ? error.stack : error}`,
     ),
@@ -108,13 +110,14 @@ async function forget({ churchId }: ForgetMessage): Promise<void> {
   post({ type: 'forgotten', done: await forgetChurchFiles(churchId) })
 }
 
-/** How long a stop waits for a sync cycle under way (its upload) to finish. */
+/** How long a stop waits for a sync cycle (its upload) or a fill under way to finish. */
 const SETTLE_MS = 5000
 
 /**
  * Another tab takes the server over: its background work stops first (the
- * schedule, the live state, the library filling in), a sync cycle under way
- * finishes, then the database's files go to that tab.
+ * schedule, the live state, the library filling in), a sync cycle and a
+ * slice of the library under way finish, then the database's files go to
+ * that tab.
  */
 async function stop(): Promise<void> {
   stopSyncScheduler()
@@ -122,7 +125,7 @@ async function stop(): Promise<void> {
   try {
     await stopLiveSync()
     await Promise.race([
-      cloudSyncSettled(),
+      Promise.all([cloudSyncSettled(), filling]),
       new Promise((resolve) => setTimeout(resolve, SETTLE_MS)),
     ])
     if (storage) releaseStorage(storage)

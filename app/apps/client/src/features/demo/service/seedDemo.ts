@@ -1,14 +1,6 @@
 import { demoApi } from './demoApi'
+import { DEMO_KEYS, DEMO_SONGS } from '../demoSongs'
 import type { DemoOptions } from '../utils/readDemoOptions'
-
-/** The landing page's song first, then the others in its bookmarks. */
-const DEMO_SONGS = [
-  'Cât de mare eşti Isus',
-  'Lauda pe Domnul o suflete',
-  'Doamne sfinte Te marim',
-  'Mare e Domnul',
-]
-const DEMO_KEYS = ['Do major', 'Sol major', 'Re major', 'La minor']
 
 interface Slide {
   content: string
