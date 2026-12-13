@@ -22,6 +22,8 @@ let s3: MemoryS3
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
+  // A short link's channel (v2), as every new share's: each test below runs
+  // on it; the last one on a link made before them (v1).
   channel = await sharedScreenChannel(KEY, 'v2')
 })
 
@@ -140,4 +142,17 @@ test('with no snapshot of the channel, its files answer 410', async () => {
   expect((await name(OBJECT)).status).toBe(204)
   expect((await read()).status).toBe(410)
   expect((await call(`/shared-screens/${channel}/media/${HASH}`, { method: 'HEAD' })).status).toBe(410)
+})
+
+test('a link made before short ones (a v1 channel) reads its files too; each channel only its own', async () => {
+  const v1 = await sharedScreenChannel(KEY, 'v1')
+  const nameOn = (id: string, publishKey: string) =>
+    call(`/shared-screens/${id}/media/${HASH}`, { method: 'PUT', body: JSON.stringify({ key: OBJECT, expiresAt: null }) }, publishKey)
+  const shown = await call(`/shared-screens/${v1}/snapshot`, { method: 'PUT', body: JSON.stringify({ expiresAt: null }) }, KEY)
+  expect(shown.status).toBe(200)
+  expect((await nameOn(v1, 'q'.repeat(43))).status).toBe(401)
+  expect((await nameOn(v1, KEY)).status).toBe(204)
+  expect((await call(`/shared-screens/${v1}/media/${HASH}`)).status).toBe(200)
+  // The same key's short channel holds nothing of it: no snapshot, so 410.
+  expect((await read()).status).toBe(410)
 })
