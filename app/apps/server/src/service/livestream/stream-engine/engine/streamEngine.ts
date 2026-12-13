@@ -41,6 +41,7 @@ let failures = 0
 let runStartedAt = 0
 let lastError: string | null = null
 let onFrames: (() => void) | null = null
+let respawnTimer: ReturnType<typeof setTimeout> | null = null
 const gaveUpListeners = new Set<(error: string) => void>()
 
 /** The relay or camera stream now, for the livestream page. */
@@ -104,11 +105,19 @@ function spawn(append: boolean): FfmpegProcess {
   return started
 }
 
-/** A restart: the same HLS playlist goes on (numbering on, a discontinuity). */
+/**
+ * A restart: the same HLS playlist goes on (numbering on, a discontinuity).
+ * One that cannot even start FFmpeg ends the stream.
+ */
 function respawn() {
+  respawnTimer = null
   if (!job || stopping || proc) return
   status.restarts++
-  spawn(existsSync(join(job.hlsDir, HLS_PLAYLIST)))
+  try {
+    spawn(existsSync(join(job.hlsDir, HLS_PLAYLIST)))
+  } catch (error) {
+    giveUp(error instanceof Error ? error.message : String(error))
+  }
 }
 
 function giveUp(reason: string) {
@@ -144,15 +153,23 @@ function handleExit(ended: FfmpegProcess, code: number) {
   logger.warning(
     `FFmpeg stopped (${reason}): starting it again in ${delayMs / 1000} s (${failures}/${MAX_FAILURES})`,
   )
-  setTimeout(respawn, delayMs)
+  respawnTimer = setTimeout(respawn, delayMs)
 }
 
-/** Resolves once the camera gives frames; rejects if FFmpeg ends first. */
+/**
+ * Resolves once the camera gives frames; rejects if FFmpeg ends first. Each
+ * attempt clears only its own frame listener: an earlier attempt's FFmpeg
+ * ending late must not silence the next one's.
+ */
 function firstFrames(started: FfmpegProcess): Promise<void> {
   return new Promise((resolve, reject) => {
+    const framesCame = () => {
+      done()
+      resolve()
+    }
     const done = () => {
       clearTimeout(timer)
-      onFrames = null
+      if (onFrames === framesCame) onFrames = null
     }
     const timer = setTimeout(() => {
       done()
@@ -161,10 +178,7 @@ function firstFrames(started: FfmpegProcess): Promise<void> {
         new Error(`The camera gave no picture in ${FIRST_FRAMES_MS / 1000} s`),
       )
     }, FIRST_FRAMES_MS)
-    onFrames = () => {
-      done()
-      resolve()
-    }
+    onFrames = framesCame
     void started.exited.then(() => {
       done()
       reject(new Error(lastError ?? 'FFmpeg stopped at once'))
@@ -220,9 +234,10 @@ export async function startStreamEngine(next: EngineJob): Promise<void> {
 }
 
 /**
- * Ends the stream: `beforeStop` first (OBS stops sending, so the relay's
- * input ends by itself), then FFmpeg is asked to finish (killed after
- * 10 s), and the playlist gets its EXT-X-ENDLIST.
+ * Ends the stream: `beforeStop` first, best effort (OBS stops sending, so
+ * the relay's input ends by itself), then FFmpeg is asked to finish (killed
+ * after 10 s), and the playlist gets its EXT-X-ENDLIST. A start under way
+ * (its FFmpeg waiting for frames) is stopped too.
  */
 export async function stopStreamEngine(
   beforeStop?: () => Promise<void>,
@@ -230,16 +245,21 @@ export async function stopStreamEngine(
   const current = job
   if (!current) return
   stopping = true
+  if (respawnTimer) clearTimeout(respawnTimer)
+  respawnTimer = null
   try {
     await beforeStop?.()
-  } finally {
-    const running = proc
-    if (running) await running.stop(status.receiving ? STOP_GRACE_MS : 0)
-    appendEndList(current.hlsDir)
-    job = null
-    proc = null
-    status = { ...IDLE }
-    stopping = false
-    logger.info('Relay or camera stream stopped')
+  } catch (error) {
+    logger.warning(
+      `Stopping anyway after: ${error instanceof Error ? error.message : error}`,
+    )
   }
+  const running = proc
+  if (running) await running.stop(status.receiving ? STOP_GRACE_MS : 0)
+  appendEndList(current.hlsDir)
+  job = null
+  proc = null
+  status = { ...IDLE }
+  stopping = false
+  logger.info('Relay or camera stream stopped')
 }
