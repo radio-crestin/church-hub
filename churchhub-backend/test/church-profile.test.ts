@@ -15,8 +15,8 @@ import { memoryStore } from './helpers/memoryStore'
  * by that slug, old ones included. Run with `bun test` from
  * churchhub-backend/.
  */
-const ALICE: OwnerIdentity = { googleSub: 'sub-alice', email: 'alice@example.com' }
-const BOB: OwnerIdentity = { googleSub: 'sub-bob', email: 'bob@example.com' }
+const ALICE: OwnerIdentity = { subject: 'sub-alice', email: 'alice@example.com' }
+const BOB: OwnerIdentity = { subject: 'sub-bob', email: 'bob@example.com' }
 const EMANUEL = { name: 'Biserica Emanuel', city: 'Arad', country: 'RO' }
 
 async function ownedChurch(store = memoryStore(), owner = ALICE) {

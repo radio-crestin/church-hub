@@ -34,7 +34,7 @@ export async function listOwnedChurches(
     const church = await readChurch(store, churchId)
     const state = church?.state
     const role =
-      state?.owner?.googleSub === owner.googleSub
+      state?.owner?.googleSub === owner.subject
         ? 'owner'
         : state?.pendingOwnerEmail === owner.email
           ? 'pending'

@@ -35,10 +35,10 @@ export async function createWebSession(
 ): Promise<{ token: string; session: WebSession }> {
   const lasts = admin ? ADMIN_WEB_SESSION_SECONDS : MEMBER_WEB_SESSION_SECONDS
   const session: WebSession = {
-    sub: account.googleSub,
+    sub: account.subject,
     email: account.email,
     admin,
-    gen: await currentSessionGeneration(store, account.googleSub),
+    gen: await currentSessionGeneration(store, account.subject),
     exp: Math.floor(Date.now() / 1000) + lasts,
   }
   return { token: await createSignedToken('chws', session, store.secret), session }

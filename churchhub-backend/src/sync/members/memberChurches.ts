@@ -21,7 +21,7 @@ export function memberUser(
     (user) => user.isActive && user.email === account.email
   )
   if (byEmail) return byEmail
-  if (state.owner?.googleSub !== account.googleSub) return null
+  if (state.owner?.googleSub !== account.subject) return null
   return firstSuperAdmin(state)
 }
 

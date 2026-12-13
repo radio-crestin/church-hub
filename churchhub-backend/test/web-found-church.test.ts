@@ -19,8 +19,8 @@ import { backupEnv, BackupHarness } from './support/backupHarness'
  * Run with `bun test` from churchhub-backend/.
  */
 const SYNC_SECRET = 'test-sync-secret'
-const FOUNDER = { googleSub: 'sub-founder', email: 'founder@example.com' }
-const OTHER = { googleSub: 'sub-other', email: 'other@example.com' }
+const FOUNDER = { subject: 'sub-founder', email: 'founder@example.com' }
+const OTHER = { subject: 'sub-other', email: 'other@example.com' }
 
 const env = backupEnv({
   SYNC_SECRET,
@@ -71,7 +71,7 @@ test('a founded church is the account’s, named, with the founder as its super 
   const store = createSyncStore(env)
   const stored = await readChurch(store, church.churchId)
   const state = stored?.state
-  expect(state?.owner).toMatchObject({ googleSub: FOUNDER.googleSub, email: FOUNDER.email })
+  expect(state?.owner).toMatchObject({ googleSub: FOUNDER.subject, email: FOUNDER.email })
   expect(state?.profile).toMatchObject({ name: CHURCH.name, city: CHURCH.city, country: 'RO' })
   const founder = state?.users.find((user) => user.email === FOUNDER.email)
   expect(founder).toMatchObject({ name: 'Pastor Ion', isSuperAdmin: true, isActive: true })

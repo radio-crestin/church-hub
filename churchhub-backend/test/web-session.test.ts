@@ -25,8 +25,8 @@ import { BackupHarness, backupEnv } from './support/backupHarness'
 const HUB = 'https://hub.test/api'
 const WEB = 'https://hub.test'
 const SYNC_SECRET = 'test-sync-secret'
-const ADMIN = { googleSub: 'sub-admin', email: 'admin@example.com' }
-const MEMBER = { googleSub: 'sub-member', email: 'singer@example.com' }
+const ADMIN = { subject: 'sub-admin', email: 'admin@example.com' }
+const MEMBER = { subject: 'sub-member', email: 'singer@example.com' }
 const allow = { limit: async () => ({ success: true }) }
 const HOUR = 60 * 60 * 1000
 
@@ -207,7 +207,7 @@ test('single sign-on: the panel’s page gets its session from the web app’s, 
 })
 
 test('single sign-on back: the panel’s Google sign-in signs the web app in; its sign-out, out', async () => {
-  const signedIn = await harness.adminSignIn({ sub: ADMIN.googleSub, email: ADMIN.email })
+  const signedIn = await harness.adminSignIn({ sub: ADMIN.subject, email: ADMIN.email })
   const line = signedIn.setCookie.split('\n').find((entry) => entry.startsWith('__Secure-chweb=')) ?? ''
   expect(line).toMatch(/Path=\/api\/sync\/member(;|$)/)
   expect(line).toMatch(/Max-Age=43200/)

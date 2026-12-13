@@ -55,7 +55,7 @@ export async function createTicket(
 ): Promise<{ ticket: string; expiresAt: number }> {
   const exp = Math.min(now + OWNER_TICKET_TTL_SECONDS, notAfter)
   const payload = toBase64url(
-    JSON.stringify({ sub: account.googleSub, email: account.email, exp })
+    JSON.stringify({ sub: account.subject, email: account.email, exp })
   )
   return {
     ticket: `${PREFIX[kind]}_${payload}.${await sign(kind, payload, secret)}`,
@@ -86,7 +86,7 @@ export async function verifyTicket(
   if (!constantTimeEqual(signature, await sign(kind, payload, secret))) throw refused
   const data = JSON.parse(fromBase64url(payload)) as TicketPayload
   if (data.exp < Math.floor(Date.now() / 1000)) throw refused
-  return { googleSub: data.sub, email: data.email }
+  return { subject: data.sub, email: data.email }
 }
 
 /**

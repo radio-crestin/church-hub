@@ -1,6 +1,7 @@
 import type { SyncStore } from '../state/ChurchState'
 import { updateChurch } from '../state/updateChurch'
 import { SyncError } from '../SyncError'
+import { churchOwner } from './churchOwner'
 import { addOwnerMarker } from './ownerIndex'
 import type { OwnerIdentity } from './OwnerIdentity'
 
@@ -16,14 +17,10 @@ export async function claimChurch(
 ): Promise<{ email: string }> {
   await updateChurch(store, churchId, async (church) => {
     if (church.owner) {
-      if (church.owner.googleSub === owner.googleSub) return null
+      if (church.owner.googleSub === owner.subject) return null
       throw new SyncError(409, 'already_owned', 'This church has an owner')
     }
-    church.owner = {
-      googleSub: owner.googleSub,
-      email: owner.email,
-      claimedAt: Math.floor(Date.now() / 1000),
-    }
+    church.owner = churchOwner(owner, Math.floor(Date.now() / 1000))
     return { next: church, result: owner.email }
   })
   await addOwnerMarker(store, owner.email, churchId)

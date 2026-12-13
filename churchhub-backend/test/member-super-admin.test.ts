@@ -28,10 +28,10 @@ import { backupEnv, BackupHarness } from './support/backupHarness'
  * churchhub-backend/.
  */
 const SYNC_SECRET = 'test-sync-secret'
-const ADMIN = { googleSub: 'sub-admin', email: 'admin@example.com' }
-const ADMIN_BY_SUB = { googleSub: 'sub-admin-2', email: 'second@example.com' }
-const OWNER = { googleSub: 'sub-owner', email: 'owner@example.com' }
-const MEMBER = { googleSub: 'sub-member', email: 'singer@example.com' }
+const ADMIN = { subject: 'sub-admin', email: 'admin@example.com' }
+const ADMIN_BY_SUB = { subject: 'sub-admin-2', email: 'second@example.com' }
+const OWNER = { subject: 'sub-owner', email: 'owner@example.com' }
+const MEMBER = { subject: 'sub-member', email: 'singer@example.com' }
 const ADMINS = [ADMIN, ADMIN_BY_SUB]
 const WEB = 'https://hub.test'
 
@@ -46,7 +46,7 @@ const s3Env = {
   ALLOWED_ORIGINS: WEB,
   ADMIN_PUBLIC_BASE: 'https://api.test',
   ADMIN_EMAILS: ` ${ADMIN.email.toUpperCase()} `,
-  ADMIN_GOOGLE_SUBS: ADMIN_BY_SUB.googleSub,
+  ADMIN_GOOGLE_SUBS: ADMIN_BY_SUB.subject,
 }
 const env = backupEnv(s3Env as unknown as Partial<Bindings>)
 
@@ -264,12 +264,12 @@ test('only the web app’s sign-in page gets an admin ticket, and only for an ad
     const { back } = await harness.ownerSignIn(account, undefined, returnUrl)
     return new URLSearchParams(back?.hash.slice(1) || back?.search)
   }
-  const admin = { sub: ADMIN.googleSub, email: ADMIN.email }
+  const admin = { sub: ADMIN.subject, email: ADMIN.email }
   expect((await signIn(admin, `${WEB}/login`)).get('adminTicket')).toMatch(/^cha_/)
   // The PC's own receiver, another web page, or an account off the list: none.
   expect((await signIn(admin)).get('adminTicket')).toBeNull()
   expect((await signIn(admin, `${WEB}/some-church`)).get('adminTicket')).toBeNull()
-  expect((await signIn({ sub: MEMBER.googleSub, email: MEMBER.email }, `${WEB}/login`)).get('adminTicket')).toBeNull()
+  expect((await signIn({ sub: MEMBER.subject, email: MEMBER.email }, `${WEB}/login`)).get('adminTicket')).toBeNull()
 })
 
 test('an admin’s owner ticket is only a member’s; an admin ticket stops when the account leaves the list', async () => {
@@ -387,7 +387,7 @@ test('a device an admin’s device makes is bound to the same admin and expiry, 
   const record = (await readChurch(store, parent.churchId))?.state.devices.find((d) => d.id === child.deviceId)
   expect(record).toMatchObject({
     name: `Phone (Church Hub admin — ${ADMIN.email})`,
-    admin: ADMIN,
+    admin: { googleSub: ADMIN.subject, email: ADMIN.email },
     expiresAt: parent.expiresAt,
   })
   expect(await readAudit(auditBucket(), 10)).toContainEqual(

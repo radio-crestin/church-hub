@@ -25,9 +25,9 @@ const LIST_BUDGET_MS = 400
 const DEVICE_BUDGET_MS = 600
 
 const SYNC_SECRET = 'test-sync-secret'
-const ADMIN = { googleSub: 'sub-admin', email: 'admin@example.com' }
-const OWNER = { googleSub: 'sub-owner', email: 'owner@example.com' }
-const MEMBER = { googleSub: 'sub-member', email: 'singer@example.com' }
+const ADMIN = { subject: 'sub-admin', email: 'admin@example.com' }
+const OWNER = { subject: 'sub-owner', email: 'owner@example.com' }
+const MEMBER = { subject: 'sub-member', email: 'singer@example.com' }
 
 const env = backupEnv({
   SYNC_SECRET,

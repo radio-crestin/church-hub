@@ -51,7 +51,7 @@ export function describeChurch(
     city: state.profile?.city || null,
     country: state.profile?.country || null,
     access,
-    isOwner: account !== null && state.owner?.googleSub === account.googleSub,
+    isOwner: account !== null && state.owner?.googleSub === account.subject,
     userName: user?.name ?? null,
     userCount: state.users.filter((candidate) => candidate.isActive).length,
     deviceCount: live.filter((device) => !device.isServer).length,

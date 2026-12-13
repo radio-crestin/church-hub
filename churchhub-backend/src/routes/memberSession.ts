@@ -105,7 +105,7 @@ async function signInPanel(c: SessionContext, session: WebSession) {
  * routes, ending with the session at the latest.
  */
 async function renew(c: SessionContext, session: WebSession, secret: string) {
-  const identity = { googleSub: session.sub, email: session.email }
+  const identity = { subject: session.sub, email: session.email }
   const superAdmin = session.admin && isAllowedAdmin(c.env, session)
   const { ticket, expiresAt } = await createTicket(
     superAdmin ? 'memberAdmin' : 'member',

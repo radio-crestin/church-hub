@@ -14,7 +14,7 @@ import { BackupHarness, backupEnv } from './support/backupHarness'
  */
 const ADMIN = { sub: 'google-sub-admin', email: 'admin@example.com' }
 const USER = { sub: 'google-sub-user', email: 'user@example.com' }
-const OWNER = { googleSub: 'sub-owner', email: 'owner@example.com' }
+const OWNER = { subject: 'sub-owner', email: 'owner@example.com' }
 
 let harness: BackupHarness
 beforeEach(() => {

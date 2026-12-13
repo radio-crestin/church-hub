@@ -144,14 +144,14 @@ export async function finishOwnerSignIn(
 
   const email = user.email.toLowerCase()
   const { ticket, expiresAt } = await createOwnerTicket(
-    { googleSub: user.sub, email },
+    { subject: user.sub, email },
     secret
   )
   params.set('ticket', ticket)
   params.set('expiresAt', String(expiresAt))
   const adminTicket = await adminTicketFor(
     env,
-    { googleSub: user.sub, email },
+    { subject: user.sub, email },
     new URL(state.returnUrl),
     secret
   )

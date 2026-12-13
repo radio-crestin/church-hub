@@ -21,7 +21,7 @@ export async function adminTicketFor(
   secret: string
 ): Promise<string | null> {
   if (!WEB_SIGN_IN_PAGE.test(returnUrl.pathname)) return null
-  if (!isAllowedAdmin(env, { sub: account.googleSub, email: account.email })) return null
+  if (!isAllowedAdmin(env, { sub: account.subject, email: account.email })) return null
   return (await createTicket('admin', account, secret)).ticket
 }
 
@@ -38,7 +38,7 @@ export async function verifyAdminTicket(
   kind: Extract<TicketKind, 'admin' | 'memberAdmin'> = 'admin'
 ): Promise<OwnerIdentity> {
   const account = await verifyTicket(kind, ticket, secret)
-  if (!isAllowedAdmin(env, { sub: account.googleSub, email: account.email })) {
+  if (!isAllowedAdmin(env, { sub: account.subject, email: account.email })) {
     throw new SyncError(403, 'not_admin', 'This account is no Church Hub admin any more')
   }
   return account

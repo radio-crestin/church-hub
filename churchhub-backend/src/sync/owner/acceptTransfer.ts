@@ -1,6 +1,7 @@
 import type { SyncStore } from '../state/ChurchState'
 import { updateChurch } from '../state/updateChurch'
 import { SyncError } from '../SyncError'
+import { churchOwner } from './churchOwner'
 import { removeOwnerMarker } from './ownerIndex'
 import type { OwnerIdentity } from './OwnerIdentity'
 
@@ -20,11 +21,7 @@ export async function acceptTransfer(
     }
     previousEmail = church.owner?.email ?? null
     const now = Math.floor(Date.now() / 1000)
-    church.owner = {
-      googleSub: owner.googleSub,
-      email: owner.email,
-      claimedAt: now,
-    }
+    church.owner = churchOwner(owner, now)
     church.pendingOwnerEmail = null
     church.updatedAt = now
     return { next: church, result: owner.email }

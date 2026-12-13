@@ -183,7 +183,7 @@ adminApp.get('/admin/callback', async (c) => {
   if (isPublicPanel(c.env) && c.env.SYNC_SECRET) {
     const { token, session } = await createWebSession(
       createSyncStore(c.env),
-      { googleSub: account.sub, email: account.email },
+      { subject: account.sub, email: account.email },
       true
     )
     setWebSessionCookie(c, token, session.exp - Math.floor(Date.now() / 1000), webSessionPath(c.env))
