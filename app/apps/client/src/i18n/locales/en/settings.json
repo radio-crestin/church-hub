@@ -805,6 +805,7 @@
         "emptyUrl": "Enter a server address.",
         "invalidUrl": "Check the address or paste the full sign-in link from Church Hub.",
         "connectionFailed": "Couldn’t connect to the server. Check the address and try again.",
+        "notChurchHub": "That address isn’t a Church Hub computer. Check it, or scan the code on the church computer.",
         "testFirst": "Test the connection before saving.",
         "cameraDenied": "Church Hub needs the camera to scan the code. Allow it in the phone settings.",
         "scanFailed": "The code could not be read. Try again, or type the link below."
