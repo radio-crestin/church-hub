@@ -5,6 +5,7 @@ import { readPermissions, writePermissions } from './permissions'
 import { getRawDatabase } from '../../../db'
 import { sealSecret, secretPlaces } from '../../secret-store'
 import { generateUserToken } from '../../users/generateUserToken'
+import { upgradePermissions } from '../../users/upgradePermissions'
 import type { LibraryUser } from '../types'
 
 /** Accounts as they sync: never a login token or password. */
@@ -82,7 +83,12 @@ export function upsertUser(user: LibraryUser): number | null {
   )
   const userId = idByUuid('users', user.uuid)
   if (userId !== null) {
-    writePermissions('user_permissions', 'user_id', userId, user.permissions)
+    writePermissions(
+      'user_permissions',
+      'user_id',
+      userId,
+      upgradePermissions(user.permissions, user.updatedAt),
+    )
   }
   return userId
 }

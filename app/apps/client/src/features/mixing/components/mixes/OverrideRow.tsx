@@ -13,7 +13,6 @@ interface OverrideRowProps {
   /** What the default mix says for it; undefined on the default mix itself. */
   defaultValue: boolean | number | null | undefined
   mix: MixState | undefined
-  canEdit: boolean
   onChange: (value: MixValue) => void
   onRemove: () => void
 }
@@ -23,7 +22,6 @@ export function OverrideRow({
   value,
   defaultValue,
   mix,
-  canEdit,
   onChange,
   onRemove,
 }: OverrideRowProps) {
@@ -59,25 +57,21 @@ export function OverrideRow({
         <OnOffChoice
           on={value.value}
           label={name}
-          disabled={!canEdit}
           onChange={(on) => onChange({ ...value, param: 'on', value: on })}
         />
       ) : (
         <DbInput
           value={value.value}
           label={t('mixes.levelLabel', { name })}
-          disabled={!canEdit}
           onCommit={(db) => onChange({ ...value, param: 'level', value: db })}
         />
       )}
-      {canEdit && (
-        <HeaderIconButton
-          label={t('mixes.removeSetting', { name })}
-          onClick={onRemove}
-        >
-          <X strokeWidth={1.5} className="h-4 w-4" />
-        </HeaderIconButton>
-      )}
+      <HeaderIconButton
+        label={t('mixes.removeSetting', { name })}
+        onClick={onRemove}
+      >
+        <X strokeWidth={1.5} className="h-4 w-4" />
+      </HeaderIconButton>
     </li>
   )
 }

@@ -41,7 +41,6 @@
   },
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
-    "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
     "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
     "noPreacher": "Alege canalul predicatorului din Configurare, ca automatizarea să nu-l coboare niciodată.",
     "choosePreacher": "Alege"

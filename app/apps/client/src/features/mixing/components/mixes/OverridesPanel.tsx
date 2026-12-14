@@ -14,7 +14,6 @@ interface OverridesPanelProps {
   /** The default mix, to compare an override with; undefined while the default itself is shown. */
   defaultMix: MixLayer | undefined
   mix: MixState | undefined
-  canEdit: boolean
   onChange: (values: MixValue[]) => void
 }
 
@@ -27,7 +26,6 @@ export function OverridesPanel({
   values,
   defaultMix,
   mix,
-  canEdit,
   onChange,
 }: OverridesPanelProps) {
   const { t } = useTranslation('mixing')
@@ -92,7 +90,6 @@ export function OverridesPanel({
                         : (defaults.get(mixValueKey(value)) ?? null)
                     }
                     mix={mix}
-                    canEdit={canEdit}
                     onChange={replace}
                     onRemove={() => remove(value)}
                   />
@@ -102,7 +99,7 @@ export function OverridesPanel({
           ))
         )}
       </div>
-      {canEdit && !isDefault && values.length > 0 && (
+      {!isDefault && values.length > 0 && (
         <div className="shrink-0 border-t border-line p-2">
           <Button
             variant="ghost"

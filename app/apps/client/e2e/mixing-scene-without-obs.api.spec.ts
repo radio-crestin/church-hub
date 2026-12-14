@@ -145,7 +145,7 @@ test.describe('Mixing scenes without OBS', () => {
     const user = await request.post('/api/users', {
       data: {
         name: `E2E scenes only ${STAMP}`,
-        permissions: ['settings.view', 'settings.edit', 'mixing.view'],
+        permissions: ['settings.view', 'settings.edit', 'mixing.use'],
       },
     })
     expect(user.ok()).toBe(true)

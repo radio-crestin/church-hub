@@ -3,6 +3,7 @@ import type { Database } from 'bun:sqlite'
 import { withTriggersSuppressed } from '../../service/sync/syncStateStore'
 import { DEFAULT_ACCOUNTS } from '../../service/users/defaultAccounts'
 import type { Permission } from '../../service/users/types'
+import { PAGE_PERMISSIONS_SINCE } from '../../service/users/upgradePermissions'
 
 interface AddedPermission {
   permission: Permission
@@ -20,6 +21,10 @@ interface AddedPermission {
  */
 const WORSHIP_TEAM_FOLLOWS_SERVICE = 1797206400
 
+function added(since: number, permissions: Permission[]): AddedPermission[] {
+  return permissions.map((permission) => ({ permission, since }))
+}
+
 /**
  * Permissions a default account gained after it was first seeded (#462).
  * A new install seeds the account with them (its `permissions` list); one
@@ -31,16 +36,21 @@ const ADDED_PERMISSIONS: Record<
 > = {
   public: [],
   worship_team: [
-    'programs.create',
-    'programs.edit',
-    'control_room.view',
-    'displays.view',
-    'chat.use',
-    'control_room.propose',
-  ].map((permission) => ({
-    permission: permission as Permission,
-    since: WORSHIP_TEAM_FOLLOWS_SERVICE,
-  })),
+    ...added(WORSHIP_TEAM_FOLLOWS_SERVICE, [
+      'programs.create',
+      'programs.edit',
+      'control_room.view',
+      'displays.view',
+      'chat.use',
+      'control_room.propose',
+    ]),
+    // Music, Livestream and Live translation got permissions of their own.
+    ...added(PAGE_PERMISSIONS_SINCE, [
+      'music.use',
+      'livestream.use',
+      'live_translation.use',
+    ]),
+  ],
 }
 
 /**

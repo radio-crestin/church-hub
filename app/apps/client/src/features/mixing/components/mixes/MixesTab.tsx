@@ -11,7 +11,6 @@ import { useMixLayers } from '../../hooks/useMixLayers'
 import { useSaveLayerValues } from '../../hooks/useSaveLayerValues'
 import type { LayerRef } from '../../types'
 import { sameLayer } from '../../utils/sameLayer'
-import { MixingNotice } from '../MixingNotice'
 
 interface MixesTabProps {
   /** The layer shown, from the page's address; the default mix when none. */
@@ -26,7 +25,7 @@ interface MixesTabProps {
  */
 export function MixesTab({ layer, onLayerChange }: MixesTabProps) {
   const { t } = useTranslation('mixing')
-  const { mix, canControl } = useMixingConsole()
+  const { mix } = useMixingConsole()
   const { data: layers = [] } = useMixLayers()
   const { data: follow } = useFollowStatus()
   const selected = layer ?? DEFAULT_LAYER
@@ -46,11 +45,6 @@ export function MixesTab({ layer, onLayerChange }: MixesTabProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {!canControl && (
-        <MixingNotice testId="mixing-mixes-view-only">
-          {t('notice.viewOnly')}
-        </MixingNotice>
-      )}
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[15rem_minmax(0,1fr)_20rem] xl:grid-cols-[17rem_minmax(0,1fr)_22rem]">
         <div className="flex min-h-0 flex-col gap-3 rounded-xl border border-line bg-panel p-2 lg:overflow-y-auto scrollbar-thin">
           <p className="px-2 pt-1 text-xs text-fg-hint">{t('mixes.order')}</p>
@@ -60,7 +54,7 @@ export function MixesTab({ layer, onLayerChange }: MixesTabProps) {
             selected={selected}
             onSelect={onLayerChange}
           />
-          {canControl && <AddOverride onAdd={onLayerChange} />}
+          <AddOverride onAdd={onLayerChange} />
         </div>
         <AddToLayer
           layer={selected}
@@ -68,7 +62,6 @@ export function MixesTab({ layer, onLayerChange }: MixesTabProps) {
           defaultMix={defaultMix}
           affectsRoom={saved?.affectsRoom ?? false}
           mix={mix}
-          canEdit={canControl}
           onChange={(next) => save.mutate(next)}
         />
         <OverridesPanel
@@ -76,7 +69,6 @@ export function MixesTab({ layer, onLayerChange }: MixesTabProps) {
           values={values}
           defaultMix={selected.scope === 'default' ? undefined : defaultMix}
           mix={mix}
-          canEdit={canControl}
           onChange={(next) => save.mutate(next)}
         />
       </div>

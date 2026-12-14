@@ -29,7 +29,6 @@ interface AddToLayerProps {
   defaultMix: MixLayer | undefined
   affectsRoom: boolean
   mix: MixState | undefined
-  canEdit: boolean
   onChange: (values: MixValue[]) => void
 }
 
@@ -52,7 +51,6 @@ export function AddToLayer({
   defaultMix,
   affectsRoom,
   mix,
-  canEdit,
   onChange,
 }: AddToLayerProps) {
   const { t } = useTranslation('mixing')
@@ -85,7 +83,7 @@ export function AddToLayer({
         }
       />
       {!mix && <MixingNotice>{t('mixes.needsMixer')}</MixingNotice>}
-      {canEdit && mix && (
+      {mix && (
         <>
           <div className="flex flex-wrap gap-2">
             {isDefault && (

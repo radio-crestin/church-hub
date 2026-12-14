@@ -374,7 +374,10 @@
         "song_key": "Gamele cântărilor",
         "logs": "Jurnale",
         "chat": "Mesaje",
-        "mixing": "Mixaj"
+        "mixing": "Mixaj",
+        "music": "Muzică",
+        "livestream": "Transmisiune live",
+        "live_translation": "Traducere live"
       },
       "permissionLabels": {
         "songs.view": "Vizualizare cântări",
@@ -421,9 +424,11 @@
         "logs.view": "Vizualizarea jurnalelor aplicației",
         "logs.clear": "Ștergerea jurnalelor aplicației",
         "chat.use": "Citirea și trimiterea mesajelor",
-        "mixing.view": "Vizualizarea mixerului",
-        "mixing.control": "Modificarea sunetului din mixer",
-        "mixing.setup": "Alegerea și conectarea mixerului"
+        "mixing.use": "Deschiderea mixerului și modificarea sunetului",
+        "mixing.setup": "Alegerea și conectarea mixerului",
+        "music.use": "Redarea muzicii de pe calculatorul bisericii: pornire, pauză, volum, liste de redare",
+        "livestream.use": "Transmisiunea live: pornirea, oprirea și scenele",
+        "live_translation.use": "Pornirea și oprirea traducerii live"
       },
       "actions": {
         "edit": "Editează",

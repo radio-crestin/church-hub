@@ -20,7 +20,7 @@ interface MixingStateBarProps {
 
 export function MixingStateBar({ onOpenLayer }: MixingStateBarProps) {
   const { t } = useTranslation('mixing')
-  const { status, canControl } = useMixingConsole()
+  const { status } = useMixingConsole()
   const { data: follow } = useFollowStatus()
   const setFollowing = useSetFollowing()
   const state = status?.state ?? 'disconnected'
@@ -65,7 +65,7 @@ export function MixingStateBar({ onOpenLayer }: MixingStateBarProps) {
           </span>
         )}
       </p>
-      {showsFollow && canControl && (
+      {showsFollow && (
         <Button
           variant="secondary"
           size="sm"

@@ -5,13 +5,12 @@ import { MAX_DB, MIN_DB } from '../../constants'
 interface DbInputProps {
   value: number
   label: string
-  disabled: boolean
   /** Called once the level is typed: on Enter or when leaving the field. */
   onCommit: (db: number) => void
 }
 
 /** A level typed in dB (-90 is off, +10 the top); a typo puts the saved value back. */
-export function DbInput({ value, label, disabled, onCommit }: DbInputProps) {
+export function DbInput({ value, label, onCommit }: DbInputProps) {
   const [text, setText] = useState(String(value))
   useEffect(() => setText(String(value)), [value])
 
@@ -33,13 +32,12 @@ export function DbInput({ value, label, disabled, onCommit }: DbInputProps) {
       <input
         type="text"
         inputMode="decimal"
-        disabled={disabled}
         aria-label={label}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onBlur={commit}
         onKeyDown={onKeyDown}
-        className="h-8 w-20 rounded-lg bg-field px-2 text-right text-base tabular-nums text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:cursor-not-allowed md:text-sm"
+        className="h-8 w-20 rounded-lg bg-field px-2 text-right text-base tabular-nums text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus md:text-sm"
       />
       dB
     </label>

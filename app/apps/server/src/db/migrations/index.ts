@@ -73,6 +73,7 @@ import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
+import { upgradeStoredPermissions } from './upgrade-permissions'
 import type { Database } from 'bun:sqlite'
 import { type BootStep, setBootStep } from '../../utils/bootState'
 import { reportError } from '../../utils/reportError'
@@ -581,6 +582,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
   )
   runStep('grant_chat_to_presenters', 'Granting the chat to presenters', () =>
     grantChatToPresenters(rawDb),
+  )
+
+  // Permissions as this version names them: the mixing ones merged, and
+  // Music, Livestream and Live translation out of settings.view.
+  runStep('upgrade_permissions', 'Upgrading permission names', () =>
+    runOnce(rawDb, 'upgrade_permissions_v1', () =>
+      upgradeStoredPermissions(rawDb),
+    ),
   )
 
   // Strip <i>, <b> and similar formatting tags from every song. After

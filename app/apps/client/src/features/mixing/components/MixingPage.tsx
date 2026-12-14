@@ -23,7 +23,7 @@ interface MixingPageProps {
 /** Mixing: the sound console, with the service's strips first and the mixer's setup last. */
 export function MixingPage(props: MixingPageProps) {
   return (
-    <PagePermissionGuard permission="mixing.view">
+    <PagePermissionGuard permission="mixing.use">
       <MixingPageContent {...props} />
     </PagePermissionGuard>
   )

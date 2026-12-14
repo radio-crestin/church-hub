@@ -76,7 +76,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "The mixer's connection",
       description:
-        'Which console this computer uses and whether it answers. When it changes, pages receive `mixing_changed` (`what: status`) over the WebSocket and read it again. Needs `mixing.view`.',
+        'Which console this computer uses and whether it answers. When it changes, pages receive `mixing_changed` (`what: status`) over the WebSocket and read it again. Needs `mixing.use`.',
       security,
       responses: {
         '200': {
@@ -91,7 +91,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "The console's strips",
       description:
-        "Every input channel, mix bus and the main mix: name, colour, mute and fader, as the console last reported them. The console's own changes (on the desk, in X32-Edit or X Air Edit) are followed through /xremote; when a strip changes, pages receive `mixing_changed` (`what: strips`) over the WebSocket and read it again. Needs `mixing.view`.",
+        "Every input channel, mix bus and the main mix: name, colour, mute and fader, as the console last reported them. The console's own changes (on the desk, in X32-Edit or X Air Edit) are followed through /xremote; when a strip changes, pages receive `mixing_changed` (`what: strips`) over the WebSocket and read it again. Needs `mixing.use`.",
       security,
       responses: {
         '200': {
@@ -122,7 +122,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: 'Change the mix',
       description:
-        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first: a channel or bus the console lacks, or a level out of range, refuses the request (400) and writes nothing. There is no raw OSC. Needs `mixing.control`.",
+        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first: a channel or bus the console lacks, or a level out of range, refuses the request (400) and writes nothing. There is no raw OSC. Needs `mixing.use`.",
       security,
       requestBody: {
         required: true,
