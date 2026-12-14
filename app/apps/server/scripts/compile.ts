@@ -16,6 +16,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { $ } from 'bun'
 
+import { MIDI_NATIVE_RESOURCE, midiPrebuildFile } from './midiPrebuildFile'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
@@ -63,32 +64,12 @@ const RESOURCES_DIR = path.join(
  * stops the build rather than ship that one.
  */
 function copyMidiPrebuild(prebuildName: string): void {
-  const midiPrebuildsDir = path.join(
-    __dirname,
-    '..',
-    '..',
-    '..',
-    'node_modules',
-    '@julusian',
-    'midi',
-    'prebuilds',
-  )
-
-  const sourceDir = path.join(midiPrebuildsDir, prebuildName)
-  const sourceFile = path.join(sourceDir, 'node-napi-v7.node')
-
+  const sourceFile = midiPrebuildFile(prebuildName)
   if (!existsSync(sourceFile)) {
     throw new Error(`MIDI prebuild not found at ${sourceFile}`)
   }
-
-  // Create resources/midi-native directory if it doesn't exist
-  const destDir = path.join(RESOURCES_DIR, 'midi-native')
-  if (!existsSync(destDir)) {
-    mkdirSync(destDir, { recursive: true })
-  }
-
-  // Copy the native module with a platform-specific name
-  const destFile = path.join(destDir, 'midi.node')
+  const destFile = path.join(RESOURCES_DIR, MIDI_NATIVE_RESOURCE)
+  mkdirSync(path.dirname(destFile), { recursive: true })
   copyFileSync(sourceFile, destFile)
   console.log(
     `\x1b[32mCopied MIDI native module:\x1b[0m ${sourceFile} -> ${destFile}`,
