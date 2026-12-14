@@ -10,8 +10,11 @@ import { useServerAudioPlayer } from '../hooks'
 const ICON_BUTTON = 'h-7 w-7 shrink-0 text-fg max-md:h-9 max-md:w-9'
 
 /**
- * The track loaded on the church computer, playing or paused, in the
- * sidebar: its title (a link to Music), play or pause, stop and the volume.
+ * The track loaded on the church computer, playing or paused, as the
+ * sidebar's own section: its title (a link to Music), then play or pause,
+ * stop and the volume. The controls keep their row and size whatever the
+ * title; where the section is too narrow for both on one row, the title
+ * goes above them (a container query, so a narrow sidebar does it too).
  * Collapsed to icons, play or pause (named after the track) and the volume.
  */
 export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
@@ -24,42 +27,60 @@ export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
   const hiddenWhenCollapsed = isCollapsed ? 'md:hidden' : ''
 
   return (
-    <div
-      role="group"
-      aria-label={t('player.nowPlaying')}
-      data-testid="sidebar-music"
-      data-state={state.isPlaying ? 'playing' : 'paused'}
-      className={`flex h-9 items-center gap-1 max-md:h-11 ${isCollapsed ? 'md:justify-center' : ''}`}
+    <section
+      aria-label={t('title')}
+      data-testid="sidebar-music-section"
+      className="@container shrink-0 border-t border-line p-2"
     >
-      <MusicTrackLink
-        track={currentTrack}
-        isPlaying={state.isPlaying}
-        compact
-        className={hiddenWhenCollapsed}
-        testId="sidebar-music-track"
-      />
-      <MusicToggleButton
-        player={player}
-        className={ICON_BUTTON}
-        testId="sidebar-music-play-pause"
-      />
-      <Button
-        variant="ghost"
-        size="icon"
-        className={`${ICON_BUTTON} ${hiddenWhenCollapsed}`}
-        onClick={player.stop}
-        aria-label={t('player.stop')}
-        title={t('player.stop')}
-        data-testid="sidebar-music-stop"
+      <h2
+        className={`px-3 pt-1 pb-1 text-[13px] font-medium text-fg md:px-2.5 ${hiddenWhenCollapsed}`}
       >
-        <Square className="h-3.5 w-3.5" strokeWidth={1.5} />
-      </Button>
-      <MusicVolumePopover
-        player={player}
-        opens="up"
-        className={ICON_BUTTON}
-        testId="sidebar-music-volume"
-      />
-    </div>
+        {t('title')}
+      </h2>
+      <div
+        role="group"
+        aria-label={t('player.nowPlaying')}
+        data-testid="sidebar-music"
+        data-state={state.isPlaying ? 'playing' : 'paused'}
+        className="flex flex-col @[14rem]:flex-row @[14rem]:items-center"
+      >
+        <MusicTrackLink
+          track={currentTrack}
+          isPlaying={state.isPlaying}
+          compact
+          className={`h-9 max-md:h-11 @[14rem]:flex-1 ${hiddenWhenCollapsed}`}
+          testId="sidebar-music-track"
+        />
+        <div
+          data-testid="sidebar-music-controls"
+          className={`flex h-9 shrink-0 items-center gap-1 pl-1 max-md:h-11 ${
+            isCollapsed ? 'md:justify-center md:pl-0' : ''
+          }`}
+        >
+          <MusicToggleButton
+            player={player}
+            className={ICON_BUTTON}
+            testId="sidebar-music-play-pause"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            className={`${ICON_BUTTON} ${hiddenWhenCollapsed}`}
+            onClick={player.stop}
+            aria-label={t('player.stop')}
+            title={t('player.stop')}
+            data-testid="sidebar-music-stop"
+          >
+            <Square className="h-3.5 w-3.5" strokeWidth={1.5} />
+          </Button>
+          <MusicVolumePopover
+            player={player}
+            opens="up"
+            className={ICON_BUTTON}
+            testId="sidebar-music-volume"
+          />
+        </div>
+      </div>
+    </section>
   )
 }

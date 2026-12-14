@@ -34,6 +34,7 @@ export function MusicNowPlayingControl() {
         track={currentTrack}
         isPlaying={state.isPlaying}
         compact
+        className="flex-1 self-stretch"
         testId="header-music-track"
       />
       <MusicToggleButton
