@@ -4,8 +4,9 @@ import { setAppLanguage } from './helpers/app-language'
 
 /**
  * Mixing › Setup's layout: "Find a mixer" and "Connect by address" share a row
- * on a wide screen and keep one height whatever the search answered, and
- * Connect says why it waits.
+ * on a wide screen and keep one height whatever the search answered; the
+ * mixer select is the same field as the inputs beside it. Runs in WebKit too,
+ * where an unstyled <select> is drawn short and unfilled.
  */
 
 const FOUND = [
@@ -64,6 +65,23 @@ test.describe('Mixing setup layout', () => {
 
     const { find, address } = await cardHeights(page)
     expect(address - find).toBeGreaterThan(20)
+  })
+
+  test('the mixer select is the same filled field as the IP input', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 })
+    await page.goto('/mixing?tab=setup')
+    const select = page.getByLabel('Mixer', { exact: true })
+    const host = page.getByLabel('IP address')
+
+    const selectBox = await select.boundingBox()
+    const hostBox = await host.boundingBox()
+    expect(selectBox?.height).toBe(hostBox?.height)
+    const fill = await host.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    )
+    await expect(select).toHaveCSS('background-color', fill)
   })
 
   test('Connect says it needs the IP address until one is typed', async ({
