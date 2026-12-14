@@ -105,13 +105,25 @@ async function errorCode(response: Response): Promise<string> {
   return body.match(/<Code>([A-Za-z0-9.]{1,64})<\/Code>/)?.[1] ?? 'unknown'
 }
 
+/** How a bucket's calls run, for a caller that needs a deadline or no retries. */
+export interface BucketOptions {
+  /** Ends every call still running when it aborts (e.g. `AbortSignal.timeout`). */
+  signal?: AbortSignal
+  /** Retries of a call answered 5xx or 429 (aws4fetch's default: 10). */
+  retries?: number
+}
+
 /**
  * Any S3-compatible bucket with conditional writes (R2, AWS S3, MinIO…),
  * path-style and signed with SigV4, from the S3_* settings: the public
  * bucket readers fetch from, or (`name`) the one holding the churches'
  * encrypted state.
  */
-export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
+export function createBucket(
+  env: Bindings,
+  name = env.S3_BUCKET,
+  { signal, retries }: BucketOptions = {}
+): Bucket {
   const { S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_URL } =
     env
   if (
@@ -132,6 +144,7 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
     secretAccessKey: S3_SECRET_ACCESS_KEY,
     service: 's3',
     region: env.S3_REGION || 'auto',
+    retries,
   })
   const bucketUrl = (endpoint: string) => `${trimTrailingSlashes(endpoint)}/${name}`
   const base = bucketUrl(S3_ENDPOINT)
@@ -145,7 +158,7 @@ export function createBucket(env: Bindings, name = env.S3_BUCKET): Bucket {
     init: RequestInit,
     allowed: (status: number) => boolean = () => false
   ): Promise<Response> => {
-    const response = await client.fetch(url, init)
+    const response = await client.fetch(url, { ...init, signal })
     if (response.ok || response.status === 404 || allowed(response.status)) {
       return response
     }
