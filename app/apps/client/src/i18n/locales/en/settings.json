@@ -1892,7 +1892,7 @@
       "addedOn": "added {{date}}",
       "revoke": "Remove access",
       "revoked": "Access removed",
-      "revokeFailed": "Couldn’t remove the device’s access ({{error}}).",
+      "revokeFailed": "Couldn’t remove the device’s access. Try again.",
       "revokeConfirm": {
         "title": "Remove this device’s access?",
         "message": "{{name}} will lose access to read or change church data. Other devices will keep working."
