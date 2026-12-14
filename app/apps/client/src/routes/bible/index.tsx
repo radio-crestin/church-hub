@@ -89,7 +89,7 @@ import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { useHasPermission } from '~/ui/PermissionGate'
-import { DetailPageHeader } from '~/ui/page'
+import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 
 /**
@@ -1829,8 +1829,8 @@ function BiblePage() {
 
   return (
     <PagePermissionGuard permission="bible.view">
-      <div className="flex flex-col h-full lg:overflow-hidden">
-        <DetailPageHeader
+      <div className="flex flex-col gap-4 h-full lg:overflow-hidden">
+        <PageHeader
           back={
             backTarget && (
               <BackButton
