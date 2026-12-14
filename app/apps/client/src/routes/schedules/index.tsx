@@ -30,6 +30,9 @@ function SchedulesPage() {
   const hasNavigatedOnOpen = useRef(false)
   // Who only follows them (Worship team) neither makes nor loads one.
   const canCreate = useHasPermission('programs.create')
+  // A program loaded from a file may add songs.
+  const canAddSongs = useHasPermission('songs.create')
+  const canLoad = canCreate && canAddSongs
 
   // Auto-navigate to last visited schedule on initial page open
   useEffect(() => {
@@ -113,25 +116,27 @@ function SchedulesPage() {
                     {t('actions.create')}
                   </span>
                 </Button>
-                <ActionMenu
-                  items={[
-                    {
-                      id: 'import-from-file',
-                      label: t('actions.loadFromFile'),
-                      description: t('actions.importFromFileDescription'),
-                      icon: isImporting ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        <Upload size={18} />
-                      ),
-                      onSelect: handleImportSchedule,
-                      disabled: isImporting,
-                      testId: 'schedules-import-from-file-action',
-                    },
-                  ]}
-                  label={tCommon('actionsMenu.trigger')}
-                  testId="schedules-actions-menu"
-                />
+                {canLoad && (
+                  <ActionMenu
+                    items={[
+                      {
+                        id: 'import-from-file',
+                        label: t('actions.loadFromFile'),
+                        description: t('actions.importFromFileDescription'),
+                        icon: isImporting ? (
+                          <Loader2 size={18} className="animate-spin" />
+                        ) : (
+                          <Upload size={18} />
+                        ),
+                        onSelect: handleImportSchedule,
+                        disabled: isImporting,
+                        testId: 'schedules-import-from-file-action',
+                      },
+                    ]}
+                    label={tCommon('actionsMenu.trigger')}
+                    testId="schedules-actions-menu"
+                  />
+                )}
               </>
             )
           }

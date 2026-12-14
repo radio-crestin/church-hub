@@ -274,6 +274,8 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'songs.view',
     'bible.view',
     'programs.view',
+    'programs.create',
+    'programs.edit',
     'control_room.view',
     'displays.view',
     'chat.use',

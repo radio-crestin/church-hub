@@ -33,7 +33,10 @@ const DESKTOP: BrowserContextOptions = {
 }
 const PHONE: BrowserContextOptions = { ...devices['Pixel 7'] }
 
-/** Controls that present, hide, move on or edit: none is for the worship team. */
+/**
+ * Controls that present, hide, move on or edit a song: none is for the
+ * worship team (filling a presentation in is: worship-team-programs.spec).
+ */
 const CONTROLS = [
   'control-room-next',
   'control-room-phone-next',
@@ -42,14 +45,9 @@ const CONTROLS = [
   'song-phone-next',
   'song-project-staged',
   'song-mode-toggle',
-  'song-add-to-schedule',
   'song-set-key-line',
   'song-edit',
   'schedule-preview-next',
-  'schedule-add-item',
-  'schedule-edit-as-text',
-  'schedule-item-sung-toggle',
-  'schedule-item-options',
   'mobile-live-strip-next',
   'mobile-live-strip-hide',
 ]
