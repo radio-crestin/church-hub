@@ -72,6 +72,7 @@ A **mix layer** holds only the values it sets (`MixValue[]`), in `mix_layers` (t
 | --- | --- |
 | `GET /api/mixing/mixes` → `MixLayer[]` `{ scope, key, values, affectsRoom, updatedAt }` | `mixing.view` |
 | `PUT /api/mixing/mixes/{default \| scene/{name} \| song/{id}}` `{ values }` (400 bad value, 404 no such song) | `mixing.control` |
+| `PATCH /api/mixing/mixes/{…}` `{ set?: MixValue[], remove?: { target, param }[] }`: one setting at a time, the rest kept; creates the layer, removes it when left empty (`data: null`) | `mixing.control` |
 | `DELETE /api/mixing/mixes/{…}` (404 none) | `mixing.control` |
 | `POST /api/mixing/mixes/default/capture` `{ params? }`: the console's values as the default (409 not connected) | `mixing.control` |
 | `GET /api/mixing/following` → `{ following, state: following \| paused \| disconnected, moment: { obsScene, songId }, activeLayers, effective }` | `mixing.view` |

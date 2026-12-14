@@ -143,6 +143,57 @@ export const mixingFollowPaths = {
         '404': { description: 'No such song', content: errorBody },
       },
     },
+    patch: {
+      tags: ['Mixing'],
+      summary: 'Change some values of the default mix or an override',
+      description: `Adds or replaces the values in \`set\` and drops the parameters in \`remove\` (\`{ target, param }\`), keeping the rest: one setting at a time, without sending the whole layer. Creates the layer when there is none; a layer left with no values is removed (\`data: null\`). ${following} Needs \`mixing.control\`.`,
+      security,
+      parameters: [layerPath],
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          properties: {
+            set: { type: 'array', items: mixValue },
+            remove: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  target: mixValue.properties.target,
+                  param: mixValue.properties.param,
+                },
+                required: ['target', 'param'],
+              },
+            },
+          },
+          example: {
+            set: [
+              {
+                target: { kind: 'channel', number: 7 },
+                param: 'on',
+                value: false,
+              },
+            ],
+            remove: [
+              { target: { kind: 'channel', number: 3 }, param: 'level' },
+            ],
+          },
+        }),
+      },
+      responses: {
+        '200': {
+          description:
+            'The layer now, or null when it was left empty and removed',
+          content: data({ oneOf: [layer, { type: 'null' }] }),
+        },
+        '400': {
+          description: 'Nothing to change, or a bad value',
+          content: errorBody,
+        },
+        '404': { description: 'No such song', content: errorBody },
+      },
+    },
     delete: {
       tags: ['Mixing'],
       summary: 'Remove an override, or clear the default mix',

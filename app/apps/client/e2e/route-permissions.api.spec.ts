@@ -321,6 +321,13 @@ const MIXING: RouteCase[] = [
     safe: true,
   },
   {
+    method: 'PATCH',
+    path: '/api/mixing/mixes/default',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
+  {
     method: 'DELETE',
     path: '/api/mixing/mixes/scene/E2E%20no%20such%20scene',
     need: 'mixing.control',
