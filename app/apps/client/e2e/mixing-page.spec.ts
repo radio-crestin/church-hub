@@ -461,6 +461,13 @@ test.describe('Mixing page', () => {
       await page.getByTestId('mixing-follow-toggle').click()
       await expect(bar).toHaveAttribute('data-follow', 'paused')
 
+      // Deleting the song keeps its override; the open page hears it.
+      const deleted = await request.delete(`/api/songs/${songId}`)
+      expect(deleted.ok()).toBe(true)
+      await expect(
+        page.getByTestId(`mixing-layer-song-${songId}`),
+      ).toContainText('Song deleted · 1 fader')
+
       // Removing the override leaves the default.
       await page.getByTestId('mixing-remove-layer').click()
       await expect(panel).toContainText('Nothing overridden')
@@ -562,9 +569,8 @@ test.describe('Mixing page', () => {
         layers.find((layer) => layer.scope === 'default')?.values,
       ).toHaveLength(defaultCount)
 
-      // Deleting the scene keeps its override, and the list says so.
+      // Deleting the scene keeps its override; the open page hears it.
       await request.delete(`/api/livestream/obs/scenes/${sceneId}`)
-      await page.reload()
       await expect(
         page.getByTestId(`mixing-layer-scene-${sceneName}`),
       ).toContainText('Scene deleted · 1 mute')
