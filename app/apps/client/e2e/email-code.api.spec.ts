@@ -303,7 +303,7 @@ test('the daily limit: strangers fill their share and the one alert goes, then g
   )
   const alerts = () => telnyx.to(ALERT_TO)
   expect(alerts()).toHaveLength(1)
-  expect(alerts()[0].subject).toContain('(3 a day)')
+  expect(alerts()[0].subject).toContain('daily limit of 3 sign-in codes')
   // The day's first code deleted the old day's ledger: a ledger lasts its day.
   expect(s3.objects.has(oldDay)).toBe(false)
 
