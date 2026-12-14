@@ -9,6 +9,7 @@ import {
 } from '@playwright/test'
 
 import { makeTempDir, removeTempDir } from './temp-dir'
+import { answeredNo } from './usage-data'
 import { SERVER_PORT, SERVER_READY_LINE } from '../../playwright.config'
 
 const APP_DIR = fileURLToPath(new URL('../../../..', import.meta.url))
@@ -118,10 +119,15 @@ export class ExtraServer {
   /**
    * A session signed in as the install's super admin (passwordless on
    * localhost). Like the suite's auth setup, it marks the first-run
-   * onboarding done, so pages open straight instead of on the wizard.
+   * onboarding done, so pages open straight instead of on the wizard, and
+   * its storage state has answered no to usage data, so a browser opened
+   * with it isn't asked (the question covers the bottom-right corner).
    */
   async adminRequest(): Promise<APIRequestContext> {
-    const api = await playwrightRequest.newContext({ baseURL: this.baseURL })
+    const api = await playwrightRequest.newContext({
+      baseURL: this.baseURL,
+      storageState: answeredNo({ cookies: [], origins: [] }, this.baseURL),
+    })
     const users = (await (await api.get('/api/auth/local-users')).json())
       .data as {
       id: number
