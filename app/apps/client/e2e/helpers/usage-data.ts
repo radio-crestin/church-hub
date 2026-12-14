@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { type BrowserContext, expect, type Page } from '@playwright/test'
 
 import { USAGE_DATA_ANSWER_KEY } from '../../src/features/analytics/services/usageDataAnswerKey'
 
@@ -11,6 +11,26 @@ export async function setUsageData(page: Page, enabled: boolean) {
     data: { enabled },
   })
   expect(response.ok()).toBeTruthy()
+}
+
+type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>
+
+/**
+ * `state` for a browser that already answered no on `origin`, as auth.setup.ts
+ * makes the suite's own: a new context on an extra server is otherwise asked,
+ * and the question covers the bottom-right corner (a page's Save).
+ */
+export function answeredNo(state: StorageState, origin: string): StorageState {
+  return {
+    ...state,
+    origins: [
+      ...state.origins,
+      {
+        origin,
+        localStorage: [{ name: USAGE_DATA_ANSWER_KEY, value: 'declined' }],
+      },
+    ],
+  }
 }
 
 /** This browser as one that was never asked (auth.setup.ts answered no for it). */
