@@ -338,6 +338,7 @@
     "stop": "Oprește",
     "stopDescription": "Oprește prezentarea și golește ecranele.",
     "runError": "Prezentarea nu a putut porni. Încearcă din nou.",
+    "runEmpty": "Adaugă întâi o cântare sau versete, apoi pornește prezentarea.",
     "menuDescription": "Alege durata slide-urilor, repetarea și volumul muzicii. Poți porni prezentarea odată cu Church Hub sau o poți porni și opri din OBS.",
     "runningStep": "Rulează · {{step}}/{{count}}",
     "hide": "Ascunde automatizarea",

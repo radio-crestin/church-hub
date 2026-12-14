@@ -278,6 +278,7 @@ export const BOOK_ALIASES: Record<string, string> = {
   job: 'JOB',
   psalmi: 'PSA',
   psalmii: 'PSA',
+  psalmul: 'PSA',
   psalm: 'PSA',
   ps: 'PSA',
   proverbe: 'PRO',

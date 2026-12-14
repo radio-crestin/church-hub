@@ -195,17 +195,12 @@ test.describe('The control room queue', () => {
     await column.getByTestId('queue-add').click()
     await addMenu(page).getByTestId('add-schedule-item-verseteTineri').click()
     const verses = page.getByTestId('insert-slide-modal')
-    await verses
-      .getByRole('button', { name: /Adaugă o lectură|Add reading/ })
-      .click()
     await verses.getByPlaceholder(/^(Nume|Name)$/).fill('Ana')
     await verses.getByPlaceholder(/Gen 1:1/).fill('Ioan 3:16')
     await expect(verses.getByText('Ioan 3:16', { exact: true })).toBeVisible()
     await verses.getByTestId('insert-slide-save').click()
     await expect(verses).toBeHidden()
-    // The add menu comes back for the next item; Esc closes it.
-    await expect(addMenu(page)).toBeVisible()
-    await page.keyboard.press('Escape')
+    // Added: the add menu stays closed, as after a song.
     await expect(addMenu(page)).toBeHidden()
 
     // A video of the gallery.

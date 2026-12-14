@@ -1,12 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { expect, type Page, test } from '@playwright/test'
+import { extractText } from 'unpdf'
 
 import { selectAction } from './helpers/actions-menu'
+import { fakeDesktopShell, shellCalls } from './helpers/fake-desktop-shell'
 
 /**
- * Song page: "Export as PDF" and "Export to Word" in the actions menu each
- * download a print-ready A4 file with the title, then every section label and
- * its lyrics. Romanian diacritics must survive.
+ * Song page: "Export as PDF", "Export to Word" and "Save to file" (OpenSong)
+ * each hand over a file with the title, then every section label and its
+ * lyrics, Romanian diacritics intact: a download in the browser, the native
+ * save dialog in the desktop app. A save that fails says so in plain words.
  */
 test.describe('Song print export', () => {
   const title = `Măreț ești, Doamne ${Date.now()}`
@@ -17,7 +20,7 @@ test.describe('Song print export', () => {
       data: {
         title,
         slides: [
-          { content: 'Prima strofă\ncu ăîșț', label: 'V1', sortOrder: 0 },
+          { content: 'Prima strofă\ncu ăîșț ĂÎȘȚÂ', label: 'V1', sortOrder: 0 },
           { content: 'Aleluia, Aleluia', label: 'C1', sortOrder: 1 },
         ],
       },
@@ -29,16 +32,26 @@ test.describe('Song print export', () => {
     await request.delete(`/api/songs/${songId}`)
   })
 
-  async function downloadFrom(page: Page, itemTestId: string) {
+  async function openSong(page: Page) {
     await page.setViewportSize({ width: 1400, height: 900 })
     await page.goto(`/songs/${songId}`)
+  }
+
+  async function download(page: Page, select: () => Promise<void>) {
     const downloadPromise = page.waitForEvent('download')
-    await selectAction(page, 'song-actions-menu', itemTestId)
-    const download = await downloadPromise
+    await select()
+    const file = await downloadPromise
     return {
-      filename: download.suggestedFilename(),
-      bytes: await readFile(await download.path()),
+      filename: file.suggestedFilename(),
+      bytes: await readFile(await file.path()),
     }
+  }
+
+  const downloadFrom = async (page: Page, itemTestId: string) => {
+    await openSong(page)
+    return download(page, () =>
+      selectAction(page, 'song-actions-menu', itemTestId),
+    )
   }
 
   test('exports the song as a PDF', async ({ page }) => {
@@ -50,6 +63,16 @@ test.describe('Song print export', () => {
     expect(bytes.toString('latin1')).toMatch(
       /MediaBox\s*\[\s*0\s+0\s+595\.\d+\s+841\.\d+/,
     )
+
+    const { totalPages, text } = await extractText(new Uint8Array(bytes), {
+      mergePages: true,
+    })
+    expect(totalPages).toBeGreaterThan(0)
+    expect(text).toContain('Măreț ești, Doamne')
+    expect(text).toContain('V1')
+    expect(text).toContain('Prima strofă')
+    expect(text).toContain('ăîșț ĂÎȘȚÂ')
+    expect(text).toContain('Aleluia, Aleluia')
   })
 
   test('exports the song as a Word document', async ({ page }) => {
@@ -64,7 +87,61 @@ test.describe('Song print export', () => {
     expect(xml).toContain('Măreț ești, Doamne')
     expect(xml).toContain('V1')
     expect(xml).toContain('Prima strofă')
-    expect(xml).toContain('ăîșț')
+    expect(xml).toContain('ăîșț ĂÎȘȚÂ')
     expect(xml).toContain('Aleluia, Aleluia')
+  })
+
+  test('saves the song as an OpenSong file', async ({ page }) => {
+    await openSong(page)
+    await selectAction(page, 'song-actions-menu', 'song-save-to-file')
+    const { filename, bytes } = await download(page, () =>
+      page.getByRole('dialog').getByRole('button', { name: 'Export' }).click(),
+    )
+
+    expect(filename).toMatch(/\.opensong$/)
+    const xml = bytes.toString('utf8')
+    expect(xml).toContain('<song>')
+    expect(xml).toContain('Măreț ești, Doamne')
+    expect(xml).toContain('ăîșț ĂÎȘȚÂ')
+  })
+
+  test.describe('in the desktop app', () => {
+    test('writes the PDF where the save dialog says', async ({ page }) => {
+      await fakeDesktopShell(page, {
+        answers: { 'plugin:dialog|save': '/Users/test/Măreț.pdf' },
+      })
+      await openSong(page)
+      await selectAction(page, 'song-actions-menu', 'song-export-pdf')
+      // The desktop app starts in Romanian.
+      await expect(
+        page.getByText(/Song saved to file|Cântare salvată în fișier/),
+      ).toBeVisible()
+
+      const calls = await shellCalls(page)
+      const dialog = calls.find((c) => c.command === 'plugin:dialog|save')
+      expect(dialog?.args).toMatchObject({
+        options: {
+          defaultPath: expect.stringMatching(/^Măreț ești, Doamne.*\.pdf$/),
+          filters: [{ name: 'PDF', extensions: ['pdf'] }],
+        },
+      })
+      const write = calls.find((c) => c.command === 'plugin:fs|write_file')
+      const bytes = Object.values(write?.args ?? {}) as number[]
+      expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe('%PDF-')
+    })
+
+    test('says plainly when the save is refused', async ({ page }) => {
+      // A window the shell gives no file dialog refuses the save outright.
+      await fakeDesktopShell(page, { refuse: ['plugin:dialog|save'] })
+      await openSong(page)
+      await selectAction(page, 'song-actions-menu', 'song-export-pdf')
+
+      await expect(
+        page.getByText(
+          /Couldn't save the song to a file|Cântarea nu s-a putut salva în fișier/,
+        ),
+      ).toBeVisible()
+      await expect(page.getByText(/not allowed/)).toHaveCount(0)
+    })
   })
 })

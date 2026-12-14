@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "remote-access",
-  "description": "Capability for display and monitor-badge windows loading from localhost",
+  "description": "Capability for the windows that load the app from the local server (displays, song and page windows, monitor badges). Files reach them only through the native dialogs: the fs scope holds just the paths a dialog picked.",
   "platforms": ["linux", "macOS", "windows"],
   "windows": ["display-*", "custom-page-*", "song-*", "page-*", "monitor-badge-*"],
   "remote": {
@@ -27,6 +27,12 @@
     "core:window:allow-outer-size",
     "core:window:allow-close",
     "core:window:allow-show",
-    "core:webview:default"
+    "core:webview:default",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "fs:allow-read-file",
+    "fs:allow-read-text-file",
+    "fs:allow-write-file",
+    "fs:allow-write-text-file"
   ]
 }

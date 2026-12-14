@@ -29,6 +29,7 @@ import { useTranslation } from 'react-i18next'
 import { usePresentationState } from '~/features/presentation'
 import { TemplatePicker } from '~/features/slide-templates/components/TemplatePicker'
 import type { SlideDeck } from '~/features/slides-deck/types'
+import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
 import { ScheduleItemAdvance } from './ScheduleItemAdvance'
 import { ScheduleItemContextMenu } from './ScheduleItemContextMenu'
 import { ScheduleItemMidi } from './ScheduleItemMidi'
@@ -531,9 +532,12 @@ function SortableItemWrapper({
               </span>
             )}
             {mediaText?.title}
+            {/* Collapsed, an announcement reads as its text, so two of them
+                never look the same; open, its slide shows the text below. */}
             {item.itemType === 'slide' &&
               item.slideType === 'announcement' &&
-              t('presenter.announcement')}
+              ((!isExpanded && stripHtmlTags(item.slideContent ?? '').trim()) ||
+                t('presenter.announcement'))}
             {item.itemType === 'slide' &&
               item.slideType === 'versete_tineri' &&
               (!isExpanded && item.verseteTineriEntries.length > 0

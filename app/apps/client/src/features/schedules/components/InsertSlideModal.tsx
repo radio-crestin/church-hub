@@ -16,6 +16,7 @@ import { CountPicker } from '../media-items/CountPicker'
 import { setScheduleItemConfig } from '../media-items/service/scheduleItemsApi'
 import type { ItemConfig, VerseteItemConfig } from '../media-items/types'
 import type { SlideTemplate } from '../types'
+import { newReadingEntry } from '../utils/newReadingEntry'
 import { passageRangeToReadingFields } from '../utils/passageRangeToReadingFields'
 
 interface EditingItem {
@@ -40,6 +41,7 @@ interface EditingItem {
 
 export interface InsertSlideModalProps {
   isOpen: boolean
+  /** Dismissed without saving (Cancel, ×, Escape, the backdrop). */
   onClose: () => void
   scheduleId: number
   /** For insert mode: ID of the item to insert after. If not provided, append to end. */
@@ -48,7 +50,8 @@ export interface InsertSlideModalProps {
   editingItem?: EditingItem | null
   /** Pre-select a template when opening */
   initialTemplate?: SlideTemplate
-  onSaved?: () => void
+  /** Saved: the slide is in the presentation and the modal is done. */
+  onSaved: () => void
 }
 
 const TEMPLATES: { type: SlideTemplate; icon: typeof Megaphone }[] = [
@@ -161,7 +164,10 @@ export function InsertSlideModal({
         setSelectedTemplate(initialTemplate ?? 'announcement')
         setPickCount(null)
         setContent('')
-        setVerseteTineriEntries([])
+        // Bible verses open with a reading ready to type in.
+        setVerseteTineriEntries(
+          initialTemplate === 'versete_tineri' ? [newReadingEntry(0)] : [],
+        )
       }
     } else if (!isOpen && wasOpenRef.current) {
       // Modal just closed
@@ -217,8 +223,7 @@ export function InsertSlideModal({
         if (result.success) {
           await savePickCount(editingItem.id)
           showToast(t('messages.slideUpdated'), 'success')
-          onSaved?.()
-          onClose()
+          onSaved()
         } else {
           showToast(t('messages.error'), 'error')
         }
@@ -235,8 +240,7 @@ export function InsertSlideModal({
         if (result.success && result.data) {
           await savePickCount(result.data.id)
           showToast(t('messages.slideInserted'), 'success')
-          onSaved?.()
-          onClose()
+          onSaved()
         } else {
           showToast(t('messages.error'), 'error')
         }
@@ -263,8 +267,7 @@ export function InsertSlideModal({
 
       if (result.success) {
         showToast(t('messages.slideUpdated'), 'success')
-        onSaved?.()
-        onClose()
+        onSaved()
       } else {
         showToast(t('messages.error'), 'error')
       }
@@ -281,8 +284,7 @@ export function InsertSlideModal({
 
       if (result.success) {
         showToast(t('messages.slideInserted'), 'success')
-        onSaved?.()
-        onClose()
+        onSaved()
       } else {
         showToast(t('messages.error'), 'error')
       }
@@ -323,7 +325,11 @@ export function InsertSlideModal({
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-line">
           <h2 className="text-base font-semibold text-fg">
-            {isEditMode ? t('insertSlide.editTitle') : t('insertSlide.title')}
+            {isEditMode
+              ? t('insertSlide.editTitle')
+              : initialTemplate
+                ? t(`slideTemplates.${initialTemplate}`)
+                : t('insertSlide.title')}
           </h2>
           <button
             type="button"

@@ -374,6 +374,8 @@ export function SongStageEditor({
     [activeIndex, slides, onSlidesChange],
   )
 
+  // Bumped by each slide added, so the stage opens it with the caret in it.
+  const [editRequest, setEditRequest] = useState(0)
   const handleAdd = useCallback(() => {
     const newSlide: LocalSlide = {
       id: `temp-${Date.now()}`,
@@ -382,6 +384,7 @@ export function SongStageEditor({
     }
     onSlidesChange([...slides, newSlide])
     setActiveId(newSlide.id)
+    setEditRequest((count) => count + 1)
   }, [slides, onSlidesChange])
 
   const handleClone = useCallback(
@@ -538,6 +541,8 @@ export function SongStageEditor({
             onEditText={handleEditText}
             textVersion={textVersion}
             onEditingChange={handleEditingChange}
+            editRequest={editRequest}
+            onAddSlide={slides.length === 0 ? handleAdd : undefined}
           />
           {canvasFooter}
         </div>

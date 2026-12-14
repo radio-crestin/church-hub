@@ -692,11 +692,11 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     async (format: SaveFormat) => {
       if (!song) return
 
-      const result = await saveSong(song, format)
-      if (result.success) {
+      const outcome = await saveSong(song, format)
+      if (outcome === 'saved') {
         showToast(t('messages.savedToFile'), 'success')
-      } else if (result.error) {
-        showToast(result.error, 'error')
+      } else if (outcome === 'failed') {
+        showToast(t('messages.saveToFileFailed'), 'error')
       }
     },
     [song, saveSong, showToast, t],
