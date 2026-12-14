@@ -74,7 +74,7 @@ export function SyncSettingsSection() {
               {t('sections.sync.toggle.description')}
             </p>
             {!connected && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+              <p className="mt-1 text-xs text-fg-label">
                 {t('sections.sync.toggle.notConnectedHint')}
               </p>
             )}
@@ -166,7 +166,7 @@ export function SyncSettingsSection() {
           type="button"
           onClick={syncNow.run}
           disabled={!connected || !enabled || syncNow.isPending}
-          className="inline-flex h-8 items-center gap-2 self-stretch justify-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 sm:self-auto"
+          className="inline-flex h-8 items-center gap-2 self-stretch justify-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50 sm:self-auto"
         >
           {syncNow.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />

@@ -268,7 +268,7 @@ export function LocalBackupPanel({
               onClick={handleBackupNow}
               disabled={!hasPath || local.isBackingUp}
               data-testid="local-backup-now"
-              className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
             >
               {local.isBackingUp ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -319,14 +319,14 @@ export function LocalBackupPanel({
           <div className="mt-4">
             {browseDir && (
               <div
-                className="mb-2 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 dark:bg-amber-900/20"
+                className="mb-2 flex items-center gap-2 rounded-lg bg-field px-3 py-2"
                 data-testid="local-backup-browsing-banner"
               >
                 <FolderSearch
                   strokeWidth={1.5}
-                  className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                  className="h-4 w-4 shrink-0 text-fg-label"
                 />
-                <span className="min-w-0 flex-1 truncate text-xs text-amber-800 dark:text-amber-200">
+                <span className="min-w-0 flex-1 truncate text-xs text-fg-body">
                   {t('sections.backup.local.restoreFrom.browsing', {
                     path: browseDir,
                   })}
@@ -335,7 +335,7 @@ export function LocalBackupPanel({
                   type="button"
                   onClick={() => setBrowseDir(null)}
                   title={t('sections.backup.local.restoreFrom.stopBrowsing')}
-                  className="shrink-0 rounded-md p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/40"
+                  className="shrink-0 rounded-md p-1 text-fg-label hover:bg-hover hover:text-fg"
                 >
                   <X strokeWidth={1.75} className="h-3.5 w-3.5" />
                 </button>
@@ -483,7 +483,7 @@ export function LocalBackupPanel({
             <div className="flex items-start gap-3">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
+                className="mt-0.5 h-5 w-5 shrink-0 text-fg-label"
               />
               <div className="min-w-0">
                 <h3 className="text-base font-semibold text-fg">
@@ -500,7 +500,7 @@ export function LocalBackupPanel({
                 <p className="mt-2 break-all text-xs text-fg-hint">
                   {pendingRestore.path}
                 </p>
-                <p className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-400">
+                <p className="mt-2 text-sm font-medium text-fg">
                   {t('sections.backup.local.restoreModal.warning')}
                 </p>
               </div>
@@ -519,7 +519,7 @@ export function LocalBackupPanel({
                 onClick={handleRestoreConfirm}
                 disabled={local.isRestoring}
                 data-testid="local-backup-restore-confirm"
-                className="inline-flex h-8 items-center gap-2 rounded-lg bg-amber-600 px-3 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {local.isRestoring && (
                   <Loader2 className="h-4 w-4 animate-spin" />
