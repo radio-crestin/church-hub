@@ -9,6 +9,7 @@ import './shims/globals'
 import { answerDurably } from './answerDurably'
 import { bootBrowserServer, prefetchChurchStart } from './bootBrowserServer'
 import { DatabaseHeldError, releaseStorage, type Storage } from './database'
+import { startDemoStandIns } from './demo/startDemoStandIns'
 import { fillLibrary, stopFillingLibrary } from './fillLibrary'
 import { forgetChurchFiles } from './forgetChurchFiles'
 import type {
@@ -69,8 +70,10 @@ async function start(message: StartMessage): Promise<void> {
       report({ type: 'progress', step }),
     )
     storage = booted.storage
-    target = workerTarget(createFetchHandler(), (answer) =>
-      answerDurably(booted.storage, answer),
+    target = workerTarget(
+      createFetchHandler(),
+      (answer) => answerDurably(booted.storage, answer),
+      message.mode === 'demo' ? startDemoStandIns() : undefined,
     )
     session = createTunnelSession(post, target)
     post({

@@ -32,8 +32,9 @@ export async function startPhoneDemo(history: RouterHistory): Promise<boolean> {
     options.language === 'system' ? detectSystemLanguage() : options.language
   try {
     await openDemoServer()
-    // No church computer behind it: its pages say what needs one.
-    setAppRuntime('guest')
+    // No church computer behind it: its pages say what needs one, but
+    // music and the live stream, which it plays on stand-ins.
+    setAppRuntime('demo')
     await Promise.all([addDemoBible(language), seedDemo(options)])
     keepDemoInPageHistory(history)
     return true

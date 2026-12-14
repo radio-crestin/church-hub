@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { hasChurchPc } from '~/features/app-runtime'
+import { hasPcMedia } from '~/features/app-runtime'
 import type { ContentType } from '../constants/content-types'
 import {
   createOBSScene,
@@ -22,7 +22,7 @@ export function useOBSScenes(visibleOnly = false) {
     staleTime: 10 * 1000,
     refetchInterval: 30 * 1000,
     // OBS runs on the church PC: nothing to read with the PC off
-    enabled: hasChurchPc(),
+    enabled: hasPcMedia(),
   })
 
   const updateMutation = useMutation({

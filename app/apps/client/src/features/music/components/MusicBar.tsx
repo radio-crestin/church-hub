@@ -1,4 +1,4 @@
-import { hasChurchPc } from '~/features/app-runtime'
+import { hasPcMedia } from '~/features/app-runtime'
 import { BUILTIN_ITEMS } from '~/features/sidebar-config'
 import { usePermissions } from '~/provider/permissions-provider'
 import { MusicBarPlayer } from './MusicBarPlayer'
@@ -10,6 +10,6 @@ import { MusicBarPlayer } from './MusicBarPlayer'
 export function MusicBar() {
   const { hasPermission } = usePermissions()
   const { permission } = BUILTIN_ITEMS.music
-  if (!hasChurchPc() || (permission && !hasPermission(permission))) return null
+  if (!hasPcMedia() || (permission && !hasPermission(permission))) return null
   return <MusicBarPlayer />
 }

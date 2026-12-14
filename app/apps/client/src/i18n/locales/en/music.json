@@ -125,5 +125,8 @@
     "search": "Search playlists…",
     "noMatch": "No matching playlists",
     "close": "Close"
+  },
+  "demo": {
+    "playlist": "Before the service"
   }
 }
