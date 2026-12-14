@@ -141,21 +141,23 @@ function upsertSong(song: LibrarySong): number | null {
 
   // Slides are replaced wholesale — the aggregate's newer version won.
   db.query('DELETE FROM song_slides WHERE song_id = ?').run(songId)
-  const insertSlide = db.query(
-    `INSERT INTO song_slides (song_id, content, chords, label, notes, style_overrides, sort_order, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-  for (const slide of song.slides) {
-    insertSlide.run(
-      songId,
-      slide.content,
-      slide.chords,
-      slide.label,
-      slide.notes,
-      slide.styleOverrides ?? null,
-      slide.sortOrder,
-      song.updatedAt,
-      song.updatedAt,
+  // One statement for them all: a first sync inserts ~150,000.
+  if (song.slides.length > 0) {
+    db.query(
+      `INSERT INTO song_slides (song_id, content, chords, label, notes, style_overrides, sort_order, created_at, updated_at)
+       VALUES ${song.slides.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+    ).run(
+      ...song.slides.flatMap((slide) => [
+        songId,
+        slide.content,
+        slide.chords,
+        slide.label,
+        slide.notes,
+        slide.styleOverrides ?? null,
+        slide.sortOrder,
+        song.updatedAt,
+        song.updatedAt,
+      ]),
     )
   }
   return songId
