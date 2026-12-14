@@ -2,19 +2,13 @@ import { Book, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Combobox } from '~/ui/combobox'
 import { ConfirmModal } from '~/ui/modal'
+import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast'
 import { useDeleteTranslation } from '../hooks'
 import { useSelectedBibleTranslations } from '../hooks/useSelectedBibleTranslations'
 
-interface BibleTranslationsManagerProps {
-  portalContainer?: HTMLElement | null
-}
-
-export function BibleTranslationsManager({
-  portalContainer,
-}: BibleTranslationsManagerProps) {
+export function BibleTranslationsManager() {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const [deleteConfirm, setDeleteConfirm] = useState<{
@@ -164,15 +158,13 @@ export function BibleTranslationsManager({
             <label className="block text-sm font-medium text-fg-body mb-1">
               {t('sections.bible.primaryVersion')}
             </label>
-            <Combobox
+            <Select
               options={primaryOptions}
               value={primaryTranslation?.id ?? null}
               onChange={handlePrimaryChange}
+              onClear={() => handlePrimaryChange(null)}
               onDelete={handleDeleteRequest}
               placeholder={t('sections.bible.selectPrimary')}
-              allowClear
-              allowDelete
-              portalContainer={portalContainer}
             />
             <p className="text-xs text-fg-hint mt-1">
               {t('sections.bible.primaryDescription')}
@@ -184,16 +176,14 @@ export function BibleTranslationsManager({
             <label className="block text-sm font-medium text-fg-body mb-1">
               {t('sections.bible.secondaryVersion')}
             </label>
-            <Combobox
+            <Select
               options={secondaryOptions}
               value={secondaryTranslation?.id ?? null}
               onChange={handleSecondaryChange}
+              onClear={() => handleSecondaryChange(null)}
               onDelete={handleDeleteRequest}
               placeholder={t('sections.bible.selectSecondary')}
               disabled={!primaryTranslation}
-              allowClear
-              allowDelete
-              portalContainer={portalContainer}
             />
             <p className="text-xs text-fg-hint mt-1">
               {t('sections.bible.secondaryDescription')}
