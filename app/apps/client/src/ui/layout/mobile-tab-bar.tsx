@@ -65,7 +65,7 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
               className={tabClass(isActive)}
             >
               <Icon size={20} strokeWidth={1.5} />
-              <span className="truncate max-w-full px-1">
+              <span className="truncate max-w-full">
                 {SHORT_LABEL_KEYS[item.id]
                   ? t(SHORT_LABEL_KEYS[item.id])
                   : item.label}
