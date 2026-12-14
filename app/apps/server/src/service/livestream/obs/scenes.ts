@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { obsConnection } from './websocket-client'
 import { getDatabase } from '../../../db'
 import { obsScenes } from '../../../db/schema'
+import { emitMixingEvent } from '../../mixing/mixingEvents'
 import type { ContentType, OBSScene } from '../types'
 
 function parseShortcuts(shortcuts: string): string[] {
@@ -237,10 +238,15 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
   }
 }
 
-/** Removes a scene. Its sound override in Mixing stays (orphaned) until someone who may edit mixing removes it. */
+/**
+ * Removes a scene. Its sound override in Mixing stays (orphaned) until
+ * someone who may edit mixing removes it; an open Mixing page hears it
+ * (`mixing_changed`, `what: mixes`).
+ */
 export async function deleteScene(id: number): Promise<void> {
   const db = getDatabase()
   await db.delete(obsScenes).where(eq(obsScenes.id, id))
+  emitMixingEvent({ type: 'mixes' })
 }
 
 export interface SceneShortcut {
