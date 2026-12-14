@@ -1,3 +1,5 @@
+import { isSyncing } from './isSyncing'
+import { queueSeededUser } from './queueSeededUser'
 import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
 import { withTriggersSuppressed } from '../../service/sync/syncStateStore'
@@ -24,24 +26,41 @@ const ADDED_PERMISSIONS: Record<
 
 /**
  * Grants each added permission to the default account this database has,
- * once (seedOnce): one the church took away later stays away. Like the
- * account's own seed, it is not queued for sync (its triggers off): every
- * device of a church grants it on its upgrade.
+ * once (seedOnce): one the church took away later stays away. An install
+ * that syncs sends the account to its church as an edit (dated now), so its
+ * other devices get it too; one that doesn't keeps the seeded date, and the
+ * church's copy wins when it joins.
  */
 export function grantDefaultAccountPermissions(db: Database): void {
   db.transaction(() => {
     for (const account of DEFAULT_ACCOUNTS) {
       for (const permission of ADDED_PERMISSIONS[account.key]) {
-        seedOnce(db, `user_permission:${account.key}:${permission}`, () =>
-          withTriggersSuppressed(() =>
-            db.run(
-              `INSERT OR IGNORE INTO user_permissions (user_id, permission)
-               SELECT id, ? FROM users WHERE uuid = ?`,
-              [permission, account.uuid],
-            ),
-          ),
-        )
+        seedOnce(db, `user_permission:${account.key}:${permission}`, () => {
+          if (grant(db, account.uuid, permission) && isSyncing(db)) {
+            sendToChurch(db, account.uuid)
+          }
+        })
       }
     }
   })()
+}
+
+/** Whether the account is here and lacked the permission. */
+function grant(db: Database, uuid: string, permission: Permission): boolean {
+  return (
+    withTriggersSuppressed(() =>
+      db.run(
+        `INSERT OR IGNORE INTO user_permissions (user_id, permission)
+         SELECT id, ? FROM users WHERE uuid = ?`,
+        [permission, uuid],
+      ),
+    ).changes > 0
+  )
+}
+
+function sendToChurch(db: Database, uuid: string): void {
+  withTriggersSuppressed(() =>
+    db.run('UPDATE users SET updated_at = unixepoch() WHERE uuid = ?', [uuid]),
+  )
+  queueSeededUser(db, uuid)
 }

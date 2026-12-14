@@ -96,11 +96,14 @@ async function signedInAs(
   return guest
 }
 
-async function restartPc(edit?: Parameters<typeof withDatabase>[1]) {
+async function restartPc(
+  edit?: Parameters<typeof withDatabase>[1],
+  env?: Record<string, string>,
+) {
   await api.dispose()
   await pc.stop()
   if (edit) withDatabase(pc.databasePath, edit)
-  await pc.start()
+  await pc.start(env)
   api = await pc.adminRequest()
 }
 
@@ -336,5 +339,43 @@ test('an update gives Worship team the screens once; one the church took away st
   const kept = await worshipTeamPermissions()
   for (const permission of SCREEN_PERMISSIONS) {
     expect(kept).not.toContain(permission)
+  }
+})
+
+test('on an install that syncs, the granted account goes to the church as an edit', async () => {
+  const before = Math.floor(Date.now() / 1000)
+  // A version before the screens, syncing with a church that is out of
+  // reach just now: what it sends waits in the outbox.
+  await restartPc(
+    (db) => {
+      takeScreens(db, { neverGranted: true })
+      db.prepare('UPDATE users SET updated_at = 0 WHERE uuid = ?').run(
+        WORSHIP_TEAM_ACCOUNT.uuid,
+      )
+      db.prepare('DELETE FROM sync_pending').run()
+      db.prepare('INSERT INTO sync_config (sync_enabled) VALUES (1)').run()
+    },
+    { CHURCH_HUB_SYNC_URL: 'http://127.0.0.1:9' },
+  )
+  try {
+    expect(sorted(await worshipTeamPermissions())).toEqual(
+      sorted(WORSHIP_TEAM_ACCOUNT.permissions),
+    )
+    const sent = withDatabase(pc.databasePath, (db) => ({
+      updatedAt: (
+        db
+          .prepare('SELECT updated_at FROM users WHERE uuid = ?')
+          .get(WORSHIP_TEAM_ACCOUNT.uuid) as { updated_at: number }
+      ).updated_at,
+      queued: db
+        .prepare(
+          "SELECT 1 FROM sync_pending WHERE entity_type = 'user' AND entity_uuid = ?",
+        )
+        .all(WORSHIP_TEAM_ACCOUNT.uuid).length,
+    }))
+    expect(sent.updatedAt).toBeGreaterThanOrEqual(before)
+    expect(sent.queued).toBe(1)
+  } finally {
+    await restartPc((db) => db.prepare('DELETE FROM sync_config').run())
   }
 })
