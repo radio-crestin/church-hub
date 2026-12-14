@@ -25,6 +25,8 @@ const LOG_PREFIX = '[MusicPlayer]'
 const SETTING_VOLUME = 'music_player_volume'
 const SETTING_QUEUE_ORDER = 'music_player_queue_order'
 const SETTING_CURRENT_INDEX = 'music_player_current_index'
+const SETTING_LOOP = 'music_player_loop'
+const SETTING_START_AT_ZERO_VOLUME = 'music_player_start_at_zero_volume'
 
 // Audio server URL (Tauri's embedded rodio audio server; the e2e suite points
 // it at a stand-in)
@@ -60,6 +62,8 @@ let playerState: MusicPlayerState = {
   volume: DEFAULT_VOLUME,
   isMuted: false,
   queueOrder: 'in_order',
+  loop: false,
+  startAtZeroVolume: false,
   currentIndex: -1,
   queueLength: 0,
   currentTrack: null,
@@ -113,16 +117,28 @@ function persistPlayerSettings(): void {
     key: SETTING_CURRENT_INDEX,
     value: String(playerState.currentIndex),
   })
+  upsertSetting('app_settings', {
+    key: SETTING_LOOP,
+    value: String(playerState.loop),
+  })
+  upsertSetting('app_settings', {
+    key: SETTING_START_AT_ZERO_VOLUME,
+    value: String(playerState.startAtZeroVolume),
+  })
 }
 
 function loadPersistedSettings(): {
   volume: number
   queueOrder: QueueOrder
   currentIndex: number
+  loop: boolean
+  startAtZeroVolume: boolean
 } {
   const volumeSetting = getSetting('app_settings', SETTING_VOLUME)
   const orderSetting = getSetting('app_settings', SETTING_QUEUE_ORDER)
   const indexSetting = getSetting('app_settings', SETTING_CURRENT_INDEX)
+  const isOn = (key: string) =>
+    getSetting('app_settings', key)?.value === 'true'
 
   // Rounded: older versions saved the audio server's float (36.99…)
   const savedVolume = Number(volumeSetting?.value)
@@ -133,7 +149,13 @@ function loadPersistedSettings(): {
     QUEUE_ORDERS.find((order) => order === orderSetting?.value) ?? 'in_order'
   const currentIndex = indexSetting ? Number(indexSetting.value) : -1
 
-  return { volume, queueOrder, currentIndex }
+  return {
+    volume,
+    queueOrder,
+    currentIndex,
+    loop: isOn(SETTING_LOOP),
+    startAtZeroVolume: isOn(SETTING_START_AT_ZERO_VOLUME),
+  }
 }
 
 /**
@@ -258,8 +280,10 @@ export async function initializeMusicPlayer(): Promise<boolean> {
 function restorePlayerState(): void {
   const persisted = loadPersistedSettings()
   updateState({
-    volume: persisted.volume,
+    volume: persisted.startAtZeroVolume ? 0 : persisted.volume,
     queueOrder: persisted.queueOrder,
+    loop: persisted.loop,
+    startAtZeroVolume: persisted.startAtZeroVolume,
   })
   refreshQueueState()
 
@@ -313,13 +337,16 @@ async function loadAndPlayFile(filePath: string): Promise<void> {
 }
 
 // The queue is kept in its chosen order (see setQueueOrder), so the next
-// track is always the one after the current.
+// track is always the one after the current; after the last, the first when
+// the queue repeats.
 async function playNext(): Promise<void> {
   const queueLength = getQueueLength()
   const nextIndex = playerState.currentIndex + 1
 
   if (nextIndex < queueLength) {
     await playAtIndex(nextIndex)
+  } else if (playerState.loop && queueLength > 0) {
+    await playAtIndex(0)
   } else {
     updateState({
       isPlaying: false,
@@ -529,6 +556,21 @@ export function setQueueOrder(order: QueueOrder): void {
   persistPlayerSettings()
   orderUpcoming(order, playerState.currentIndex)
   refreshQueueState()
+}
+
+/** Whether the queue starts again from its first track after the last. */
+export function setLoop(loop: boolean): void {
+  updateState({ loop })
+  persistPlayerSettings()
+}
+
+/**
+ * Whether the volume starts at 0 each time Church Hub starts, instead of at
+ * the last one set.
+ */
+export function setStartAtZeroVolume(enabled: boolean): void {
+  updateState({ startAtZeroVolume: enabled })
+  persistPlayerSettings()
 }
 
 /** Orders newly added tracks among the upcoming ones by the queue order. */
