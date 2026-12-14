@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isServiceUnreachable } from '~/features/backend-status/utils/isServiceUnreachable'
 import { useToast } from '~/ui/toast'
+import { formatDateTime } from '~/utils/formatDateTime'
 import { SyncChangesList } from './SyncChangesList'
 import { SyncPendingList } from './SyncPendingList'
 import { useSyncConfig } from '../hooks/useSyncConfig'
@@ -12,18 +13,13 @@ import { useSyncStatus } from '../hooks/useSyncStatus'
 
 const POLL_INTERVAL_OPTIONS_MINUTES = [1, 5, 15, 30]
 
-function formatDate(ms: number | null): string {
-  if (!ms) return '—'
-  return new Date(ms).toLocaleString()
-}
-
 /**
  * Settings card for the Google Drive library sync: enable toggle, poll
  * interval, last sync/error info and a manual "Sync now" action. Rendered
  * below the backup section since sync rides on the same Drive connection.
  */
 export function SyncSettingsSection() {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
   const statusQuery = useSyncStatus()
   const { updateConfig, isUpdating } = useSyncConfig()
@@ -143,7 +139,7 @@ export function SyncSettingsSection() {
             <Clock strokeWidth={1.75} className="h-3.5 w-3.5" />
             {t('sections.sync.status.lastSync')}:{' '}
             {status?.lastSyncAt
-              ? formatDate(status.lastSyncAt)
+              ? formatDateTime(status.lastSyncAt, i18n.language)
               : t('sections.sync.status.never')}
           </p>
           {(status?.pendingCount ?? 0) > 0 && (

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
@@ -87,5 +88,14 @@ test.describe('Local backup card', () => {
     await expect(page.getByTestId('local-backup-path')).not.toHaveText(folder)
     const cleared = await (await request.get('/api/backup/status')).json()
     expect(cleared.data.localBackupPath).toBeNull()
+  })
+
+  test('a backup reads its date in the app language', async ({ page }) => {
+    await setAppLanguage(page, 'ro')
+    await page.goto('/settings/backup')
+    const row = page.getByTestId('local-backup-row').first()
+    // "14.12.2026, 15:32:24", not "12/14/2026, 3:32:24 PM".
+    await expect(row).toContainText(/\d{1,2}\.\d{1,2}\.\d{4}, \d{1,2}:\d{2}/)
+    await expect(row).not.toContainText(/[AP]M/)
   })
 })

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
+import { formatDateTime } from '~/utils/formatDateTime'
 import { isTauri } from '~/utils/isTauri'
 import { useLocalBackup } from '../hooks/useLocalBackup'
 import type { LocalBackupFile } from '../service'
@@ -23,11 +24,6 @@ function formatBytes(bytes: number): string {
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`
-}
-
-function formatDate(ms: number): string {
-  if (!ms) return '—'
-  return new Date(ms).toLocaleString()
 }
 
 interface LocalBackupPanelProps {
@@ -56,7 +52,7 @@ export function LocalBackupPanel({
   lastLocalBackupAt,
   isLoading,
 }: LocalBackupPanelProps) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
   const hasPath = !!localBackupPath
   // A folder the operator is looking inside to restore from. Separate from the
@@ -299,7 +295,7 @@ export function LocalBackupPanel({
               buttons above onto a second row. */}
           <p className="mt-2 truncate text-xs text-fg-hint">
             {t('sections.backup.local.lastBackup')}:{' '}
-            {formatDate(lastLocalBackupAt ?? 0)}
+            {formatDateTime(lastLocalBackupAt ?? 0, i18n.language)}
           </p>
 
           {/* Restore-from folder, typed where there is no native picker */}
@@ -388,7 +384,7 @@ export function LocalBackupPanel({
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm text-fg-body">
-                          {formatDate(file.createdAtMs)}
+                          {formatDateTime(file.createdAtMs, i18n.language)}
                           {file.appVersion ? ` · v${file.appVersion}` : ''}
                         </p>
                         <p className="truncate text-xs text-fg-hint">
@@ -495,7 +491,10 @@ export function LocalBackupPanel({
                 </h3>
                 <p className="mt-2 text-sm text-fg-label">
                   {t('sections.backup.local.restoreModal.message', {
-                    date: formatDate(pendingRestore.createdAtMs),
+                    date: formatDateTime(
+                      pendingRestore.createdAtMs,
+                      i18n.language,
+                    ),
                   })}
                 </p>
                 <p className="mt-2 break-all text-xs text-fg-hint">
