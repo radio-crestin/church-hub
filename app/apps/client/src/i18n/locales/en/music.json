@@ -75,6 +75,7 @@
     "next": "Next track",
     "play": "Play",
     "pause": "Pause",
+    "stop": "Stop",
     "resume": "Resume",
     "volume": "Volume",
     "position": "Position in track",
@@ -96,6 +97,11 @@
   "bar": {
     "openMusic": "{{title}}, open in Music",
     "close": "Close the music player"
+  },
+  "controls": {
+    "playTrack": "Play {{title}}",
+    "pauseTrack": "Pause {{title}}",
+    "volume": "Music volume"
   },
   "playlist": {
     "title": "Playlists",
