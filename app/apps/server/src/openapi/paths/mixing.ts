@@ -10,7 +10,7 @@ const consoleKind = {
   type: 'string',
   enum: ['x32', 'xair', 'practice'],
   description:
-    '`x32`: an X32 or M32 (OSC port 10023). `xair`: an X Air XR12/16/18 or MR18 (10024). `practice`: the built-in practice mixer, an offline X32 with a small band, for demos and tests.',
+    '`x32`: an X32 or M32 (OSC port 10023). `xair`: an X Air XR12/16/18 or MR18 (10024). `practice`: the demo mixer, an X32 simulated in the server (never on the network) with a church’s channels, for trying Mixing, the landing’s demo and tests.',
 }
 
 const status = {

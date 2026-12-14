@@ -4,7 +4,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
  * Every setting of the console's parameter table, not only mutes and
  * faders: GET /api/mixing/settings lists a part of the console with its live
  * values, POST /api/mixing/apply writes a setting (checked against the
- * table), and a scene's override of a setting reaches the practice mixer
+ * table), and a scene's override of a setting reaches the demo mixer
  * when the scene goes on air, the default mix untouched.
  */
 

@@ -29,6 +29,7 @@ export {
   readConsoleSettings,
 } from './console/readConsoleSettings'
 export { readMixValues } from './console/readMixValues'
+export { DEMO_CONSOLE } from './demoConsole'
 export { onMixingEvent } from './mixingEvents'
 export { parseMixParam, parseMixValue, parseMixValues } from './parseMixValues'
 export { forgetConsole, saveConsole } from './savedConsole'
