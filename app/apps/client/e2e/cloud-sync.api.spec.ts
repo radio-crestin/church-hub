@@ -83,6 +83,27 @@ function changesUrl(churchId: string): string {
   return `${service.url}/sync/churches/${churchId}/changes`
 }
 
+/** A synced song's fields, none of them set (types.ts LibrarySong). */
+const EMPTY_SONG_FIELDS = {
+  categoryUuid: null,
+  groupUuid: null,
+  sourceFilename: null,
+  author: null,
+  copyright: null,
+  ccli: null,
+  tempo: null,
+  timeSignature: null,
+  theme: null,
+  altTheme: null,
+  hymnNumber: null,
+  keyLine: null,
+  presentationOrder: null,
+  tagUuids: [],
+  presentationCount: 0,
+  lastPresentedAt: null,
+  lastManualEdit: null,
+}
+
 async function phoneWrite(churchId: string, token: string, changes: unknown) {
   const response = await fetch(changesUrl(churchId), {
     method: 'POST',
@@ -289,6 +310,74 @@ test.describe
       expect(stale.body.conflicts).toEqual([
         { type: 'song', uuid: songUuid, version: accepted.body.seq },
       ])
+    })
+
+    test('a song with many slides goes in whole; one over the cap is left out, and the rest still applies', async ({
+      request,
+    }) => {
+      const user = await request.post('/api/users', {
+        data: {
+          name: `E2E Cloud Author ${Date.now()}`,
+          permissions: ['songs.view', 'songs.create'],
+        },
+      })
+      const userId = (await user.json()).data.user.id as number
+      const device = await request.post('/api/sync/cloud/devices', {
+        data: { userId, name: 'E2E author phone' },
+      })
+      const { token } = (await device.json()).data
+      const run = Date.now()
+      const song = (title: string, slideCount: number) => ({
+        type: 'song',
+        uuid: `e2e-slides-${slideCount}-${run}`,
+        op: 'upsert',
+        baseVersion: 0,
+        data: {
+          uuid: `e2e-slides-${slideCount}-${run}`,
+          title,
+          ...EMPTY_SONG_FIELDS,
+          createdAt: Math.floor(run / 1000),
+          updatedAt: Math.floor(run / 1000),
+          slides: Array.from({ length: slideCount }, (_, n) => ({
+            content: `<p>Strofa ${n + 1}</p>`,
+            chords: null,
+            label: null,
+            notes: null,
+            styleOverrides: null,
+            sortOrder: n,
+          })),
+        },
+      })
+      const long = song(`E2E Many Slides ${run}`, 250)
+      const tooLong = song(`E2E Too Many Slides ${run}`, 1001)
+      const after = song(`E2E After The Long Ones ${run}`, 1)
+      const written = await phoneWrite(churchId, token, [long, tooLong, after])
+      expect(written.status, JSON.stringify(written.body)).toBe(200)
+
+      const localId = async (title: string) => {
+        const res = await request.get(
+          `/api/songs/search?q=${encodeURIComponent(title)}`,
+        )
+        const hits = (await res.json()).data as { id: number; title: string }[]
+        return hits.find((hit) => hit.title === title)?.id
+      }
+      await syncUntil(
+        request,
+        async () => (await localId(after.data.title)) !== undefined,
+      )
+      const longId = await localId(long.data.title)
+      expect(longId).toBeDefined()
+      const slides = (await (await request.get(`/api/songs/${longId}`)).json())
+        .data.slides as { content: string; sortOrder: number }[]
+      expect(slides).toHaveLength(250)
+      expect(slides.at(-1)).toMatchObject({
+        content: '<p>Strofa 250</p>',
+        sortOrder: 249,
+      })
+      expect(await localId(tooLong.data.title)).toBeUndefined()
+      // Nothing wedged: the PC's next cycles succeed.
+      const cycle = await request.post('/api/sync/now')
+      expect(cycle.status(), await cycle.text()).toBe(200)
     })
 
     test('revoking the phone moves the church to a new secret path, and the PC follows', async ({

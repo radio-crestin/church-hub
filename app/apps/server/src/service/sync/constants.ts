@@ -17,3 +17,9 @@ export const TOMBSTONE_RETENTION_DAYS = 90
 
 /** Cap on rows kept in the sync_updates feed (older seen rows are pruned). */
 export const MAX_SYNC_UPDATES = 200
+
+/**
+ * Slides a synced song may have (the largest real one has ~50): a song
+ * over it is left out of an apply, logged, instead of being written.
+ */
+export const MAX_SLIDES_PER_SONG = 1000
