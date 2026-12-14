@@ -55,8 +55,8 @@ test.describe('Bible bookmarks', () => {
 
   test.beforeEach(async ({ page }) => {
     await clearBookmarks(page)
-    // A verse left on screen by an earlier test opens /bible on it instead of
-    // on the book list the tests walk down from.
+    // A verse left on screen by an earlier test would be live in the
+    // chapters the tests open.
     await page.request.post('/api/presentation/clear-temporary').catch(() => {})
   })
 

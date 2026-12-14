@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { revealSearchField } from '~/ui/layout/revealSearchField'
 import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
 import { ClearSearchButton, HighlightedText } from '~/ui/search'
+import { isTouchScreen } from '~/utils/isTouchScreen'
 import { BooksList } from './BooksList'
 import { ChaptersGrid } from './ChaptersGrid'
 import { VersesList } from './VersesList'
@@ -224,9 +226,10 @@ export function BibleNavigationPanel({
   // Use provided onGoBack or fallback to navigation's goBack
   const handleGoBack = onGoBack ?? goBack
 
-  // Auto-focus search input on mount
+  // Opening the page focuses the search, where there's a keyboard to type
+  // with: on a touch screen it would pop the on-screen keyboard up.
   useEffect(() => {
-    searchInputRef.current?.focus()
+    if (!isTouchScreen()) searchInputRef.current?.focus({ preventScroll: true })
   }, [])
 
   // Focus search input when focusTrigger changes (from keyboard shortcut).
@@ -446,7 +449,11 @@ export function BibleNavigationPanel({
   useEffect(() => {
     const isShowingSearchResults = isTextSearchActive && state.level === 'books'
     // Focus when transitioning TO search results view
-    if (isShowingSearchResults && !wasShowingSearchResultsRef.current) {
+    if (
+      isShowingSearchResults &&
+      !wasShowingSearchResultsRef.current &&
+      !isTouchScreen()
+    ) {
       searchInputRef.current?.focus()
     }
     wasShowingSearchResultsRef.current = isShowingSearchResults
@@ -537,6 +544,7 @@ export function BibleNavigationPanel({
             />
             <input
               ref={searchInputRef}
+              data-testid="bible-search"
               data-slide-navigation=""
               type="text"
               value={localQuery}
@@ -558,6 +566,7 @@ export function BibleNavigationPanel({
               onFocus={(e) => {
                 e.target.select()
                 hasSelectedAllRef.current = true
+                revealSearchField(e.target)
               }}
               onBlur={() => {
                 hasSelectedAllRef.current = false
