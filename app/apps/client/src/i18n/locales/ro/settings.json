@@ -372,7 +372,8 @@
         "displays": "Ecrane",
         "users": "Administrarea utilizatorilor",
         "song_key": "Gamele cântărilor",
-        "logs": "Jurnale"
+        "logs": "Jurnale",
+        "chat": "Mesaje"
       },
       "permissionLabels": {
         "songs.view": "Vizualizare cântări",
@@ -416,7 +417,8 @@
         "song_key.view": "Vizualizarea gamelor cântărilor",
         "song_key.edit": "Editarea gamelor cântărilor",
         "logs.view": "Vizualizarea jurnalelor aplicației",
-        "logs.clear": "Ștergerea jurnalelor aplicației"
+        "logs.clear": "Ștergerea jurnalelor aplicației",
+        "chat.use": "Citirea și trimiterea mesajelor"
       },
       "actions": {
         "edit": "Editează",

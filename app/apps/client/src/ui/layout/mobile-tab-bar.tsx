@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useChatUnreadBadge } from '~/features/chat'
 import { useSidebarConfig } from '~/features/sidebar-config'
 import { useSidebarItemClick } from '../sidebar/use-sidebar-item-click'
 import { useSidebarMenuItems } from '../sidebar/use-sidebar-menu-items'
@@ -33,6 +34,8 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
   // until then the bar stays empty, so "More" never shows alone, full
   // width, and then shrinks as the other tabs arrive.
   const { isLoading: pagesLoading } = useSidebarConfig()
+  // New messages wait under "More" (the Messages page is there).
+  const hasUnreadMessages = useChatUnreadBadge() !== undefined
 
   const tabs = TAB_ITEM_IDS.flatMap((id) => {
     const item = menuItems.find((menuItem) => menuItem.id === id)
@@ -78,9 +81,19 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
           type="button"
           data-testid="mobile-tab-more"
           onClick={onOpenMore}
+          aria-label={hasUnreadMessages ? t('tabs.moreUnread') : undefined}
           className={tabClass(false)}
         >
-          <Menu size={20} strokeWidth={1.5} />
+          <span className="relative">
+            <Menu size={20} strokeWidth={1.5} />
+            {hasUnreadMessages && (
+              <span
+                aria-hidden
+                data-testid="mobile-tab-more-unread"
+                className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-panel"
+              />
+            )}
+          </span>
           <span>{t('tabs.more')}</span>
         </button>
       )}
