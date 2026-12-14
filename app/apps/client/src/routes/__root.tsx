@@ -26,6 +26,7 @@ import {
   KioskWakeLockManager,
 } from '~/features/kiosk'
 import { OnboardingGate } from '~/features/onboarding'
+import { SocketFollowsSignIn } from '~/features/presentation/components'
 import { WebSocketProvider } from '~/features/presentation/context'
 import {
   useAutoOpenScreens,
@@ -167,6 +168,7 @@ function MainLayout() {
               <I18nProvider>
                 <ToastProvider>
                   <ServerChangedNotice />
+                  <SocketFollowsSignIn />
                   <ServerTabAsleepNotice />
                   <LoginPairingPrompt />
                   <LoginGate>

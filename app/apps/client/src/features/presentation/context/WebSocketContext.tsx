@@ -23,7 +23,7 @@ import {
 import type { ChordMapping, SlideStyleOverride } from '~/features/songs/types'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
 import { refreshConsent } from '~/posthog'
-import { getStoredUserToken } from '~/service/api-url'
+import { signedSocketUrl, withoutToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
@@ -258,6 +258,8 @@ const MAX_MISSED_PONGS = 3 // After 3 missed pongs, consider connection dead
 interface WebSocketContextValue {
   status: WebSocketStatus
   send: (message: Record<string, unknown>) => Promise<boolean>
+  /** Opens the socket again as whoever is signed in now. */
+  reopen: () => Promise<void>
   debugInfo: WebSocketDebugInfo
   songUpdateTimestamp: number | null
 }
@@ -613,10 +615,14 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       }
       wsUrl = apiUrl.replace(/^http/, 'ws')
     }
-    wsUrl = wsUrl + '/ws'
+    wsUrl = signedSocketUrl(wsUrl)
 
     setStatus('connecting')
-    setDebugInfo((prev) => ({ ...prev, status: 'connecting', url: wsUrl }))
+    setDebugInfo((prev) => ({
+      ...prev,
+      status: 'connecting',
+      url: withoutToken(wsUrl),
+    }))
 
     try {
       const ws = new WebSocket(wsUrl)
@@ -787,16 +793,14 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       }
       wsUrl = apiUrl.replace(/^http/, 'ws')
     }
-    wsUrl = wsUrl + '/ws'
-
-    // Add auth token as query parameter
-    const token = getStoredUserToken()
-    if (token) {
-      wsUrl = `${wsUrl}?token=${encodeURIComponent(token)}`
-    }
+    wsUrl = signedSocketUrl(wsUrl)
 
     setStatus('connecting')
-    setDebugInfo((prev) => ({ ...prev, status: 'connecting', url: wsUrl }))
+    setDebugInfo((prev) => ({
+      ...prev,
+      status: 'connecting',
+      url: withoutToken(wsUrl),
+    }))
 
     try {
       const ws = await TauriWebSocket.connect(wsUrl)
@@ -1038,6 +1042,18 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   connectRef.current = connect
   disconnectRef.current = disconnect
 
+  // A socket signs in when it opens: another account opens a new one now,
+  // without the old one's close scheduling a reconnect of its own.
+  const reopen = useCallback(async () => {
+    const native = nativeWsRef.current
+    if (native) {
+      native.onclose = null
+      native.onerror = null
+    }
+    await disconnectRef.current()
+    connectRef.current()
+  }, [])
+
   // Connect on mount, disconnect on unmount
   useEffect(() => {
     connectRef.current()
@@ -1051,10 +1067,11 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     () => ({
       status,
       send,
+      reopen,
       debugInfo,
       songUpdateTimestamp,
     }),
-    [status, send, debugInfo, songUpdateTimestamp],
+    [status, send, reopen, debugInfo, songUpdateTimestamp],
   )
 
   return (
