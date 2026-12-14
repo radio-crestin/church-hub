@@ -11,6 +11,7 @@ import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
+import { appBaseOf } from './helpers/web-sign-in'
 
 /**
  * On the web app the theme is the device's own, for any account: a new
@@ -44,6 +45,12 @@ async function churchTheme(request: APIRequestContext) {
 }
 
 const html = (page: Page) => page.locator('html')
+
+/** The theme picker's labels, in either language the device may show. */
+const THEME_LABEL = {
+  system: /System default|Ca în sistem/,
+  dark: /^(Dark|Întunecată)$/,
+} as const
 
 async function pickTheme(page: Page, theme: 'light' | 'dark') {
   await page.getByTestId('mobile-tab-more').click()
@@ -145,6 +152,39 @@ test.describe
         await page.emulateMedia({ colorScheme: 'light' })
         await page.reload()
         await waitForApp(page)
+        await expect(html(page)).toHaveClass(/\bdark\b/)
+      } finally {
+        await phone.close()
+      }
+      expect(await churchTheme(request)).toBe(before)
+    })
+
+    test('Settings › Appearance starts on System and changes the theme for good', async ({
+      browser,
+      request,
+    }) => {
+      const before = await churchTheme(request)
+      const { phone, page } = await memberPhone(browser, 'light')
+      try {
+        await page.goto(
+          `${publicApp.url}${appBaseOf(page)}/settings/appearance`,
+        )
+        await waitForApp(page)
+        const picker = page.getByTestId('theme-preference')
+        await expect(picker).toBeEnabled()
+        await expect(picker).toHaveText(THEME_LABEL.system)
+        await expect(html(page)).toHaveClass(/\blight\b/)
+
+        await picker.click()
+        await page
+          .locator('[data-testid="theme-preference-option"][data-value="dark"]')
+          .getByRole('button')
+          .click()
+        await expect(html(page)).toHaveClass(/\bdark\b/)
+
+        await page.reload()
+        await waitForApp(page)
+        await expect(picker).toHaveText(THEME_LABEL.dark)
         await expect(html(page)).toHaveClass(/\bdark\b/)
       } finally {
         await phone.close()

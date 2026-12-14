@@ -41,7 +41,12 @@
           'church-hub-theme': theme === 'light' || theme === 'dark' ? theme
             : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark',
         };
-        if (lang === 'ro' || lang === 'en') seed['church-hub-language'] = lang;
+        // The theme and language a visitor's device keeps (device-preferences).
+        if (theme === 'light' || theme === 'dark') seed['church-hub-theme-preference'] = theme;
+        if (lang === 'ro' || lang === 'en') {
+          seed['church-hub-language'] = lang;
+          seed['church-hub-language-preference'] = lang;
+        }
         Object.defineProperty(window, 'localStorage', { value: memoryStorage(seed), configurable: true });
         Object.defineProperty(window, 'sessionStorage', { value: memoryStorage({}), configurable: true });
       })();
@@ -56,11 +61,11 @@
         document.body && (document.body.style.backgroundColor = '#000000');
       } else {
         // Set theme immediately to avoid flash (only for non-screen routes).
-        // The phone app (build:phone), until a theme is chosen, takes the
-        // phone's light or dark appearance and follows it; the others start dark.
+        // The phone app and the web app, until a theme is chosen, take the
+        // device's light or dark appearance and follow it; the others start dark.
         var chosenTheme = localStorage.getItem('church-hub-theme');
-        var followsPhone = !chosenTheme && '%VITE_PHONE_APP%' === '1';
-        var phoneLight = matchMedia('(prefers-color-scheme: light)');
+        var followsDevice = !chosenTheme && '%VITE_THEME_FOLLOWS_DEVICE%' === '1';
+        var deviceLight = matchMedia('(prefers-color-scheme: light)');
         var showTheme = function (theme) {
           [document.documentElement, document.body].forEach(function (element) {
             if (!element) return;
@@ -68,9 +73,9 @@
             element.classList.add(theme);
           });
         };
-        showTheme(chosenTheme || (followsPhone && phoneLight.matches ? 'light' : 'dark'));
-        if (followsPhone) {
-          phoneLight.addEventListener('change', function (event) {
+        showTheme(chosenTheme || (followsDevice && deviceLight.matches ? 'light' : 'dark'));
+        if (followsDevice) {
+          deviceLight.addEventListener('change', function (event) {
             if (localStorage.getItem('church-hub-theme')) return;
             showTheme(event.matches ? 'light' : 'dark');
           });

@@ -77,6 +77,7 @@ function AppearanceSettings() {
           onChange={(val) => setThemePreference(val as ThemePreference)}
           disabled={isThemeLoading}
           allowClear={false}
+          testId="theme-preference"
         />
         <p className="text-xs text-fg-label">
           {t('sections.theme.description')}
