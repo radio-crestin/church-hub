@@ -228,27 +228,55 @@ async function jitProbe(binaryPath: string): Promise<boolean> {
   )
 }
 
+/**
+ * How the sidecar's MIDI start-up ended, from its log (the warm-up may
+ * outlast the status request): the module loaded from `modulePath`, CoreMIDI
+ * refused a client (macOS), or neither within 30 s.
+ */
+async function midiLoadOutcome(
+  modulePath: string,
+): Promise<'loaded' | 'refused' | 'failed'> {
+  for (let i = 0; i < 60; i++) {
+    if (output.stdout.includes(`Loaded MIDI native module from ${modulePath}`))
+      return 'loaded'
+    if (
+      `${output.stdout}${output.stderr}`.includes(
+        'CoreMIDI refused a MIDI client',
+      )
+    )
+      return 'refused'
+    if (`${output.stdout}${output.stderr}`.includes('MIDI is off'))
+      return 'failed'
+    await Bun.sleep(500)
+  }
+  return 'failed'
+}
+
 /** The `.node` native modules a process has loaded, by their files. */
 function loadedNativeModules(pid: number): string[] {
   const files =
-    process.platform === 'win32'
-      ? execFileSync(
-          'powershell',
-          [
-            '-NoProfile',
-            '-Command',
-            `(Get-Process -Id ${pid}).Modules | ForEach-Object { $_.FileName }`,
-          ],
-          { encoding: 'utf8', stdio: 'pipe', timeout: 30_000 },
-        ).split(/\r?\n/)
-      : execFileSync('lsof', ['-p', String(pid), '-Fn'], {
-          encoding: 'utf8',
-          stdio: 'pipe',
-          timeout: 30_000,
-        })
+    process.platform === 'linux'
+      ? readFileSync(`/proc/${pid}/maps`, 'utf8')
           .split('\n')
-          .filter((line) => line.startsWith('n'))
-          .map((line) => line.slice(1))
+          .map((line) => line.split(/\s+/).slice(5).join(' '))
+      : process.platform === 'win32'
+        ? execFileSync(
+            'powershell',
+            [
+              '-NoProfile',
+              '-Command',
+              `(Get-Process -Id ${pid}).Modules | ForEach-Object { $_.FileName }`,
+            ],
+            { encoding: 'utf8', stdio: 'pipe', timeout: 30_000 },
+          ).split(/\r?\n/)
+        : execFileSync('lsof', ['-p', String(pid), '-Fn'], {
+            encoding: 'utf8',
+            stdio: 'pipe',
+            timeout: 30_000,
+          })
+            .split('\n')
+            .filter((line) => line.startsWith('n'))
+            .map((line) => line.slice(1))
   return files
     .map((file) => file.trim())
     .filter((file) => file.endsWith('.node'))
@@ -390,25 +418,33 @@ async function main() {
         (await fetch(`${BASE_URL}/api/midi/status`)).status === 200 &&
         !output.stderr.includes('panic'),
     )
-    await check(
-      "the bundle's MIDI module loads from its resources (on macOS, library validation lets it in)",
-      () =>
-        output.stdout.includes(
-          `Loaded MIDI native module from ${join(resourcesDir, MIDI_NATIVE_RESOURCE)}`,
-        ),
+    const midiOutcome = await midiLoadOutcome(
+      join(resourcesDir, MIDI_NATIVE_RESOURCE),
     )
-    await check(
-      'no native module is loaded from outside the bundle (none from the folder it was built in)',
-      () => {
-        const loaded = loadedNativeModules(sidecar.pid)
-        process.stdout.write(`  native modules: ${loaded.join(', ')}\n`)
-        const bundle = comparablePath(realpathSync(workDir))
-        return (
-          loaded.length > 0 &&
-          loaded.every((file) => comparablePath(file).startsWith(bundle))
-        )
-      },
-    )
+    if (midiOutcome === 'refused' && !BUILT_APP) {
+      // A Mac without a CoreMIDI session (a headless CI runner) refuses every
+      // MIDI client: nothing to load there. A built bundle is checked anyway.
+      process.stdout.write(
+        '  CoreMIDI refused a client here: MIDI checks skipped\n',
+      )
+    } else {
+      await check(
+        "the bundle's MIDI module loads from its resources (on macOS, library validation lets it in)",
+        () => midiOutcome === 'loaded',
+      )
+      await check(
+        'no native module is loaded from outside the bundle (none from the folder it was built in)',
+        () => {
+          const loaded = loadedNativeModules(sidecar.pid)
+          process.stdout.write(`  native modules: ${loaded.join(', ')}\n`)
+          const bundle = comparablePath(realpathSync(workDir))
+          return (
+            loaded.length > 0 &&
+            loaded.every((file) => comparablePath(file).startsWith(bundle))
+          )
+        },
+      )
+    }
     if (BUILT_APP) {
       await check(
         "the bundle's signature lets JavaScriptCore JIT JavaScript and WebAssembly, and start a Worker",
