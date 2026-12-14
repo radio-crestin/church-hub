@@ -14,7 +14,7 @@ import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAcco
 /**
  * Messages: a singer of the worship team writes to the control room; the
  * operator sees it unread in the sidebar and under the Control Room's queue
- * and answers with a quick reply; the singer reads the answer, on a phone
+ * and answers from there; the singer reads the answer, on a phone
  * too, where "More" carries the unread dot. Someone without `chat.use` has
  * no Messages page.
  */
@@ -94,11 +94,7 @@ test('the worship team writes, the operator answers from the Control Room', asyn
   const singerPage = await signIn(browser, singer.token)
   try {
     await singerPage.goto(`${lanBaseUrl()}/chat`)
-    // A singer has no quick replies: those are the operator's.
     await expect(singerPage.getByTestId('chat-conversation')).toBeVisible()
-    await expect(
-      singerPage.getByRole('group', { name: 'Quick replies' }),
-    ).toHaveCount(0)
     const question = `Can we start with verse 2? <b>${Date.now()}</b>`
     await singerPage.getByTestId('chat-input').fill(question)
     await singerPage.getByTestId('chat-input').press('Enter')
@@ -121,15 +117,13 @@ test('the worship team writes, the operator answers from the Control Room', asyn
     await expect(received.locator('b')).toHaveCount(0)
     await expect(page.getByTestId('sidebar-unread-chat')).toHaveCount(0)
 
-    await page
-      .getByRole('group', { name: 'Quick replies' })
-      .getByRole('button', { name: 'Coming up' })
-      .click()
+    const reply = `Coming up ${Date.now()}`
+    await page.getByTestId('chat-input').fill(reply)
+    await page.getByTestId('chat-send').click()
 
     const answer = singerPage
       .getByTestId('chat-message')
-      .filter({ hasText: 'Coming up' })
-      .last()
+      .filter({ hasText: reply })
     await expect(answer).toHaveAttribute('data-mine', 'false')
   } finally {
     await singerPage.context().close()

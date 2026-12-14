@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -18,7 +17,6 @@ import { useTranslation } from 'react-i18next'
 import { useCanPresent } from '~/features/presentation/hooks/useCanPresent'
 import { useFontScale } from '~/hooks/useFontScale'
 import { FontSizeButtons } from '~/ui/button'
-import { KeyboardShortcutBadge } from '~/ui/kbd'
 import {
   type ContextMenuContent,
   type ContextMenuItem,
@@ -49,7 +47,6 @@ interface VersesListProps {
     bookId?: number,
     bookName?: string,
   ) => void
-  onGoBack: () => void
   onLoadPrevious: () => void
   onLoadNext: () => void
   canLoadPrevious: boolean
@@ -74,7 +71,6 @@ export function VersesList({
   isLoading,
   selectedTranslations,
   onSelectVerse,
-  onGoBack,
   onLoadPrevious,
   onLoadNext,
   canLoadPrevious,
@@ -466,34 +462,25 @@ export function VersesList({
 
   return (
     <div className="flex flex-col h-full">
+      {/* As over the song's verses: the text size left, the way to the
+          verse on screen right; the way back is in the page's bar. */}
       <div className="flex items-center justify-between mb-3">
-        <button
-          type="button"
-          onClick={onGoBack}
-          className="flex items-center gap-1.5 text-sm text-fg-label hover:text-fg transition-colors"
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} />
-          {t('navigation.back')}
-          <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
-        </button>
-        <div className="flex items-center gap-1">
-          {presentedIndex !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                highlightedRef.current?.scrollIntoView({
-                  behavior: 'smooth',
-                  block: 'center',
-                })
-              }}
-              className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={t('navigation.scrollToVerse')}
-            >
-              <LocateFixed size={16} strokeWidth={1.5} />
-            </button>
-          )}
-          <FontSizeButtons fontScale={fontScale} testIdPrefix="bible-font" />
-        </div>
+        <FontSizeButtons fontScale={fontScale} testIdPrefix="bible-font" />
+        {presentedIndex !== null && (
+          <button
+            type="button"
+            onClick={() => {
+              highlightedRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+              })
+            }}
+            className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
+            title={t('navigation.scrollToVerse')}
+          >
+            <LocateFixed size={16} strokeWidth={1.5} />
+          </button>
+        )}
       </div>
 
       <div
