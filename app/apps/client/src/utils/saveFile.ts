@@ -1,6 +1,7 @@
 import { isMobile, isTauri } from '~/config'
 import { downloadInBrowser } from './downloadInBrowser'
-import { saveWithDialog } from './saveWithDialog'
+import { saveWithDesktopDialog } from './saveWithDesktopDialog'
+import { saveWithPhoneDialog } from './saveWithPhoneDialog'
 import { shareFileOnPhone } from './shareFileOnPhone'
 
 interface SaveFileOptions {
@@ -15,9 +16,9 @@ interface SaveFileOptions {
 }
 
 /**
- * Hands a file to the user: the share sheet in the phone app (its native
- * save dialog where the webview can't share files), the native save dialog
- * in the desktop app, a download in the browser.
+ * Hands a file to the user: the share sheet in the phone app (its own save
+ * dialog where the webview can't share files), the native save dialog in the
+ * desktop app (the shell writes the file), a download in the browser.
  *
  * Returns false when the user dismissed the dialog or the share sheet.
  */
@@ -32,13 +33,13 @@ export async function saveFile({
     typeof content === 'string' ? new TextEncoder().encode(content) : content
   const file = new File([bytes.slice()], defaultFilename, { type: mimeType })
 
+  const dialog = { bytes, defaultFilename, filterName, extensions }
   if (isMobile()) {
     const shared = await shareFileOnPhone(file)
     if (shared !== 'unavailable') return shared === 'shared'
+    return saveWithPhoneDialog(dialog)
   }
-  if (isTauri()) {
-    return saveWithDialog({ bytes, defaultFilename, filterName, extensions })
-  }
+  if (isTauri()) return saveWithDesktopDialog(dialog)
   downloadInBrowser(file, defaultFilename)
   return true
 }
