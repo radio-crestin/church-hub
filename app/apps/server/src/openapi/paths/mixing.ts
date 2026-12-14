@@ -2,7 +2,7 @@ const security = [{ bearerAuth: [] }, { cookieAuth: [] }]
 
 const json = (schema: object) => ({ 'application/json': { schema } })
 
-const errorBody = json({
+export const errorBody = json({
   type: 'object',
   properties: { error: { type: 'string' } },
 })
@@ -95,7 +95,7 @@ const target = {
   ],
 }
 
-const mixValue = {
+export const mixValue = {
   type: 'object',
   properties: {
     target,

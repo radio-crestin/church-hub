@@ -75,3 +75,5 @@ export type MixingEvent =
   | { type: 'status'; status: MixingStatus }
   /** Strips whose name, colour, mute or level changed: from the console (another app, the desk) or from applyMix. */
   | { type: 'strips'; strips: MixStrip[] }
+  /** The default mix, an override, the following switch or what is on screen (the active layers) changed. */
+  | { type: 'mixes' }

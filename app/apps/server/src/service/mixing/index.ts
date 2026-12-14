@@ -10,8 +10,10 @@ export {
   MixingInputError,
   MixingNotConnectedError,
 } from './console/mixingErrors'
+export { mixValueAddress } from './console/mixValueAddress'
+export { readMixValue } from './console/readMixValue'
 export { onMixingEvent } from './mixingEvents'
-export { parseMixValues } from './parseMixValues'
+export { parseMixValue, parseMixValues } from './parseMixValues'
 export { forgetConsole, saveConsole } from './savedConsole'
 export { startMixing } from './startMixing'
 export type * from './types'

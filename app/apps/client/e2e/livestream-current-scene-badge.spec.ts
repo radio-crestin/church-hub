@@ -13,7 +13,6 @@ const SCENE = {
   sortOrder: 0,
   shortcuts: [],
   contentTypes: [],
-  mixerChannelActions: {},
   isCurrent: true,
 }
 

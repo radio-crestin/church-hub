@@ -80,7 +80,15 @@ function adaptToThisMachine(dir: string): void {
       'UPDATE backup_config SET local_backup_path = ?, auto_backup_enabled = 0',
       [backups],
     )
-    db.run('UPDATE mixer_config SET is_enabled = 0')
+    // The old livestream mixer (until Adunare's app moves it into Mixing),
+    // then Mixing's console.
+    const oldMixer = db
+      .query(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mixer_config'",
+      )
+      .get()
+    if (oldMixer) db.run('UPDATE mixer_config SET is_enabled = 0')
+    db.run("DELETE FROM app_settings WHERE key = 'mixing_console'")
     db.run('DELETE FROM youtube_auth')
     // The church's projector opens at startup, fullscreen and on top, with
     // Escape off: on a one-monitor test machine it would hide the app.

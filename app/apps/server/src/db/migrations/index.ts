@@ -9,6 +9,7 @@ import { addCloudSync } from './add-cloud-sync'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
+import { addMixLayers } from './add-mix-layers'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addScheduleAutomation } from './add-schedule-automation'
@@ -45,6 +46,7 @@ import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
 import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
+import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
@@ -532,6 +534,17 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_bible_topic_templates',
     'Running add bible topic templates migration',
     () => addBibleTopicTemplates(rawDb),
+  )
+
+  // Mixing's default mix and overrides; the livestream's old OBS-scene mixer
+  // rules and address move into it (then their tables go).
+  runStep('add_mix_layers', 'Running add mix layers migration', () =>
+    addMixLayers(rawDb),
+  )
+  runStep(
+    'move_scene_mutes_into_mixing',
+    'Moving the OBS scene mixer rules into Mixing',
+    () => moveSceneMutesIntoMixing(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

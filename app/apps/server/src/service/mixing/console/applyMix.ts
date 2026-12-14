@@ -1,6 +1,7 @@
 import { connectedSession } from './consoleConnection'
-import { type ConsoleSession, flushStrips, recordValue } from './consoleSession'
+import { flushStrips, recordValue } from './consoleSession'
 import { mixValueAddress } from './mixValueAddress'
+import { currentValue, fromConsole } from './readMixValue'
 import type { AppliedMixValue, MixValue } from '../types'
 
 export interface ApplyMixResult {
@@ -11,15 +12,6 @@ export interface ApplyMixResult {
 
 const toConsole = (change: MixValue) =>
   change.param === 'on' ? (change.value ? 'ON' : 'OFF') : change.value
-
-const fromConsole = (param: MixValue['param'], value: string | number) =>
-  param === 'on' ? value === 'ON' : Number(value)
-
-async function currentValue(session: ConsoleSession, address: string) {
-  const known = session.values.get(address)
-  if (known !== undefined) return known
-  return (await session.driver.getParameter(address)).value
-}
 
 /**
  * Writes mix values to the connected console, in order, each read back. All

@@ -8,7 +8,7 @@ interface GuideSettingsLinkProps {
     | '/settings/screens'
     | '/settings/livestream/youtube'
     | '/settings/livestream/obs'
-    | '/settings/livestream/mixer'
+    | '/mixing'
   label: string
   onNavigate: () => void
 }
