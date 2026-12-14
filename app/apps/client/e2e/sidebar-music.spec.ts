@@ -9,9 +9,8 @@ import { stopMusic } from './helpers/stop-music'
  * playing or paused, on every page: the track (a link to Music), play or
  * pause, stop and the volume (the player's own, in a popover). Collapsed to
  * icons it keeps play or pause, named after the track, and the volume; on a
- * phone it sits in the menu drawer. It doesn't follow the
- * bottom bar's show and hide: the bar may be closed, or hidden on a phone's
- * pause, and the row stays. Stopped, both are gone.
+ * phone it sits in the menu drawer. It doesn't follow the phone's bottom
+ * bar, hidden on pause: the row stays. Stopped, both are gone.
  */
 
 let stopFakeAudio: (() => void) | undefined
@@ -62,7 +61,7 @@ test.describe('The music row in the sidebar on a computer', () => {
     await page.getByTestId('sidebar-link-songs').click()
     await expect(page).toHaveURL(/\/songs/)
 
-    // The volume set from the sidebar is the player's: the bar follows.
+    // The volume set from the sidebar is the player's: the header follows.
     await row.getByTestId('sidebar-music-volume').click()
     const volume = page
       .getByTestId('sidebar-music-volume-panel')
@@ -71,15 +70,15 @@ test.describe('The music row in the sidebar on a computer', () => {
     const startVolume = await volume.inputValue()
     const nextVolume = startVolume === '0.3' ? '0.6' : '0.3'
     await volume.fill(nextVolume)
-    await page.getByTestId('sidebar-link-bible').click()
+    await page.keyboard.press('Escape')
     await expect(page.getByTestId('sidebar-music-volume-panel')).toHaveCount(0)
-    await page.getByTestId('sidebar-link-songs').click()
+    await page.getByTestId('header-music-volume').click()
     await expect(
-      page.getByTestId('music-bar').getByRole('slider', { name: 'Volume' }),
+      page
+        .getByTestId('header-music-volume-panel')
+        .getByRole('slider', { name: 'Volume' }),
     ).toHaveValue(nextVolume)
-    await page.getByTestId('music-bar-close').click()
-    await expect(page.getByTestId('music-bar')).toHaveCount(0)
-    await expect(row).toBeVisible()
+    await page.keyboard.press('Escape')
     await row.getByTestId('sidebar-music-volume').click()
     await expect(volume).toHaveValue(nextVolume)
     await volume.fill(startVolume)
@@ -106,11 +105,12 @@ test.describe('The music row in the sidebar on a computer', () => {
     await row.getByTestId('sidebar-music-track').click()
     await expect(page).toHaveURL(/\/music$/)
 
-    // Stopped: the row goes, and so does the bottom bar.
+    // Stopped: the row goes, and so does the header's.
     await row.getByTestId('sidebar-music-stop').click()
     await expect(row).toHaveCount(0)
     await page.getByTestId('sidebar-link-songs').click()
-    await expect(page.getByTestId('music-bar')).toHaveCount(0)
+    await expect(page.getByTestId('page-header')).toBeVisible()
+    await expect(page.getByTestId('header-music')).toHaveCount(0)
   })
 })
 

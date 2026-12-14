@@ -95,8 +95,7 @@
     }
   },
   "bar": {
-    "openMusic": "{{title}}, open in Music",
-    "close": "Close the music player"
+    "openMusic": "{{title}}, open in Music"
   },
   "controls": {
     "playTrack": "Play {{title}}",
