@@ -23,6 +23,7 @@ import { clearSectionLastVisited } from '~/features/navigation'
 import {
   PhoneSlideControls,
   PhoneStage,
+  useCanPresent,
   useClearTemporaryContent,
   usePresentationState,
   useWebSocket,
@@ -101,6 +102,9 @@ const SCHEDULE_WORKSPACE_LAYOUT: WorkspaceLayout = {
   ],
 }
 
+/** A step clicked by who may not present: it stays where it is. */
+function ignoreStep() {}
+
 interface SchedulePresenterProps {
   scheduleId: number
   onBack: () => void
@@ -123,6 +127,11 @@ export function SchedulePresenter({
   // program panel's editors.
   const { hasPermission } = usePermissions()
   const canEditProgram = hasPermission('programs.edit')
+  const canDeleteProgram = hasPermission('programs.delete')
+  const canSetKey = hasPermission('song_key.edit')
+  // Who only follows the screens (Worship team) reads the steps: a click or
+  // a key puts nothing up.
+  const canPresent = useCanPresent()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -326,6 +335,7 @@ export function SchedulePresenter({
   // old one again whenever `presentFlatIndex` changed put a step back up.
   useEffect(() => {
     if (
+      !canPresent ||
       flatItems.length === 0 ||
       urlItemIndex === handledUrlItemIndexRef.current
     )
@@ -342,7 +352,7 @@ export function SchedulePresenter({
     lastUrlItemIndexRef.current = urlItemIndex
 
     if (urlItemIndex !== undefined) void presentFlatIndex(urlItemIndex)
-  }, [urlItemIndex, flatItems.length, presentFlatIndex])
+  }, [canPresent, urlItemIndex, flatItems.length, presentFlatIndex])
 
   // Title editing handlers
   const handleStartEditTitle = useCallback(() => {
@@ -397,11 +407,11 @@ export function SchedulePresenter({
 
   // The items panel talks in (item, sub-index); the nav hook owns the rest —
   // the flat index, the next-item preview and the URL sync.
-  const handleSlideClick = presentSongSlide
-  const handleVerseClick = presentPassageVerse
-  const handleEntryClick = presentVerseteEntry
-  const handleAnnouncementClick = presentAnnouncement
-  const handleSceneClick = presentScene
+  const handleSlideClick = canPresent ? presentSongSlide : ignoreStep
+  const handleVerseClick = canPresent ? presentPassageVerse : ignoreStep
+  const handleEntryClick = canPresent ? presentVerseteEntry : ignoreStep
+  const handleAnnouncementClick = canPresent ? presentAnnouncement : ignoreStep
+  const handleSceneClick = canPresent ? presentScene : undefined
   const handlePrevSlide = goPrev
   const handleNextSlide = goNext
 
@@ -414,7 +424,7 @@ export function SchedulePresenter({
     onHidePresentation: () => clearTemporary.mutate(),
     canNavigateNext,
     canNavigatePrev,
-    enabled: true,
+    enabled: canPresent,
   })
 
   // Edit handlers — called from AddScheduleItemModal, which closes itself
@@ -807,38 +817,44 @@ export function SchedulePresenter({
             </button>
             <div className="flex items-center gap-1.5">
               {isLargeScreen && <ScheduleRunButton scheduleId={scheduleId} />}
-              <button
-                type="button"
-                onClick={() => setShowEditAsText(true)}
-                data-testid="schedule-edit-as-text"
-                className="flex h-8 items-center gap-2 rounded-lg bg-field px-2 text-sm font-medium text-fg transition-colors hover:bg-hover sm:px-3"
-              >
-                <FileText size={16} strokeWidth={1.5} />
-                <span className="hidden sm:inline">
-                  {t('actions.editAsText')}
-                </span>
-              </button>
-              <AddScheduleItemModal
-                isOpen={showAddMenu}
-                onOpenChange={(open) => {
-                  // The header's own "Adaugă" appends at the end.
-                  if (open) setQuickInsertAfterId(null)
-                  setShowAddMenu(open)
-                }}
-                onAddSong={handleSongSelected}
-                onAddBiblePassage={handleAddBiblePassage}
-                onAddSlide={handleAddSlide}
-                onAddScene={handleAddScene}
-                onAddMedia={(type) =>
-                  mediaEditorsRef.current?.add(
-                    type,
-                    quickInsertAfterId ?? undefined,
-                  )
-                }
-                onAddDeck={() => addDeck(quickInsertAfterId ?? undefined)}
-                onImportPptx={() => importPptx(quickInsertAfterId ?? undefined)}
-                onAddProgram={() => setShowProgramPicker(true)}
-              />
+              {canEditProgram && (
+                <button
+                  type="button"
+                  onClick={() => setShowEditAsText(true)}
+                  data-testid="schedule-edit-as-text"
+                  className="flex h-8 items-center gap-2 rounded-lg bg-field px-2 text-sm font-medium text-fg transition-colors hover:bg-hover sm:px-3"
+                >
+                  <FileText size={16} strokeWidth={1.5} />
+                  <span className="hidden sm:inline">
+                    {t('actions.editAsText')}
+                  </span>
+                </button>
+              )}
+              {canEditProgram && (
+                <AddScheduleItemModal
+                  isOpen={showAddMenu}
+                  onOpenChange={(open) => {
+                    // The header's own "Adaugă" appends at the end.
+                    if (open) setQuickInsertAfterId(null)
+                    setShowAddMenu(open)
+                  }}
+                  onAddSong={handleSongSelected}
+                  onAddBiblePassage={handleAddBiblePassage}
+                  onAddSlide={handleAddSlide}
+                  onAddScene={handleAddScene}
+                  onAddMedia={(type) =>
+                    mediaEditorsRef.current?.add(
+                      type,
+                      quickInsertAfterId ?? undefined,
+                    )
+                  }
+                  onAddDeck={() => addDeck(quickInsertAfterId ?? undefined)}
+                  onImportPptx={() =>
+                    importPptx(quickInsertAfterId ?? undefined)
+                  }
+                  onAddProgram={() => setShowProgramPicker(true)}
+                />
+              )}
               <PptxImportDialog pptx={pptx} />
               <PptxDropChoiceDialog choice={pptxDrop} />
             </div>
@@ -853,16 +869,18 @@ export function SchedulePresenter({
               onEntryClick={handleEntryClick}
               onAnnouncementClick={handleAnnouncementClick}
               onSceneClick={handleSceneClick}
-              onVideoClick={presentVideo}
-              onDeckStepClick={presentDeckStep}
-              onReorder={handleReorder}
+              onVideoClick={canPresent ? presentVideo : undefined}
+              onDeckStepClick={canPresent ? presentDeckStep : undefined}
+              onReorder={canEditProgram ? handleReorder : undefined}
               onEditSong={handleEditSong}
               onNavigateToSong={handleNavigateToSong}
               onDeleteItem={handleDeleteItem}
               onEditItem={handleEditItem}
               onChangeSong={handleChangeSong}
-              onEditKeyLine={handleEditKeyLine}
-              onToggleSung={handleToggleSung}
+              onEditKeyLine={canSetKey ? handleEditKeyLine : undefined}
+              onToggleSung={canEditProgram ? handleToggleSung : undefined}
+              // No dragging and no edit menu for who may not change it.
+              readOnly={!canEditProgram}
               itemAdvance={itemAdvance}
               onItemTemplateChange={
                 canEditProgram
@@ -917,12 +935,32 @@ export function SchedulePresenter({
         },
       ]
     : []
-  const phoneDeleteAction: ActionMenuItem = {
-    id: 'delete-schedule',
-    label: t('actions.delete'),
-    icon: <Trash2 size={18} />,
-    onSelect: () => setShowDeleteConfirm(true),
-    testId: 'schedule-delete-action',
+  const phoneDeleteAction: ActionMenuItem[] = canDeleteProgram
+    ? [
+        {
+          id: 'delete-schedule',
+          label: t('actions.delete'),
+          icon: <Trash2 size={18} />,
+          onSelect: () => setShowDeleteConfirm(true),
+          testId: 'schedule-delete-action',
+        },
+      ]
+    : []
+
+  // Loading a file replaces the program's items.
+  const loadFromFileAction: ActionMenuItem = {
+    id: 'load-from-file',
+    label: t('actions.loadFromFile'),
+    description: t('actions.loadFromFileDescription'),
+    icon:
+      isLoadingFile || isImporting ? (
+        <Loader2 size={18} className="animate-spin" />
+      ) : (
+        <Upload size={18} />
+      ),
+    onSelect: handleLoadFromFile,
+    disabled: isLoadingFile || isImporting,
+    testId: 'schedule-load-from-file-action',
   }
 
   // Panels only form movable columns on a large screen; renaming works anywhere.
@@ -978,20 +1016,7 @@ export function SchedulePresenter({
         ]
       : []),
     ...(copyAppLink ? [copyAppLink] : []),
-    {
-      id: 'load-from-file',
-      label: t('actions.loadFromFile'),
-      description: t('actions.loadFromFileDescription'),
-      icon:
-        isLoadingFile || isImporting ? (
-          <Loader2 size={18} className="animate-spin" />
-        ) : (
-          <Upload size={18} />
-        ),
-      onSelect: handleLoadFromFile,
-      disabled: isLoadingFile || isImporting,
-      testId: 'schedule-load-from-file-action',
-    },
+    ...(canEditProgram ? [loadFromFileAction] : []),
     {
       id: 'save-to-file',
       label: t('actions.saveToFile'),
@@ -1005,7 +1030,7 @@ export function SchedulePresenter({
       disabled: isSaving,
       testId: 'schedule-save-to-file-action',
     },
-    ...(isLargeScreen ? [editLayoutAction] : [phoneDeleteAction]),
+    ...(isLargeScreen ? [editLayoutAction] : phoneDeleteAction),
   ]
 
   return (
@@ -1111,7 +1136,7 @@ export function SchedulePresenter({
               {t('presentation:templates.presentation.edit')}
             </button>
           )}
-          {isLargeScreen && (
+          {canDeleteProgram && isLargeScreen && (
             <button
               type="button"
               onClick={() => setShowDeleteConfirm(true)}
