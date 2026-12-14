@@ -145,7 +145,7 @@ export const proposalsPaths = {
       tags,
       summary: 'List this service day’s proposals',
       description:
-        'Newest first: everyone’s for who may present (`control_room.control`), one’s own for who may propose (`control_room.propose`). When they change, pages receive `proposals_changed` over the WebSocket (no data) and read them again here.',
+        'Newest first: everyone’s for who may present (`control_room.control`), one’s own for who may propose (`control_room.propose`); only songs for who has `songs.view` and passages for who has `bible.view`. When they change, pages receive `proposals_changed` over the WebSocket (no data) and read them again here.',
       security,
       responses: {
         '200': {
@@ -166,7 +166,7 @@ export const proposalsPaths = {
       tags,
       summary: 'Propose a song, a slide or a passage to the control room',
       description:
-        'Waits for the operator. At most 10 a person in 10 minutes (429 with `Retry-After`), a passage of at most 50 verses. Needs `control_room.propose`.',
+        'Waits for the operator. At most 10 a person in 10 minutes (429 with `Retry-After`), a passage of at most 50 verses. Needs `control_room.propose`, and `songs.view` for a song or `bible.view` for a passage.',
       security,
       requestBody: {
         required: true,
@@ -218,7 +218,7 @@ export const proposalsPaths = {
       tags,
       summary: 'Take a proposal up',
       description:
-        'Records that the operator presented it (through `/api/presentation/temporary-song` or `temporary-bible-passage`) or added it to the program (`/api/schedules/{id}/items`); the proposer sees it at once. Needs `control_room.control`.',
+        'Records that the operator presented it (through `/api/presentation/temporary-song` or `temporary-bible-passage`) or added it to the program (`/api/schedules/{id}/items`); the proposer sees it at once. Needs `control_room.control`, and `songs.view` or `bible.view` for what it holds.',
       security,
       parameters: [id],
       requestBody: {
@@ -249,7 +249,7 @@ export const proposalsPaths = {
       tags,
       summary: 'Dismiss a proposal',
       description:
-        'The proposer sees it was dismissed. Needs `control_room.control`.',
+        'The proposer sees it was dismissed. Needs `control_room.control`, and `songs.view` or `bible.view` for what it holds.',
       security,
       parameters: [id],
       responses: {

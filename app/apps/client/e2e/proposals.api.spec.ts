@@ -36,7 +36,12 @@ interface Proposal {
 }
 
 const PROPOSER = ['songs.view', 'bible.view', 'control_room.propose']
-const OPERATOR = ['control_room.view', 'control_room.control', 'songs.view']
+const OPERATOR = [
+  'control_room.view',
+  'control_room.control',
+  'songs.view',
+  'bible.view',
+]
 
 const madeUsers: number[] = []
 const madeSongs: number[] = []
@@ -221,6 +226,57 @@ test('a proposer withdraws their own waiting proposal, never someone else’s', 
 
   await worship.context.dispose()
   await other.context.dispose()
+})
+
+test('proposing a verse needs bible.view, and its text never reaches who lacks it', async ({
+  playwright,
+  request: admin,
+}) => {
+  const songsOnly = await signedInUser(playwright, admin, [
+    'songs.view',
+    'control_room.propose',
+  ])
+  const worship = await signedInUser(playwright, admin, PROPOSER)
+  const bible = await translationId(admin)
+  const verse = {
+    kind: 'bible',
+    translationId: bible,
+    bookCode: 'GEN',
+    startChapter: 1,
+    startVerse: 1,
+  }
+
+  const refused = await propose(songsOnly.context, { target: verse })
+  expect(refused.status()).toBe(403)
+  expect(await refused.text()).not.toContain('"verses"')
+
+  // A passage proposed by someone who may read it stays out of their list.
+  expect((await propose(worship.context, { target: verse })).status()).toBe(201)
+  const seen = await proposalsOf(songsOnly.context)
+  expect(seen.some((p) => p.target.kind === 'bible')).toBe(false)
+  expect(seen.flatMap((p) => p.verses)).toEqual([])
+
+  // An operator without bible.view can't answer it either.
+  const operator = await signedInUser(playwright, admin, [
+    'control_room.view',
+    'control_room.control',
+    'songs.view',
+  ])
+  const passage = (await proposalsOf(worship.context)).find(
+    (p) => p.target.kind === 'bible',
+  ) as Proposal
+  expect((await proposalsOf(operator.context)).map((p) => p.id)).not.toContain(
+    passage.id,
+  )
+  expect(
+    (
+      await operator.context.post(`/api/proposals/${passage.id}/dismiss`)
+    ).status(),
+  ).toBe(403)
+
+  await songsOnly.context.dispose()
+  await worship.context.dispose()
+  await operator.context.dispose()
 })
 
 test('a malformed or missing target is refused, and so is anyone without the permission', async ({
