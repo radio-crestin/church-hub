@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { Button } from '~/ui/button'
 import { MusicBarProgressLine } from './MusicBarProgressLine'
-import { MusicBarTrack } from './MusicBarTrack'
+import { MusicTrackLink } from './MusicTrackLink'
 import { PlayerControls } from './PlayerControls'
 import { ProgressBar } from './ProgressBar'
 import { VolumeSlider } from './VolumeSlider'
@@ -46,7 +46,11 @@ export function MusicBarPlayer() {
         />
       )}
       <div className="flex h-13 items-center gap-2 px-3 md:h-14 md:gap-4 md:px-4">
-        <MusicBarTrack track={currentTrack} isPlaying={state.isPlaying} />
+        <MusicTrackLink
+          track={currentTrack}
+          isPlaying={state.isPlaying}
+          testId="music-bar-track"
+        />
         <PlayerControls
           isPlaying={state.isPlaying}
           canPlayPrevious={player.canPlayPrevious}
