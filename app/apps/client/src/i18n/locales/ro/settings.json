@@ -811,6 +811,7 @@
         "emptyUrl": "Introdu adresa serverului.",
         "invalidUrl": "Verifică adresa sau lipește linkul complet de conectare din Church Hub.",
         "connectionFailed": "Nu s-a putut stabili conexiunea la server. Verifică adresa și încearcă din nou.",
+        "notChurchHub": "Adresa nu este a unui calculator cu Church Hub. Verifică adresa sau scanează codul de pe calculatorul bisericii.",
         "testFirst": "Testează conexiunea înainte să salvezi.",
         "cameraDenied": "Church Hub are nevoie de cameră ca să scaneze codul. Permite accesul din setările telefonului.",
         "scanFailed": "Codul nu a putut fi citit. Încearcă din nou sau scrie linkul mai jos."
