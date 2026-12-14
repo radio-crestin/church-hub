@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
+  LiveProgramContext,
   MobileLiveStrip,
   useAutoClearHighlights,
   useKeyboardShortcuts,
@@ -115,7 +116,9 @@ export function AppLayout({ children }: AppLayoutProps) {
           >
             <PhoneMenuContext.Provider value={phoneMenu}>
               <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
-                {children}
+                <LiveProgramContext.Provider value={liveProgram}>
+                  {children}
+                </LiveProgramContext.Provider>
               </PhoneBottomBarSlotContext.Provider>
             </PhoneMenuContext.Provider>
           </div>

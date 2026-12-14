@@ -44,6 +44,16 @@ async function presentedSlideIndex(request: APIRequestContext) {
   return state.isHidden ? null : state.temporaryContent?.data?.currentSlideIndex
 }
 
+/** The slide of `songId` on the screens, or null when it is not up. */
+async function liveSongSlide(request: APIRequestContext, songId: number) {
+  const state = (await (await request.get('/api/presentation/state')).json())
+    .data
+  const content = state.temporaryContent
+  return state.isHidden || content?.data?.songId !== songId
+    ? null
+    : content.data.currentSlideIndex
+}
+
 /** Every request the page makes for the screens, from now on. */
 function screensRequests(page: Page): string[] {
   const urls: string[] = []
@@ -179,7 +189,11 @@ test.describe('A song on a phone', () => {
         'aria-current',
         'true',
       )
-      // The controls beside it work without opening anything.
+      // The controls beside it move what is live, without opening anything.
+      await page.getByTestId('song-phone-next').click()
+      await expect.poll(() => liveSongSlide(request, otherId)).toBe(1)
+      await page.getByTestId('song-phone-prev').click()
+      await expect.poll(() => liveSongSlide(request, otherId)).toBe(0)
       await page.getByTestId('song-phone-hide').click()
       await expect.poll(() => presentedSlideIndex(request)).toBeNull()
       await expect(thumbnail).toHaveCount(0)

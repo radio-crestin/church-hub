@@ -108,6 +108,48 @@ test.describe('The Bible on a phone', () => {
     await expect(page).toHaveURL(/\/present/)
   })
 
+  test('with a song live, the bar moves the song, as the control room does', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post('/api/songs', {
+      data: {
+        title: `E2E Bible bar song ${Date.now()}`,
+        slides: [1, 2, 3].map((n) => ({
+          content: `<p>Strofa ${n}</p>`,
+          sortOrder: n - 1,
+        })),
+      },
+    })
+    const songId = (await created.json()).data.id as number
+    const songSlide = async () => {
+      const state = (
+        await (await request.get('/api/presentation/state')).json()
+      ).data
+      return state.isHidden || state.temporaryContent?.type !== 'song'
+        ? null
+        : state.temporaryContent.data.currentSlideIndex
+    }
+    try {
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
+      await onPhone(page)
+      await page.goto('/bible')
+      const next = page.getByTestId('bible-phone-next')
+      await expect(next).toBeEnabled({ timeout: 15000 })
+      await next.click()
+      await expect.poll(songSlide).toBe(1)
+      await page.getByTestId('bible-phone-prev').click()
+      await expect.poll(songSlide).toBe(0)
+      await expect(page).toHaveURL(/\/bible/)
+      await page.getByTestId('bible-phone-hide').click()
+      await expect.poll(songSlide).toBeNull()
+    } finally {
+      await request.delete(`/api/songs/${songId}`).catch(() => {})
+    }
+  })
+
   test('with the keyboard up, the bar and the tab bar sit above it', async ({
     page,
     request,
