@@ -7,6 +7,7 @@ import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { revealSearchField } from '~/ui/layout/revealSearchField'
 import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
+import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { ClearSearchButton, HighlightedText } from '~/ui/search'
 import { isTouchScreen } from '~/utils/isTouchScreen'
 import { BooksList } from './BooksList'
@@ -741,10 +742,7 @@ function SearchResults({
   // Scroll focused result into view
   useEffect(() => {
     if (focusedIndex >= 0 && focusedRef.current) {
-      focusedRef.current.scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth',
-      })
+      smoothScrollIntoView(focusedRef.current, 'nearest')
     }
   }, [focusedIndex])
 

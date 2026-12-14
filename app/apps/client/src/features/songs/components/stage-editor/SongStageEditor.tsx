@@ -12,6 +12,7 @@ import { usePreviewScreen } from '~/features/presentation'
 import { useDividerPosition } from '~/hooks/useDividerPosition'
 import { useContextMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
+import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { isTypingTarget } from '~/utils/isTypingTarget'
 import { SlideFilmstrip } from './SlideFilmstrip'
 import { StageCanvas } from './StageCanvas'
@@ -307,11 +308,10 @@ export function SongStageEditor({
       activeRect.top < containerRect.top + margin ||
       aheadRect.bottom > containerRect.bottom - margin
     ) {
-      container.scrollTo({
-        top:
-          container.scrollTop + (activeRect.top - containerRect.top - margin),
-        behavior: 'smooth',
-      })
+      smoothScrollTo(
+        container,
+        container.scrollTop + (activeRect.top - containerRect.top - margin),
+      )
     }
   }, [activeIndex, slides.length])
 

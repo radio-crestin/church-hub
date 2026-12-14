@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { UserWithPermissions } from '~/features/users/types'
+import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 
 interface UserChoiceProps {
   users: UserWithPermissions[]
@@ -23,9 +24,10 @@ export function UserChoice({ users, userId, onChange }: UserChoiceProps) {
   // A user just added lands somewhere in the list: keep the pick in sight.
   useEffect(() => {
     if (userId === null || !users.some((user) => user.id === userId)) return
-    listRef.current
-      ?.querySelector(`[data-user-id="${userId}"]`)
-      ?.scrollIntoView({ block: 'nearest' })
+    const row = listRef.current?.querySelector<HTMLElement>(
+      `[data-user-id="${userId}"]`,
+    )
+    if (row) smoothScrollIntoView(row, 'nearest')
   }, [userId, users])
   const describe = (user: UserWithPermissions) => {
     if (user.isSuperAdmin) return t('users:superAdmin')
