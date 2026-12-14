@@ -629,19 +629,19 @@ export function EditAsTextModal({
               )}
 
               {!plainView && validationErrors.length > 0 && (
-                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3 space-y-2">
-                  <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium">
+                <div className="bg-warning-tint border border-warning/40 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center gap-2 text-warning font-medium">
                     <AlertCircle className="w-4 h-4" strokeWidth={1.5} />
                     <span>{t('editAsText.validationErrors')}</span>
                   </div>
-                  <div className="text-sm text-amber-600 dark:text-amber-300 space-y-1">
+                  <div className="text-sm text-fg-body space-y-1">
                     {validationErrors.map((error, idx) => (
                       <div key={`${error.lineNumber}-${idx}`}>
                         {t('editAsText.lineError', {
                           line: error.lineNumber,
                           message: error.message,
                         })}{' '}
-                        <span className="font-mono text-amber-800 dark:text-amber-200">
+                        <span className="font-mono text-fg">
                           "{error.content}"
                         </span>
                       </div>

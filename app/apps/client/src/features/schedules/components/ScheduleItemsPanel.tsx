@@ -461,7 +461,7 @@ function SortableItemWrapper({
       className={`rounded-lg border overflow-hidden ${
         isDragging ? 'opacity-50' : isPast ? 'opacity-60 hover:opacity-100' : ''
       } ${
-        hasMissingContent ? 'border-key' : 'border-line'
+        hasMissingContent ? 'border-warning' : 'border-line'
       } ${isSelected ? 'bg-selected' : 'bg-panel'}`}
     >
       {/* Item Header */}
@@ -558,7 +558,7 @@ function SortableItemWrapper({
                 {item.biblePassageVerses.length === 0 && (
                   <AlertTriangle
                     size={12}
-                    className="text-key flex-shrink-0"
+                    className="text-warning flex-shrink-0"
                     aria-label={t('warnings.invalidReference')}
                     strokeWidth={2}
                   />
@@ -609,7 +609,11 @@ function SortableItemWrapper({
               className="flex-shrink-0 p-2"
               title={t('warnings.missingContent')}
             >
-              <AlertTriangle size={16} className="text-key" strokeWidth={1.5} />
+              <AlertTriangle
+                size={16}
+                className="text-warning"
+                strokeWidth={1.5}
+              />
             </div>
           )}
 

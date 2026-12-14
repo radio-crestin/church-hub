@@ -103,7 +103,7 @@ export function ScheduleItemContextMenu({
       {/* Warning section for missing content */}
       {hasMissingContent && (
         <div className="px-3 py-2 border-b border-line">
-          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+          <div className="flex items-center gap-2 text-warning">
             <AlertTriangle size={14} strokeWidth={1.75} />
             <span className="text-xs font-medium">
               {t('contextMenu.missingContent')}

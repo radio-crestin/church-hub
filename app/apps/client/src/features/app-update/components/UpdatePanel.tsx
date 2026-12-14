@@ -218,7 +218,7 @@ export function UpdatePanel() {
                 /* A disabled button with only a tooltip left the operator with
                    no idea why nothing happened. Say it outright. */
                 <p
-                  className="text-sm text-amber-700 dark:text-amber-400"
+                  className="text-sm text-warning"
                   data-testid="update-unavailable"
                 >
                   {t('sections.updates.available.unavailable')}
