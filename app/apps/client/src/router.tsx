@@ -63,7 +63,8 @@ const router = createRouter({
   routeTree,
   // The build's base, or the web app's church address (`/<slug>`).
   basepath: appBasepath(),
-  // The landing page's demo moves between pages in memory (features/demo).
+  // Every demo (the landing's, the phone's) moves between pages in memory,
+  // from Songs (features/demo).
   history: demoHistory(),
   defaultPreload: 'intent',
   // Catch + report render errors thrown inside route components.

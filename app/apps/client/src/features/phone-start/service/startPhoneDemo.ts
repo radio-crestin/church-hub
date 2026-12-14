@@ -1,6 +1,7 @@
 import type { RouterHistory } from '@tanstack/react-router'
 
 import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
+import { openDemoStartPage } from '~/features/demo/service/demoRoute'
 import { openDemoServer } from '~/features/demo/service/openDemoServer'
 import { seedDemo } from '~/features/demo/service/seedDemo'
 import { readDemoOptions } from '~/features/demo/utils/readDemoOptions'
@@ -20,8 +21,9 @@ const logger = createLogger('phone-demo')
  * webview, on the landing page's songs (read from the public web app on
  * the hub: the phone app ships no lyrics) and a Bible read from the
  * internet, then set up as the landing page shows it, the first song live
- * (seedDemo). True once the app may show; false: it couldn't, and the
- * loading page says why: offline, or a failure, which is reported.
+ * (seedDemo), and opened on Songs, as every demo is. True once the app
+ * may show; false: it couldn't, and the loading page says why: offline,
+ * or a failure, which is reported.
  * `history`: its router's, kept in the page's history so the phone's Back
  * moves between its pages.
  */
@@ -34,7 +36,11 @@ export async function startPhoneDemo(history: RouterHistory): Promise<boolean> {
     await openDemoServer()
     // No church computer behind it: its pages say what needs one.
     setAppRuntime('guest')
-    await Promise.all([addDemoBible(language), seedDemo(options)])
+    const [, songId] = await Promise.all([
+      addDemoBible(language),
+      seedDemo(options),
+    ])
+    openDemoStartPage(songId)
     keepDemoInPageHistory(history)
     return true
   } catch (error) {

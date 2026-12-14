@@ -6,7 +6,7 @@ Open it before you embed the demo, change `app/apps/client/src/features/demo`, o
 ## What it is
 
 - **`/demo`** is the whole web app as a guest on the Church Hub library, its server running in the page (`features/browser-server`, mode `demo`) on a database in memory: fresh on every load, nothing stored.
-  - It opens on the song view of "Cât de mare ești Isus", its first slide live, its key (Do major) and four songs in Bookmarks (`features/demo/service/seedDemo.ts`, its songs by exact title in `features/demo/demoSongs.ts`), past the first-run onboarding.
+  - It opens on the song view of "Cât de mare ești Isus" (Songs), as the phone app's demo does (`openDemoStartPage`, `features/demo/service/demoRoute.ts`), its first slide live, its key (Do major) and four songs in Bookmarks (`features/demo/service/seedDemo.ts`, its songs by exact title in `features/demo/demoSongs.ts`), past the first-run onboarding.
   - It opens on the songs its first screens show (those four, a songs list's first page: `songLibraryBuild.ts`); the rest of the library streams in after, seeded and indexed for search as it arrives, then the Bibles (`worker/fillSongLibrary.ts`). Meanwhile the sidebar says "Loading songs…" and search covers the songs in so far.
   - In-app navigation stays in memory (a TanStack memory history): the frame's address stays `/demo`, and a reload starts the demo over.
 - **`/demo/screen`** is what the demo projects: the app's own screen page (`/screen/<id>`), black until the demo is up. It runs no server: it uses the demo's, found among the other frames of the page that embeds both (or the demo window that opened it), over a `MessagePort` (`connectToServerIn`, `shareServer`); in a tab of its own, through its landing tab's demo session (below).
