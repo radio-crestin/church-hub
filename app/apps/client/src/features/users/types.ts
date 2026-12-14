@@ -23,6 +23,7 @@ export type BuiltInPermission =
   // Control Room
   | 'control_room.view'
   | 'control_room.control'
+  | 'control_room.propose'
   // Programs/Schedules
   | 'programs.view'
   | 'programs.create'
@@ -101,6 +102,7 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   // Control Room
   'control_room.view',
   'control_room.control',
+  'control_room.propose',
   // Programs
   'programs.view',
   'programs.create',
@@ -160,7 +162,11 @@ export const PERMISSION_GROUPS = {
     'bible.add_to_queue',
     'bible.present_now',
   ] as Permission[],
-  control_room: ['control_room.view', 'control_room.control'] as Permission[],
+  control_room: [
+    'control_room.view',
+    'control_room.control',
+    'control_room.propose',
+  ] as Permission[],
   programs: [
     'programs.view',
     'programs.create',
@@ -258,7 +264,12 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
   song_key_only: ['song_key.view', 'song_key.edit'],
   // The default accounts' (service/users/defaultAccounts on the server).
   public: ['songs.view', 'bible.view'],
-  worship_team: ['songs.view', 'bible.view', 'programs.view'],
+  worship_team: [
+    'songs.view',
+    'bible.view',
+    'programs.view',
+    'control_room.propose',
+  ],
 }
 
 /**

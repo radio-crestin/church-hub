@@ -95,7 +95,16 @@ async function proposalsOf(context: APIRequestContext): Promise<Proposal[]> {
   return (await response.json()).data
 }
 
+/** Answers every proposal still waiting, so the counts start from none. */
+async function dismissWaiting(request: APIRequestContext) {
+  const { data } = await (await request.get('/api/proposals')).json()
+  for (const { id, state } of data as { id: string; state: string }[]) {
+    if (state === 'waiting') await request.post(`/api/proposals/${id}/dismiss`)
+  }
+}
+
 test.afterAll(async ({ request }) => {
+  await dismissWaiting(request)
   for (const id of madeUsers) await request.delete(`/api/users/${id}`)
   for (const id of madeSongs) await request.delete(`/api/songs/${id}`)
 })
@@ -345,4 +354,13 @@ test.describe('an install that had the Worship team before', () => {
     await restart(removePermission)
     expect(worshipPermissions()).not.toContain(PERMISSION)
   })
+})
+
+test('every proposals route is in the API docs', async ({ request }) => {
+  const { paths } = await (await request.get('/api/openapi.json')).json()
+  expect(paths['/api/proposals'].get).toBeTruthy()
+  expect(paths['/api/proposals'].post.requestBody).toBeTruthy()
+  expect(paths['/api/proposals/{id}'].delete).toBeTruthy()
+  expect(paths['/api/proposals/{id}/accept'].post.requestBody).toBeTruthy()
+  expect(paths['/api/proposals/{id}/dismiss'].post).toBeTruthy()
 })

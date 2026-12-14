@@ -53,12 +53,15 @@ interface ControlRoomProps {
   playlist?: ReactNode
   /** The playlist's name, for screen readers. */
   playlistTitle?: string
+  /** The page's own header buttons, before sharing (e.g. the proposals). */
+  headerActions?: ReactNode
 }
 
 export function ControlRoom({
   liveProgram,
   playlist,
   playlistTitle,
+  headerActions,
 }: ControlRoomProps) {
   const { t } = useTranslation(['presentation', 'common'])
   // A phone has no arrow keys: previous, hide and next sit at the bottom.
@@ -115,12 +118,15 @@ export function ControlRoom({
         // Sharing a screen is the church PC's: the web app can't capture or
         // send one
         actions={
-          isWebApp ? undefined : (
-            <div className="flex items-center gap-2">
-              <ShareButton />
-              <ScreenShareButton />
-            </div>
-          )
+          <div className="flex items-center gap-2">
+            {headerActions}
+            {!isWebApp && (
+              <>
+                <ShareButton />
+                <ScreenShareButton />
+              </>
+            )}
+          </div>
         }
       />
 

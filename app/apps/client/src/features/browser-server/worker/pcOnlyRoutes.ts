@@ -5,7 +5,8 @@
  * sites that don't let a browser read them: the Bibles on GitHub), live
  * translation and AI (the PC's keys), the song sources' bucket publishing,
  * the church's public page (published from the PC, which holds its songs
- * share) and webhooks (the PC's server sends them). In a browser these routes answer 503 `needs_church_pc`;
+ * share), webhooks (the PC's server sends them) and proposals to its
+ * control room (kept on the PC, which no browser's server reaches). In a browser these routes answer 503 `needs_church_pc`;
  * the pages that need them say so (PcOnlyPageGate), and the app hides what
  * else leads to them. The gallery isn't here: its files are kept in the
  * church's storage, which the browser's server uploads to and reads from.
@@ -24,6 +25,7 @@ const PC_ONLY_PREFIXES = [
   '/api/midi',
   '/api/music',
   '/api/network',
+  '/api/proposals',
   '/api/public-page',
   '/api/remote-access',
   '/api/screen-links/endpoints',
