@@ -21,13 +21,13 @@ const PAGES = [
   { name: 'Bible', path: '/bible', search: 'bible-search' },
 ] as const
 
-/** The phone profiles, in Chromium (the project's browser). */
-const PHONES = {
-  'Pixel 7': devices['Pixel 7'],
-  'iPhone 13': (({ defaultBrowserType: _, ...rest }) => rest)(
-    devices['iPhone 13'],
-  ),
+/** A device's emulation without its browser (the project's Chromium runs it). */
+const phoneProfile = (name: string) => {
+  const { defaultBrowserType: _browser, ...emulation } = devices[name]
+  return emulation
 }
+
+const PHONES = ['Pixel 7', 'iPhone 13']
 
 async function openPage(page: Page, path: string, search: string) {
   await setAppLanguage(page, 'en')
@@ -67,9 +67,9 @@ test.describe('on a computer', () => {
   }
 })
 
-for (const [phone, profile] of Object.entries(PHONES)) {
+for (const phone of PHONES) {
   test.describe(`on a ${phone}`, () => {
-    test.use(profile)
+    test.use(phoneProfile(phone))
 
     for (const { name, path, search } of PAGES) {
       test(`opening ${name} leaves the keyboard down`, async ({ page }) => {
