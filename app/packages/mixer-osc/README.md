@@ -21,7 +21,7 @@ Church Hub's own files, standing in for osc-mcp modules the core imports:
 - `src/logger.ts`: silent until the app calls `setMixerOscLogger` (the server passes its mixing logger).
 - `src/device/workdir.ts`: `setWorkdir(dir)`; the practice mixer keeps its scene in `<dir>/mock/<name>.scn`.
 - `src/playbooks/files.ts`: only `writeAtomic`.
-- `src/index.ts`, `src/testing/index.ts`: what the server and the e2e specs import.
+- `src/index.ts`, `src/testing/index.ts`: what the server and the e2e specs import (`validateValue` too: the server checks a saved setting's value against the console's parameter table before any console is connected).
 
 ## Ported from osc-mcp's change tracking
 

@@ -11,6 +11,7 @@ const MX = '/api/mixing'
 export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/status`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/state`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/settings`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/apply`, permission: 'mixing.control' },
   { method: 'POST', path: `${MX}/discover`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/connect`, permission: 'mixing.setup' },

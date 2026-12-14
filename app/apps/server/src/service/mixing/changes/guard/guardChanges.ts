@@ -2,7 +2,7 @@ import { aiSetTooSoon, tooManyWrites } from './automationWrites'
 import { checkChange } from './checkChange'
 import { getPreacherChannel } from './preacherChannel'
 import { readMixValues } from '../../console/readMixValues'
-import type { MixValue } from '../../types'
+import type { MixParamValue, MixValue } from '../../types'
 import { lockedKeys } from '../locks/lockedKeys'
 import { mixValueKey } from '../mixValueKey'
 import type { SkipReason, TrackedApply } from '../types'
@@ -10,7 +10,7 @@ import type { SkipReason, TrackedApply } from '../types'
 export interface GuardedChange {
   change: MixValue
   /** What the console had when checked. */
-  current: boolean | number
+  current: MixParamValue
   skip: SkipReason | null
 }
 
@@ -29,7 +29,7 @@ export async function guardChanges(
   const aiTooSoon = input.source === 'ai' && aiSetTooSoon()
   return input.changes.map((change, i) => {
     const key = keys[i] as string
-    const now = current[i] as boolean | number
+    const now = current[i] as MixParamValue
     const skip = checkChange({
       change,
       source: input.source,
