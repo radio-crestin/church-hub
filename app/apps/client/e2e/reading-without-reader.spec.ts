@@ -65,6 +65,23 @@ test('a reading needs no reader, from the menu and as text', async ({
     await expect
       .poll(() => readings(request, id))
       .toEqual(['|Ioan 3:16-18', 'Ana|Psalmii 23:1'])
+
+    // A wrong reference says what a reading looks like, the name optional,
+    // and quotes the line the way the rest of the app quotes.
+    await page
+      .getByRole('button', { name: /Edit as text|Editează ca text/ })
+      .click()
+    const dialog = page.locator('dialog[open]')
+    await dialog.locator('textarea').fill('Ana - Nosuchbook 1:1 [VT]')
+    await dialog.getByRole('button', { name: /^(Save|Salvează)$/ }).click()
+    await expect(dialog).toContainText(
+      /like “John 3:16” or “Ana - John 3:16”|de exemplu „Ioan 3:16” sau „Ana - Ioan 3:16”/,
+    )
+    await expect(dialog).toContainText(
+      /“Ana - Nosuchbook 1:1”|„Ana - Nosuchbook 1:1”/,
+    )
+    await expect(dialog).not.toContainText('"Ana - Nosuchbook 1:1"')
+    await expect(dialog).not.toContainText(/Name - Reference|Nume - Referință/)
   } finally {
     await request.delete(`/api/schedules/${id}`)
   }
