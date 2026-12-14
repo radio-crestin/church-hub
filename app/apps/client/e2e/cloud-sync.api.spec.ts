@@ -104,6 +104,30 @@ const EMPTY_SONG_FIELDS = {
   lastManualEdit: null,
 }
 
+/** A device token for a new user who may add songs. */
+async function songAuthorToken(request: APIRequestContext): Promise<string> {
+  const user = await request.post('/api/users', {
+    data: {
+      name: `E2E Cloud Author ${Date.now()}`,
+      permissions: ['songs.view', 'songs.create'],
+    },
+  })
+  const userId = (await user.json()).data.user.id as number
+  const device = await request.post('/api/sync/cloud/devices', {
+    data: { userId, name: 'E2E author phone' },
+  })
+  return (await device.json()).data.token
+}
+
+/** The PC's id of the song titled `title`, once it has one. */
+async function localSongId(request: APIRequestContext, title: string) {
+  const res = await request.get(
+    `/api/songs/search?q=${encodeURIComponent(title)}`,
+  )
+  const hits = (await res.json()).data as { id: number; title: string }[]
+  return hits.find((hit) => hit.title === title)?.id
+}
+
 async function phoneWrite(churchId: string, token: string, changes: unknown) {
   const response = await fetch(changesUrl(churchId), {
     method: 'POST',
@@ -315,17 +339,7 @@ test.describe
     test('a song with many slides goes in whole; one over the cap is left out, and the rest still applies', async ({
       request,
     }) => {
-      const user = await request.post('/api/users', {
-        data: {
-          name: `E2E Cloud Author ${Date.now()}`,
-          permissions: ['songs.view', 'songs.create'],
-        },
-      })
-      const userId = (await user.json()).data.user.id as number
-      const device = await request.post('/api/sync/cloud/devices', {
-        data: { userId, name: 'E2E author phone' },
-      })
-      const { token } = (await device.json()).data
+      const token = await songAuthorToken(request)
       const run = Date.now()
       const song = (title: string, slideCount: number) => ({
         type: 'song',
@@ -354,13 +368,7 @@ test.describe
       const written = await phoneWrite(churchId, token, [long, tooLong, after])
       expect(written.status, JSON.stringify(written.body)).toBe(200)
 
-      const localId = async (title: string) => {
-        const res = await request.get(
-          `/api/songs/search?q=${encodeURIComponent(title)}`,
-        )
-        const hits = (await res.json()).data as { id: number; title: string }[]
-        return hits.find((hit) => hit.title === title)?.id
-      }
+      const localId = (title: string) => localSongId(request, title)
       await syncUntil(
         request,
         async () => (await localId(after.data.title)) !== undefined,
@@ -378,6 +386,70 @@ test.describe
       // Nothing wedged: the PC's next cycles succeed.
       const cycle = await request.post('/api/sync/now')
       expect(cycle.status(), await cycle.text()).toBe(200)
+    })
+
+    test('a song missing fields gets their defaults; one that can’t be applied is left out, and the next still applies', async ({
+      request,
+    }) => {
+      const token = await songAuthorToken(request)
+      const run = Date.now()
+      const at = Math.floor(run / 1000)
+      const upsert = (uuid: string, data: Record<string, unknown>) => ({
+        type: 'song',
+        uuid,
+        op: 'upsert',
+        baseVersion: 0,
+        data: { uuid, ...data },
+      })
+      // As an older or another device might write it: no presentationCount,
+      // no createdAt, a slide with no sortOrder.
+      const sparse = upsert(`e2e-sparse-${run}`, {
+        title: `E2E Sparse Song ${run}`,
+        updatedAt: at,
+        slides: [{ content: '<p>Fără numărătoare</p>' }],
+      })
+      // No title: songs.title has no default, so it can't be written.
+      const invalid = upsert(`e2e-untitled-${run}`, {
+        ...EMPTY_SONG_FIELDS,
+        createdAt: at,
+        updatedAt: at,
+        slides: [],
+      })
+      const next = upsert(`e2e-after-invalid-${run}`, {
+        title: `E2E After The Invalid One ${run}`,
+        ...EMPTY_SONG_FIELDS,
+        createdAt: at,
+        updatedAt: at,
+        slides: [],
+      })
+      const songCount = async () =>
+        (await (await request.get('/api/songs?limit=1')).json()).data
+          .total as number
+      const before = await songCount()
+      const written = await phoneWrite(churchId, token, [sparse, invalid, next])
+      expect(written.status, JSON.stringify(written.body)).toBe(200)
+
+      await syncUntil(
+        request,
+        async () =>
+          (await localSongId(request, next.data.title as string)) !== undefined,
+      )
+      const sparseId = await localSongId(request, sparse.data.title as string)
+      expect(sparseId).toBeDefined()
+      const stored = (
+        await (await request.get(`/api/songs/${sparseId}`)).json()
+      ).data
+      expect(stored.presentationCount).toBe(0)
+      expect(stored.slides).toMatchObject([
+        { content: '<p>Fără numărătoare</p>', sortOrder: 0 },
+      ])
+      // The untitled one is left out: two songs came in, not three.
+      expect(await songCount()).toBe(before + 2)
+      // The cycle after it succeeds: nothing wedged.
+      const cycle = await request.post('/api/sync/now')
+      expect(cycle.status(), await cycle.text()).toBe(200)
+      const status = (await (await request.get('/api/sync/status')).json()).data
+      expect(status.lastError ?? null).toBeNull()
     })
 
     test('revoking the phone moves the church to a new secret path, and the PC follows', async ({

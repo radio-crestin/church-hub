@@ -209,7 +209,20 @@ export function updateSearchIndexByCategory(categoryId: number): void {
  * depend on the index told.
  */
 export function writeSongsSearchIndex(songIds: number[]): void {
-  if (songIds.length === 0) return
+  for (let at = 0; at < songIds.length; at += SONGS_PER_INDEX_WRITE) {
+    indexSongs(songIds.slice(at, at + SONGS_PER_INDEX_WRITE))
+  }
+}
+
+/**
+ * Songs indexed a statement: their ids are bound one each, under any
+ * SQLite's limit on bound parameters (999 in older builds); a slice of a
+ * first sync in memory holds over a thousand songs.
+ */
+const SONGS_PER_INDEX_WRITE = 500
+
+/** writeSongsSearchIndex for at most SONGS_PER_INDEX_WRITE songs. */
+function indexSongs(songIds: number[]): void {
   const db = getRawDatabase()
   const placeholders = songIds.map(() => '?').join(',')
   const songs = db
