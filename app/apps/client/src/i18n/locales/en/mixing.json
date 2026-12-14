@@ -35,7 +35,7 @@
     "notAnsweringTitle": "The mixer isn’t answering",
     "notAnsweringHint": "Check that it’s on and its network cable is in. Church Hub keeps trying.",
     "disconnectedTitle": "No mixer connected",
-    "disconnectedHint": "Connect the church’s mixer in Setup, or try the practice mixer.",
+    "disconnectedHint": "Connect the church’s mixer in Setup, or try the demo mixer.",
     "askToConnect": "Ask whoever looks after the sound to connect the mixer.",
     "openSetup": "Open Setup"
   },
@@ -80,13 +80,14 @@
       "x32": "X32 or M32",
       "xair": "X Air (XR12, XR16, XR18, MR18)",
       "host": "IP address",
-      "port": "Port"
+      "port": "Port",
+      "needsHost": "Type the IP address to connect."
     },
-    "practice": {
-      "title": "Practice mixer",
-      "description": "A pretend X32 with a small band, to learn Mixing without touching the real sound.",
-      "use": "Use the practice mixer",
-      "inUse": "In use"
+    "demo": {
+      "title": "Demo mixer (X32)",
+      "offer": "No mixer here? Try a simulated X32 with a church’s channels.",
+      "try": "Try the demo mixer",
+      "note": "Simulated: nothing you change here reaches the real sound."
     },
     "preacher": {
       "title": "Preacher’s channel",

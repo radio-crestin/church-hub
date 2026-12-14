@@ -35,7 +35,7 @@
     "notAnsweringTitle": "Mixerul nu răspunde",
     "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
     "disconnectedTitle": "Niciun mixer conectat",
-    "disconnectedHint": "Conectează mixerul bisericii din Configurare sau încearcă mixerul de exersare.",
+    "disconnectedHint": "Conectează mixerul bisericii din Configurare sau încearcă mixerul demo.",
     "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
     "openSetup": "Deschide Configurare"
   },
@@ -80,13 +80,14 @@
       "x32": "X32 sau M32",
       "xair": "X Air (XR12, XR16, XR18, MR18)",
       "host": "Adresă IP",
-      "port": "Port"
+      "port": "Port",
+      "needsHost": "Scrie adresa IP ca să te conectezi."
     },
-    "practice": {
-      "title": "Mixer de exersare",
-      "description": "Un X32 de probă, cu o mică formație, ca să înveți mixajul fără să atingi sunetul real.",
-      "use": "Folosește mixerul de exersare",
-      "inUse": "În folosință"
+    "demo": {
+      "title": "Mixer demo (X32)",
+      "offer": "Nu ai un mixer la îndemână? Încearcă un X32 simulat, cu canalele unei biserici.",
+      "try": "Încearcă mixerul demo",
+      "note": "Simulat: nimic din ce schimbi aici nu ajunge la sunetul real."
     },
     "preacher": {
       "title": "Canalul predicatorului",

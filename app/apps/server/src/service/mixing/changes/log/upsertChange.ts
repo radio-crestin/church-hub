@@ -2,6 +2,7 @@ import { pruneChanges } from './pruneChanges'
 import { toMixChange } from './toMixChange'
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
+import type { MixParamValue } from '../../types'
 import { mixValueKey } from '../mixValueKey'
 import type { MixChange } from '../types'
 
@@ -11,7 +12,7 @@ export type ChangeEntry = Omit<MixChange, 'id' | 'undoneBy' | 'at'> & {
   at?: number
 }
 
-const json = (value: boolean | number | null) =>
+const json = (value: MixParamValue | null) =>
   value === null ? null : JSON.stringify(value)
 
 /** Logs one change, or rewrites it under its id; returns it as logged. */

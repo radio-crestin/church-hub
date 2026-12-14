@@ -52,23 +52,46 @@ export interface MixState {
   main: MixStrip
 }
 
-/** What a mix value sets, the same on every console. `send`: a channel's send into a bus. */
+/**
+ * What a mix value sets, the same on every console. `send`: a channel's send
+ * into a bus. `console`: a setting of the whole console (a DCA, a mute group,
+ * an effect, routing), its `param` the full path.
+ */
 export type MixTarget =
   | { kind: 'channel'; number: number }
   | { kind: 'bus'; number: number }
   | { kind: 'main' }
   | { kind: 'send'; channel: number; bus: number }
+  | { kind: 'console' }
 
-/** One value of a mix: a strip's or a send's mute switch (`on`) or level in dB (`level`). */
+/**
+ * Any other setting of the console's parameter table, as a path under its
+ * strip (`mix/pan`, `eq/1/g`, `dyn/thr`, `preamp/hpf`) or, for the
+ * `console` target, from the root (`dca/1/fader`, `fx/1/par/01`). It always
+ * has a slash, so it never reads as `on` or `level`.
+ */
+export type MixSettingPath = `${string}/${string}`
+
+/** A setting's value as the console's parameter table has it: dB, Hz, ms, % or a choice (`ON`, `LCut`). */
+export type MixSettingValue = number | string
+
+/** Any mix value's value: a mute switch's, a level's or a setting's. */
+export type MixParamValue = boolean | MixSettingValue
+
+/**
+ * One value of a mix: a strip's or a send's mute switch (`on`), its level in
+ * dB (`level`), or any other setting of the console (MixSettingPath).
+ */
 export type MixValue =
   | { target: MixTarget; param: 'on'; value: boolean }
   | { target: MixTarget; param: 'level'; value: number }
+  | { target: MixTarget; param: MixSettingPath; value: MixSettingValue }
 
 /** A value written by applyMix, with what the console had before: what an undo writes back. */
 export interface AppliedMixValue {
   change: MixValue
-  before: boolean | number
-  after: boolean | number
+  before: MixParamValue
+  after: MixParamValue
 }
 
 export type MixingEvent =

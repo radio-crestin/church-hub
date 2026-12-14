@@ -13,7 +13,7 @@
     "fullTextSearchTooltip": "Search in verse text"
   },
   "navigation": {
-    "back": "Back",
+    "search": "Search",
     "oldTestament": "Old Testament",
     "newTestament": "New Testament",
     "noBooks": "No books available",

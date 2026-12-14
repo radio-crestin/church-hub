@@ -14,12 +14,6 @@
     "placeholder": "Scrie un mesaj",
     "send": "Trimite"
   },
-  "quickReplies": {
-    "label": "Răspunsuri rapide",
-    "ok": "Bine",
-    "comingUp": "Imediat",
-    "notNow": "Nu acum"
-  },
   "errors": {
     "load": "Mesajele nu s-au putut încărca.",
     "tooFast": "Prea multe mesaje deodată. Așteaptă puțin.",

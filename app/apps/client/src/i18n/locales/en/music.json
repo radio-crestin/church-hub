@@ -87,6 +87,9 @@
     "removeFromQueue": "Remove from queue",
     "addSongsToQueue": "Add tracks to the queue, then press “Play”.",
     "order": "Play order",
+    "loop": "Repeat the queue",
+    "startAtZeroVolume": "Start the music at volume 0",
+    "startAtZeroVolumeHint": "Each time Church Hub starts, instead of the last volume set.",
     "orders": {
       "in_order": "In order",
       "random": "Random",
@@ -95,8 +98,7 @@
     }
   },
   "bar": {
-    "openMusic": "{{title}}, open in Music",
-    "close": "Close the music player"
+    "openMusic": "{{title}}, open in Music"
   },
   "controls": {
     "playTrack": "Play {{title}}",

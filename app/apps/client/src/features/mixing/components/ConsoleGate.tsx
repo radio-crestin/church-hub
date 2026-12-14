@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
 import { MixingNotice } from './MixingNotice'
+import { TryDemoMixerButton } from './setup/TryDemoMixerButton'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import type { MixState } from '../types'
 
@@ -50,13 +51,16 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
         hint={canSetup ? t('empty.disconnectedHint') : t('empty.askToConnect')}
         action={
           canSetup && (
-            <Button
-              size="sm"
-              onClick={onOpenSetup}
-              data-testid="mixing-open-setup"
-            >
-              {t('empty.openSetup')}
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button
+                size="sm"
+                onClick={onOpenSetup}
+                data-testid="mixing-open-setup"
+              >
+                {t('empty.openSetup')}
+              </Button>
+              <TryDemoMixerButton testId="mixing-empty-try-demo" />
+            </div>
           )
         }
       />

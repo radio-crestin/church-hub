@@ -9,6 +9,7 @@ import {
 import {
   MixingInputError,
   MixingNotConnectedError,
+  parseMixParam,
   parseMixValue,
 } from '../service/mixing'
 import {
@@ -70,16 +71,6 @@ function parseValues(body: Record<string, unknown>) {
     )
   }
   return values.map(parseMixValue)
-}
-
-/** A parameter without a value (`{ target, param }`), checked like a value. */
-function parseMixParam(raw: unknown) {
-  const param = (raw as { param?: unknown } | null)?.param
-  const { target } = parseMixValue({
-    ...(raw as object),
-    value: param === 'on' ? true : 0,
-  })
-  return { target, param: param as 'on' | 'level' }
 }
 
 function parsePatch(body: Record<string, unknown>) {
