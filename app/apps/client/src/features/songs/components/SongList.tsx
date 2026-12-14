@@ -971,7 +971,7 @@ export function SongList({
               focus:ring-focus
               text-fg
               placeholder:text-fg-hint
-              ${searchSongShortcut && !localQuery ? 'pr-20' : 'pr-9'}
+              ${searchSongShortcut && !localQuery ? 'pr-20 touch:pr-9' : 'pr-9'}
               `}
             />
             {(showPendingIndicator || aiSearchMutation.isPending) && (

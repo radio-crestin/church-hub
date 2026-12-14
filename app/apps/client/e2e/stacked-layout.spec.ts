@@ -288,11 +288,14 @@ for (const viewport of VIEWPORTS) {
           timeout: 15000,
         })
 
-        // The preview is pinned above the program; previous and next sit at
-        // the bottom of the screen.
+        // On a tablet the preview is pinned above the program (a phone has
+        // none: mobile-programs.spec); previous and next sit at the bottom.
         await expectReachable(page, 'schedule-phone-prev')
         await expectReachable(page, 'schedule-phone-next')
-        await expectUnclippedStack(page, ['preview', 'items'])
+        await expectUnclippedStack(
+          page,
+          viewport.width < 768 ? ['items'] : ['preview', 'items'],
+        )
       } finally {
         await removeFixture(request, fixture)
       }

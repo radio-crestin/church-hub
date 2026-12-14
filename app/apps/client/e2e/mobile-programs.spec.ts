@@ -6,8 +6,9 @@ import {
 } from '@playwright/test'
 
 /**
- * A program on a phone (CH-047): the preview pinned on top while the program
- * scrolls, previous / hide / next under the thumb, the program's whole name
+ * A program on a phone (CH-047): no preview, the shared bottom bar with
+ * previous / hide / next under the thumb and a small picture of what is live
+ * that opens the control room, the program's whole name
  * in the header with loading, saving and deleting in its menu, and song
  * titles readable in the list.
  */
@@ -70,38 +71,52 @@ test.describe('A program on a phone', () => {
     await request.delete(`/api/songs/${songId}`).catch(() => {})
   })
 
-  test('the preview stays pinned and the program is walked from the bottom bar', async ({
+  test('no preview: the bottom bar walks the program, with a small picture of what is live', async ({
     page,
     request,
   }) => {
     await onPhone(page)
     await page.goto(`/schedules/${scheduleId}`)
-    await expect(page.getByTestId('schedule-phone-controls')).toBeInViewport()
-    // A program is opened from the list: its bar takes the tab bar's place.
-    await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
+    const bar = page.getByTestId('schedule-phone-controls')
+    await expect(bar).toBeInViewport()
+    // The same bar as the song and Bible pages, the tab bar under it.
+    await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
+    await expect(page.getByTestId('schedule-phone-stage')).toHaveCount(0)
+    await expect(page.getByTestId('live-preview')).toHaveCount(0)
+    // Nothing live: no picture; next starts the program.
+    await expect(page.getByTestId('schedule-phone-live-thumbnail')).toHaveCount(
+      0,
+    )
 
     const item = page.getByTestId('schedule-item').first()
     await item.getByText(SONG_TITLE).click()
     await item.getByText('Strofa 1 rândul unu').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(0)
+    const thumbnail = page.getByTestId('schedule-phone-live-thumbnail')
+    await expect(thumbnail).toBeVisible()
+    await expect(thumbnail).toHaveAccessibleName('Deschide proiecția')
 
-    // Scrolled down to the last verse, the preview is still on screen.
-    const lastVerse = item.getByText('Strofa 4 rândul unu')
-    await lastVerse.scrollIntoViewIfNeeded()
-    await expect(page.getByTestId('workspace-pinned')).toHaveAttribute(
-      'data-stuck',
-      'true',
-    )
-    const stage = page.getByTestId('schedule-phone-stage')
-    await expect(stage).toBeInViewport()
-    await expect(stage).toContainText('Strofa 1 rândul unu')
+    // The page's scrolling area ends above the bar.
+    const barTop = (await bar.boundingBox())?.y ?? 0
+    const scrollBottom = await page
+      .locator('[data-page-scroll]')
+      .evaluate((area) => area.getBoundingClientRect().bottom)
+    expect(scrollBottom).toBeLessThanOrEqual(barTop + 1)
 
     await page.getByTestId('schedule-phone-next').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(1)
     await page.getByTestId('schedule-phone-prev').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(0)
+    await expect(page).toHaveURL(new RegExp(`/schedules/${scheduleId}`))
+
+    await thumbnail.click()
+    await expect(page).toHaveURL(/\/present/)
+    await page.goBack()
     await page.getByTestId('schedule-phone-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
+    await expect(page.getByTestId('schedule-phone-live-thumbnail')).toHaveCount(
+      0,
+    )
   })
 
   test("the header shows the presentation's whole name; Run, file and delete actions are in the menu", async ({
