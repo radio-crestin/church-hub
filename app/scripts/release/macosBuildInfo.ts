@@ -1,6 +1,6 @@
 /**
  * Where a signed macOS build leaves its files, outside every checkout
- * (~/Library/Caches/church-hub/macos-release/v<version>/), and the record of
+ * (~/Library/Caches/church-hub-dev/macos-release/v<version>/), and the record of
  * what it was built from, which the publish step checks against the tag.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
