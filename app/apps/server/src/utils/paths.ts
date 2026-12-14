@@ -59,7 +59,7 @@ export function getDatabasePath(): string {
  * Gets the resources directory
  * In production (Tauri mode), returns the path to bundled resources: the one
  * the desktop shell passes (CHURCH_HUB_RESOURCES_DIR, from Tauri's own
- * resource_dir; on Linux installers it is <prefix>/lib/church-hub, not next
+ * resource_dir; on Linux installers it is <prefix>/lib/Church Hub, not next
  * to the executable), else the layout of the bundle around the executable
  * (the sidecar started alone, as by the smoke test).
  * In development, returns null (use node_modules instead)

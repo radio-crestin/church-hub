@@ -32,7 +32,8 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
      which closes itself. `/UPDATE` is Tauri's in-place upgrade mode: no
      uninstall of the previous version, shortcuts and autostart kept, WebView2
      not reinstalled. `/R` relaunches the app when the install succeeds. The
-     installer is built per-user (`%LOCALAPPDATA%\church-hub`), so no UAC
+     installer is built per-user (`%LOCALAPPDATA%\Church Hub`, or the
+     `church-hub` folder of an install from before the rename), so no UAC
      prompt appears. `app/tauri/windows/hooks.nsh` adds a pre-install step
      that stops a lingering `church-hub-sidecar.exe`, as a second line of
      defence.
@@ -44,14 +45,54 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
    vX". If it is not, the update did not land and the operator is told so,
    with a pointer to the logs. Either way the marker is removed.
 
+## The rename to Church Hub
+
+Up to v0.1.109 the desktop app's `productName` was `church-hub`; it is
+`Church Hub` since. What stays `church-hub`, so installed copies update in
+place:
+
+- the identifier `com.church-hub` and the data folders (`paths.ts` and
+  `logging.rs` name them `church-hub` themselves, not after the product);
+- the executable, `mainBinaryName`: `Contents/MacOS/church-hub`,
+  `church-hub.exe`, `/usr/bin/church-hub`, next to `church-hub-sidecar` and
+  `church-hub-ffmpeg`;
+- the autostart entry (`autostart_plugin` in `app/tauri/src/lib.rs`);
+- the iOS product name (`tauri.ios.conf.json`), and the versioned release
+  assets the website links (`church-hub-<os>-<arch>-v-<version>.<ext>`).
+
+How an install from before the rename takes the first Church Hub update:
+
+- **macOS**: the updater unpacks the archive's `Church Hub.app` *into the
+  path of the running app* (`tauri-plugin-updater`, macOS `install_inner`:
+  the archive's top folder is skipped and the contents replace the bundle
+  the executable runs from). So `/Applications/church-hub.app` stays where
+  it is, with the new contents: one copy, same Dock icon. The menu bar says
+  Church Hub (`CFBundleName`); Finder and the Dock may keep showing the
+  file name, church-hub. Installing from a new DMG puts `Church Hub.app`
+  beside it: then drag church-hub to the Trash (the data stays).
+- **Windows**: Tauri's installer finds a previous install by the product
+  name only (`HKCU\Software\church-hub\<productName>`), so on its own it
+  would install a second copy in `%LOCALAPPDATA%\Church Hub`.
+  `app/tauri/windows/hooks.nsh` prevents that: before copying files it
+  switches to the folder of a `church-hub` install, if one is there, and
+  afterwards removes its Add/Remove Programs entry and remembered folder
+  and renames its Start menu and desktop shortcuts to Church Hub. The
+  executable's path does not change, so taskbar pins and the autostart
+  entry keep working.
+- **Linux**: there is no in-app update. The .deb keeps the package name
+  `church-hub` (Tauri kebab-cases the product name), so installing the new
+  one upgrades the old; its resources move from `/usr/lib/church-hub` to
+  `/usr/lib/Church Hub`, where Tauri's `resource_dir` looks for them.
+
 ## Release workflow
 
 `.github/workflows/build-release.yml`:
 
 - `bundle.createUpdaterArtifacts: true` makes the bundler produce the
-  updater artifacts and sign them: `church-hub.app.tar.gz` + `.sig` on macOS,
-  `church-hub_<version>_x64-setup.exe` + `.sig` on Windows. `tauri-action`
-  uploads them to the draft release along with the DMG and the setup exe.
+  updater artifacts and sign them: `Church Hub.app.tar.gz` + `.sig` on macOS,
+  `Church Hub_<version>_x64-setup.exe` + `.sig` on Windows. `tauri-action`
+  uploads them to the draft release along with the DMG and the setup exe
+  (GitHub turns the space into a dot: `Church.Hub_…`).
 - The `create-release` job refuses to run when `TAURI_SIGNING_PRIVATE_KEY`
   is not set, and each build job fails if no `.sig` was produced. An unsigned
   release would be one no installed copy could update to.
