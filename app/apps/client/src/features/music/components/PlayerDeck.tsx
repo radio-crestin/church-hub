@@ -61,6 +61,7 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
             onPlayPause={player.togglePlayPause}
             onPrevious={player.previous}
             onNext={player.next}
+            loop={{ isOn: state.loop, onToggle: player.toggleLoop }}
           />
         </div>
       </div>

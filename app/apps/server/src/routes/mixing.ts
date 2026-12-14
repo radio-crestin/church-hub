@@ -9,6 +9,7 @@ import {
   type ConsoleAddress,
   type ConsoleKind,
   connectConsole,
+  DEMO_CONSOLE,
   disconnectConsole,
   discoverConsoles,
   forgetConsole,
@@ -16,6 +17,7 @@ import {
   MixingInputError,
   MixingNotConnectedError,
   parseMixValues,
+  readConsoleSettings,
   readMixState,
   saveConsole,
 } from '../service/mixing'
@@ -37,7 +39,7 @@ function parseConsoleAddress(body: unknown): ConsoleAddress {
   if (!KINDS.includes(kind)) {
     throw new MixingInputError('`kind` must be x32, xair or practice')
   }
-  if (kind === 'practice') return { kind, host: 'practice', port: 0 }
+  if (kind === 'practice') return DEMO_CONSOLE
   const host = typeof raw.host === 'string' ? raw.host.trim() : ''
   if (!host) throw new MixingInputError('`host` is the mixer’s IP address')
   const port = raw.port === undefined ? DEFAULT_PORTS[kind] : Number(raw.port)
@@ -66,6 +68,10 @@ async function answer(
       return Response.json({ data: getMixingStatus() })
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
+    case 'GET /api/mixing/settings': {
+      const prefix = url.searchParams.get('prefix') ?? ''
+      return Response.json({ data: await readConsoleSettings(prefix) })
+    }
     case 'POST /api/mixing/apply': {
       // A person's change: logged, and locked from automation until resumed.
       const result = await applyTracked({

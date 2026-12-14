@@ -7,10 +7,10 @@ import {
 
 /**
  * A song on a phone shows its slides alone: the header at the top, the slides
- * with the live one marked, previous / hide / next, and the tab bar under
- * them, always. No preview, so the page asks nothing about the screens; only
- * while something else is live does a small picture of it join the controls.
- * Its versions are a second tab beside the lyrics. A computer keeps its
+ * with the live one marked, and the tab bar under them, always. No big
+ * preview: while anything is live, a low bar docked above the tab bar holds a
+ * small picture of it and previous / hide / next as icons, on the song, the
+ * songs list and the Bible, whichever tab is open. Its versions are a second tab beside the lyrics. A computer keeps its
  * preview. The phone's menu opens from the button at the left of every top
  * bar, or with a swipe from the left edge.
  */
@@ -54,15 +54,9 @@ async function liveSongSlide(request: APIRequestContext, songId: number) {
     : content.data.currentSlideIndex
 }
 
-/** Every request the page makes for the screens, from now on. */
-function screensRequests(page: Page): string[] {
-  const urls: string[] = []
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/screens')) {
-      urls.push(request.url())
-    }
-  })
-  return urls
+/** A control's visible text, its accessible name aside. */
+async function visibleText(page: Page, testId: string) {
+  return (await page.getByTestId(testId).innerText()).trim()
 }
 
 async function topOf(page: Page, testId: string) {
@@ -90,7 +84,6 @@ test.describe('A song on a phone', () => {
       request,
     }) => {
       await page.setViewportSize({ width: phone.width, height: phone.height })
-      const screens = screensRequests(page)
       await page.goto(`/songs/${songId}`)
 
       const live = page.getByTestId('song-slide-0')
@@ -109,8 +102,24 @@ test.describe('A song on a phone', () => {
       await expect(page.getByTestId('live-preview')).toHaveCount(0)
       await expect(page.getByTestId('song-phone-stage')).toHaveCount(0)
       await expect(page.getByTestId('workspace-pinned')).toHaveCount(0)
-      // This song is live: its slides say so, no picture needed.
-      await expect(page.getByTestId('song-phone-live-thumbnail')).toHaveCount(0)
+      // The collapsed preview sits in the bar: a small picture of what is
+      // live, then previous / hide / next as icons with spoken names only.
+      await expect(page.getByTestId('song-phone-live-thumbnail')).toBeVisible()
+      for (const id of ['song-phone-prev', 'song-phone-next']) {
+        expect(await visibleText(page, id)).toBe('')
+        const box = await page.getByTestId(id).boundingBox()
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+        expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+      }
+      await expect(page.getByTestId('song-phone-prev')).toHaveAccessibleName(
+        /Anterior|Previous/,
+      )
+      await expect(page.getByTestId('song-phone-next')).toHaveAccessibleName(
+        /Următor|Next/,
+      )
+      // One low row.
+      const bar = await page.getByTestId('song-phone-controls').boundingBox()
+      expect(bar?.height ?? 0).toBeLessThanOrEqual(58)
       await expect(page.locator('[data-testid^="workspace-tab-"]')).toHaveCount(
         0,
       )
@@ -163,8 +172,8 @@ test.describe('A song on a phone', () => {
 
       await page.getByTestId('song-phone-hide').click()
       await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-
-      expect(screens).toEqual([])
+      // Nothing live: no bar at all, the slides reach the tab bar.
+      await expect(page.getByTestId('song-phone-controls')).toHaveCount(0)
     })
   }
 
@@ -234,6 +243,55 @@ test.describe('A song on a phone', () => {
 
     await lyrics.click()
     await expect(page.getByTestId('song-slide-0')).toBeVisible()
+  })
+
+  test('the collapsed preview stays docked at the bottom on the songs list and the Bible, whichever tab is open', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      window.localStorage.setItem('church-hub-language', 'ro')
+    })
+    const tabBarTop = async () =>
+      Math.round(
+        (await page.getByTestId('mobile-tab-bar').boundingBox())?.y ?? 0,
+      )
+    const expectDocked = async (bar: string, prefix: string) => {
+      const box = await page.getByTestId(bar).boundingBox()
+      expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(
+        await tabBarTop(),
+      )
+      await expect(page.getByTestId(`${prefix}-live-thumbnail`)).toBeVisible()
+      expect(await visibleText(page, `${prefix}-next`)).toBe('')
+      await expect(page.getByTestId('live-preview')).toHaveCount(0)
+    }
+
+    // The songs list and its tabs: the live strip, the same low row.
+    await page.goto('/songs?fromSong=true')
+    await expect(page.getByTestId('mobile-live-strip')).toBeVisible({
+      timeout: 15000,
+    })
+    for (const tab of ['bookmarks', 'schedules']) {
+      await page.getByTestId(`workspace-tab-${tab}`).click()
+      await expectDocked('mobile-live-strip', 'mobile-live-strip')
+    }
+    await page.getByTestId('mobile-live-strip-next').click()
+    await expect.poll(() => presentedSlideIndex(request)).toBe(1)
+    await page.getByTestId('mobile-live-strip-prev').click()
+    await expect.poll(() => presentedSlideIndex(request)).toBe(0)
+
+    // The Bible and its tabs: its own bar, collapsed the same way.
+    await page.goto('/bible')
+    await expect(page.getByTestId('bible-phone-controls')).toBeVisible({
+      timeout: 15000,
+    })
+    for (const tab of ['history', 'bookmarks', 'programs', 'navigation']) {
+      await page.getByTestId(`workspace-tab-${tab}`).click()
+      await expectDocked('bible-phone-controls', 'bible-phone')
+    }
+    await page.getByTestId('bible-phone-next').click()
+    await expect.poll(() => presentedSlideIndex(request)).toBe(1)
   })
 
   test('a computer keeps the preview', async ({ page }) => {

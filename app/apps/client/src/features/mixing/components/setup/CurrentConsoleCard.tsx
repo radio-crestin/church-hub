@@ -30,10 +30,14 @@ export function CurrentConsoleCard({
     )
   }
 
-  const details = [
-    mixer.kind !== 'practice' && `${mixer.host}:${mixer.port}`,
-    mixer.firmware && t('setup.current.firmware', { version: mixer.firmware }),
-  ].filter(Boolean)
+  const details =
+    mixer.kind === 'practice'
+      ? [t('setup.demo.note')]
+      : [
+          `${mixer.host}:${mixer.port}`,
+          mixer.firmware &&
+            t('setup.current.firmware', { version: mixer.firmware }),
+        ].filter(Boolean)
 
   return (
     <SetupCard
