@@ -50,6 +50,7 @@ import { KeyLineEditDialog } from '~/features/song-key'
 import { SongEditorModal, SongPickerModal } from '~/features/songs/components'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton } from '~/ui/button'
 import { PhoneMenuButton } from '~/ui/layout/phone-menu-button'
@@ -184,6 +185,8 @@ export function SchedulePresenter({
 
   // Layout state
   const [isLargeScreen, setIsLargeScreen] = useState(false)
+  // A phone shows no preview: what is live sits small in the bottom bar.
+  const isPhone = useIsPhone()
 
   // URL sync tracking - prevents loops when URL changes
   const lastUrlItemIndexRef = useRef<number | undefined>(undefined)
@@ -778,9 +781,11 @@ export function SchedulePresenter({
     {
       id: 'preview',
       title: t('panel.previewTitle'),
-      // On a phone the preview stays on top while the program scrolls, and
-      // previous, hide and next move to the bottom bar.
+      // On a tablet the preview stays on top while the program scrolls, and
+      // previous, hide and next move to the bottom bar; a phone has no
+      // preview, only a small picture in that bar.
       pinned: true,
+      available: !isPhone,
       render: () =>
         isLargeScreen ? (
           <SchedulePreviewPanel
@@ -1198,6 +1203,11 @@ export function SchedulePresenter({
       {!isLargeScreen && (
         <PhoneSlideControls
           testId="schedule-phone"
+          keepsTabBar
+          showsLive={isPhone && isLive}
+          // Something else on the screens: previous and next move it, as in
+          // the control room. Nothing live: next starts this program.
+          movesLive={isLive && currentFlatIndex < 0}
           onPrev={handlePrevSlide}
           onNext={handleNextSlide}
           canPrev={canNavigatePrev}

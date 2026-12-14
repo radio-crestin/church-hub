@@ -254,9 +254,31 @@ test.describe('The Bible on a phone', () => {
   test.describe('on a touch screen', () => {
     test.use({ viewport: PHONE, hasTouch: true, isMobile: true })
 
-    test('keyboard hints are left out', async ({ page }) => {
+    test('keyboard hints are left out, and the search hint fits its box', async ({
+      page,
+    }) => {
       await openGenesisOne(page)
       await expect(page.locator('kbd').filter({ visible: true })).toHaveCount(0)
+      for (const width of [390, 360]) {
+        await page.setViewportSize({ width, height: 844 })
+        const search = page.getByPlaceholder(/Gen 1:1/).first()
+        await expect(search).toBeVisible()
+        await expect(search).toHaveAttribute(
+          'placeholder',
+          'Caută „Gen 1:1” sau cuvinte',
+        )
+        // The placeholder's text, as the box draws it, against its room.
+        const overflow = await search.evaluate((input: HTMLInputElement) => {
+          const style = getComputedStyle(input)
+          const context = document.createElement('canvas').getContext('2d')
+          if (!context) return Number.POSITIVE_INFINITY
+          context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+          // An input's clientWidth is its text box already, padding left out.
+          const room = input.clientWidth
+          return context.measureText(input.placeholder).width - room
+        })
+        expect(overflow).toBeLessThanOrEqual(0)
+      }
     })
   })
 

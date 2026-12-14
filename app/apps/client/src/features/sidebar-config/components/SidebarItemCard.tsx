@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
 import {
   BUILTIN_ITEMS,
   DEFAULT_ICON_COLORS,
@@ -163,14 +163,7 @@ export function SidebarItemCard({
               : t('settings:sections.sidebar.custom')}
           </span>
           {item.settings?.shortcuts?.map((shortcut) => (
-            <kbd
-              key={shortcut}
-              className={`
-                inline-flex h-[18px] min-w-5 items-center justify-center rounded-[5px] bg-keycap px-[5px] text-[11px] font-medium text-fg-label shadow-[inset_0_0_0_1px_var(--color-keycap-ring)]
-              `}
-            >
-              {formatShortcutForDisplay(shortcut)}
-            </kbd>
+            <KeyboardShortcutBadge key={shortcut} shortcut={shortcut} />
           ))}
         </div>
         {isCustom && (

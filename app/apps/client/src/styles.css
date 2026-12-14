@@ -2,6 +2,10 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
+/* A device used by touch (a phone, a tablet), as isTouchScreen() tells it:
+   no mouse that hovers and points finely. Keyboard hints hide there. */
+@custom-variant touch (@media not ((hover: hover) and (pointer: fine)));
+
 /* The app's font and its retuned palette classes. The colour tokens are in
    styles/tokens.css, shared with the landing page. */
 @theme {
