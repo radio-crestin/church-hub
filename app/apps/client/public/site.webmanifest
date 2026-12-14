@@ -1,6 +1,9 @@
 {
   "name": "Church Hub",
   "short_name": "Church Hub",
+  "id": "/",
+  "start_url": "/present",
+  "scope": "/",
   "icons": [
     {
       "src": "/logo192.png",

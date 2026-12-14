@@ -236,4 +236,28 @@ test.describe
       await expect(page.getByTestId('install-app')).toHaveCount(0)
       await page.context().close()
     })
+
+    test('the browser installs one app wherever it is installed from: the manifest’s id, opening /present', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({ serviceWorkers: 'block' })
+      const page = await context.newPage()
+      const cdp = await context.newCDPSession(page)
+      const origin = new URL(publicApp.url).origin
+      // A church's page, a page of its app, and the app's home: the same
+      // app, as Chromium resolves the manifest each links.
+      for (const path of ['/grace-church', '/grace-church/songs', '/present']) {
+        await page.goto(`${publicApp.url}${path}`, { waitUntil: 'load' })
+        const { url, errors, manifest } = await cdp.send('Page.getAppManifest')
+        expect(url, path).toBe(`${origin}/site.webmanifest`)
+        expect(errors, path).toEqual([])
+        expect(manifest, path).toMatchObject({
+          id: `${origin}/`,
+          startUrl: `${origin}/present`,
+          scope: `${origin}/`,
+          display: 'kStandalone',
+        })
+      }
+      await context.close()
+    })
   })
