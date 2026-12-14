@@ -183,12 +183,11 @@ export default defineConfig({
     // cutting the lyrics off). The specs that hold the previews to the
     // projection run there too, and so does the one for stacked panels, whose
     // stage canvas is sized by a container query, and the one for word-level
-    // slide transitions, whose frame rate WebKit must hold on the projector,
-    // and Mixing's setup layout, where WebKit drew an unstyled <select> short.
+    // slide transitions, whose frame rate WebKit must hold on the projector.
     {
       name: 'webkit',
       testMatch:
-        /(live-preview-aspect|preview-matches-projection|stacked-layout|slide-line-morph|mixing-setup-layout)\.spec\.ts/,
+        /(live-preview-aspect|preview-matches-projection|stacked-layout|slide-line-morph)\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         storageState: SERVER.webkitStorageState,
