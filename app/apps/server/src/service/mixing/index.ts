@@ -26,7 +26,7 @@ export {
 } from './console/mixingErrors'
 export { readMixValues } from './console/readMixValues'
 export { onMixingEvent } from './mixingEvents'
-export { parseMixValues } from './parseMixValues'
+export { parseMixValue, parseMixValues } from './parseMixValues'
 export { forgetConsole, saveConsole } from './savedConsole'
 export { startMixing } from './startMixing'
 export type * from './types'

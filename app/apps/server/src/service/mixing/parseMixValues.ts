@@ -17,7 +17,8 @@ function parseTarget(raw: unknown): MixTarget {
   throw new MixingInputError(`Unknown target kind: ${String(kind)}`)
 }
 
-function parseMixValue(raw: unknown): MixValue {
+/** One typed mix value; throws MixingInputError on anything else. */
+export function parseMixValue(raw: unknown): MixValue {
   if (!isObject(raw)) throw new MixingInputError('A change must be an object')
   const target = parseTarget(raw.target)
   if (raw.param === 'on' && typeof raw.value === 'boolean') {

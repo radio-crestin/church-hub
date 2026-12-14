@@ -18,11 +18,6 @@ export interface OBSStreamingStatus {
 
 export interface OBSStatus extends OBSConnectionStatus, OBSStreamingStatus {}
 
-export interface MixerChannelActions {
-  mute: string[]
-  unmute: string[]
-}
-
 export interface OBSScene {
   id?: number
   obsSceneName: string
@@ -31,7 +26,6 @@ export interface OBSScene {
   sortOrder: number
   shortcuts: string[]
   contentTypes: ContentType[]
-  mixerChannelActions: MixerChannelActions
   isCurrent: boolean
   isCustom?: boolean
 }
@@ -168,20 +162,6 @@ export interface StreamStartProgress {
   /** A refused start: OBS sends somewhere the source does not. */
   errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
   updatedAt: number
-}
-
-export interface MixerConfig {
-  id?: number
-  host: string
-  port: number
-  isEnabled: boolean
-  channelCount: number
-}
-
-export interface MixerChannel {
-  id?: number
-  channelNumber: number
-  label: string
 }
 
 export interface VideoCategory {
