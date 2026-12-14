@@ -69,7 +69,8 @@ How an install from before the rename takes the first Church Hub update:
   it is, with the new contents: one copy, same Dock icon. The menu bar says
   Church Hub (`CFBundleName`); Finder and the Dock may keep showing the
   file name, church-hub. Installing from a new DMG puts `Church Hub.app`
-  beside it: then drag church-hub to the Trash (the data stays).
+  beside it: then drag church-hub to the Trash (the data stays, and the
+  autostart entry follows the copy that runs: `refresh_autostart_path`).
 - **Windows**: Tauri's installer finds a previous install by the product
   name only (`HKCU\Software\church-hub\<productName>`), so on its own it
   would install a second copy in `%LOCALAPPDATA%\Church Hub`.

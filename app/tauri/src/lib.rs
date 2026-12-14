@@ -108,6 +108,27 @@ fn autostart_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     builder.build()
 }
 
+/// The LaunchAgent names the app's path, which a new install can change: a
+/// DMG puts "Church Hub.app" beside a church-hub.app from before the rename,
+/// which then goes to the Trash. While autostart is on, point it at the copy
+/// that runs. Never from a dev or review build, which share the entry's name.
+#[cfg(all(target_os = "macos", not(debug_assertions)))]
+fn refresh_autostart_path<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use tauri_plugin_autostart::ManagerExt;
+    if crate::review::data_dir().is_some() {
+        return;
+    }
+    let autolaunch = app.autolaunch();
+    let refreshed = match autolaunch.is_enabled() {
+        Ok(true) => autolaunch.enable(),
+        other => other.map(|_| ()),
+    };
+    if let Err(err) = refreshed {
+        let message = format!("[autostart] could not refresh its path: {err}");
+        logging::log_line("WARN", &message);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // File logging — initialize before anything else so we capture startup
@@ -344,6 +365,9 @@ pub fn run() {
             report::error("main-window-open", &err.to_string());
         }
         println!("[startup] main_window_open: {:?}", t.elapsed());
+
+        #[cfg(all(target_os = "macos", not(debug_assertions)))]
+        refresh_autostart_path(app.handle());
 
         // In dev the server runs on the port from `build.devUrl` (3001, so it
         // never takes the installed app's 3000; worktree configs override it,
