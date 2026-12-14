@@ -90,8 +90,10 @@ function SubpageStatus({
   const status = useStatus()
   if (!status) return null
 
+  // Relative: the sr-only label is absolute, and without a box of its own it
+  // escapes the rail's scrolling and makes the window itself scroll.
   return (
-    <span title={status.label} className="flex items-center">
+    <span title={status.label} className="relative flex items-center">
       <SettingsStatusDot tone={status.tone} />
       <span className="sr-only">{status.label}</span>
     </span>

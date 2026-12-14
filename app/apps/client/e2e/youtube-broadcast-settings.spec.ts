@@ -13,6 +13,7 @@ import {
   type MockYouTubeApi,
   startMockYouTubeApi,
 } from './helpers/mock-youtube-api'
+import { answeredNo } from './helpers/usage-data'
 
 /**
  * T-160: the Live Stream page opens each setup on its own page, and every
@@ -48,7 +49,7 @@ test.beforeAll(async ({ browser }) => {
 
   context = await browser.newContext({
     baseURL: server.baseURL,
-    storageState: { cookies: [], origins: [] },
+    storageState: answeredNo({ cookies: [], origins: [] }, server.baseURL),
   })
   const users = (await (
     await context.request.get('/api/auth/local-users')
@@ -95,6 +96,16 @@ test('the Live Stream page has a button for each settings page', async () => {
   await expect(page).toHaveURL(/\/settings\/livestream$/)
   await page.getByTestId('livestream-settings-open-page').click()
   await expect(page).toHaveURL(/\/livestream$/)
+
+  // Only the app's own areas scroll: the settings rail's hidden status
+  // labels stay inside it, so the window itself has nothing to scroll.
+  await page.goto('/settings/livestream/youtube')
+  await expect(page.getByTestId('settings-subpages-livestream')).toBeVisible()
+  const sizes = await page.evaluate(() => ({
+    scrolls: document.documentElement.scrollHeight,
+    height: window.innerHeight,
+  }))
+  expect(sizes.scrolls).toBe(sizes.height)
 })
 
 test('the YouTube settings start from the latest stream and are all sent', async () => {

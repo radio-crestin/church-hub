@@ -1016,9 +1016,13 @@ test.describe('Song editing layout preference', () => {
       await stage.click()
       await expect(editable).toBeVisible()
 
-      // Arrow keys still belong to the text: they move the caret.
-      await page.keyboard.press('Home')
-      await page.keyboard.press('ArrowRight')
+      // Arrow keys still belong to the text: they move the caret, from the
+      // end where editing starts to after the F. (Not Home: on macOS it means
+      // "scroll to the top", which moves no caret since the page stopped
+      // scrolling, #465.)
+      for (let i = 0; i < 'irst slide'.length; i++) {
+        await page.keyboard.press('ArrowLeft')
+      }
       await page.keyboard.type('X')
       await expect(editable).toContainText('FXirst slide')
       await expect(stage).toHaveAttribute('data-editing', 'true')

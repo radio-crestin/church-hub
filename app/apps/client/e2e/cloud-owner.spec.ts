@@ -60,6 +60,9 @@ function asPc(token: string, pc: { id: string; name: string } | null) {
   }
 }
 
+/** The page a refused sign-in ends on, whatever the reason. */
+const SIGN_IN_FAILED = 'Sign-in failed. Go back to Church Hub and try again.'
+
 /** Signs the owner in the way the browser would, without a page. */
 async function signInByRedirects(
   request: APIRequestContext,
@@ -376,11 +379,12 @@ test.describe
       request,
     }) => {
       await request.post('/api/sync/cloud/owner/sign-out')
-      // A ticket handed to this PC without its nonce is refused.
+      // A ticket handed to this PC without its nonce is refused (the page
+      // names no reason; the server log does).
       const stray = await request.get(
         '/api/sync/cloud/owner/callback?nonce=not-ours-not-ours-1&ticket=cho_x.y&expiresAt=9999999999',
       )
-      expect(await stray.text()).toContain('unknown_sign_in')
+      expect(await stray.text()).toContain(SIGN_IN_FAILED)
       expect((await cloudStatus(request)).ownerSession).toBeNull()
 
       // The service hands tickets only back to a loopback (or allowed) page.
@@ -400,7 +404,7 @@ test.describe
       // Another account can't claim a church that has an owner.
       google.account = { sub: 'google-stranger', email: 'stranger@example.com' }
       const page = await signInByRedirects(request, 'claim')
-      expect(page).toContain('already_owned')
+      expect(page).toContain(SIGN_IN_FAILED)
       expect((await cloudStatus(request)).cloud.ownerEmail).toBe(
         NEXT_OWNER.email,
       )

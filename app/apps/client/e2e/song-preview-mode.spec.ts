@@ -78,7 +78,10 @@ test.describe('Song Preview Mode', () => {
 
     // Hiding with Preview ON keeps the text in the small stage: the last live
     // slide goes back to staged (indigo) and can be re-projected.
-    const hideBtn = page.getByRole('button', { name: /ascunde|hide/i }).first()
+    // The panel's own Hide: the page has others (the preview column's).
+    const hideBtn = page
+      .getByTestId('song-control-panel')
+      .getByRole('button', { name: /ascunde|hide/i })
     await expect(hideBtn).toBeVisible({ timeout: 3000 })
     await hideBtn.click()
     await expect(liveSlide).toHaveClass(/bg-selected/)
