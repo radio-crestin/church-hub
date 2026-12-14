@@ -73,6 +73,7 @@ export function LivePreview({
     screen: ownScreen,
     previewScreen,
     isLoading: screenLoading,
+    canView: canViewScreens,
   } = usePreviewScreen()
   const { getBookName } = useLocalizedBookNames()
   // The operator's own preview types like the screen, unless they asked
@@ -212,7 +213,8 @@ export function LivePreview({
     width: `min(100%, calc(100cqh * ${ratio}))`,
   }
 
-  // Loading state: a wait of the app's own while the screen is on its way.
+  // Loading state: a wait of the app's own while the screen is on its way;
+  // a user who may not see the screens is told so, never kept waiting.
   if (!screen) {
     return (
       <div className={FRAME_CLASS} style={frameStyle}>
@@ -221,8 +223,13 @@ export function LivePreview({
           style={{ aspectRatio }}
           data-app-pending={screenLoading || undefined}
         >
-          <div className="text-white/60 text-sm">
-            {t('screens.editor.loading')}
+          <div
+            className="text-white/60 text-sm text-center px-4"
+            data-testid="live-preview-message"
+          >
+            {screenLoading || canViewScreens
+              ? t('screens.editor.loading')
+              : t('livePreview.noScreenAccess')}
           </div>
         </div>
       </div>

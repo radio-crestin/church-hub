@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 
+import { useCanViewScreens } from './useCanViewScreens'
 import { useScreen } from './useScreen'
 import { useScreens } from './useScreens'
 import type { Screen, ScreenWithConfigs } from '../types'
@@ -12,13 +13,16 @@ import { resolvePreviewScreen } from '../utils/resolvePreviewScreen'
  *
  * `screen` is the fully-loaded screen (with content configs), undefined while
  * loading; `previewScreen` is its entry in the list, known sooner;
- * `isLoading` while either is still on its way.
+ * `isLoading` while either is still on its way; `canView`: false for a
+ * user who may not see the screens (no preview screen ever comes).
  */
 export function usePreviewScreen(): {
   screen: ScreenWithConfigs | undefined
   previewScreen: Screen | null
   isLoading: boolean
+  canView: boolean
 } {
+  const { canView, isLoading: permissionsLoading } = useCanViewScreens()
   const { data: screens, isLoading: screensLoading } = useScreens()
 
   const previewScreen = useMemo(() => resolvePreviewScreen(screens), [screens])
@@ -27,5 +31,10 @@ export function usePreviewScreen(): {
     previewScreen?.id ?? undefined,
   )
 
-  return { screen, previewScreen, isLoading: screensLoading || screenLoading }
+  return {
+    screen,
+    previewScreen,
+    isLoading: permissionsLoading || screensLoading || screenLoading,
+    canView,
+  }
 }
