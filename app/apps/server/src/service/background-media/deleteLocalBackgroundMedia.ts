@@ -1,5 +1,6 @@
 import { unlink } from 'node:fs/promises'
 
+import { deleteMediaName } from './deleteMediaName'
 import { resolveBackgroundMediaPath } from './resolveBackgroundMediaPath'
 import { createLogger } from '../../utils/logger'
 
@@ -17,6 +18,7 @@ export async function deleteLocalBackgroundMedia(id: string): Promise<boolean> {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
     throw error
   }
+  deleteMediaName(id)
   logger.info(`Deleted background media ${id}`)
   return true
 }
