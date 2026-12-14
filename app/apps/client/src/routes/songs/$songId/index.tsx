@@ -101,6 +101,7 @@ import {
   useEditLayoutAction,
   Workspace,
 } from '~/features/workspace'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton } from '~/ui/button'
@@ -360,11 +361,15 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const [showExportFormatModal, setShowExportFormatModal] = useState(false)
   const [showResetCountConfirm, setShowResetCountConfirm] = useState(false)
   const isLargeScreen = useIsLargeScreen()
+  // A phone shows the slides alone, between the header and the controls: no
+  // preview, so nothing is asked about the screens and no slide is staged.
+  const isPhone = useIsPhone()
   const [selectedSlideIndex, setSelectedSlideIndex] = useState(0)
   // Preview mode (persisted globally): when ON, clicking a verse stages it in
   // the local stage instead of projecting. `stagedSlideIndex` is the slide
-  // staged (indigo) but not yet projected.
-  const { previewMode, togglePreviewMode } = usePreviewMode()
+  // staged (indigo) but not yet projected. Off on a phone, with no stage.
+  const { previewMode: previewModeChoice, togglePreviewMode } = usePreviewMode()
+  const previewMode = previewModeChoice && !isPhone
   const [stagedSlideIndex, setStagedSlideIndex] = useState<number | null>(null)
   // Right-column panel state. Persisted per device so the operator's last
   // choice (which sections are expanded) carries over to the next song they
@@ -395,6 +400,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   )
   const hasMediaPreviewBackground = useHasMediaPreviewBackground(
     song?.background ?? null,
+    !isPhone,
   )
   const hidePreviewBackground =
     hideBackgroundChoice && hasMediaPreviewBackground
@@ -873,7 +879,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       liveProgramItem.songId === numericId
     )
 
-  const isPowerpointLayout = editorLayout === 'powerpoint' && canEditSong
+  const isPowerpointLayout =
+    editorLayout === 'powerpoint' && canEditSong && !isPhone
 
   // Marcaje / Programe / Versiuni: side panels on a computer, tabs under the
   // verses on a phone, where each is always open (the tab is the toggle). An
@@ -955,6 +962,38 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     },
   ]
 
+  // The slides fill their slot and scroll inside it, following what is live,
+  // on a computer and on a phone; on a tablet they grow and the page scrolls.
+  const slidesFillSlot = isLargeScreen || isPhone
+  const slidesPanel: WorkspacePanel = {
+    id: 'slides',
+    title: isLargeScreen ? t('preview.slides') : t('layout.versesTab'),
+    render: () => (
+      <div
+        className={`overflow-hidden rounded-xl border border-line bg-panel ${
+          slidesFillSlot ? 'relative h-full' : ''
+        }`}
+      >
+        <div className={`p-3 ${slidesFillSlot ? 'absolute inset-0' : ''}`}>
+          {showsLiveProgramItem ? (
+            <ScheduleLiveItemPanel nav={scheduleNav} />
+          ) : (
+            <SongSlidesPanel
+              song={song}
+              presentedSlideIndex={isThisSongLive ? presentedSlideIndex : null}
+              selectedSlideIndex={selectedSlideIndex}
+              isLoading={isLoading}
+              onSlideClick={handleSlideClick}
+              previewMode={previewMode}
+              stagedSlideIndex={stagedSlideIndex}
+              onPresentSlide={handleSlideProject}
+            />
+          )}
+        </div>
+      </div>
+    ),
+  }
+
   // The control panel comes first in this list only because that is the order
   // panels stack in on a phone; on desktop the workspace layout decides.
   const workspacePanels: WorkspacePanel[] = isPowerpointLayout
@@ -1017,36 +1056,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
               />
             ),
         },
-        {
-          id: 'slides',
-          title: isLargeScreen ? t('preview.slides') : t('layout.versesTab'),
-          render: () => (
-            <div
-              className={`overflow-hidden rounded-xl border border-line bg-panel ${
-                isLargeScreen ? 'relative h-full' : ''
-              }`}
-            >
-              <div className={`p-3 ${isLargeScreen ? 'absolute inset-0' : ''}`}>
-                {showsLiveProgramItem ? (
-                  <ScheduleLiveItemPanel nav={scheduleNav} />
-                ) : (
-                  <SongSlidesPanel
-                    song={song}
-                    presentedSlideIndex={
-                      isThisSongLive ? presentedSlideIndex : null
-                    }
-                    selectedSlideIndex={selectedSlideIndex}
-                    isLoading={isLoading}
-                    onSlideClick={handleSlideClick}
-                    previewMode={previewMode}
-                    stagedSlideIndex={stagedSlideIndex}
-                    onPresentSlide={handleSlideProject}
-                  />
-                )}
-              </div>
-            </div>
-          ),
-        },
+        slidesPanel,
         ...sidePanels,
       ]
 
@@ -1132,7 +1142,11 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   ]
 
   return (
-    <div className="flex flex-col h-full lg:overflow-hidden">
+    <div
+      // A phone's page fits the screen: the header stays, the slides scroll.
+      data-fits-page={isPhone || undefined}
+      className="flex flex-col h-full max-md:overflow-hidden lg:overflow-hidden"
+    >
       {/* Header - Back button, title, and action buttons */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3 lg:mb-4 flex-shrink-0">
         <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-3 lg:gap-4 min-w-0 flex-1">
@@ -1262,22 +1276,28 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         </div>
       </div>
 
-      <Workspace
-        id={isPowerpointLayout ? 'song-detail-powerpoint' : 'song-detail'}
-        panels={workspacePanels}
-        defaultLayout={
-          isPowerpointLayout
-            ? POWERPOINT_WORKSPACE_LAYOUT
-            : CLASSIC_WORKSPACE_LAYOUT
-        }
-        defaultColumnSizes={
-          isPowerpointLayout ? ['74%', '26%'] : ['30%', '40%', '30%']
-        }
-        previewPanelId="control"
-        stacked={!isLargeScreen}
-        stackedAsTabs
-        className="flex-1 lg:min-h-0"
-      />
+      {isPhone ? (
+        <div data-testid="song-phone-slides" className="flex-1 min-h-0">
+          {slidesPanel.render()}
+        </div>
+      ) : (
+        <Workspace
+          id={isPowerpointLayout ? 'song-detail-powerpoint' : 'song-detail'}
+          panels={workspacePanels}
+          defaultLayout={
+            isPowerpointLayout
+              ? POWERPOINT_WORKSPACE_LAYOUT
+              : CLASSIC_WORKSPACE_LAYOUT
+          }
+          defaultColumnSizes={
+            isPowerpointLayout ? ['74%', '26%'] : ['30%', '40%', '30%']
+          }
+          previewPanelId="control"
+          stacked={!isLargeScreen}
+          stackedAsTabs
+          className="flex-1 lg:min-h-0"
+        />
+      )}
 
       {/* The PowerPoint stage has its own previous / next. */}
       {!isLargeScreen && !isPowerpointLayout && (
@@ -1291,6 +1311,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           isLive={isThisSongLive}
           onHide={handleHidePresentation}
           isHiding={clearTemporary.isPending}
+          keepsTabBar
           project={
             previewMode &&
             stagedSlideIndex !== null &&
