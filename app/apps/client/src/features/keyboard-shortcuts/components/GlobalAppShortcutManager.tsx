@@ -11,6 +11,7 @@ import {
   usePageShortcuts,
   useSidebarItemShortcuts,
 } from '~/features/sidebar-config'
+import { useOpenSongsSection } from '~/features/songs/hooks'
 import { createLogger } from '~/utils/logger'
 import { useShortcutRecording } from '../context'
 import {
@@ -51,6 +52,7 @@ export function GlobalAppShortcutManager() {
   const showSlide = useShowSlide()
   const sidebarShortcuts = useSidebarItemShortcuts()
   const pageShortcuts = usePageShortcuts()
+  const openSongsSection = useOpenSongsSection()
   const pageShortcutKeys = useMemo(
     () => pageShortcuts.map((entry) => entry.shortcut),
     [pageShortcuts],
@@ -206,11 +208,15 @@ export function GlobalAppShortcutManager() {
       } else if (focusSearch) {
         // Navigating to a different route with focus
         navigate({ to: route, search: { focus: true } })
-      } else {
+        // Songs' own key reopens the song last open there, as its link does.
+      } else if (
+        normalizedRoute !== '/songs' ||
+        !openSongsSection(location.pathname)
+      ) {
         navigate({ to: route })
       }
     },
-    [navigate, location],
+    [navigate, location, openSongsSection],
   )
 
   // A page-scoped key means whatever the OPEN page bound it to — and nothing

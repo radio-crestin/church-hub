@@ -59,7 +59,7 @@ test.describe('Bible topics', () => {
     await request.post('/api/presentation/clear-temporary')
   })
 
-  // The next spec's Bible page would open on the verse left on screen.
+  // A verse left on screen would be live on the next spec's Bible page.
   test.afterEach(async ({ request }) => {
     await request.post('/api/presentation/clear-temporary')
   })

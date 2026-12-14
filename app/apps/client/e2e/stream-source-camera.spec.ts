@@ -368,7 +368,7 @@ test('the server exiting ends a camera stream properly: playlist and YouTube bro
     .toMatch(/segment_00000\.ts/)
   const pid = Number(readFileSync(pidFile(), 'utf8'))
 
-  // As the app quits (SIGTERM here; the desktop shell asks on stdin).
+  // As the desktop app quits: the shell asks the server to shut down.
   await server.stop()
   expect(readFileSync(file, 'utf8')).toMatch(/#EXT-X-ENDLIST\n$/)
   expect(isAlive(pid)).toBe(false)
