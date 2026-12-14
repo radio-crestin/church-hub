@@ -145,6 +145,8 @@ interface MusicStateMessage {
     volume: number
     isMuted: boolean
     queueOrder: 'in_order' | 'random' | 'most_played' | 'least_played'
+    loop: boolean
+    startAtZeroVolume: boolean
     currentIndex: number
     queueLength: number
     currentTrack: {

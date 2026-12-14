@@ -1,6 +1,7 @@
 export * from './EmptyState'
 export * from './Page'
 export * from './PageHeader'
+export * from './PageHeaderExtras'
 export * from './PagePanel'
 export * from './PageShellContext'
 export * from './SectionHeader'

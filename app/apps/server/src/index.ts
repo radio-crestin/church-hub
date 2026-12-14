@@ -61,8 +61,7 @@ import {
   shutdownMIDI,
 } from './service/midi'
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
-import { onMixingEvent, startMixing } from './service/mixing'
-import { startFollowing } from './service/mixing/follow'
+import { startMixing } from './service/mixing'
 import { getFileById } from './service/music/getFiles'
 import {
   addMultipleToNowPlaying,
@@ -75,7 +74,9 @@ import {
   type QueueOrder,
   refreshQueueState,
   removeFromNowPlaying,
+  setLoop,
   setQueueOrder,
+  setStartAtZeroVolume,
   setStateCallback,
   shutdownMusicPlayer,
 } from './service/music-player'
@@ -129,7 +130,6 @@ import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
   broadcastMIDIMessage,
-  broadcastMixingChanged,
   broadcastMusicState,
   handleWebSocketClose,
   handleWebSocketMessage,
@@ -557,12 +557,7 @@ async function startRealServer(): Promise<void> {
   void initializeMIDI()
   logTiming('init_midi', t)
 
-  // Mixing: pages hear that the mixer changed and read it again through the
-  // permission-checked API; the mix follows the service (default mix and
-  // overrides); this computer's console connects again (not awaited: it may
-  // not answer yet).
-  onMixingEvent(broadcastMixingChanged)
-  startFollowing()
+  // Mixing (not awaited: the console may not answer yet).
   void startMixing()
 
   // Load MIDI shortcuts configuration from database
@@ -697,6 +692,16 @@ async function startRealServer(): Promise<void> {
           setQueueOrder(order)
           broadcastMusicState(getPlayerState())
         }
+        break
+      }
+      case 'music_loop': {
+        const { loop } = payload as { loop: boolean }
+        setLoop(loop === true)
+        break
+      }
+      case 'music_start_at_zero_volume': {
+        const { enabled } = payload as { enabled: boolean }
+        setStartAtZeroVolume(enabled === true)
         break
       }
       case 'music_get_state':

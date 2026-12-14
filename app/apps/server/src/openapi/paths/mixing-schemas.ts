@@ -42,6 +42,13 @@ export const target = {
       },
       required: ['kind', 'channel', 'bus'],
     },
+    {
+      type: 'object',
+      description:
+        'A setting of the whole console (a DCA, a mute group, an effect, routing): its `param` is the full path.',
+      properties: { kind: { const: 'console' } },
+      required: ['kind'],
+    },
   ],
 }
 
@@ -51,17 +58,24 @@ export const mixValue = {
     target,
     param: {
       type: 'string',
-      enum: ['on', 'level'],
+      examples: ['on', 'level', 'mix/pan', 'eq/1/g', 'dyn/thr', 'dca/1/fader'],
       description:
-        '`on`: the mute switch (false mutes); not on X Air sends, which have no switch. `level`: dB from -90 (-∞) to +10.',
+        "`on`: the mute switch (false mutes); not on X Air sends, which have no switch. `level`: dB from -90 (-∞) to +10. Any other setting of the console's parameter table is its path under the strip (`mix/pan`, `preamp/hpf`, `eq/1/g`, `gate/thr`, `dyn/ratio`), or from the root for the `console` target (`dca/1/fader`, `config/mute/1`, `fx/1/par/01`); its value is in the table's units (dB, Hz, ms, %) or a choice (`ON`, `LCut`), checked against the table. The console's status, preferences and commands (`/-stat`, `/-prefs`, `/-action`, `/-snap`) are not settings.",
     },
-    value: { oneOf: [{ type: 'boolean' }, { type: 'number' }] },
+    value: {
+      oneOf: [{ type: 'boolean' }, { type: 'number' }, { type: 'string' }],
+    },
   },
   required: ['target', 'param', 'value'],
 }
 
 const mixScalarOrNull = {
-  oneOf: [{ type: 'boolean' }, { type: 'number' }, { type: 'null' }],
+  oneOf: [
+    { type: 'boolean' },
+    { type: 'number' },
+    { type: 'string' },
+    { type: 'null' },
+  ],
 }
 
 export const skipReason = {

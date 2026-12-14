@@ -1,5 +1,6 @@
 import { type ReactNode, useContext } from 'react'
 
+import { PageHeaderExtras } from './PageHeaderExtras'
 import { PageShellContext } from './PageShellContext'
 import { usePageHeaderMount } from './usePageHeaderMount'
 import { useStuckHeaderHeight } from './useStuckHeaderHeight'
@@ -16,7 +17,10 @@ interface PageHeaderProps {
   meta?: ReactNode
   /** A line under the title, for what the title alone can't say. */
   description?: string
-  /** Buttons on the right: in-service actions, the ⋯ menu, then the primary. */
+  /**
+   * Buttons on the right, after the app's own controls (PageHeaderExtras: the
+   * music playing): in-service actions, the ⋯ menu, then the primary.
+   */
   actions?: ReactNode
 }
 
@@ -65,6 +69,7 @@ export function PageHeader({
           data-testid="page-header-actions"
           className="ml-auto flex shrink-0 flex-wrap items-center gap-2 empty:hidden"
         >
+          <PageHeaderExtras />
           {actions}
         </div>
       </div>

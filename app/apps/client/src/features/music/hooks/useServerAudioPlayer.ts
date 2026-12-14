@@ -11,6 +11,8 @@ const defaultState: ServerPlayerState = {
   volume: 0,
   isMuted: false,
   queueOrder: 'in_order',
+  loop: false,
+  startAtZeroVolume: false,
   currentIndex: -1,
   queueLength: 0,
   currentTrack: null,
@@ -143,6 +145,17 @@ export function useServerAudioPlayer() {
     [send],
   )
 
+  const toggleLoop = useCallback(() => {
+    send({ type: 'music_loop', payload: { loop: !state?.loop } })
+  }, [send, state?.loop])
+
+  const setStartAtZeroVolume = useCallback(
+    (enabled: boolean) => {
+      send({ type: 'music_start_at_zero_volume', payload: { enabled } })
+    },
+    [send],
+  )
+
   const currentTrack = state?.currentTrack
     ? {
         queueId: String(state.currentTrack.id),
@@ -162,7 +175,9 @@ export function useServerAudioPlayer() {
     state: shownState,
     currentTrack,
     canPlayPrevious: shownState.currentIndex > 0,
-    canPlayNext: shownState.currentIndex < shownState.queueLength - 1,
+    canPlayNext:
+      shownState.currentIndex < shownState.queueLength - 1 ||
+      (shownState.loop && shownState.queueLength > 0),
     isConnected: status === 'connected',
     play,
     pause,
@@ -179,6 +194,8 @@ export function useServerAudioPlayer() {
     removeFromQueue,
     clearQueue,
     setQueueOrder,
+    toggleLoop,
+    setStartAtZeroVolume,
   }
 }
 

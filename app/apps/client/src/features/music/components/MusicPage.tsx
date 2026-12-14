@@ -1,4 +1,4 @@
-import { ListMusic } from 'lucide-react'
+import { ListMusic, VolumeX } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -163,6 +163,16 @@ export function MusicPage() {
   ]
 
   const editLayoutAction = useEditLayoutAction(WORKSPACE_ID)
+  const startAtZeroVolumeAction = {
+    id: 'start-at-zero-volume',
+    label: t('player.startAtZeroVolume'),
+    description: t('player.startAtZeroVolumeHint'),
+    icon: <VolumeX className="h-4 w-4" strokeWidth={1.5} />,
+    active: player.state.startAtZeroVolume,
+    onSelect: () =>
+      player.setStartAtZeroVolume(!player.state.startAtZeroVolume),
+    testId: 'music-start-at-zero-volume',
+  }
 
   return (
     <Page>
@@ -182,7 +192,11 @@ export function MusicPage() {
             <AddFolderButton />
             {/* Panels only form movable columns on a large screen. */}
             <ActionMenu
-              items={isLargeScreen ? [editLayoutAction] : []}
+              items={
+                isLargeScreen
+                  ? [startAtZeroVolumeAction, editLayoutAction]
+                  : [startAtZeroVolumeAction]
+              }
               label={tCommon('actionsMenu.trigger')}
               testId="music-actions-menu"
             />
