@@ -581,7 +581,7 @@ test.describe('Song background', () => {
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-    test('the "More" menu fits the screen and its option works by touch', async ({
+    test('the "More" menu fits the screen; with no preview it has no background option', async ({
       page,
       request,
     }) => {
@@ -594,11 +594,10 @@ test.describe('Song background', () => {
       })
       await presentSong(request, song.id)
 
+      // A phone's song page shows its slides alone (mobile-song-page.spec).
       await page.goto(`/songs/${song.id}`)
-      const preview = page
-        .getByTestId('live-preview')
-        .getByTestId('screen-background')
-      await expectImageBackground(preview, media.url)
+      await expect(page.getByTestId('song-slide-0')).toBeVisible()
+      await expect(page.getByTestId('live-preview')).toHaveCount(0)
 
       await page.getByTestId(ACTIONS_MENU).tap()
       const panel = page.getByTestId(`${ACTIONS_MENU}-panel`)
@@ -607,10 +606,7 @@ test.describe('Song background', () => {
       expect(box).not.toBeNull()
       expect(box?.x ?? -1).toBeGreaterThanOrEqual(0)
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390)
-
-      await panel.getByTestId(HIDE_BACKGROUND_ITEM).tap()
-      await expect(panel).toBeHidden()
-      await expectColorBackground(preview, BLACK_CSS)
+      await expect(panel.getByTestId(HIDE_BACKGROUND_ITEM)).toHaveCount(0)
     })
   })
 })

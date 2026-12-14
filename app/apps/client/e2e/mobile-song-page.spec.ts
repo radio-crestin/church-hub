@@ -10,8 +10,9 @@ import {
  * with the live one marked, previous / hide / next, and the tab bar under
  * them, always. No preview, so the page asks nothing about the screens; only
  * while something else is live does a small picture of it join the controls.
- * A computer keeps its preview. The phone's menu opens from the tab bar's
- * left end or with a swipe from the left edge.
+ * Its versions are a second tab beside the lyrics. A computer keeps its
+ * preview. The phone's menu opens from the button at the left of every top
+ * bar, or with a swipe from the left edge.
  */
 
 const PHONES = [
@@ -194,6 +195,33 @@ test.describe('A song on a phone', () => {
     }
   })
 
+  test("the song's versions are a second tab beside its lyrics", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      window.localStorage.setItem('church-hub-language', 'ro')
+    })
+    await page.goto(`/songs/${songId}`)
+    const lyrics = page.getByTestId('song-phone-tab-slides')
+    const versions = page.getByTestId('song-phone-tab-versions')
+    await expect(lyrics).toHaveText('Versuri', { timeout: 15000 })
+    await expect(versions).toHaveText('Versiuni')
+    await expect(lyrics).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('song-slide-0')).toBeVisible()
+
+    await versions.click()
+    await expect(versions).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('song-phone-versions')).toBeVisible()
+    await expect(page.getByTestId('song-slide-0')).toHaveCount(0)
+    // The controls and the tab bar stay.
+    await expect(page.getByTestId('song-phone-controls')).toBeInViewport()
+    await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
+
+    await lyrics.click()
+    await expect(page.getByTestId('song-slide-0')).toBeVisible()
+  })
+
   test('a computer keeps the preview', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`/songs/${songId}`)
@@ -250,32 +278,50 @@ test.describe('The menu on a phone', () => {
     (await menu(page).getAttribute('data-open')) === 'true' &&
     Math.round((await menu(page).boundingBox())?.x ?? -1) === 0
 
-  test('its button sits at the left end of the tab bar', async ({ page }) => {
-    await page.goto('/songs')
-    const more = page.getByTestId('mobile-tab-more')
-    await expect(more).toBeVisible({ timeout: 15000 })
-    const tabs = page.locator(
-      '[data-testid^="mobile-tab-"]:not([data-testid$="-unread"])',
-    )
-    const xs = await tabs.evaluateAll((elements) =>
-      elements
-        .filter((element) => element.closest('[data-testid="mobile-tab-bar"]'))
-        .map((element) => element.getBoundingClientRect().x),
-    )
-    expect((await more.boundingBox())?.x).toBe(Math.min(...xs))
+  test('a menu button sits at the left of every top bar, before the way back', async ({
+    page,
+    request,
+  }) => {
+    const songId = await createSong(request)
+    try {
+      for (const path of ['/songs', '/bible', `/songs/${songId}`]) {
+        await page.goto(path)
+        const button = page.getByTestId('phone-menu-button')
+        await expect(button).toBeVisible({ timeout: 15000 })
+        const box = await button.boundingBox()
+        // At the left, in the top bar.
+        expect(box?.x ?? 99).toBeLessThan(24)
+        expect(box?.y ?? 999).toBeLessThan(80)
+        if (path.startsWith('/songs/')) {
+          const back = await page.getByTestId('song-back').boundingBox()
+          expect(box?.x ?? 0).toBeLessThan(back?.x ?? 0)
+        }
+      }
+      // The tab bar keeps "More" at its right end.
+      const more = await page.getByTestId('mobile-tab-more').boundingBox()
+      expect(Math.round((more?.x ?? 0) + (more?.width ?? 0))).toBe(390)
 
-    // The button opens it, focus goes in, Escape closes it and gives the
-    // focus back.
-    await more.click()
-    await expect.poll(() => isOpen(page)).toBe(true)
-    await expect
-      .poll(() =>
-        menu(page).evaluate((aside) => aside.contains(document.activeElement)),
-      )
-      .toBe(true)
-    await page.keyboard.press('Escape')
-    await expect(menu(page)).toHaveAttribute('data-open', 'false')
-    await expect(more).toBeFocused()
+      // The button opens the menu, focus goes in, Escape closes it and gives
+      // the focus back.
+      const button = page.getByTestId('phone-menu-button')
+      await button.click()
+      await expect.poll(() => isOpen(page)).toBe(true)
+      await expect(button).toHaveAttribute('aria-expanded', 'true')
+      await expect
+        .poll(() =>
+          menu(page).evaluate((aside) =>
+            aside.contains(document.activeElement),
+          ),
+        )
+        .toBe(true)
+      await page.keyboard.press('Escape')
+      await expect(menu(page)).toHaveAttribute('data-open', 'false')
+      await expect(button).toBeFocused()
+      // Escape belonged to the menu: the song page is still open.
+      await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
+    } finally {
+      await request.delete(`/api/songs/${songId}`)
+    }
   })
 
   test('a swipe from the left edge opens it, a swipe back or a tap outside closes it', async ({

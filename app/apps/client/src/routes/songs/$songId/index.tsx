@@ -105,10 +105,12 @@ import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton } from '~/ui/button'
+import { PhoneMenuButton } from '~/ui/layout/phone-menu-button'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
+import { SegmentedTabs } from '~/ui/tabs'
 import { useToast } from '~/ui/toast'
 
 interface SongSearchParams {
@@ -367,6 +369,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   // A phone shows the slides alone, between the header and the controls: no
   // preview, so nothing is asked about the screens and no slide is staged.
   const isPhone = useIsPhone()
+  // A phone's two views of the song, the lyrics first: a song opened from its
+  // versions shows its own lyrics.
+  const [phoneView, setPhoneView] = useState('slides')
+  useEffect(() => setPhoneView('slides'), [numericId])
   const [selectedSlideIndex, setSelectedSlideIndex] = useState(0)
   // Preview mode (persisted globally): when ON, clicking a verse stages it in
   // the local stage instead of projecting. `stagedSlideIndex` is the slide
@@ -1008,6 +1014,16 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     ),
   }
 
+  // A phone shows the lyrics, and the song's versions as a second tab.
+  const phoneViews = [
+    slidesPanel,
+    ...sidePanels.filter(
+      (panel) => panel.id === 'versions' && panel.available !== false,
+    ),
+  ]
+  const activePhoneView =
+    phoneViews.find((panel) => panel.id === phoneView) ?? slidesPanel
+
   // The control panel comes first in this list only because that is the order
   // panels stack in on a phone; on desktop the workspace layout decides.
   const workspacePanels: WorkspacePanel[] = isPowerpointLayout
@@ -1167,6 +1183,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3 lg:mb-4 flex-shrink-0">
         <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-3 lg:gap-4 min-w-0 flex-1">
           <div className="flex items-center gap-2 lg:gap-4 min-w-0">
+            {/* On a phone the menu comes first, then the way back. */}
+            <PhoneMenuButton />
             <BackButton
               destination={tSidebar('navigation.songs')}
               onClick={handleGoBack}
@@ -1300,8 +1318,22 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       </div>
 
       {isPhone ? (
-        <div data-testid="song-phone-slides" className="flex-1 min-h-0">
-          {slidesPanel.render()}
+        <div className="flex flex-1 min-h-0 flex-col gap-2">
+          {phoneViews.length > 1 && (
+            <SegmentedTabs
+              tabs={phoneViews}
+              activeId={activePhoneView.id}
+              onChange={setPhoneView}
+              testIdPrefix="song-phone-tab"
+            />
+          )}
+          <div
+            role={phoneViews.length > 1 ? 'tabpanel' : undefined}
+            data-testid={`song-phone-${activePhoneView.id}`}
+            className="flex-1 min-h-0 overflow-y-auto"
+          >
+            {activePhoneView.render()}
+          </div>
         </div>
       ) : (
         <Workspace

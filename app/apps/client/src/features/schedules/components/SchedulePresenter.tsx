@@ -52,6 +52,7 @@ import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton } from '~/ui/button'
+import { PhoneMenuButton } from '~/ui/layout/phone-menu-button'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { useToast } from '~/ui/toast'
 import { AddProgramModal } from './AddProgramModal'
@@ -1043,12 +1044,16 @@ export function SchedulePresenter({
       <div className="flex items-end justify-between gap-2 mb-3 lg:mb-4 flex-shrink-0 sm:items-center">
         {/* On a phone the way back sits above the name, which keeps the whole width */}
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
-          <BackButton
-            destination={tSidebar('navigation.schedules')}
-            onClick={handleBack}
-            testId="schedule-back"
-            className="-ml-2 sm:ml-0"
-          />
+          {/* On a phone the menu comes first, then the way back. */}
+          <div className="flex items-center gap-1">
+            <PhoneMenuButton />
+            <BackButton
+              destination={tSidebar('navigation.schedules')}
+              onClick={handleBack}
+              testId="schedule-back"
+              className="-ml-2 sm:ml-0"
+            />
+          </div>
           <div className="w-full min-w-0 flex-1 overflow-hidden group sm:mr-4 sm:w-auto">
             {isEditingTitle ? (
               <div className="flex items-center gap-2">
