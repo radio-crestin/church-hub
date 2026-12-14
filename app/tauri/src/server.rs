@@ -438,7 +438,7 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
 
     // Where this bundle keeps its resources (MIDI module, sample music,
     // backgrounds): Tauri knows each OS's and installer's layout, e.g.
-    // /usr/lib/church-hub on a Linux .deb, which the sidecar can't guess.
+    // /usr/lib/Church Hub on a Linux .deb, which the sidecar can't guess.
     if let Ok(resource_dir) = app_handle.path().resource_dir() {
         sidecar = sidecar.env("CHURCH_HUB_RESOURCES_DIR", resource_dir.to_string_lossy().to_string());
     }

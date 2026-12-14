@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 /**
  * A new church opens Live Stream: the default scenes are there, and the setup
  * guide walks through OBS, Church Hub's screen in OBS, the first scene, MIDI,
- * the mixer and YouTube.
+ * Mixing and YouTube.
  */
 
 const DEFAULT_SCENES = [
@@ -93,16 +93,13 @@ test.describe('Livestream setup guide', () => {
       await expect(sceneList.getByText(name, { exact: true })).toBeVisible()
     }
 
-    // OBS, the mixer and YouTube are set up on their own pages.
+    // OBS, the sound (in Mixing) and YouTube are set up on their own pages.
     for (const [name, href] of [
       [
         /^(Open OBS settings|Deschide setările OBS)$/,
         '/settings/livestream/obs',
       ],
-      [
-        /^(Open mixer settings|Deschide setările mixerului)$/,
-        '/settings/livestream/mixer',
-      ],
+      [/^(Open Mixing|Deschide Mixaj)$/, '/mixing?tab=setup'],
       [
         /^(Open YouTube settings|Deschide setările YouTube)$/,
         '/settings/livestream/youtube',

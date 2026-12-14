@@ -98,6 +98,7 @@
     }
   },
   "devDependencies": {
+    "@church-hub/mixer-osc": "workspace:*",
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.10.2",
     "@types/pdfmake": "^0.3.3",

@@ -41,8 +41,8 @@ async function hashFile(path: string): Promise<string> {
  * Starts writing a gallery file's copy from the church's bucket into its
  * hidden `.part` (after what is there, with `append`): null when another
  * copy of it is being written, so a file has one writer at a time. The
- * claim is taken at once and let go when the copy finishes or is given
- * up; the file opens with the first chunk.
+ * claim is taken at once and let go once the copy is in the gallery (or
+ * found wrong), or given up; the file opens with the first chunk.
  */
 export function claimCloudMediaCopy(
   id: string,
@@ -66,19 +66,22 @@ export function claimCloudMediaCopy(
     async write(chunk) {
       await (await opened()).write(chunk)
     },
+    // The claim is held until the copy is checked and in the gallery: let
+    // go sooner, a request meanwhile would start a second writer over the
+    // `.part` being checked.
     async finish(entry) {
       try {
-        await opened()
+        await (await opened()).close()
+        const size = (await stat(partPath)).size
+        if (size !== entry.size || (await hashFile(partPath)) !== entry.hash) {
+          await rm(partPath, { force: true })
+          throw new Error(`Media ${id} did not match its hash`)
+        }
+        await rename(partPath, resolveBackgroundMediaPath(id))
+        logger.info(`Copied ${id} from the church's storage (${size} bytes)`)
       } finally {
-        await release()
+        writing.delete(id)
       }
-      const size = (await stat(partPath)).size
-      if (size !== entry.size || (await hashFile(partPath)) !== entry.hash) {
-        await rm(partPath, { force: true })
-        throw new Error(`Media ${id} did not match its hash`)
-      }
-      await rename(partPath, resolveBackgroundMediaPath(id))
-      logger.info(`Copied ${id} from the church's storage (${size} bytes)`)
     },
     abort: release,
   }

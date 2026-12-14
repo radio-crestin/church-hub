@@ -124,14 +124,8 @@
       "verseteTineri": "Bible verses",
       "empty": "Blank or clock"
     },
-    "mixerActions": "Mixer channels",
-    "mixerActionsDescription": "Choose which channels to mute or unmute when OBS switches to this scene.",
-    "unmute": "Unmute",
-    "mute": "Mute",
-    "selectChannels": "Choose channels…",
     "selectContentTypes": "Choose content types…",
     "addMore": "Add more…",
-    "addAllChannels": "Add all",
     "addCustomScene": "Add custom scene",
     "newScenePlaceholder": "Scene name",
     "add": "Add",
@@ -140,23 +134,6 @@
     "syncFromOBS": "Sync OBS scenes",
     "delete": "Delete",
     "deleting": "Deleting…"
-  },
-  "mixer": {
-    "connected": "Mixer connected",
-    "setup": {
-      "description": "Church Hub uses OSC to control digital audio mixers. It can mute or unmute channels when the scene changes during a livestream.",
-      "supportedMixers": "Works with Behringer X32, XR18, XR16, XR12, the X-AIR series, and other mixers that support OSC.",
-      "host": "IP address",
-      "port": "Port",
-      "enableControl": "Enable mixer control",
-      "channelConfiguration": "Channels",
-      "channelCount": "Number of channels",
-      "testConnection": "Test connection",
-      "testing": "Testing…",
-      "testSuccess": "Connection works",
-      "testFailed": "Couldn’t reach the mixer. Check its address and port.",
-      "save": "Save"
-    }
   },
   "errors": {
     "obsConnectionFailed": "Couldn’t connect to OBS. Check that OBS is open and try again.",
@@ -223,9 +200,9 @@
       "openSettings": "Open MIDI settings"
     },
     "mixer": {
-      "title": "Connect the audio mixer",
-      "description": "With a digital mixer such as the Behringer X32 or XR18, Church Hub can mute or unmute channels when the scene changes. Enter the mixer’s IP address and turn on mixer control.",
-      "openSetup": "Open mixer settings"
+      "title": "Set up the sound in Mixing",
+      "description": "With a digital mixer such as the Behringer X32 or XR18, Church Hub can set the mix for each scene and each song. Connect the mixer and choose its default mix and overrides in Mixing.",
+      "openSetup": "Open Mixing"
     },
     "youtube": {
       "title": "Go live on YouTube",
@@ -247,9 +224,6 @@
     "obs": {
       "button": "OBS settings"
     },
-    "mixer": {
-      "button": "Audio mixer settings"
-    },
     "scenes": {
       "button": "Scene settings",
       "count_one": "{{count}} scene",
@@ -262,7 +236,6 @@
       "connected": "Connected",
       "connecting": "Connecting…",
       "notConnected": "Not connected",
-      "notAnswering": "No response",
       "off": "Off",
       "connectedAs": "Connected to {{name}}",
       "on": "On"
@@ -272,16 +245,14 @@
       "source": "Livestream source",
       "youtube": "YouTube",
       "obs": "OBS",
-      "mixer": "Audio mixer",
       "scenes": "Scenes",
       "hls": "HLS & S3"
     },
     "overview": {
-      "description": "Set up the livestream source, your YouTube channel, OBS, the audio mixer, and scenes.",
+      "description": "Set up the livestream source, your YouTube channel, OBS and scenes.",
       "source": "Stream from OBS directly to YouTube, through Church Hub, or from a camera.",
       "youtube": "Choose the channel, template, and details for each new livestream.",
       "obs": "Connect to OBS Studio and set the password.",
-      "mixer": "Connect the mixer and set up its channels for scene changes.",
       "scenes": "Change the order of the OBS scenes and what each scene does.",
       "hls": "Upload each livestream to your S3 bucket with subtitles and a log."
     }
@@ -486,21 +457,8 @@
     "restarts_other": "Restarted {{count}} times",
     "stopped": "Stopped: {{error}}"
   },
-  "mixerSettings": {
-    "title": "Audio mixer settings",
-    "subtitle": "Church Hub can mute and unmute channels on this digital mixer when scenes change.",
-    "connection": {
-      "title": "Mixer",
-      "enableHint": "When this is off, Church Hub doesn’t control the mixer.",
-      "notAnswering": "Control is on, but the mixer isn’t responding",
-      "portHint": "10023 for the X32, 10024 for the XR series."
-    },
-    "channels": {
-      "description": "Name the channels so you can tell which ones each scene mutes."
-    }
-  },
   "sceneSettingsPage": {
-    "subtitle": "Choose what switches to this scene and set its shortcuts. You can also choose what the mixer does when the scene comes on.",
+    "subtitle": "Choose what switches to this scene and set its shortcuts. The sound for each scene is set in Mixing.",
     "notFound": "This scene no longer exists."
   },
   "hls": {

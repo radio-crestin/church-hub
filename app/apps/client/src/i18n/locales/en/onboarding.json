@@ -25,7 +25,8 @@
       "livestream": "Run the YouTube livestream with OBS.",
       "music": "Play music before and after the service.",
       "song_key": "See the key each song was sung in.",
-      "live_translation": "Translate the sermon live for listeners."
+      "live_translation": "Translate the sermon live for listeners.",
+      "mixing": "Control the sound mixer from Church Hub."
     }
   },
   "cloud": {

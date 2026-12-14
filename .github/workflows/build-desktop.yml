@@ -346,7 +346,7 @@ jobs:
           RUST_TARGET: ${{ matrix.rust_target }}
         run: |
           if [[ "$RUNNER_OS" == "macOS" ]]; then
-            BUNDLED=("app/tauri/target/$RUST_TARGET/release/bundle/macos/church-hub.app")
+            BUNDLED=("app/tauri/target/$RUST_TARGET/release/bundle/macos/Church Hub.app")
           else
             BUNDLED=(app/tauri/resources app/tauri/bin/*-"$RUST_TARGET"*)
           fi

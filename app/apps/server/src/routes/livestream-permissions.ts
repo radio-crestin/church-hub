@@ -2,11 +2,10 @@ import type { RoutePermission } from '../middleware/route-permissions'
 
 const YT = '/api/livestream/youtube'
 const OBS = '/api/livestream/obs'
-const MIXER = '/api/livestream/mixer'
 
 /**
  * Who may use each Live Stream route. The page shows to `settings.view`;
- * reading needs that, changing its setup (accounts, OBS, scenes, mixer)
+ * reading needs that, changing its setup (accounts, OBS, scenes)
  * `settings.edit`, and starting or stopping what goes out (the stream, a
  * broadcast, a scene, the OBS connection) `control_room.control`.
  */
@@ -106,12 +105,6 @@ export const LIVESTREAM_PERMISSIONS: RoutePermission[] = [
   },
   { method: 'GET', path: `${OBS}/config`, permission: 'settings.view' },
   { method: 'PUT', path: `${OBS}/config`, permission: 'settings.edit' },
-
-  { method: 'GET', path: `${MIXER}/config`, permission: 'settings.view' },
-  { method: 'PUT', path: `${MIXER}/config`, permission: 'settings.edit' },
-  { method: 'GET', path: `${MIXER}/channels`, permission: 'settings.view' },
-  { method: 'PUT', path: `${MIXER}/channels`, permission: 'settings.edit' },
-  { method: 'POST', path: `${MIXER}/test`, permission: 'settings.edit' },
 
   {
     method: 'GET',

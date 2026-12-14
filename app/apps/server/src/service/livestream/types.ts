@@ -16,11 +16,6 @@ export interface OBSStreamingStatus {
   updatedAt: number
 }
 
-export interface MixerChannelActions {
-  mute: string[]
-  unmute: string[]
-}
-
 /**
  * OBS's stream destination (obs-websocket Get/SetStreamServiceSettings):
  * `rtmp_common` (a service such as YouTube) or `rtmp_custom` (`server`,
@@ -39,7 +34,6 @@ export interface OBSScene {
   sortOrder: number
   shortcuts: string[]
   contentTypes: ContentType[]
-  mixerChannelActions: MixerChannelActions
   isCurrent: boolean
   isCustom?: boolean
 }
@@ -127,18 +121,4 @@ export interface LivestreamStatus {
   title: string | null
   startedAt: number | null
   updatedAt: number
-}
-
-export interface MixerConfig {
-  id?: number
-  host: string
-  port: number
-  isEnabled: boolean
-  channelCount: number
-}
-
-export interface MixerChannel {
-  id?: number
-  channelNumber: number
-  label: string
 }

@@ -102,9 +102,13 @@ class WorkerSocket implements TunnelSocket {
  * the church's bucket (the server redirects there: no copy is kept in this
  * browser). Each
  * request counts as in flight until answered: background work (a first
- * sync, the Bible's seed) waits for it (requestPriority).
+ * sync, the Bible's seed) waits for it (requestPriority); `answer` wraps
+ * each (answerDurably: what it wrote is on storage before it answers).
  */
-export function workerTarget(handleRequest: HandleRequest): TunnelTarget {
+export function workerTarget(
+  handleRequest: HandleRequest,
+  answer: <T>(request: () => Promise<T>) => Promise<T> = (request) => request(),
+): TunnelTarget {
   const server = {
     port: 0,
     requestIP: () => PEER,
@@ -116,7 +120,9 @@ export function workerTarget(handleRequest: HandleRequest): TunnelTarget {
       if (needsChurchPc(url.pathname)) return needsChurchPcResponse()
       // Counted, so background work (a first sync) waits for it.
       return trackRequest(() =>
-        runAsRequest(() => handleRequest(toServerRequest(url, init), server)),
+        answer(() =>
+          runAsRequest(() => handleRequest(toServerRequest(url, init), server)),
+        ),
       )
     },
     openSocket: (url) => new WorkerSocket(url, handleRequest),

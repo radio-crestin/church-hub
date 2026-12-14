@@ -25,7 +25,7 @@ Loading the copy into a data folder (`app/scripts/use-adunare-copy.ts`) backs up
   ```sh
   cd app
   bunx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
-  tauri/target/release/bundle/nsis/church-hub_<version>_x64-setup.exe /S
+  "tauri/target/release/bundle/nsis/Church Hub_<version>_x64-setup.exe" /S
   ```
   Without the release signing key, the updater files are left out, as CI does for non-release builds.
 - **A task's own server** (its port, never 3000/3001): load the copy into its `app/data` before starting it: `bun app/scripts/use-adunare-copy.ts app/data`.

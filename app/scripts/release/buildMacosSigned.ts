@@ -39,6 +39,7 @@ import {
   MACOS_TARGETS,
   type MacosTarget,
   macosAssetNames,
+  macosBundleFiles,
 } from './macosTargets'
 import { notarizeAndStaple } from './notarizeAndStaple'
 import { readTauriConfig } from './readTauriConfig'
@@ -124,9 +125,10 @@ function buildTarget(target: MacosTarget, build: Build): void {
 
   const bundle = join(cargoTargetDir(), target.triple, 'release', 'bundle')
   const names = macosAssetNames(target, build.version)
-  const app = join(bundle, 'macos', 'church-hub.app')
-  const dmg = join(bundle, 'dmg', names.dmg)
-  const updater = join(bundle, 'macos', 'church-hub.app.tar.gz')
+  const files = macosBundleFiles(target, build.version)
+  const app = join(bundle, files.app)
+  const dmg = join(bundle, files.dmg)
+  const updater = join(bundle, files.updater)
   notarizeAndStaple(dmg, build.notary)
   verifyUpdaterSignature(
     updater,

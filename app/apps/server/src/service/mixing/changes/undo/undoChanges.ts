@@ -1,0 +1,64 @@
+import { sameMixValue } from './sameMixValue'
+import type { UndoRefusal, UndoResult } from './types'
+import { readMixValues } from '../../console/readMixValues'
+import type { MixValue } from '../../types'
+import { applyTracked } from '../applyTracked'
+import { mixValueKey } from '../mixValueKey'
+import type { MixChange } from '../types'
+
+function refusalOf(change: MixChange, force: boolean): UndoRefusal | null {
+  if (change.status !== 'applied' || change.before === null) {
+    return { changeId: change.id, reason: 'not_undoable' }
+  }
+  if (change.undoneBy !== null && !force) {
+    return { changeId: change.id, reason: 'already_undone' }
+  }
+  return null
+}
+
+const restoring = (change: MixChange) =>
+  ({ ...change.change, value: change.before }) as MixValue
+
+/**
+ * Writes back what the console had before these changes (oldest first), as
+ * one undo group: refused, per change, when the parameter moved since it was
+ * made, unless forced.
+ */
+export async function undoChanges(
+  changes: MixChange[],
+  options: { force: boolean; userId: number | null },
+): Promise<UndoResult> {
+  const refused: UndoRefusal[] = []
+  const undoable = changes.filter((change) => {
+    const refusal = refusalOf(change, options.force)
+    if (refusal) refused.push(refusal)
+    return !refusal
+  })
+  const current = await readMixValues(undoable.map(restoring))
+  // A parameter changed twice in a group is where the last change left it.
+  const keyOf = (change: MixChange) =>
+    mixValueKey(change.change.target, change.change.param)
+  const lastAfter = new Map(undoable.map((c) => [keyOf(c), c.after]))
+  const writable = undoable.filter((change, i) => {
+    const now = current[i] as boolean | number
+    const expected = lastAfter.get(keyOf(change)) as boolean | number
+    if (options.force || sameMixValue(now, expected)) {
+      return true
+    }
+    refused.push({ changeId: change.id, reason: 'changed_since', current: now })
+    return false
+  })
+  if (writable.length === 0) return { undone: [], refused, failed: null }
+  // Newest first, so a parameter changed twice ends where it was before both.
+  const newestFirst = [...writable].reverse()
+  const result = await applyTracked(
+    {
+      changes: newestFirst.map(restoring),
+      source: 'undo',
+      reason: null,
+      userId: options.userId,
+    },
+    newestFirst.map((change) => change.id),
+  )
+  return { undone: result.applied, refused, failed: result.failed }
+}

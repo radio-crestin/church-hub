@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 interface SectionHeaderProps {
-  title?: string
+  title?: ReactNode
   description?: ReactNode
   icon?: LucideIcon
   /** Buttons on the right; on a narrow screen they wrap under the text. */

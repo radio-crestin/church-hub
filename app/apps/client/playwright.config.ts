@@ -141,7 +141,11 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   workers: SERVER_COUNT,
-  reporter: isCI ? 'github' : 'html',
+  // On CI the JSON report also gives each spec file's time, which
+  // scripts/e2e-durations.ts turns into the shards' split.
+  reporter: isCI
+    ? [['github'], ['json', { outputFile: 'e2e-report.json' }]]
+    : 'html',
   timeout: 30000,
   use: {
     baseURL: SERVER.baseURL,
@@ -227,6 +231,9 @@ export default defineConfig({
       CHURCH_HUB_PUBLIC_APP_URL: server.publicAppUrl,
       // A cloud backup compares songs with no public source here (offline).
       CHURCH_HUB_BACKUP_PUBLIC_SOURCES: '',
+      // Mixing specs write as automation or the assistant
+      // (POST /api/mixing/test/apply-tracked).
+      CHURCH_HUB_TEST_MIXING_HOOKS: 'true',
     },
     // Ready when OUR server says so, not when an HTTP probe of the URL
     // answers: Playwright's probe (and its "port already used" pre-check) has

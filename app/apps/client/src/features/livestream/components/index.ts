@@ -1,6 +1,5 @@
 export { BroadcastInfo } from './BroadcastInfo'
 export { LiveStreamPage } from './LiveStreamPage'
-export { MixerSettingsPage } from './mixer-settings/MixerSettingsPage'
 export { OBSSettingsPage } from './obs-settings/OBSSettingsPage'
 export { SceneCard } from './SceneCard'
 export { SceneGrid } from './SceneGrid'

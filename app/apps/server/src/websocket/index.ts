@@ -2,6 +2,7 @@ import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import type { MixingEvent } from '../service/mixing/types'
 import {
   getPresentationState,
   setOnSongPresentedCallback,
@@ -1464,3 +1465,30 @@ export function broadcastTranslationAudioOutput(
 // Register callback to broadcast song updates when songs are presented
 // This avoids circular dependencies between websocket and presentation-state modules
 setOnSongPresentedCallback(broadcastSongUpdated)
+
+/**
+ * The mixer changed: its connection (`status`), a strip (`strips`), or the
+ * default mix, an override, the following switch or the active layers
+ * (`mixes`). The console's data stays behind /api/mixing (mixing.view): a
+ * page that may see mixing reads it again from there.
+ */
+export type MixingChangedMessage = {
+  type: 'mixing_changed'
+  payload: { what: MixingEvent['type']; updatedAt: number }
+}
+
+/** Tells every page the mixer changed (service/mixing); see MixingChangedMessage. */
+export function broadcastMixingChanged(event: MixingEvent) {
+  const message = JSON.stringify({
+    type: 'mixing_changed',
+    payload: { what: event.type, updatedAt: Date.now() },
+  } satisfies MixingChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}

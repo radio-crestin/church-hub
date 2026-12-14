@@ -1,23 +1,12 @@
-import {
-  Eye,
-  EyeOff,
-  Play,
-  Plus,
-  Square,
-  Trash2,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react'
+import { Eye, EyeOff, Play, Plus, Square, Trash2, X } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ShortcutRecorder } from '~/features/keyboard-shortcuts'
 import { Button } from '~/ui/button'
 import { CONTENT_TYPES, type ContentType } from '../../constants/content-types'
-import { useMixerChannels, useMixerConfig } from '../../hooks'
 import type { YouTubeConfigUpdate } from '../../service'
-import type { MixerChannelActions, OBSScene, YouTubeConfig } from '../../types'
+import type { OBSScene, YouTubeConfig } from '../../types'
 import { validateShortcut } from '../../utils/shortcutValidation'
 
 interface SceneSettingsFormProps {
@@ -31,13 +20,12 @@ interface SceneSettingsFormProps {
     isVisible: boolean
     shortcuts: string[]
     contentTypes: ContentType[]
-    mixerChannelActions: MixerChannelActions
   }) => void
   onDelete?: () => Promise<void>
   isDeleting?: boolean
 }
 
-/** One scene's name, visibility, shortcuts, content types and mixer actions. */
+/** One scene's name, visibility, shortcuts and content types (its sound is in Mixing). */
 export function SceneSettingsForm({
   scene,
   allScenes,
@@ -49,34 +37,11 @@ export function SceneSettingsForm({
   isDeleting,
 }: SceneSettingsFormProps) {
   const { t } = useTranslation('livestream')
-  const { config: mixerConfig } = useMixerConfig()
-  const { channels: savedMixerChannels } = useMixerChannels()
-
-  // Generate all channels based on channelCount, using saved labels or defaults
-  const mixerChannels = Array.from(
-    { length: mixerConfig?.channelCount ?? 0 },
-    (_, i) => {
-      const channelNumber = i + 1
-      const savedChannel = savedMixerChannels.find(
-        (ch) => ch.channelNumber === channelNumber,
-      )
-      return {
-        channelNumber,
-        label: savedChannel?.label || '',
-      }
-    },
-  )
   const [displayName, setDisplayName] = useState(scene.displayName)
   const [isVisible, setIsVisible] = useState(scene.isVisible)
   const [shortcuts, setShortcuts] = useState<string[]>(scene.shortcuts || [])
   const [contentTypes, setContentTypes] = useState<ContentType[]>(
     scene.contentTypes || [],
-  )
-  const [mixerMute, setMixerMute] = useState<string[]>(
-    scene.mixerChannelActions?.mute || [],
-  )
-  const [mixerUnmute, setMixerUnmute] = useState<string[]>(
-    scene.mixerChannelActions?.unmute || [],
   )
   const [errors, setErrors] = useState<Record<number, string>>({})
 
@@ -137,18 +102,12 @@ export function SceneSettingsForm({
       isVisible,
       shortcuts: validShortcuts,
       contentTypes,
-      mixerChannelActions: {
-        mute: mixerMute,
-        unmute: mixerUnmute,
-      },
     })
   }, [
     displayName,
     isVisible,
     shortcuts,
     contentTypes,
-    mixerMute,
-    mixerUnmute,
     scene,
     allScenes,
     onSave,
@@ -190,44 +149,6 @@ export function SceneSettingsForm({
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type],
     )
   }, [])
-
-  const handleToggleMixerMute = useCallback((channelNum: string) => {
-    setMixerMute((prev) => {
-      if (prev.includes(channelNum)) {
-        return prev.filter((c) => c !== channelNum)
-      }
-      return [...prev, channelNum]
-    })
-    // Remove from unmute if adding to mute
-    setMixerUnmute((prev) => prev.filter((c) => c !== channelNum))
-  }, [])
-
-  const handleToggleMixerUnmute = useCallback((channelNum: string) => {
-    setMixerUnmute((prev) => {
-      if (prev.includes(channelNum)) {
-        return prev.filter((c) => c !== channelNum)
-      }
-      return [...prev, channelNum]
-    })
-    // Remove from mute if adding to unmute
-    setMixerMute((prev) => prev.filter((c) => c !== channelNum))
-  }, [])
-
-  const handleAddAllMixerUnmute = useCallback(() => {
-    const allChannelStrs = mixerChannels.map((ch) =>
-      ch.channelNumber.toString().padStart(2, '0'),
-    )
-    setMixerUnmute(allChannelStrs)
-    setMixerMute([])
-  }, [mixerChannels])
-
-  const handleAddAllMixerMute = useCallback(() => {
-    const allChannelStrs = mixerChannels.map((ch) =>
-      ch.channelNumber.toString().padStart(2, '0'),
-    )
-    setMixerMute(allChannelStrs)
-    setMixerUnmute([])
-  }, [mixerChannels])
 
   const hasErrors = Object.keys(errors).length > 0
 
@@ -421,175 +342,6 @@ export function SceneSettingsForm({
               </select>
             </div>
           </div>
-
-          {mixerChannels.length > 0 && (
-            <div className="pt-4 border-t border-line">
-              <h4 className="text-sm font-medium text-fg mb-2">
-                {t('scenes.mixerActions')}
-              </h4>
-              <p className="text-xs text-fg-hint mb-3">
-                {t('scenes.mixerActionsDescription')}
-              </p>
-
-              <div className="space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <Volume2
-                        size={16}
-                        strokeWidth={1.5}
-                        className="text-fg-label"
-                      />
-                      <span className="text-sm font-medium text-fg-body">
-                        {t('scenes.unmute')}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAddAllMixerUnmute}
-                      className="text-xs font-medium text-fg-label hover:text-fg"
-                    >
-                      {t('scenes.addAllChannels')}
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 min-h-[36px] p-2 rounded-[10px] bg-field">
-                    {mixerUnmute.map((channelStr) => {
-                      const channel = mixerChannels.find(
-                        (ch) =>
-                          ch.channelNumber.toString().padStart(2, '0') ===
-                          channelStr,
-                      )
-                      return (
-                        <span
-                          key={channelStr}
-                          className="inline-flex items-center gap-1 rounded-md bg-selected px-2 py-0.5 text-xs font-medium text-fg-body"
-                        >
-                          {channel?.label || `CH${channelStr}`}
-                          <button
-                            type="button"
-                            onClick={() => handleToggleMixerUnmute(channelStr)}
-                            className="text-fg-hint hover:text-fg"
-                          >
-                            <X size={12} />
-                          </button>
-                        </span>
-                      )
-                    })}
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          handleToggleMixerUnmute(e.target.value)
-                        }
-                      }}
-                      className="flex-1 min-w-[100px] text-sm bg-transparent border-none outline-none text-fg-hint cursor-pointer"
-                    >
-                      <option value="">
-                        {mixerUnmute.length === 0
-                          ? t('scenes.selectChannels')
-                          : t('scenes.addMore')}
-                      </option>
-                      {mixerChannels
-                        .filter(
-                          (ch) =>
-                            !mixerUnmute.includes(
-                              ch.channelNumber.toString().padStart(2, '0'),
-                            ),
-                        )
-                        .map((channel) => {
-                          const channelStr = channel.channelNumber
-                            .toString()
-                            .padStart(2, '0')
-                          return (
-                            <option key={channelStr} value={channelStr}>
-                              {channel.label || `CH${channelStr}`}
-                            </option>
-                          )
-                        })}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <VolumeX
-                        size={16}
-                        strokeWidth={1.5}
-                        className="text-fg-label"
-                      />
-                      <span className="text-sm font-medium text-fg-body">
-                        {t('scenes.mute')}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAddAllMixerMute}
-                      className="text-xs font-medium text-fg-label hover:text-fg"
-                    >
-                      {t('scenes.addAllChannels')}
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 min-h-[36px] p-2 rounded-[10px] bg-field">
-                    {mixerMute.map((channelStr) => {
-                      const channel = mixerChannels.find(
-                        (ch) =>
-                          ch.channelNumber.toString().padStart(2, '0') ===
-                          channelStr,
-                      )
-                      return (
-                        <span
-                          key={channelStr}
-                          className="inline-flex items-center gap-1 rounded-md bg-selected px-2 py-0.5 text-xs font-medium text-fg-body"
-                        >
-                          {channel?.label || `CH${channelStr}`}
-                          <button
-                            type="button"
-                            onClick={() => handleToggleMixerMute(channelStr)}
-                            className="text-fg-hint hover:text-fg"
-                          >
-                            <X size={12} />
-                          </button>
-                        </span>
-                      )
-                    })}
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          handleToggleMixerMute(e.target.value)
-                        }
-                      }}
-                      className="flex-1 min-w-[100px] text-sm bg-transparent border-none outline-none text-fg-hint cursor-pointer"
-                    >
-                      <option value="">
-                        {mixerMute.length === 0
-                          ? t('scenes.selectChannels')
-                          : t('scenes.addMore')}
-                      </option>
-                      {mixerChannels
-                        .filter(
-                          (ch) =>
-                            !mixerMute.includes(
-                              ch.channelNumber.toString().padStart(2, '0'),
-                            ),
-                        )
-                        .map((channel) => {
-                          const channelStr = channel.channelNumber
-                            .toString()
-                            .padStart(2, '0')
-                          return (
-                            <option key={channelStr} value={channelStr}>
-                              {channel.label || `CH${channelStr}`}
-                            </option>
-                          )
-                        })}
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="flex items-center justify-between gap-3 pt-4">
