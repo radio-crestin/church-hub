@@ -1,5 +1,5 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
@@ -17,6 +17,7 @@ import { useIsPhone } from '~/hooks/useIsPhone'
 import { followKeyboard } from './follow-keyboard'
 import { MobileTabBar } from './mobile-tab-bar'
 import { PhoneBottomBarSlotContext } from './phone-bottom-bar'
+import { PhoneMenuContext } from './phone-menu-button'
 import { Sidebar } from '../sidebar/sidebar'
 
 interface AppLayoutProps {
@@ -49,6 +50,15 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   // Auto-clear highlights when slide changes (works globally)
   useAutoClearHighlights()
+
+  // A page's menu button (PhoneMenuButton) opens the phone's menu drawer.
+  const phoneMenu = useMemo(
+    () => ({
+      isOpen: isMobileMenuOpen,
+      open: () => setIsMobileMenuOpen(true),
+    }),
+    [isMobileMenuOpen],
+  )
 
   // The window ends above a phone's on-screen keyboard (.app-shell).
   useEffect(followKeyboard, [])
@@ -103,9 +113,11 @@ export function AppLayout({ children }: AppLayoutProps) {
             data-page-area
             className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0 has-[[data-fits-page]]:min-h-0"
           >
-            <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
-              {children}
-            </PhoneBottomBarSlotContext.Provider>
+            <PhoneMenuContext.Provider value={phoneMenu}>
+              <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
+                {children}
+              </PhoneBottomBarSlotContext.Provider>
+            </PhoneMenuContext.Provider>
           </div>
         </div>
         {/* Phones: the tab bar and what is live, or the page's own controls
