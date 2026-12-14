@@ -4,9 +4,9 @@ import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAcco
 
 /**
  * Signed in as the worship team, the server lets them read the songs, the
- * Bible, the programs and the screens with what is on them, and refuses
- * every change: no song, program, screen or Bible written, nothing put on
- * the screens, moved on or hidden.
+ * Bible and the screens with what is on them, and make presentations and
+ * fill them in (not delete one). It refuses every other change: no song,
+ * screen or Bible written, nothing put on the screens, moved on or hidden.
  */
 
 const uniq = Date.now()
@@ -63,15 +63,50 @@ test('the worship team reads the songs, the Bible, the programs and the screens'
   }
 })
 
-test('every change the worship team asks for is refused', async () => {
+test('the worship team makes a presentation and fills it in', async ({
+  request,
+}) => {
+  const created = await worship.post('/api/schedules', {
+    data: { title: `E2E Worship makes ${uniq}` },
+  })
+  expect(created.status(), await created.text()).toBe(201)
+  const id = (await created.json()).data.id as number
+  try {
+    const renamed = await worship.post('/api/schedules', {
+      data: { id, title: `E2E Worship renamed ${uniq}` },
+    })
+    expect(renamed.ok(), await renamed.text()).toBe(true)
+    const itemIds: number[] = []
+    for (const data of [
+      { songId },
+      { slideType: 'announcement', slideContent: '<p>Bun venit!</p>' },
+    ]) {
+      const added = await worship.post(`/api/schedules/${id}/items`, { data })
+      expect(added.ok(), await added.text()).toBe(true)
+      itemIds.push((await added.json()).data.id)
+    }
+    const reordered = await worship.put(`/api/schedules/${id}/items/reorder`, {
+      data: { itemIds: [...itemIds].reverse() },
+    })
+    expect(reordered.ok(), await reordered.text()).toBe(true)
+    const removed = await worship.delete(
+      `/api/schedules/${id}/items/${itemIds[0]}`,
+    )
+    expect(removed.ok(), await removed.text()).toBe(true)
+    // Deleting a presentation is not theirs.
+    expect((await worship.delete(`/api/schedules/${id}`)).status()).toBe(403)
+  } finally {
+    await request.delete(`/api/schedules/${id}`)
+  }
+})
+
+test('every other change the worship team asks for is refused', async () => {
   const writes: [string, string, unknown?][] = [
     ['POST', '/api/songs', { title: `E2E Worship song ${uniq}`, slides: [] }],
     ['POST', '/api/songs', { id: songId, title: 'Renamed', slides: [] }],
     ['POST', '/api/songs', { id: songId, title: 'Renamed', keyLine: 'G' }],
     ['DELETE', `/api/songs/${songId}`],
     ['POST', `/api/songs/${songId}/reset-presentation-count`],
-    ['POST', '/api/schedules', { title: `E2E Worship program ${uniq}` }],
-    ['POST', `/api/schedules/${programId}/items`, { songId }],
     ['DELETE', `/api/schedules/${programId}`],
     [
       'POST',

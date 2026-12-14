@@ -161,7 +161,7 @@ test('signed in as Public, the songs and the Bible open and everything else is r
   }
 })
 
-test('signed in as Worship team, the presentations open too, read only', async ({
+test('signed in as Worship team, the presentations open too, and only they can be written', async ({
   playwright,
 }) => {
   const guest = await signedInAs(playwright, WORSHIP_TEAM_NAME)
@@ -179,10 +179,11 @@ test('signed in as Worship team, the presentations open too, read only', async (
     expect(
       (await guest.get('/api/settings/app_settings/appearance')).status(),
     ).toBe(403)
-    const edit = await guest.post('/api/schedules', {
-      data: { title: `E2E Worship team may not add ${Date.now()}` },
+    // Presentations they make (worship-team-read-only.api.spec); songs not.
+    const song = await guest.post('/api/songs', {
+      data: { title: `E2E Worship team may not add ${Date.now()}`, slides: [] },
     })
-    expect(edit.status()).toBe(403)
+    expect(song.status()).toBe(403)
   } finally {
     await guest.dispose()
   }

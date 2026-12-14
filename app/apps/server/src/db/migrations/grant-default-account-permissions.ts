@@ -14,7 +14,10 @@ interface AddedPermission {
   since: number
 }
 
-/** 2026-12-14 00:00 UTC: the chat, proposals and the screens for Worship team. */
+/**
+ * 2026-12-14 00:00 UTC: presentations, the chat, proposals and the screens
+ * for Worship team.
+ */
 const WORSHIP_TEAM_FOLLOWS_SERVICE = 1797206400
 
 /**
@@ -28,6 +31,8 @@ const ADDED_PERMISSIONS: Record<
 > = {
   public: [],
   worship_team: [
+    'programs.create',
+    'programs.edit',
     'control_room.view',
     'displays.view',
     'chat.use',

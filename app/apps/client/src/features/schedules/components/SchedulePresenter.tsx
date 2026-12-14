@@ -129,6 +129,10 @@ export function SchedulePresenter({
   const canEditProgram = hasPermission('programs.edit')
   const canDeleteProgram = hasPermission('programs.delete')
   const canSetKey = hasPermission('song_key.edit')
+  // Filling a program in is not editing its songs (Worship team does one,
+  // not the other); a program loaded from a file may add songs.
+  const canEditSongs = hasPermission('songs.edit')
+  const canAddSongs = hasPermission('songs.create')
   // Who only follows the screens (Worship team) reads the steps: a click or
   // a key puts nothing up.
   const canPresent = useCanPresent()
@@ -872,7 +876,7 @@ export function SchedulePresenter({
               onVideoClick={canPresent ? presentVideo : undefined}
               onDeckStepClick={canPresent ? presentDeckStep : undefined}
               onReorder={canEditProgram ? handleReorder : undefined}
-              onEditSong={handleEditSong}
+              onEditSong={canEditSongs ? handleEditSong : undefined}
               onNavigateToSong={handleNavigateToSong}
               onDeleteItem={handleDeleteItem}
               onEditItem={handleEditItem}
@@ -1016,7 +1020,7 @@ export function SchedulePresenter({
         ]
       : []),
     ...(copyAppLink ? [copyAppLink] : []),
-    ...(canEditProgram ? [loadFromFileAction] : []),
+    ...(canEditProgram && canAddSongs ? [loadFromFileAction] : []),
     {
       id: 'save-to-file',
       label: t('actions.saveToFile'),
