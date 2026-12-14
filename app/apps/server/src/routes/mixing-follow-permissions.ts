@@ -2,9 +2,9 @@ import type { RoutePermission } from '../middleware/route-permissions'
 
 const MX = '/api/mixing'
 
-/** A mix layer's own path: the default mix, or an override per content kind, OBS scene or song. */
+/** A mix layer's own path: the default mix, or an override per OBS scene or song. */
 export const MIX_LAYER_PATH =
-  /^\/api\/mixing\/mixes\/(default|(content|scene|song)\/[^/]+)$/
+  /^\/api\/mixing\/mixes\/(default|(scene|song)\/[^/]+)$/
 
 /**
  * Who may use the default mix, its overrides and the following switch:

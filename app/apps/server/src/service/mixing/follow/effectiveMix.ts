@@ -12,8 +12,6 @@ function momentKey(scope: MixLayerScope, moment: ServiceMoment) {
   switch (scope) {
     case 'default':
       return ''
-    case 'content':
-      return moment.content
     case 'scene':
       return moment.obsScene
     case 'song':
@@ -21,7 +19,7 @@ function momentKey(scope: MixLayerScope, moment: ServiceMoment) {
   }
 }
 
-/** The layers that apply at this moment, the lowest first: the default, then the content's, the scene's and the song's overrides that exist. */
+/** The layers that apply at this moment, the lowest first: the default, then the scene's and the song's overrides that exist. */
 export function activeLayers(moment: ServiceMoment): MixLayer[] {
   return LAYER_ORDER.flatMap((scope) => {
     const key = momentKey(scope, moment)

@@ -5,9 +5,9 @@ const data = (schema: object) =>
 
 const scope = {
   type: 'string',
-  enum: ['default', 'content', 'scene', 'song'],
+  enum: ['default', 'scene', 'song'],
   description:
-    '`default`: always. `content`: while that kind of content is on screen (works without OBS). `scene`: while that OBS scene is on air. `song`: while that song is on screen. The effective mix is the default, then the content’s, the scene’s and the song’s override: a later layer’s value wins.',
+    '`default`: always. `scene`: while that OBS scene is on air. `song`: while that song is on screen. The effective mix is the default, then the scene’s and the song’s override: a later layer’s value wins.',
 }
 
 const layer = {
@@ -17,7 +17,7 @@ const layer = {
     key: {
       type: 'string',
       description:
-        "'' for the default; `song`, `bible`, `announcement` or `versete_tineri` for content; the OBS scene's name; or the song's id.",
+        "'' for the default; the OBS scene's name; or the song's id.",
     },
     values: {
       type: 'array',
@@ -50,10 +50,6 @@ const followStatus = {
       description: 'Where the service is: what decides the active overrides.',
       properties: {
         obsScene: { type: ['string', 'null'] },
-        content: {
-          type: ['string', 'null'],
-          enum: ['song', 'bible', 'announcement', 'versete_tineri', null],
-        },
         songId: { type: ['integer', 'null'] },
       },
     },
@@ -82,7 +78,7 @@ const layerPath = {
   required: true,
   schema: { type: 'string' },
   description:
-    '`default`, `content/{kind}`, `scene/{OBS scene name, URL-encoded}` or `song/{song id}`.',
+    '`default`, `scene/{OBS scene name, URL-encoded}` or `song/{song id}`.',
 }
 
 const notConnected = {
@@ -91,7 +87,7 @@ const notConnected = {
 }
 
 const following =
-  'When it applies, the console follows at once: only what differs from what it has is written, as one change group (`source: automation`), skipping parameters the operator has taken over. A value only an override sets goes back to what the console had before, once no layer sets it.'
+  'When it applies, the console follows at once: only what differs from what it has is written, as one change group (`source: automation`, `userRule`: the user’s own saved settings, so the protected-strip and step limits don’t apply), skipping parameters the operator has taken over. A value only an override sets goes back to what the console had before, once no layer sets it.'
 
 export const mixingFollowPaths = {
   '/api/mixing/mixes': {
@@ -99,7 +95,7 @@ export const mixingFollowPaths = {
       tags: ['Mixing'],
       summary: 'The default mix and its overrides',
       description:
-        'Every mix layer this computer has: the default and the overrides per content kind, OBS scene and song. When one changes, pages receive `mixing_changed` (`what: mixes`). Needs `mixing.view`.',
+        'Every mix layer this computer has: the default and the overrides per OBS scene and song. When one changes, pages receive `mixing_changed` (`what: mixes`). Needs `mixing.view`.',
       security,
       responses: {
         '200': {
@@ -141,8 +137,7 @@ export const mixingFollowPaths = {
       responses: {
         '200': { description: 'Saved', content: data(layer) },
         '400': {
-          description:
-            'A value no console can take, or an unknown content kind',
+          description: 'A value no console can take',
           content: errorBody,
         },
         '404': { description: 'No such song', content: errorBody },
@@ -185,7 +180,7 @@ export const mixingFollowPaths = {
       tags: ['Mixing'],
       summary: 'Following the service',
       description:
-        'Whether the mix follows the service or is paused, where the service is (OBS scene, content and song on screen), the layers that apply and the effective mix. Needs `mixing.view`.',
+        'Whether the mix follows the service or is paused, where the service is (the OBS scene on air and the song on screen), the layers that apply and the effective mix. Needs `mixing.view`.',
       security,
       responses: {
         '200': { description: 'The status', content: data(followStatus) },

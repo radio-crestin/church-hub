@@ -61,12 +61,22 @@ A heartbeat asks `/info` every 3 s; two misses in a row make it `reconnecting` (
 
 ## The default mix and its overrides (`follow/`)
 
-A **mix layer** holds only the values it sets (`MixValue[]`), in `mix_layers` (this computer's, never synced): the `default` mix, and overrides per `content` kind on screen (`song`, `bible`, `announcement`, `versete_tineri`: works without OBS), per OBS `scene` (its name) and per `song` (its id). `affectsRoom` is true when a layer sets a channel's or the main mix's mute or fader.
+A **mix layer** holds only the values it sets (`MixValue[]`), in `mix_layers` (this computer's, never synced): the `default` mix, and overrides per OBS `scene` (its name) and per `song` (its id). `affectsRoom` is true when a layer sets a channel's or the main mix's mute or fader.
 
-- **Effective mix** = default ← content ← scene ← song, merged by parameter (`mixValueKey`): the later layer wins.
-- **Following** (`followService`): when the OBS scene changes (`obs/index.ts`, also a scene switched from Church Hub), what the screens show changes kind or song (`onPresentationStateBroadcast`; a new slide of the same song changes nothing), a mix is saved or removed, following resumes or the mixer connects, the console gets only what differs from the effective mix, as one group through `applyAutomation` (applyTracked, `source: 'automation'`). A value only an override sets is remembered as the console had it and written back once no layer sets it (`followBaseline`, forgotten on disconnect). Paused (`mixing_following` in app_settings): nothing is written.
+- **Effective mix** = default ← scene ← song, merged by parameter (`mixValueKey`): the later layer wins. Another trigger (the kind of content on screen, for churches without OBS) would be one more scope in `LAYER_ORDER` and `momentKey`.
+- **Following** (`followService`): when the OBS scene changes (`obs/index.ts`, also a scene switched from Church Hub), a song goes on or off the screen (`onPresentationStateBroadcast`; a new slide of the same song changes nothing), a mix is saved or removed, following resumes or the mixer connects, the console gets only what differs from the effective mix, as one group: `applyTracked({ source: 'automation', userRule: true, reason, groupId })`. Every layer is the user's own saved setting, so `userRule` lifts the protected-strip and 10 dB step checks (a saved song override may lower the preacher's channel); the operator's locks and the rate limit still apply. A value only an override sets is remembered as the console had it and written back once no layer sets it (`followBaseline`, forgotten on disconnect). Paused (`mixing_following` in app_settings): nothing is written.
 - **The old OBS-scene rules** (`move-scene-mutes-into-mixing.ts`, once): each scene's `mixer_channel_actions` became that scene's override of channel `on` values (unmute, then mute: a channel in both stays muted); an enabled `mixer_config` became the saved console (port 10023 → `x32`, else `xair`); then `mixer_config`, `mixer_channels` and the column were dropped.
-- **HTTP** (`routes/mixing-follow.ts`): `GET /api/mixing/mixes` (view), `PUT`/`DELETE /api/mixing/mixes/{default | content/{kind} | scene/{name} | song/{id}}` and `POST /api/mixing/mixes/default/capture` (control), `GET /api/mixing/following` (view: switch, state, moment, active layers, effective mix) and `PUT /api/mixing/following` `{ following }` (control). Edits ping `mixing_changed` with `what: 'mixes'`.
+
+| Route | Permission |
+| --- | --- |
+| `GET /api/mixing/mixes` → `MixLayer[]` `{ scope, key, values, affectsRoom, updatedAt }` | `mixing.view` |
+| `PUT /api/mixing/mixes/{default \| scene/{name} \| song/{id}}` `{ values }` (400 bad value, 404 no such song) | `mixing.control` |
+| `DELETE /api/mixing/mixes/{…}` (404 none) | `mixing.control` |
+| `POST /api/mixing/mixes/default/capture` `{ params? }`: the console's values as the default (409 not connected) | `mixing.control` |
+| `GET /api/mixing/following` → `{ following, state: following \| paused \| disconnected, moment: { obsScene, songId }, activeLayers, effective }` | `mixing.view` |
+| `PUT /api/mixing/following` `{ following }` | `mixing.control` |
+
+Edits, the switch and a new moment ping `mixing_changed` with `what: 'mixes'`.
 
 ## Changes: the one tracked write path (wave 2)
 

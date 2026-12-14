@@ -1,35 +1,20 @@
 import type { MixValue } from '../types'
 
 /**
- * Where a mix layer applies: `default` always; `content` while that kind of
- * content is on screen (works without OBS); `scene` while that OBS scene is
- * on air; `song` while that song is on screen. The effective mix is the
- * default, then the content's, the scene's and the song's (the song wins).
+ * Where a mix layer applies: `default` always; `scene` while that OBS scene
+ * is on air; `song` while that song is on screen. The effective mix is the
+ * default, then the scene's and the song's (the song wins). Another trigger
+ * (say, the kind of content on screen) is one more scope in LAYER_ORDER.
  */
-export type MixLayerScope = 'default' | 'content' | 'scene' | 'song'
-
-/** What is on screen, as the mix layers see it. */
-export type ContentKind = 'song' | 'bible' | 'announcement' | 'versete_tineri'
-
-export const CONTENT_KINDS: ContentKind[] = [
-  'song',
-  'bible',
-  'announcement',
-  'versete_tineri',
-]
+export type MixLayerScope = 'default' | 'scene' | 'song'
 
 /** The layers' order, the lowest first: a later one wins. */
-export const LAYER_ORDER: MixLayerScope[] = [
-  'default',
-  'content',
-  'scene',
-  'song',
-]
+export const LAYER_ORDER: MixLayerScope[] = ['default', 'scene', 'song']
 
 /** The default mix or an override: only the parameters it sets. */
 export interface MixLayer {
   scope: MixLayerScope
-  /** '' for the default; the content kind, the OBS scene's name, or the song's id. */
+  /** '' for the default; the OBS scene's name, or the song's id. */
   key: string
   values: MixValue[]
   /**
@@ -44,7 +29,6 @@ export interface MixLayer {
 /** Where the service is: what decides which overrides are active. */
 export interface ServiceMoment {
   obsScene: string | null
-  content: ContentKind | null
   songId: number | null
 }
 

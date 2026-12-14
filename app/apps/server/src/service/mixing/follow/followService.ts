@@ -75,7 +75,7 @@ async function drain(): Promise<void> {
 
 /**
  * Brings the console to the effective mix of where the service is now
- * (default ← content ← OBS scene ← song), writing only what differs, as one
+ * (default ← OBS scene ← song), writing only what differs, as one
  * change group. Nothing while paused or with no mixer connected. Calls made
  * while one runs fold into one more run, with the latest reason.
  */

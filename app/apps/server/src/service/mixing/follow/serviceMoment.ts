@@ -1,6 +1,6 @@
 import type { ServiceMoment } from './types'
 
-let moment: ServiceMoment = { obsScene: null, content: null, songId: null }
+let moment: ServiceMoment = { obsScene: null, songId: null }
 
 export const getServiceMoment = (): ServiceMoment => moment
 
@@ -8,9 +8,7 @@ export const getServiceMoment = (): ServiceMoment => moment
 export function updateServiceMoment(change: Partial<ServiceMoment>): boolean {
   const next = { ...moment, ...change }
   const changed =
-    next.obsScene !== moment.obsScene ||
-    next.content !== moment.content ||
-    next.songId !== moment.songId
+    next.obsScene !== moment.obsScene || next.songId !== moment.songId
   moment = next
   return changed
 }
