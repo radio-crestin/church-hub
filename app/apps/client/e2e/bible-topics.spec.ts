@@ -310,6 +310,7 @@ test.describe('Bible topics', () => {
       .first()
       .click()
     await expect.poll(() => presentedReference(request)).not.toBeNull()
-    await expect(page.getByTestId('bible-phone-stage')).toBeVisible()
+    // No preview on a phone: what is live sits small in the bottom bar.
+    await expect(page.getByTestId('bible-phone-live-thumbnail')).toBeVisible()
   })
 })

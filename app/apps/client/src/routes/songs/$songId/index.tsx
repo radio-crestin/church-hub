@@ -496,6 +496,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   // different song is live (or nothing is), a click only stages locally.
   const isThisSongLive =
     presentedSlideIndex !== null && !(presentationState?.isHidden ?? true)
+  // Something else on the screens: a phone, with no preview of its own,
+  // shows a small picture of it beside the controls.
+  const showsOtherLive =
+    isPhone &&
+    !isThisSongLive &&
+    !!presentationState?.temporaryContent &&
+    !presentationState.isHidden
 
   // Default the staged slide whenever Preview mode turns on (or the song
   // changes while it's on) so the small stage immediately shows text: the live
@@ -1324,10 +1331,12 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           canPrev={canNavigatePrev}
           canNext={canNavigateNext}
           isNavigating={navigateTemporary.isPending}
-          isLive={isThisSongLive}
+          // With something else live, hide takes that off the screens.
+          isLive={isThisSongLive || showsOtherLive}
           onHide={handleHidePresentation}
           isHiding={clearTemporary.isPending}
           keepsTabBar
+          showsLive={showsOtherLive}
           project={
             previewMode &&
             stagedSlideIndex !== null &&

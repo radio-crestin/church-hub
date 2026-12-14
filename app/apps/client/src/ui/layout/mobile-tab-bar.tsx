@@ -21,8 +21,9 @@ interface MobileTabBarProps {
 }
 
 /**
- * The phone's main navigation, at the bottom where the thumb is: the pages
- * used during a service as tabs, and "More" for the rest. Pages hidden in the
+ * The phone's main navigation, at the bottom where the thumb is: "More" on
+ * the left, opening the menu with the rest, then the pages used during a
+ * service as tabs. Pages hidden in the
  * sidebar configuration or not permitted for this user get no tab.
  */
 export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
@@ -52,6 +53,28 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
       data-testid="mobile-tab-bar"
       className="flex h-14 bg-panel border-t border-line"
     >
+      {/* The menu first, on the side its drawer slides in from. */}
+      {!pagesLoading && (
+        <button
+          type="button"
+          data-testid="mobile-tab-more"
+          onClick={onOpenMore}
+          aria-label={hasUnreadMessages ? t('tabs.moreUnread') : undefined}
+          className={tabClass(false)}
+        >
+          <span className="relative">
+            <Menu size={20} strokeWidth={1.5} />
+            {hasUnreadMessages && (
+              <span
+                aria-hidden
+                data-testid="mobile-tab-more-unread"
+                className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-panel"
+              />
+            )}
+          </span>
+          <span>{t('tabs.more')}</span>
+        </button>
+      )}
       {!pagesLoading &&
         tabs.map((item) => {
           const isActive =
@@ -76,27 +99,6 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
             </Link>
           )
         })}
-      {!pagesLoading && (
-        <button
-          type="button"
-          data-testid="mobile-tab-more"
-          onClick={onOpenMore}
-          aria-label={hasUnreadMessages ? t('tabs.moreUnread') : undefined}
-          className={tabClass(false)}
-        >
-          <span className="relative">
-            <Menu size={20} strokeWidth={1.5} />
-            {hasUnreadMessages && (
-              <span
-                aria-hidden
-                data-testid="mobile-tab-more-unread"
-                className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-panel"
-              />
-            )}
-          </span>
-          <span>{t('tabs.more')}</span>
-        </button>
-      )}
     </nav>
   )
 }

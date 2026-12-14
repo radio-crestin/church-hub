@@ -8,6 +8,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { PhoneBottomBar } from '~/ui/layout/phone-bottom-bar'
+import { LiveThumbnailButton } from './LiveThumbnailButton'
 import { useCanPresent } from '../hooks/useCanPresent'
 
 /** The middle button's other job, in place of hiding what is live. */
@@ -32,11 +33,19 @@ interface PhoneSlideControlsProps {
   project?: PhoneSlideAction
   /** The page is one the tab bar leads to: the tab bar stays under the bar. */
   keepsTabBar?: boolean
+  /**
+   * A small picture of what is on the screens first, opening the control
+   * room: for a page that shows no preview of its own.
+   */
+  showsLive?: boolean
 }
 
 /**
- * Previous, hide (or show the staged slide) and next, as large buttons at the bottom of a phone
- * screen where the thumb reaches them. None for who may not present.
+ * Previous, hide (or show the staged slide) and next, as large buttons at the
+ * bottom of a phone screen where the thumb reaches them, after a small picture
+ * of what is live when the page asks for it. Beside that picture, on a narrow
+ * phone, previous and next keep only their arrows. None for who may not
+ * present: the live strip names what is up for them.
  */
 export function PhoneSlideControls({
   testId,
@@ -50,6 +59,7 @@ export function PhoneSlideControls({
   isHiding,
   project,
   keepsTabBar = false,
+  showsLive = false,
 }: PhoneSlideControlsProps) {
   const { t } = useTranslation(['bible', 'songs'])
   const canPresent = useCanPresent()
@@ -57,6 +67,7 @@ export function PhoneSlideControls({
   const buttonClass =
     'flex h-12 items-center justify-center gap-1.5 rounded-lg text-base font-medium transition-colors disabled:opacity-40'
   const iconButtonClass = `${buttonClass} w-14 shrink-0 bg-field`
+  const labelClass = showsLive ? 'max-[389px]:sr-only' : ''
 
   const middle = project ? (
     <button
@@ -96,6 +107,7 @@ export function PhoneSlideControls({
         data-testid={`${testId}-controls`}
         className="flex gap-2 px-3 py-2 bg-panel border-t border-line"
       >
+        {showsLive && <LiveThumbnailButton testId={testId} />}
         <button
           type="button"
           onClick={() => !isNavigating && onPrev()}
@@ -104,7 +116,7 @@ export function PhoneSlideControls({
           className={`${buttonClass} flex-1 bg-field text-fg active:bg-hover`}
         >
           <ChevronLeft size={20} strokeWidth={1.5} />
-          {t('controls.prev')}
+          <span className={labelClass}>{t('controls.prev')}</span>
         </button>
         {middle}
         <button
@@ -114,7 +126,7 @@ export function PhoneSlideControls({
           data-testid={`${testId}-next`}
           className={`${buttonClass} flex-1 bg-primary text-white active:bg-indigo-700`}
         >
-          {t('controls.next')}
+          <span className={labelClass}>{t('controls.next')}</span>
           <ChevronRight size={20} strokeWidth={1.5} />
         </button>
       </div>

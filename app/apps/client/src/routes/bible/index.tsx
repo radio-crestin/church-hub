@@ -77,6 +77,7 @@ import {
 import { useLibraryLoading } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
@@ -225,6 +226,8 @@ function BiblePage() {
     false,
   )
   const [isLargeScreen, setIsLargeScreen] = useState(false)
+  // A phone shows no preview: what is live sits small in the bottom bar.
+  const isPhone = useIsPhone()
   // On a phone the panels are tabs: picking a verse out of Istoric, Marcaje
   // or Programe opens it in the Bible tab.
   const [phoneTab, setPhoneTab] = useState('navigation')
@@ -1543,6 +1546,15 @@ function BiblePage() {
   const canNavigateVerses =
     isScheduleLive || (navigation.state.level === 'verses' && verses.length > 0)
   const isLive = !(presentationState?.isHidden ?? true)
+  // The searched verse, not yet on the screens: the bar's middle button shows it.
+  const showSearchedVerse =
+    navigation.state.searchedIndex !== null &&
+    navigation.state.searchedIndex !== navigation.state.presentedIndex
+      ? {
+          onClick: handleShowSelectedVerse,
+          isPending: presentTemporaryBible.isPending,
+        }
+      : undefined
 
   // Save Bible navigation state to localStorage when at verses level
   useEffect(() => {
@@ -1573,14 +1585,15 @@ function BiblePage() {
     }
   }, [navigation.state])
 
-  // Every Bible view the operator can rearrange. On a phone the preview stays
+  // Every Bible view the operator can rearrange. On a tablet the preview stays
   // pinned on top and the rest are tabs under it (previous, hide and next
-  // move to the bottom bar).
+  // move to the bottom bar); a phone has no preview, only the tabs.
   const workspacePanels: WorkspacePanel[] = [
     {
       id: 'control',
       title: t('controls.title'),
       pinned: true,
+      available: !isPhone,
       render: () =>
         isLargeScreen ? (
           <BibleControlPanel
@@ -1877,10 +1890,13 @@ function BiblePage() {
               onActiveTabChange={setPhoneTab}
               className="lg:flex-1 lg:min-h-0"
             />
-            {!isLargeScreen && (
+            {/* A phone's bar is there while something is live (with a small
+                picture of it) or a searched verse waits to be shown. */}
+            {!isLargeScreen && (!isPhone || isLive || showSearchedVerse) && (
               <PhoneSlideControls
                 testId="bible-phone"
                 keepsTabBar
+                showsLive={isPhone && isLive}
                 onPrev={handlePreviousVerse}
                 onNext={handleNextVerse}
                 canPrev={canNavigateVerses}
@@ -1889,16 +1905,7 @@ function BiblePage() {
                 isLive={isLive}
                 onHide={handleHidePresentation}
                 isHiding={clearSlide.isPending}
-                project={
-                  navigation.state.searchedIndex !== null &&
-                  navigation.state.searchedIndex !==
-                    navigation.state.presentedIndex
-                    ? {
-                        onClick: handleShowSelectedVerse,
-                        isPending: presentTemporaryBible.isPending,
-                      }
-                    : undefined
-                }
+                project={showSearchedVerse}
               />
             )}
           </>
