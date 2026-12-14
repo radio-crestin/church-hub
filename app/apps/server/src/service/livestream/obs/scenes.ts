@@ -237,6 +237,7 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
   }
 }
 
+/** Removes a scene. Its sound override in Mixing stays (orphaned) until someone who may edit mixing removes it. */
 export async function deleteScene(id: number): Promise<void> {
   const db = getDatabase()
   await db.delete(obsScenes).where(eq(obsScenes.id, id))

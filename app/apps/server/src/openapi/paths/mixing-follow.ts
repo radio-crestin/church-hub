@@ -29,6 +29,11 @@ const layer = {
       description:
         "It changes what the room hears too: a channel's or the main mix's mute or fader (a channel's mute is its `mix/on`, as the livestream's old OBS-scene rules switched it). Sends and buses change only what that bus feeds.",
     },
+    orphaned: {
+      type: 'boolean',
+      description:
+        'Its scene or song no longer exists in Church Hub. Deleting a scene or a song never removes its override (that needs `mixing.control`): it stays here until removed, and a scene of the same name brings it back into use.',
+    },
     updatedAt: { type: 'integer', description: 'Unix ms' },
   },
 }
@@ -138,6 +143,57 @@ export const mixingFollowPaths = {
         '200': { description: 'Saved', content: data(layer) },
         '400': {
           description: 'A value no console can take',
+          content: errorBody,
+        },
+        '404': { description: 'No such song', content: errorBody },
+      },
+    },
+    patch: {
+      tags: ['Mixing'],
+      summary: 'Change some values of the default mix or an override',
+      description: `Adds or replaces the values in \`set\` and drops the parameters in \`remove\` (\`{ target, param }\`), keeping the rest: one setting at a time, without sending the whole layer. Creates the layer when there is none; a layer left with no values is removed (\`data: null\`). ${following} Needs \`mixing.control\`.`,
+      security,
+      parameters: [layerPath],
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          properties: {
+            set: { type: 'array', items: mixValue },
+            remove: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  target: mixValue.properties.target,
+                  param: mixValue.properties.param,
+                },
+                required: ['target', 'param'],
+              },
+            },
+          },
+          example: {
+            set: [
+              {
+                target: { kind: 'channel', number: 7 },
+                param: 'on',
+                value: false,
+              },
+            ],
+            remove: [
+              { target: { kind: 'channel', number: 3 }, param: 'level' },
+            ],
+          },
+        }),
+      },
+      responses: {
+        '200': {
+          description:
+            'The layer now, or null when it was left empty and removed',
+          content: data({ oneOf: [layer, { type: 'null' }] }),
+        },
+        '400': {
+          description: 'Nothing to change, or a bad value',
           content: errorBody,
         },
         '404': { description: 'No such song', content: errorBody },

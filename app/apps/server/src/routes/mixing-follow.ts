@@ -15,6 +15,7 @@ import {
   captureDefaultMix,
   followStatus,
   type MixLayerScope,
+  patchMixLayer,
   readMixLayers,
   removeMixLayer,
   saveMixLayer,
@@ -36,8 +37,15 @@ async function readJson(req: Request): Promise<Record<string, unknown>> {
   throw new MixingInputError('The body must be a JSON object')
 }
 
-/** The layer a path names, its key checked: an OBS scene's name or a song's id. */
-function layerOf(pathname: string): { scope: MixLayerScope; key: string } {
+/**
+ * The layer a path names, its key checked: an OBS scene's name or a song's
+ * id. A song must exist to get an override; removing one whose song was
+ * deleted (orphaned) is allowed.
+ */
+function layerOf(
+  pathname: string,
+  songMustExist = true,
+): { scope: MixLayerScope; key: string } {
   const [, scope, raw = ''] = pathname
     .replace('/api/mixing/mixes/', '')
     .match(/^(default|scene|song)(?:\/(.+))?$/) as string[]
@@ -45,7 +53,10 @@ function layerOf(pathname: string): { scope: MixLayerScope; key: string } {
   if (scope === 'scene' && (!key.trim() || key.length > 256)) {
     throw new MixingInputError('A scene override needs the OBS scene’s name')
   }
-  if (scope === 'song' && !(/^\d+$/.test(key) && getSongById(Number(key)))) {
+  if (scope === 'song' && !/^\d+$/.test(key)) {
+    throw new MixingInputError('A song override needs the song’s id')
+  }
+  if (scope === 'song' && songMustExist && !getSongById(Number(key))) {
     throw new NotFoundError(`No song ${key}`)
   }
   return { scope: scope as MixLayerScope, key }
@@ -59,6 +70,32 @@ function parseValues(body: Record<string, unknown>) {
     )
   }
   return values.map(parseMixValue)
+}
+
+/** A parameter without a value (`{ target, param }`), checked like a value. */
+function parseMixParam(raw: unknown) {
+  const param = (raw as { param?: unknown } | null)?.param
+  const { target } = parseMixValue({
+    ...(raw as object),
+    value: param === 'on' ? true : 0,
+  })
+  return { target, param: param as 'on' | 'level' }
+}
+
+function parsePatch(body: Record<string, unknown>) {
+  const list = (field: 'set' | 'remove') => {
+    const items = body[field] ?? []
+    if (!Array.isArray(items)) {
+      throw new MixingInputError(`\`${field}\` must be an array`)
+    }
+    return items
+  }
+  const set = list('set').map(parseMixValue)
+  const remove = list('remove').map(parseMixParam)
+  if (set.length + remove.length === 0) {
+    throw new MixingInputError('Nothing to change: give `set` or `remove`')
+  }
+  return { set, remove }
 }
 
 function parseParams(body: Record<string, unknown>) {
@@ -86,8 +123,13 @@ async function answer(req: Request, url: URL): Promise<Response | null> {
     const values = parseValues(await readJson(req))
     return Response.json({ data: saveMixLayer(scope, key, values) })
   }
-  if (req.method === 'DELETE' && MIX_LAYER_PATH.test(pathname)) {
+  if (req.method === 'PATCH' && MIX_LAYER_PATH.test(pathname)) {
     const { scope, key } = layerOf(pathname)
+    const { set, remove } = parsePatch(await readJson(req))
+    return Response.json({ data: patchMixLayer(scope, key, set, remove) })
+  }
+  if (req.method === 'DELETE' && MIX_LAYER_PATH.test(pathname)) {
+    const { scope, key } = layerOf(pathname, false)
     if (!removeMixLayer(scope, key)) throw new NotFoundError('No such mix')
     return Response.json({ data: { removed: true } })
   }

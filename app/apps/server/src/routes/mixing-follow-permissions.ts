@@ -13,6 +13,7 @@ export const MIX_LAYER_PATH =
 export const MIXING_FOLLOW_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/mixes`, permission: 'mixing.view' },
   { method: 'PUT', path: MIX_LAYER_PATH, permission: 'mixing.control' },
+  { method: 'PATCH', path: MIX_LAYER_PATH, permission: 'mixing.control' },
   { method: 'DELETE', path: MIX_LAYER_PATH, permission: 'mixing.control' },
   {
     method: 'POST',

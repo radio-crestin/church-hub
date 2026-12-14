@@ -324,6 +324,44 @@ test.describe('Mixing follows the service', () => {
     }
   })
 
+  test('changes one setting of a mix at a time, keeping the rest', async ({
+    request,
+  }) => {
+    const patch = async (path: string, body: unknown) => {
+      const res = await request.patch(`/api/mixing/mixes/${path}`, {
+        data: body,
+      })
+      expect(res.status(), await res.text()).toBe(200)
+      return (await res.json()).data
+    }
+    // A new layer from one mute; then a fader beside it.
+    expect(await patch('default', { set: [on(21, false)] })).toMatchObject({
+      values: [on(21, false)],
+    })
+    const both = await patch('default', { set: [level(21, -20)] })
+    expect(both.values).toEqual([on(21, false), level(21, -20)])
+    await expectStrip(request, 21, { on: false, level: -20 })
+
+    // Dropping the mute keeps the fader.
+    const fader = await patch('default', {
+      remove: [{ target: channel(21), param: 'on' }],
+    })
+    expect(fader.values).toEqual([level(21, -20)])
+    // The last value gone, the layer goes too.
+    expect(
+      await patch('default', {
+        remove: [{ target: channel(21), param: 'level' }],
+      }),
+    ).toBeNull()
+    const mixes = (await (await request.get('/api/mixing/mixes')).json()).data
+    expect(
+      mixes.filter((m: { scope: string }) => m.scope === 'default'),
+    ).toEqual([])
+    expect(
+      (await request.patch('/api/mixing/mixes/default', { data: {} })).status(),
+    ).toBe(400)
+  })
+
   test('saves the console as the default mix', async ({ request }) => {
     const res = await request.post('/api/mixing/mixes/default/capture', {
       data: { params: [level(20, 0), on(21, true)] },
