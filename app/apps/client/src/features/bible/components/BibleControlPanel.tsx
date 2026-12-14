@@ -7,6 +7,7 @@ import { useAppShortcuts } from '~/features/keyboard-shortcuts'
 import {
   ContentTypeButton,
   LivePreview,
+  useCanPresent,
   usePresentationState,
   useShowSlide,
   useWebSocket,
@@ -58,7 +59,9 @@ export function BibleControlPanel({
   // Highlight management
   const { data: highlights } = useSlideHighlights()
   const clearHighlights = useClearSlideHighlights()
-  const hasHighlights = highlights && highlights.length > 0
+  // Who only follows the screens (Worship team) sees them without controls.
+  const canPresent = useCanPresent()
+  const hasHighlights = canPresent && highlights && highlights.length > 0
 
   const isHidden = state?.isHidden ?? true
   // Hiding keeps the verse, so Show brings it back.
@@ -111,7 +114,7 @@ export function BibleControlPanel({
               {t('common:indicators.live')}
             </span>
           </div>
-          {!isHidden ? (
+          {!canPresent ? null : !isHidden ? (
             <button
               type="button"
               onClick={handleHide}
@@ -155,29 +158,31 @@ export function BibleControlPanel({
               )}
             </button>
           )}
-          <ActionMenu
-            label={t('controls.settings')}
-            testId="bible-preview-settings"
-            size="compact"
-            align="end"
-            items={[
-              {
-                id: 'auto-present',
-                label: t('settings.autoPresent.label'),
-                description: t('settings.autoPresent.description'),
-                icon: <Zap size={16} strokeWidth={1.5} />,
-                active: autoPresent.enabled,
-                onSelect: () => autoPresent.setEnabled(!autoPresent.enabled),
-                testId: 'bible-preview-auto-present',
-              },
-              {
-                id: 'bible-settings',
-                label: t('controls.bibleSettings'),
-                icon: <Settings size={16} strokeWidth={1.5} />,
-                onSelect: () => navigate({ to: '/settings/bible' }),
-              },
-            ]}
-          />
+          {canPresent && (
+            <ActionMenu
+              label={t('controls.settings')}
+              testId="bible-preview-settings"
+              size="compact"
+              align="end"
+              items={[
+                {
+                  id: 'auto-present',
+                  label: t('settings.autoPresent.label'),
+                  description: t('settings.autoPresent.description'),
+                  icon: <Zap size={16} strokeWidth={1.5} />,
+                  active: autoPresent.enabled,
+                  onSelect: () => autoPresent.setEnabled(!autoPresent.enabled),
+                  testId: 'bible-preview-auto-present',
+                },
+                {
+                  id: 'bible-settings',
+                  label: t('controls.bibleSettings'),
+                  icon: <Settings size={16} strokeWidth={1.5} />,
+                  onSelect: () => navigate({ to: '/settings/bible' }),
+                },
+              ]}
+            />
+          )}
         </div>
       </div>
 

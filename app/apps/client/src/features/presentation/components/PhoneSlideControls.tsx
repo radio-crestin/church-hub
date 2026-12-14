@@ -8,6 +8,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { PhoneBottomBar } from '~/ui/layout/phone-bottom-bar'
+import { useCanPresent } from '../hooks/useCanPresent'
 
 /** The middle button's other job, in place of hiding what is live. */
 interface PhoneSlideAction {
@@ -35,7 +36,7 @@ interface PhoneSlideControlsProps {
 
 /**
  * Previous, hide (or show the staged slide) and next, as large buttons at the bottom of a phone
- * screen where the thumb reaches them.
+ * screen where the thumb reaches them. None for who may not present.
  */
 export function PhoneSlideControls({
   testId,
@@ -51,6 +52,8 @@ export function PhoneSlideControls({
   keepsTabBar = false,
 }: PhoneSlideControlsProps) {
   const { t } = useTranslation(['bible', 'songs'])
+  const canPresent = useCanPresent()
+  if (!canPresent) return null
   const buttonClass =
     'flex h-12 items-center justify-center gap-1.5 rounded-lg text-base font-medium transition-colors disabled:opacity-40'
   const iconButtonClass = `${buttonClass} w-14 shrink-0 bg-field`

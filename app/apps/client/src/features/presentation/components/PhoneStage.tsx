@@ -6,6 +6,7 @@ import { ContentTypeButton } from './ContentTypeButton'
 import { LiveBadge } from './LiveBadge'
 import { LivePreview } from './LivePreview'
 import { PreviewScreenPicker } from './PreviewScreenPicker'
+import { useCanPresent } from '../hooks/useCanPresent'
 import { usePresentationState } from '../hooks/usePresentationState'
 import {
   useClearSlideHighlights,
@@ -43,6 +44,7 @@ export function PhoneStage({
   const { data: state } = usePresentationState()
   const { data: highlights } = useSlideHighlights()
   const clearHighlights = useClearSlideHighlights()
+  const canPresent = useCanPresent()
 
   const content = state?.temporaryContent
 
@@ -54,7 +56,7 @@ export function PhoneStage({
       <div className="flex items-center gap-2 p-2 border-b border-line group-data-[stuck=true]/pinned:hidden">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {content && <ContentTypeButton temporaryContent={content} />}
-          {highlights && highlights.length > 0 && (
+          {canPresent && highlights && highlights.length > 0 && (
             <button
               type="button"
               onClick={() => clearHighlights.mutate()}

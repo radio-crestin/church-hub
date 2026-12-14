@@ -264,6 +264,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const navigate = useNavigate()
   const { hasPermission } = usePermissions()
   const canEditSong = hasPermission('songs.edit')
+  const canSetKey = hasPermission('song_key.edit')
+  const canAddToProgram = hasPermission('programs.edit')
+  const canPresent = hasPermission('control_room.control')
   const [editorLayout, setEditorLayout] = useSongEditorLayout()
   useDefaultLayoutMigration('song-detail', PREVIOUS_CLASSIC_WORKSPACE_LAYOUT)
   // Dedicated song-versions perms — split so an admin can grant view +
@@ -504,10 +507,12 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
    * Projects one slide of this song. While the selected program is on the
    * projector and holds this song, the slide goes up *as a step of that
    * program*, so the program keeps its place and next carries on into whatever
-   * follows the song. Otherwise the song goes up on its own.
+   * follows the song. Otherwise the song goes up on its own. Nothing for
+   * who may not present: their clicks only read the slides.
    */
   const presentSlide = useCallback(
     async (index: number) => {
+      if (!canPresent) return
       const programItem = liveProgramItemForSong(scheduleNav, numericId)
       if (programItem) {
         await scheduleNav.presentSongSlide(programItem, index)
@@ -518,7 +523,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         slideIndex: index,
       })
     },
-    [scheduleNav, numericId, presentTemporarySong],
+    [canPresent, scheduleNav, numericId, presentTemporarySong],
   )
 
   const handleSlideClick = useCallback(
@@ -734,7 +739,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     onPreviousSlide: handlePrevSlide,
     onHidePresentation: handleHidePresentation,
     enabled:
-      classicKeyboard && (presentedSlideIndex !== null || isScheduleLive),
+      canPresent &&
+      classicKeyboard &&
+      (presentedSlideIndex !== null || isScheduleLive),
   })
 
   // Keyboard navigation for slide selection when nothing is presented
@@ -1005,10 +1012,12 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 testId="song-phone-stage"
                 isLive={isThisSongLive}
                 headerActions={
-                  <PreviewModeToggle
-                    previewMode={previewMode}
-                    onTogglePreviewMode={togglePreviewMode}
-                  />
+                  canPresent && (
+                    <PreviewModeToggle
+                      previewMode={previewMode}
+                      onTogglePreviewMode={togglePreviewMode}
+                    />
+                  )
                 }
                 previewContent={stagedPreviewContent}
                 hideBackground={hidePreviewBackground}
@@ -1150,8 +1159,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
               <button
                 type="button"
                 onClick={handleOpenCategoryDialog}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors hover:bg-hover text-fg-hint"
-                title={t('categoryDialog.title')}
+                disabled={!canEditSong}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint"
+                title={canEditSong ? t('categoryDialog.title') : undefined}
               >
                 <Tag className="w-3 h-3" />
                 {song.category.name}
@@ -1162,8 +1172,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 <button
                   type="button"
                   onClick={() => setShowResetCountConfirm(true)}
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors hover:bg-hover text-fg-hint tabular-nums"
-                  title={t('resetCountDialog.title')}
+                  disabled={!canEditSong}
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint tabular-nums"
+                  title={canEditSong ? t('resetCountDialog.title') : undefined}
                 >
                   <Eye className="w-3 h-3" />
                   {song.presentationCount}
@@ -1173,9 +1184,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
               <button
                 type="button"
                 onClick={handleOpenKeyLineDialog}
+                disabled={!canSetKey}
                 data-testid="song-key-button"
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors hover:bg-hover font-medium text-key"
-                title={t('actions.setKeyLine')}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover font-medium text-key"
+                title={canSetKey ? t('actions.setKeyLine') : undefined}
               >
                 <Music2 className="w-3 h-3" />
                 {song.keyLine}
@@ -1211,26 +1223,30 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
               <Bookmark size={16} strokeWidth={1.5} />
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => setShowAddToScheduleModal(true)}
-            aria-label={t('actions.addToSchedule')}
-            title={t('actions.addToSchedule')}
-            data-testid="song-add-to-schedule"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
-          >
-            <CalendarPlus size={16} strokeWidth={1.5} />
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenKeyLineDialog}
-            aria-label={t('actions.setKeyLine')}
-            title={t('actions.setKeyLine')}
-            data-testid="song-set-key-line"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
-          >
-            <Music size={16} strokeWidth={1.5} />
-          </button>
+          {canAddToProgram && (
+            <button
+              type="button"
+              onClick={() => setShowAddToScheduleModal(true)}
+              aria-label={t('actions.addToSchedule')}
+              title={t('actions.addToSchedule')}
+              data-testid="song-add-to-schedule"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
+            >
+              <CalendarPlus size={16} strokeWidth={1.5} />
+            </button>
+          )}
+          {canSetKey && (
+            <button
+              type="button"
+              onClick={handleOpenKeyLineDialog}
+              aria-label={t('actions.setKeyLine')}
+              title={t('actions.setKeyLine')}
+              data-testid="song-set-key-line"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
+            >
+              <Music size={16} strokeWidth={1.5} />
+            </button>
+          )}
           <ActionMenu
             items={actionMenuItems}
             label={t('actionsMenu.trigger')}

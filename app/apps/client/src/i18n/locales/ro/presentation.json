@@ -621,5 +621,9 @@
   },
   "livePreview": {
     "noScreenAccess": "Contul tău nu are acces la ecrane, așa că nu există previzualizare."
+  },
+  "openScreen": {
+    "label": "Deschide un ecran aici",
+    "close": "Închide ecranul"
   }
 }
