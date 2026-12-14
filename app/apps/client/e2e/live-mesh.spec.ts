@@ -250,7 +250,16 @@ test.describe
         `[live-mesh] slide A→B over the mesh (ms): ${latencies.mesh.join(', ')} (avg ${average(latencies.mesh)}); A→C through the backend: ${latencies.backend.join(', ')} (avg ${average(latencies.backend)})`,
       )
       await contexts.a.unroute(isLivePut)
-      expect(Math.max(...latencies.mesh)).toBeLessThan(BACKEND_DELAY_MS)
+      // B never waits for the backend: every slide reaches it before C. The
+      // first change also opens the song on B, which on a slow runner alone
+      // can take the backend's 150 ms, so only the slide moves are timed
+      // against it.
+      latencies.mesh.forEach((mesh, index) => {
+        expect(mesh, `change ${index}`).toBeLessThan(latencies.backend[index])
+      })
+      expect(Math.max(...latencies.mesh.slice(1))).toBeLessThan(
+        BACKEND_DELAY_MS,
+      )
       expect(Math.min(...latencies.backend)).toBeGreaterThanOrEqual(
         BACKEND_DELAY_MS,
       )
