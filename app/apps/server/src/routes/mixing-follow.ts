@@ -15,6 +15,7 @@ import {
   captureDefaultMix,
   followStatus,
   type MixLayerScope,
+  patchMixLayer,
   readMixLayers,
   removeMixLayer,
   saveMixLayer,
@@ -61,6 +62,32 @@ function parseValues(body: Record<string, unknown>) {
   return values.map(parseMixValue)
 }
 
+/** A parameter without a value (`{ target, param }`), checked like a value. */
+function parseMixParam(raw: unknown) {
+  const param = (raw as { param?: unknown } | null)?.param
+  const { target } = parseMixValue({
+    ...(raw as object),
+    value: param === 'on' ? true : 0,
+  })
+  return { target, param: param as 'on' | 'level' }
+}
+
+function parsePatch(body: Record<string, unknown>) {
+  const list = (field: 'set' | 'remove') => {
+    const items = body[field] ?? []
+    if (!Array.isArray(items)) {
+      throw new MixingInputError(`\`${field}\` must be an array`)
+    }
+    return items
+  }
+  const set = list('set').map(parseMixValue)
+  const remove = list('remove').map(parseMixParam)
+  if (set.length + remove.length === 0) {
+    throw new MixingInputError('Nothing to change: give `set` or `remove`')
+  }
+  return { set, remove }
+}
+
 function parseParams(body: Record<string, unknown>) {
   if (body.params === undefined) return null
   if (!Array.isArray(body.params) || body.params.length === 0) {
@@ -85,6 +112,11 @@ async function answer(req: Request, url: URL): Promise<Response | null> {
     const { scope, key } = layerOf(pathname)
     const values = parseValues(await readJson(req))
     return Response.json({ data: saveMixLayer(scope, key, values) })
+  }
+  if (req.method === 'PATCH' && MIX_LAYER_PATH.test(pathname)) {
+    const { scope, key } = layerOf(pathname)
+    const { set, remove } = parsePatch(await readJson(req))
+    return Response.json({ data: patchMixLayer(scope, key, set, remove) })
   }
   if (req.method === 'DELETE' && MIX_LAYER_PATH.test(pathname)) {
     const { scope, key } = layerOf(pathname)
