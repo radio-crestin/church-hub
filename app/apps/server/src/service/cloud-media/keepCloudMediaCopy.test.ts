@@ -61,6 +61,11 @@ const entry = {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
+/** Once the copy is no longer being written: in the gallery, or given up. */
+async function copyLetGo() {
+  while (isWritingCloudMediaCopy(ID)) await settle()
+}
+
 test('a copy that cannot be written holds nothing back and the reader gets every byte', async () => {
   // The gallery folder can't be made: a file is in its way.
   writeFileSync(join(dataDir, 'media'), '')
@@ -95,7 +100,7 @@ test('a slow reader is never outrun by the copy: nothing piles up for it', async
       CHUNK.length,
     )
   }
-  await settle()
+  await copyLetGo()
   expect(existsSync(resolveBackgroundMediaPath(ID))).toBe(true)
 })
 
@@ -109,7 +114,11 @@ test('a second request while one copies starts no second writer', async () => {
   expect(keepCloudMediaCopy(ID, entry, second.body, true)).toBe(second.body)
 
   await new Response(copying).arrayBuffer()
-  await settle()
+  // Read to the end, the copy is still checked: a request meanwhile starts
+  // no second writer either.
+  const late = bucketBody()
+  expect(keepCloudMediaCopy(ID, entry, late.body, true)).toBe(late.body)
+  await copyLetGo()
   expect(existsSync(resolveBackgroundMediaPath(ID))).toBe(true)
   // The copy is there: a later request is passed on as it is too.
   const third = bucketBody()
