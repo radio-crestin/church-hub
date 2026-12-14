@@ -23,6 +23,12 @@ export interface MixLayer {
    * OBS-scene rules switched it).
    */
   affectsRoom: boolean
+  /**
+   * Its scene or song no longer exists in Church Hub (deleted there). It is
+   * kept until removed in Mixing, and applies again if a scene of that name
+   * comes back.
+   */
+  orphaned: boolean
   updatedAt: number
 }
 

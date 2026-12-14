@@ -37,8 +37,15 @@ async function readJson(req: Request): Promise<Record<string, unknown>> {
   throw new MixingInputError('The body must be a JSON object')
 }
 
-/** The layer a path names, its key checked: an OBS scene's name or a song's id. */
-function layerOf(pathname: string): { scope: MixLayerScope; key: string } {
+/**
+ * The layer a path names, its key checked: an OBS scene's name or a song's
+ * id. A song must exist to get an override; removing one whose song was
+ * deleted (orphaned) is allowed.
+ */
+function layerOf(
+  pathname: string,
+  songMustExist = true,
+): { scope: MixLayerScope; key: string } {
   const [, scope, raw = ''] = pathname
     .replace('/api/mixing/mixes/', '')
     .match(/^(default|scene|song)(?:\/(.+))?$/) as string[]
@@ -46,7 +53,10 @@ function layerOf(pathname: string): { scope: MixLayerScope; key: string } {
   if (scope === 'scene' && (!key.trim() || key.length > 256)) {
     throw new MixingInputError('A scene override needs the OBS scene’s name')
   }
-  if (scope === 'song' && !(/^\d+$/.test(key) && getSongById(Number(key)))) {
+  if (scope === 'song' && !/^\d+$/.test(key)) {
+    throw new MixingInputError('A song override needs the song’s id')
+  }
+  if (scope === 'song' && songMustExist && !getSongById(Number(key))) {
     throw new NotFoundError(`No song ${key}`)
   }
   return { scope: scope as MixLayerScope, key }
@@ -119,7 +129,7 @@ async function answer(req: Request, url: URL): Promise<Response | null> {
     return Response.json({ data: patchMixLayer(scope, key, set, remove) })
   }
   if (req.method === 'DELETE' && MIX_LAYER_PATH.test(pathname)) {
-    const { scope, key } = layerOf(pathname)
+    const { scope, key } = layerOf(pathname, false)
     if (!removeMixLayer(scope, key)) throw new NotFoundError('No such mix')
     return Response.json({ data: { removed: true } })
   }

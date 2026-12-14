@@ -3,7 +3,6 @@ import { eq } from 'drizzle-orm'
 import { obsConnection } from './websocket-client'
 import { getDatabase } from '../../../db'
 import { obsScenes } from '../../../db/schema'
-import { removeMixLayer } from '../../mixing/follow'
 import type { ContentType, OBSScene } from '../types'
 
 function parseShortcuts(shortcuts: string): string[] {
@@ -238,14 +237,10 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
   }
 }
 
-/** Removes a scene, and its sound override in Mixing with it. */
+/** Removes a scene. Its sound override in Mixing stays (orphaned) until someone who may edit mixing removes it. */
 export async function deleteScene(id: number): Promise<void> {
   const db = getDatabase()
-  const [deleted] = await db
-    .delete(obsScenes)
-    .where(eq(obsScenes.id, id))
-    .returning({ name: obsScenes.obsSceneName })
-  if (deleted) removeMixLayer('scene', deleted.name)
+  await db.delete(obsScenes).where(eq(obsScenes.id, id))
 }
 
 export interface SceneShortcut {

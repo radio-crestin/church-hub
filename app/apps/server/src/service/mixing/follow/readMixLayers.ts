@@ -8,7 +8,16 @@ interface MixLayerRow {
   key: string
   mix_values: string
   updated_at: number
+  orphaned: number
 }
+
+/** A layer's columns, and whether its scene or song is gone. */
+const COLUMNS = `scope, key, mix_values, updated_at,
+  CASE scope
+    WHEN 'scene' THEN NOT EXISTS (SELECT 1 FROM obs_scenes WHERE obs_scene_name = key)
+    WHEN 'song' THEN NOT EXISTS (SELECT 1 FROM songs WHERE id = CAST(key AS INTEGER))
+    ELSE 0
+  END AS orphaned`
 
 function toMixLayer(row: MixLayerRow): MixLayer {
   const values = JSON.parse(row.mix_values) as MixValue[]
@@ -17,6 +26,7 @@ function toMixLayer(row: MixLayerRow): MixLayer {
     key: row.key,
     values,
     affectsRoom: affectsRoom(values),
+    orphaned: row.orphaned === 1,
     updatedAt: row.updated_at,
   }
 }
@@ -25,7 +35,7 @@ function toMixLayer(row: MixLayerRow): MixLayer {
 export function readMixLayers(): MixLayer[] {
   return getRawDatabase()
     .query<MixLayerRow, []>(
-      'SELECT scope, key, mix_values, updated_at FROM mix_layers ORDER BY scope, key',
+      `SELECT ${COLUMNS} FROM mix_layers ORDER BY scope, key`,
     )
     .all()
     .map(toMixLayer)
@@ -37,7 +47,7 @@ export function readMixLayer(
 ): MixLayer | null {
   const row = getRawDatabase()
     .query<MixLayerRow, [string, string]>(
-      'SELECT scope, key, mix_values, updated_at FROM mix_layers WHERE scope = ? AND key = ?',
+      `SELECT ${COLUMNS} FROM mix_layers WHERE scope = ? AND key = ?`,
     )
     .get(scope, key)
   return row ? toMixLayer(row) : null

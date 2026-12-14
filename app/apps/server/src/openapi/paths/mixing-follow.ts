@@ -29,6 +29,11 @@ const layer = {
       description:
         "It changes what the room hears too: a channel's or the main mix's mute or fader (a channel's mute is its `mix/on`, as the livestream's old OBS-scene rules switched it). Sends and buses change only what that bus feeds.",
     },
+    orphaned: {
+      type: 'boolean',
+      description:
+        'Its scene or song no longer exists in Church Hub. Deleting a scene or a song never removes its override (that needs `mixing.control`): it stays here until removed, and a scene of the same name brings it back into use.',
+    },
     updatedAt: { type: 'integer', description: 'Unix ms' },
   },
 }
