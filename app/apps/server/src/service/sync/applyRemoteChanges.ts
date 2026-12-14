@@ -383,8 +383,8 @@ export async function applyRemoteChanges(
   const sliceSongs: number[] = []
   const groupPrimaryFixups: LibraryGroup[] = []
 
-  const applyOp = (op: ApplyOp) => {
-    if (edited.has(pendingKey(op.entityType, op.uuid))) return
+  /** Writes `op`; its local id, or undefined when it is left out. */
+  const writeOp = (op: ApplyOp): number | null | undefined => {
     const { table, uuidColumn, records } = COLLECTION_BY_TYPE[op.entityType]
     let localId: number | null = null
 
@@ -405,17 +405,12 @@ export async function applyRemoteChanges(
         case 'song_category':
           localId = upsertCategory(op.data as LibraryCategory)
           break
-        case 'song_group': {
-          const group = op.data as LibraryGroup
-          localId = upsertGroup(group)
-          groupPrimaryFixups.push(group)
+        case 'song_group':
+          localId = upsertGroup(op.data as LibraryGroup)
           break
-        }
         case 'song':
-          // One over the cap is left out, never wedging the rest of the apply.
-          if (tooManySlides(op.data as LibrarySong)) return
+          if (tooManySlides(op.data as LibrarySong)) return undefined
           localId = upsertSong(op.data as LibrarySong)
-          if (localId !== null) sliceSongs.push(localId)
           break
         case 'schedule':
           localId = upsertSchedule(op.data as LibrarySchedule)
@@ -436,9 +431,7 @@ export async function applyRemoteChanges(
       'DELETE FROM sync_pending WHERE entity_type = ? AND entity_uuid = ?',
     ).run(op.entityType, op.uuid)
 
-    appliedCount++
     if (!op.silent) {
-      reportedCount++
       db.query(
         `INSERT INTO sync_updates (entity_type, entity_uuid, local_id, change_kind, title, source_device, detail, occurred_at, seen)
          VALUES (?, ?, ?, ?, ?, ?, ?, unixepoch(), 0)`,
@@ -452,6 +445,32 @@ export async function applyRemoteChanges(
         op.detail ?? null,
       )
     }
+    return localId
+  }
+
+  /**
+   * Applies `op` on its own savepoint: one that can't be written (a field
+   * it lacks, a value of the wrong kind) is rolled back whole, logged and
+   * left out, and the ops after it still apply; the sync never wedges on it.
+   */
+  const applyOp = (op: ApplyOp) => {
+    if (edited.has(pendingKey(op.entityType, op.uuid))) return
+    let localId: number | null | undefined
+    try {
+      localId = db.transaction(() => writeOp(op))()
+    } catch (error) {
+      logger.warning(
+        `${op.entityType} "${op.title}" (${op.uuid}) can't be applied, left out: ${error instanceof Error ? error.message : error}`,
+      )
+      return
+    }
+    if (localId === undefined) return
+    if (op.entityType === 'song' && localId !== null) sliceSongs.push(localId)
+    if (op.entityType === 'song_group' && op.data) {
+      groupPrimaryFixups.push(op.data as LibraryGroup)
+    }
+    appliedCount++
+    if (!op.silent) reportedCount++
   }
 
   const finish = () => {

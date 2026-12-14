@@ -14,6 +14,7 @@ import {
   LIBRARY_COLLECTIONS,
 } from '../libraryCollections'
 import { dirtyKey } from '../mergeLibraries'
+import { normalizeLibrary } from '../normalizeLibrary'
 import type { LibraryAggregate, LibraryFile, LibraryTombstone } from '../types'
 
 const logger = createLogger('sync')
@@ -168,10 +169,12 @@ async function readChanges(
     }
     for (const change of segment.changes) {
       const key = dirtyKey(change.type, change.uuid)
-      const collection = rows.get(COLLECTION_BY_TYPE[change.type].key)
+      // A type this version doesn't know (a newer one's) is left for it.
+      const collection = rows.get(COLLECTION_BY_TYPE[change.type]?.key)
       if (!collection) continue
       if (change.op === 'upsert' && change.data) {
-        collection.set(change.uuid, change.data)
+        // The change's uuid is the row's, whatever its data says.
+        collection.set(change.uuid, { ...change.data, uuid: change.uuid })
         tombstones.delete(key)
       } else {
         collection.delete(change.uuid)
@@ -193,5 +196,9 @@ async function readChanges(
     library[key] = [...collection.values()] as never
   }
   library.tombstones = [...tombstones.values()]
-  return { library, versions, fromSnapshot: snapshot !== null }
+  return {
+    library: normalizeLibrary(library),
+    versions,
+    fromSnapshot: snapshot !== null,
+  }
 }
