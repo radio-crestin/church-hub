@@ -131,7 +131,10 @@ export function LayerEditor({
                   onClick={() =>
                     isNew
                       ? onClosed()
-                      : remove.mutate(undefined, { onSuccess: onClosed })
+                      : // The list re-reads and remounts this editor before a
+                        // mutate() callback could run: wait on the promise
+                        // (a refusal is already said in a toast).
+                        remove.mutateAsync(undefined).then(onClosed, () => {})
                   }
                   data-testid="mixing-remove-layer"
                 >
