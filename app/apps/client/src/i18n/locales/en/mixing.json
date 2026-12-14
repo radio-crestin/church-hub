@@ -206,6 +206,10 @@
     "addParamLabel": "Add {{name}}’s {{what}}",
     "showAll": "Show every strip",
     "showNamed": "Show named strips only",
-    "needsMixer": "Connect the mixer to add settings from it."
+    "needsMixer": "Connect the mixer to add settings from it.",
+    "orphaned": {
+      "scene": "Scene deleted",
+      "song": "Song deleted"
+    }
   }
 }

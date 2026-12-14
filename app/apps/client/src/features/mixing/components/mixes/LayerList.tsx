@@ -25,7 +25,11 @@ export function LayerList({
   const overrides = layers.filter((layer) => layer.scope !== 'default')
   const defaultMix = layers.find((layer) => layer.scope === 'default')
 
-  const row = (layer: LayerRef, values: MixValue[] | null) => (
+  const row = (
+    layer: LayerRef,
+    values: MixValue[] | null,
+    orphaned = false,
+  ) => (
     <li key={`${layer.scope}:${layer.key}`}>
       <button
         type="button"
@@ -43,6 +47,7 @@ export function LayerList({
             <LayerName layer={layer} />
           </span>
           <span className="block truncate text-xs tabular-nums text-fg-hint">
+            {orphaned && `${t(`mixes.orphaned.${layer.scope}`)} · `}
             {values === null ? t('mixes.notSet') : layerSummary(values, t)}
           </span>
         </span>
@@ -65,7 +70,9 @@ export function LayerList({
         {overrides.length === 0 ? (
           <p className="px-2 text-sm text-fg-hint">{t('mixes.noOverrides')}</p>
         ) : (
-          <ul>{overrides.map((layer) => row(layer, layer.values))}</ul>
+          <ul>
+            {overrides.map((layer) => row(layer, layer.values, layer.orphaned))}
+          </ul>
         )}
       </div>
     </nav>

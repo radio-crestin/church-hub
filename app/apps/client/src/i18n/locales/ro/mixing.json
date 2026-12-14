@@ -213,6 +213,10 @@
     "addParamLabel": "Adaugă {{what}} pentru {{name}}",
     "showAll": "Arată toate canalele",
     "showNamed": "Arată doar canalele cu nume",
-    "needsMixer": "Conectează mixerul ca să adaugi setări din el."
+    "needsMixer": "Conectează mixerul ca să adaugi setări din el.",
+    "orphaned": {
+      "scene": "Scenă ștearsă",
+      "song": "Cântare ștearsă"
+    }
   }
 }

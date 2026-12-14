@@ -133,6 +133,8 @@ export interface MixLayer {
   values: MixValue[]
   /** It changes what the room hears too: a channel's or the main mix's mute or fader. */
   affectsRoom: boolean
+  /** Its scene or song was deleted: it applies to nothing until one comes back or it is removed. */
+  orphaned?: boolean
   updatedAt: number
 }
 

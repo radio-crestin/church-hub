@@ -562,6 +562,13 @@ test.describe('Mixing page', () => {
         layers.find((layer) => layer.scope === 'default')?.values,
       ).toHaveLength(defaultCount)
 
+      // Deleting the scene keeps its override, and the list says so.
+      await request.delete(`/api/livestream/obs/scenes/${sceneId}`)
+      await page.reload()
+      await expect(
+        page.getByTestId(`mixing-layer-scene-${sceneName}`),
+      ).toContainText('Scene deleted · 1 mute')
+
       // The default is the mix in charge with no scene on; the bar opens it.
       await request.put('/api/mixing/following', { data: { following: true } })
       await page.getByTestId('mixing-mix-in-charge').click()
