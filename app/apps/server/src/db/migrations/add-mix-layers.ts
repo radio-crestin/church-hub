@@ -1,9 +1,10 @@
 import type { Database } from 'bun:sqlite'
 
 /**
- * Mixing's default mix and its overrides per content kind, OBS scene and
- * song (service/mixing/follow): each holds only the values it sets, as JSON
- * MixValue[]. This computer's, like its console: never synced. Idempotent.
+ * Mixing's three layers (service/mixing/follow): the default mix and its
+ * overrides per OBS scene and per song. Each holds only the values it sets,
+ * as JSON MixValue[]. This computer's, like its console: never synced.
+ * Idempotent.
  */
 export function addMixLayers(db: Database): void {
   db.run(`
