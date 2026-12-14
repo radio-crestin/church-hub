@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
+import { ROLE_TEMPLATES } from '../src/features/users/types'
+import roSettings from '../src/i18n/locales/ro/settings.json' with {
+  type: 'json',
+}
+
+const RO_USERS = roSettings.sections.users
+
 test.describe('User Management', () => {
   test('clicking a user row opens the edit modal pre-filled', async ({
     page,
@@ -62,5 +70,47 @@ test.describe('User Management', () => {
     // Clean up
     const userId = json.data.user.id
     await request.delete(`/api/users/${userId}`)
+  })
+
+  test('a card names the role its permissions match, dates read in the app language, and the QR stays private', async ({
+    page,
+    request,
+    playwright,
+    baseURL,
+  }) => {
+    const name = `E2E Presenter ${Date.now()}`
+    const create = await request.post('/api/users', {
+      data: { name, permissions: ROLE_TEMPLATES.presenter },
+    })
+    const userId = (await create.json()).data.user.id as number
+    // Signed in once from elsewhere, so the card has a last-used date.
+    const device = await playwright.request.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
+    })
+    try {
+      expect(
+        (await device.post('/api/auth/login', { data: { userId } })).ok(),
+      ).toBe(true)
+      expect((await device.get('/api/auth/me')).ok()).toBe(true)
+
+      await setAppLanguage(page, 'ro')
+      await page.goto('/settings/users')
+      const card = page.getByTestId('user-card').filter({ hasText: name })
+      await expect(card.getByTestId('user-role')).toHaveText(
+        RO_USERS.roles.presenter,
+      )
+      await expect(card).toContainText(
+        `${RO_USERS.lastUsed}: ${new Date().toLocaleDateString('ro')}`,
+      )
+
+      await card.getByTitle(RO_USERS.actions.showQRCode).click()
+      await expect(page.getByTestId('user-qr-private')).toHaveText(
+        RO_USERS.modals.qrCode.private,
+      )
+    } finally {
+      await device.dispose()
+      await request.delete(`/api/users/${userId}`)
+    }
   })
 })

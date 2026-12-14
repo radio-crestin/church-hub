@@ -32,6 +32,7 @@
     "title": "Church Hub Cloud",
     "description": "Enter your church’s name and sign in to get a church page and free backups. Songs and presentations sync across your computers and phones. You can open them online even when this computer is off.",
     "localOnly": "Skip cloud setup",
+    "needsName": "Enter the church’s name and city to sign in.",
     "later": "You can sign in later in Settings › Church Hub Cloud.",
     "failed": "Couldn’t sign in. Try again or use Church Hub only on this computer.",
     "backupsOn": "Cloud backups are on",

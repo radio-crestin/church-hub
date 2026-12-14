@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isServiceUnreachable } from '~/features/backend-status/utils/isServiceUnreachable'
 import { useToast } from '~/ui/toast'
+import { formatDateTime } from '~/utils/formatDateTime'
 import { SyncChangesList } from './SyncChangesList'
 import { SyncPendingList } from './SyncPendingList'
 import { useSyncConfig } from '../hooks/useSyncConfig'
@@ -12,18 +13,13 @@ import { useSyncStatus } from '../hooks/useSyncStatus'
 
 const POLL_INTERVAL_OPTIONS_MINUTES = [1, 5, 15, 30]
 
-function formatDate(ms: number | null): string {
-  if (!ms) return '—'
-  return new Date(ms).toLocaleString()
-}
-
 /**
  * Settings card for the Google Drive library sync: enable toggle, poll
  * interval, last sync/error info and a manual "Sync now" action. Rendered
  * below the backup section since sync rides on the same Drive connection.
  */
 export function SyncSettingsSection() {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
   const statusQuery = useSyncStatus()
   const { updateConfig, isUpdating } = useSyncConfig()
@@ -78,7 +74,7 @@ export function SyncSettingsSection() {
               {t('sections.sync.toggle.description')}
             </p>
             {!connected && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+              <p className="mt-1 text-xs text-fg-label">
                 {t('sections.sync.toggle.notConnectedHint')}
               </p>
             )}
@@ -143,7 +139,7 @@ export function SyncSettingsSection() {
             <Clock strokeWidth={1.75} className="h-3.5 w-3.5" />
             {t('sections.sync.status.lastSync')}:{' '}
             {status?.lastSyncAt
-              ? formatDate(status.lastSyncAt)
+              ? formatDateTime(status.lastSyncAt, i18n.language)
               : t('sections.sync.status.never')}
           </p>
           {(status?.pendingCount ?? 0) > 0 && (
@@ -170,7 +166,7 @@ export function SyncSettingsSection() {
           type="button"
           onClick={syncNow.run}
           disabled={!connected || !enabled || syncNow.isPending}
-          className="inline-flex h-8 items-center gap-2 self-stretch justify-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 sm:self-auto"
+          className="inline-flex h-8 items-center gap-2 self-stretch justify-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50 sm:self-auto"
         >
           {syncNow.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />

@@ -445,7 +445,7 @@
           "userName": "User",
           "description": "Scan this QR code with the device you want to give access to.",
           "networkInterface": "Network connection",
-          "warning": "This access code appears only once. Save it if you need it.",
+          "private": "Anyone with this link signs in as this user. If it reaches the wrong person, choose “Reset access code” in the user’s menu.",
           "manualUrl": "Or open this link",
           "done": "Done"
         },
@@ -1432,6 +1432,12 @@
           "setting": "Setting",
           "role": "Role",
           "user": "User"
+        },
+        "settingName": {
+          "search_synonyms": "Search synonyms",
+          "sidebar_configuration": "Sidebar pages",
+          "bible_reading_speed": "Reading speed",
+          "screen_links": "Live screen links"
         },
         "needs": "Requires {{permission}}",
         "needsSpecial": {

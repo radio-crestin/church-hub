@@ -338,6 +338,7 @@ import {
   upsertSyncConfig,
 } from '../service/sync'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
+import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
 import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
 import { authLogger, logToFile } from '../utils/fileLogger'
@@ -1019,6 +1020,9 @@ export function createFetchHandler(): (
         // Broadcast settings update via WebSocket
         broadcastSettingsUpdated(table, body.key)
         if (isReadingSpeed) rescaleVerseLoop()
+        if (table === 'app_settings' && body.key === 'language') {
+          nameDefaultAccounts()
+        }
 
         // Reload MIDI shortcuts if keyboard shortcuts or sidebar config were updated
         if (

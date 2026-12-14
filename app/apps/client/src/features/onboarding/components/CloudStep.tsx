@@ -108,6 +108,14 @@ export function CloudStep({ onLocalOnly }: CloudStepProps) {
               {t('cloud.localOnly')}
             </Button>
           </div>
+          {!named && !waitingFor && (
+            <p
+              className="text-xs text-fg-hint"
+              data-testid="onboarding-cloud-needs-name"
+            >
+              {t('cloud.needsName')}
+            </p>
+          )}
           {waitingFor && (
             <p className="text-xs text-fg-hint">
               {t('settings:sections.cloudSync.signIn.waiting')}
