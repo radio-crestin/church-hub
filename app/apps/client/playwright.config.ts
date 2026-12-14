@@ -180,10 +180,11 @@ export default defineConfig({
     // projection run there too, and so does the one for stacked panels, whose
     // stage canvas is sized by a container query, and the one for word-level
     // slide transitions, whose frame rate WebKit must hold on the projector.
+    // The song export makes its PDF in the page, so it runs there too.
     {
       name: 'webkit',
       testMatch:
-        /(live-preview-aspect|preview-matches-projection|stacked-layout|slide-line-morph)\.spec\.ts/,
+        /(live-preview-aspect|preview-matches-projection|stacked-layout|slide-line-morph|song-print-export)\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         storageState: SERVER.webkitStorageState,
