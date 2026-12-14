@@ -1,8 +1,9 @@
-import { MAX_SYNC_UPDATES } from './constants'
+import { MAX_SLIDES_PER_SONG, MAX_SYNC_UPDATES } from './constants'
 import { getLatestPendingSeq } from './getLatestPendingSeq'
 import { COLLECTION_BY_TYPE } from './libraryCollections'
 import { adoptByName } from './records/adoptByName'
 import { idByUuid } from './records/idByUuid'
+import { insertSongSlides } from './records/insertSongSlides'
 import { writeSchedulePlayback } from './records/writeSchedulePlayback'
 import { withTriggersSuppressed } from './syncStateStore'
 import type {
@@ -141,24 +142,17 @@ function upsertSong(song: LibrarySong): number | null {
 
   // Slides are replaced wholesale — the aggregate's newer version won.
   db.query('DELETE FROM song_slides WHERE song_id = ?').run(songId)
-  const insertSlide = db.query(
-    `INSERT INTO song_slides (song_id, content, chords, label, notes, style_overrides, sort_order, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-  for (const slide of song.slides) {
-    insertSlide.run(
-      songId,
-      slide.content,
-      slide.chords,
-      slide.label,
-      slide.notes,
-      slide.styleOverrides ?? null,
-      slide.sortOrder,
-      song.updatedAt,
-      song.updatedAt,
-    )
-  }
+  insertSongSlides(songId, song)
   return songId
+}
+
+/** A song with more slides than any real one: logged, left out. */
+function tooManySlides(song: LibrarySong): boolean {
+  if (song.slides.length <= MAX_SLIDES_PER_SONG) return false
+  logger.warning(
+    `Song "${song.title}" (${song.uuid}) has ${song.slides.length} slides, over ${MAX_SLIDES_PER_SONG}: left out`,
+  )
+  return true
 }
 
 function upsertSchedule(schedule: LibrarySchedule): number | null {
@@ -418,6 +412,8 @@ export async function applyRemoteChanges(
           break
         }
         case 'song':
+          // One over the cap is left out, never wedging the rest of the apply.
+          if (tooManySlides(op.data as LibrarySong)) return
           localId = upsertSong(op.data as LibrarySong)
           if (localId !== null) sliceSongs.push(localId)
           break

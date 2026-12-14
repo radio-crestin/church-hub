@@ -32,6 +32,17 @@ export function connectDatabase(): void {
   db = drizzle(sqlite as never, { schema })
 }
 
+/**
+ * The open connection moves to the file the shim is configured for now
+ * (memory, or an OPFS file): its statements, drizzle and the acting-user
+ * stamps go on with it.
+ */
+export function reopenDatabase(): void {
+  const connection = getRawDatabase()
+  connection.reopen()
+  applyPragmas(connection)
+}
+
 export async function initializeDatabase(): Promise<{
   db: BunSQLiteDatabase<typeof schema>
   migrationResult: MigrationResult

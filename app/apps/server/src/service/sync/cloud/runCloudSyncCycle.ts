@@ -18,7 +18,7 @@ import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
 import { broadcastSyncApplied } from '../../../websocket'
 import { adoptRemoteIdentities } from '../adoptRemoteIdentities'
-import { applyRemoteChanges } from '../applyRemoteChanges'
+import { type ApplyResult, applyRemoteChanges } from '../applyRemoteChanges'
 import { TOMBSTONE_RETENTION_DAYS } from '../constants'
 import { getChangeAuthors } from '../getChangeAuthors'
 import { getLatestPendingSeq } from '../getLatestPendingSeq'
@@ -43,6 +43,9 @@ let lastCheckInAt = 0
 let skipCheckIn = false
 let followUp: (() => Promise<void>) | null = null
 
+type ApplyWhere = (apply: () => Promise<ApplyResult>) => Promise<ApplyResult>
+let applyFirstRead: ApplyWhere = (apply) => apply()
+
 /**
  * The read path and the device were confirmed with the service a moment
  * ago (a browser that just joined): the next cycle reads at once, and
@@ -58,6 +61,15 @@ export function skipNextCheckIn(): void {
  */
 export function setCloudSyncFollowUp(work: () => Promise<void>): void {
   followUp = work
+}
+
+/**
+ * Where a first read of the church (its whole library) is written: a
+ * browser's server writes it in memory and saves it in one write
+ * (writeInMemory); the PC writes in place.
+ */
+export function setFirstReadApply(where: ApplyWhere): void {
+  applyFirstRead = where
 }
 
 interface RoundResult {
@@ -121,18 +133,23 @@ async function syncRound(
   // reads got to commit with the rows they describe: a server stopped
   // midway reads them again.
   const firstRead = identity.seq === 0
-  const { appliedCount, reportedCount } = await applyRemoteChanges(
-    firstRead
-      ? applyOps.map((op) =>
-          op.changeKind === 'added' ? { ...op, silent: true } : op,
-        )
-      : applyOps,
-    () => {
-      if (!remote) return
-      setSyncVersions(remote.versions)
-      saveReadCursor(remote.seq, remote.headEtag)
-    },
-  )
+  const apply = () =>
+    applyRemoteChanges(
+      firstRead
+        ? applyOps.map((op) =>
+            op.changeKind === 'added' ? { ...op, silent: true } : op,
+          )
+        : applyOps,
+      () => {
+        if (!remote) return
+        setSyncVersions(remote.versions)
+        saveReadCursor(remote.seq, remote.headEtag)
+      },
+    )
+  const { appliedCount, reportedCount } =
+    firstRead && applyOps.length > 0
+      ? await applyFirstRead(apply)
+      : await apply()
   if (remote) {
     identity.seq = remote.seq
     identity.headEtag = remote.headEtag

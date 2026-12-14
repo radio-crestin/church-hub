@@ -6,6 +6,7 @@ import {
   connectDatabase,
   getRawDatabase,
   initializeDatabase,
+  reopenDatabase,
 } from './shims/connection'
 import { createLogger } from '../../../../../server/src/utils/logger'
 
@@ -89,10 +90,12 @@ export async function openStorage(poolName: string | null): Promise<Storage> {
 }
 
 /**
- * Lets the database's files go, for the tab taking the server over: its
+ * Lets the database's files go, for the tab taking the server over: one
+ * moved into memory saved to its file first (what it holds is kept), its
  * connection closed, then its pool's access handles released.
  */
 export function releaseStorage(storage: Storage): void {
+  saveMovedDatabase(storage)
   closeDatabase()
   storage.pool?.pauseVfs()
 }
@@ -101,14 +104,41 @@ export function hasDatabaseFile(storage: Storage, file: string): boolean {
   return storage.pool?.getFileNames().includes(file) ?? false
 }
 
-/** Where `bun:sqlite`'s `new Database()` opens from now on (null: memory). */
-export function useDatabaseFile(storage: Storage, file: string | null): void {
+/** A database in memory, holding `image` (an exported database) if given. */
+function memoryDatabase(sqlite3: Sqlite3, image?: Uint8Array) {
+  const db = new sqlite3.oo1.DB(':memory:')
+  if (image) {
+    const { capi, wasm } = sqlite3
+    db.checkRc(
+      capi.sqlite3_deserialize(
+        db.pointer as number,
+        'main',
+        wasm.allocFromTypedArray(image),
+        image.byteLength,
+        image.byteLength,
+        capi.SQLITE_DESERIALIZE_FREEONCLOSE |
+          capi.SQLITE_DESERIALIZE_RESIZEABLE,
+      ),
+    )
+  }
+  return db
+}
+
+/**
+ * Where `bun:sqlite`'s `new Database()` (or a connection reopening) opens
+ * from now on: `file`, or memory (null), holding `image` if given.
+ */
+export function useDatabaseFile(
+  storage: Storage,
+  file: string | null,
+  image?: Uint8Array,
+): void {
   const { sqlite3, pool } = storage
   configureShim({
     open: () =>
       file && pool
         ? new pool.OpfsSAHPoolDb(file)
-        : new sqlite3.oo1.DB(':memory:'),
+        : memoryDatabase(sqlite3, image),
     lastInsertRowid: (db) =>
       Number(sqlite3.capi.sqlite3_last_insert_rowid(db.pointer as number)),
     inTransaction: (db) =>
@@ -116,23 +146,41 @@ export function useDatabaseFile(storage: Storage, file: string | null): void {
   })
 }
 
-/**
- * Writes the database built in memory to its OPFS file in one go and
- * reopens it there: each commit on OPFS costs milliseconds, so a first
- * start (seeding, a first sync) is built in memory (T-170 spike).
- */
-export async function saveToFile(
-  storage: Storage,
-  pool: Pool,
-  file: string,
-): Promise<void> {
-  const bytes = storage.sqlite3.capi.sqlite3_js_db_export(
+/** The open database, as a database file's bytes. */
+function exportDatabase(storage: Storage): Uint8Array {
+  return storage.sqlite3.capi.sqlite3_js_db_export(
     getRawDatabase().wasm.pointer as number,
   )
-  closeDatabase()
-  await pool.importDb(file, bytes)
+}
+
+/** The OPFS file the open database was moved into memory from, until saved back. */
+let movedFrom: string | null = null
+
+/**
+ * Moves the open database, as it is, from its OPFS `file` into memory, its
+ * connection with it (writeInMemory); saveMovedDatabase puts it back.
+ */
+export function moveToMemory(storage: Storage, file: string): void {
+  useDatabaseFile(storage, null, exportDatabase(storage))
+  reopenDatabase()
+  movedFrom = file
+}
+
+/**
+ * Writes the database built in memory to its OPFS file in one go and
+ * moves its connection there: each commit on OPFS costs milliseconds, so a
+ * first start (seeding, a first sync) is built in memory (T-170 spike).
+ */
+export function saveToFile(storage: Storage, pool: Pool, file: string): void {
+  pool.importDb(file, exportDatabase(storage))
   useDatabaseFile(storage, file)
-  connectDatabase()
+  reopenDatabase()
+  movedFrom = null
+}
+
+/** The database moved into memory (moveToMemory), saved back to its file; else nothing. */
+export function saveMovedDatabase(storage: Storage): void {
+  if (movedFrom && storage.pool) saveToFile(storage, storage.pool, movedFrom)
 }
 
 /** sqlite found the file isn't a whole database: damaged, or not one. */
