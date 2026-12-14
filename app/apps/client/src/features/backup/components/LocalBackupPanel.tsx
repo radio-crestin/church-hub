@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '~/ui/toast'
 import { formatDateTime } from '~/utils/formatDateTime'
 import { isTauri } from '~/utils/isTauri'
+import { pickPath } from '~/utils/pickPath'
 import { useLocalBackup } from '../hooks/useLocalBackup'
 import type { LocalBackupFile } from '../service'
 
@@ -99,14 +100,12 @@ export function LocalBackupPanel({
   /** Native folder picker in the desktop app; typed path in the browser. */
   const handleChooseFolder = useCallback(async () => {
     if (!isTauri()) return
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    const selected = await open({
-      directory: true,
-      multiple: false,
+    const selected = await pickPath({
+      kind: 'folder',
       title: t('sections.backup.local.chooseFolder'),
-      defaultPath: localBackupPath ?? undefined,
+      directory: localBackupPath,
     })
-    if (typeof selected === 'string' && selected) {
+    if (selected) {
       await savePath(selected)
     }
   }, [localBackupPath, savePath, t])
@@ -126,14 +125,12 @@ export function LocalBackupPanel({
    */
   const handleBrowseFolder = useCallback(async () => {
     if (!isTauri()) return
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    const selected = await open({
-      directory: true,
-      multiple: false,
+    const selected = await pickPath({
+      kind: 'folder',
       title: t('sections.backup.local.restoreFrom.choose'),
-      defaultPath: browseDir ?? localBackupPath ?? undefined,
+      directory: browseDir ?? localBackupPath,
     })
-    if (typeof selected === 'string' && selected) {
+    if (selected) {
       setBrowseDir(selected)
     }
   }, [browseDir, localBackupPath, t])

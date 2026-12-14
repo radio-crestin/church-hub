@@ -4,12 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 /**
- * Saving a file from the desktop app goes through the shell's own
- * save_file_with_dialog command (app/tauri/src/save_file.rs), never the
- * dialog or fs plugin. The remote capability covers any page on any local
- * port, so it must grant neither: only the main window (its bundled page)
- * gets the command here; the song and page windows get it at startup, for
- * the app server's port alone (tested in save_file.rs).
+ * The desktop app's file dialogs are the shell's own commands
+ * (app/tauri/src/file_dialogs): saving one file, saving files into a folder,
+ * and picking a path for the server. Pages open files through the webview's
+ * own picker. So no window gets the dialog plugin or file writes: the remote
+ * capability covers any page on any local port, and grants neither. Only the
+ * main window (its bundled page) gets the commands here; the song and page
+ * windows get them at startup, for the app server's port alone (tested in
+ * file_dialogs/mod.rs).
  */
 const capabilities = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -24,16 +26,25 @@ function permissionsOf(file: string): string[] {
 }
 
 test.describe('Saving files from the desktop app', () => {
-  test('the main window may save through the shell', () => {
-    expect(permissionsOf('default.json')).toContain(
-      'allow-save-file-with-dialog',
+  test('the main window may open the dialogs through the shell', () => {
+    const main = permissionsOf('default.json')
+    expect(main).toEqual(
+      expect.arrayContaining([
+        'allow-save-file-with-dialog',
+        'allow-save-files-to-folder-with-dialog',
+        'allow-pick-path-with-dialog',
+      ]),
+    )
+    // Reading stays, for files dropped on the window or opened with the app.
+    expect(main.filter((p) => /^dialog:|^fs:.*(write|mkdir)/.test(p))).toEqual(
+      [],
     )
   })
 
   test('pages on any local port get no file access', () => {
     const remote = permissionsOf('remote.json')
     expect(remote.filter((p) => /^(fs|dialog):/.test(p))).toEqual([])
-    expect(remote).not.toContain('allow-save-file-with-dialog')
+    expect(remote.filter((p) => p.endsWith('-with-dialog'))).toEqual([])
   })
 
   test('the phone app may save through its own dialog', () => {

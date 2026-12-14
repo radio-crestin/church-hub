@@ -17,7 +17,7 @@ pub mod page_title;
 #[cfg(desktop)]
 pub mod screen_capture;
 #[cfg(desktop)]
-mod save_file;
+mod file_dialogs;
 #[cfg(desktop)]
 pub mod server;
 #[cfg(desktop)]
@@ -365,7 +365,7 @@ pub fn run() {
         };
         app.manage(app_state);
         #[cfg(desktop)]
-        save_file::allow_from_app_server(app, server_port)?;
+        file_dialogs::allow_from_app_server(app, server_port)?;
 
         // Did the previous run's update land? Answered from the marker it
         // left, before anything else can ask.
@@ -582,7 +582,9 @@ pub fn run() {
         screen_capture::commands::screen_capture_stop,
         screen_capture::commands::screen_share_surface_show,
         screen_capture::commands::screen_share_surface_hide,
-        save_file::save_file_with_dialog
+        file_dialogs::save_file::save_file_with_dialog,
+        file_dialogs::save_folder::save_files_to_folder_with_dialog,
+        file_dialogs::pick_path::pick_path_with_dialog
     ]);
 
     // Mobile: only basic commands (no webview management)

@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 
-const LAST_FOLDER_KEY = 'church-hub-last-save-folder'
+import { lastSaveFolder, rememberSaveFolder } from './lastSaveFolder'
 
 interface SaveWithDesktopDialogOptions {
   bytes: Uint8Array
@@ -9,39 +9,28 @@ interface SaveWithDesktopDialogOptions {
   extensions: string[]
 }
 
-/** The folder of a picked path; a drive root keeps its separator (`C:\\`). */
-function folderOf(path: string): string | null {
-  const end = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
-  if (end <= 0) return null
-  const folder = path.slice(0, end)
-  return /^[A-Za-z]:$/.test(folder) ? path.slice(0, end + 1) : folder
-}
-
 /**
  * Hands the file to the desktop shell, which asks where to save it through
  * the native dialog (opened in the folder used last) and writes it only there
- * (save_file_with_dialog, app/tauri/src/save_file.rs).
+ * (save_file_with_dialog, app/tauri/src/file_dialogs/save_file.rs).
  *
- * Returns false when the dialog was dismissed.
+ * Returns the path saved to, or null when the dialog was dismissed.
  */
 export async function saveWithDesktopDialog({
   bytes,
   defaultFilename,
   filterName,
   extensions,
-}: SaveWithDesktopDialogOptions): Promise<boolean> {
+}: SaveWithDesktopDialogOptions): Promise<string | null> {
   const request = {
     suggestedName: defaultFilename,
     filterName,
     extensions,
-    directory: localStorage.getItem(LAST_FOLDER_KEY),
+    directory: lastSaveFolder(),
   }
   const path = await invoke<string | null>('save_file_with_dialog', bytes, {
     headers: { 'x-save-file': encodeURIComponent(JSON.stringify(request)) },
   })
-  if (!path) return false
-
-  const folder = folderOf(path)
-  if (folder) localStorage.setItem(LAST_FOLDER_KEY, folder)
-  return true
+  if (path) rememberSaveFolder(path)
+  return path
 }

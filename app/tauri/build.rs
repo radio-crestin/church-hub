@@ -5,9 +5,9 @@
 /// capability does not grant, and the display, song and page windows load the
 /// app from the sidecar's http://127.0.0.1:<port>: their startup's
 /// get_server_config was refused and the projector stayed black (T-138).
-/// A command added to the handler goes here and in that set too, except
-/// `save_file_with_dialog`: only the app's own pages may save (default.json,
-/// and save_file.rs for the windows on the app's server port).
+/// A command added to the handler goes here and in that set too, except the
+/// file dialog commands: only the app's own pages may open them (default.json,
+/// and file_dialogs/mod.rs for the windows on the app's server port).
 const APP_COMMANDS: &[&str] = &[
     "get_server_config",
     "get_pending_import",
@@ -33,6 +33,8 @@ const APP_COMMANDS: &[&str] = &[
     "screen_share_surface_show",
     "screen_share_surface_hide",
     "save_file_with_dialog",
+    "save_files_to_folder_with_dialog",
+    "pick_path_with_dialog",
 ];
 
 fn main() {
