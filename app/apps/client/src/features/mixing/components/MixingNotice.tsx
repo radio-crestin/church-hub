@@ -19,7 +19,7 @@ export function MixingNotice({
   return (
     <div
       data-testid={testId}
-      className="flex items-center gap-2 rounded-lg bg-field px-3 py-2 text-sm text-fg-label"
+      className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-panel py-1 pl-3 pr-1 text-sm text-fg-label"
     >
       <Icon strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
       <p className="min-w-0 flex-1">{children}</p>
