@@ -1,6 +1,14 @@
 import { AwsClient } from 'aws4fetch'
 import { SyncError } from './SyncError'
+import { CONDITION_FAILED, putConditionally } from '../utils/putConditionally'
 import { putIfMatch } from '../utils/putIfMatch'
+import { StoreRequestError } from '../utils/StoreRequestError'
+import {
+  LONG_CALL_MS,
+  putDeadlineMs,
+  SHORT_CALL_MS,
+  storeSignal,
+} from '../utils/storeDeadline'
 import { trimTrailingSlashes } from '../utils/trimTrailingSlashes'
 import type { Bindings } from '../types'
 
@@ -87,9 +95,6 @@ export function presignedHeaders(object: PresignedObject): Record<string, string
   }
 }
 
-/** A conditional write that lost: 412, or 409 while another one is in flight. */
-const CONDITION_FAILED = new Set([409, 412])
-
 function decodeXml(text: string): string {
   return text
     .replace(/&lt;/g, '<')
@@ -107,9 +112,12 @@ async function errorCode(response: Response): Promise<string> {
 
 /** How a bucket's calls run, for a caller that needs a deadline or no retries. */
 export interface BucketOptions {
-  /** Ends every call still running when it aborts (e.g. `AbortSignal.timeout`). */
+  /** Ends every call still running when it aborts (each call also has its own deadline). */
   signal?: AbortSignal
-  /** Retries of a call answered 5xx or 429 (aws4fetch's default: 10). */
+  /**
+   * Retries of an idempotent call answered 5xx or 429 (aws4fetch's default:
+   * 10). Conditional writes are never retried by the client (putConditionally).
+   */
   retries?: number
 }
 
@@ -139,13 +147,15 @@ export function createBucket(
       'Cloud sync storage is not configured'
     )
   }
-  const client = new AwsClient({
+  const credentials = {
     accessKeyId: S3_ACCESS_KEY_ID,
     secretAccessKey: S3_SECRET_ACCESS_KEY,
     service: 's3',
     region: env.S3_REGION || 'auto',
-    retries,
-  })
+  }
+  const client = new AwsClient({ ...credentials, retries })
+  // Conditional writes: one request per try, never resent by the client.
+  const onceClient = new AwsClient({ ...credentials, retries: 0 })
   const bucketUrl = (endpoint: string) => `${trimTrailingSlashes(endpoint)}/${name}`
   const base = bucketUrl(S3_ENDPOINT)
   const encodeKey = (key: string) => key.split('/').map(encodeURIComponent).join('/')
@@ -153,24 +163,41 @@ export function createBucket(
   // The address uploaders reach, when the service's own is internal.
   const presignBase = bucketUrl(env.S3_PRESIGN_ENDPOINT || S3_ENDPOINT)
 
+  /** One call, within its deadline; `once`: sent once, whatever the answer. */
   const send = async (
     url: string,
     init: RequestInit,
-    allowed: (status: number) => boolean = () => false
+    {
+      allowed = () => false,
+      timeoutMs = SHORT_CALL_MS,
+      once = false,
+    }: { allowed?: (status: number) => boolean; timeoutMs?: number; once?: boolean } = {}
   ): Promise<Response> => {
-    const response = await client.fetch(url, { ...init, signal })
+    const response = await (once ? onceClient : client).fetch(url, {
+      ...init,
+      signal: storeSignal(timeoutMs, signal),
+    })
     if (response.ok || response.status === 404 || allowed(response.status)) {
       return response
     }
     // The URL, its query and S3's error body name the object key (a church's
     // path secret): the message keeps only the method, status and S3's code.
     const code = await errorCode(response)
-    throw new Error(`S3 ${init.method} failed: ${response.status} ${code}`)
+    throw new StoreRequestError(init.method ?? 'GET', response.status, code)
   }
 
   const headEtag = async (key: string): Promise<string | null> => {
     const response = await send(objectUrl(key), { method: 'HEAD' })
     return response.status === 404 ? null : (response.headers.get('ETag') ?? '')
+  }
+
+  const getObject = async (key: string) => {
+    const response = await send(objectUrl(key), { method: 'GET' }, { timeoutMs: LONG_CALL_MS })
+    if (response.status === 404) return null
+    return {
+      bytes: await response.arrayBuffer(),
+      etag: response.headers.get('ETag') ?? '',
+    }
   }
 
   const listObjects = async (prefix: string): Promise<ListedObject[]> => {
@@ -198,7 +225,7 @@ export function createBucket(
 
   return {
     async put(key, body, options) {
-      const write = (condition: Record<string, string>) =>
+      const write = (condition: Record<string, string>, once = false) =>
         send(
           objectUrl(key),
           {
@@ -210,30 +237,41 @@ export function createBucket(
               ...condition,
             },
           },
-          (status) => CONDITION_FAILED.has(status)
+          {
+            allowed: (status) => CONDITION_FAILED.has(status),
+            timeoutMs: putDeadlineMs(body.byteLength),
+            once,
+          }
         )
-      const response = options.ifMatch
-        ? await putIfMatch(
-            base,
-            options.ifMatch,
-            (ifMatch) => write({ 'If-Match': ifMatch }),
-            () => headEtag(key)
-          )
-        : await write(options.ifNoneMatch ? { 'If-None-Match': options.ifNoneMatch } : {})
+      const { ifMatch, ifNoneMatch } = options
+      const response =
+        ifMatch || ifNoneMatch
+          ? await putConditionally({
+              body,
+              expected: ifMatch ?? null,
+              attempt: () =>
+                ifMatch
+                  ? putIfMatch(
+                      base,
+                      ifMatch,
+                      (etag) => write({ 'If-Match': etag }, true),
+                      () => headEtag(key)
+                    )
+                  : write({ 'If-None-Match': ifNoneMatch as string }, true),
+              current: async () => {
+                const found = await getObject(key)
+                return found && { bytes: new Uint8Array(found.bytes), etag: found.etag }
+              },
+              signal,
+            })
+          : await write({})
       if (CONDITION_FAILED.has(response.status)) {
         options.onRefused?.(response.status, await errorCode(response))
         return null
       }
       return response.headers.get('ETag') ?? ''
     },
-    async get(key) {
-      const response = await send(objectUrl(key), { method: 'GET' })
-      if (response.status === 404) return null
-      return {
-        bytes: await response.arrayBuffer(),
-        etag: response.headers.get('ETag') ?? '',
-      }
-    },
+    get: getObject,
     etag: headEtag,
     async head(key) {
       const response = await send(objectUrl(key), { method: 'HEAD' })
@@ -252,10 +290,14 @@ export function createBucket(
       return new Uint8Array(await response.arrayBuffer()).slice(0, length)
     },
     async copy(fromKey, toKey) {
-      await send(objectUrl(toKey), {
-        method: 'PUT',
-        headers: { 'x-amz-copy-source': `/${name}/${encodeKey(fromKey)}` },
-      })
+      await send(
+        objectUrl(toKey),
+        {
+          method: 'PUT',
+          headers: { 'x-amz-copy-source': `/${name}/${encodeKey(fromKey)}` },
+        },
+        { timeoutMs: LONG_CALL_MS }
+      )
     },
     async list(prefix) {
       return (await listObjects(prefix)).map((object) => object.key)

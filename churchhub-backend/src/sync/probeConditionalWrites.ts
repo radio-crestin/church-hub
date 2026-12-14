@@ -15,8 +15,8 @@ function describeEtag(etag: string): string {
  * a stale `If-Match` is refused, the current one is accepted. Uses one
  * object under `probe/`, deleted afterwards. Returns what went wrong, with
  * the store's status and error code (never the object's key). Every call
- * ends when `signal` aborts, and none is retried: a conditional PUT sent
- * again after a 5xx that had in fact written the key reads as refused.
+ * ends when `signal` aborts; the client retries none of them, and its
+ * conditional writes follow putConditionally (read back, never resent blindly).
  */
 export async function probeConditionalWrites(
   env: Bindings,
