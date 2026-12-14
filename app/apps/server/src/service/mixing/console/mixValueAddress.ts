@@ -1,4 +1,5 @@
 import { channelId, consoleLayout, stripAddresses } from './consoleLayout'
+import { consoleParameters } from './consoleParameters'
 import { MixingInputError } from './mixingErrors'
 import type { ConsoleKind, MixTarget, MixValue } from '../types'
 
@@ -13,7 +14,7 @@ function checkRange(what: string, n: number, max: number) {
 
 function stripIdOf(
   kind: ConsoleKind,
-  target: Exclude<MixTarget, { kind: 'send' }>,
+  target: Exclude<MixTarget, { kind: 'send' } | { kind: 'console' }>,
 ): string {
   const layout = consoleLayout(kind)
   if (target.kind === 'main') return layout.mainId
@@ -25,8 +26,32 @@ function stripIdOf(
   return channelId(target.number)
 }
 
+/** A setting's address, when the console's parameter table has it as a setting Mixing may write. */
+function settingAddress(
+  kind: ConsoleKind,
+  target: MixTarget,
+  path: string,
+): string {
+  if (target.kind === 'send') {
+    throw new MixingInputError(
+      'A send sets only `on` or `level`: set its other settings on the channel',
+    )
+  }
+  const address =
+    target.kind === 'console'
+      ? `/${path}`
+      : `/${stripIdOf(kind, target)}/${path}`
+  if (!consoleParameters(kind).has(address)) {
+    throw new MixingInputError(`${address} is not a setting of this mixer`)
+  }
+  return address
+}
+
 /** The OSC address a mix value writes on this console; throws MixingInputError for what the console doesn't have. */
 export function mixValueAddress(kind: ConsoleKind, value: MixValue): string {
+  if (value.param !== 'on' && value.param !== 'level') {
+    return settingAddress(kind, value.target, value.param)
+  }
   const layout = consoleLayout(kind)
   if (value.param === 'level') {
     const db = value.value
@@ -37,9 +62,12 @@ export function mixValueAddress(kind: ConsoleKind, value: MixValue): string {
     }
   }
   const { target } = value
+  if (target.kind === 'console') {
+    throw new MixingInputError('The console target sets only settings')
+  }
   if (target.kind === 'send') {
     checkRange('Channel', target.channel, layout.channels)
-    checkRange('Bus', target.bus, layout.buses)
+    checkRange('Send', target.bus, layout.sends)
     if (value.param === 'on' && kind === 'xair') {
       throw new MixingInputError('X Air sends have no on switch: set a level')
     }
