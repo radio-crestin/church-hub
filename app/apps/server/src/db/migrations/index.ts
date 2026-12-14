@@ -4,6 +4,7 @@ import { addBackupConfig } from './add-backup-config'
 import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
+import { addChatMessages } from './add-chat-messages'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addLastPresentedAt } from './add-last-presented-at'
@@ -11,6 +12,7 @@ import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addProposals } from './add-proposals'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
@@ -41,6 +43,8 @@ import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
 import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
+import { grantChatToPresenters } from './grant-chat-to-presenters'
+import { grantDefaultAccountPermissions } from './grant-default-account-permissions'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
@@ -64,7 +68,6 @@ import { seedSongCategories } from './seed-song-categories'
 import { seedSongs } from './seed-songs'
 import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
-import { topUpDefaultAccounts } from './top-up-default-accounts'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
 import type { Database } from 'bun:sqlite'
@@ -549,9 +552,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('seed_default_accounts', 'Seeding the default accounts', () =>
     seedDefaultAccounts(rawDb),
   )
-  // What an update added to them, while the church never edited them.
-  runStep('top_up_default_accounts', 'Topping up the default accounts', () =>
-    topUpDefaultAccounts(rawDb),
+
+  // What the default accounts gained since (#462), once, on installs that
+  // already have them; then the chat for whoever runs the projection.
+  runStep(
+    'grant_default_account_permissions',
+    'Granting the default accounts their new permissions',
+    () => grantDefaultAccountPermissions(rawDb),
+  )
+  runStep('grant_chat_to_presenters', 'Granting the chat to presenters', () =>
+    grantChatToPresenters(rawDb),
   )
 
   // Strip <i>, <b> and similar formatting tags from every song. After
@@ -612,6 +622,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Webhooks: live events POSTed to the URLs the user sets up.
   runStep('add_webhooks', 'Running add webhooks migration', () =>
     addWebhooks(rawDb),
+  )
+
+  // The chat between the worship team and the control room, kept 30 days.
+  runStep('add_chat_messages', 'Running add chat messages migration', () =>
+    addChatMessages(rawDb),
+  )
+
+  // What the worship team proposes to the control room, kept a service day.
+  runStep('add_proposals', 'Running add proposals migration', () =>
+    addProposals(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

@@ -370,7 +370,8 @@
         "displays": "Screens",
         "users": "User management",
         "song_key": "Song keys",
-        "logs": "Logs"
+        "logs": "Logs",
+        "chat": "Messages"
       },
       "permissionLabels": {
         "songs.view": "View songs",
@@ -390,6 +391,7 @@
         "bible.present_now": "Show Bible verses now",
         "control_room.view": "Access the control room",
         "control_room.control": "Control what’s on screen",
+        "control_room.propose": "Propose songs and verses to the control room",
         "programs.view": "View presentations",
         "programs.create": "Create presentations",
         "programs.edit": "Edit presentations",
@@ -414,7 +416,8 @@
         "song_key.view": "View song keys",
         "song_key.edit": "Edit song keys",
         "logs.view": "View app logs",
-        "logs.clear": "Clear app logs"
+        "logs.clear": "Clear app logs",
+        "chat.use": "Read and send messages"
       },
       "actions": {
         "edit": "Edit",

@@ -296,54 +296,45 @@ test('an update brings a missing account once, named in the app language of the 
 /** The screens, which an update gave Worship team. */
 const SCREEN_PERMISSIONS = ['control_room.view', 'displays.view']
 
-/** Worship team as a version before the screens left it, dated `updatedAt`. */
-function withoutScreens(updatedAt: number) {
-  return (db: DatabaseSync) => {
-    const { id } = db
+function worshipTeamId(db: DatabaseSync): number {
+  return (
+    db
       .prepare('SELECT id FROM users WHERE uuid = ?')
       .get(WORSHIP_TEAM_ACCOUNT.uuid) as { id: number }
-    for (const permission of SCREEN_PERMISSIONS) {
-      db.prepare(
-        'DELETE FROM user_permissions WHERE user_id = ? AND permission = ?',
-      ).run(id, permission)
+  ).id
+}
+
+/** Worship team without the screens, as the church left it or an older version did. */
+function takeScreens(db: DatabaseSync, { neverGranted = false } = {}) {
+  const id = worshipTeamId(db)
+  for (const permission of SCREEN_PERMISSIONS) {
+    db.prepare(
+      'DELETE FROM user_permissions WHERE user_id = ? AND permission = ?',
+    ).run(id, permission)
+    if (neverGranted) {
+      db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+        `user_permission:${WORSHIP_TEAM_ACCOUNT.key}:${permission}`,
+      )
     }
-    db.prepare('UPDATE users SET updated_at = ? WHERE id = ?').run(
-      updatedAt,
-      id,
-    )
   }
 }
 
-function worshipTeamUpdatedAt(): number | undefined {
-  return withDatabase(
-    pc.databasePath,
-    (db) =>
-      (
-        db
-          .prepare('SELECT updated_at FROM users WHERE uuid = ?')
-          .get(WORSHIP_TEAM_ACCOUNT.uuid) as { updated_at: number } | undefined
-      )?.updated_at,
-  )
+async function worshipTeamPermissions(): Promise<string[]> {
+  const [user] = await usersNamed(en.defaultAccounts.worship_team)
+  return user.permissions
 }
 
-test('an update gives Worship team the screens, unless the church edited it', async () => {
-  const name = en.defaultAccounts.worship_team
-
-  // Never edited (dated 0, as seeded): it gets them, dated 1 so any edit of
-  // the church's still wins over it.
-  await restartPc(withoutScreens(0))
-  const [user] = await usersNamed(name)
-  expect(sorted(user.permissions)).toEqual(
+test('an update gives Worship team the screens once; one the church took away stays away', async () => {
+  // A version before the screens: the update grants them.
+  await restartPc((db) => takeScreens(db, { neverGranted: true }))
+  expect(sorted(await worshipTeamPermissions())).toEqual(
     sorted(WORSHIP_TEAM_ACCOUNT.permissions),
   )
-  expect(worshipTeamUpdatedAt()).toBe(1)
 
-  // Edited by the church: it keeps what the church chose.
-  const editedAt = Math.floor(Date.now() / 1000)
-  await restartPc(withoutScreens(editedAt))
-  const [edited] = await usersNamed(name)
+  // The church took them away afterwards: a restart doesn't bring them back.
+  await restartPc((db) => takeScreens(db))
+  const kept = await worshipTeamPermissions()
   for (const permission of SCREEN_PERMISSIONS) {
-    expect(edited.permissions).not.toContain(permission)
+    expect(kept).not.toContain(permission)
   }
-  expect(worshipTeamUpdatedAt()).toBe(editedAt)
 })

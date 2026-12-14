@@ -39,6 +39,7 @@ import {
   warmupSearchIndex as warmupBibleSearchIndex,
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
+import { startChatCleanup } from './service/chat'
 import { syncCloudMedia } from './service/cloud-media/syncCloudMedia'
 import { startLiveEvents } from './service/live-events'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
@@ -83,6 +84,7 @@ import {
   stopPresentation,
 } from './service/presentation'
 import { startVerseLoop } from './service/presentation/verse-loop'
+import { startProposalCleanup } from './service/proposals'
 import {
   applyRemoteAccess,
   closeRemoteAccess,
@@ -380,6 +382,12 @@ async function main() {
 
   // Drop notifications older than 60 days, now and daily.
   startNotificationCleanup()
+
+  // Drop chat messages older than 30 days, now and daily.
+  startChatCleanup()
+
+  // Drop proposals past their service day, now and hourly.
+  startProposalCleanup()
 }
 
 /**

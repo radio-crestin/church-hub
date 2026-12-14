@@ -57,6 +57,12 @@ import {
   useSlideHighlights,
 } from '~/features/presentation/hooks/useSlideHighlights'
 import type { TopicVerseSource } from '~/features/presentation/types'
+import {
+  ProposalsButton,
+  ProposeButton,
+  verseProposeRequest,
+} from '~/features/proposals'
+import { useProposeMenuItem } from '~/features/proposals/hooks/useProposeMenuItem'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   getSchedulePassageTarget,
@@ -141,6 +147,7 @@ export const Route = createFileRoute('/bible/')({
 function BiblePage() {
   const { t } = useTranslation('bible')
   const { t: tSchedules } = useTranslation('schedules')
+  const { t: tProposals } = useTranslation('proposals')
   const { showToast } = useToast()
   const navigate = useNavigate()
   const {
@@ -897,10 +904,25 @@ function BiblePage() {
     },
     [translations, addToProgramItem, tSchedules],
   )
+  /** A verse's menu offers "Propose" to who may propose but not present. */
+  const proposeItem = useProposeMenuItem()
+  const verseExtraItems = useCallback(
+    (verse: VerseMenuTarget) => {
+      const propose = proposeItem(
+        verseProposeRequest(verse, verse.translationId, verses),
+      )
+      return [...(propose ? [propose] : []), ...programMenuItems(verse)]
+    },
+    [proposeItem, verses, programMenuItems],
+  )
   const verseMenuItems = useVerseMenuItems({
     styleRangesFor,
-    extraItems: programMenuItems,
+    extraItems: verseExtraItems,
   })
+  const focusedVerseProposal =
+    focusedVerse && currentTranslation
+      ? verseProposeRequest(focusedVerse, currentTranslation.id, verses)
+      : null
 
   /** Highlights the program row matching what is open right now. */
   const activePassageReference = candidatePassage?.label ?? null
@@ -1771,6 +1793,7 @@ function BiblePage() {
           title={t('title')}
           actions={
             <div className="flex items-center gap-2">
+              <ProposalsButton />
               {verseOnScreen && (
                 <OpenOnScreenButton
                   itemLabel={`${verseOnScreen.bookName} ${verseOnScreen.chapter}:${verseOnScreen.verseIndex + 1}`}
@@ -1807,6 +1830,10 @@ function BiblePage() {
                 items={bibleActionItems}
                 label={t('actionsMenu.trigger')}
                 testId="bible-actions-menu"
+              />
+              <ProposeButton
+                title={tProposals('proposeVerse')}
+                request={focusedVerseProposal}
               />
             </div>
           }

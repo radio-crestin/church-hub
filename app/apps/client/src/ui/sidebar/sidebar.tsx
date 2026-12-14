@@ -13,6 +13,7 @@ import { useSidebarMenuItems } from './use-sidebar-menu-items'
 import { useSidebarPageMenu } from './useSidebarPageMenu'
 import { InstallAppItem } from '../../features/app-install/components/InstallAppItem'
 import { BackendStatusIndicator } from '../../features/backend-status'
+import { useChatUnreadBadge } from '../../features/chat'
 import { useKioskSettings } from '../../features/kiosk'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
@@ -58,8 +59,12 @@ export function Sidebar({
   // Get keyboard shortcuts for sidebar items from sidebar config
   const sidebarShortcuts = useSidebarItemShortcuts()
 
-  // What each page counts in its title ("(3) WhatsApp"), for its badge
-  const unreadCounts = usePageUnreadCounts()
+  // What each page counts in its title ("(3) WhatsApp"), for its badge,
+  // and the messages from the worship team or the control room
+  const unreadCounts: Record<string, string | undefined> = {
+    ...usePageUnreadCounts(),
+    chat: useChatUnreadBadge(),
+  }
 
   // Map route paths to their configured shortcuts
   const routeShortcuts = useMemo(() => {

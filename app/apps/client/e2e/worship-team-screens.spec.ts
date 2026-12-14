@@ -177,17 +177,27 @@ test.describe('The worship team follows the screens', () => {
       const page = await context.newPage()
       const sent = presentRequests(page)
 
+      // A phone's song page shows the slides alone, the live strip naming
+      // what is up (mobile-song-page.spec).
+      const songPage = `/songs/${songId}`
       for (const path of [
         '/present',
-        `/songs/${songId}`,
+        songPage,
         '/bible',
         `/schedules/${programId}`,
       ]) {
         await page.goto(path)
-        await expect(
-          page.locator('[data-testid="live-preview"]:visible').first(),
-          `${path} previews the live slide`,
-        ).toContainText(FIRST, { timeout: 15_000 })
+        if (profile === PHONE && path === songPage) {
+          await expect(page.getByTestId('mobile-live-strip')).toContainText(
+            `E2E Worship song ${uniq}`,
+            { timeout: 15_000 },
+          )
+        } else {
+          await expect(
+            page.locator('[data-testid="live-preview"]:visible').first(),
+            `${path} previews the live slide`,
+          ).toContainText(FIRST, { timeout: 15_000 })
+        }
         await expectNoControls(page, path)
       }
 

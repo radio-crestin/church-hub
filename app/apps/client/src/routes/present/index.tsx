@@ -1,7 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { ControlRoomChat } from '~/features/chat'
 import { ControlRoom, usePresentationState } from '~/features/presentation'
+import { ProposalsButton } from '~/features/proposals'
 import {
   ControlRoomQueue,
   useLiveProgramNavigation,
@@ -31,8 +33,14 @@ function PresentPage() {
       <div className="h-full">
         <ControlRoom
           liveProgram={steps}
-          playlist={<ControlRoomQueue />}
+          playlist={
+            <>
+              <ControlRoomQueue />
+              <ControlRoomChat />
+            </>
+          }
           playlistTitle={t('queue.title')}
+          headerActions={<ProposalsButton />}
         />
       </div>
     </PagePermissionGuard>

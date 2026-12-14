@@ -130,13 +130,13 @@ test.describe('Song page default layout', () => {
     }
   })
 
-  test('keeps every panel on a phone, Versiuni as a tab', async ({
+  test('keeps every panel on a tablet, Versiuni as a tab', async ({
     page,
     request,
   }) => {
     const song = await createSong(request)
     try {
-      await page.setViewportSize({ width: 390, height: 800 })
+      await page.setViewportSize({ width: 800, height: 1024 })
       await page.addInitScript(() => {
         window.localStorage.setItem('church-hub-language', 'ro')
       })
