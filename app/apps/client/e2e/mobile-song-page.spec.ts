@@ -8,8 +8,10 @@ import {
 /**
  * A song on a phone shows its slides alone: the header at the top, the slides
  * with the live one marked, previous / hide / next, and the tab bar under
- * them, always. No preview, so the page asks nothing about the screens. A
- * computer keeps its preview.
+ * them, always. No preview, so the page asks nothing about the screens; only
+ * while something else is live does a small picture of it join the controls.
+ * A computer keeps its preview. The phone's menu opens from the tab bar's
+ * left end or with a swipe from the left edge.
  */
 
 const PHONES = [
@@ -96,6 +98,8 @@ test.describe('A song on a phone', () => {
       await expect(page.getByTestId('live-preview')).toHaveCount(0)
       await expect(page.getByTestId('song-phone-stage')).toHaveCount(0)
       await expect(page.getByTestId('workspace-pinned')).toHaveCount(0)
+      // This song is live: its slides say so, no picture needed.
+      await expect(page.getByTestId('song-phone-live-thumbnail')).toHaveCount(0)
       await expect(page.locator('[data-testid^="workspace-tab-"]')).toHaveCount(
         0,
       )
@@ -153,6 +157,43 @@ test.describe('A song on a phone', () => {
     })
   }
 
+  test('with something else live, a small picture of it opens the control room', async ({
+    page,
+    request,
+  }) => {
+    const otherId = await createSong(request)
+    try {
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId: otherId, slideIndex: 0 },
+      })
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.addInitScript(() => {
+        window.localStorage.setItem('church-hub-language', 'ro')
+      })
+      await page.goto(`/songs/${songId}`)
+      const thumbnail = page.getByTestId('song-phone-live-thumbnail')
+      await expect(thumbnail).toBeVisible({ timeout: 15000 })
+      await expect(thumbnail).toHaveAccessibleName('Deschide proiecția')
+      await expect(page.getByTestId('song-slide-0')).not.toHaveAttribute(
+        'aria-current',
+        'true',
+      )
+      // The controls beside it work without opening anything.
+      await page.getByTestId('song-phone-hide').click()
+      await expect.poll(() => presentedSlideIndex(request)).toBeNull()
+      await expect(thumbnail).toHaveCount(0)
+      await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
+
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId: otherId, slideIndex: 1 },
+      })
+      await thumbnail.click()
+      await expect(page).toHaveURL(/\/present/)
+    } finally {
+      await request.delete(`/api/songs/${otherId}`).catch(() => {})
+    }
+  })
+
   test('a computer keeps the preview', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`/songs/${songId}`)
@@ -164,5 +205,109 @@ test.describe('A song on a phone', () => {
       'true',
     )
     await expect(page.getByTestId('song-phone-slides')).toHaveCount(0)
+  })
+})
+
+/** A finger dragged across the screen, in steps, as the browser reports it. */
+async function swipe(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  const cdp = await page.context().newCDPSession(page)
+  const steps = 8
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [from],
+  })
+  for (let step = 1; step <= steps; step++) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        {
+          x: from.x + ((to.x - from.x) * step) / steps,
+          y: from.y + ((to.y - from.y) * step) / steps,
+        },
+      ],
+    })
+  }
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+  await cdp.detach()
+}
+
+test.describe('The menu on a phone', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  const menu = (page: Page) => page.getByTestId('main-sidebar')
+  const isOpen = async (page: Page) =>
+    (await menu(page).getAttribute('data-open')) === 'true' &&
+    Math.round((await menu(page).boundingBox())?.x ?? -1) === 0
+
+  test('its button sits at the left end of the tab bar', async ({ page }) => {
+    await page.goto('/songs')
+    const more = page.getByTestId('mobile-tab-more')
+    await expect(more).toBeVisible({ timeout: 15000 })
+    const tabs = page.locator(
+      '[data-testid^="mobile-tab-"]:not([data-testid$="-unread"])',
+    )
+    const xs = await tabs.evaluateAll((elements) =>
+      elements
+        .filter((element) => element.closest('[data-testid="mobile-tab-bar"]'))
+        .map((element) => element.getBoundingClientRect().x),
+    )
+    expect((await more.boundingBox())?.x).toBe(Math.min(...xs))
+
+    // The button opens it, focus goes in, Escape closes it and gives the
+    // focus back.
+    await more.click()
+    await expect.poll(() => isOpen(page)).toBe(true)
+    await expect
+      .poll(() =>
+        menu(page).evaluate((aside) => aside.contains(document.activeElement)),
+      )
+      .toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(menu(page)).toHaveAttribute('data-open', 'false')
+    await expect(more).toBeFocused()
+  })
+
+  test('a swipe from the left edge opens it, a swipe back or a tap outside closes it', async ({
+    page,
+  }) => {
+    await page.goto('/songs')
+    await expect(page.getByTestId('mobile-tab-more')).toBeVisible({
+      timeout: 15000,
+    })
+    // Closed, it is out of the way: off screen and out of the tab order.
+    await expect(menu(page)).toHaveAttribute('data-open', 'false')
+    expect(
+      await menu(page).evaluate((aside) => (aside as HTMLElement).inert),
+    ).toBe(true)
+
+    // Up and down from the edge, or sideways from the middle: still closed.
+    await swipe(page, { x: 10, y: 400 }, { x: 20, y: 150 })
+    await swipe(page, { x: 150, y: 400 }, { x: 350, y: 400 })
+    await page.waitForTimeout(400)
+    expect(await isOpen(page)).toBe(false)
+
+    await swipe(page, { x: 8, y: 400 }, { x: 260, y: 410 })
+    await expect.poll(() => isOpen(page)).toBe(true)
+
+    await swipe(page, { x: 250, y: 400 }, { x: 20, y: 405 })
+    await expect(menu(page)).toHaveAttribute('data-open', 'false')
+
+    await swipe(page, { x: 8, y: 400 }, { x: 260, y: 410 })
+    await expect.poll(() => isOpen(page)).toBe(true)
+    await page
+      .getByTestId('sidebar-overlay')
+      .click({ position: { x: 370, y: 400 } })
+    await expect(menu(page)).toHaveAttribute('data-open', 'false')
   })
 })

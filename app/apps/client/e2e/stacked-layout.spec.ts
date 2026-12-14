@@ -269,7 +269,11 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       await page.goto('/bible')
-      await expectUnclippedStack(page, ['control', 'navigation'])
+      // A phone has no preview, only the tabs (mobile-bible.spec.ts).
+      await expectUnclippedStack(
+        page,
+        viewport.width < 768 ? ['navigation'] : ['control', 'navigation'],
+      )
     })
 
     test('the program page stacks its panels at their full height', async ({
