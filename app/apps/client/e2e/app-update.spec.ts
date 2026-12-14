@@ -165,6 +165,46 @@ test.describe('App update - page', () => {
     await expect(panel.getByTestId('update-available')).toHaveCount(0)
   })
 
+  test('a GitHub rate limit is waited out quietly, not logged as an error', async ({
+    page,
+  }) => {
+    let requests = 0
+    const resetSeconds = Math.floor(Date.now() / 1000) + 3600
+    await page.route('https://api.github.com/**', (route) => {
+      requests++
+      return route.fulfill({
+        status: 403,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-expose-headers': 'x-ratelimit-reset',
+          'x-ratelimit-reset': String(resetSeconds),
+        },
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'API rate limit exceeded' }),
+      })
+    })
+    const errors: string[] = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
+
+    await page.goto('/settings/updates')
+    const check = page.getByTestId('update-check-now')
+    await check.click()
+    await expect(check).toBeEnabled({ timeout: 15000 })
+    await expect.poll(() => requests).toBeGreaterThan(0)
+    const afterFirst = requests
+
+    // Until the limit resets, a check doesn't ask GitHub again.
+    await check.click()
+    await expect(check).toBeEnabled({ timeout: 15000 })
+    expect(requests).toBe(afterFirst)
+    await expect(page.getByTestId('update-panel')).not.toContainText(
+      /rate limit|Failed to fetch/i,
+    )
+    expect(errors.filter((e) => /update|releases/i.test(e))).toEqual([])
+  })
+
   test('the old sidecar update API is gone', async ({ request }) => {
     // Downloads and installs go through the Tauri updater in the shell now;
     // nothing should still answer on the sidecar: an /api path no route
