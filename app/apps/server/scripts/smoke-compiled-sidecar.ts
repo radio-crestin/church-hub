@@ -6,17 +6,18 @@
  * the bundle). Run before every release on macOS, Windows and Linux
  * (.github/workflows/test.yml, build-desktop.yml); ~30 s.
  *
- * The binary is laid out like the desktop bundle (macOS: inside
- * `<App>.app/Contents/MacOS/` with resources in `Contents/Resources/`;
- * Windows: resources next to it; Linux, as the .deb and AppImage:
- * `usr/bin/` with resources in `usr/lib/church-hub/`; FFmpeg next to the
- * binary on every OS, as `externalBin`), it gets the resources
+ * The binary is laid out like the desktop bundle, under the product name
+ * with its space (macOS: inside `Church Hub.app/Contents/MacOS/` with
+ * resources in `Contents/Resources/`; Windows: in a `Church Hub` folder with
+ * the resources next to it; Linux, as the .deb and AppImage: `usr/bin/` with
+ * resources in `usr/lib/Church Hub/`; FFmpeg next to the binary on every OS,
+ * as `externalBin`), it gets the resources
  * folder as the desktop shell passes it, and its database lives in a temp
  * folder, never in real app data.
  *
  *   bun scripts/smoke-compiled-sidecar.ts      (from app/apps/server)
  *
- * With `--app <church-hub.app>` (macOS) it checks the sidecar a built bundle
+ * With `--app <Church Hub.app>` (macOS) it checks the sidecar a built bundle
  * ships instead of compiling one: a copy of the bundle, signatures kept, so a
  * signed build runs under the hardened runtime as the installed app does
  * (scripts/release/buildMacosSigned.ts runs it on every signed build).
@@ -64,7 +65,7 @@ function builtAppArg(): string | null {
   if (index < 0) return null
   const app = process.argv[index + 1]
   if (!app || app.startsWith('--'))
-    throw new Error('Usage: --app <church-hub.app>')
+    throw new Error('Usage: --app <Church Hub.app>')
   return resolve(app)
 }
 const BUILT_APP = builtAppArg()
@@ -79,6 +80,13 @@ const FETCHED_FFMPEG = resolve(
 // 127.0.0.1, not "localhost": Bun on Linux resolves localhost to ::1 first
 // while the server binds IPv4 only, so a fetch would hang.
 const BASE_URL = `http://127.0.0.1:${PORT}`
+/** tauri.conf.json's productName: it names the .app and the install folders. */
+const PRODUCT_NAME: string = JSON.parse(
+  readFileSync(
+    resolve(import.meta.dir, '../../../tauri/tauri.conf.json'),
+    'utf8',
+  ),
+).productName
 const BUNDLED_BACKGROUNDS_DIR = resolve(
   import.meta.dir,
   '../../../tauri/resources',
@@ -113,7 +121,7 @@ async function check(name: string, run: () => unknown | Promise<unknown>) {
 /** Where the bundle puts the sidecar binary and its resources on this OS. */
 function bundleLayout(root: string) {
   if (process.platform === 'darwin') {
-    const contents = join(root, 'church-hub.app', 'Contents')
+    const contents = join(root, `${PRODUCT_NAME}.app`, 'Contents')
     return {
       binDir: join(contents, 'MacOS'),
       resourcesDir: join(contents, 'Resources'),
@@ -122,10 +130,11 @@ function bundleLayout(root: string) {
   if (process.platform === 'linux') {
     return {
       binDir: join(root, 'usr', 'bin'),
-      resourcesDir: join(root, 'usr', 'lib', 'church-hub'),
+      resourcesDir: join(root, 'usr', 'lib', PRODUCT_NAME),
     }
   }
-  return { binDir: root, resourcesDir: root }
+  const installDir = join(root, PRODUCT_NAME)
+  return { binDir: installDir, resourcesDir: installDir }
 }
 
 async function compile(binaryPath: string) {
@@ -265,7 +274,7 @@ function layOutForCompile(workDir: string) {
 
 /** A copy of the built bundle; ditto keeps its signatures. */
 function copyBuiltApp(app: string, workDir: string) {
-  execFileSync('ditto', [app, join(workDir, 'church-hub.app')], {
+  execFileSync('ditto', [app, join(workDir, `${PRODUCT_NAME}.app`)], {
     stdio: 'pipe',
     timeout: 120_000,
   })

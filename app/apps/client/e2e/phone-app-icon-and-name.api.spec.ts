@@ -19,7 +19,7 @@ import { makeTempDir, removeTempDir } from './helpers/temp-dir'
  * template icons into the generated projects (app/tauri/gen/, not committed)
  * and nothing put the app's own icons there. copyPhoneIcons.ts copies them in
  * before every phone dev and build, and the phone apps are named Church Hub
- * while the desktop app and the iOS build's file names keep church-hub.
+ * while the iOS build's file names keep church-hub.
  */
 
 const APP_DIR = fileURLToPath(new URL('../../..', import.meta.url))
@@ -120,13 +120,12 @@ test.describe('Phone app icon and name', () => {
     }
   })
 
-  test('the phone apps are named Church Hub, the desktop app keeps church-hub', () => {
+  test('the phone apps are named Church Hub, the iOS files keep church-hub', () => {
     expect(readFileSync(join(TAURI_DIR, 'Info.ios.plist'), 'utf8')).toMatch(
       /<key>CFBundleDisplayName<\/key>\s*<string>Church Hub<\/string>/,
     )
     expect(readJson('tauri.android.conf.json').productName).toBe('Church Hub')
-    // productName names the desktop bundles, and on iOS the .app and .ipa.
-    expect(readJson('tauri.conf.json').productName).toBe('church-hub')
-    expect(readJson('tauri.ios.conf.json').productName).toBeUndefined()
+    // On iOS productName names the .app, the .ipa and the Xcode project.
+    expect(readJson('tauri.ios.conf.json').productName).toBe('church-hub')
   })
 })

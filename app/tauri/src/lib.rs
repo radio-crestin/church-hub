@@ -95,6 +95,19 @@ fn window_state_flags() -> tauri_plugin_window_state::StateFlags {
         | StateFlags::VISIBLE
 }
 
+/// "Open Church Hub when the computer starts": a LaunchAgent on macOS, the
+/// Run registry key on Windows, an XDG autostart entry on Linux. The entry
+/// keeps the name church-hub (the product name up to v0.1.109; the plugin
+/// defaults to the current one), so an install that switched it on before
+/// the rename still reads it as on and can switch it off.
+#[cfg(desktop)]
+fn autostart_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    let builder = tauri_plugin_autostart::Builder::new().app_name("church-hub");
+    #[cfg(target_os = "macos")]
+    let builder = builder.macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent);
+    builder.build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // File logging — initialize before anything else so we capture startup
@@ -209,13 +222,8 @@ pub fn run() {
     };
 
     // "Open Church Hub when the computer starts", switched from Settings.
-    // A LaunchAgent on macOS, the Run registry key on Windows, an XDG
-    // autostart entry on Linux.
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_autostart::init(
-        tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-        None,
-    ));
+    let builder = builder.plugin(autostart_plugin());
 
     // Window state plugin is desktop-only
     #[cfg(desktop)]
