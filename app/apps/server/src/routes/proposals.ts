@@ -3,6 +3,7 @@ import type { RequestContext } from '../middleware/types'
 import {
   createProposal,
   decideProposal,
+  findProposal,
   listProposals,
   PROPOSAL_OUTCOMES,
   ProposalError,
@@ -17,13 +18,21 @@ type Respond = (status: number, payload: unknown) => Response
 
 const PROPOSE = 'control_room.propose'
 const ANSWER = 'control_room.control'
+/** What a proposal shows needs the same permission as the library it is from. */
+const VIEW = { song: 'songs.view', bible: 'bible.view' } as const
+type TargetKind = keyof typeof VIEW
+const isTargetKind = (kind: unknown): kind is TargetKind =>
+  kind === 'song' || kind === 'bible'
+
 const PROPOSAL_PATH = /^\/api\/proposals\/([\w-]{1,64})$/
 const ANSWER_PATH = /^\/api\/proposals\/([\w-]{1,64})\/(accept|dismiss)$/
 
 /**
  * Proposals to the control room: who may propose (`control_room.propose`)
  * sends a song, a slide or a passage and sees their own; who may present
- * (`control_room.control`) sees everyone's and answers them.
+ * (`control_room.control`) sees everyone's and answers them. A song's
+ * proposal also needs `songs.view`, a passage's `bible.view`, to send, see
+ * or answer it.
  *
  * - GET    /api/proposals              this service day's, newest first
  * - POST   /api/proposals              propose `{ target, note? }`
@@ -77,7 +86,13 @@ async function route(
       error: 'Forbidden',
       message: `Missing permission: ${permission}`,
     })
+  const sees = (kind: TargetKind) =>
+    requirePermission(VIEW[kind])(context) === null
   const proposer = may(PROPOSE) ? context.userId : undefined
+  const list = (proposedBy: number | null) =>
+    listProposals(proposedBy)
+      .filter((proposal) => sees(proposal.target.kind))
+      .map(withVerses)
 
   if (pathname === '/api/proposals' && req.method === 'GET') {
     if (may(ANSWER)) return respond(200, { data: list(null) })
@@ -88,6 +103,8 @@ async function route(
   if (pathname === '/api/proposals' && req.method === 'POST') {
     if (!proposer) return forbidden(PROPOSE)
     const body = (await readJson(req)) as { target?: unknown; note?: unknown }
+    const kind = (body.target as { kind?: unknown } | undefined)?.kind
+    if (isTargetKind(kind) && !sees(kind)) return forbidden(VIEW[kind])
     const proposal = createProposal({
       target: body.target,
       note: body.note,
@@ -106,6 +123,8 @@ async function route(
   const [, answerId, action] = pathname.match(ANSWER_PATH) ?? []
   if (answerId && req.method === 'POST') {
     if (!may(ANSWER)) return forbidden(ANSWER)
+    const kind = findProposal(answerId)?.target.kind
+    if (kind && !sees(kind)) return forbidden(VIEW[kind])
     const state = action === 'dismiss' ? 'dismissed' : await readOutcome(req)
     if (!state) {
       return respond(400, { error: 'outcome must be presented or queued' })
@@ -116,9 +135,6 @@ async function route(
 
   return null
 }
-
-const list = (proposedBy: number | null) =>
-  listProposals(proposedBy).map(withVerses)
 
 /** Who proposed or answered, by name; an app token (no user) is the app. */
 function userName(userId: number | undefined): string {
