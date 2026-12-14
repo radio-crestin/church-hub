@@ -447,7 +447,7 @@
           "userName": "Utilizator",
           "description": "Scanează codul QR cu dispozitivul căruia vrei să îi dai acces.",
           "networkInterface": "Conexiune de rețea",
-          "warning": "Codul de acces apare o singură dată. Salvează-l dacă ai nevoie de el.",
+          "private": "Oricine are acest link intră în cont ca acest utilizator. Dacă ajunge la cine nu trebuie, alege „Schimbă codul de acces” din meniul utilizatorului.",
           "manualUrl": "Sau deschide acest link",
           "done": "Gata"
         },
