@@ -83,6 +83,7 @@ import {
   stopPresentation,
 } from './service/presentation'
 import { startVerseLoop } from './service/presentation/verse-loop'
+import { startProposalCleanup } from './service/proposals'
 import {
   applyRemoteAccess,
   closeRemoteAccess,
@@ -380,6 +381,7 @@ async function main() {
 
   // Drop notifications older than 60 days, now and daily.
   startNotificationCleanup()
+  startProposalCleanup()
 }
 
 /**

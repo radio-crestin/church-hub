@@ -26,6 +26,8 @@ export type Permission =
   // Control Room
   | 'control_room.view'
   | 'control_room.control'
+  /** Propose a song, a slide or a passage to who presents (service/proposals). */
+  | 'control_room.propose'
   // Programs/Schedules
   | 'programs.view'
   | 'programs.create'
@@ -84,6 +86,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   // Control Room
   'control_room.view',
   'control_room.control',
+  'control_room.propose',
   // Programs
   'programs.view',
   'programs.create',
@@ -130,7 +133,11 @@ export const PERMISSION_GROUPS = {
     'songs.add_to_queue',
     'songs.present_now',
   ] as Permission[],
-  control_room: ['control_room.view', 'control_room.control'] as Permission[],
+  control_room: [
+    'control_room.view',
+    'control_room.control',
+    'control_room.propose',
+  ] as Permission[],
   programs: [
     'programs.view',
     'programs.create',

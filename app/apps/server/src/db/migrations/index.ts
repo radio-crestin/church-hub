@@ -11,6 +11,7 @@ import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addProposals } from './add-proposals'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
@@ -607,6 +608,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Webhooks: live events POSTed to the URLs the user sets up.
   runStep('add_webhooks', 'Running add webhooks migration', () =>
     addWebhooks(rawDb),
+  )
+
+  // What the worship team proposes to the control room, kept a service day.
+  runStep('add_proposals', 'Running add proposals migration', () =>
+    addProposals(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

@@ -28,6 +28,7 @@ import {
   notificationsPaths,
   presentationHighlightsPaths,
   presentationPaths,
+  proposalsPaths,
   publicPagePaths,
   remoteAccessPaths,
   scheduleItemsPaths,
@@ -186,6 +187,11 @@ export const openApiSpec = {
       description: 'The notifications history: song syncs and app updates',
     },
     {
+      name: 'Proposals',
+      description:
+        'The worship team proposes songs, slides and Bible passages to the control room; the operator presents, adds or dismisses them. WebSocket: `proposals_changed` says when to read them again.',
+    },
+    {
       name: 'Secret Store',
       description:
         'Saved passwords, API keys and tokens are sealed with a key kept outside the database',
@@ -240,6 +246,7 @@ export const openApiSpec = {
     ...conversionPaths,
     ...analyticsPaths,
     ...notificationsPaths,
+    ...proposalsPaths,
     ...secretStorePaths,
     ...webhooksPaths,
   },

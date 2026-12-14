@@ -13,6 +13,12 @@ export interface DefaultAccount {
    */
   uuid: string
   permissions: readonly Permission[]
+  /**
+   * Those of `permissions` an update added after the account first shipped:
+   * an install that already has the account gets each once
+   * (seed-default-accounts); one the church took away later stays away.
+   */
+  grantedLater?: readonly Permission[]
 }
 
 /** Songs and the Bible, read only. */
@@ -22,11 +28,20 @@ export const PUBLIC_ACCOUNT: DefaultAccount = {
   permissions: ['songs.view', 'bible.view'],
 }
 
-/** Songs, the Bible and the presentations, read only. */
+/**
+ * Songs, the Bible and the presentations, read only; proposing a song or a
+ * verse to the control room.
+ */
 export const WORSHIP_TEAM_ACCOUNT: DefaultAccount = {
   key: 'worship_team',
   uuid: '776f7273686970000000000000000001',
-  permissions: ['songs.view', 'bible.view', 'programs.view'],
+  permissions: [
+    'songs.view',
+    'bible.view',
+    'programs.view',
+    'control_room.propose',
+  ],
+  grantedLater: ['control_room.propose'],
 }
 
 export const DEFAULT_ACCOUNTS: readonly DefaultAccount[] = [
