@@ -49,15 +49,31 @@ const PC_ONLY_PATHS = [
   /^\/api\/users\/\d+\/password$/,
 ]
 
+/**
+ * What the landing's demo simulates on its own server: the mixer (the demo
+ * mixer, an X32 in memory), but never a search of the network for one.
+ */
+const DEMO_SIMULATED_PREFIXES = ['/api/mixing']
+const DEMO_PC_ONLY_PREFIXES = ['/api/mixing/discover']
+
 const NEEDS_CHURCH_PC = 'needs_church_pc'
+
+const underAny = (pathname: string, prefixes: string[]) =>
+  prefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
 
 export function needsChurchPc(pathname: string): boolean {
   return (
     PC_ONLY_PATHS.some((path) => path.test(pathname)) ||
-    PC_ONLY_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )
+    underAny(pathname, PC_ONLY_PREFIXES)
   )
+}
+
+/** The same in the demo, less what it simulates. */
+export function needsChurchPcInDemo(pathname: string): boolean {
+  if (underAny(pathname, DEMO_PC_ONLY_PREFIXES)) return true
+  return !underAny(pathname, DEMO_SIMULATED_PREFIXES) && needsChurchPc(pathname)
 }
 
 export function needsChurchPcResponse(): Response {
