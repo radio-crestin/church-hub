@@ -1,8 +1,8 @@
 import { deleteMixLayer } from './deleteMixLayer'
 import { mixesChanged } from './mixesChanged'
-import { mixValueKey } from './mixValueKey'
 import type { MixLayer, MixLayerScope } from './types'
 import { upsertMixLayer } from './upsertMixLayer'
+import { mixValueKey } from '../changes/mixValueKey'
 import type { MixValue } from '../types'
 
 /** One value per parameter: a later one replaces an earlier. */

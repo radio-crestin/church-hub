@@ -1,8 +1,4 @@
-import { errorBody, mixValue } from './mixing'
-
-const security = [{ bearerAuth: [] }, { cookieAuth: [] }]
-
-const json = (schema: object) => ({ 'application/json': { schema } })
+import { errorBody, json, mixValue, security } from './mixing-schemas'
 
 const data = (schema: object) =>
   json({ type: 'object', properties: { data: schema } })

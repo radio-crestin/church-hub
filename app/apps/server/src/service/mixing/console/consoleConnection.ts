@@ -2,11 +2,11 @@ import {
   type ConsoleSession,
   closeSession,
   createSession,
-  recordValue,
   sessionStrips,
 } from './consoleSession'
 import { MixingNotConnectedError } from './mixingErrors'
 import { readStripValues } from './readStripValues'
+import { reportValue } from './reportValue'
 import { mixingLogger } from '../logger'
 import { emitMixingEvent } from '../mixingEvents'
 import type {
@@ -144,7 +144,7 @@ export async function connectConsole(
   }
   // Another connect or a disconnect came while this one waited.
   if (current !== session) return status
-  current.driver.startMonitoring((change) => recordValue(current, change))
+  current.driver.startMonitoring((change) => reportValue(current, change))
   current.heartbeat = setInterval(() => void heartbeat(current), HEARTBEAT_MS)
   const info = await current.driver.getInfo()
   if (current !== session) return status

@@ -233,6 +233,7 @@ type MessageData =
   | LibraryLoadingMessage
   | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
+  | { type: 'mixing_changed'; payload: { what: string; updatedAt: number } }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
@@ -515,6 +516,13 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           queryClient.invalidateQueries({ queryKey: ['schedules'] })
           queryClient.invalidateQueries({ queryKey: ['schedule'] })
           queryClient.invalidateQueries({ queryKey: ['sync'] })
+        }
+
+        if (data.type === 'mixing_changed') {
+          // The mixer changed (its connection, a strip, a mix or a change
+          // logged): the console's data stays behind /api/mixing, so the
+          // Mixing page reads what it shows again from there.
+          queryClient.invalidateQueries({ queryKey: ['mixing'] })
         }
 
         if (data.type === 'schedule_automation') {

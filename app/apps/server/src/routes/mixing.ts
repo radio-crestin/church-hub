@@ -1,10 +1,11 @@
+import { answerMixingChanges } from './mixing-changes'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
 import {
   type CheckPermission,
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import {
-  applyMix,
+  applyTracked,
   type ConsoleAddress,
   type ConsoleKind,
   connectConsole,
@@ -54,7 +55,11 @@ async function readJson(req: Request): Promise<unknown> {
   }
 }
 
-async function answer(req: Request, url: URL): Promise<Response | null> {
+async function answer(
+  req: Request,
+  url: URL,
+  userId: number | null,
+): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
   switch (route) {
     case 'GET /api/mixing/status':
@@ -62,7 +67,13 @@ async function answer(req: Request, url: URL): Promise<Response | null> {
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
     case 'POST /api/mixing/apply': {
-      const result = await applyMix(parseMixValues(await readJson(req)))
+      // A person's change: logged, and locked from automation until resumed.
+      const result = await applyTracked({
+        changes: parseMixValues(await readJson(req)),
+        source: 'operator',
+        reason: null,
+        userId,
+      })
       return Response.json(
         { data: result },
         { status: result.failed ? 502 : 200 },
@@ -86,7 +97,7 @@ async function answer(req: Request, url: URL): Promise<Response | null> {
       forgetConsole()
       return Response.json({ data: await disconnectConsole() })
     default:
-      return null
+      return answerMixingChanges(req, url, userId)
   }
 }
 
@@ -96,12 +107,13 @@ function errorStatus(error: unknown): number {
   return 500
 }
 
-/** /api/mixing: the console's connection, its strips, and typed mix changes (no raw OSC from clients). */
+/** /api/mixing: the console's connection, its strips, typed mix changes (no raw OSC from clients), the change log, undo and the operator's locks. */
 export async function handleMixingRoutes(
   req: Request,
   url: URL,
   handleCors: HandleCors,
   checkPermission: CheckPermission,
+  userId: number | null,
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/mixing/')) return null
   const refused = checkRoutePermission(
@@ -112,7 +124,7 @@ export async function handleMixingRoutes(
   )
   if (refused) return refused
   try {
-    const response = await answer(req, url)
+    const response = await answer(req, url, userId)
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

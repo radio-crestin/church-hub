@@ -20,7 +20,8 @@ interface Strip {
 const SCENE = `E2E Mixing sermon ${Date.now()}`
 const OTHER_SCENE = `E2E Mixing other ${Date.now()}`
 /** Channels no other spec touches, and what they start at. */
-const CHANNELS = [20, 21, 22, 23, 24]
+/** Each test its own, so no parameter passes automation's rate limit. */
+const CHANNELS = [20, 21, 22, 23, 24, 25, 26, 27, 28]
 const START: Strip = { on: true, level: -10 }
 
 const channel = (number: number) => ({ kind: 'channel', number })
@@ -88,6 +89,8 @@ async function resetChannels(request: Request) {
     },
   })
   expect(res.status()).toBe(200)
+  // The operator's writes lock what they wrote from automation: hand it back.
+  await request.post('/api/mixing/locks/resume', { data: { all: true } })
 }
 
 async function tokenFor(request: Request, permissions: string[]) {
@@ -204,40 +207,48 @@ test.describe('Mixing follows the service', () => {
   test('an OBS scene override applies on air and goes back when the scene leaves', async ({
     request,
   }) => {
-    await saveMix(request, 'default', [level(20, -5)])
-    await saveMix(request, sceneMix(SCENE), [level(20, -30), on(22, false)])
-    await expectStrip(request, 20, { on: true, level: -5 })
+    await saveMix(request, 'default', [level(22, -5)])
+    await saveMix(request, sceneMix(SCENE), [level(22, -30), on(23, false)])
+    await expectStrip(request, 22, { on: true, level: -5 })
 
     await selectScene(request, SCENE)
-    await expectStrip(request, 20, { on: true, level: -30 })
-    await expectStrip(request, 22, { on: false, level: START.level })
+    await expectStrip(request, 22, { on: true, level: -30 })
+    await expectStrip(request, 23, { on: false, level: START.level })
     expect((await following(request)).activeLayers).toEqual([
       { scope: 'default', key: '' },
       { scope: 'scene', key: SCENE },
     ])
+    // One logged group in Changes, as automation, undoable like any other.
+    const log = (await (await request.get('/api/mixing/changes')).json()).data
+    const sceneStep = log.changes.filter(
+      (c: { reason: string }) => c.reason === `OBS scene: ${SCENE}`,
+    )
+    expect(sceneStep).toHaveLength(2)
+    expect(sceneStep[0]).toMatchObject({ source: 'automation' })
+    expect(sceneStep[0].groupId).toBe(sceneStep[1].groupId)
 
     // Leaving: the default's value, and what only the scene set as it was.
     await selectScene(request, OTHER_SCENE)
-    await expectStrip(request, 20, { on: true, level: -5 })
-    await expectStrip(request, 22, START)
+    await expectStrip(request, 22, { on: true, level: -5 })
+    await expectStrip(request, 23, START)
   })
 
   test('a song override applies on top of the scene while the song is on screen', async ({
     request,
   }) => {
-    await saveMix(request, sceneMix(SCENE), [level(23, -20), on(24, false)])
-    await saveMix(request, `song/${songId}`, [level(23, 0)])
-    await saveMix(request, 'content/song', [level(21, -15)])
+    await saveMix(request, sceneMix(SCENE), [level(24, -20), on(25, false)])
+    await saveMix(request, `song/${songId}`, [level(24, 0)])
+    await saveMix(request, 'content/song', [level(26, -15)])
     await selectScene(request, SCENE)
-    await expectStrip(request, 23, { on: true, level: -20 })
+    await expectStrip(request, 24, { on: true, level: -20 })
 
     const shown = await request.post('/api/presentation/temporary-song', {
       data: { songId, slideIndex: 0 },
     })
     expect(shown.ok()).toBe(true)
-    await expectStrip(request, 23, { on: true, level: 0 })
-    await expectStrip(request, 24, { on: false, level: START.level })
-    await expectStrip(request, 21, { on: true, level: -15 })
+    await expectStrip(request, 24, { on: true, level: 0 })
+    await expectStrip(request, 25, { on: false, level: START.level })
+    await expectStrip(request, 26, { on: true, level: -15 })
     const status = await following(request)
     expect(status.moment).toEqual({
       obsScene: SCENE,
@@ -250,23 +261,23 @@ test.describe('Mixing follows the service', () => {
       'song',
     ])
     expect(status.effective).toContainEqual({
-      value: level(23, 0),
+      value: level(24, 0),
       scope: 'song',
       key: String(songId),
     })
 
     // Off the screen: back to the scene's value; the content's goes too.
     await request.post('/api/presentation/stop')
-    await expectStrip(request, 23, { on: true, level: -20 })
-    await expectStrip(request, 21, START)
-    await expectStrip(request, 24, { on: false, level: START.level })
+    await expectStrip(request, 24, { on: true, level: -20 })
+    await expectStrip(request, 26, START)
+    await expectStrip(request, 25, { on: false, level: START.level })
   })
 
   test('paused, nothing is applied; following again catches up', async ({
     request,
   }) => {
     await selectScene(request, OTHER_SCENE)
-    await saveMix(request, sceneMix(SCENE), [on(22, false)])
+    await saveMix(request, sceneMix(SCENE), [on(27, false)])
     const paused = await request.put('/api/mixing/following', {
       data: { following: false },
     })
@@ -276,15 +287,15 @@ test.describe('Mixing follows the service', () => {
     })
 
     await selectScene(request, SCENE)
-    await saveMix(request, 'default', [level(20, -40)])
+    await saveMix(request, 'default', [level(28, -40)])
     // Give a follow step the time it would take, then check nothing moved.
     await new Promise((resolve) => setTimeout(resolve, 1000))
-    expect(await strip(request, 22)).toEqual(START)
-    expect(await strip(request, 20)).toEqual(START)
+    expect(await strip(request, 27)).toEqual(START)
+    expect(await strip(request, 28)).toEqual(START)
 
     await request.put('/api/mixing/following', { data: { following: true } })
-    await expectStrip(request, 22, { on: false, level: START.level })
-    await expectStrip(request, 20, { on: true, level: -40 })
+    await expectStrip(request, 27, { on: false, level: START.level })
+    await expectStrip(request, 28, { on: true, level: -40 })
   })
 
   test('saves the console as the default mix', async ({ request }) => {

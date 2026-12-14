@@ -1,11 +1,10 @@
-const security = [{ bearerAuth: [] }, { cookieAuth: [] }]
-
-const json = (schema: object) => ({ 'application/json': { schema } })
-
-export const errorBody = json({
-  type: 'object',
-  properties: { error: { type: 'string' } },
-})
+import {
+  errorBody,
+  json,
+  mixValue,
+  security,
+  trackedResult,
+} from './mixing-schemas'
 
 const consoleKind = {
   type: 'string',
@@ -56,86 +55,6 @@ const strip = {
     color: { type: 'string', example: 'RD' },
     on: { type: 'boolean', description: 'false: muted.' },
     level: { type: 'number', description: 'The fader in dB; -90 is -∞.' },
-  },
-}
-
-const target = {
-  oneOf: [
-    {
-      type: 'object',
-      properties: {
-        kind: { const: 'channel' },
-        number: { type: 'integer', minimum: 1 },
-      },
-      required: ['kind', 'number'],
-    },
-    {
-      type: 'object',
-      properties: {
-        kind: { const: 'bus' },
-        number: { type: 'integer', minimum: 1 },
-      },
-      required: ['kind', 'number'],
-    },
-    {
-      type: 'object',
-      properties: { kind: { const: 'main' } },
-      required: ['kind'],
-    },
-    {
-      type: 'object',
-      description: "A channel's send into a bus.",
-      properties: {
-        kind: { const: 'send' },
-        channel: { type: 'integer', minimum: 1 },
-        bus: { type: 'integer', minimum: 1 },
-      },
-      required: ['kind', 'channel', 'bus'],
-    },
-  ],
-}
-
-export const mixValue = {
-  type: 'object',
-  properties: {
-    target,
-    param: {
-      type: 'string',
-      enum: ['on', 'level'],
-      description:
-        '`on`: the mute switch (false mutes); not on X Air sends, which have no switch. `level`: dB from -90 (-∞) to +10.',
-    },
-    value: { oneOf: [{ type: 'boolean' }, { type: 'number' }] },
-  },
-  required: ['target', 'param', 'value'],
-}
-
-const applyResult = {
-  type: 'object',
-  properties: {
-    applied: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          change: mixValue,
-          before: {
-            oneOf: [{ type: 'boolean' }, { type: 'number' }],
-            description: 'What the console had: what an undo writes back.',
-          },
-          after: {
-            oneOf: [{ type: 'boolean' }, { type: 'number' }],
-            description: 'What the console read back after the write.',
-          },
-        },
-      },
-    },
-    failed: {
-      type: ['object', 'null'],
-      description:
-        'The change the console did not take; the ones after it were not written.',
-      properties: { change: mixValue, error: { type: 'string' } },
-    },
   },
 }
 
@@ -203,7 +122,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: 'Change the mix',
       description:
-        'Writes typed mix values to the console, in order, each read back. All are checked first: a channel or bus the console lacks, or a level out of range, refuses the request (400) and writes nothing. There is no raw OSC. Each applied value returns what the console had before, for an undo. Needs `mixing.control`.',
+        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first: a channel or bus the console lacks, or a level out of range, refuses the request (400) and writes nothing. There is no raw OSC. Needs `mixing.control`.",
       security,
       requestBody: {
         required: true,
@@ -230,7 +149,10 @@ export const mixingPaths = {
       responses: {
         '200': {
           description: 'Every change was applied',
-          content: json({ type: 'object', properties: { data: applyResult } }),
+          content: json({
+            type: 'object',
+            properties: { data: trackedResult },
+          }),
         },
         '400': {
           description: 'A change the console cannot take',
@@ -243,7 +165,10 @@ export const mixingPaths = {
         '502': {
           description:
             'The console did not take a change: `failed` says which; `applied` lists those written before it',
-          content: json({ type: 'object', properties: { data: applyResult } }),
+          content: json({
+            type: 'object',
+            properties: { data: trackedResult },
+          }),
         },
       },
     },

@@ -1,0 +1,137 @@
+{
+  "title": "Mixaj",
+  "tabs": {
+    "service": "Slujbă",
+    "mixer": "Mixer",
+    "mixes": "Mixaje",
+    "setup": "Configurare"
+  },
+  "state": {
+    "disconnected": "Mixer deconectat",
+    "connecting": "Se conectează…",
+    "connected": "Conectat",
+    "reconnecting": "Mixerul nu răspunde"
+  },
+  "strip": {
+    "mute": "Mut",
+    "muteLabel": "Mut {{name}}",
+    "faderLabel": "Fader {{name}}",
+    "channel": "Canal {{number}}",
+    "bus": "Bus {{number}}",
+    "main": "Principal"
+  },
+  "errors": {
+    "noPermission": "Nu ai dreptul să modifici mixerul.",
+    "notConnected": "Mixerul nu răspunde, așa că modificarea nu s-a făcut.",
+    "consoleRefused": "Mixerul nu a primit modificarea. Încearcă din nou.",
+    "generic": "A apărut o problemă în legătura cu mixerul. Încearcă din nou."
+  },
+  "empty": {
+    "loading": "Se citește mixerul…",
+    "connecting": "Se conectează la mixer…",
+    "notAnsweringTitle": "Mixerul nu răspunde",
+    "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
+    "disconnectedTitle": "Niciun mixer conectat",
+    "disconnectedHint": "Conectează mixerul bisericii din Configurare sau încearcă mixerul de exersare.",
+    "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
+    "openSetup": "Deschide Configurare"
+  },
+  "notice": {
+    "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
+    "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
+    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici."
+  },
+  "service": {
+    "strips": "Canale"
+  },
+  "mixer": {
+    "channels": "Canale",
+    "buses": "Bus-uri"
+  },
+  "setup": {
+    "connect": "Conectează",
+    "current": {
+      "title": "Mixerul acestui calculator",
+      "none": "Încă nu ai ales un mixer. Caută-l mai jos sau scrie-i adresa.",
+      "firmware": "Firmware {{version}}",
+      "disconnect": "Deconectează"
+    },
+    "errors": {
+      "no_answer": "Nu a răspuns nimic la această adresă. Verifică dacă mixerul e pornit și în aceeași rețea.",
+      "connect_failed": "Calculatorul nu a putut deschide conexiunea. Repornește Church Hub și încearcă din nou."
+    },
+    "find": {
+      "title": "Caută un mixer",
+      "description": "Caută mixere X32, M32 și X Air în rețeaua acestui calculator.",
+      "search": "Caută",
+      "searching": "Se caută…",
+      "failed": "Căutarea nu a mers. Încearcă din nou.",
+      "none": "Niciun mixer nu a răspuns. Verifică dacă e pornit și în aceeași rețea sau scrie-i adresa.",
+      "connected": "Conectat"
+    },
+    "address": {
+      "title": "Conectează după adresă",
+      "description": "Adresa IP a mixerului o găsești în setările lui de rețea.",
+      "kind": "Mixer",
+      "x32": "X32 sau M32",
+      "xair": "X Air (XR12, XR16, XR18, MR18)",
+      "host": "Adresă IP",
+      "port": "Port"
+    },
+    "practice": {
+      "title": "Mixer de exersare",
+      "description": "Un X32 de probă, cu o mică formație, ca să înveți mixajul fără să atingi sunetul real.",
+      "use": "Folosește mixerul de exersare",
+      "inUse": "În folosință"
+    }
+  },
+  "changes": {
+    "title": "Modificări",
+    "close": "Închide modificările",
+    "loading": "Se citesc modificările…",
+    "empty": "Nicio modificare încă. Aici apare fiecare modificare a mixerului, cu Anulează.",
+    "older": "Arată mai vechi",
+    "undo": "Anulează",
+    "undoLabel": "Anulează modificarea la {{name}}",
+    "undoAll": "Anulează toate {{count}}",
+    "undoneTag": "Anulată",
+    "undoAnyway": "Anulează oricum",
+    "changedSince": "Nu s-a anulat: între timp a fost modificată din nou.",
+    "notUndoable": "Această modificare nu se poate anula.",
+    "partlyUndone_one": "Anulat, în afară de {{count}} modificare făcută din nou între timp.",
+    "partlyUndone_few": "Anulat, în afară de {{count}} modificări făcute din nou între timp.",
+    "partlyUndone_other": "Anulat, în afară de {{count}} de modificări făcute din nou între timp.",
+    "heldCount_one": "{{count}} ținut",
+    "heldCount_few": "{{count}} ținute",
+    "heldCount_other": "{{count}} ținute",
+    "send": "{{channel}} → {{bus}}",
+    "on": "Pornit",
+    "muted": "Mut",
+    "unknown": "?",
+    "param": {
+      "level": "Fader",
+      "on": "Mut"
+    },
+    "source": {
+      "operator": "Cineva din Church Hub",
+      "automation": "Automat",
+      "undo": "Anulare",
+      "ai": "Asistent",
+      "console": "Din mixer"
+    },
+    "skipped": {
+      "locked": "Nefăcută: ținută manual",
+      "protected": "Nefăcută: protejat",
+      "step_too_large": "Nefăcută: salt prea mare",
+      "rate_limited": "Nefăcută: prea multe deodată"
+    },
+    "locks": {
+      "hint": "Automatizarea nu le atinge până nu le eliberezi.",
+      "resume": "Eliberează",
+      "resumeAll": "Eliberează tot",
+      "title_one": "{{count}} control ținut manual",
+      "title_few": "{{count}} controale ținute manual",
+      "title_other": "{{count}} de controale ținute manual"
+    }
+  }
+}

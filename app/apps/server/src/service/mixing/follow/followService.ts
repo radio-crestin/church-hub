@@ -4,9 +4,9 @@ import { applyAutomation } from './applyAutomation'
 import { activeLayers, effectiveMix } from './effectiveMix'
 import { isFollowing } from './followingSwitch'
 import { mixDifferences } from './mixDifferences'
-import { mixValueKey } from './mixValueKey'
 import { getServiceMoment } from './serviceMoment'
 import type { EffectiveMixValue } from './types'
+import { mixValueKey } from '../changes/mixValueKey'
 import { getMixingStatus } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
 import { mixValueAddress } from '../console/mixValueAddress'
@@ -51,6 +51,7 @@ async function followOnce(reason: string): Promise<void> {
   mixingLogger.info('Following the service', {
     reason,
     applied: result.applied.length,
+    skipped: result.skipped.length,
     failed: result.failed,
   })
 }

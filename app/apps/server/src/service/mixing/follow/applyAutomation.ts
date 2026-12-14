@@ -1,4 +1,4 @@
-import { applyMix } from '../console/applyMix'
+import { applyTracked } from '../changes/applyTracked'
 import type { MixValue } from '../types'
 
 interface AutomationChange {
@@ -8,10 +8,9 @@ interface AutomationChange {
 }
 
 /**
- * Writes the following's changes as one group. Until Changes (applyTracked)
- * is on release/mixing this calls applyMix; then it becomes
- * `applyTracked({ ...change, source: 'automation' })`, which skips the
- * operator's locked parameters.
+ * Writes one follow step as one change group. The default mix and its
+ * overrides are what the user saved (`userRule`): the protected-strip and
+ * step limits don't apply; the operator's locks and the rate limit do.
  */
-export const applyAutomation = ({ changes }: AutomationChange) =>
-  applyMix(changes)
+export const applyAutomation = (change: AutomationChange) =>
+  applyTracked({ ...change, source: 'automation', userRule: true })

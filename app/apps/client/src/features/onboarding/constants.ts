@@ -17,6 +17,7 @@ export const ONBOARDING_FEATURES: BuiltInMenuItemId[] = [
   'music',
   'song_key',
   'live_translation',
+  'mixing',
 ]
 
 const ALL_STEPS = ['welcome', 'features', 'cloud', 'done'] as const

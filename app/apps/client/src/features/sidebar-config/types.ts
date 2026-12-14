@@ -31,6 +31,7 @@ export type BuiltInMenuItemId =
   | 'music'
   | 'song_key'
   | 'live_translation'
+  | 'mixing'
   | 'kiosk'
   | 'settings'
 
@@ -160,6 +161,8 @@ export interface BuiltInItemDefinition {
    * shows it when connected to the PC, else what it needs (PcOnlyPageGate).
    */
   pcOnly?: boolean
+  /** Left out of a phone's menu: the page needs a computer-sized screen (Mixing's strips). */
+  hiddenOnPhone?: boolean
 }
 
 /**
@@ -195,4 +198,6 @@ export interface ResolvedMenuItem {
   faviconBgColor?: string
   /** The section the operator put this page in; unset means its default one. */
   group?: SidebarGroupId
+  /** Left out of a phone's menu (see BuiltInItemDefinition). */
+  hiddenOnPhone?: boolean
 }

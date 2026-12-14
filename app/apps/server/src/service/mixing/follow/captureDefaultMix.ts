@@ -2,7 +2,7 @@ import { saveMixLayer } from './editMixLayers'
 import { readMixLayer } from './readMixLayers'
 import type { MixLayer } from './types'
 import { readMixState } from '../console/consoleConnection'
-import { readMixValue } from '../console/readMixValue'
+import { readMixValues } from '../console/readMixValues'
 import type { MixStrip, MixValue } from '../types'
 
 /** A fader to a tenth of a dB, as a person would set it. */
@@ -39,8 +39,8 @@ export async function captureDefaultMix(
 ): Promise<MixLayer> {
   const chosen = params ?? readMixLayer('default', '')?.values ?? null
   const values = chosen
-    ? await Promise.all(
-        chosen.map(async (value) => asSaved(value, await readMixValue(value))),
+    ? (await readMixValues(chosen)).map((current, i) =>
+        asSaved(chosen[i] as MixValue, current),
       )
     : everyStripValue()
   return saveMixLayer('default', '', values)

@@ -10,6 +10,7 @@ import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
+import { addMixingChanges } from './add-mixing-changes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addScheduleAutomation } from './add-schedule-automation'
@@ -514,6 +515,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The user's own song sources: S3 storage, publications, subscriptions.
   runStep('add_song_sources', 'Running add song sources migration', () =>
     addSongSources(rawDb),
+  )
+
+  // Mixing's change log and the operator's locks (Changes, Undo, Manual).
+  runStep('add_mixing_changes', 'Running add mixing changes migration', () =>
+    addMixingChanges(rawDb),
   )
 
   // The notifications history (song syncs, app updates), kept 60 days.

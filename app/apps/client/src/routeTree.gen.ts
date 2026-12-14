@@ -20,6 +20,7 @@ import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SchedulesIndexRouteImport } from './routes/schedules/index'
 import { Route as PresentIndexRouteImport } from './routes/present/index'
 import { Route as MusicIndexRouteImport } from './routes/music/index'
+import { Route as MixingIndexRouteImport } from './routes/mixing/index'
 import { Route as LivestreamIndexRouteImport } from './routes/livestream/index'
 import { Route as LiveTranslationIndexRouteImport } from './routes/live-translation/index'
 import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
@@ -136,6 +137,11 @@ const PresentIndexRoute = PresentIndexRouteImport.update({
 const MusicIndexRoute = MusicIndexRouteImport.update({
   id: '/music/',
   path: '/music/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MixingIndexRoute = MixingIndexRouteImport.update({
+  id: '/mixing/',
+  path: '/mixing/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LivestreamIndexRoute = LivestreamIndexRouteImport.update({
@@ -500,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
+  '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
   '/present/': typeof PresentIndexRoute
   '/schedules/': typeof SchedulesIndexRoute
@@ -569,6 +576,7 @@ export interface FileRoutesByTo {
   '/gallery': typeof GalleryIndexRoute
   '/live-translation': typeof LiveTranslationIndexRoute
   '/livestream': typeof LivestreamIndexRoute
+  '/mixing': typeof MixingIndexRoute
   '/music': typeof MusicIndexRoute
   '/present': typeof PresentIndexRoute
   '/schedules': typeof SchedulesIndexRoute
@@ -645,6 +653,7 @@ export interface FileRoutesById {
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
+  '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
   '/present/': typeof PresentIndexRoute
   '/schedules/': typeof SchedulesIndexRoute
@@ -722,6 +731,7 @@ export interface FileRouteTypes {
     | '/gallery/'
     | '/live-translation/'
     | '/livestream/'
+    | '/mixing/'
     | '/music/'
     | '/present/'
     | '/schedules/'
@@ -791,6 +801,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/live-translation'
     | '/livestream'
+    | '/mixing'
     | '/music'
     | '/present'
     | '/schedules'
@@ -866,6 +877,7 @@ export interface FileRouteTypes {
     | '/gallery/'
     | '/live-translation/'
     | '/livestream/'
+    | '/mixing/'
     | '/music/'
     | '/present/'
     | '/schedules/'
@@ -919,6 +931,7 @@ export interface RootRouteChildren {
   GalleryIndexRoute: typeof GalleryIndexRoute
   LiveTranslationIndexRoute: typeof LiveTranslationIndexRoute
   LivestreamIndexRoute: typeof LivestreamIndexRoute
+  MixingIndexRoute: typeof MixingIndexRoute
   MusicIndexRoute: typeof MusicIndexRoute
   PresentIndexRoute: typeof PresentIndexRoute
   SchedulesIndexRoute: typeof SchedulesIndexRoute
@@ -1007,6 +1020,13 @@ declare module '@tanstack/react-router' {
       path: '/music'
       fullPath: '/music/'
       preLoaderRoute: typeof MusicIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mixing/': {
+      id: '/mixing/'
+      path: '/mixing'
+      fullPath: '/mixing/'
+      preLoaderRoute: typeof MixingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/livestream/': {
@@ -1620,6 +1640,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalleryIndexRoute: GalleryIndexRoute,
   LiveTranslationIndexRoute: LiveTranslationIndexRoute,
   LivestreamIndexRoute: LivestreamIndexRoute,
+  MixingIndexRoute: MixingIndexRoute,
   MusicIndexRoute: MusicIndexRoute,
   PresentIndexRoute: PresentIndexRoute,
   SchedulesIndexRoute: SchedulesIndexRoute,

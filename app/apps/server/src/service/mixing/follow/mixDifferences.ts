@@ -1,6 +1,7 @@
 import { followBaseline } from './followBaseline'
 import type { EffectiveMixValue } from './types'
-import { readMixValue } from '../console/readMixValue'
+import { mixValueKey } from '../changes/mixValueKey'
+import { readMixValues } from '../console/readMixValues'
 import type { MixValue } from '../types'
 
 /** A fader read back can be a step off what was written. */
@@ -14,25 +15,31 @@ const sameValue = (a: boolean | number, b: boolean | number) =>
 const withValue = (value: MixValue, current: boolean | number) =>
   ({ ...value, value: current }) as MixValue
 
-/** What the console must get: the effective mix, plus the values no layer sets any more, back to what they were. */
-async function targetMix(
+/** The values no layer sets any more, as they were before an override set them (and forgets them). */
+function takeRestorations(
   effective: Map<string, EffectiveMixValue>,
   defaultKeys: Set<string>,
-): Promise<MixValue[]> {
-  const target = new Map<string, MixValue>()
+): MixValue[] {
+  const restore: MixValue[] = []
   for (const [key, original] of followBaseline) {
     if (effective.has(key) && !defaultKeys.has(key)) continue
     followBaseline.delete(key)
-    if (!effective.has(key)) target.set(key, original)
+    if (!effective.has(key)) restore.push(original)
   }
-  for (const [key, { value, scope }] of effective) {
-    const overridesOnly = scope !== 'default' && !defaultKeys.has(key)
-    if (overridesOnly && !followBaseline.has(key)) {
-      followBaseline.set(key, withValue(value, await readMixValue(value)))
-    }
-    target.set(key, value)
+  return restore
+}
+
+/** Remembers what the console has for a value only an override sets, the first time it does. */
+function rememberBefore(
+  { value, scope }: EffectiveMixValue,
+  current: boolean | number,
+  defaultKeys: Set<string>,
+): void {
+  const key = mixValueKey(value.target, value.param)
+  if (scope === 'default' || defaultKeys.has(key) || followBaseline.has(key)) {
+    return
   }
-  return [...target.values()]
+  followBaseline.set(key, withValue(value, current))
 }
 
 /**
@@ -44,9 +51,14 @@ export async function mixDifferences(
   effective: Map<string, EffectiveMixValue>,
   defaultKeys: Set<string>,
 ): Promise<MixValue[]> {
-  const changes: MixValue[] = []
-  for (const value of await targetMix(effective, defaultKeys)) {
-    if (!sameValue(await readMixValue(value), value.value)) changes.push(value)
-  }
-  return changes
+  const restore = takeRestorations(effective, defaultKeys)
+  const entries = [...effective.values()]
+  const wanted = [...entries.map((entry) => entry.value), ...restore]
+  const current = await readMixValues(wanted)
+  entries.forEach((entry, i) =>
+    rememberBefore(entry, current[i] as boolean | number, defaultKeys),
+  )
+  return wanted.filter(
+    (value, i) => !sameValue(current[i] as boolean | number, value.value),
+  )
 }

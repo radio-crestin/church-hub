@@ -1,4 +1,3 @@
-import { mixValueKey } from './mixValueKey'
 import { readMixLayer } from './readMixLayers'
 import {
   type EffectiveMixValue,
@@ -7,6 +6,7 @@ import {
   type MixLayerScope,
   type ServiceMoment,
 } from './types'
+import { mixValueKey } from '../changes/mixValueKey'
 
 function momentKey(scope: MixLayerScope, moment: ServiceMoment) {
   switch (scope) {
