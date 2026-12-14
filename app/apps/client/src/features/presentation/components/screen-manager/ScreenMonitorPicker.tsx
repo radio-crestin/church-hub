@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
-import { Combobox } from '~/ui/combobox/Combobox'
+import { Select } from '~/ui/select'
 import { useMonitors, useUpsertScreen } from '../../hooks'
 import type { Screen } from '../../types'
 import { identifyMonitors } from '../../utils/identifyMonitors'
@@ -103,7 +103,7 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Combobox
+        <Select
           options={
             options.some((option) => option.value === value)
               ? options
@@ -119,7 +119,6 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
           }
           value={value}
           onChange={handleChange}
-          allowClear={false}
           testId="screen-monitor-picker"
           disabled={upsertScreen.isPending}
           className="flex-1 min-w-48"

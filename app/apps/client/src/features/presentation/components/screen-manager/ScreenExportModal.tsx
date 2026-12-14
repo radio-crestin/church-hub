@@ -11,8 +11,8 @@ import { useTranslation } from 'react-i18next'
 
 import { getServerPort } from '~/config'
 import { Button } from '~/ui/button/Button'
-import { Combobox, type ComboboxOption } from '~/ui/combobox'
 import { Input } from '~/ui/input/Input'
+import { Select, type SelectOption } from '~/ui/select'
 import {
   getExternalInterfaces,
   type NetworkInterface,
@@ -48,8 +48,8 @@ export function ScreenExportModal({
   const [customUrl, setCustomUrl] = useState('')
 
   // Build dropdown options: localhost + interfaces + custom
-  const urlOptions: ComboboxOption[] = useMemo(() => {
-    const options: ComboboxOption[] = [
+  const urlOptions: SelectOption<number | string>[] = useMemo(() => {
+    const options: SelectOption<number | string>[] = [
       {
         value: LOCALHOST_VALUE,
         label: `${t('sections.screens.export.serverUrl.localhost')} (localhost:${getServerPort()})`,
@@ -268,12 +268,10 @@ export function ScreenExportModal({
               {t('sections.screens.export.serverUrl.label')}
             </label>
 
-            <Combobox
+            <Select
               options={urlOptions}
               value={selectedUrlOption}
               onChange={(val) => setSelectedUrlOption(val as string)}
-              allowClear={false}
-              portalContainer={dialogRef.current}
             />
 
             {/* Custom URL input - show when custom option selected */}
