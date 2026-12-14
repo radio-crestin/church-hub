@@ -61,7 +61,7 @@ A heartbeat asks `/info` every 3 s; two misses in a row make it `reconnecting` (
 
 ## The default mix and its overrides (`follow/`)
 
-A **mix layer** holds only the values it sets (`MixValue[]`), in `mix_layers` (this computer's, never synced): the `default` mix, and overrides per `scene` and per `song` (its id). A scene is one of Church Hub's own scenes (`obs_scenes`, made in the app or found in OBS), keyed by its `obsSceneName`: unique and never renamed (only its display name is), and the name OBS reports. Scenes work without OBS: switching one in Church Hub (the Live Stream page, a shortcut, a program's scene item, scene automation) goes through `switchScene`, which sets the current scene whether or not OBS is connected; that is what following hears. Deleting a scene removes its override. `affectsRoom` is true when a layer sets a channel's or the main mix's mute or fader.
+A **mix layer** holds only the values it sets (`MixValue[]`), in `mix_layers` (this computer's, never synced): the `default` mix, and overrides per `scene` and per `song` (its id). A scene is one of Church Hub's own scenes (`obs_scenes`, made in the app or found in OBS), keyed by its `obsSceneName`: unique and never renamed (only its display name is), and the name OBS reports. Scenes work without OBS: switching one in Church Hub (the Live Stream page, a shortcut, a program's scene item, scene automation) goes through `switchScene`, which sets the current scene whether or not OBS is connected; that is what following hears. Deleting a scene or a song never removes its override (that needs `mixing.control`): the layer stays, `orphaned: true` in `GET /api/mixing/mixes`, until someone removes it in Mixing; a scene created again under the same name uses it again. `affectsRoom` is true when a layer sets a channel's or the main mix's mute or fader.
 
 - **Effective mix** = default ← scene ← song, merged by parameter (`mixValueKey`): the later layer wins. Another trigger (the kind of content on screen, for churches without OBS) would be one more scope in `LAYER_ORDER` and `momentKey`.
 - **Leaving an override** (the user's rule, 2026-12-14: "go back to the default mix"): a value the default sets returns to the default's value; a value only an override set returns to what the console had before that override took it. So Sermon mutes the choir, Break has no rule, and the choir comes back as the default mix has it.
@@ -70,7 +70,7 @@ A **mix layer** holds only the values it sets (`MixValue[]`), in `mix_layers` (t
 
 | Route | Permission |
 | --- | --- |
-| `GET /api/mixing/mixes` → `MixLayer[]` `{ scope, key, values, affectsRoom, updatedAt }` | `mixing.view` |
+| `GET /api/mixing/mixes` → `MixLayer[]` `{ scope, key, values, affectsRoom, orphaned, updatedAt }` | `mixing.view` |
 | `PUT /api/mixing/mixes/{default \| scene/{name} \| song/{id}}` `{ values }` (400 bad value, 404 no such song) | `mixing.control` |
 | `PATCH /api/mixing/mixes/{…}` `{ set?: MixValue[], remove?: { target, param }[] }`: one setting at a time, the rest kept; creates the layer, removes it when left empty (`data: null`) | `mixing.control` |
 | `DELETE /api/mixing/mixes/{…}` (404 none) | `mixing.control` |
