@@ -90,6 +90,27 @@ test.describe('Show after Hide', () => {
     await expect(header(page).getByRole('button', { name: HIDE })).toBeVisible()
   })
 
+  test('the arrows leave a hidden song where it was hidden, so Show brings back that slide', async ({
+    page,
+    request,
+  }) => {
+    await presentSong(request, songId)
+    await page.goto('/present')
+    await expectLive(page, true)
+
+    await page.keyboard.press('Escape')
+    await expectLive(page, false)
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    // Both presses have reached the page (and would have reached the
+    // server) by the time Enter shows the song again.
+    await page.keyboard.press('Enter')
+    await expectLive(page, true)
+    expect(
+      (await presentation(request)).temporaryContent.data.currentSlideIndex,
+    ).toBe(0)
+  })
+
   test('Show brings back the song Hide hid', async ({ page, request }) => {
     await presentSong(request, songId)
     await page.goto('/present')
