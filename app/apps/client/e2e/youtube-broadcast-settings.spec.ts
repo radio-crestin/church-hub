@@ -13,6 +13,7 @@ import {
   type MockYouTubeApi,
   startMockYouTubeApi,
 } from './helpers/mock-youtube-api'
+import { selectOption } from './helpers/select-option'
 import { answeredNo } from './helpers/usage-data'
 
 /**
@@ -136,7 +137,7 @@ test('the YouTube settings start from the latest stream and are all sent', async
   )
 
   // The operator changes a few settings, then saves.
-  await page.getByTestId('youtube-latency').selectOption('ultraLow')
+  await selectOption(page.getByTestId('youtube-latency'), 'ultraLow')
   await page.getByTestId('youtube-auto-stop').click()
   await page.getByTestId('youtube-tags').fill('biserica, predica, live')
   await page.getByTestId('youtube-tags').blur()

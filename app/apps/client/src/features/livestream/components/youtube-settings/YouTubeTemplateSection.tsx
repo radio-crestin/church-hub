@@ -2,7 +2,7 @@ import { History } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
-import { Combobox } from '~/ui/combobox/Combobox'
+import { Select } from '~/ui/select'
 import { usePastBroadcasts } from '../../hooks'
 import { SettingField } from '../settings-page/SettingField'
 
@@ -33,7 +33,7 @@ export function YouTubeTemplateSection({
     >
       <SettingField label={t('youtubeSettings.template.pick')}>
         {() => (
-          <Combobox
+          <Select
             testId="youtube-template-picker"
             options={broadcasts.map((broadcast) => ({
               value: broadcast.broadcastId,
@@ -53,7 +53,6 @@ export function YouTubeTemplateSection({
                   : t('youtubeSettings.template.none')
             }
             disabled={isApplying || !broadcasts.length}
-            allowClear={false}
           />
         )}
       </SettingField>
