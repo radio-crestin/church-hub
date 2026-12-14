@@ -1457,6 +1457,12 @@
           "role": "Rol",
           "user": "Utilizator"
         },
+        "settingName": {
+          "search_synonyms": "Sinonime pentru căutare",
+          "sidebar_configuration": "Paginile din bara laterală",
+          "bible_reading_speed": "Viteza de citire",
+          "screen_links": "Linkuri pentru ecrane live"
+        },
         "needs": "Necesită {{permission}}",
         "needsSpecial": {
           "super_admin": "un superadministrator",

@@ -1433,6 +1433,12 @@
           "role": "Role",
           "user": "User"
         },
+        "settingName": {
+          "search_synonyms": "Search synonyms",
+          "sidebar_configuration": "Sidebar pages",
+          "bible_reading_speed": "Reading speed",
+          "screen_links": "Live screen links"
+        },
         "needs": "Requires {{permission}}",
         "needsSpecial": {
           "super_admin": "a super administrator",
