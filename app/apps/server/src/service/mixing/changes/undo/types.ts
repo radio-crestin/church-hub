@@ -1,4 +1,4 @@
-import type { MixValue } from '../../types'
+import type { MixParamValue, MixValue } from '../../types'
 import type { MixChange } from '../types'
 
 /**
@@ -9,7 +9,7 @@ import type { MixChange } from '../types'
 export interface UndoRefusal {
   changeId: number
   reason: 'changed_since' | 'already_undone' | 'not_undoable'
-  current?: boolean | number
+  current?: MixParamValue
 }
 
 export interface UndoResult {

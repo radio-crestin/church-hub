@@ -18,6 +18,7 @@ import { InstallAppItem } from '../../features/app-install/components/InstallApp
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useChatUnreadBadge } from '../../features/chat'
 import { useKioskSettings } from '../../features/kiosk'
+import { SidebarMusic } from '../../features/music'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
 import {
@@ -294,6 +295,8 @@ export function Sidebar({
             {/* Divider */}
             <div className="my-1.5 border-t border-line" />
 
+            {/* The music on the church computer, while a track is loaded */}
+            <SidebarMusic isCollapsed={isCollapsed} />
             {/* Only while the backend doesn't answer: changes not synced */}
             <BackendStatusIndicator isCollapsed={isCollapsed} />
             {/* Only while the database still fills in (a browser's first sync) */}

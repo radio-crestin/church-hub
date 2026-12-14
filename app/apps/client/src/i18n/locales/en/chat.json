@@ -14,12 +14,6 @@
     "placeholder": "Write a message",
     "send": "Send"
   },
-  "quickReplies": {
-    "label": "Quick replies",
-    "ok": "Ok",
-    "comingUp": "Coming up",
-    "notNow": "Not now"
-  },
   "errors": {
     "load": "Couldn’t load the messages.",
     "tooFast": "Too many messages at once. Wait a moment.",

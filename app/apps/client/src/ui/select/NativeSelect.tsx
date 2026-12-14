@@ -1,3 +1,5 @@
+import { ChevronDown } from 'lucide-react'
+
 interface NativeSelectProps<T extends string> {
   id: string
   value: T
@@ -7,7 +9,11 @@ interface NativeSelectProps<T extends string> {
   testId?: string
 }
 
-/** A short list to pick one value from, styled like the app's inputs. */
+/**
+ * A short list to pick one value from, the same field as the app's inputs.
+ * `appearance-none` matters: WebKit (the macOS desktop app) otherwise draws its
+ * own short, unfilled popup button and ignores the height and fill.
+ */
 export function NativeSelect<T extends string>({
   id,
   value,
@@ -17,19 +23,27 @@ export function NativeSelect<T extends string>({
   testId,
 }: NativeSelectProps<T>) {
   return (
-    <select
-      id={id}
-      value={value}
-      data-testid={testId}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value as T)}
-      className="w-full rounded-[10px] bg-field px-3 py-2 text-base md:text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:cursor-not-allowed disabled:text-fg-hint"
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <div className="relative w-full">
+      <select
+        id={id}
+        value={value}
+        data-testid={testId}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="h-9 w-full appearance-none truncate rounded-[10px] border-0 bg-field pl-3 pr-9 text-base md:text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden
+        size={16}
+        strokeWidth={1.75}
+        className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-label ${disabled ? 'opacity-50' : ''}`}
+      />
+    </div>
   )
 }

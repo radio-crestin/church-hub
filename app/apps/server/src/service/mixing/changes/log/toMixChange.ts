@@ -1,11 +1,11 @@
 import type { mixingChanges } from '../../../../db/schema'
-import type { MixValue } from '../../types'
+import type { MixParamValue, MixValue } from '../../types'
 import type { ChangeSource, MixChange, SkipReason } from '../types'
 
 type ChangeRow = typeof mixingChanges.$inferSelect
 
 const parse = (value: string | null) =>
-  value === null ? null : (JSON.parse(value) as boolean | number)
+  value === null ? null : (JSON.parse(value) as MixParamValue)
 
 export function toMixChange(
   row: ChangeRow,

@@ -11,12 +11,12 @@ import { startFakeAudioServer } from './helpers/fake-audio'
 import { stopMusic } from './helpers/stop-music'
 
 /**
- * The music playing on the church computer shows at the bottom of every page
- * but Music (which shows the same player in full): its title, which opens
- * Music, and its controls. A computer keeps it on pause too, with a button
- * that closes it until the music plays again; a phone shows it only while
- * the music plays, on top of the live controls and the tab bar. The bar
- * stands below the page, never over it. Stopped, it is gone.
+ * The music playing on the church computer shows on every page but Music
+ * (which shows the same player in full): its title, which opens Music, and
+ * its controls. A computer has it in the page header, playing or paused,
+ * with the volume, and nothing at the bottom. A phone has it at the bottom
+ * only while the music plays, on top of the live controls and the tab bar,
+ * below the page, never over it. Stopped, it is gone.
  */
 
 let stopFakeAudio: (() => void) | undefined
@@ -50,12 +50,11 @@ async function expectBelowThePage(page: Page, bar: Locator) {
   expect(area.bottom).toBeLessThanOrEqual((await box(bar)).top + 0.5)
 }
 
-test.describe('The music bar on a computer', () => {
+test.describe('The music playing on a computer', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('shows on pause too, closes until the music plays again, and goes when it stops', async ({
+  test('sits in the page header of every page, never at the bottom, playing or paused', async ({
     page,
-    context,
   }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/music')
@@ -65,65 +64,77 @@ test.describe('The music bar on a computer', () => {
     await trackRow(page).click()
     await expect(trackRow(page)).toHaveAttribute('data-current', 'true')
 
-    // Music shows the player in full: no bar there.
-    const bar = page.getByTestId('music-bar')
-    await expect(bar).toHaveCount(0)
+    // Music shows the player in full: nothing in its header.
+    const nowPlaying = page.getByTestId('header-music')
+    await expect(nowPlaying).toHaveCount(0)
 
+    // Page after page, in the header, and no bar at the bottom.
+    for (const pageId of [
+      'songs',
+      'bible',
+      'schedules',
+      'gallery',
+      'present',
+    ]) {
+      await page.getByTestId(`sidebar-link-${pageId}`).click()
+      await expect(page).toHaveURL(new RegExp(`/${pageId}`))
+      await expect(
+        page.getByTestId('page-header').getByTestId('header-music'),
+      ).toBeVisible()
+      await expect(page.getByTestId('music-bar')).toHaveCount(0)
+    }
     await page.getByTestId('sidebar-link-songs').click()
-    await expect(page).toHaveURL(/\/songs/)
-    await expect(bar).toBeVisible()
-    await expect(bar).toHaveAttribute('data-state', 'playing')
+    await expect(nowPlaying).toHaveAttribute('data-state', 'playing')
     await expect(
-      page.getByRole('region', { name: 'Now playing' }),
+      page.getByRole('group', { name: 'Now playing' }).first(),
     ).toBeVisible()
-    await expect(bar.getByTestId('music-bar-title')).toHaveText(AMAZING)
-    await expect(bar.getByTestId('music-bar-track')).toHaveAccessibleName(
-      `${AMAZING}, open in Music`,
+    await expect(nowPlaying.getByTestId('header-music-track-title')).toHaveText(
+      AMAZING,
     )
-    await expect(bar.getByTestId('music-progress')).toBeVisible()
-    await expectBelowThePage(page, bar)
-    expect((await box(bar)).bottom).toBeLessThanOrEqual(900.5)
+    await expect(
+      nowPlaying.getByTestId('header-music-track'),
+    ).toHaveAccessibleName(`${AMAZING}, open in Music`)
 
     // Paused, it stays; the keyboard reaches its buttons.
-    await bar.getByTestId('music-bar-track').focus()
+    await nowPlaying.getByTestId('header-music-track').focus()
     await page.keyboard.press('Tab')
-    const playPause = bar.getByTestId('music-play-pause')
-    await expect(playPause).toBeFocused()
+    const toggle = nowPlaying.getByTestId('header-music-play-pause')
+    await expect(toggle).toBeFocused()
+    await expect(toggle).toHaveAccessibleName(`Pause ${AMAZING}`)
     await page.keyboard.press('Enter')
-    await expect(bar).toHaveAttribute('data-state', 'paused')
-    await expect(playPause).toHaveAccessibleName('Play')
+    await expect(nowPlaying).toHaveAttribute('data-state', 'paused')
+    await expect(toggle).toHaveAccessibleName(`Play ${AMAZING}`)
+    await expect(page.getByTestId('music-bar')).toHaveCount(0)
 
-    // Closed, it stays closed from page to page.
-    await bar.getByRole('button', { name: 'Close the music player' }).click()
-    await expect(bar).toHaveCount(0)
-    await page.getByTestId('sidebar-link-bible').click()
-    await expect(page).toHaveURL(/\/bible/)
-    await expect(bar).toHaveCount(0)
-
-    // The music plays again (here from another device): the bar is back.
-    const otherDevice = await context.newPage()
-    await setAppLanguage(otherDevice, 'en')
-    await otherDevice.goto('/music')
-    const toggle = trackRow(otherDevice).getByTestId('music-current-toggle')
-    await expect(toggle).toHaveAttribute('data-state', 'paused', {
-      timeout: 20_000,
-    })
-    await trackRow(otherDevice).hover()
-    await toggle.click()
-    await expect(bar).toBeVisible()
-    await expect(bar).toHaveAttribute('data-state', 'playing')
+    // Its volume is the player's: the sidebar's slider follows.
+    await nowPlaying.getByTestId('header-music-volume').click()
+    const volume = page
+      .getByTestId('header-music-volume-panel')
+      .getByRole('slider', { name: 'Volume' })
+    await expect(volume).toBeInViewport()
+    const startVolume = await volume.inputValue()
+    const nextVolume = startVolume === '0.3' ? '0.6' : '0.3'
+    await volume.fill(nextVolume)
+    await page.keyboard.press('Escape')
+    await page.getByTestId('sidebar-music-volume').click()
+    const sidebarVolume = page
+      .getByTestId('sidebar-music-volume-panel')
+      .getByRole('slider', { name: 'Volume' })
+    await expect(sidebarVolume).toHaveValue(nextVolume)
+    await sidebarVolume.fill(startVolume)
+    await page.keyboard.press('Escape')
 
     // Its title opens Music.
-    await bar.getByTestId('music-bar-track').click()
+    await nowPlaying.getByTestId('header-music-track').click()
     await expect(page).toHaveURL(/\/music$/)
-    await expect(bar).toHaveCount(0)
+    await expect(nowPlaying).toHaveCount(0)
 
-    // Stopped (the queue cleared on the other device): gone.
+    // Stopped: gone from the headers.
+    await page.getByTestId('sidebar-music-stop').click()
     await page.getByTestId('sidebar-link-songs').click()
-    await expect(bar).toBeVisible()
-    await otherDevice.getByTestId('music-clear-queue').click()
-    await expect(bar).toHaveCount(0)
-    await otherDevice.close()
+    await expect(page).toHaveURL(/\/songs/)
+    await expect(page.getByTestId('page-header')).toBeVisible()
+    await expect(nowPlaying).toHaveCount(0)
   })
 })
 
@@ -167,9 +178,9 @@ test.describe('The music bar on a phone', () => {
     // On the songs list: the bar, then what is live, then the tab bar.
     await page.getByTestId('mobile-tab-songs').tap()
     await expect(bar).toBeVisible()
-    await expect(bar.getByTestId('music-bar-title')).toHaveText(AMAZING)
+    await expect(bar.getByTestId('music-bar-track-title')).toHaveText(AMAZING)
     await expect(bar.getByTestId('music-bar-progress')).toBeAttached()
-    await expect(bar.getByTestId('music-bar-close')).toHaveCount(0)
+    await expect(page.getByTestId('header-music')).toBeHidden()
     const strip = page.getByTestId('mobile-live-strip')
     const tabBar = page.getByTestId('mobile-tab-bar')
     await expect(strip).toBeVisible()
@@ -208,7 +219,7 @@ test.describe('The music bar on a phone', () => {
 
     // Paused from the bar, it goes: a phone shows it only while music plays.
     await page.getByTestId('mobile-tab-songs').tap()
-    await expect(bar).toHaveAttribute('data-state', 'playing')
+    await expect(bar).toBeVisible()
     await bar.getByTestId('music-play-pause').tap()
     await expect(bar).toHaveCount(0)
     await page.goto('/music')

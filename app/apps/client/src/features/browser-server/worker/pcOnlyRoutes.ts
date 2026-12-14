@@ -49,15 +49,55 @@ const PC_ONLY_PATHS = [
   /^\/api\/users\/\d+\/password$/,
 ]
 
+/**
+ * What the demo simulates on its own server: the mixer (the demo mixer, an
+ * X32 in memory), but never a search of the network for one; the music
+ * library (its sample hymns, its playlists) and player, but never a folder
+ * added from the PC's disk; and what the live stream page reads that the
+ * server keeps itself (its settings and scenes; its stream engine and
+ * upload, idle) and a scene switched (kept without OBS). Its OBS and
+ * YouTube are stand-ins (demo/demoLivestream).
+ */
+const DEMO_SIMULATED_PREFIXES = ['/api/mixing', '/api/music']
+const DEMO_PC_ONLY_PREFIXES = ['/api/mixing/discover']
+const DEMO_READ_ONLY_PREFIXES = ['/api/music/folders']
+const DEMO_LIVESTREAM_READS = [
+  '/api/livestream/obs/scenes',
+  '/api/livestream/obs/config',
+  '/api/livestream/obs/scene-automation',
+  '/api/livestream/youtube/config',
+  '/api/livestream/source/config',
+  '/api/livestream/source/status',
+  '/api/livestream/hls/config',
+  '/api/livestream/hls/status',
+]
+const DEMO_SCENE_SWITCH = /^\/api\/livestream\/obs\/scene\/[^/]+$/
+
 const NEEDS_CHURCH_PC = 'needs_church_pc'
+
+const underAny = (pathname: string, prefixes: string[]) =>
+  prefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
 
 export function needsChurchPc(pathname: string): boolean {
   return (
     PC_ONLY_PATHS.some((path) => path.test(pathname)) ||
-    PC_ONLY_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )
+    underAny(pathname, PC_ONLY_PREFIXES)
   )
+}
+
+function simulatedInDemo(pathname: string, method: string): boolean {
+  if (underAny(pathname, DEMO_PC_ONLY_PREFIXES)) return false
+  if (underAny(pathname, DEMO_READ_ONLY_PREFIXES)) return method === 'GET'
+  if (underAny(pathname, DEMO_SIMULATED_PREFIXES)) return true
+  if (method === 'POST') return DEMO_SCENE_SWITCH.test(pathname)
+  return method === 'GET' && DEMO_LIVESTREAM_READS.includes(pathname)
+}
+
+/** The same in the demo, less what it simulates. */
+export function needsChurchPcInDemo(pathname: string, method: string): boolean {
+  return needsChurchPc(pathname) && !simulatedInDemo(pathname, method)
 }
 
 export function needsChurchPcResponse(): Response {

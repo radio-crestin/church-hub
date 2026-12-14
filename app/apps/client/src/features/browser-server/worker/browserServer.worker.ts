@@ -12,6 +12,7 @@ import { DatabaseHeldError, releaseStorage, type Storage } from './database'
 import { startDemoStandIns } from './demo/startDemoStandIns'
 import { fillLibrary, stopFillingLibrary } from './fillLibrary'
 import { forgetChurchFiles } from './forgetChurchFiles'
+import { needsChurchPc, needsChurchPcInDemo } from './pcOnlyRoutes'
 import type {
   BootMessage,
   ConnectMessage,
@@ -31,6 +32,7 @@ import {
   startLiveSync,
   stopLiveSync,
 } from '../../../../../server/src/service/live-sync'
+import { startMixing } from '../../../../../server/src/service/mixing'
 import { createTunnelSession } from '../../../../../server/src/service/remote-access/tunnelSession'
 import { cloudSyncSettled } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { onTokenRefused } from '../../../../../server/src/service/sync/cloud/tokenRefused'
@@ -70,10 +72,12 @@ async function start(message: StartMessage): Promise<void> {
       report({ type: 'progress', step }),
     )
     storage = booted.storage
+    const isDemo = message.mode === 'demo'
     target = workerTarget(
       createFetchHandler(),
       (answer) => answerDurably(booted.storage, answer),
-      message.mode === 'demo' ? startDemoStandIns() : undefined,
+      isDemo ? needsChurchPcInDemo : needsChurchPc,
+      isDemo ? startDemoStandIns() : undefined,
     )
     session = createTunnelSession(post, target)
     post({
@@ -82,6 +86,8 @@ async function start(message: StartMessage): Promise<void> {
       persistent: storage.pool !== null,
     })
     tabs?.serve(target, booted.userToken)
+    // The demo's mixer: the demo mixer, simulated in this worker.
+    if (isDemo) void startMixing()
     // The church's screens, in step with its other devices (T-3044).
     if (message.mode === 'church') {
       startLiveSync({

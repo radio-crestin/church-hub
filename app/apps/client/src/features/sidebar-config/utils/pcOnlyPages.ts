@@ -11,10 +11,3 @@ export function pcOnlyPageAt(pathname: string): BuiltInMenuItemId | undefined {
     ({ to }) => pathname === to || pathname.startsWith(`${to}/`),
   )?.id
 }
-
-/** The church computer's pages the demo runs on stand-ins (no sound, no OBS). */
-const SIMULATED_IN_DEMO: BuiltInMenuItemId[] = ['music', 'livestream']
-
-export function simulatedInDemo(pageId: BuiltInMenuItemId): boolean {
-  return SIMULATED_IN_DEMO.includes(pageId)
-}

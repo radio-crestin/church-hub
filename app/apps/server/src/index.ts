@@ -61,8 +61,7 @@ import {
   shutdownMIDI,
 } from './service/midi'
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
-import { onMixingEvent, startMixing } from './service/mixing'
-import { startFollowing } from './service/mixing/follow'
+import { startMixing } from './service/mixing'
 import {
   initializeMusicPlayer,
   shutdownMusicPlayer,
@@ -118,7 +117,6 @@ import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
   broadcastMIDIMessage,
-  broadcastMixingChanged,
   handleWebSocketClose,
   handleWebSocketMessage,
   handleWebSocketOpen,
@@ -543,12 +541,7 @@ async function startRealServer(): Promise<void> {
   void initializeMIDI()
   logTiming('init_midi', t)
 
-  // Mixing: pages hear that the mixer changed and read it again through the
-  // permission-checked API; the mix follows the service (default mix and
-  // overrides); this computer's console connects again (not awaited: it may
-  // not answer yet).
-  onMixingEvent(broadcastMixingChanged)
-  startFollowing()
+  // Mixing (not awaited: the console may not answer yet).
   void startMixing()
 
   // Load MIDI shortcuts configuration from database
@@ -591,7 +584,6 @@ async function startRealServer(): Promise<void> {
     }
   })
 
-  // Music commands from the pages drive the player; its state reaches them
   wireMusicPlayer()
 
   // A presentation's music item starts as the step after it goes up

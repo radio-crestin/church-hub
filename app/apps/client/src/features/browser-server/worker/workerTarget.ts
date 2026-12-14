@@ -15,13 +15,11 @@ import {
 
 type HandleRequest = (req: Request, server: FetchServer) => Promise<Response>
 
-/** What the demo puts in place of the church PC (demo/startDemoStandIns). */
-export interface PcStandIns {
-  /** A PC-only route a stand-in answers itself; null: not one of theirs. */
-  answer(url: URL, init?: RequestInit): Promise<Response> | null
-  /** A PC-only route the server answers as on the PC, on the stand-ins. */
-  serves(url: URL, method: string): boolean
-}
+/**
+ * A church PC route the demo's stand-ins answer themselves (its OBS and
+ * YouTube, demo/startDemoStandIns); null: not one of theirs.
+ */
+export type StandIn = (url: URL, init: RequestInit) => Promise<Response> | null
 
 /**
  * Where the server sees its requests come from: this machine. The page is
@@ -106,18 +104,20 @@ class WorkerSocket implements TunnelSocket {
 /**
  * Where the page's tunnel replays in this worker: the server's own fetch
  * handler, each request as the server runs it (its own acting user), and
- * the routes only the church PC has refused first (but those the demo's
- * stand-ins answer, `standIns`). Gallery files come from
+ * the routes only the church PC has refused first. Gallery files come from
  * the church's bucket (the server redirects there: no copy is kept in this
  * browser). Each
  * request counts as in flight until answered: background work (a first
  * sync, the Bible's seed) waits for it (requestPriority); `answer` wraps
- * each (answerDurably: what it wrote is on storage before it answers).
+ * each (answerDurably: what it wrote is on storage before it answers);
+ * `pcOnly` says which routes are refused (the demo's: needsChurchPcInDemo),
+ * after the demo's `standIn` has answered its own.
  */
 export function workerTarget(
   handleRequest: HandleRequest,
   answer: <T>(request: () => Promise<T>) => Promise<T> = (request) => request(),
-  standIns?: PcStandIns,
+  pcOnly: (pathname: string, method: string) => boolean = needsChurchPc,
+  standIn?: StandIn,
 ): TunnelTarget {
   const server = {
     port: 0,
@@ -127,12 +127,10 @@ export function workerTarget(
   return {
     origin: ORIGIN,
     fetch: async (url, init) => {
-      if (needsChurchPc(url.pathname)) {
-        const standIn = standIns?.answer(url, init)
-        if (standIn) return standIn
-        if (!standIns?.serves(url, init.method ?? 'GET')) {
-          return needsChurchPcResponse()
-        }
+      const standInAnswer = standIn?.(url, init)
+      if (standInAnswer) return standInAnswer
+      if (pcOnly(url.pathname, init.method ?? 'GET')) {
+        return needsChurchPcResponse()
       }
       // Counted, so background work (a first sync) waits for it.
       return trackRequest(() =>

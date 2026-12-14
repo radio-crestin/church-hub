@@ -1,8 +1,8 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 /**
- * The practice mixer (an offline X32 with a small band patched in) through
- * /api/mixing: connect, read the strips, change the mix and read it back,
+ * The demo mixer (an X32 simulated in the server, with a church's channels)
+ * through /api/mixing: connect, read the strips, change the mix and read it back,
  * refuse what the console doesn't have, and disconnect.
  */
 
@@ -26,7 +26,7 @@ async function state(request: APIRequestContext) {
 const apply = (request: APIRequestContext, changes: unknown[]) =>
   request.post('/api/mixing/apply', { data: { changes } })
 
-test.describe('Mixing: the practice mixer', () => {
+test.describe('Mixing: the demo mixer', () => {
   test.afterAll(async ({ request }) => {
     await request.post('/api/mixing/disconnect')
   })
@@ -40,14 +40,32 @@ test.describe('Mixing: the practice mixer', () => {
     expect(status.state).toBe('connected')
     expect(status.console).toMatchObject({
       kind: 'practice',
-      model: 'X32 (mock)',
+      host: 'demo',
+      model: 'X32 (demo)',
     })
 
     const { channels, buses, main } = await state(request)
     expect(channels).toHaveLength(32)
     expect(buses).toHaveLength(16)
-    expect(channels[0]).toMatchObject({ id: 'ch/01', name: 'Kick' })
-    expect(channels[12]).toMatchObject({ id: 'ch/13', name: 'Lead Vox' })
+    expect(channels.slice(0, 16).map((strip) => strip.name)).toEqual([
+      'Pastor',
+      'Amvon',
+      'Voce 1',
+      'Voce 2',
+      'Voce 3',
+      'Voce 4',
+      'Cor 1',
+      'Cor 2',
+      'Pian',
+      'Orgă',
+      'Chitară',
+      'Bas',
+      'Tobe',
+      'Playback L',
+      'Playback R',
+      'Video',
+    ])
+    expect(buses[0]).toMatchObject({ id: 'bus/01', name: 'Monitor 1' })
     expect(main).toMatchObject({ id: 'main/st', kind: 'main' })
   })
 

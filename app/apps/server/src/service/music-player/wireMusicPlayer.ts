@@ -3,7 +3,9 @@ import {
   executeCommand,
   getPlayerState,
   refreshQueueState,
+  setLoop,
   setQueueOrder,
+  setStartAtZeroVolume,
   setStateCallback,
 } from './mpv-player'
 import {
@@ -107,6 +109,16 @@ export function wireMusicPlayer(): void {
           setQueueOrder(order)
           broadcastMusicState(getPlayerState())
         }
+        break
+      }
+      case 'music_loop': {
+        const { loop } = payload as { loop: boolean }
+        setLoop(loop === true)
+        break
+      }
+      case 'music_start_at_zero_volume': {
+        const { enabled } = payload as { enabled: boolean }
+        setStartAtZeroVolume(enabled === true)
         break
       }
       case 'music_get_state':

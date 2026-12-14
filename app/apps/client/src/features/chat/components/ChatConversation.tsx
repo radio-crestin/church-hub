@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { usePermissions } from '~/provider/permissions-provider'
 import { ChatComposer } from './ChatComposer'
 import { ChatMessageList } from './ChatMessageList'
-import { ChatQuickReplies } from './ChatQuickReplies'
 import { useChatIdentity } from '../hooks/useChatIdentity'
 import { useChatMessages } from '../hooks/useChatMessages'
 import { useMarkChatRead } from '../hooks/useMarkChatRead'
@@ -25,13 +23,9 @@ interface ChatConversationProps {
   variant?: keyof typeof COMPOSER_CLASS
 }
 
-/**
- * The messages and the line to write one, with quick replies for whoever
- * runs the projection. What is on screen counts as read.
- */
+/** The messages and the line to write one. What is on screen counts as read. */
 export function ChatConversation({ variant = 'panel' }: ChatConversationProps) {
   const { t } = useTranslation('chat')
-  const { hasPermission } = usePermissions()
   const { data: messages = [], isError } = useChatMessages()
   const { isMine } = useChatIdentity()
   const send = useSendChatMessage()
@@ -72,12 +66,6 @@ export function ChatConversation({ variant = 'panel' }: ChatConversationProps) {
           <p role="alert" className="text-sm text-fg-label">
             {error}
           </p>
-        )}
-        {hasPermission('control_room.control') && (
-          <ChatQuickReplies
-            onReply={(text) => void sendText(text)}
-            disabled={send.isPending}
-          />
         )}
         <ChatComposer onSend={sendText} isSending={send.isPending} />
       </div>

@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { isWebApp } from '~/config'
 import {
   ChurchPcPageState,
-  getAppRuntime,
   hasChurchPc,
   RemoteControlNotice,
 } from '~/features/app-runtime'
-import { pcOnlyPageAt, simulatedInDemo } from '../utils/pcOnlyPages'
+import { isSimulatedInDemo } from '~/features/demo'
+import { pcOnlyPageAt } from '../utils/pcOnlyPages'
 
 function PageWithNotice({
   text,
@@ -29,22 +29,21 @@ function PageWithNotice({
 /**
  * A page that runs on the church computer (Live Stream, Music, …). The web
  * app connected to the computer shows it with a line saying the computer
- * does the work; the demo shows its music and live stream on stand-ins,
- * with a line saying so; with no computer behind the app (the web app's
- * computer off, a guest on the web or a phone), what the page needs instead.
+ * does the work; with no computer behind the app (the web app's computer
+ * off, a guest on the web or a phone), what the page needs instead. The
+ * demo runs some itself (Mixing on the demo mixer; Music and Live stream
+ * on stand-ins, with a line saying what is simulated).
  */
 export function PcOnlyPageGate({ children }: { children: ReactNode }) {
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
   const { pathname } = useLocation()
   const pageId = pcOnlyPageAt(pathname)
 
   if (!pageId) return <>{children}</>
-  if (getAppRuntime() === 'demo' && simulatedInDemo(pageId)) {
-    return (
-      <PageWithNotice text={t(`churchPc.demo.${pageId}`)}>
-        {children}
-      </PageWithNotice>
-    )
+  if (isSimulatedInDemo(pageId)) {
+    const demoNotice = `churchPc.demo.${pageId}`
+    if (!i18n.exists(demoNotice, { ns: 'common' })) return <>{children}</>
+    return <PageWithNotice text={t(demoNotice)}>{children}</PageWithNotice>
   }
   if (!hasChurchPc()) {
     return <ChurchPcPageState reason={t(`churchPc.reasons.${pageId}`)} />
