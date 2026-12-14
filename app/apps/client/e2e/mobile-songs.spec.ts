@@ -86,6 +86,26 @@ test.describe('Songs on a phone', () => {
     await expect(tabs).toBeHidden()
   })
 
+  test('every tab shows its whole name, "Presentations" too', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await page.addInitScript(() => {
+      window.localStorage.setItem('church-hub-language', 'en')
+    })
+    await page.goto('/songs?fromSong=true')
+    await expect(page.getByTestId('mobile-tab-schedules')).toBeVisible()
+    for (const label of await page
+      .getByTestId('mobile-tab-bar')
+      .locator('span')
+      .all()) {
+      const clipped = await label.evaluate(
+        (el) => el.scrollWidth > el.clientWidth,
+      )
+      expect(clipped, await label.innerText()).toBe(false)
+    }
+  })
+
   test('the preview stays in view while a lower verse is shown', async ({
     page,
     request,

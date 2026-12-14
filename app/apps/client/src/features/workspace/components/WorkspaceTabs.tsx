@@ -58,6 +58,8 @@ export function WorkspaceTabs({
             {panel.render()}
           </div>
         ))}
+        {/* Each tab takes the width its name needs, so the long ones
+            ("Prezentări") keep their full name next to the short ones. */}
         {tabs.length > 1 && (
           <div role="tablist" className="flex gap-1 p-1 rounded-lg bg-field">
             {tabs.map((panel) => (
@@ -68,7 +70,7 @@ export function WorkspaceTabs({
                 aria-selected={panel.id === active?.id}
                 data-testid={`workspace-tab-${panel.id}`}
                 onClick={() => setActiveId(panel.id)}
-                className={`flex-1 min-w-0 truncate px-2 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`flex-auto min-w-0 truncate px-1.5 py-2 rounded-md text-sm font-medium transition-colors ${
                   panel.id === active?.id
                     ? 'bg-selected text-fg'
                     : 'text-fg-label hover:text-fg'

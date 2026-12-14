@@ -1217,7 +1217,13 @@ export function SchedulePresenter({
               }
             : undefined
         }
-        onSaved={() => refetch()}
+        onSaved={() => {
+          // Done: the slide is in, so the add menu stays closed.
+          setShowSlideModal(false)
+          setEditingSlideItem(null)
+          setQuickInsertAfterId(null)
+          refetch()
+        }}
       />
 
       {/* Edit as Text Modal */}

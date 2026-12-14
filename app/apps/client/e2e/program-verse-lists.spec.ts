@@ -107,7 +107,7 @@ test.describe('program readings accept comma verse lists', () => {
       const names = modal.getByPlaceholder(/^(Nume|Name)$/)
       const references = modal.getByPlaceholder(/Gen 1:1/)
 
-      await addEntry.click()
+      // The first reading is there when the modal opens.
       await names.nth(0).fill('Timeea')
       await references.nth(0).fill('Ioan 3:16,17')
       await expect(
@@ -130,10 +130,8 @@ test.describe('program readings accept comma verse lists', () => {
         )
         .toEqual(['Ioan 3:16-17', 'Ioan 3:16-18,20'])
 
-      // The add-item chooser stays open for the next item; close it.
-      const chooser = page.getByTestId('add-schedule-item-modal')
-      if (await chooser.isVisible()) await page.keyboard.press('Escape')
-      await expect(chooser).toBeHidden()
+      // Saved: the add-item chooser stays closed.
+      await expect(page.getByTestId('add-schedule-item-modal')).toBeHidden()
 
       // Edit the item and change only a name: the list must keep its gap.
       await page.getByText('Timeea', { exact: false }).first().click({

@@ -321,6 +321,7 @@
     "stop": "Stop",
     "stopDescription": "Stop the presentation and clear the screens.",
     "runError": "Couldn’t start the presentation. Try again.",
+    "runEmpty": "Add a song or Bible verses first, then start the presentation.",
     "menuDescription": "Set slide timing, repeat playback, and music volume. You can also start the presentation with Church Hub or use OBS to start and stop it.",
     "runningStep": "Running · {{step}}/{{count}}",
     "hide": "Hide automation",
