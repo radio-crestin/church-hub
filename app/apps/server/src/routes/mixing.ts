@@ -17,6 +17,7 @@ import {
   MixingInputError,
   MixingNotConnectedError,
   parseMixValues,
+  readConsoleSettings,
   readMixState,
   saveConsole,
 } from '../service/mixing'
@@ -67,6 +68,10 @@ async function answer(
       return Response.json({ data: getMixingStatus() })
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
+    case 'GET /api/mixing/settings': {
+      const prefix = url.searchParams.get('prefix') ?? ''
+      return Response.json({ data: await readConsoleSettings(prefix) })
+    }
     case 'POST /api/mixing/apply': {
       // A person's change: logged, and locked from automation until resumed.
       const result = await applyTracked({

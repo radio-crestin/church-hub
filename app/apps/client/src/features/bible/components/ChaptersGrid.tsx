@@ -1,25 +1,19 @@
-import { ArrowLeft, Loader2 } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { Loader2 } from 'lucide-react'
 
 import type { BibleChapter } from '../types'
 
 interface ChaptersGridProps {
-  bookName: string
   chapters: BibleChapter[]
   isLoading: boolean
   onSelectChapter: (chapter: number) => void
-  onGoBack: () => void
 }
 
+/** The book's chapters; its name is the page's title, its way back in the page's bar. */
 export function ChaptersGrid({
-  bookName,
   chapters,
   isLoading,
   onSelectChapter,
-  onGoBack,
 }: ChaptersGridProps) {
-  const { t } = useTranslation('bible')
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -29,18 +23,7 @@ export function ChaptersGrid({
   }
 
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={onGoBack}
-        className="flex items-center gap-1.5 text-sm text-fg-label hover:text-fg transition-colors"
-      >
-        <ArrowLeft size={16} strokeWidth={1.5} />
-        {t('navigation.back')}
-      </button>
-
-      <h3 className="text-sm font-medium text-fg">{bookName}</h3>
-
+    <div>
       <div className="grid grid-cols-6 gap-1.5">
         {chapters.map((chapter) => (
           <button

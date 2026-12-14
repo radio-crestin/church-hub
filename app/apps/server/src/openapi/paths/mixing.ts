@@ -117,6 +117,62 @@ export const mixingPaths = {
       },
     },
   },
+  '/api/mixing/settings': {
+    get: {
+      tags: ['Mixing'],
+      summary: 'Settings of a part of the console',
+      description:
+        "Every setting under a path of the connected console, with what it is (its description, type, range and unit, from the console's parameter table), the mix parameter that sets it (`target` and `param`, as POST /api/mixing/apply and the mixes take it) and the value the console has now. Needs `mixing.view`.",
+      security,
+      parameters: [
+        {
+          name: 'prefix',
+          in: 'query',
+          required: true,
+          schema: {
+            type: 'string',
+            examples: ['ch/01', 'bus/02', 'fx/1', 'dca'],
+          },
+          description:
+            'A strip (`ch/01`, `bus/01`, `main/st`, `lr`), an effect (`fx/1`), the DCAs (`dca`), the mute groups (`config/mute`). At most 400 settings at once.',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'The settings',
+          content: json({
+            type: 'object',
+            properties: {
+              data: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    target: mixValue.properties.target,
+                    param: mixValue.properties.param,
+                    address: { type: 'string', example: '/ch/01/eq/1/g' },
+                    description: { type: 'string' },
+                    type: {
+                      type: 'object',
+                      description:
+                        '`kind`: string, enum (`values`), int (`min`, `max`), linf (`min`, `max`, `step`), logf (`min`, `max`, `steps`), level (`minDb`, `maxDb`) or bitmap (`bits`).',
+                    },
+                    unit: { type: 'string', example: 'dB' },
+                    value: mixValue.properties.value,
+                  },
+                },
+              },
+            },
+          }),
+        },
+        '400': { description: 'Not a path', content: errorBody },
+        '409': {
+          description: 'The mixer is not connected',
+          content: errorBody,
+        },
+      },
+    },
+  },
   '/api/mixing/apply': {
     post: {
       tags: ['Mixing'],

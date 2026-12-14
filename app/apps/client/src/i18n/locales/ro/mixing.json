@@ -81,7 +81,8 @@
       "x32": "X32 sau M32",
       "xair": "X Air (XR12, XR16, XR18, MR18)",
       "host": "Adresă IP",
-      "port": "Port"
+      "port": "Port",
+      "needsHost": "Scrie adresa IP ca să te conectezi."
     },
     "demo": {
       "title": "Mixer demo (X32)",

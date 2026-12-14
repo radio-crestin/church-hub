@@ -90,6 +90,9 @@
     "removeFromQueue": "Scoate din lista de redare",
     "addSongsToQueue": "Adaugă piese în lista de redare, apoi apasă „Redă”.",
     "order": "Ordinea de redare",
+    "loop": "Repetă lista de redare",
+    "startAtZeroVolume": "Pornește muzica cu volumul la 0",
+    "startAtZeroVolumeHint": "La fiecare pornire, în locul ultimului volum folosit.",
     "orders": {
       "in_order": "În ordine",
       "random": "Aleator",
@@ -98,8 +101,7 @@
     }
   },
   "bar": {
-    "openMusic": "{{title}}, deschide în Muzică",
-    "close": "Închide bara de muzică"
+    "openMusic": "{{title}}, deschide în Muzică"
   },
   "controls": {
     "playTrack": "Redă „{{title}}”",

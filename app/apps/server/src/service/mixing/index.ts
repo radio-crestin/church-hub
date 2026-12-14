@@ -24,10 +24,14 @@ export {
   MixingInputError,
   MixingNotConnectedError,
 } from './console/mixingErrors'
+export {
+  type ConsoleSetting,
+  readConsoleSettings,
+} from './console/readConsoleSettings'
 export { readMixValues } from './console/readMixValues'
 export { DEMO_CONSOLE } from './demoConsole'
 export { onMixingEvent } from './mixingEvents'
-export { parseMixValue, parseMixValues } from './parseMixValues'
+export { parseMixParam, parseMixValue, parseMixValues } from './parseMixValues'
 export { forgetConsole, saveConsole } from './savedConsole'
 export { startMixing } from './startMixing'
 export type * from './types'
