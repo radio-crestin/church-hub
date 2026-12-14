@@ -158,9 +158,9 @@ export function EditSongBookmarksTextModal({
           {errors.length > 0 && (
             <div
               data-testid="bookmarks-text-errors"
-              className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20"
+              className="rounded-lg border border-warning/40 bg-warning-tint p-3"
             >
-              <div className="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-300">
+              <div className="flex items-center gap-1.5 text-sm font-medium text-warning">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 {t('bookmarks.textEdit.notSaved')}
               </div>
@@ -168,7 +168,7 @@ export function EditSongBookmarksTextModal({
                 {errors.map((error) => (
                   <li
                     key={`${error.line}-${error.content}`}
-                    className="text-xs text-amber-700 dark:text-amber-400 break-words"
+                    className="text-xs text-fg-body break-words"
                   >
                     <span className="font-mono">
                       {t('bookmarks.textEdit.line', { line: error.line })}

@@ -161,7 +161,7 @@ export function SystemTokenManager() {
                 ? t('sections.systemToken.regenerating')
                 : t('sections.systemToken.regenerate')}
             </button>
-            <p className="text-xs text-amber-600 dark:text-amber-400">
+            <p className="text-xs text-warning">
               {t('sections.systemToken.regenerateWarning')}
             </p>
           </div>

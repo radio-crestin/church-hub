@@ -1362,10 +1362,8 @@ export function SchedulePresenter({
               <p className="text-sm text-fg-label">
                 {t('import.message', { title: importData.schedule.title })}
               </p>
-              <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg">
-                <p className="text-sm text-amber-800 dark:text-amber-200">
-                  {t('import.warning')}
-                </p>
+              <div className="p-3 bg-warning-tint border border-warning/40 rounded-lg">
+                <p className="text-sm text-warning">{t('import.warning')}</p>
               </div>
               <div className="text-sm text-fg-label">
                 <p>
