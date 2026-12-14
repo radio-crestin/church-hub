@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
+import { stopMusic } from './helpers/stop-music'
 
 /**
  * The Music page in sections (T-904): each column is one panel, split into
@@ -17,6 +18,8 @@ test.beforeAll(async () => {
   stopFakeAudio = await startFakeAudioServer()
 })
 test.afterAll(() => stopFakeAudio?.())
+// The next spec on this server starts with no music playing.
+test.afterEach(({ page }) => stopMusic(page))
 
 const section = (page: Page, name: string) =>
   page.getByRole('region', { name, exact: true })

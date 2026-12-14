@@ -93,6 +93,10 @@
       "least_played": "Least played"
     }
   },
+  "bar": {
+    "openMusic": "{{title}}, open in Music",
+    "close": "Close the music player"
+  },
   "playlist": {
     "title": "Playlists",
     "create": "Create playlist",

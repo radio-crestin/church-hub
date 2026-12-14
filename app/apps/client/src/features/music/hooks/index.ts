@@ -1,4 +1,5 @@
 export * from './useLibraryTracks'
+export * from './useMusicBarShown'
 export * from './useMusicFiles'
 export * from './useMusicFolders'
 export * from './usePlaylists'

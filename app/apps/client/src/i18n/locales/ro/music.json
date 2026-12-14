@@ -96,6 +96,10 @@
       "least_played": "Cele mai rar redate"
     }
   },
+  "bar": {
+    "openMusic": "{{title}}, deschide în Muzică",
+    "close": "Închide bara de muzică"
+  },
   "playlist": {
     "title": "Playlisturi",
     "create": "Creează playlist",
