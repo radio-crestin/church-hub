@@ -4,7 +4,7 @@ import {
   useNavigate,
   useSearch,
 } from '@tanstack/react-router'
-import { Book, Bookmark, CalendarPlus, Loader2, Settings } from 'lucide-react'
+import { Book, CalendarPlus, Loader2, Settings } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -35,6 +35,11 @@ import {
   type VerseMenuTarget,
 } from '~/features/bible'
 import { BibleTopicsPanel } from '~/features/bible/topics'
+import { bibleBackTarget } from '~/features/bible/utils/bibleBackTarget'
+import {
+  type BibleLocation,
+  bibleLocationName,
+} from '~/features/bible/utils/bibleLocationName'
 import { getVerseSlideshow } from '~/features/bible/utils/getVerseSlideshow'
 import {
   useFocusSearchEvent,
@@ -79,11 +84,12 @@ import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { useHasPermission } from '~/ui/PermissionGate'
-import { PageHeader } from '~/ui/page'
+import { DetailPageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 
 /**
@@ -245,6 +251,10 @@ function BiblePage() {
   const navigatedInternallyRef = useRef(false)
   // Pending flag to detect internal navigation in URL sync effect
   const pendingInternalNavRef = useRef(false)
+  // The address's place, and the one before it while Back walks the history:
+  // the header's way back names it.
+  const urlLocationRef = useRef<BibleLocation>({})
+  const [cameFrom, setCameFrom] = useState<BibleLocation | null>(null)
 
   // Track screen size for responsive layout
   useEffect(() => {
@@ -292,6 +302,12 @@ function BiblePage() {
     } else {
       // External navigation - use hierarchical back (verses → chapters → books)
       navigatedInternallyRef.current = false
+    }
+    setCameFrom(navigatedInternallyRef.current ? urlLocationRef.current : null)
+    urlLocationRef.current = {
+      searchQuery: urlSearchQuery,
+      bookName: urlBookName,
+      chapter: urlChapter,
     }
 
     // Derive level from URL params
@@ -1523,21 +1539,23 @@ function BiblePage() {
   const isBooksLevelWithSearch =
     navigation.state.level === 'books' &&
     navigation.state.searchQuery.length > 0
+  // Its keys move what is on the screens: none for who only follows them.
+  const keyboardShortcutsEnabled =
+    canPresent &&
+    (isScheduleLive ||
+      isVersesLevel ||
+      isChaptersLevel ||
+      isBooksLevelWithSearch)
+  // Check if Bible content is actually displayed on screen (not just selected)
+  const isPresentingBible = tempContentType === 'bible'
   useBibleKeyboardShortcuts({
     onNextVerse: handleNextVerse,
     onPreviousVerse: handlePreviousVerse,
     onGoBack: handleGoBack,
     onHidePresentation: handleHidePresentation,
     onPresentSearched: handlePresentSearched,
-    // Its keys move what is on the screens: none for who only follows them.
-    enabled:
-      canPresent &&
-      (isScheduleLive ||
-        isVersesLevel ||
-        isChaptersLevel ||
-        isBooksLevelWithSearch),
-    // Check if Bible content is actually displayed on screen (not just selected)
-    isPresenting: tempContentType === 'bible',
+    enabled: keyboardShortcutsEnabled,
+    isPresenting: isPresentingBible,
     // Arrows are gated on the verses level; a live program step counts too, so
     // next/prev keeps walking the program even from the books or chapters view.
     isVersesLevel: isVersesLevel || isScheduleLive,
@@ -1632,7 +1650,6 @@ function BiblePage() {
               onPresentSearched={handlePresentSearched}
               onNextVerse={handleNextVerse}
               onPreviousVerse={handlePreviousVerse}
-              onGoBack={handleGoBack}
               focusTrigger={focusTrigger}
               onNavigateToBook={(bookId, bookName) => {
                 // Mark as internal navigation (from within Bible) so back uses
@@ -1771,6 +1788,19 @@ function BiblePage() {
 
   const editLayoutAction = useEditLayoutAction('bible')
 
+  const locationNames = {
+    bible: t('title'),
+    search: t('navigation.search'),
+  }
+  const { state } = navigation
+  const currentLocation: BibleLocation =
+    state.level === 'verses'
+      ? { bookName: state.bookName, chapter: state.chapter }
+      : state.level === 'chapters'
+        ? { bookName: state.bookName }
+        : {}
+  const backTarget = bibleBackTarget(navigation.state, cameFrom)
+
   const bookmarkLabel = isCurrentVerseBookmarked
     ? t('bookmarks.remove')
     : t('bookmarks.add')
@@ -1799,14 +1829,23 @@ function BiblePage() {
 
   return (
     <PagePermissionGuard permission="bible.view">
-      <div className="flex flex-col gap-4 h-full lg:overflow-hidden">
-        {/* Same single labelled menu as the song page, so both pages expose
-            their actions the same way. */}
-        <PageHeader
-          title={t('title')}
+      <div className="flex flex-col h-full lg:overflow-hidden">
+        <DetailPageHeader
+          back={
+            backTarget && (
+              <BackButton
+                destination={bibleLocationName(backTarget, locationNames)}
+                onClick={handleGoBack}
+                escapeGoesBack={keyboardShortcutsEnabled && !isPresentingBible}
+                testId="bible-back"
+              />
+            )
+          }
+          title={bibleLocationName(currentLocation, locationNames)}
+          // In the song page's order: what is on screen, proposals, the
+          // bookmark, the ⋯ menu, then proposing a change.
           actions={
-            <div className="flex items-center gap-2">
-              <ProposalsButton />
+            <>
               {verseOnScreen && (
                 <OpenOnScreenButton
                   itemLabel={`${verseOnScreen.bookName} ${verseOnScreen.chapter}:${verseOnScreen.verseIndex + 1}`}
@@ -1814,31 +1853,14 @@ function BiblePage() {
                   testId="bible-open-on-screen"
                 />
               )}
-              <button
-                type="button"
-                onClick={handleToggleBookmark}
+              <ProposalsButton />
+              <HeaderBookmarkButton
+                isBookmarked={isCurrentVerseBookmarked}
+                onToggle={handleToggleBookmark}
+                label={bookmarkLabel}
                 disabled={!focusedVerse}
-                aria-pressed={isCurrentVerseBookmarked}
-                aria-label={bookmarkLabel}
-                title={bookmarkLabel}
-                data-testid="bible-bookmark-toggle"
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-50 disabled:cursor-not-allowed ${
-                  isCurrentVerseBookmarked
-                    ? 'text-bookmark'
-                    : 'text-fg-label hover:text-fg'
-                }`}
-              >
-                {isCurrentVerseBookmarked ? (
-                  <Bookmark
-                    size={16}
-                    fill="currentColor"
-                    className="text-bookmark"
-                    strokeWidth={1.5}
-                  />
-                ) : (
-                  <Bookmark size={16} strokeWidth={1.5} />
-                )}
-              </button>
+                testId="bible-bookmark-toggle"
+              />
               <ActionMenu
                 items={bibleActionItems}
                 label={t('actionsMenu.trigger')}
@@ -1848,7 +1870,7 @@ function BiblePage() {
                 title={tProposals('proposeVerse')}
                 request={focusedVerseProposal}
               />
-            </div>
+            </>
           }
         />
 
@@ -1941,7 +1963,7 @@ function BiblePage() {
             </p>
             <Link
               to="/settings/bible/translations"
-              className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors"
+              className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors"
             >
               <Settings className="w-4 h-4" strokeWidth={1.5} />
               {t('actions.openSettings')}

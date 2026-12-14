@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import {
-  Bookmark,
   CalendarPlus,
   Compass,
   Download,
@@ -104,12 +103,12 @@ import {
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
-import { BackButton } from '~/ui/button'
-import { PhoneMenuButton } from '~/ui/layout/phone-menu-button'
+import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
+import { DetailPageHeader } from '~/ui/page'
 import { SegmentedTabs } from '~/ui/tabs'
 import { useToast } from '~/ui/toast'
 
@@ -1174,149 +1173,142 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     ...(isLargeScreen ? [editLayoutAction] : []),
   ]
 
+  const hasSongFacts =
+    !!song.category?.name || (song.presentationCount ?? 0) > 0 || !!song.keyLine
+
   return (
     <div
       // A phone's page fits the screen: the header stays, the slides scroll.
+      // Clipped, not hidden: a hidden overflow would be what the header sticks
+      // to, and it would sit lower than on the Bible.
       data-fits-page={isPhone || undefined}
-      className="flex flex-col h-full max-md:overflow-hidden lg:overflow-hidden"
+      className="flex flex-col h-full max-md:overflow-clip lg:overflow-hidden"
     >
-      {/* Header - Back button, title, and action buttons */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3 lg:mb-4 flex-shrink-0">
-        <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-3 lg:gap-4 min-w-0 flex-1">
-          <div className="flex items-center gap-2 lg:gap-4 min-w-0">
-            {/* On a phone the menu comes first, then the way back. */}
-            <PhoneMenuButton />
-            <BackButton
-              destination={tSidebar('navigation.songs')}
-              onClick={handleGoBack}
-              escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
-              testId="song-back"
-            />
-            <h1 className="text-base font-semibold text-fg truncate">
-              {song.title}
-            </h1>
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap pl-1 md:pl-0">
-            {song.category?.name && (
-              <button
-                type="button"
-                onClick={handleOpenCategoryDialog}
-                disabled={!canEditSong}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint"
-                title={canEditSong ? t('categoryDialog.title') : undefined}
-              >
-                <Tag className="w-3 h-3" />
-                {song.category.name}
-              </button>
-            )}
-            {song.presentationCount !== undefined &&
-              song.presentationCount > 0 && (
+      <DetailPageHeader
+        back={
+          <BackButton
+            destination={tSidebar('navigation.songs')}
+            onClick={handleGoBack}
+            escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
+            testId="song-back"
+          />
+        }
+        title={song.title}
+        meta={
+          hasSongFacts && (
+            <>
+              {song.category?.name && (
                 <button
                   type="button"
-                  onClick={() => setShowResetCountConfirm(true)}
+                  onClick={handleOpenCategoryDialog}
                   disabled={!canEditSong}
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint tabular-nums"
-                  title={canEditSong ? t('resetCountDialog.title') : undefined}
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint"
+                  title={canEditSong ? t('categoryDialog.title') : undefined}
                 >
-                  <Eye className="w-3 h-3" />
-                  {song.presentationCount}
+                  <Tag className="w-3 h-3" />
+                  {song.category.name}
                 </button>
               )}
-            {song.keyLine && (
+              {song.presentationCount !== undefined &&
+                song.presentationCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowResetCountConfirm(true)}
+                    disabled={!canEditSong}
+                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint tabular-nums"
+                    title={
+                      canEditSong ? t('resetCountDialog.title') : undefined
+                    }
+                  >
+                    <Eye className="w-3 h-3" />
+                    {song.presentationCount}
+                  </button>
+                )}
+              {song.keyLine && (
+                <button
+                  type="button"
+                  onClick={handleOpenKeyLineDialog}
+                  disabled={!canSetKey}
+                  data-testid="song-key-button"
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover font-medium text-key"
+                  title={canSetKey ? t('actions.setKeyLine') : undefined}
+                >
+                  <Music2 className="w-3 h-3" />
+                  {song.keyLine}
+                </button>
+              )}
+            </>
+          )
+        }
+        // The in-service actions, then the menu — see actionMenuItems.
+        actions={
+          <>
+            {otherSongOnScreen && (
+              <OpenOnScreenButton
+                itemLabel={otherSongOnScreen.title}
+                onOpen={() => handleScheduleSongClick(otherSongOnScreen.songId)}
+                testId="song-open-on-screen"
+              />
+            )}
+            <ProposalsButton />
+            <HeaderBookmarkButton
+              isBookmarked={isBookmarked}
+              onToggle={handleToggleBookmark}
+              label={isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
+              testId="song-bookmark-toggle"
+            />
+            {canAddToProgram && (
+              <button
+                type="button"
+                onClick={() => setShowAddToScheduleModal(true)}
+                aria-label={t('actions.addToSchedule')}
+                title={t('actions.addToSchedule')}
+                data-testid="song-add-to-schedule"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
+              >
+                <CalendarPlus size={16} strokeWidth={1.5} />
+              </button>
+            )}
+            {canSetKey && (
               <button
                 type="button"
                 onClick={handleOpenKeyLineDialog}
-                disabled={!canSetKey}
-                data-testid="song-key-button"
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover font-medium text-key"
-                title={canSetKey ? t('actions.setKeyLine') : undefined}
+                aria-label={t('actions.setKeyLine')}
+                title={t('actions.setKeyLine')}
+                data-testid="song-set-key-line"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
               >
-                <Music2 className="w-3 h-3" />
-                {song.keyLine}
+                <Music size={16} strokeWidth={1.5} />
               </button>
             )}
-          </div>
-        </div>
-        {/* The in-service actions, then the menu — see actionMenuItems. */}
-        <div className="flex items-center gap-2 sm:justify-end shrink-0">
-          {otherSongOnScreen && (
-            <OpenOnScreenButton
-              itemLabel={otherSongOnScreen.title}
-              onOpen={() => handleScheduleSongClick(otherSongOnScreen.songId)}
-              testId="song-open-on-screen"
+            <ActionMenu
+              items={actionMenuItems}
+              label={t('actionsMenu.trigger')}
+              testId="song-actions-menu"
             />
-          )}
-          <ProposalsButton />
-          <button
-            type="button"
-            onClick={handleToggleBookmark}
-            aria-pressed={isBookmarked}
-            aria-label={
-              isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')
-            }
-            title={isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
-            data-testid="song-bookmark-toggle"
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-              isBookmarked ? 'text-bookmark' : 'text-fg-label hover:text-fg'
-            }`}
-          >
-            {isBookmarked ? (
-              <Bookmark size={16} strokeWidth={1.5} fill="currentColor" />
-            ) : (
-              <Bookmark size={16} strokeWidth={1.5} />
+            <ProposeButton
+              title={tProposals('proposeSong')}
+              request={{
+                target: { kind: 'song', songId: song.id, slideIndex: null },
+                label: song.title,
+              }}
+            />
+            {/* Last in the bar: opens the song editor on its slides. */}
+            {canEditSong && (
+              <button
+                type="button"
+                onClick={handleEdit}
+                data-testid="song-edit"
+                title={t('actionsMenu.editDescription')}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                <Pencil size={16} strokeWidth={1.5} />
+                {t('preview.edit')}
+              </button>
             )}
-          </button>
-          {canAddToProgram && (
-            <button
-              type="button"
-              onClick={() => setShowAddToScheduleModal(true)}
-              aria-label={t('actions.addToSchedule')}
-              title={t('actions.addToSchedule')}
-              data-testid="song-add-to-schedule"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
-            >
-              <CalendarPlus size={16} strokeWidth={1.5} />
-            </button>
-          )}
-          {canSetKey && (
-            <button
-              type="button"
-              onClick={handleOpenKeyLineDialog}
-              aria-label={t('actions.setKeyLine')}
-              title={t('actions.setKeyLine')}
-              data-testid="song-set-key-line"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
-            >
-              <Music size={16} strokeWidth={1.5} />
-            </button>
-          )}
-          <ActionMenu
-            items={actionMenuItems}
-            label={t('actionsMenu.trigger')}
-            testId="song-actions-menu"
-          />
-          <ProposeButton
-            title={tProposals('proposeSong')}
-            request={{
-              target: { kind: 'song', songId: song.id, slideIndex: null },
-              label: song.title,
-            }}
-          />
-          {/* Last in the bar: opens the song editor on its slides. */}
-          {canEditSong && (
-            <button
-              type="button"
-              onClick={handleEdit}
-              data-testid="song-edit"
-              title={t('actionsMenu.editDescription')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <Pencil size={16} strokeWidth={1.5} />
-              {t('preview.edit')}
-            </button>
-          )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {isPhone ? (
         <div className="flex flex-1 min-h-0 flex-col gap-2">
