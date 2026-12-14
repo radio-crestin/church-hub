@@ -99,7 +99,7 @@ test.describe('Livestream setup guide', () => {
         /^(Open OBS settings|Deschide setările OBS)$/,
         '/settings/livestream/obs',
       ],
-      [/^(Open Mixing|Deschide Mixaj)$/, '/mixing'],
+      [/^(Open Mixing|Deschide Mixaj)$/, '/mixing?tab=setup'],
       [
         /^(Open YouTube settings|Deschide setările YouTube)$/,
         '/settings/livestream/youtube',

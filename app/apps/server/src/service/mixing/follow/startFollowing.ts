@@ -1,19 +1,19 @@
-import { contentOnScreen } from './contentOnScreen'
 import { followBaseline } from './followBaseline'
 import { followService } from './followService'
 import { mixesChanged } from './mixesChanged'
 import { updateServiceMoment } from './serviceMoment'
+import { songOnScreen } from './songOnScreen'
 import { onPresentationStateBroadcast } from '../../../websocket'
 import { getPresentationState } from '../../presentation/presentation-state'
 import type { PresentationState } from '../../presentation/types'
+import { getSongById } from '../../songs/songs'
 import { onMixingEvent } from '../mixingEvents'
 
 function followScreens(state: PresentationState): void {
-  const { content, songId } = contentOnScreen(state)
-  if (!updateServiceMoment({ content, songId })) return
-  mixesChanged(
-    songId === null ? `On screen: ${content ?? 'nothing'}` : `Song ${songId}`,
-  )
+  const songId = songOnScreen(state)
+  if (!updateServiceMoment({ songId })) return
+  const title = songId === null ? null : getSongById(songId)?.title
+  mixesChanged(title ? `Song: ${title}` : 'Song off the screen')
 }
 
 /** The OBS scene on air changed (in OBS, or switched from Church Hub). */
@@ -25,10 +25,10 @@ export function followObsScene(sceneName: string): void {
 /**
  * At start-up: the mix follows what the screens show and, when the mixer
  * connects again, catches up with it. A new slide of the same song changes
- * nothing; another kind of content, another song or none does.
+ * nothing; another song, or none, does.
  */
 export function startFollowing(): void {
-  updateServiceMoment(contentOnScreen(getPresentationState()))
+  updateServiceMoment({ songId: songOnScreen(getPresentationState()) })
   onPresentationStateBroadcast(followScreens)
   onMixingEvent((event) => {
     if (event.type !== 'status') return

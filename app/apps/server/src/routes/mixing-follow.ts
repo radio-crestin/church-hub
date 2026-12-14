@@ -12,7 +12,6 @@ import {
   parseMixValue,
 } from '../service/mixing'
 import {
-  CONTENT_KINDS,
   captureDefaultMix,
   followStatus,
   type MixLayerScope,
@@ -37,15 +36,12 @@ async function readJson(req: Request): Promise<Record<string, unknown>> {
   throw new MixingInputError('The body must be a JSON object')
 }
 
-/** The layer a path names, its key checked: a content kind, an OBS scene's name or a song's id. */
+/** The layer a path names, its key checked: an OBS scene's name or a song's id. */
 function layerOf(pathname: string): { scope: MixLayerScope; key: string } {
   const [, scope, raw = ''] = pathname
     .replace('/api/mixing/mixes/', '')
-    .match(/^(default|content|scene|song)(?:\/(.+))?$/) as string[]
+    .match(/^(default|scene|song)(?:\/(.+))?$/) as string[]
   const key = decodeURIComponent(raw)
-  if (scope === 'content' && !CONTENT_KINDS.includes(key as never)) {
-    throw new MixingInputError(`Content is one of ${CONTENT_KINDS.join(', ')}`)
-  }
   if (scope === 'scene' && (!key.trim() || key.length > 256)) {
     throw new MixingInputError('A scene override needs the OBS scene’s name')
   }

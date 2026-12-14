@@ -21,7 +21,7 @@ const SCENE = `E2E Mixing sermon ${Date.now()}`
 const OTHER_SCENE = `E2E Mixing other ${Date.now()}`
 /** Channels no other spec touches, and what they start at. */
 /** Each test its own, so no parameter passes automation's rate limit. */
-const CHANNELS = [20, 21, 22, 23, 24, 25, 26, 27, 28]
+const CHANNELS = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
 const START: Strip = { on: true, level: -10 }
 
 const channel = (number: number) => ({ kind: 'channel', number })
@@ -155,7 +155,6 @@ test.describe('Mixing follows the service', () => {
     await request.post('/api/presentation/stop')
     for (const path of [
       'default',
-      'content/song',
       sceneMix(SCENE),
       sceneMix(OTHER_SCENE),
       `song/${songId}`,
@@ -237,8 +236,7 @@ test.describe('Mixing follows the service', () => {
     request,
   }) => {
     await saveMix(request, sceneMix(SCENE), [level(24, -20), on(25, false)])
-    await saveMix(request, `song/${songId}`, [level(24, 0)])
-    await saveMix(request, 'content/song', [level(26, -15)])
+    await saveMix(request, `song/${songId}`, [level(24, 0), level(26, -15)])
     await selectScene(request, SCENE)
     await expectStrip(request, 24, { on: true, level: -20 })
 
@@ -250,13 +248,8 @@ test.describe('Mixing follows the service', () => {
     await expectStrip(request, 25, { on: false, level: START.level })
     await expectStrip(request, 26, { on: true, level: -15 })
     const status = await following(request)
-    expect(status.moment).toEqual({
-      obsScene: SCENE,
-      content: 'song',
-      songId,
-    })
+    expect(status.moment).toEqual({ obsScene: SCENE, songId })
     expect(status.activeLayers.map((l: { scope: string }) => l.scope)).toEqual([
-      'content',
       'scene',
       'song',
     ])
@@ -266,7 +259,7 @@ test.describe('Mixing follows the service', () => {
       key: String(songId),
     })
 
-    // Off the screen: back to the scene's value; the content's goes too.
+    // Off the screen: back to the scene's value, and what only the song set as it was.
     await request.post('/api/presentation/stop')
     await expectStrip(request, 24, { on: true, level: -20 })
     await expectStrip(request, 26, START)
@@ -298,6 +291,39 @@ test.describe('Mixing follows the service', () => {
     await expectStrip(request, 28, { on: true, level: -40 })
   })
 
+  test('a saved override passes the safety limits, but not the operator', async ({
+    request,
+  }) => {
+    // Channel 29 is the preacher's: automation never lowers it on its own.
+    await request.put('/api/mixing/safety', { data: { preacherChannel: 29 } })
+    try {
+      // The operator takes channel 30 over on the desk (Church Hub's own move).
+      await request.post('/api/mixing/apply', {
+        data: { changes: [level(30, -12)] },
+      })
+      await saveMix(request, `song/${songId}`, [level(29, -40), level(30, -30)])
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
+      // 30 dB down at once, on the protected channel: the user saved it.
+      await expectStrip(request, 29, { on: true, level: -40 })
+      const log = (await (await request.get('/api/mixing/changes')).json()).data
+      const skipped = log.changes.find(
+        (c: { status: string; change: { target: { number?: number } } }) =>
+          c.status === 'skipped' && c.change.target.number === 30,
+      )
+      expect(skipped).toMatchObject({
+        source: 'automation',
+        skipReason: 'locked',
+      })
+      expect(await strip(request, 30)).toEqual({ on: true, level: -12 })
+    } finally {
+      await request.put('/api/mixing/safety', {
+        data: { preacherChannel: null },
+      })
+    }
+  })
+
   test('saves the console as the default mix', async ({ request }) => {
     const res = await request.post('/api/mixing/mixes/default/capture', {
       data: { params: [level(20, 0), on(21, true)] },
@@ -313,7 +339,8 @@ test.describe('Mixing follows the service', () => {
     const put = (path: string, values: unknown) =>
       request.put(`/api/mixing/mixes/${path}`, { data: { values } })
     expect((await put('default', [])).status()).toBe(400)
-    expect((await put('content/sermon', [on(1, true)])).status()).toBe(400)
+    // Only a scene or a song has overrides.
+    expect((await put('content/song', [on(1, true)])).status()).toBe(404)
     expect((await put('song/999999999', [on(1, true)])).status()).toBe(404)
     expect(
       (await put('default', [{ address: '/ch/01/mix/on', value: 0 }])).status(),
