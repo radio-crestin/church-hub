@@ -1,9 +1,8 @@
 import { moveToMemory, type Storage, saveMovedDatabase } from './database'
 
 /**
- * Runs `write` (a church's whole library read for the first time, or a
- * guest's song library past its first songs) on the database moved into
- * memory, then saves it to its OPFS file in one write.
+ * Runs `write` (a church's whole library, read for the first time) on the
+ * database moved into memory, then saves it to its OPFS file in one write.
  * On OPFS each commit writes again every page it touched, and the journal
  * before it: a first sync committing slice by slice wrote 290 MB for a
  * 26,000-song library, half its time, and more on a slower phone (smaller
