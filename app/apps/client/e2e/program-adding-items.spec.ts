@@ -81,7 +81,7 @@ test('Bible verses open with a reading ready, and adding them closes the menu', 
   }
 })
 
-test('an announcement added from the menu closes it; Cancel goes back to it', async ({
+test('an announcement added from the menu closes it and its row reads as its text; Cancel goes back to the menu', async ({
   page,
   request,
 }) => {
@@ -111,6 +111,10 @@ test('an announcement added from the menu closes it; Cancel goes back to it', as
     await expect(modal).toBeHidden()
     await expect.poll(() => itemCount(request, id)).toBe(1)
     await expect(menu).toBeHidden()
+    // Its row reads as its text, not as one more "Announcement".
+    const row = page.getByTestId('schedule-item')
+    await expect(row.getByText('Bine ați venit!').first()).toBeVisible()
+    await expect(row.getByText(announcement)).toHaveCount(0)
   } finally {
     await request.delete(`/api/schedules/${id}`)
   }
