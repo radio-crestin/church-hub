@@ -234,6 +234,8 @@ type MessageData =
   | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
+  | { type: 'chat_changed'; payload: { updatedAt: number } }
+  | { type: 'proposals_changed'; payload: { updatedAt: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
   | { type: 'translation_audio_level'; payload: Record<string, unknown> }
@@ -529,11 +531,22 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           queryClient.setQueryData(['verseLoopTimer'], data.payload)
         }
 
+        if (data.type === 'proposals_changed') {
+          // A proposal was sent, answered or withdrawn: read them again
+          // (the proposals feature's PROPOSALS_KEY), as this user may.
+          queryClient.invalidateQueries({ queryKey: ['proposals'] })
+        }
+
         if (data.type === 'schedule_picks') {
           // A presentation picked its random verses and videos again.
           queryClient.invalidateQueries({
             queryKey: ['schedule', data.payload.scheduleId],
           })
+        }
+
+        if (data.type === 'chat_changed') {
+          // A message was sent (features/chat asks for the new ones).
+          queryClient.invalidateQueries({ queryKey: ['chat'] })
         }
 
         if (data.type === 'sidebar_navigation') {

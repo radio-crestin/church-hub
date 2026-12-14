@@ -5,6 +5,7 @@ import {
   Headphones,
   Images,
   KeyRound,
+  MessagesSquare,
   Monitor,
   Music,
   Radio,
@@ -52,6 +53,7 @@ export const DEFAULT_ICON_COLORS: Record<BuiltInMenuItemId, IconColor> = {
   music: 'purple',
   song_key: 'yellow',
   live_translation: 'blue',
+  chat: 'gray',
   kiosk: 'gray',
   settings: 'gray',
 }
@@ -112,6 +114,7 @@ export const PAGES_WITH_SEARCH: Record<BuiltInMenuItemId, boolean> = {
   livestream: false,
   song_key: false,
   live_translation: false,
+  chat: false,
   kiosk: false,
   settings: false,
 }
@@ -137,6 +140,7 @@ export const DEFAULT_FOCUS_SEARCH: Record<BuiltInMenuItemId, boolean> = {
   livestream: false,
   song_key: false,
   live_translation: false,
+  chat: false,
   kiosk: false,
   settings: false,
 }
@@ -227,6 +231,14 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     labelKey: 'sidebar:navigation.liveTranslation',
     to: '/live-translation',
     permission: 'settings.view',
+    pcOnly: true,
+  },
+  chat: {
+    id: 'chat',
+    icon: MessagesSquare,
+    labelKey: 'sidebar:navigation.chat',
+    to: '/chat',
+    permission: 'chat.use',
     pcOnly: true,
   },
   kiosk: {
@@ -322,6 +334,14 @@ export const DEFAULT_SIDEBAR_CONFIG: SidebarConfiguration = {
       order: 8,
       isVisible: true,
       settings: getDefaultSidebarItemSettings('live_translation'),
+    },
+    {
+      id: 'chat',
+      type: 'builtin',
+      builtinId: 'chat',
+      order: 9,
+      isVisible: true,
+      settings: getDefaultSidebarItemSettings('chat'),
     },
     // Note: Settings is not configurable - it's fixed at the bottom of the sidebar
     // Note: Kiosk is not configurable - it's dynamically shown when kiosk mode is enabled

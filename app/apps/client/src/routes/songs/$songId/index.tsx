@@ -33,6 +33,7 @@ import {
   usePresentationState,
   usePresentTemporarySong,
 } from '~/features/presentation'
+import { ProposalsButton, ProposeButton } from '~/features/proposals'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   AddSongToScheduleModal,
@@ -262,6 +263,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const { t } = useTranslation('songs')
   const { t: tSchedules } = useTranslation('schedules')
   const { t: tSidebar } = useTranslation('sidebar')
+  const { t: tProposals } = useTranslation('proposals')
   const navigate = useNavigate()
   const { hasPermission } = usePermissions()
   const canEditSong = hasPermission('songs.edit')
@@ -1206,6 +1208,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
               testId="song-open-on-screen"
             />
           )}
+          <ProposalsButton />
           <button
             type="button"
             onClick={handleToggleBookmark}
@@ -1249,6 +1252,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             items={actionMenuItems}
             label={t('actionsMenu.trigger')}
             testId="song-actions-menu"
+          />
+          <ProposeButton
+            title={tProposals('proposeSong')}
+            request={{
+              target: { kind: 'song', songId: song.id, slideIndex: null },
+              label: song.title,
+            }}
           />
           {/* Last in the bar: opens the song editor on its slides. */}
           {canEditSong && (

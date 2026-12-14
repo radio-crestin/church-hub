@@ -372,7 +372,8 @@
         "displays": "Ecrane",
         "users": "Administrarea utilizatorilor",
         "song_key": "Gamele cântărilor",
-        "logs": "Jurnale"
+        "logs": "Jurnale",
+        "chat": "Mesaje"
       },
       "permissionLabels": {
         "songs.view": "Vizualizare cântări",
@@ -392,6 +393,7 @@
         "bible.present_now": "Afișare imediată a versetelor biblice",
         "control_room.view": "Acces la pagina Proiecție",
         "control_room.control": "Controlul conținutului de pe ecran",
+        "control_room.propose": "Propunerea de cântări și versete la Proiecție",
         "programs.view": "Vizualizare prezentări",
         "programs.create": "Creare prezentări",
         "programs.edit": "Editare prezentări",
@@ -416,7 +418,8 @@
         "song_key.view": "Vizualizarea gamelor cântărilor",
         "song_key.edit": "Editarea gamelor cântărilor",
         "logs.view": "Vizualizarea jurnalelor aplicației",
-        "logs.clear": "Ștergerea jurnalelor aplicației"
+        "logs.clear": "Ștergerea jurnalelor aplicației",
+        "chat.use": "Citirea și trimiterea mesajelor"
       },
       "actions": {
         "edit": "Editează",

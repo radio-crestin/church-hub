@@ -22,11 +22,22 @@ export const PUBLIC_ACCOUNT: DefaultAccount = {
   permissions: ['songs.view', 'bible.view'],
 }
 
-/** Songs, the Bible and the presentations, read only. */
+/**
+ * Songs, the Bible and the presentations, read only; the chat with the
+ * control room, and proposing a song or a verse to it. A permission added
+ * here later also goes in ADDED_PERMISSIONS
+ * (db/migrations/grant-default-account-permissions).
+ */
 export const WORSHIP_TEAM_ACCOUNT: DefaultAccount = {
   key: 'worship_team',
   uuid: '776f7273686970000000000000000001',
-  permissions: ['songs.view', 'bible.view', 'programs.view'],
+  permissions: [
+    'songs.view',
+    'bible.view',
+    'programs.view',
+    'chat.use',
+    'control_room.propose',
+  ],
 }
 
 export const DEFAULT_ACCOUNTS: readonly DefaultAccount[] = [
