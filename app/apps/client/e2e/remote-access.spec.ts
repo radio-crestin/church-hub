@@ -264,8 +264,7 @@ test.describe('Remote access after a move to a new backend', () => {
     expect(res.ok()).toBe(true)
     await expect.poll(() => isOpenOn(newRelay)).toBe(true)
     await expect.poll(() => isOpenOn(legacyRelay)).toBe(true)
-    // SIGTERM, as a service manager or the shell's exit stops it: phones
-    // then run the church themselves at once.
+    // As the desktop app quits: phones then run the church themselves at once.
     await server.stop()
     expect(await isOpenOn(newRelay)).toBe(false)
     expect(await isOpenOn(legacyRelay)).toBe(false)
