@@ -1897,6 +1897,9 @@ function BiblePage() {
                 testId="bible-phone"
                 keepsTabBar
                 showsLive={isPhone && isLive}
+                // A song (or anything but the Bible) on the screens: previous
+                // and next move it, as in the control room.
+                movesLive={isLive && tempContentType !== 'bible'}
                 onPrev={handlePreviousVerse}
                 onNext={handleNextVerse}
                 canPrev={canNavigateVerses}

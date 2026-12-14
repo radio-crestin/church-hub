@@ -61,6 +61,8 @@ import {
   shutdownMIDI,
 } from './service/midi'
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
+import { onMixingEvent, startMixing } from './service/mixing'
+import { startFollowing } from './service/mixing/follow'
 import { getFileById } from './service/music/getFiles'
 import {
   addMultipleToNowPlaying,
@@ -127,6 +129,7 @@ import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
   broadcastMIDIMessage,
+  broadcastMixingChanged,
   broadcastMusicState,
   handleWebSocketClose,
   handleWebSocketMessage,
@@ -553,6 +556,14 @@ async function startRealServer(): Promise<void> {
   t = performance.now()
   void initializeMIDI()
   logTiming('init_midi', t)
+
+  // Mixing: pages hear that the mixer changed and read it again through the
+  // permission-checked API; the mix follows the service (default mix and
+  // overrides); this computer's console connects again (not awaited: it may
+  // not answer yet).
+  onMixingEvent(broadcastMixingChanged)
+  startFollowing()
+  void startMixing()
 
   // Load MIDI shortcuts configuration from database
   t = performance.now()

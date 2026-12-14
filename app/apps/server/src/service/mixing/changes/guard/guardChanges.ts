@@ -1,0 +1,44 @@
+import { aiSetTooSoon, tooManyWrites } from './automationWrites'
+import { checkChange } from './checkChange'
+import { getPreacherChannel } from './preacherChannel'
+import { readMixValues } from '../../console/readMixValues'
+import type { MixValue } from '../../types'
+import { lockedKeys } from '../locks/lockedKeys'
+import { mixValueKey } from '../mixValueKey'
+import type { SkipReason, TrackedApply } from '../types'
+
+export interface GuardedChange {
+  change: MixValue
+  /** What the console had when checked. */
+  current: boolean | number
+  skip: SkipReason | null
+}
+
+/**
+ * Checks automation's or the assistant's changes against the operator's
+ * locks and the safety limits (checkChange). Throws as applyMix does for a
+ * change the console doesn't have, or when it isn't connected.
+ */
+export async function guardChanges(
+  input: TrackedApply,
+): Promise<GuardedChange[]> {
+  const current = await readMixValues(input.changes)
+  const keys = input.changes.map((c) => mixValueKey(c.target, c.param))
+  const locked = lockedKeys(keys)
+  const preacherChannel = getPreacherChannel()
+  const aiTooSoon = input.source === 'ai' && aiSetTooSoon()
+  return input.changes.map((change, i) => {
+    const key = keys[i] as string
+    const now = current[i] as boolean | number
+    const skip = checkChange({
+      change,
+      source: input.source,
+      current: now,
+      locked: locked.has(key),
+      tooManyWrites: aiTooSoon || tooManyWrites(key),
+      preacherChannel,
+      userRule: input.userRule === true,
+    })
+    return { change, current: now, skip }
+  })
+}

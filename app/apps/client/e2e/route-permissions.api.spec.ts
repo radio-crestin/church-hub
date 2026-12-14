@@ -128,19 +128,6 @@ const LIVESTREAM: RouteCase[] = [
     need: 'settings.edit',
     body: {},
   },
-  {
-    method: 'GET',
-    path: '/api/livestream/mixer/config',
-    need: 'settings.view',
-    safe: true,
-  },
-  {
-    method: 'PUT',
-    path: '/api/livestream/mixer/channels',
-    need: 'settings.edit',
-    body: {},
-  },
-  { method: 'POST', path: '/api/livestream/mixer/test', need: 'settings.edit' },
 ]
 
 const LIVE_TRANSLATION: RouteCase[] = [
@@ -250,6 +237,119 @@ const MIDI: RouteCase[] = [
     method: 'POST',
     path: '/api/midi/disconnect',
     need: ['control_room.control', 'settings.edit'],
+    safe: true,
+  },
+]
+
+const MIXING: RouteCase[] = [
+  {
+    method: 'GET',
+    path: '/api/mixing/status',
+    need: 'mixing.view',
+    safe: true,
+  },
+  // Answers 409 while no console is connected: still past the permission.
+  { method: 'GET', path: '/api/mixing/state', need: 'mixing.view', safe: true },
+  {
+    method: 'POST',
+    path: '/api/mixing/apply',
+    need: 'mixing.control',
+    body: { changes: [] },
+    safe: true,
+  },
+  { method: 'POST', path: '/api/mixing/discover', need: 'mixing.setup' },
+  { method: 'POST', path: '/api/mixing/connect', need: 'mixing.setup' },
+  {
+    method: 'POST',
+    path: '/api/mixing/disconnect',
+    need: 'mixing.setup',
+    safe: true,
+  },
+  {
+    method: 'GET',
+    path: '/api/mixing/changes',
+    need: 'mixing.view',
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: '/api/mixing/changes/999999/undo',
+    need: 'mixing.control',
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: '/api/mixing/changes/groups/e2e-none/undo',
+    need: 'mixing.control',
+    safe: true,
+  },
+  { method: 'GET', path: '/api/mixing/locks', need: 'mixing.view', safe: true },
+  {
+    method: 'POST',
+    path: '/api/mixing/locks/resume',
+    need: 'mixing.control',
+    body: { keys: ['e2e:none'] },
+    safe: true,
+  },
+  {
+    method: 'GET',
+    path: '/api/mixing/safety',
+    need: 'mixing.view',
+    safe: true,
+  },
+  {
+    method: 'PUT',
+    path: '/api/mixing/safety',
+    need: 'mixing.setup',
+    body: {},
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: '/api/mixing/test/apply-tracked',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
+  { method: 'GET', path: '/api/mixing/mixes', need: 'mixing.view', safe: true },
+  // Refused as a bad request (400): still past the permission.
+  {
+    method: 'PUT',
+    path: '/api/mixing/mixes/default',
+    need: 'mixing.control',
+    body: { values: [] },
+    safe: true,
+  },
+  {
+    method: 'PATCH',
+    path: '/api/mixing/mixes/default',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
+  {
+    method: 'DELETE',
+    path: '/api/mixing/mixes/scene/E2E%20no%20such%20scene',
+    need: 'mixing.control',
+    safe: true,
+  },
+  // Not called: with a mixer connected it would replace the default mix.
+  {
+    method: 'POST',
+    path: '/api/mixing/mixes/default/capture',
+    need: 'mixing.control',
+  },
+  {
+    method: 'GET',
+    path: '/api/mixing/following',
+    need: 'mixing.view',
+    safe: true,
+  },
+  {
+    method: 'PUT',
+    path: '/api/mixing/following',
+    need: 'mixing.control',
+    body: {},
     safe: true,
   },
 ]
@@ -418,6 +518,7 @@ const GROUPS: Record<string, RouteCase[]> = {
   'Live Translation': LIVE_TRANSLATION,
   Music: MUSIC,
   MIDI,
+  Mixing: MIXING,
   "This computer's data (backups, sync, database, logs, cloud)": LOCAL_DATA,
   'Church Hub Cloud backup': CLOUD_BACKUP,
   Webhooks: WEBHOOKS,

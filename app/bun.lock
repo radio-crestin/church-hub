@@ -93,6 +93,7 @@
         "zod": "^4.3.6",
       },
       "devDependencies": {
+        "@church-hub/mixer-osc": "workspace:*",
         "@playwright/test": "^1.65.1",
         "@types/node": "^22.10.2",
         "@types/pdfmake": "^0.3.3",
@@ -135,6 +136,7 @@
         "@ai-sdk/anthropic": "^2.0.84",
         "@ai-sdk/google": "^2.0.77",
         "@ai-sdk/openai": "^2.0.110",
+        "@church-hub/mixer-osc": "workspace:*",
         "@church-hub/song-formats": "workspace:*",
         "@google/genai": "^1.48.0",
         "ai": "^5.0.207",
@@ -165,6 +167,10 @@
     "packages/ip-patched": {
       "name": "ip",
       "version": "2.1.0-security.1",
+    },
+    "packages/mixer-osc": {
+      "name": "@church-hub/mixer-osc",
+      "version": "0.0.0",
     },
     "packages/song-formats": {
       "name": "@church-hub/song-formats",
@@ -422,6 +428,8 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.4.10", "", { "os": "win32", "cpu": "x64" }, "sha512-aW/JU5GuyH4uxMrNYpoC2kjaHlyJGLgIa3XkhPEZI0uKhZhJZU8BuEyJmvgzSPQNGozBwWjC972RaNdcJ9KyJg=="],
 
     "@borewit/text-codec": ["@borewit/text-codec@0.2.2", "", {}, "sha512-DDaRehssg1aNrH4+2hnj1B7vnUGEjU6OIlyRdkMd0aUdIUvKXrJfXsy8LVtXAy7DRvYVluWbMspsRhz2lcW0mQ=="],
+
+    "@church-hub/mixer-osc": ["@church-hub/mixer-osc@workspace:packages/mixer-osc"],
 
     "@church-hub/song-formats": ["@church-hub/song-formats@workspace:packages/song-formats"],
 

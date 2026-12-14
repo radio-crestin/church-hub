@@ -20,14 +20,14 @@ DISPLAY=:99 dbus-launch xfce4-session >/tmp/xfce.log 2>&1 &
 export DISPLAY=:99
 
 # Install and start the packaged app
-sudo apt-get install -y ./app/tauri/target/release/bundle/deb/church-hub_*.deb
+sudo apt-get install -y ./app/tauri/target/release/bundle/deb/Church\ Hub_*.deb
 church-hub >/tmp/church-hub.log 2>&1 &
 # ... or the AppImage
-chmod +x church-hub_*.AppImage && ./church-hub_*.AppImage &
+chmod +x Church\ Hub_*.AppImage && ./Church\ Hub_*.AppImage &
 
 # See it, click it, type in it
 scrot -o /tmp/shot.png                           # screenshot (read it with platform_read_file)
-xdotool search --sync --name church-hub windowactivate
+xdotool search --sync --name 'Church Hub' windowactivate
 xdotool mousemove 960 540 click 1
 xdotool type 'Amazing grace'; xdotool key Return
 ffmpeg -f x11grab -video_size 1920x1080 -i :99 -t 20 /tmp/clip.mp4   # record a clip

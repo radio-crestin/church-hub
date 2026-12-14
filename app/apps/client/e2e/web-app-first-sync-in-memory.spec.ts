@@ -25,12 +25,20 @@ import {
  * slice on OPFS wrote its pages again and again: half the sync's time). A
  * song saved while the library goes in is kept with it: after a reload
  * the phone has both, never reads the library again, and the song reached
- * the church. A church the size of a real one, so its library takes a
- * while to go in.
+ * the church. What the page writes meanwhile is on storage before it is
+ * answered: a language saved then a reload, or a song saved then the tab
+ * closed, midway, are kept. A church the size of a real one, so its library
+ * takes a while to go in.
  */
 
 const MEMBER = { sub: 'google-in-memory', email: 'in.memory@example.com' }
-const PERMISSIONS = ['control_room.view', 'songs.view', 'songs.create']
+const PERMISSIONS = [
+  'control_room.view',
+  'songs.view',
+  'songs.create',
+  'settings.view',
+  'settings.edit_appearance',
+]
 /** The church's whole library in the bucket: its snapshots. */
 const SNAPSHOTS = /\/snap\//
 
@@ -57,6 +65,30 @@ async function call(path: string, init: RequestInit & { token?: string }) {
 async function songTotal(page: Page): Promise<number> {
   const answer = await pageApi(page, 'GET', '/api/songs?limit=1')
   return (answer.json?.data as { total?: number } | undefined)?.total ?? 0
+}
+
+/** Waits until more than `above` songs are in, but not all: the library going in. */
+async function untilGoingIn(page: Page, above = 0): Promise<number> {
+  let total = 0
+  await expect
+    .poll(
+      async () => {
+        total = await songTotal(page)
+        return total > above && total < church.songCount
+      },
+      { timeout: LIBRARY_TEST_TIMEOUT_MS, intervals: [100] },
+    )
+    .toBe(true)
+  return total
+}
+
+async function language(page: Page): Promise<unknown> {
+  const answer = await pageApi(
+    page,
+    'GET',
+    '/api/settings/app_settings/language',
+  )
+  return (answer.json?.data as { value?: unknown } | undefined)?.value
 }
 
 /** True once one of the church's segments in the bucket carries `text`. */
@@ -165,6 +197,51 @@ test.describe
       await expect
         .poll(() => sentToChurch(title), { timeout: 120_000 })
         .toBe(true)
+      await context.close()
+    })
+
+    test('a language saved midway survives a reload; a song saved midway survives the tab closed', async ({
+      browser,
+    }) => {
+      google.account = MEMBER
+      const context = await browser.newContext({
+        ...devices['Pixel 7'],
+        locale: 'en-US',
+      })
+      let page = await context.newPage()
+      await page.goto(`${publicApp.url}/songs?signin`)
+
+      // Saved while the library goes in, then the page reloads at once (as
+      // the language switch does).
+      await untilGoingIn(page)
+      const saved = await pageApi(page, 'POST', '/api/settings/app_settings', {
+        key: 'language',
+        value: 'ro',
+      })
+      expect(saved.status, JSON.stringify(saved.json)).toBe(200)
+      const before = await untilGoingIn(page)
+      await page.reload()
+      await waitForApp(page)
+      expect(await language(page)).toBe('ro')
+
+      // A song saved while it goes in again, then the tab closed at once.
+      await untilGoingIn(page, before)
+      const title = `E2E Saved Then Closed ${Date.now()}`
+      const song = await pageApi(page, 'POST', '/api/songs', {
+        title,
+        slides: [
+          { content: '<p>Saved, then the tab closed</p>', sortOrder: 0 },
+        ],
+      })
+      expect(song.status, JSON.stringify(song.json)).toBe(201)
+      await untilGoingIn(page)
+      await page.close()
+      page = await context.newPage()
+      await page.goto(`${publicApp.url}/songs`)
+      await waitForApp(page)
+      await waitForLibrary(page)
+      expect(await findSong(page, title)).toBeTruthy()
+      expect(await language(page)).toBe('ro')
       await context.close()
     })
   })

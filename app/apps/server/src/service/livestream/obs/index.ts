@@ -6,11 +6,11 @@ import {
   broadcastOBSStreamingStatus,
   setOBSStatusProvider,
 } from '../../../websocket'
+import { followObsScene } from '../../mixing/follow'
 import {
   onOutputsChanged,
   onSceneSelected,
 } from '../../schedule-automation/automationEvents'
-import { handleSceneMixerActions } from '../mixer/scene-handler'
 
 export { getOBSConfig, updateOBSConfig } from './config'
 export { detectContentType } from './content-type-detector'
@@ -40,16 +40,10 @@ export {
 export { broadcastOBSCurrentScene, obsConnection }
 
 export function initializeOBSCallbacks() {
-  obsConnection.setCurrentSceneCallback(async (sceneName) => {
+  obsConnection.setCurrentSceneCallback((sceneName) => {
     broadcastOBSCurrentScene(sceneName)
     onSceneSelected(sceneName)
-    // Trigger mixer automation when scene changes
-    try {
-      await handleSceneMixerActions(sceneName)
-    } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: Error logging
-      console.error('[obs] Failed to handle mixer actions:', error)
-    }
+    followObsScene(sceneName)
   })
 
   obsConnection.setConnectionStatusCallback((status) => {

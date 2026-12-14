@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { PhoneBottomBar } from '~/ui/layout/phone-bottom-bar'
 import { LiveThumbnailButton } from './LiveThumbnailButton'
 import { useCanPresent } from '../hooks/useCanPresent'
+import { useMoveWhatIsLive } from '../hooks/useMoveWhatIsLive'
 
 /** The middle button's other job, in place of hiding what is live. */
 interface PhoneSlideAction {
@@ -38,6 +39,11 @@ interface PhoneSlideControlsProps {
    * room: for a page that shows no preview of its own.
    */
   showsLive?: boolean
+  /**
+   * What is live is not the page's own: previous and next move it, as the
+   * control room's do, in place of `onPrev` / `onNext`.
+   */
+  movesLive?: boolean
 }
 
 /**
@@ -60,10 +66,18 @@ export function PhoneSlideControls({
   project,
   keepsTabBar = false,
   showsLive = false,
+  movesLive = false,
 }: PhoneSlideControlsProps) {
   const { t } = useTranslation(['bible', 'songs'])
   const canPresent = useCanPresent()
+  const live = useMoveWhatIsLive()
   if (!canPresent) return null
+  const prev = movesLive
+    ? { go: live.goPrev, can: true, busy: live.isMoving }
+    : { go: onPrev, can: canPrev, busy: isNavigating }
+  const next = movesLive
+    ? { go: live.goNext, can: true, busy: live.isMoving }
+    : { go: onNext, can: canNext, busy: isNavigating }
   const buttonClass =
     'flex h-12 items-center justify-center gap-1.5 rounded-lg text-base font-medium transition-colors disabled:opacity-40'
   const iconButtonClass = `${buttonClass} w-14 shrink-0 bg-field`
@@ -110,8 +124,8 @@ export function PhoneSlideControls({
         {showsLive && <LiveThumbnailButton testId={testId} />}
         <button
           type="button"
-          onClick={() => !isNavigating && onPrev()}
-          disabled={!canPrev || isHiding}
+          onClick={() => !prev.busy && prev.go()}
+          disabled={!prev.can || isHiding}
           data-testid={`${testId}-prev`}
           className={`${buttonClass} flex-1 bg-field text-fg active:bg-hover`}
         >
@@ -121,8 +135,8 @@ export function PhoneSlideControls({
         {middle}
         <button
           type="button"
-          onClick={() => !isNavigating && onNext()}
-          disabled={!canNext || isHiding}
+          onClick={() => !next.busy && next.go()}
+          disabled={!next.can || isHiding}
           data-testid={`${testId}-next`}
           className={`${buttonClass} flex-1 bg-primary text-white active:bg-indigo-700`}
         >

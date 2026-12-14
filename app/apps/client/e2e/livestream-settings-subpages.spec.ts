@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 /**
  * Settings › Live Stream is an overview of its settings pages (stream
- * source, YouTube, OBS, audio mixer, scenes, HLS & S3), each with its own URL, its state on the overview, a
+ * source, YouTube, OBS, scenes, HLS & S3), each with its own URL, its state on the overview, a
  * place in the settings sidebar under Live Stream, and a link back.
  */
 
@@ -24,13 +24,6 @@ const SUBPAGES = [
     path: '/settings/livestream/obs',
     page: 'obs-settings-page',
     status: /^(Not connected|Neconectat|Connecting…|Se conectează…)$/,
-  },
-  {
-    id: 'mixer',
-    path: '/settings/livestream/mixer',
-    page: 'mixer-settings-page',
-    status:
-      /^(Off|Oprit|Connected|Conectat|Not answering|No response|Nu răspunde)$/,
   },
   {
     id: 'scenes',

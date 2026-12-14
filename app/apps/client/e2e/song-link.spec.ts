@@ -11,7 +11,11 @@ import {
   expectLoadedFilesKept,
 } from './helpers/service-worker-install'
 import { SyncService } from './helpers/sync-service'
-import { waitForApp } from './helpers/web-app'
+import {
+  LIBRARY_TEST_TIMEOUT_MS,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 
 /**
  * A song shared by a link (T-177): "Share link" in the song's menu
@@ -227,6 +231,7 @@ test.describe
       browser,
       request,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       const phoneUser = await request.post('/api/users', {
         data: {
           name: `E2E Link phone ${Date.now()}`,
@@ -260,9 +265,10 @@ test.describe
         ),
         { timeout: 60_000 },
       )
-      await expect(page.getByText(title).first()).toBeVisible({
-        timeout: 30_000,
-      })
+      // It shows once the phone's first sync has brought the song: minutes
+      // on a CI runner.
+      await waitForLibrary(page)
+      await expect(page.getByText(title).first()).toBeVisible()
       await phone.close()
     })
 

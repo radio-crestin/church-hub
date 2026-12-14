@@ -135,18 +135,31 @@ function madeBeforeShortLinks(id: string) {
 const channelOf = (url: string) =>
   new URLSearchParams(new URL(url).hash.slice(1)).get('c') as string
 
-/** How long the viewer takes to show `text` once `change` is sent. */
+/**
+ * The slide `to` is on screen in place of `from`: `from` gone, `to` shown.
+ * `to` alone proves nothing: the screen's "next" section shows it ahead.
+ */
+async function expectSlideChanged(
+  page: Page,
+  { from, to }: { from: string; to: string },
+  within: number,
+) {
+  await expect(page.getByText(from, { exact: true })).toHaveCount(0, {
+    timeout: within,
+  })
+  await expect(page.getByText(to, { exact: true }).last()).toBeVisible()
+}
+
+/** How long the viewer takes to move from slide `from` to `to` once `change` is sent. */
 async function timeToShow(
   page: Page,
   change: () => Promise<unknown>,
-  text: string,
+  slides: { from: string; to: string },
   within: number,
 ) {
   const started = Date.now()
   await change()
-  await expect(page.getByText(text, { exact: true }).last()).toBeVisible({
-    timeout: within,
-  })
+  await expectSlideChanged(page, slides, within)
   return Date.now() - started
 }
 
@@ -231,7 +244,7 @@ test.describe
       const latency = await timeToShow(
         viewer,
         () => next(request),
-        `Second line ${tag}`,
+        { from: `First line ${tag}`, to: `Second line ${tag}` },
         LIVE_MS,
       )
       test.info().annotations.push({
@@ -327,7 +340,7 @@ test.describe
       const latency = await timeToShow(
         viewer,
         () => next(request),
-        `Slow second ${tag}`,
+        { from: `Slow first ${tag}`, to: `Slow second ${tag}` },
         THROTTLED_MS,
       )
       test.info().annotations.push({
@@ -360,9 +373,13 @@ test.describe
         SIGNALING_RELAY_URL,
         `${SERVER_BASE_URL},${publicApp.url}`,
       )
-      await expect(
-        viewer.getByText(`Slow third ${tag}`, { exact: true }).last(),
-      ).toBeVisible({ timeout: 45_000 })
+      // Back once its next try comes: it waits up to 12.5 s between tries
+      // while the relay is away (backoff), so phones don't all retry at once.
+      await expectSlideChanged(
+        viewer,
+        { from: `Slow second ${tag}`, to: `Slow third ${tag}` },
+        45_000,
+      )
       await expect(viewer.getByTestId('shared-screen-status')).toHaveCount(0)
       await viewer.context().close()
       await request.delete(`/api/shared-screens/${link.id}`)
@@ -436,7 +453,7 @@ test.describe
       const latency = await timeToShow(
         viewer,
         () => next(request),
-        `Direct second ${tag}`,
+        { from: `Direct first ${tag}`, to: `Direct second ${tag}` },
         LIVE_MS,
       )
       test.info().annotations.push({
@@ -492,7 +509,7 @@ test.describe
       await timeToShow(
         viewer,
         () => next(request),
-        `Closed room second ${tag}`,
+        { from: `Closed room first ${tag}`, to: `Closed room second ${tag}` },
         LIVE_MS,
       )
       await expect(viewer.getByTestId('shared-screen-status')).toHaveCount(0)

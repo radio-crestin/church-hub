@@ -373,7 +373,8 @@
         "users": "Administrarea utilizatorilor",
         "song_key": "Gamele cântărilor",
         "logs": "Jurnale",
-        "chat": "Mesaje"
+        "chat": "Mesaje",
+        "mixing": "Mixaj"
       },
       "permissionLabels": {
         "songs.view": "Vizualizare cântări",
@@ -419,7 +420,10 @@
         "song_key.edit": "Editarea gamelor cântărilor",
         "logs.view": "Vizualizarea jurnalelor aplicației",
         "logs.clear": "Ștergerea jurnalelor aplicației",
-        "chat.use": "Citirea și trimiterea mesajelor"
+        "chat.use": "Citirea și trimiterea mesajelor",
+        "mixing.view": "Vizualizarea mixerului",
+        "mixing.control": "Modificarea sunetului din mixer",
+        "mixing.setup": "Alegerea și conectarea mixerului"
       },
       "actions": {
         "edit": "Editează",

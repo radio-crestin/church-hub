@@ -1,4 +1,4 @@
-import { asc, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm'
 
 import { DEFAULT_ACCOUNTS } from './defaultAccounts'
 import { generateUserToken } from './generateUserToken'
@@ -606,12 +606,28 @@ export async function regenerateUserToken(
 /**
  * Updates the last_used_at timestamp for a user
  */
+const LAST_USED_EVERY_SECONDS = 60
+
+/**
+ * Stamps a user's last use, at most once a minute: every request a user
+ * makes passes here, and a write each was a commit each (milliseconds on a
+ * browser's OPFS database), and a change a phone's in-memory first sync
+ * saved to storage for (answerDurably).
+ */
 export function updateUserLastUsed(id: number): void {
   try {
     const db = getDatabase()
     db.update(users)
       .set({ lastUsedAt: sql`(unixepoch())` as unknown as Date })
-      .where(eq(users.id, id))
+      .where(
+        and(
+          eq(users.id, id),
+          or(
+            isNull(users.lastUsedAt),
+            sql`${users.lastUsedAt} < unixepoch() - ${LAST_USED_EVERY_SECONDS}`,
+          ),
+        ),
+      )
       .run()
   } catch (error) {
     logger.error(`Failed to update last used: ${error}`)

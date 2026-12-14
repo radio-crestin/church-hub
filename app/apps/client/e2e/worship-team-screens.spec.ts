@@ -175,8 +175,9 @@ test.describe('The worship team follows the screens', () => {
       const page = await context.newPage()
       const sent = presentRequests(page)
 
-      // A phone's song and Bible pages show no preview, the live strip
-      // naming what is up (mobile-song-page.spec, mobile-bible.spec).
+      // A phone's song, Bible and program pages show no preview, the live
+      // strip naming what is up (mobile-song-page, mobile-bible and
+      // mobile-programs specs).
       const songPage = `/songs/${songId}`
       for (const path of [
         '/present',
@@ -185,7 +186,7 @@ test.describe('The worship team follows the screens', () => {
         `/schedules/${programId}`,
       ]) {
         await page.goto(path)
-        if (profile === PHONE && (path === songPage || path === '/bible')) {
+        if (profile === PHONE && path !== '/present') {
           await expect(page.getByTestId('mobile-live-strip')).toContainText(
             `E2E Worship song ${uniq}`,
             { timeout: 15_000 },

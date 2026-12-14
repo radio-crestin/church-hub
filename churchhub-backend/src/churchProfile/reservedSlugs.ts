@@ -68,6 +68,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   '.well-known',
   // The app's top-level routes.
   'bible',
+  'chat',
   'dashboard',
   'gallery',
   'livestream',
@@ -79,6 +80,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'control-room',
   'custom-page',
   'live-translation',
+  'mixing',
   'monitor-badge',
   'share-screen',
   'song-key',

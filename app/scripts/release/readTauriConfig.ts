@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { TAURI_DIR } from '../mobile/run'
 
 type TauriConfig = {
+  productName: string
   version: string
   bundle: { resources: Record<string, string> }
   plugins: { updater: { pubkey: string } }

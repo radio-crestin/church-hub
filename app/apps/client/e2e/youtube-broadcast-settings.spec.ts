@@ -78,7 +78,6 @@ test('the Live Stream page has a button for each settings page', async () => {
   const pages = [
     ['livestream-youtube-settings', /\/settings\/livestream\/youtube$/],
     ['livestream-obs-settings', /\/settings\/livestream\/obs$/],
-    ['livestream-mixer-settings', /\/settings\/livestream\/mixer$/],
     ['livestream-scenes-settings', /\/settings\/livestream\/scenes$/],
   ] as const
   await expect(page.getByTestId('livestream-youtube-settings')).toContainText(

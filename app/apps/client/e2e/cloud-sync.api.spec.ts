@@ -394,13 +394,14 @@ test.describe
       const token = await songAuthorToken(request)
       const run = Date.now()
       const at = Math.floor(run / 1000)
-      const upsert = (uuid: string, data: Record<string, unknown>) => ({
-        type: 'song',
-        uuid,
-        op: 'upsert',
-        baseVersion: 0,
-        data: { uuid, ...data },
-      })
+      // Loose on purpose: these records leave out fields a song needs.
+      const upsert = (uuid: string, fields: Record<string, unknown>) => {
+        const data: { uuid: string } & Record<string, unknown> = {
+          uuid,
+          ...fields,
+        }
+        return { type: 'song', uuid, op: 'upsert', baseVersion: 0, data }
+      }
       // As an older or another device might write it: no presentationCount,
       // no createdAt, a slide with no sortOrder.
       const sparse = upsert(`e2e-sparse-${run}`, {

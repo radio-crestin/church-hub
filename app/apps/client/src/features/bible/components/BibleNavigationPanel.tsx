@@ -573,7 +573,7 @@ export function BibleNavigationPanel({
               }}
               placeholder={t('search.placeholder')}
               className={`w-full h-9 pl-9 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
-                searchBibleShortcut && !localQuery ? 'pr-20' : 'pr-9'
+                searchBibleShortcut && !localQuery ? 'pr-20 touch:pr-9' : 'pr-9'
               }`}
             />
             {(showPendingIndicator || aiSearchMutation.isPending) && (

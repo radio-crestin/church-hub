@@ -28,7 +28,7 @@
  * Cross-platform, laid out as Tauri's installers do, so it finds its
  * resources and sidecar: macOS `church-hub-T-023.app`; Windows a folder with
  * `church-hub.exe` and the resources beside it; Linux a folder with
- * `usr/bin/church-hub` and `usr/lib/church-hub/`.
+ * `usr/bin/church-hub` and `usr/lib/<productName>/` (`usr/lib/Church Hub/`).
  */
 
 import {
@@ -46,7 +46,12 @@ import {
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { ensureShell, SHELL_BINARY, shellEntry } from './review-shell'
+import {
+  desktopProductName,
+  ensureShell,
+  SHELL_BINARY,
+  shellEntry,
+} from './review-shell'
 import {
   reviewBuildsRoot,
   reviewIdentifier,
@@ -86,7 +91,7 @@ function checkShellSupport(app: string) {
 }
 
 /** Where things go inside the review app: Tauri's installed layout per OS. */
-function layoutOf(out: string, name: string) {
+function layoutOf(out: string, name: string, productName: string) {
   if (process.platform === 'darwin') {
     const app = join(out, `${name}.app`)
     const resources = join(app, 'Contents', 'Resources')
@@ -112,7 +117,7 @@ function layoutOf(out: string, name: string) {
   return {
     app,
     exeDir,
-    resources: join(app, 'usr', 'lib', 'church-hub'),
+    resources: join(app, 'usr', 'lib', productName),
     settingsDir: exeDir,
     open: join(exeDir, SHELL_BINARY),
   }
@@ -250,7 +255,7 @@ const { taskId, port, root, out } = parseArgs()
 const app = join(root, 'app')
 const dataDir = join(out, 'data')
 const name = `church-hub-${taskId}`
-const layout = layoutOf(out, name)
+const layout = layoutOf(out, name, desktopProductName(app))
 const started = performance.now()
 
 step('review shell support', () => checkShellSupport(app))

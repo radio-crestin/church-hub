@@ -1,7 +1,7 @@
 {
   "title": "Bible",
   "search": {
-    "placeholder": "Search verses: “Gen 1:1” or “In the beginning”",
+    "placeholder": "Search “Gen 1:1” or words",
     "hint": "Enter a reference like “Gen 1:1” or words from a verse.",
     "noResults": "No matching verses",
     "searching": "Searching…",
