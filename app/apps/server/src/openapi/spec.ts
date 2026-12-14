@@ -13,6 +13,7 @@ import {
   biblePaths,
   bibleTopicsPaths,
   categoriesPaths,
+  chatPaths,
   cloudBackupPaths,
   conversionPaths,
   databasePaths,
@@ -186,6 +187,11 @@ export const openApiSpec = {
       description: 'The notifications history: song syncs and app updates',
     },
     {
+      name: 'Chat',
+      description:
+        'Messages between the worship team and the control room, kept 30 days on the church computer',
+    },
+    {
       name: 'Secret Store',
       description:
         'Saved passwords, API keys and tokens are sealed with a key kept outside the database',
@@ -240,6 +246,7 @@ export const openApiSpec = {
     ...conversionPaths,
     ...analyticsPaths,
     ...notificationsPaths,
+    ...chatPaths,
     ...secretStorePaths,
     ...webhooksPaths,
   },

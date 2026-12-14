@@ -1,0 +1,33 @@
+{
+  "title": "Mesaje",
+  "description": "Între echipa de laudă și proiecție.",
+  "empty": {
+    "title": "Niciun mesaj încă.",
+    "hint": "Scrie-le celor de la proiecție sau echipei de laudă. Mesajele se păstrează 30 de zile."
+  },
+  "today": "Azi",
+  "yesterday": "Ieri",
+  "you": "Tu",
+  "controlRoom": "Proiecție",
+  "composer": {
+    "label": "Mesaj",
+    "placeholder": "Scrie un mesaj",
+    "send": "Trimite"
+  },
+  "quickReplies": {
+    "label": "Răspunsuri rapide",
+    "ok": "Bine",
+    "comingUp": "Imediat",
+    "notNow": "Nu acum"
+  },
+  "errors": {
+    "load": "Mesajele nu s-au putut încărca.",
+    "tooFast": "Prea multe mesaje deodată. Așteaptă puțin.",
+    "failed": "Mesajul nu s-a trimis. Încearcă din nou."
+  },
+  "panel": {
+    "unread_one": "{{count}} mesaj nou",
+    "unread_few": "{{count}} mesaje noi",
+    "unread_other": "{{count}} de mesaje noi"
+  }
+}

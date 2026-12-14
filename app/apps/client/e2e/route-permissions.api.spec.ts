@@ -403,6 +403,16 @@ const WEBHOOKS: RouteCase[] = [
   },
 ]
 
+const CHAT: RouteCase[] = [
+  { method: 'GET', path: '/api/chat/messages', need: 'chat.use', safe: true },
+  {
+    method: 'POST',
+    path: '/api/chat/messages',
+    need: 'chat.use',
+    body: { text: '' },
+  },
+]
+
 const GROUPS: Record<string, RouteCase[]> = {
   'Live Stream': LIVESTREAM,
   'Live Translation': LIVE_TRANSLATION,
@@ -411,6 +421,7 @@ const GROUPS: Record<string, RouteCase[]> = {
   "This computer's data (backups, sync, database, logs, cloud)": LOCAL_DATA,
   'Church Hub Cloud backup': CLOUD_BACKUP,
   Webhooks: WEBHOOKS,
+  Messages: CHAT,
 }
 
 /** A permission none of the routes above needs. */
