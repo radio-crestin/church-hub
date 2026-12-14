@@ -59,27 +59,8 @@ export function EditSongBookmarksTextModal({
   }, [text, replaceMutation, handleClose])
 
   /** Reads an exported .md (or a .txt list) into the editor. */
-  const handlePickFile = useCallback(async () => {
-    const isTauri =
-      typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-
-    if (!isTauri) {
-      fileInputRef.current?.click()
-      return
-    }
-
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    const { readTextFile } = await import('@tauri-apps/plugin-fs')
-
-    const selected = await open({
-      multiple: false,
-      filters: [{ name: 'Markdown', extensions: ['md', 'markdown', 'txt'] }],
-    })
-
-    if (typeof selected === 'string') {
-      setText(await readTextFile(selected))
-      setErrors([])
-    }
+  const handlePickFile = useCallback(() => {
+    fileInputRef.current?.click()
   }, [])
 
   const handleFileInputChange = useCallback(

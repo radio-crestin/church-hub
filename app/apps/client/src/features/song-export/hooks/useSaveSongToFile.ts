@@ -58,7 +58,7 @@ export function useSaveSongToFile() {
           extensions: [fileType.extension],
           mimeType: fileType.mimeType,
         })
-        return saved ? 'saved' : 'cancelled'
+        return saved === null ? 'cancelled' : 'saved'
       } catch (error) {
         captureError(error, { source: 'song-export', action: `save-${format}` })
         return 'failed'

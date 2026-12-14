@@ -14,17 +14,18 @@ interface SaveTextFileOptions {
  *
  * Returns false when the desktop dialog was dismissed without picking a path.
  */
-export function saveTextFile({
+export async function saveTextFile({
   content,
   defaultFilename,
   filterName = 'Text File',
   extensions = ['txt'],
 }: SaveTextFileOptions): Promise<boolean> {
-  return saveFile({
+  const saved = await saveFile({
     content,
     defaultFilename,
     filterName,
     extensions,
     mimeType: 'text/plain;charset=utf-8',
   })
+  return saved !== null
 }

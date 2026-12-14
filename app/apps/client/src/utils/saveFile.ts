@@ -20,7 +20,8 @@ interface SaveFileOptions {
  * dialog where the webview can't share files), the native save dialog in the
  * desktop app (the shell writes the file), a download in the browser.
  *
- * Returns false when the user dismissed the dialog or the share sheet.
+ * Returns where the file went (its path in the apps, its name in the
+ * browser), or null when the user dismissed the dialog or the share sheet.
  */
 export async function saveFile({
   content,
@@ -28,7 +29,7 @@ export async function saveFile({
   filterName,
   extensions,
   mimeType,
-}: SaveFileOptions): Promise<boolean> {
+}: SaveFileOptions): Promise<string | null> {
   const bytes =
     typeof content === 'string' ? new TextEncoder().encode(content) : content
   const file = new File([bytes.slice()], defaultFilename, { type: mimeType })
@@ -36,10 +37,10 @@ export async function saveFile({
   const dialog = { bytes, defaultFilename, filterName, extensions }
   if (isMobile()) {
     const shared = await shareFileOnPhone(file)
-    if (shared !== 'unavailable') return shared === 'shared'
+    if (shared !== 'unavailable') return shared === 'shared' ? file.name : null
     return saveWithPhoneDialog(dialog)
   }
   if (isTauri()) return saveWithDesktopDialog(dialog)
   downloadInBrowser(file, defaultFilename)
-  return true
+  return defaultFilename
 }

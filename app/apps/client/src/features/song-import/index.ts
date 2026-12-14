@@ -30,7 +30,6 @@ export type { ParsedPptx, ParsedSlide } from './utils'
 export {
   extractPptxFromZip,
   parsePptxFile,
-  processImportFiles,
   processImportFilesWeb,
   processZipFromBuffer,
 } from './utils'
