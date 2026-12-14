@@ -1,7 +1,13 @@
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { MusicBarPlayer } from './MusicBarPlayer'
 import { useCanUseMusic } from '../hooks'
 
-/** The music playing on the church computer, at the bottom of every page. */
+/**
+ * The music playing on the church computer, at the bottom of a phone's
+ * pages. A wider screen shows it in the page header (MusicNowPlaying).
+ */
 export function MusicBar() {
-  return useCanUseMusic() ? <MusicBarPlayer /> : null
+  const canUseMusic = useCanUseMusic()
+  const isPhone = useIsPhone()
+  return canUseMusic && isPhone ? <MusicBarPlayer /> : null
 }

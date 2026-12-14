@@ -101,8 +101,7 @@
     }
   },
   "bar": {
-    "openMusic": "{{title}}, deschide în Muzică",
-    "close": "Închide bara de muzică"
+    "openMusic": "{{title}}, deschide în Muzică"
   },
   "controls": {
     "playTrack": "Redă „{{title}}”",
