@@ -30,6 +30,7 @@ const ALL_PERMISSIONS = [
   'bible.present_now',
   'control_room.view',
   'control_room.control',
+  'control_room.propose',
   'programs.view',
   'programs.create',
   'programs.edit',

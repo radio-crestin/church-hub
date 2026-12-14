@@ -84,6 +84,7 @@ import {
   stopPresentation,
 } from './service/presentation'
 import { startVerseLoop } from './service/presentation/verse-loop'
+import { startProposalCleanup } from './service/proposals'
 import {
   applyRemoteAccess,
   closeRemoteAccess,
@@ -384,6 +385,9 @@ async function main() {
 
   // Drop chat messages older than 30 days, now and daily.
   startChatCleanup()
+
+  // Drop proposals past their service day, now and hourly.
+  startProposalCleanup()
 }
 
 /**

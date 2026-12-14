@@ -14,7 +14,7 @@ const ADDED_PERMISSIONS: Record<
   readonly Permission[]
 > = {
   public: [],
-  worship_team: ['chat.use'],
+  worship_team: ['chat.use', 'control_room.propose'],
 }
 
 /**

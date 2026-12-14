@@ -40,6 +40,7 @@ import { handleMIDIRoutes } from '../routes/midi'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
+import { handleProposalRoutes } from '../routes/proposals'
 import { handlePublicPageRoutes } from '../routes/public-page'
 import { handleRemoteAccessRoutes } from '../routes/remote-access'
 import { handleScheduleItemRoutes } from '../routes/schedule-items'
@@ -7958,6 +7959,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (chatResponse) return chatResponse
+
+    // What the worship team proposes to the control room
+    const proposalsResponse = await handleProposalRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (proposalsResponse) return proposalsResponse
 
     // Where the key sealing saved secrets is kept
     const secretStoreResponse = await handleSecretStoreRoutes(

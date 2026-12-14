@@ -391,6 +391,7 @@
         "bible.present_now": "Show Bible verses now",
         "control_room.view": "Access the control room",
         "control_room.control": "Control what’s on screen",
+        "control_room.propose": "Propose songs and verses to the control room",
         "programs.view": "View presentations",
         "programs.create": "Create presentations",
         "programs.edit": "Edit presentations",
