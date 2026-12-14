@@ -1948,7 +1948,8 @@
       "failed": "Nu s-a putut salva. Verifică conexiunea și încearcă din nou."
     },
     "publicAccess": {
-      "title": "Public",
+      "title": "Pagina bisericii",
+      "description": "Ce poate vedea oricine pe pagina web a bisericii, fără cont.",
       "choose": "Alege ce publici",
       "songs": "Cântări",
       "songsOn": "Oricine poate citi cântările",

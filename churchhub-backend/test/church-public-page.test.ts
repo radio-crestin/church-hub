@@ -12,8 +12,8 @@ import type { Bindings } from '../src/types'
 import { backupEnv, BackupHarness } from './support/backupHarness'
 
 /**
- * A church's public page shows only what it publishes (its "Public"
- * user's choices): its own song libraries and its programs, written by
+ * A church's public page shows only what it publishes (chosen on its
+ * Church page card): its own song libraries and its programs, written by
  * the church PC or a user who may edit users, taken down at once.
  * Run with `bun test` from churchhub-backend/.
  */

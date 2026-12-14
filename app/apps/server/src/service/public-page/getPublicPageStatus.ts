@@ -5,7 +5,7 @@ import { getShare } from '../song-sources/shares/shareStore'
 import { readChurchProfile } from '../sync/cloud/church-profile/readChurchProfile'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
 
-/** What the Public user may see, and how the church's page stands. */
+/** What the church page shows, and how it stands. */
 export async function getPublicPageStatus(): Promise<PublicPageStatus> {
   const identity = await getCloudIdentity()
   const profile = identity ? readChurchProfile(identity) : null

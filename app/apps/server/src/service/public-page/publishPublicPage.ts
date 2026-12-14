@@ -65,10 +65,10 @@ async function publish(force: boolean): Promise<void> {
 }
 
 /**
- * Sends what the church's page shows (the Public user's songs share and
+ * Sends what the church's page shows (its public songs share and
  * programs) to the sync service, once the church is on Church Hub Cloud
  * and named. Unchanged content is not sent again unless `force`; one
- * publish at a time. A failure is kept for the Public user's card and
+ * publish at a time. A failure is kept for the Church page card and
  * retried on the next round.
  */
 export function publishPublicPage({ force = false } = {}): Promise<void> {

@@ -10,9 +10,9 @@ import { toErrorMessage } from '../utils/toErrorMessage'
 const logger = createLogger('public-page')
 
 /**
- * The church's "Public" user: what anyone may see on the church's page
- * (`<web app>/<slug>`). Seeing it is seeing users; changing it is
- * changing a user's permissions.
+ * The church page: what anyone may see on it (`<web app>/<slug>`), chosen
+ * in Settings › Users. Seeing it is seeing users; changing it is changing
+ * what anyone may see, so it takes users.edit.
  * GET /api/public-page  → { access, pageUrl, connected, songCount, lastPublishedAt, lastError }
  * PUT /api/public-page  { songs: { categoryIds|null }|null, programIds } → the same
  */
@@ -39,7 +39,7 @@ export async function handlePublicPageRoutes(
       return Response.json({ data: await getPublicPageStatus() })
     } catch (error) {
       const message = toErrorMessage(error)
-      logger.error(`Saving the Public user failed: ${message}`)
+      logger.error(`Saving the church page failed: ${message}`)
       return Response.json({ error: message }, { status: 502 })
     }
   }

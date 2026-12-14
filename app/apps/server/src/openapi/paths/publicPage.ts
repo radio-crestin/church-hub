@@ -18,7 +18,7 @@ const access = {
 }
 
 const status = {
-  description: 'What the Public user may see, and how the page stands',
+  description: 'What the church page shows, and how it stands',
   content: {
     'application/json': {
       schema: {
@@ -52,14 +52,14 @@ export const publicPagePaths = {
   '/api/public-page': {
     get: {
       tags: ['Users'],
-      summary: 'What the Public user may see',
+      summary: 'What the church page shows',
       description:
         'The church page’s content choices (nothing by default) and its state. Needs users.view.',
       responses: { '200': status, '403': { description: 'No users.view' } },
     },
     put: {
       tags: ['Users'],
-      summary: 'Choose what the Public user may see',
+      summary: 'Choose what the church page shows',
       description:
         'Saves the choices and publishes the church’s page: the public songs as a share of the church’s (created, changed, or deleted with its files), and the chosen programs’ titles. Taking something away takes it off the page at once. Needs users.edit.',
       requestBody: {

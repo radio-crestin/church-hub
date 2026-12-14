@@ -19,8 +19,8 @@ export interface PublicProgram {
 }
 
 /**
- * What the church chose to show anyone (its "Public" user's
- * permissions): its own copies, never its read path. Empty: nothing.
+ * What the church chose to show anyone (on its Church page card): its
+ * own copies, never its read path. Empty: nothing.
  */
 export interface PublicContent {
   sources: PublicSource[]

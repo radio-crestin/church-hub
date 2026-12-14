@@ -11,7 +11,7 @@ import { pageApi, waitForApp } from './helpers/web-app'
 
 /**
  * A church's page on the web app (`<web app>/<slug>`): nothing is public
- * until the church's Public user (Settings › Users) is given something;
+ * until it is given something in Settings › Users › Church page;
  * then anyone reads its chosen songs (only the chosen categories) and
  * programs, and taking them back empties the page at once. Against the
  * self-hosted backend, Google and the bucket stood in for.
@@ -57,7 +57,7 @@ async function connectNamed(request: APIRequestContext) {
 }
 
 test.describe
-  .serial('A church page and its Public user', () => {
+  .serial('A church page and its Church page card', () => {
     test.setTimeout(240_000)
     const created = {
       songs: [] as number[],
@@ -178,28 +178,34 @@ test.describe
       await visitor.close()
     })
 
-    test('the Public user chooses songs of a category and a program; anyone reads them', async ({
+    test('Settings › Users › Church page publishes songs of a category and a program; anyone reads them', async ({
       page,
       browser,
       request,
     }) => {
       await setAppLanguage(page, 'en')
       await page.goto('/settings/users')
-      const card = page.getByTestId('public-user')
-      await expect(card.getByTestId('public-user-page')).toHaveText(
+      const card = page.getByTestId('church-page-card')
+      await expect(
+        card.getByRole('heading', { name: 'Church page' }),
+      ).toBeVisible()
+      await expect(card).toContainText(
+        "What anyone can see on your church's web page, without signing in.",
+      )
+      await expect(card.getByTestId('church-page-card-page')).toHaveText(
         `${publicApp.url}/${SLUG}`,
       )
-      await expect(card.getByTestId('public-user-summary')).toContainText(
+      await expect(card.getByTestId('church-page-card-summary')).toContainText(
         'Nothing published yet.',
       )
-      await card.getByTestId('public-user-edit').click()
+      await card.getByTestId('church-page-card-edit').click()
       const editor = card.getByTestId('public-access-editor')
       await editor.getByText('Anyone can read the songs').click()
       await editor.getByTestId('public-songs-categories').check()
       await editor.getByText(`E2E Public ${RUN}`).click()
       await editor.getByText(PROGRAM).click()
       await editor.getByTestId('public-access-save').click()
-      await expect(card.getByTestId('public-user-summary')).toContainText(
+      await expect(card.getByTestId('church-page-card-summary')).toContainText(
         'Songs in 1 category · 1 presentation',
       )
       // The songs go out as a share, in the background.

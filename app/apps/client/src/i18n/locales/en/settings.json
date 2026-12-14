@@ -1922,7 +1922,8 @@
       "failed": "Couldn't save. Check your connection and try again."
     },
     "publicAccess": {
-      "title": "Public",
+      "title": "Church page",
+      "description": "What anyone can see on your church's web page, without signing in.",
       "choose": "Choose public content",
       "songs": "Songs",
       "songsOn": "Anyone can read the songs",

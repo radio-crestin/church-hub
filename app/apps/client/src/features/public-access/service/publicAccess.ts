@@ -1,6 +1,6 @@
 import { fetcher } from '~/utils/fetcher'
 
-/** What the church's "Public" user may see: what anyone sees on its page. */
+/** What the church page shows: what anyone may see without signing in. */
 export interface PublicAccess {
   /** Every song (`categoryIds` null) or chosen categories; null: no songs. */
   songs: { categoryIds: number[] | null } | null

@@ -128,7 +128,7 @@ export const churchProfileOpenApiPaths = {
     put: {
       summary: 'Choose what the church’s public page shows',
       description:
-        'Replaces the page’s content: the church’s own shared song libraries (`<churchId>-…` folders; another’s is 403) and its programs as plain titles. An empty body takes everything down at once. The church PC, or a device whose user has users.edit (choosing what anyone sees is choosing the church’s Public user’s permissions). 409 not_named until the owner named the church.',
+        'Replaces the page’s content: the church’s own shared song libraries (`<churchId>-…` folders; another’s is 403) and its programs as plain titles. An empty body takes everything down at once. The church PC, or a device whose user has users.edit (choosing what anyone sees is choosing the church page’s content, in Settings › Users). 409 not_named until the owner named the church.',
       security: [{ deviceToken: [] }],
       parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }],
       requestBody: {

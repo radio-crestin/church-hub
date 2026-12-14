@@ -21,8 +21,8 @@ const toggle = (ids: number[], id: number, on: boolean) =>
   on ? [...ids, id] : ids.filter((other) => other !== id)
 
 /**
- * The Public user's permissions, as what anyone may see: the songs (all,
- * or chosen categories) and the chosen programs. Nothing is public until
+ * What the church page shows, so anyone may see it: the songs (all, or
+ * chosen categories) and the chosen programs. Nothing is public until
  * it is ticked here.
  */
 export function PublicAccessEditor({

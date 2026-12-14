@@ -2224,7 +2224,7 @@ export function createFetchHandler(): (
     )
     if (songLinkResponse) return handleCors(req, songLinkResponse)
 
-    // The church's Public user: what its page shows anyone
+    // The church page: what it shows anyone
     const publicPageResponse = await handlePublicPageRoutes(
       req,
       url,

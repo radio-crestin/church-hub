@@ -47,7 +47,7 @@ async function saveSongsShare(
 }
 
 /**
- * Saves what the Public user may see and publishes the church's page
+ * Saves what the church page shows and publishes the page
  * with it. Taking the songs away takes them off the page first, then
  * deletes their share (its files with it).
  */

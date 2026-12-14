@@ -1,7 +1,7 @@
 import { NO_PUBLIC_ACCESS, type PublicAccess } from './types'
 import { getSetting, upsertSetting } from '../settings/settings'
 
-/** This PC's choices for the Public user (it is the one that publishes). */
+/** This PC's choices for the church page (it is the one that publishes). */
 const ACCESS_KEY = 'public_access'
 /** The share that publishes the public songs, while they are public. */
 const SHARE_KEY = 'public_page_share_id'
@@ -11,7 +11,7 @@ const ids = (value: unknown): number[] =>
     ? value.filter((id): id is number => Number.isInteger(id) && id > 0)
     : []
 
-/** What the Public user may see, from what was saved (bad values: nothing). */
+/** What the church page shows, from what was saved (bad values: nothing). */
 export function parsePublicAccess(value: unknown): PublicAccess {
   if (!value || typeof value !== 'object') return NO_PUBLIC_ACCESS
   const input = value as Record<string, unknown>
