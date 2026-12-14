@@ -13,7 +13,7 @@ import { usePreviewScreen } from '../hooks/usePreviewScreen'
 export function LiveThumbnailButton({ testId }: { testId: string }) {
   const { t } = useTranslation('presentation')
   const navigate = useNavigate()
-  const { previewScreen } = usePreviewScreen()
+  const { previewScreen, canView } = usePreviewScreen()
 
   return (
     <button
@@ -22,11 +22,12 @@ export function LiveThumbnailButton({ testId }: { testId: string }) {
       aria-label={t('livePreview.openControlRoom')}
       title={t('livePreview.openControlRoom')}
       data-testid={`${testId}-live-thumbnail`}
-      className="relative h-12 aspect-video shrink-0 overflow-hidden rounded-lg bg-field ring-2 ring-live focus:outline-none focus-visible:ring-focus"
+      className="relative h-11 aspect-video shrink-0 overflow-hidden rounded-lg bg-field ring-2 ring-live focus:outline-none focus-visible:ring-focus"
     >
-      {previewScreen ? (
-        <span className="pointer-events-none absolute inset-0 flex items-center">
-          <ScreenThumbnail screenId={previewScreen.id} />
+      {canView ? (
+        // Black while the screen is still on its way, like the screen itself.
+        <span className="pointer-events-none absolute inset-0 flex items-center bg-black">
+          {previewScreen && <ScreenThumbnail screenId={previewScreen.id} />}
         </span>
       ) : (
         <MonitorPlay

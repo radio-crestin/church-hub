@@ -78,6 +78,7 @@
     "next": "Piesa următoare",
     "play": "Redă",
     "pause": "Pune pe pauză",
+    "stop": "Oprește",
     "resume": "Continuă",
     "volume": "Volum",
     "position": "Poziția în piesă",
@@ -99,6 +100,11 @@
   "bar": {
     "openMusic": "{{title}}, deschide în Muzică",
     "close": "Închide bara de muzică"
+  },
+  "controls": {
+    "playTrack": "Redă „{{title}}”",
+    "pauseTrack": "Pune pe pauză „{{title}}”",
+    "volume": "Volumul muzicii"
   },
   "playlist": {
     "title": "Playlisturi",

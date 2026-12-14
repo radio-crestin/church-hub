@@ -4,12 +4,6 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useWebSocket } from '~/features/presentation/hooks/useWebSocket'
 import type { QueueOrder, ServerPlayerState } from '../types'
 
-const VOLUME_STORAGE_KEY = 'music-player-volume'
-
-function storeVolume(volume: number): void {
-  localStorage.setItem(VOLUME_STORAGE_KEY, String(volume))
-}
-
 const defaultState: ServerPlayerState = {
   isPlaying: false,
   currentTime: 0,
@@ -92,7 +86,6 @@ export function useServerAudioPlayer() {
     (volume: number) => {
       const level = Math.round(volume * 100)
       send({ type: 'music_volume', payload: { level } })
-      storeVolume(volume)
     },
     [send],
   )

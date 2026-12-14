@@ -76,7 +76,7 @@ test.describe('The music bar on a computer', () => {
     await expect(
       page.getByRole('region', { name: 'Now playing' }),
     ).toBeVisible()
-    await expect(bar.getByTestId('music-bar-title')).toHaveText(AMAZING)
+    await expect(bar.getByTestId('music-bar-track-title')).toHaveText(AMAZING)
     await expect(bar.getByTestId('music-bar-track')).toHaveAccessibleName(
       `${AMAZING}, open in Music`,
     )
@@ -167,7 +167,7 @@ test.describe('The music bar on a phone', () => {
     // On the songs list: the bar, then what is live, then the tab bar.
     await page.getByTestId('mobile-tab-songs').tap()
     await expect(bar).toBeVisible()
-    await expect(bar.getByTestId('music-bar-title')).toHaveText(AMAZING)
+    await expect(bar.getByTestId('music-bar-track-title')).toHaveText(AMAZING)
     await expect(bar.getByTestId('music-bar-progress')).toBeAttached()
     await expect(bar.getByTestId('music-bar-close')).toHaveCount(0)
     const strip = page.getByTestId('mobile-live-strip')
