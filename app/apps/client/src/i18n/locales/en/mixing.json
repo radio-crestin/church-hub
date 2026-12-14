@@ -18,7 +18,10 @@
     "faderLabel": "{{name}} fader",
     "channel": "Ch {{number}}",
     "bus": "Bus {{number}}",
-    "main": "Main"
+    "main": "Main",
+    "held": "Manual",
+    "resume": "Resume",
+    "resumeLabel": "Resume automation for {{name}}"
   },
   "errors": {
     "noPermission": "You don’t have permission to change the mixer.",
@@ -39,7 +42,9 @@
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
-    "setupLocked": "Only someone with the right to set up the mixer can change it here."
+    "setupLocked": "Only someone with the right to set up the mixer can change it here.",
+    "noPreacher": "Choose the preacher’s channel in Setup, so automation never turns it down.",
+    "choosePreacher": "Choose"
   },
   "service": {
     "strips": "Strips"
@@ -83,6 +88,11 @@
       "description": "A pretend X32 with a small band, to learn Mixing without touching the real sound.",
       "use": "Use the practice mixer",
       "inUse": "In use"
+    },
+    "preacher": {
+      "title": "Preacher’s channel",
+      "description": "Automation never mutes or turns down this channel, or the main mix, so the preacher is always heard.",
+      "none": "Not chosen"
     }
   },
   "changes": {
@@ -129,6 +139,51 @@
       "resumeAll": "Resume all",
       "title_one": "{{count}} control held by hand",
       "title_other": "{{count}} controls held by hand"
+    },
+    "showMore_one": "Show {{count}} more",
+    "showMore_other": "Show {{count}} more"
+  },
+  "follow": {
+    "following": "Following the service",
+    "paused": "Paused",
+    "disconnected": "Mixer disconnected",
+    "pause": "Pause",
+    "resume": "Resume"
+  },
+  "mixes": {
+    "default": "Default mix",
+    "defaultUnset": "No default mix yet. Set the mixer the way it should sound when nothing special is on, then save it here.",
+    "capture": "Save the current mixer as default",
+    "overrides": "Overrides",
+    "noOverrides": "No overrides yet.",
+    "now": "Now",
+    "notSet": "Not set",
+    "settingCount_one": "{{count}} setting",
+    "settingCount_other": "{{count}} settings",
+    "sceneLabel": "Scene: {{name}}",
+    "songLabel": "Song: {{title}}",
+    "scopeHint": {
+      "default": "What the mixer goes back to when no override applies.",
+      "scene": "Applies while this OBS scene is on air.",
+      "song": "Applies while this song is on screen. It wins over every other mix."
+    },
+    "affectsRoom": "Changes what the room hears too, not only the stream.",
+    "takeConsole": "Use the mixer’s values",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "save": "Save",
+    "discard": "Discard changes",
+    "noSettings": "Nothing differs from the default mix. Set the mixer, then use its values, or add a setting below.",
+    "needsSetting": "A mix needs at least one setting.",
+    "addSetting": "Add",
+    "levelLabel": "{{name}} level",
+    "removeSetting": "Remove {{name}}",
+    "add": {
+      "title": "Add an override for",
+      "song": "A song",
+      "scene": "A scene",
+      "sceneName": "OBS scene name",
+      "confirm": "Add"
     }
   }
 }
