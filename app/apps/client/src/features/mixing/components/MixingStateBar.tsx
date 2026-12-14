@@ -6,13 +6,19 @@ import { DEFAULT_LAYER } from '../constants'
 import { useFollowStatus } from '../hooks/useFollowStatus'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import { useSetFollowing } from '../hooks/useSetFollowing'
+import type { LayerRef } from '../types'
 import { consoleTitle } from '../utils/consoleTitle'
 
 /**
  * What the mixer is doing, always in view: following the service (and the mix
  * in charge now), paused, or why it isn't connected; Pause and Resume.
  */
-export function MixingStateBar() {
+interface MixingStateBarProps {
+  /** Opens the Mixes tab on the mix in charge, to review what it sets. */
+  onOpenLayer: (layer: LayerRef) => void
+}
+
+export function MixingStateBar({ onOpenLayer }: MixingStateBarProps) {
   const { t } = useTranslation('mixing')
   const { status, canControl } = useMixingConsole()
   const { data: follow } = useFollowStatus()
@@ -39,10 +45,18 @@ export function MixingStateBar() {
           {showsFollow ? t(`follow.${follow.state}`) : t(`state.${state}`)}
         </span>
         {showsFollow && follow.following && (
-          <span className="text-fg-label">
+          <>
             {' · '}
-            <LayerName layer={winning} />
-          </span>
+            <button
+              type="button"
+              onClick={() => onOpenLayer(winning)}
+              title={t('follow.review')}
+              data-testid="mixing-mix-in-charge"
+              className="rounded text-fg-label underline decoration-line-strong underline-offset-4 hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+            >
+              <LayerName layer={winning} />
+            </button>
+          </>
         )}
         {status?.console && (
           <span className="text-fg-hint">

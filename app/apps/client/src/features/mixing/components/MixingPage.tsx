@@ -11,23 +11,26 @@ import { MixerTab } from './mixer/MixerTab'
 import { MixesTab } from './mixes/MixesTab'
 import { ServiceTab } from './service/ServiceTab'
 import { SetupTab } from './setup/SetupTab'
-import type { MixingTab } from '../types'
+import type { LayerRef, MixingTab } from '../types'
 
 interface MixingPageProps {
   tab: MixingTab
-  onTabChange: (tab: MixingTab) => void
+  /** The Mixes tab's layer. */
+  layer: LayerRef | undefined
+  onNavigate: (tab: MixingTab, layer?: LayerRef) => void
 }
 
 /** Mixing: the sound console, with the service's strips first and the mixer's setup last. */
-export function MixingPage({ tab, onTabChange }: MixingPageProps) {
+export function MixingPage(props: MixingPageProps) {
   return (
     <PagePermissionGuard permission="mixing.view">
-      <MixingPageContent tab={tab} onTabChange={onTabChange} />
+      <MixingPageContent {...props} />
     </PagePermissionGuard>
   )
 }
 
-function MixingPageContent({ tab, onTabChange }: MixingPageProps) {
+function MixingPageContent({ tab, layer, onNavigate }: MixingPageProps) {
+  const onTabChange = (next: MixingTab) => onNavigate(next)
   const { t } = useTranslation('mixing')
   const openSetup = () => onTabChange('setup')
   const [showChanges, setShowChanges] = usePersistedBoolean(
@@ -49,7 +52,7 @@ function MixingPageContent({ tab, onTabChange }: MixingPageProps) {
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         <MixingTabs value={tab} onChange={onTabChange} />
         <div className="min-w-0 flex-1 basis-64">
-          <MixingStateBar />
+          <MixingStateBar onOpenLayer={(next) => onNavigate('mixes', next)} />
         </div>
       </div>
       <div className="flex min-h-0 flex-1 gap-3">
@@ -61,7 +64,12 @@ function MixingPageContent({ tab, onTabChange }: MixingPageProps) {
         >
           {tab === 'service' && <ServiceTab onOpenSetup={openSetup} />}
           {tab === 'mixer' && <MixerTab onOpenSetup={openSetup} />}
-          {tab === 'mixes' && <MixesTab />}
+          {tab === 'mixes' && (
+            <MixesTab
+              layer={layer}
+              onLayerChange={(next) => onNavigate('mixes', next)}
+            />
+          )}
           {tab === 'setup' && <SetupTab />}
         </div>
         {showChanges && <ChangesDrawer onClose={() => setShowChanges(false)} />}
