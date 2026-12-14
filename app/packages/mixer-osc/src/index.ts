@@ -10,8 +10,10 @@ export type {
   SetOptions,
 } from './device/device-driver.js'
 export type { MeterBankData, MeterSnapshot } from './device/meter-state.js'
-export { setWorkdir } from './device/workdir.js'
+export { fileSceneStores } from './drivers/mock/file-scene-stores.js'
+export { memorySceneStores } from './drivers/mock/memory-scene-stores.js'
 export { MockDriver } from './drivers/mock/mock-driver.js'
+export type { SceneStore, SceneStores } from './drivers/mock/scene-store.js'
 export { X32_PORT } from './drivers/x32/x32-constants.js'
 export { X32Driver } from './drivers/x32/x32-driver.js'
 export { XAIR_PORT } from './drivers/xair/xair-constants.js'

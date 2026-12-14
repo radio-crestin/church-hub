@@ -25,6 +25,7 @@ export {
   MixingNotConnectedError,
 } from './console/mixingErrors'
 export { readMixValues } from './console/readMixValues'
+export { DEMO_CONSOLE } from './demoConsole'
 export { onMixingEvent } from './mixingEvents'
 export { parseMixValue, parseMixValues } from './parseMixValues'
 export { forgetConsole, saveConsole } from './savedConsole'

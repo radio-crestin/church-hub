@@ -4,7 +4,7 @@ The server side of Mixing: one sound console per Church Hub PC, over OSC, throug
 
 ## Consoles
 
-`ConsoleKind` is `x32` (X32/M32, OSC port 10023), `xair` (XR12/16/18, MR18, port 10024) or `practice`: an offline X32 with a small band patched in, kept next to the database (`mixing/mock/practice.scn`), for demos, the UI and e2e.
+`ConsoleKind` is `x32` (X32/M32, OSC port 10023), `xair` (XR12/16/18, MR18, port 10024) or `practice`: the **demo mixer** ("Demo mixer (X32)" in the app), an X32 simulated in this process (`MockDriver`), never on the network, with a church's channels on 1–16 (Pastor, Amvon, Voce 1–4, Cor 1–2, Pian, Orgă, Chitară, Bas, Tobe, Playback L/R, Video), monitors, a stream bus and DCAs (`mock-scene.ts` in `@church-hub/mixer-osc`). It connects as `DEMO_CONSOLE` (`demoConsole.ts`, host `demo`) and keeps its scene next to the database (`mixing/mock/demo.scn`); a console saved before as host `practice` keeps its `practice.scn`. Setup and the empty Mixing page offer it ("Try the demo mixer"); the landing's demo runs it in its browser server, in memory (`docs/landing-demo.md`). Also used by the e2e specs.
 
 | | channels | buses | main strip id |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ HTTP (`routes/mixing.ts`, OpenAPI in `openapi/paths/mixing.ts`):
 | `GET /api/mixing/state` (409 when not connected) | `mixing.view` |
 | `POST /api/mixing/apply` `{ changes: MixValue[] }` (400 bad change, 409 not connected, 502 `failed`) | `mixing.control` |
 | `POST /api/mixing/discover` `{ host?, port? }` | `mixing.setup` |
-| `POST /api/mixing/connect` `{ kind, host?, port? }`: saves it (app setting `mixing_console`, never synced), connects again at start | `mixing.setup` |
+| `POST /api/mixing/connect` `{ kind, host?, port? }`: saves it (app setting `mixing_console`, never synced), connects again at start (`startMixing`, which also wires the socket, following and the operator's watch) | `mixing.setup` |
 | `POST /api/mixing/disconnect`: forgets it | `mixing.setup` |
 
 WebSocket: `mixing_changed` with `{ what: 'status' | 'strips', updatedAt }` and nothing else; a page reads the status or the state again through the routes above, which check `mixing.view` on every request (so a permission taken away applies at once). Console data never goes out on the socket. In-process listeners (`onMixingEvent`) get the full events. `/api/mixing` is PC-only in the web app.
