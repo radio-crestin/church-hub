@@ -1,3 +1,5 @@
+import type { LayerRef } from './types'
+
 /** Every Mixing query starts with this key: a `mixing_changed` ping re-fetches them all. */
 export const MIXING_QUERY_KEY = ['mixing'] as const
 
@@ -15,3 +17,12 @@ export const CHANGES_PAGE_SIZE = 50
 /** The fader's range in dB: -90 is -∞ (off), +10 the top of the travel. */
 export const MIN_DB = -90
 export const MAX_DB = 10
+
+export const MIX_LAYERS_QUERY_KEY = ['mixing', 'mixes'] as const
+
+export const FOLLOW_STATUS_QUERY_KEY = ['mixing', 'following'] as const
+
+/** The default mix: the layer under every override. */
+export const DEFAULT_LAYER: LayerRef = { scope: 'default', key: '' }
+
+export const MIXING_SAFETY_QUERY_KEY = ['mixing', 'safety'] as const

@@ -8,9 +8,9 @@ import { ChangesDrawer } from './changes/ChangesDrawer'
 import { MixingStateBar } from './MixingStateBar'
 import { MixingTabs } from './MixingTabs'
 import { MixerTab } from './mixer/MixerTab'
+import { MixesTab } from './mixes/MixesTab'
 import { ServiceTab } from './service/ServiceTab'
 import { SetupTab } from './setup/SetupTab'
-import { useMixingStatus } from '../hooks/useMixingStatus'
 import type { MixingTab } from '../types'
 
 interface MixingPageProps {
@@ -29,7 +29,6 @@ export function MixingPage({ tab, onTabChange }: MixingPageProps) {
 
 function MixingPageContent({ tab, onTabChange }: MixingPageProps) {
   const { t } = useTranslation('mixing')
-  const { data: status } = useMixingStatus()
   const openSetup = () => onTabChange('setup')
   const [showChanges, setShowChanges] = usePersistedBoolean(
     'mixing-changes-open',
@@ -50,7 +49,7 @@ function MixingPageContent({ tab, onTabChange }: MixingPageProps) {
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         <MixingTabs value={tab} onChange={onTabChange} />
         <div className="min-w-0 flex-1 basis-64">
-          <MixingStateBar status={status} />
+          <MixingStateBar />
         </div>
       </div>
       <div className="flex min-h-0 flex-1 gap-3">
@@ -62,6 +61,7 @@ function MixingPageContent({ tab, onTabChange }: MixingPageProps) {
         >
           {tab === 'service' && <ServiceTab onOpenSetup={openSetup} />}
           {tab === 'mixer' && <MixerTab onOpenSetup={openSetup} />}
+          {tab === 'mixes' && <MixesTab />}
           {tab === 'setup' && <SetupTab />}
         </div>
         {showChanges && <ChangesDrawer onClose={() => setShowChanges(false)} />}

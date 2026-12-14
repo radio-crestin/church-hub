@@ -4,6 +4,7 @@ import { ConnectByAddressCard } from './ConnectByAddressCard'
 import { CurrentConsoleCard } from './CurrentConsoleCard'
 import { FindConsolesCard } from './FindConsolesCard'
 import { PracticeMixerCard } from './PracticeMixerCard'
+import { PreacherChannelCard } from './PreacherChannelCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixingNotice } from '../MixingNotice'
 
@@ -24,6 +25,7 @@ export function SetupTab() {
         <FindConsolesCard current={status?.console} canSetup={canSetup} />
         <ConnectByAddressCard canSetup={canSetup} />
       </div>
+      <PreacherChannelCard canSetup={canSetup} />
       <PracticeMixerCard
         isInUse={status?.console?.kind === 'practice'}
         canSetup={canSetup}
