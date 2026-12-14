@@ -21,7 +21,8 @@ interface MusicVolumePopoverProps {
 
 /**
  * The music's volume from a small control: a speaker button that opens the
- * player's own mute button and slider in a popover.
+ * player's own mute button and slider in a popover, on hover (or focus, or a
+ * tap on a touch screen), closing once the pointer leaves both.
  */
 export function MusicVolumePopover({
   player,
@@ -30,7 +31,8 @@ export function MusicVolumePopover({
   testId,
 }: MusicVolumePopoverProps) {
   const { t } = useTranslation('music')
-  const { anchor, toggle, buttonRef, panelRef } = useAnchoredPopover()
+  const { anchor, buttonRef, panelRef, buttonProps, panelProps } =
+    useAnchoredPopover({ hover: true })
   const { volume, isMuted } = player.state
   const label = t('controls.volume')
   const Icon = isMuted || volume === 0 ? VolumeX : Volume2
@@ -42,7 +44,7 @@ export function MusicVolumePopover({
         variant="ghost"
         size="icon"
         className={className}
-        onClick={toggle}
+        {...buttonProps}
         aria-label={label}
         aria-expanded={anchor !== null}
         title={label}
@@ -54,6 +56,7 @@ export function MusicVolumePopover({
         createPortal(
           <div
             ref={panelRef}
+            {...panelProps}
             role="dialog"
             aria-label={label}
             data-testid={`${testId}-panel`}
