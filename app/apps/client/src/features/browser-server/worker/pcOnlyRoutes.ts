@@ -7,7 +7,7 @@
  * the church's public page (published from the PC, which holds its songs
  * share), webhooks (the PC's server sends them), the chat between the
  * worship team and the control room (its messages are kept on the PC) and
- * proposals to its control room. In a browser these routes answer 503 `needs_church_pc`;
+ * proposals to its control room (kept on the PC). In a browser these routes answer 503 `needs_church_pc`;
  * the pages that need them say so (PcOnlyPageGate), and the app hides what
  * else leads to them. The gallery isn't here: its files are kept in the
  * church's storage, which the browser's server uploads to and reads from.
