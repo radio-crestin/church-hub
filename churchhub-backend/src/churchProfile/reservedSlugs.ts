@@ -79,6 +79,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'control-room',
   'custom-page',
   'live-translation',
+  'mixing',
   'monitor-badge',
   'share-screen',
   'song-key',

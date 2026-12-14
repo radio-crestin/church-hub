@@ -14,6 +14,7 @@ export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'gallery',
   'live-translation',
   'livestream',
+  'mixing',
   'monitor-badge',
   'music',
   'notifications',
