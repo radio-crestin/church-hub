@@ -195,7 +195,7 @@ test.describe('The control room queue', () => {
     await column.getByTestId('queue-add').click()
     await addMenu(page).getByTestId('add-schedule-item-verseteTineri').click()
     const verses = page.getByTestId('insert-slide-modal')
-    await verses.getByPlaceholder(/^(Nume|Name)$/).fill('Ana')
+    await verses.getByPlaceholder(/^(Nume|Name)/).fill('Ana')
     await verses.getByPlaceholder(/Gen 1:1/).fill('Ioan 3:16')
     await expect(verses.getByText('Ioan 3:16', { exact: true })).toBeVisible()
     await verses.getByTestId('insert-slide-save').click()

@@ -174,13 +174,13 @@
   "verseteTineri": {
     "title": "Versete biblice",
     "addEntry": "Adaugă o lectură",
-    "noEntries": "Adaugă un nume și o referință biblică pentru fiecare lectură.",
+    "noEntries": "Adaugă o referință biblică pentru fiecare lectură și, dacă vrei, cine o citește.",
     "entriesCount_one": "{{count}} lectură",
     "entriesCount_few": "{{count}} lecturi",
     "entriesCount_other": "{{count}} de lecturi",
-    "personNamePlaceholder": "Nume",
+    "personNamePlaceholder": "Nume (opțional)",
     "removeEntry": "Scoate lectura",
-    "errorNoValidEntries": "Adaugă cel puțin o lectură cu un nume și o referință biblică validă.",
+    "errorNoValidEntries": "Adaugă cel puțin o lectură cu o referință biblică validă.",
     "errorNoTranslation": "Alege întâi o traducere a Bibliei."
   },
   "modal": {
@@ -245,7 +245,7 @@
     "missingContent": "Conținut lipsă",
     "noSlides": "Această cântare nu are slide-uri. Editează cântarea ca să le adaugi.",
     "noVerses": "Nu s-au găsit versete pentru acest pasaj. Verifică referința.",
-    "noEntries": "Editează elementul ca să adaugi lecturile biblice și numele celor care citesc.",
+    "noEntries": "Editează elementul ca să adaugi lecturile biblice.",
     "invalidReference": "Nu s-au găsit versete. Verifică referința."
   },
   "contextMenu": {
