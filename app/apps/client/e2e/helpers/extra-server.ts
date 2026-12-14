@@ -61,9 +61,11 @@ export class ExtraServer {
           CHURCH_HUB_DATA_DIR: this.dataDir,
           DATABASE_PATH: this.databasePath,
           PORT: String(this.port),
+          // Stopped the way the desktop shell stops it (see stop()).
+          CHURCH_HUB_EXIT_WITH_PARENT: 'true',
           ...env,
         },
-        stdio: ['ignore', 'pipe', 'pipe'],
+        stdio: ['pipe', 'pipe', 'pipe'],
       },
     )
     this.process = child
@@ -98,12 +100,18 @@ export class ExtraServer {
     })
   }
 
+  /**
+   * Asks the server to shut down as the desktop shell does when the app
+   * quits (tauri/src/server.rs), and waits for it to exit: it ends its
+   * streams and closes its rooms first. Never a signal: on Windows,
+   * kill('SIGTERM') terminates the process at once, so nothing of that runs.
+   */
   async stop(): Promise<void> {
     const child = this.process
     this.process = undefined
-    if (!child || child.exitCode !== null) return
+    if (!child || child.exitCode !== null || child.signalCode !== null) return
     const exited = new Promise((resolve) => child.once('exit', resolve))
-    child.kill('SIGTERM')
+    child.stdin?.end('SIDECAR SHUTDOWN\n')
     await exited
   }
 
