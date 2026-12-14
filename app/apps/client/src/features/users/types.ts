@@ -58,6 +58,10 @@ export type BuiltInPermission =
   | 'logs.clear'
   // Messages: the chat between the worship team and the control room
   | 'chat.use'
+  // Mixing (the sound console): read it, change its sound, choose which one
+  | 'mixing.view'
+  | 'mixing.control'
+  | 'mixing.setup'
 
 /**
  * Dynamic permission for custom pages
@@ -139,6 +143,10 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   'logs.clear',
   // Messages
   'chat.use',
+  // Mixing
+  'mixing.view',
+  'mixing.control',
+  'mixing.setup',
 ]
 
 /**
@@ -205,6 +213,7 @@ export const PERMISSION_GROUPS = {
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
   chat: ['chat.use'] as Permission[],
+  mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
 } as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS

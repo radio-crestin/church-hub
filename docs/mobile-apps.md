@@ -88,10 +88,10 @@ The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.
 
 The phone apps show the app icon (DESIGN.md › App icons) and **Church Hub** under it, not Tauri's defaults:
 - **Icon**: `init` writes Tauri's template icons into `gen/`. `app/scripts/mobile/copyPhoneIcons.ts` replaces them with the repo's: `app/tauri/icons/ios` goes into the Xcode project's `Assets.xcassets/AppIcon.appiconset`, and `app/tauri/icons/android` into the Android project's `res` (the adaptive icon too). It runs right after `bun run ios:init` and `bun run android:init`, and before every phone dev and build (`beforeDevCommand` and `beforeBuildCommand` in both phone configs), so the release scripts get it too. To change the icon, render new files into `app/tauri/icons/ios` and `app/tauri/icons/android`; never edit `gen/`. The iOS files must be RGB, with no alpha channel: App Store Connect refuses an app icon that has one (ITMS-90717), even a fully opaque one, and `tauri icon` always writes RGBA. Flatten them with `magick <file> -alpha off -define png:color-type=2 <file>`.
-- **Name on iOS**: `CFBundleDisplayName` in `app/tauri/Info.ios.plist`, which every iOS dev and build merges into the project's `Info.plist`. The product name stays `church-hub`, so the `.app`, `church-hub.ipa`, the Xcode project and its scheme keep their names.
+- **Name on iOS**: `CFBundleDisplayName` in `app/tauri/Info.ios.plist`, which every iOS dev and build merges into the project's `Info.plist`. `tauri.ios.conf.json` keeps the product name `church-hub`, so the `.app`, `church-hub.ipa`, the Xcode project and its scheme keep their names.
 - **Name on Android**: `productName` in `tauri.android.conf.json`. `init` writes it into `strings.xml` (`app_name`, `main_activity_title`), so a `gen/android` made before it still says church-hub: delete it and run `bun run android:init` again.
 
-The desktop app keeps `productName` `church-hub` (`tauri.conf.json`): it names the macOS bundle, the installers, the updater's files and the sidecar's paths.
+The desktop app is named Church Hub too (`productName` in `tauri.conf.json`); its executable keeps the name `church-hub` (`mainBinaryName`). How installs from before the rename update: [auto-update.md](auto-update.md#the-rename-to-church-hub).
 
 ### Android (Windows, Linux or macOS)
 

@@ -38,6 +38,12 @@ const SHELLS_DIR = join(userCacheDir(), 'review-shells')
 export const SHELL_BINARY =
   process.platform === 'win32' ? 'church-hub.exe' : 'church-hub'
 
+/** tauri.conf.json's productName: it names the .app and Linux's usr/lib/<name>. */
+export function desktopProductName(app: string): string {
+  return JSON.parse(readFileSync(join(app, 'tauri', 'tauri.conf.json'), 'utf8'))
+    .productName
+}
+
 /** What the shell folder holds: the .app on macOS, the executable elsewhere. */
 export function shellEntry() {
   return process.platform === 'darwin' ? 'church-hub.app' : SHELL_BINARY
@@ -155,7 +161,13 @@ async function compileShell(app: string, targetDir: string, staging: string) {
   }
   const built =
     process.platform === 'darwin'
-      ? join(targetDir, 'review', 'bundle', 'macos', 'church-hub.app')
+      ? join(
+          targetDir,
+          'review',
+          'bundle',
+          'macos',
+          `${desktopProductName(app)}.app`,
+        )
       : join(targetDir, 'review', SHELL_BINARY)
   const template = join(staging, shellEntry())
   cpSync(built, template, { recursive: true, verbatimSymlinks: true })

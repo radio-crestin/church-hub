@@ -25,7 +25,8 @@
       "livestream": "Controlează transmisiunea live pe YouTube cu OBS.",
       "music": "Redă muzică înainte și după slujbă.",
       "song_key": "Vezi gama folosită la fiecare cântare.",
-      "live_translation": "Tradu predica live pentru ascultători."
+      "live_translation": "Tradu predica live pentru ascultători.",
+      "mixing": "Controlează mixerul de sunet din Church Hub."
     }
   },
   "cloud": {

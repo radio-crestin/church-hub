@@ -25,6 +25,9 @@ import {
   livestreamYouTubePaths,
   liveTranslationPaths,
   logsPaths,
+  mixingChangesPaths,
+  mixingFollowPaths,
+  mixingPaths,
   musicPaths,
   notificationsPaths,
   presentationHighlightsPaths,
@@ -103,6 +106,11 @@ export const openApiSpec = {
     {
       name: 'Live Translation',
       description: 'The listener link of live translation',
+    },
+    {
+      name: 'Mixing',
+      description:
+        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `changes`, `locks` or `mixes`) says when to read it again; the data itself comes only from these routes.',
     },
     { name: 'Database', description: 'Database management and backup' },
     {
@@ -230,6 +238,9 @@ export const openApiSpec = {
     ...sharedScreenPaths,
     ...accessLinkPaths,
     ...liveTranslationPaths,
+    ...mixingPaths,
+    ...mixingChangesPaths,
+    ...mixingFollowPaths,
     ...usersPaths,
     ...songsPaths,
     ...songGroupsPaths,

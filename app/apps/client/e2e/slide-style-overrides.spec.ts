@@ -144,8 +144,9 @@ test.describe('Per-slide text styling', () => {
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
       })
       await page.mouse.dblclick(word.x, word.y)
+      // Windows' double-click takes the space after the word too.
       await expect
-        .poll(() => page.evaluate(() => String(window.getSelection())))
+        .poll(() => page.evaluate(() => String(window.getSelection()).trim()))
         .toBe('Tie')
       await page.getByTestId('slide-style-font-decrease').click()
       await page.getByTestId('slide-style-bold').click()

@@ -95,6 +95,40 @@ fn window_state_flags() -> tauri_plugin_window_state::StateFlags {
         | StateFlags::VISIBLE
 }
 
+/// "Open Church Hub when the computer starts": a LaunchAgent on macOS, the
+/// Run registry key on Windows, an XDG autostart entry on Linux. The entry
+/// keeps the name church-hub (the product name up to v0.1.109; the plugin
+/// defaults to the current one), so an install that switched it on before
+/// the rename still reads it as on and can switch it off.
+#[cfg(desktop)]
+fn autostart_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    let builder = tauri_plugin_autostart::Builder::new().app_name("church-hub");
+    #[cfg(target_os = "macos")]
+    let builder = builder.macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent);
+    builder.build()
+}
+
+/// The LaunchAgent names the app's path, which a new install can change: a
+/// DMG puts "Church Hub.app" beside a church-hub.app from before the rename,
+/// which then goes to the Trash. While autostart is on, point it at the copy
+/// that runs. Never from a dev or review build, which share the entry's name.
+#[cfg(all(target_os = "macos", not(debug_assertions)))]
+fn refresh_autostart_path<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use tauri_plugin_autostart::ManagerExt;
+    if crate::review::data_dir().is_some() {
+        return;
+    }
+    let autolaunch = app.autolaunch();
+    let refreshed = match autolaunch.is_enabled() {
+        Ok(true) => autolaunch.enable(),
+        other => other.map(|_| ()),
+    };
+    if let Err(err) = refreshed {
+        let message = format!("[autostart] could not refresh its path: {err}");
+        logging::log_line("WARN", &message);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // File logging — initialize before anything else so we capture startup
@@ -209,13 +243,8 @@ pub fn run() {
     };
 
     // "Open Church Hub when the computer starts", switched from Settings.
-    // A LaunchAgent on macOS, the Run registry key on Windows, an XDG
-    // autostart entry on Linux.
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_autostart::init(
-        tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-        None,
-    ));
+    let builder = builder.plugin(autostart_plugin());
 
     // Window state plugin is desktop-only
     #[cfg(desktop)]
@@ -336,6 +365,9 @@ pub fn run() {
             report::error("main-window-open", &err.to_string());
         }
         println!("[startup] main_window_open: {:?}", t.elapsed());
+
+        #[cfg(all(target_os = "macos", not(debug_assertions)))]
+        refresh_autostart_path(app.handle());
 
         // In dev the server runs on the port from `build.devUrl` (3001, so it
         // never takes the installed app's 3000; worktree configs override it,

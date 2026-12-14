@@ -76,6 +76,11 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const average = (values: number[]) =>
   Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
 
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)]
+}
+
 test.describe
   .serial('The church’s devices online, over WebRTC', () => {
     test.setTimeout(300_000)
@@ -250,16 +255,13 @@ test.describe
         `[live-mesh] slide A→B over the mesh (ms): ${latencies.mesh.join(', ')} (avg ${average(latencies.mesh)}); A→C through the backend: ${latencies.backend.join(', ')} (avg ${average(latencies.backend)})`,
       )
       await contexts.a.unroute(isLivePut)
-      // B never waits for the backend: every slide reaches it before C. The
-      // first change also opens the song on B, which on a slow runner alone
-      // can take the backend's 150 ms, so only the slide moves are timed
-      // against it.
-      latencies.mesh.forEach((mesh, index) => {
-        expect(mesh, `change ${index}`).toBeLessThan(latencies.backend[index])
-      })
-      expect(Math.max(...latencies.mesh.slice(1))).toBeLessThan(
-        BACKEND_DELAY_MS,
-      )
+      // B never waits for the backend: C pays its 150 ms on every change and
+      // B doesn't, so the typical change reaches B well over half of that
+      // sooner. Not each change: a busy runner delays single ones on both
+      // paths by hundreds of ms (macOS CI: 810 vs 793 ms for the first).
+      expect(
+        median(latencies.backend) - median(latencies.mesh),
+      ).toBeGreaterThanOrEqual(BACKEND_DELAY_MS / 2)
       expect(Math.min(...latencies.backend)).toBeGreaterThanOrEqual(
         BACKEND_DELAY_MS,
       )

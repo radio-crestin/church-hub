@@ -25,6 +25,7 @@ const PC_ONLY_PREFIXES = [
   '/api/livestream',
   '/api/logs',
   '/api/midi',
+  '/api/mixing',
   '/api/music',
   '/api/network',
   '/api/proposals',

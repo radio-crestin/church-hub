@@ -1,0 +1,215 @@
+{
+  "title": "Mixing",
+  "tabs": {
+    "service": "Service",
+    "mixer": "Mixer",
+    "mixes": "Mixes",
+    "setup": "Setup"
+  },
+  "state": {
+    "disconnected": "Mixer disconnected",
+    "connecting": "Connecting…",
+    "connected": "Connected",
+    "reconnecting": "Mixer not answering"
+  },
+  "strip": {
+    "mute": "Mute",
+    "muteLabel": "Mute {{name}}",
+    "faderLabel": "{{name}} fader",
+    "channel": "Ch {{number}}",
+    "bus": "Bus {{number}}",
+    "main": "Main",
+    "held": "Manual",
+    "resume": "Resume",
+    "resumeLabel": "Resume automation for {{name}}"
+  },
+  "errors": {
+    "noPermission": "You don’t have permission to change the mixer.",
+    "notConnected": "The mixer isn’t answering, so the change wasn’t made.",
+    "consoleRefused": "The mixer didn’t take the change. Try again.",
+    "generic": "Something went wrong talking to the mixer. Try again."
+  },
+  "empty": {
+    "loading": "Reading the mixer…",
+    "connecting": "Connecting to the mixer…",
+    "notAnsweringTitle": "The mixer isn’t answering",
+    "notAnsweringHint": "Check that it’s on and its network cable is in. Church Hub keeps trying.",
+    "disconnectedTitle": "No mixer connected",
+    "disconnectedHint": "Connect the church’s mixer in Setup, or try the practice mixer.",
+    "askToConnect": "Ask whoever looks after the sound to connect the mixer.",
+    "openSetup": "Open Setup"
+  },
+  "notice": {
+    "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
+    "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
+    "setupLocked": "Only someone with the right to set up the mixer can change it here.",
+    "noPreacher": "Choose the preacher’s channel in Setup, so automation never turns it down.",
+    "choosePreacher": "Choose"
+  },
+  "service": {
+    "strips": "Strips"
+  },
+  "mixer": {
+    "channels": "Channels",
+    "buses": "Buses"
+  },
+  "setup": {
+    "connect": "Connect",
+    "current": {
+      "title": "This computer’s mixer",
+      "none": "No mixer chosen yet. Find one below or type its address.",
+      "firmware": "Firmware {{version}}",
+      "disconnect": "Disconnect"
+    },
+    "errors": {
+      "no_answer": "Nothing answered at this address. Check that the mixer is on and on the same network.",
+      "connect_failed": "This computer couldn’t open a connection. Restart Church Hub and try again."
+    },
+    "find": {
+      "title": "Find a mixer",
+      "description": "Looks for X32, M32 and X Air mixers on this computer’s network.",
+      "search": "Search",
+      "searching": "Searching…",
+      "failed": "The search didn’t work. Try again.",
+      "none": "No mixer answered. Check that it’s on and on the same network, or type its address.",
+      "connected": "Connected"
+    },
+    "address": {
+      "title": "Connect by address",
+      "description": "You’ll find the mixer’s IP address in its network settings.",
+      "kind": "Mixer",
+      "x32": "X32 or M32",
+      "xair": "X Air (XR12, XR16, XR18, MR18)",
+      "host": "IP address",
+      "port": "Port"
+    },
+    "practice": {
+      "title": "Practice mixer",
+      "description": "A pretend X32 with a small band, to learn Mixing without touching the real sound.",
+      "use": "Use the practice mixer",
+      "inUse": "In use"
+    },
+    "preacher": {
+      "title": "Preacher’s channel",
+      "description": "Automation never mutes or turns down this channel, or the main mix, so the preacher is always heard.",
+      "none": "Not chosen"
+    }
+  },
+  "changes": {
+    "title": "Changes",
+    "close": "Close changes",
+    "loading": "Reading the changes…",
+    "empty": "No changes yet. Every change to the mixer shows here, with Undo.",
+    "older": "Show older",
+    "undo": "Undo",
+    "undoLabel": "Undo the change to {{name}}",
+    "undoAll": "Undo all {{count}}",
+    "undoneTag": "Undone",
+    "undoAnyway": "Undo anyway",
+    "changedSince": "Not undone: it was changed again since.",
+    "notUndoable": "This change can’t be undone.",
+    "partlyUndone_one": "Undone, except {{count}} change that was made again since.",
+    "partlyUndone_other": "Undone, except {{count}} changes that were made again since.",
+    "heldCount_one": "{{count}} held",
+    "heldCount_other": "{{count}} held",
+    "send": "{{channel}} → {{bus}}",
+    "on": "On",
+    "muted": "Muted",
+    "unknown": "?",
+    "param": {
+      "level": "Fader",
+      "on": "Mute"
+    },
+    "source": {
+      "operator": "Someone in Church Hub",
+      "automation": "Automation",
+      "undo": "Undo",
+      "ai": "Assistant",
+      "console": "On the mixer"
+    },
+    "skipped": {
+      "locked": "Not made: held by hand",
+      "protected": "Not made: protected",
+      "step_too_large": "Not made: too big a jump",
+      "rate_limited": "Not made: too many at once"
+    },
+    "locks": {
+      "hint": "Automation leaves these alone until you resume them.",
+      "resume": "Resume",
+      "resumeAll": "Resume all",
+      "title_one": "{{count}} control held by hand",
+      "title_other": "{{count}} controls held by hand"
+    },
+    "showMore_one": "Show {{count}} more",
+    "showMore_other": "Show {{count}} more"
+  },
+  "follow": {
+    "following": "Following the service",
+    "paused": "Paused",
+    "disconnected": "Mixer disconnected",
+    "pause": "Pause",
+    "resume": "Resume",
+    "review": "Review what this mix sets"
+  },
+  "mixes": {
+    "default": "Default mix",
+    "capture": "Save the current mixer as default",
+    "overrides": "Overrides",
+    "noOverrides": "No overrides yet.",
+    "now": "Now",
+    "notSet": "Not set",
+    "sceneLabel": "Scene: {{name}}",
+    "songLabel": "Song: {{title}}",
+    "scopeHint": {
+      "default": "What the mixer goes back to when no scene or song changes it.",
+      "scene": "Applies while this scene is on. Leaving it goes back to the default mix.",
+      "song": "Applies while this song is on screen. It wins over the scene and the default mix."
+    },
+    "affectsRoom": "Changes what the room hears too, not only the stream.",
+    "remove": "Remove this override",
+    "levelLabel": "{{name}} level",
+    "removeSetting": "Remove {{name}}",
+    "add": {
+      "title": "Add an override for",
+      "song": "A song",
+      "scene": "A scene",
+      "sceneName": "OBS scene name",
+      "confirm": "Add",
+      "noScenes": "No scenes yet. Make them on the Livestream page."
+    },
+    "order": "Songs override scenes, scenes override the default mix.",
+    "summary": {
+      "mutes_one": "{{count}} mute",
+      "mutes_other": "{{count}} mutes",
+      "faders_one": "{{count}} fader",
+      "faders_other": "{{count}} faders",
+      "sends_one": "{{count}} send",
+      "sends_other": "{{count}} sends",
+      "none": "Nothing yet"
+    },
+    "panel": {
+      "title": "What it overrides",
+      "defaultTitle": "What the default sets",
+      "empty": {
+        "default": "The default mix sets nothing yet. Save the current mixer as default, or add settings.",
+        "scene": "Nothing overridden: this scene uses the default mix.",
+        "song": "Nothing overridden: this song uses the default mix."
+      }
+    },
+    "sendTo": "Send to {{bus}}",
+    "defaultSays": "Default: {{value}}",
+    "notInDefault": "not set",
+    "addMutes": "Add the mutes from the mixer now",
+    "addDifferences": "Add everything that differs from the default",
+    "noDifferences": "Nothing on the mixer differs from the default mix.",
+    "addOne": "Add one setting, as the mixer has it now",
+    "addParamLabel": "Add {{name}}’s {{what}}",
+    "showAll": "Show every strip",
+    "showNamed": "Show named strips only",
+    "needsMixer": "Connect the mixer to add settings from it.",
+    "orphaned": {
+      "scene": "Scene deleted",
+      "song": "Song deleted"
+    }
+  }
+}

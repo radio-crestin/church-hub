@@ -283,6 +283,7 @@ test.describe
     test('with no church, the web app opens as a guest on the Church Hub library', async ({
       browser,
     }) => {
+      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       const guest = await browser.newContext()
       const page = await guest.newPage()
       await page.goto(publicApp.url)

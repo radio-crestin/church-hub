@@ -20,6 +20,7 @@ import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SchedulesIndexRouteImport } from './routes/schedules/index'
 import { Route as PresentIndexRouteImport } from './routes/present/index'
 import { Route as MusicIndexRouteImport } from './routes/music/index'
+import { Route as MixingIndexRouteImport } from './routes/mixing/index'
 import { Route as LivestreamIndexRouteImport } from './routes/livestream/index'
 import { Route as LiveTranslationIndexRouteImport } from './routes/live-translation/index'
 import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
@@ -72,7 +73,6 @@ import { Route as SettingsSongsGetSongsRouteImport } from './routes/settings/son
 import { Route as SettingsLivestreamYoutubeRouteImport } from './routes/settings/livestream/youtube'
 import { Route as SettingsLivestreamSourceRouteImport } from './routes/settings/livestream/source'
 import { Route as SettingsLivestreamObsRouteImport } from './routes/settings/livestream/obs'
-import { Route as SettingsLivestreamMixerRouteImport } from './routes/settings/livestream/mixer'
 import { Route as SettingsLivestreamHlsRouteImport } from './routes/settings/livestream/hls'
 import { Route as SettingsDeveloperDebuggingRouteImport } from './routes/settings/developer/debugging'
 import { Route as SettingsDeveloperDatabaseRouteImport } from './routes/settings/developer/database'
@@ -138,6 +138,11 @@ const PresentIndexRoute = PresentIndexRouteImport.update({
 const MusicIndexRoute = MusicIndexRouteImport.update({
   id: '/music/',
   path: '/music/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MixingIndexRoute = MixingIndexRouteImport.update({
+  id: '/mixing/',
+  path: '/mixing/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LivestreamIndexRoute = LivestreamIndexRouteImport.update({
@@ -403,11 +408,6 @@ const SettingsLivestreamObsRoute = SettingsLivestreamObsRouteImport.update({
   path: '/obs',
   getParentRoute: () => SettingsLivestreamRouteRoute,
 } as any)
-const SettingsLivestreamMixerRoute = SettingsLivestreamMixerRouteImport.update({
-  id: '/mixer',
-  path: '/mixer',
-  getParentRoute: () => SettingsLivestreamRouteRoute,
-} as any)
 const SettingsLivestreamHlsRoute = SettingsLivestreamHlsRouteImport.update({
   id: '/hls',
   path: '/hls',
@@ -513,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
+  '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
   '/present/': typeof PresentIndexRoute
   '/schedules/': typeof SchedulesIndexRoute
@@ -527,7 +528,6 @@ export interface FileRoutesByFullPath {
   '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
   '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
   '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
-  '/settings/livestream/mixer': typeof SettingsLivestreamMixerRoute
   '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
@@ -584,6 +584,7 @@ export interface FileRoutesByTo {
   '/gallery': typeof GalleryIndexRoute
   '/live-translation': typeof LiveTranslationIndexRoute
   '/livestream': typeof LivestreamIndexRoute
+  '/mixing': typeof MixingIndexRoute
   '/music': typeof MusicIndexRoute
   '/present': typeof PresentIndexRoute
   '/schedules': typeof SchedulesIndexRoute
@@ -598,7 +599,6 @@ export interface FileRoutesByTo {
   '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
   '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
   '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
-  '/settings/livestream/mixer': typeof SettingsLivestreamMixerRoute
   '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
@@ -662,6 +662,7 @@ export interface FileRoutesById {
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
+  '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
   '/present/': typeof PresentIndexRoute
   '/schedules/': typeof SchedulesIndexRoute
@@ -676,7 +677,6 @@ export interface FileRoutesById {
   '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
   '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
   '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
-  '/settings/livestream/mixer': typeof SettingsLivestreamMixerRoute
   '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
@@ -741,6 +741,7 @@ export interface FileRouteTypes {
     | '/gallery/'
     | '/live-translation/'
     | '/livestream/'
+    | '/mixing/'
     | '/music/'
     | '/present/'
     | '/schedules/'
@@ -755,7 +756,6 @@ export interface FileRouteTypes {
     | '/settings/developer/database'
     | '/settings/developer/debugging'
     | '/settings/livestream/hls'
-    | '/settings/livestream/mixer'
     | '/settings/livestream/obs'
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
@@ -812,6 +812,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/live-translation'
     | '/livestream'
+    | '/mixing'
     | '/music'
     | '/present'
     | '/schedules'
@@ -826,7 +827,6 @@ export interface FileRouteTypes {
     | '/settings/developer/database'
     | '/settings/developer/debugging'
     | '/settings/livestream/hls'
-    | '/settings/livestream/mixer'
     | '/settings/livestream/obs'
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
@@ -889,6 +889,7 @@ export interface FileRouteTypes {
     | '/gallery/'
     | '/live-translation/'
     | '/livestream/'
+    | '/mixing/'
     | '/music/'
     | '/present/'
     | '/schedules/'
@@ -903,7 +904,6 @@ export interface FileRouteTypes {
     | '/settings/developer/database'
     | '/settings/developer/debugging'
     | '/settings/livestream/hls'
-    | '/settings/livestream/mixer'
     | '/settings/livestream/obs'
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
@@ -944,6 +944,7 @@ export interface RootRouteChildren {
   GalleryIndexRoute: typeof GalleryIndexRoute
   LiveTranslationIndexRoute: typeof LiveTranslationIndexRoute
   LivestreamIndexRoute: typeof LivestreamIndexRoute
+  MixingIndexRoute: typeof MixingIndexRoute
   MusicIndexRoute: typeof MusicIndexRoute
   PresentIndexRoute: typeof PresentIndexRoute
   SchedulesIndexRoute: typeof SchedulesIndexRoute
@@ -1032,6 +1033,13 @@ declare module '@tanstack/react-router' {
       path: '/music'
       fullPath: '/music/'
       preLoaderRoute: typeof MusicIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mixing/': {
+      id: '/mixing/'
+      path: '/mixing'
+      fullPath: '/mixing/'
+      preLoaderRoute: typeof MixingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/livestream/': {
@@ -1398,13 +1406,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsLivestreamObsRouteImport
       parentRoute: typeof SettingsLivestreamRouteRoute
     }
-    '/settings/livestream/mixer': {
-      id: '/settings/livestream/mixer'
-      path: '/mixer'
-      fullPath: '/settings/livestream/mixer'
-      preLoaderRoute: typeof SettingsLivestreamMixerRouteImport
-      parentRoute: typeof SettingsLivestreamRouteRoute
-    }
     '/settings/livestream/hls': {
       id: '/settings/livestream/hls'
       path: '/hls'
@@ -1524,7 +1525,6 @@ const SettingsDeveloperRouteRouteWithChildren =
 
 interface SettingsLivestreamRouteRouteChildren {
   SettingsLivestreamHlsRoute: typeof SettingsLivestreamHlsRoute
-  SettingsLivestreamMixerRoute: typeof SettingsLivestreamMixerRoute
   SettingsLivestreamObsRoute: typeof SettingsLivestreamObsRoute
   SettingsLivestreamSourceRoute: typeof SettingsLivestreamSourceRoute
   SettingsLivestreamYoutubeRoute: typeof SettingsLivestreamYoutubeRoute
@@ -1536,7 +1536,6 @@ interface SettingsLivestreamRouteRouteChildren {
 const SettingsLivestreamRouteRouteChildren: SettingsLivestreamRouteRouteChildren =
   {
     SettingsLivestreamHlsRoute: SettingsLivestreamHlsRoute,
-    SettingsLivestreamMixerRoute: SettingsLivestreamMixerRoute,
     SettingsLivestreamObsRoute: SettingsLivestreamObsRoute,
     SettingsLivestreamSourceRoute: SettingsLivestreamSourceRoute,
     SettingsLivestreamYoutubeRoute: SettingsLivestreamYoutubeRoute,
@@ -1662,6 +1661,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalleryIndexRoute: GalleryIndexRoute,
   LiveTranslationIndexRoute: LiveTranslationIndexRoute,
   LivestreamIndexRoute: LivestreamIndexRoute,
+  MixingIndexRoute: MixingIndexRoute,
   MusicIndexRoute: MusicIndexRoute,
   PresentIndexRoute: PresentIndexRoute,
   SchedulesIndexRoute: SchedulesIndexRoute,

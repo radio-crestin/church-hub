@@ -8,7 +8,6 @@ import {
   type MockYouTubeApi,
   startMockYouTubeApi,
 } from './helpers/mock-youtube-api'
-import { answeredNo } from './helpers/usage-data'
 
 /**
  * T-032: during a live stream, each song and verse shown becomes a chapter
@@ -145,7 +144,7 @@ test('the chapters can be turned off on the YouTube settings page', async ({
 }) => {
   const context = await browser.newContext({
     baseURL: server.baseURL,
-    storageState: answeredNo(await api.storageState(), server.baseURL),
+    storageState: await api.storageState(),
   })
   const page = await context.newPage()
   await page.goto('/settings/livestream/youtube')

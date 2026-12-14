@@ -371,7 +371,8 @@
         "users": "User management",
         "song_key": "Song keys",
         "logs": "Logs",
-        "chat": "Messages"
+        "chat": "Messages",
+        "mixing": "Mixing"
       },
       "permissionLabels": {
         "songs.view": "View songs",
@@ -417,7 +418,10 @@
         "song_key.edit": "Edit song keys",
         "logs.view": "View app logs",
         "logs.clear": "Clear app logs",
-        "chat.use": "Read and send messages"
+        "chat.use": "Read and send messages",
+        "mixing.view": "View the mixer",
+        "mixing.control": "Change the sound on the mixer",
+        "mixing.setup": "Choose and connect the mixer"
       },
       "actions": {
         "edit": "Edit",
