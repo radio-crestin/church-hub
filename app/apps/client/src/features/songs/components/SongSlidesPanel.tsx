@@ -149,7 +149,7 @@ export function SongSlidesPanel({
       {/* Slides */}
       <div
         ref={containerRef}
-        className="flex-1 min-h-0 overflow-hidden lg:overflow-y-auto scrollbar-thin py-1 pl-1 pr-2"
+        className="flex-1 min-h-0 overflow-y-auto scrollbar-thin py-1 pl-1 pr-2"
       >
         <SongSlideRailList
           items={railItems}

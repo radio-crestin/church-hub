@@ -160,6 +160,10 @@ for (const viewport of VIEWPORTS) {
       page,
       request,
     }) => {
+      test.skip(
+        viewport.width < 768,
+        'a phone shows the slides alone (mobile-song-page.spec.ts)',
+      )
       const fixture: Fixture = {}
       try {
         await createFixture(request, fixture)
@@ -202,6 +206,10 @@ for (const viewport of VIEWPORTS) {
       page,
       request,
     }) => {
+      test.skip(
+        viewport.width < 768,
+        'a phone shows the slides alone (mobile-song-page.spec.ts)',
+      )
       const fixture: Fixture = {}
       try {
         await createFixture(request, fixture)
