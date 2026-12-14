@@ -1918,7 +1918,7 @@
       "addedOn": "adăugat pe {{date}}",
       "revoke": "Retrage accesul",
       "revoked": "Acces retras",
-      "revokeFailed": "Nu s-a putut retrage accesul dispozitivului ({{error}}).",
+      "revokeFailed": "Nu s-a putut retrage accesul dispozitivului. Încearcă din nou.",
       "revokeConfirm": {
         "title": "Retragi accesul acestui dispozitiv?",
         "message": "{{name}} nu va mai putea citi sau modifica datele bisericii. Celelalte dispozitive vor funcționa în continuare."
