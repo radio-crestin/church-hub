@@ -55,7 +55,9 @@ export const settingsPaths = {
         'save is refused (400) and the key must be entered again. An empty ' +
         'one clears it. A `sidebar_configuration` with a custom page whose ' +
         '`url` is not an http(s) web page (`javascript:`, `data:`, …) is ' +
-        'refused (400).',
+        'refused (400). Saving `language` renames the default accounts ' +
+        '(Public, Worship team) into it while they are still as this install ' +
+        'seeded them.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {
