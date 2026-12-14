@@ -17,8 +17,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { Combobox } from '~/ui/combobox/Combobox'
 import { PageHeader } from '~/ui/page'
+import { Select } from '~/ui/select'
 import { AudioLevelMeter } from './AudioLevelMeter'
 import { TranscriptionDisplay } from './TranscriptionDisplay'
 import { TranslationProblemNotice } from './TranslationProblemNotice'
@@ -401,7 +401,7 @@ export function LiveTranslationPage() {
                 <label className="block text-sm font-medium text-fg-body mb-1.5">
                   {t('settings.sourceLanguage')}
                 </label>
-                <Combobox
+                <Select
                   options={languageOptions}
                   value={settings.sourceLanguage}
                   onChange={(v) =>
@@ -409,7 +409,6 @@ export function LiveTranslationPage() {
                   }
                   placeholder={t('settings.sourceLanguage')}
                   disabled={state.isActive}
-                  allowClear={false}
                 />
               </div>
 
@@ -437,7 +436,7 @@ export function LiveTranslationPage() {
                           <label className="block text-xs font-medium text-fg-label mb-1">
                             {t('settings.targetLanguage')}
                           </label>
-                          <Combobox
+                          <Select
                             options={languageOptions}
                             value={target.targetLanguage}
                             onChange={(v) =>
@@ -446,7 +445,6 @@ export function LiveTranslationPage() {
                               })
                             }
                             disabled={state.isActive}
-                            allowClear={false}
                           />
                         </div>
                         {settings.outputModality === 'audio_text' && (
@@ -455,7 +453,7 @@ export function LiveTranslationPage() {
                               <Volume2 className="w-3 h-3" strokeWidth={2} />
                               {t('settings.voice')}
                             </label>
-                            <Combobox
+                            <Select
                               options={voiceOptions}
                               value={target.voiceName}
                               onChange={(v) =>
@@ -467,7 +465,6 @@ export function LiveTranslationPage() {
                                 })
                               }
                               disabled={state.isActive}
-                              allowClear={false}
                             />
                           </div>
                         )}
@@ -528,7 +525,7 @@ export function LiveTranslationPage() {
                       />
                       {t('settings.inputDevice')}
                     </label>
-                    <Combobox
+                    <Select
                       options={inputDeviceOptions}
                       value={settings.inputDeviceId}
                       onChange={(v) =>
@@ -536,7 +533,7 @@ export function LiveTranslationPage() {
                       }
                       placeholder={t('settings.defaultDevice')}
                       disabled={state.isActive}
-                      allowClear
+                      onClear={() => updateSetting('inputDeviceId', null)}
                     />
                   </div>
                   <div>
@@ -547,7 +544,7 @@ export function LiveTranslationPage() {
                       />
                       {t('settings.outputDevice')}
                     </label>
-                    <Combobox
+                    <Select
                       options={outputDeviceOptions}
                       value={settings.outputDeviceId}
                       onChange={(v) =>
@@ -555,7 +552,7 @@ export function LiveTranslationPage() {
                       }
                       placeholder={t('settings.defaultDevice')}
                       disabled={state.isActive}
-                      allowClear
+                      onClear={() => updateSetting('outputDeviceId', null)}
                     />
                   </div>
                 </div>

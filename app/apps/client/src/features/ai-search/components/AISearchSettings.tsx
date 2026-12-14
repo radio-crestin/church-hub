@@ -2,7 +2,7 @@ import { Eye, EyeOff, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Combobox } from '~/ui/combobox'
+import { Select } from '~/ui/select'
 import { useAISearchSettings } from '../hooks'
 import type { AISearchConfig, AISearchConfigKey } from '../types'
 import { keyForDestination } from '../utils'
@@ -18,13 +18,9 @@ const DEFAULT_CONFIG: AISearchConfig = {
 
 interface AISearchSettingsProps {
   configKey: AISearchConfigKey
-  portalContainer?: HTMLElement | null
 }
 
-export function AISearchSettings({
-  configKey,
-  portalContainer,
-}: AISearchSettingsProps) {
+export function AISearchSettings({ configKey }: AISearchSettingsProps) {
   const { t } = useTranslation('settings')
   const PROVIDERS = [
     { value: 'openai', label: 'OpenAI' },
@@ -170,14 +166,12 @@ export function AISearchSettings({
           <label className="text-sm font-medium text-fg">
             {t(`${i18nPrefix}.provider.label`)}
           </label>
-          <Combobox
+          <Select
             options={PROVIDERS}
             value={localConfig.provider}
             onChange={(val) =>
               updateField('provider', val as AISearchConfig['provider'])
             }
-            allowClear={false}
-            portalContainer={portalContainer}
           />
           <p className="text-fg-label text-xs">
             {t(`${i18nPrefix}.provider.description`)}
