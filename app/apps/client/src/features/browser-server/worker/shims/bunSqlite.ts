@@ -58,16 +58,33 @@ function normalize(value: unknown): Bindable {
 }
 
 export class Statement {
+  private stmt: PreparedStatement
+  /** The connection's file this statement was prepared on (Database.reopen). */
+  private opened: number
+
   constructor(
     private readonly owner: Database,
-    private readonly stmt: PreparedStatement,
-  ) {}
+    private readonly sql: string,
+  ) {
+    this.stmt = owner.compile(sql)
+    this.opened = owner.opened
+  }
+
+  /** Prepared again once the connection moved to another file. */
+  private prepared(): PreparedStatement {
+    if (this.opened !== this.owner.opened) {
+      this.stmt = this.owner.compile(this.sql)
+      this.opened = this.owner.opened
+    }
+    return this.stmt
+  }
 
   private bound(params: Params): PreparedStatement {
-    this.stmt.reset(true)
+    const stmt = this.prepared()
+    stmt.reset(true)
     const binding = toBinding(params)
-    if (binding !== undefined) this.stmt.bind(binding as never)
-    return this.stmt
+    if (binding !== undefined) stmt.bind(binding as never)
+    return stmt
   }
 
   all(...params: Params): Record<string, unknown>[] {
@@ -112,7 +129,8 @@ export class Statement {
   }
 
   finalize(): void {
-    this.stmt.finalize()
+    // One prepared on a file since closed is finalized already.
+    if (this.opened === this.owner.opened) this.stmt.finalize()
   }
 }
 
@@ -124,7 +142,9 @@ type TransactionFn<A extends unknown[], R> = ((...args: A) => R) & {
 
 export class Database {
   readonly filename: string
-  private readonly db: WasmDatabase
+  private db: WasmDatabase
+  /** How many times the connection opened a file: its statements follow. */
+  opened = 0
   private readonly cache = new Map<string, Statement>()
   private savepointDepth = 0
 
@@ -154,17 +174,35 @@ export class Database {
     }
   }
 
+  /**
+   * Closes the file this connection reads and opens the one the shim is
+   * now configured for (configureShim): the same connection, its
+   * statements prepared again on first use, so whoever holds them (a
+   * service, drizzle) goes on unchanged. Never inside a transaction.
+   */
+  reopen(): void {
+    if (this.inTransaction) throw new Error('reopen inside a transaction')
+    this.db.close()
+    this.db = (backend as WasmBackend).open()
+    this.opened++
+  }
+
+  /** The statement `sql` prepared on the file open now. */
+  compile(sql: string): PreparedStatement {
+    return this.db.prepare(sql)
+  }
+
   query(sql: string): Statement {
     let stmt = this.cache.get(sql)
     if (!stmt) {
-      stmt = new Statement(this, this.db.prepare(sql))
+      stmt = new Statement(this, sql)
       this.cache.set(sql, stmt)
     }
     return stmt
   }
 
   prepare(sql: string): Statement {
-    return new Statement(this, this.db.prepare(sql))
+    return new Statement(this, sql)
   }
 
   run(

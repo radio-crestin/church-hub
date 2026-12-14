@@ -21,11 +21,13 @@ import {
   unloadFixtures,
 } from './shims/readFixtureFile'
 import { FIRST_SONGS, LATER_SONGS } from './songLibraryParts'
+import { writeInMemory } from './writeInMemory'
 import { initializeDatabase } from '../../../../../server/src/db'
 import { rebuildStaleSearchIndexes } from '../../../../../server/src/db/rebuildStaleSearchIndexes'
 import { stopStalePresentation } from '../../../../../server/src/service/live-sync'
 import { stopPresentation } from '../../../../../server/src/service/presentation'
 import { updateCloudIdentity } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
+import { setFirstReadApply } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { startSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
 import { setBootReady } from '../../../../../server/src/utils/bootState'
 
@@ -112,7 +114,7 @@ export async function bootBrowserServer(
     // Kept in this browser (OPFS); the demo's lives in memory only.
     if (storage.pool) {
       report('save')
-      await saveToFile(storage, storage.pool, file)
+      saveToFile(storage, storage.pool, file)
     }
   }
 
@@ -121,7 +123,11 @@ export async function bootBrowserServer(
   if (start.mode === 'church') stopStalePresentation()
   // A guest's stops with a new start, not when a tab takes the server over.
   else if (!start.tabs?.takeover) stopPresentation()
-  if (start.mode === 'church') startSyncScheduler()
+  if (start.mode === 'church') {
+    // Its library, read the first time behind the pages, is written in memory.
+    setFirstReadApply((apply) => writeInMemory(storage, file, apply))
+    startSyncScheduler()
+  }
   setBootReady()
   return {
     userToken: sessionToken(
