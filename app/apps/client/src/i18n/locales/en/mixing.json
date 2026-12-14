@@ -148,34 +148,25 @@
     "paused": "Paused",
     "disconnected": "Mixer disconnected",
     "pause": "Pause",
-    "resume": "Resume"
+    "resume": "Resume",
+    "review": "Review what this mix sets"
   },
   "mixes": {
     "default": "Default mix",
-    "defaultUnset": "No default mix yet. Set the mixer the way it should sound when nothing special is on, then save it here.",
     "capture": "Save the current mixer as default",
     "overrides": "Overrides",
     "noOverrides": "No overrides yet.",
     "now": "Now",
     "notSet": "Not set",
-    "settingCount_one": "{{count}} setting",
-    "settingCount_other": "{{count}} settings",
     "sceneLabel": "Scene: {{name}}",
     "songLabel": "Song: {{title}}",
     "scopeHint": {
-      "default": "What the mixer goes back to when no override applies.",
-      "scene": "Applies while this OBS scene is on air.",
-      "song": "Applies while this song is on screen. It wins over every other mix."
+      "default": "What the mixer goes back to when no scene or song changes it.",
+      "scene": "Applies while this scene is on. Leaving it goes back to the default mix.",
+      "song": "Applies while this song is on screen. It wins over the scene and the default mix."
     },
     "affectsRoom": "Changes what the room hears too, not only the stream.",
-    "takeConsole": "Use the mixer’s values",
-    "remove": "Remove",
-    "cancel": "Cancel",
-    "save": "Save",
-    "discard": "Discard changes",
-    "noSettings": "Nothing differs from the default mix. Set the mixer, then use its values, or add a setting below.",
-    "needsSetting": "A mix needs at least one setting.",
-    "addSetting": "Add",
+    "remove": "Remove this override",
     "levelLabel": "{{name}} level",
     "removeSetting": "Remove {{name}}",
     "add": {
@@ -183,7 +174,42 @@
       "song": "A song",
       "scene": "A scene",
       "sceneName": "OBS scene name",
-      "confirm": "Add"
+      "confirm": "Add",
+      "noScenes": "No scenes yet. Make them on the Livestream page."
+    },
+    "order": "Songs override scenes, scenes override the default mix.",
+    "summary": {
+      "mutes_one": "{{count}} mute",
+      "mutes_other": "{{count}} mutes",
+      "faders_one": "{{count}} fader",
+      "faders_other": "{{count}} faders",
+      "sends_one": "{{count}} send",
+      "sends_other": "{{count}} sends",
+      "none": "Nothing yet"
+    },
+    "panel": {
+      "title": "What it overrides",
+      "defaultTitle": "What the default sets",
+      "empty": {
+        "default": "The default mix sets nothing yet. Save the current mixer as default, or add settings.",
+        "scene": "Nothing overridden: this scene uses the default mix.",
+        "song": "Nothing overridden: this song uses the default mix."
+      }
+    },
+    "sendTo": "Send to {{bus}}",
+    "defaultSays": "Default: {{value}}",
+    "notInDefault": "not set",
+    "addMutes": "Add the mutes from the mixer now",
+    "addDifferences": "Add everything that differs from the default",
+    "noDifferences": "Nothing on the mixer differs from the default mix.",
+    "addOne": "Add one setting, as the mixer has it now",
+    "addParamLabel": "Add {{name}}’s {{what}}",
+    "showAll": "Show every strip",
+    "showNamed": "Show named strips only",
+    "needsMixer": "Connect the mixer to add settings from it.",
+    "orphaned": {
+      "scene": "Scene deleted",
+      "song": "Song deleted"
     }
   }
 }

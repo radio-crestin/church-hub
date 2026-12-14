@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { useOBSScenes } from '~/features/livestream/hooks'
 import { SongPickerModal } from '~/features/songs/components'
 import { Button } from '~/ui/button'
-import { Input } from '~/ui/input'
 import { NativeSelect } from '~/ui/select'
 import type { LayerRef } from '../../types'
 
@@ -20,8 +19,7 @@ export function AddOverride({ onAdd }: AddOverrideProps) {
   const [isPickingScene, setIsPickingScene] = useState(false)
   const { scenes } = useOBSScenes()
   const [scene, setScene] = useState('')
-  const sceneNames = scenes.map((candidate) => candidate.obsSceneName)
-  const chosenScene = (scene || sceneNames[0] || '').trim()
+  const chosenScene = scene || scenes[0]?.obsSceneName || ''
 
   const add = (layer: LayerRef) => {
     setIsPickingScene(false)
@@ -52,7 +50,10 @@ export function AddOverride({ onAdd }: AddOverrideProps) {
         </Button>
       </div>
 
-      {isPickingScene && (
+      {isPickingScene && scenes.length === 0 && (
+        <p className="px-2 text-sm text-fg-hint">{t('mixes.add.noScenes')}</p>
+      )}
+      {isPickingScene && scenes.length > 0 && (
         <form
           className="flex gap-2 px-2"
           onSubmit={(event) => {
@@ -60,21 +61,15 @@ export function AddOverride({ onAdd }: AddOverrideProps) {
             if (chosenScene) add({ scope: 'scene', key: chosenScene })
           }}
         >
-          {sceneNames.length > 0 ? (
-            <NativeSelect
-              id="mixing-override-scene"
-              value={chosenScene}
-              onChange={setScene}
-              options={sceneNames.map((name) => ({ value: name, label: name }))}
-            />
-          ) : (
-            <Input
-              aria-label={t('mixes.add.sceneName')}
-              placeholder={t('mixes.add.sceneName')}
-              value={scene}
-              onChange={(event) => setScene(event.target.value)}
-            />
-          )}
+          <NativeSelect
+            id="mixing-override-scene"
+            value={chosenScene}
+            onChange={setScene}
+            options={scenes.map((candidate) => ({
+              value: candidate.obsSceneName,
+              label: candidate.displayName || candidate.obsSceneName,
+            }))}
+          />
           <Button type="submit" size="sm" className="h-9 shrink-0">
             {t('mixes.add.confirm')}
           </Button>
