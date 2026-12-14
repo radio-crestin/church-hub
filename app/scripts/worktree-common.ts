@@ -4,7 +4,14 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { accessSync, constants, realpathSync } from 'node:fs'
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  realpathSync,
+  renameSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -100,40 +107,90 @@ export function mainCheckoutRoot(cwd: string): string {
   return realpathSync(dirname(commonDir))
 }
 
+/** This user's app-data folder: where the OS keeps apps' files. */
+function userDataBase(): string {
+  const home = homedir()
+  if (process.platform === 'darwin')
+    return join(home, 'Library', 'Application Support')
+  if (process.platform === 'win32')
+    return process.env.LOCALAPPDATA || join(home, 'AppData', 'Local')
+  return process.env.XDG_DATA_HOME || join(home, '.local', 'share')
+}
+
+/** This user's cache folder. */
+function userCacheBase(): string {
+  const home = homedir()
+  if (process.platform === 'darwin') return join(home, 'Library', 'Caches')
+  if (process.platform === 'win32')
+    return process.env.LOCALAPPDATA || join(home, 'AppData', 'Local')
+  return process.env.XDG_CACHE_HOME || join(home, '.cache')
+}
+
+/**
+ * The developers' own folder, beside the installed app's `church-hub` and
+ * never inside it: on Windows `%LOCALAPPDATA%\church-hub` is where the app
+ * is installed (its uninstaller deletes it), on macOS
+ * `~/Library/Application Support/church-hub` holds its data and
+ * `~/Library/Caches/church-hub` its web view's cache.
+ */
+const DEV_FOLDER = 'church-hub-dev'
+
+/** What older scripts kept in the installed app's folder, by base. */
+const FORMER_DEV_FILES = {
+  data: ['review-builds'],
+  cache: ['review-shells', 'cargo-target', 'ffmpeg', 'macos-release'],
+}
+
+let formerDevFilesMoved = false
+
+/**
+ * Moves what older scripts kept in the installed app's `church-hub` folder
+ * to the developers' own, once per run; a folder in use (a review app
+ * running from it on Windows) stays, with a warning.
+ */
+function moveFormerDevFiles(): void {
+  if (formerDevFilesMoved) return
+  formerDevFilesMoved = true
+  const bases = { data: userDataBase(), cache: userCacheBase() }
+  for (const [base, names] of Object.entries(FORMER_DEV_FILES)) {
+    const root = bases[base as keyof typeof bases]
+    for (const name of names) {
+      const from = join(root, 'church-hub', name)
+      const to = join(root, DEV_FOLDER, name)
+      if (!existsSync(from) || existsSync(to)) continue
+      mkdirSync(dirname(to), { recursive: true })
+      try {
+        renameSync(from, to)
+      } catch (error) {
+        console.warn(
+          `Couldn't move ${from} to ${to} (${error}); remove it by hand.`,
+        )
+      }
+    }
+  }
+}
+
 /**
  * Where review builds go (review-build.ts), one folder per task: this user's
  * app-data folder, outside every checkout. Worktrees live under ~/Documents,
  * which macOS guards with a privacy prompt that each rebuilt review app asks
  * again, hidden behind its loading page (and Windows' Controlled Folder
- * Access may guard too). ~/Library/Application Support on macOS,
- * %LOCALAPPDATA% on Windows, $XDG_DATA_HOME or ~/.local/share on Linux.
+ * Access may guard too). In the developers' own folder (DEV_FOLDER).
  */
 export function reviewBuildsRoot(): string {
-  const home = homedir()
-  const appData =
-    process.platform === 'darwin'
-      ? join(home, 'Library', 'Application Support')
-      : process.platform === 'win32'
-        ? process.env.LOCALAPPDATA || join(home, 'AppData', 'Local')
-        : process.env.XDG_DATA_HOME || join(home, '.local', 'share')
-  return join(appData, 'church-hub', 'review-builds')
+  moveFormerDevFiles()
+  return join(userDataBase(), DEV_FOLDER, 'review-builds')
 }
 
 /**
  * This user's cache folder for Church Hub's build caches, shared by every
- * checkout and writable from task sessions: ~/Library/Caches on macOS,
- * %LOCALAPPDATA% on Windows, $XDG_CACHE_HOME or ~/.cache on Linux.
+ * checkout and writable from task sessions, in the developers' own folder
+ * (DEV_FOLDER): ~/Library/Caches on macOS, %LOCALAPPDATA% on Windows,
+ * $XDG_CACHE_HOME or ~/.cache on Linux.
  */
 export function userCacheDir(): string {
-  const home = homedir()
-  if (process.platform === 'darwin')
-    return join(home, 'Library', 'Caches', 'church-hub')
-  if (process.platform === 'win32')
-    return join(
-      process.env.LOCALAPPDATA || join(home, 'AppData', 'Local'),
-      'church-hub',
-    )
-  return join(process.env.XDG_CACHE_HOME || join(home, '.cache'), 'church-hub')
+  moveFormerDevFiles()
+  return join(userCacheBase(), DEV_FOLDER)
 }
 
 function isWritable(dir: string) {

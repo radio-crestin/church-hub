@@ -15,7 +15,7 @@
  * updater signature against the app's pubkey, and the sidecar smoke run
  * from the signed bundle (the Intel one through Rosetta, skipped with a
  * warning where Rosetta is unavailable, as macOS 28 limits it).
- * The files land in ~/Library/Caches/church-hub/macos-release/v<version>/,
+ * The files land in ~/Library/Caches/church-hub-dev/macos-release/v<version>/,
  * named as CI names its macOS assets; `release:macos:publish` puts them on
  * the release.
  *
