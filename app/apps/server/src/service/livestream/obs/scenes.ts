@@ -3,7 +3,8 @@ import { eq } from 'drizzle-orm'
 import { obsConnection } from './websocket-client'
 import { getDatabase } from '../../../db'
 import { obsScenes } from '../../../db/schema'
-import type { ContentType, MixerChannelActions, OBSScene } from '../types'
+import { emitMixingEvent } from '../../mixing/mixingEvents'
+import type { ContentType, OBSScene } from '../types'
 
 function parseShortcuts(shortcuts: string): string[] {
   try {
@@ -18,14 +19,6 @@ function parseContentTypes(contentTypes: string): ContentType[] {
     return JSON.parse(contentTypes) as ContentType[]
   } catch {
     return []
-  }
-}
-
-function parseMixerChannelActions(actions: string): MixerChannelActions {
-  try {
-    return JSON.parse(actions) as MixerChannelActions
-  } catch {
-    return { mute: [], unmute: [] }
   }
 }
 
@@ -46,7 +39,6 @@ export async function getScenes(): Promise<OBSScene[]> {
       sortOrder: scene.sortOrder,
       shortcuts: parseShortcuts(scene.shortcuts),
       contentTypes: parseContentTypes(scene.contentTypes),
-      mixerChannelActions: parseMixerChannelActions(scene.mixerChannelActions),
       isCurrent: scene.obsSceneName === currentScene,
     }))
   }
@@ -69,9 +61,6 @@ export async function getScenes(): Promise<OBSScene[]> {
         sortOrder: dbScene.sortOrder,
         shortcuts: parseShortcuts(dbScene.shortcuts),
         contentTypes: parseContentTypes(dbScene.contentTypes),
-        mixerChannelActions: parseMixerChannelActions(
-          dbScene.mixerChannelActions,
-        ),
         isCurrent: dbScene.obsSceneName === currentScene,
         isCustom: !existsInOBS,
       })
@@ -104,9 +93,6 @@ export async function getScenes(): Promise<OBSScene[]> {
           sortOrder: newScene.sortOrder,
           shortcuts: parseShortcuts(newScene.shortcuts),
           contentTypes: parseContentTypes(newScene.contentTypes),
-          mixerChannelActions: parseMixerChannelActions(
-            newScene.mixerChannelActions,
-          ),
           isCurrent: obsScene.sceneName === currentScene,
           isCustom: false,
         })
@@ -124,7 +110,6 @@ export async function getScenes(): Promise<OBSScene[]> {
       sortOrder: scene.sortOrder,
       shortcuts: parseShortcuts(scene.shortcuts),
       contentTypes: parseContentTypes(scene.contentTypes),
-      mixerChannelActions: parseMixerChannelActions(scene.mixerChannelActions),
       isCurrent: scene.obsSceneName === currentScene,
     }))
   }
@@ -142,7 +127,6 @@ export async function updateScene(
     isVisible?: boolean
     shortcuts?: string[]
     contentTypes?: ContentType[]
-    mixerChannelActions?: MixerChannelActions
   },
 ): Promise<OBSScene | null> {
   const db = getDatabase()
@@ -156,9 +140,6 @@ export async function updateScene(
       }),
       ...(data.contentTypes !== undefined && {
         contentTypes: JSON.stringify(data.contentTypes),
-      }),
-      ...(data.mixerChannelActions !== undefined && {
-        mixerChannelActions: JSON.stringify(data.mixerChannelActions),
       }),
       updatedAt: new Date(),
     })
@@ -176,7 +157,6 @@ export async function updateScene(
     sortOrder: updated.sortOrder,
     shortcuts: parseShortcuts(updated.shortcuts),
     contentTypes: parseContentTypes(updated.contentTypes),
-    mixerChannelActions: parseMixerChannelActions(updated.mixerChannelActions),
     isCurrent: updated.obsSceneName === currentScene,
   }
 }
@@ -197,7 +177,7 @@ export async function reorderScenes(sceneIds: number[]): Promise<OBSScene[]> {
 }
 
 export async function switchScene(sceneName: string): Promise<void> {
-  // Always update internal state first - this allows mixer triggers and other automations to work
+  // Always update internal state first - this lets Mixing's scene overrides and other automations work
   // regardless of whether the scene exists in OBS
   obsConnection.setCurrentScene(sceneName)
 
@@ -254,14 +234,19 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
     sortOrder: newScene.sortOrder,
     shortcuts: [],
     contentTypes: [],
-    mixerChannelActions: { mute: [], unmute: [] },
     isCurrent: false,
   }
 }
 
+/**
+ * Removes a scene. Its sound override in Mixing stays (orphaned) until
+ * someone who may edit mixing removes it; an open Mixing page hears it
+ * (`mixing_changed`, `what: mixes`).
+ */
 export async function deleteScene(id: number): Promise<void> {
   const db = getDatabase()
   await db.delete(obsScenes).where(eq(obsScenes.id, id))
+  emitMixingEvent({ type: 'mixes' })
 }
 
 export interface SceneShortcut {

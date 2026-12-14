@@ -17,7 +17,7 @@ interface LivestreamGuideModalProps {
 
 /**
  * Walks a church through the livestream setup: OBS, Church Hub's screen in
- * OBS, the first scene, switching scenes, MIDI, the mixer and YouTube. Each
+ * OBS, the first scene, switching scenes, MIDI, the sound (Mixing) and YouTube. Each
  * step ticks itself once Church Hub can see it done.
  */
 export function LivestreamGuideModal({
@@ -39,8 +39,8 @@ export function LivestreamGuideModal({
       ref={dialogRef}
       aria-labelledby="livestream-guide-title"
       className="fixed inset-0 m-auto w-full max-w-2xl rounded-xl border border-line bg-panel p-0 shadow-xl backdrop:bg-black/50 max-h-[90vh]"
-      // The OBS and mixer setups open inside the guide: their close and
-      // clicks bubble up the React tree, and must not close the guide too.
+      // The OBS setup opens inside the guide: its close and clicks bubble
+      // up the React tree, and must not close the guide too.
       onClose={(e) => e.target === dialogRef.current && onClose()}
       onClick={(e) => e.target === dialogRef.current && onClose()}
     >

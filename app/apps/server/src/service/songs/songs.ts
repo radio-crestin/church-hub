@@ -23,6 +23,7 @@ import { visibleCategoryCondition } from './visibleCategoryCondition'
 import { getDatabase, getRawDatabase } from '../../db'
 import { songSlides, songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
+import { emitMixingEvent } from '../mixing/mixingEvents'
 import { generateExpandedPresentationOrder } from '../presentation/expand-song-slides'
 
 const logger = createLogger('songs')
@@ -645,6 +646,8 @@ export function deleteSong(id: number): OperationResult {
     // operator's "Other versions" panel would surface a "group of me alone"
     // (count 1, no other songs to compare against).
     cleanupGroupsAfterSongDelete(affectedGroupIds)
+    // A song override in Mixing stays, orphaned: an open Mixing page re-reads.
+    emitMixingEvent({ type: 'mixes' })
 
     logger.info(`Song deleted: ${id}`)
     return { success: true }
@@ -680,6 +683,7 @@ export function deleteSongsByIds(
       .all().length
 
     cleanupGroupsAfterSongDelete(affectedGroupIds)
+    if (deletedCount > 0) emitMixingEvent({ type: 'mixes' })
 
     logger.info(`Songs deleted: ${deletedCount}`)
     return { success: true, deletedCount }
