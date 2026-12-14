@@ -130,3 +130,11 @@ export function usePermissions() {
   }
   return context
 }
+
+/**
+ * The permissions where a page has them; undefined on a page outside the
+ * provider (a screen window, ScreenLayout), which asks the server as is.
+ */
+export function useOptionalPermissions(): PermissionsContextType | undefined {
+  return useContext(PermissionsContext)
+}

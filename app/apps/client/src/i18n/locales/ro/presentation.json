@@ -618,5 +618,8 @@
   },
   "openOnScreen": {
     "label": "Deschide ce e pe ecran: {{item}}"
+  },
+  "livePreview": {
+    "noScreenAccess": "Contul tău nu are acces la ecrane, așa că nu există previzualizare."
   }
 }

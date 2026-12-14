@@ -615,5 +615,8 @@
   },
   "openOnScreen": {
     "label": "Open what’s on screen: {{item}}"
+  },
+  "livePreview": {
+    "noScreenAccess": "Your account can’t see the screens, so there’s no preview."
   }
 }
