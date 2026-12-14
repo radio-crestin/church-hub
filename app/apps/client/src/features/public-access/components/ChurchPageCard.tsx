@@ -8,8 +8,8 @@ import { PublicAccessEditor } from './PublicAccessEditor'
 import { usePublicPage } from '../hooks/usePublicPage'
 import type { PublicPageStatus } from '../service/publicAccess'
 
-interface PublicUserCardProps {
-  /** May change what the Public user sees (users.edit). */
+interface ChurchPageCardProps {
+  /** May choose what the church page shows (users.edit). */
   canEdit: boolean
 }
 
@@ -32,11 +32,11 @@ function summarize(status: PublicPageStatus, t: TFunction): string {
 }
 
 /**
- * The church's "Public" user, first among the users: not an account (no
- * sign-in, no devices), but what anyone sees on the church's page. Its
- * permissions are chosen here; nothing is public until then.
+ * The church's page on the web, above the users: not an account (no
+ * sign-in, no devices), but what anyone sees there. Its content is chosen
+ * here; nothing is public until then.
  */
-export function PublicUserCard({ canEdit }: PublicUserCardProps) {
+export function ChurchPageCard({ canEdit }: ChurchPageCardProps) {
   const { t } = useTranslation('settings')
   const { data: status } = usePublicPage()
   const [editing, setEditing] = useState(false)
@@ -47,7 +47,7 @@ export function PublicUserCard({ canEdit }: PublicUserCardProps) {
   return (
     <div
       className="rounded-xl border border-line bg-panel p-4"
-      data-testid="public-user"
+      data-testid="church-page-card"
     >
       <div className="flex items-start gap-3">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-field">
@@ -57,7 +57,13 @@ export function PublicUserCard({ canEdit }: PublicUserCardProps) {
           <h4 className="text-sm font-medium text-fg">
             {t('sections.publicAccess.title')}
           </h4>
-          <p className="text-xs text-fg-hint" data-testid="public-user-summary">
+          <p className="text-xs text-fg-hint">
+            {t('sections.publicAccess.description')}
+          </p>
+          <p
+            className="mt-1 text-xs text-fg-label"
+            data-testid="church-page-card-summary"
+          >
             {summary}
           </p>
           {named ? (
@@ -66,7 +72,7 @@ export function PublicUserCard({ canEdit }: PublicUserCardProps) {
               target="_blank"
               rel="noreferrer"
               className="mt-1 block break-all text-xs text-fg-label underline decoration-line underline-offset-2 hover:decoration-fg"
-              data-testid="public-user-page"
+              data-testid="church-page-card-page"
             >
               {status.pageUrl}
             </a>
@@ -89,7 +95,7 @@ export function PublicUserCard({ canEdit }: PublicUserCardProps) {
             variant="secondary"
             className="max-md:min-h-11"
             onClick={() => setEditing(true)}
-            data-testid="public-user-edit"
+            data-testid="church-page-card-edit"
           >
             {t('sections.publicAccess.choose')}
           </Button>

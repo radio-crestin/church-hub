@@ -1,1 +1,1 @@
-export { PublicUserCard } from './components/PublicUserCard'
+export { ChurchPageCard } from './components/ChurchPageCard'

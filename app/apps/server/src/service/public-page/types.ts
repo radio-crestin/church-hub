@@ -1,6 +1,6 @@
 /**
- * What the church's "Public" user may see: what anyone sees on the
- * church's page (`<web app>/<slug>`). Nothing by default.
+ * What the church page shows: what anyone sees, without signing in, on
+ * the church's page (`<web app>/<slug>`). Nothing by default.
  */
 export interface PublicAccess {
   /** Songs anyone may read: every song (`categoryIds` null) or chosen categories; null: none. */
@@ -11,7 +11,7 @@ export interface PublicAccess {
 
 export const NO_PUBLIC_ACCESS: PublicAccess = { songs: null, programIds: [] }
 
-/** The page's state, for the Public user's card. */
+/** The page's state, for the Church page card in Settings › Users. */
 export interface PublicPageStatus {
   access: PublicAccess
   /** The page's address; null until the church is named (Church Hub Cloud). */

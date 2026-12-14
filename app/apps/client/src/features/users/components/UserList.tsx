@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { useUserDeviceCounts } from '~/features/cloud-devices'
-import { PublicUserCard } from '~/features/public-access'
+import { ChurchPageCard } from '~/features/public-access'
 import { usePermissions } from '~/provider/permissions-provider'
 import { SectionHeader } from '~/ui/page'
 import { NewUserDialog } from './NewUserDialog'
@@ -182,8 +182,8 @@ export function UserList() {
         }
       />
 
-      {/* The PC publishes the church's page: the Public user lives there. */}
-      {!isWebApp && <PublicUserCard canEdit={hasPermission('users.edit')} />}
+      {/* The PC publishes the church's page, so it is chosen there. */}
+      {!isWebApp && <ChurchPageCard canEdit={hasPermission('users.edit')} />}
 
       {users && users.length > 0 && (
         <div className="relative">

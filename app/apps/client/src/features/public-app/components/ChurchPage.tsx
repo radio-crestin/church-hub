@@ -234,7 +234,7 @@ function ChurchContent({ church, library }: ChurchContentProps) {
 
 /**
  * A church's page on the web app (`<web app>/<slug>`): its name and place,
- * and what it made public (its Public user's choices): its songs, to
+ * and what it made public (chosen in Settings › Users): its songs, to
  * search and read, and its programs; or one set of songs it shared
  * (`/<slug>/s/<sourceId>`). A device of the church gets a way into the
  * app.
