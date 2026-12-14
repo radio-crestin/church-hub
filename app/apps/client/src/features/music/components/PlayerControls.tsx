@@ -10,6 +10,8 @@ interface PlayerControlsProps {
   onPlayPause: () => void
   onPrevious: () => void
   onNext: () => void
+  /** 44px buttons, for a thumb on a phone. */
+  touch?: boolean
 }
 
 export function PlayerControls({
@@ -19,27 +21,32 @@ export function PlayerControls({
   onPlayPause,
   onPrevious,
   onNext,
+  touch = false,
 }: PlayerControlsProps) {
   const { t } = useTranslation('music')
+  const skipSize = touch ? 'h-11 w-11' : 'h-8 w-8'
+  const playSize = touch ? 'h-11 w-11' : 'h-10 w-10'
 
   return (
     <div className="flex items-center justify-center gap-2">
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8"
+        className={skipSize}
         onClick={onPrevious}
         disabled={!canPlayPrevious}
         title={t('player.previous')}
+        data-testid="music-previous"
       >
         <SkipBack className="h-4 w-4" strokeWidth={1.5} />
       </Button>
 
       <Button
         size="icon"
-        className="h-10 w-10 rounded-full"
+        className={`${playSize} rounded-full`}
         onClick={onPlayPause}
         title={isPlaying ? t('player.pause') : t('player.play')}
+        data-testid="music-play-pause"
       >
         {isPlaying ? (
           <Pause className="h-5 w-5" />
@@ -51,10 +58,11 @@ export function PlayerControls({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8"
+        className={skipSize}
         onClick={onNext}
         disabled={!canPlayNext}
         title={t('player.next')}
+        data-testid="music-next"
       >
         <SkipForward className="h-4 w-4" strokeWidth={1.5} />
       </Button>

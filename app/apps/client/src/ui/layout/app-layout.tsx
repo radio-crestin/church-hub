@@ -1,6 +1,7 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 
+import { MusicBar } from '~/features/music'
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
   LiveProgramContext,
@@ -123,6 +124,9 @@ export function AppLayout({ children }: AppLayoutProps) {
             </PhoneMenuContext.Provider>
           </div>
         </div>
+        {/* The music playing, on top of the bottom stack: the music bar,
+            then a page's own controls, the live strip and the tab bar. */}
+        <MusicBar />
         {/* Phones: the tab bar and what is live, or the page's own controls
             when it has a PhoneBottomBar (they stand in for the live strip,
             and for the tab bar too unless the bar keeps it). A page keeps its

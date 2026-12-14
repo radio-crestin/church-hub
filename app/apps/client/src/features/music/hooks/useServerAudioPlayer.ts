@@ -163,9 +163,13 @@ export function useServerAudioPlayer() {
       }
     : null
 
+  const shownState = state ?? defaultState
+
   return {
-    state: state ?? defaultState,
+    state: shownState,
     currentTrack,
+    canPlayPrevious: shownState.currentIndex > 0,
+    canPlayNext: shownState.currentIndex < shownState.queueLength - 1,
     isConnected: status === 'connected',
     play,
     pause,

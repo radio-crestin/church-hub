@@ -8,6 +8,7 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { BUILT_IN_VIDEO } from './helpers/background-media'
 import { startFakeAudioServer } from './helpers/fake-audio'
+import { stopMusic } from './helpers/stop-music'
 import { FAKE_AUDIO_PORT } from '../playwright.config'
 
 /**
@@ -42,6 +43,8 @@ test.beforeAll(async () => {
   stopFakeAudio = await startFakeAudioServer()
 })
 test.afterAll(() => stopFakeAudio?.())
+// The next spec on this server starts with no music playing.
+test.afterEach(({ page }) => stopMusic(page))
 
 test.afterEach(async ({ request }) => {
   await request.post('/api/schedules/automation/stop')

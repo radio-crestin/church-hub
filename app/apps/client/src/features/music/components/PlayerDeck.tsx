@@ -56,8 +56,8 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
         <div className="flex justify-center shrink-0">
           <PlayerControls
             isPlaying={state.isPlaying}
-            canPlayPrevious={state.currentIndex > 0}
-            canPlayNext={state.currentIndex < state.queueLength - 1}
+            canPlayPrevious={player.canPlayPrevious}
+            canPlayNext={player.canPlayNext}
             onPlayPause={player.togglePlayPause}
             onPrevious={player.previous}
             onNext={player.next}
