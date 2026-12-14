@@ -56,6 +56,7 @@ export function LayerList({
 
   return (
     <nav aria-label={t('tabs.mixes')} className="flex flex-col gap-3">
+      <p className="px-2 pt-1 text-xs text-fg-hint">{t('mixes.order')}</p>
       <ul>
         {row(DEFAULT_LAYER, defaultMix ? defaultMix.values.length : null)}
       </ul>

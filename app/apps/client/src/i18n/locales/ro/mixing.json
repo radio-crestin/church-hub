@@ -169,7 +169,7 @@
     "songLabel": "Cântare: {{title}}",
     "scopeHint": {
       "default": "Așa revine mixerul când nu se aplică nicio excepție.",
-      "scene": "Se aplică cât timp această scenă OBS e în emisie.",
+      "scene": "Se aplică cât timp această scenă e activă. La ieșirea din ea, revine mixajul implicit.",
       "song": "Se aplică cât timp această cântare e pe ecran. Are prioritate față de orice alt mixaj."
     },
     "affectsRoom": "Schimbă și ce se aude în sală, nu doar în transmisiune.",
@@ -189,6 +189,7 @@
       "scene": "O scenă",
       "sceneName": "Numele scenei OBS",
       "confirm": "Adaugă"
-    }
+    },
+    "order": "Cântările au prioritate față de scene, iar scenele față de mixajul implicit."
   }
 }

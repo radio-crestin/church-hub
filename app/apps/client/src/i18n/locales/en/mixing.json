@@ -164,7 +164,7 @@
     "songLabel": "Song: {{title}}",
     "scopeHint": {
       "default": "What the mixer goes back to when no override applies.",
-      "scene": "Applies while this OBS scene is on air.",
+      "scene": "Applies while this scene is on. Leaving it goes back to the default mix.",
       "song": "Applies while this song is on screen. It wins over every other mix."
     },
     "affectsRoom": "Changes what the room hears too, not only the stream.",
@@ -184,6 +184,7 @@
       "scene": "A scene",
       "sceneName": "OBS scene name",
       "confirm": "Add"
-    }
+    },
+    "order": "Songs override scenes, scenes override the default mix."
   }
 }
