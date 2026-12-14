@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { selectAction } from './helpers/actions-menu'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
+import { selectOption } from './helpers/select-option'
 
 /**
  * Presentations started and stopped by what happens in OBS (T-182): a scene
@@ -225,15 +226,18 @@ test.describe('Presentation triggers', () => {
     const automation = async () =>
       (await (await request.get(`/api/schedules/${id}`)).json()).data.automation
 
-    await section
-      .getByTestId('automation-start-trigger')
-      .selectOption('scene_selected')
-    await section
-      .getByTestId('automation-start-trigger-scene')
-      .selectOption(sceneName)
-    await section
-      .getByTestId('automation-stop-trigger')
-      .selectOption('stream_stopped')
+    await selectOption(
+      section.getByTestId('automation-start-trigger'),
+      'scene_selected',
+    )
+    await selectOption(
+      section.getByTestId('automation-start-trigger-scene'),
+      sceneName,
+    )
+    await selectOption(
+      section.getByTestId('automation-stop-trigger'),
+      'stream_stopped',
+    )
     await expect.poll(automation, { timeout: 5_000 }).toMatchObject({
       startTrigger: { event: 'scene_selected', sceneName },
       stopTrigger: { event: 'stream_stopped', sceneName: null },
@@ -246,7 +250,7 @@ test.describe('Presentation triggers', () => {
     await selectScene(request, sceneName)
     await expect.poll(() => livePresentation(request)).toBe(id)
 
-    await section.getByTestId('automation-start-trigger').selectOption('never')
+    await selectOption(section.getByTestId('automation-start-trigger'), 'never')
     await expect
       .poll(automation, { timeout: 5_000 })
       .toMatchObject({ startTrigger: null })
