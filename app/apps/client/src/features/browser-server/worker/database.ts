@@ -178,6 +178,23 @@ export function saveToFile(storage: Storage, pool: Pool, file: string): void {
   movedFrom = null
 }
 
+/**
+ * The database moved into memory, copied to its file as it is now and left
+ * in memory (answerDurably); else nothing.
+ */
+export function persistMovedDatabase(storage: Storage): void {
+  if (movedFrom && storage.pool) {
+    storage.pool.importDb(movedFrom, exportDatabase(storage))
+  }
+}
+
+/** The rows the open connection has changed since it opened. */
+export function changesWritten(storage: Storage): number {
+  return storage.sqlite3.capi.sqlite3_total_changes(
+    getRawDatabase().wasm.pointer as number,
+  )
+}
+
 /** The database moved into memory (moveToMemory), saved back to its file; else nothing. */
 export function saveMovedDatabase(storage: Storage): void {
   if (movedFrom && storage.pool) saveToFile(storage, storage.pool, movedFrom)
