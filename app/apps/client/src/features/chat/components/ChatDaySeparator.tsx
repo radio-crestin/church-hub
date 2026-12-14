@@ -19,7 +19,7 @@ export function ChatDaySeparator({ day }: { day: number }) {
   return (
     <li className="flex items-center gap-3 py-1 text-xs text-fg-hint">
       <span className="h-px flex-1 bg-line" />
-      <span className="first-letter:uppercase">{label}</span>
+      <span className="inline-block first-letter:uppercase">{label}</span>
       <span className="h-px flex-1 bg-line" />
     </li>
   )

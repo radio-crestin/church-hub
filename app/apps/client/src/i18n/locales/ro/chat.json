@@ -26,8 +26,8 @@
     "failed": "Mesajul nu s-a trimis. Încearcă din nou."
   },
   "panel": {
-    "unread_one": "{{count}} nou",
-    "unread_few": "{{count}} noi",
-    "unread_other": "{{count}} noi"
+    "unread_one": "{{count}} mesaj nou",
+    "unread_few": "{{count}} mesaje noi",
+    "unread_other": "{{count}} de mesaje noi"
   }
 }

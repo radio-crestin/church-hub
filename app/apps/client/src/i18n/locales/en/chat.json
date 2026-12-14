@@ -26,7 +26,7 @@
     "failed": "Couldn’t send the message. Try again."
   },
   "panel": {
-    "unread_one": "{{count}} new",
-    "unread_other": "{{count}} new"
+    "unread_one": "{{count}} new message",
+    "unread_other": "{{count}} new messages"
   }
 }

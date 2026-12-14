@@ -14,8 +14,10 @@ export function ChatPage() {
         className="flex h-full min-h-0 flex-col gap-4"
       >
         <PageHeader title={t('title')} description={t('description')} />
-        <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-line bg-panel p-3 max-lg:min-h-[60dvh]">
-          <ChatConversation />
+        <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-line bg-panel p-3">
+          <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
+            <ChatConversation variant="page" />
+          </div>
         </div>
       </div>
     </PagePermissionGuard>

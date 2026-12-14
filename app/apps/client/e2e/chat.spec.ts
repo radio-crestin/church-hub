@@ -92,7 +92,9 @@ test('the worship team writes, the operator answers from the Control Room', asyn
 
     // The operator: a quiet badge in the sidebar and on the closed panel.
     await expect(page.getByTestId('sidebar-unread-chat')).toHaveText('1')
-    await expect(page.getByTestId('chat-unread-pill')).toHaveText('1 new')
+    await expect(page.getByTestId('chat-unread-pill')).toHaveText(
+      '1 new message',
+    )
     await page.getByTestId('control-room-chat-toggle').click()
     const received = page
       .getByTestId('chat-message')
