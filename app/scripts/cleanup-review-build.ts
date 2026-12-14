@@ -12,7 +12,11 @@ import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, sep } from 'node:path'
 
-import { reviewBuildsRoot, reviewIdentifier } from './worktree-common'
+import {
+  formerReviewBuildsRoot,
+  reviewBuildsRoot,
+  reviewIdentifier,
+} from './worktree-common'
 
 /** Folders the OS creates for an app of this identifier, per platform. */
 function appDataDirs(identifier: string): string[] {
@@ -47,14 +51,19 @@ function isBundleOf(name: string, taskId: string) {
 }
 
 /**
- * A task's review build folders: in the user's app-data folder, and in its
- * worktree and the main checkout, where an older review-build.ts kept them.
+ * A task's review build folders: in the user's app-data folder, and where
+ * older review-build.ts kept them (the installed app's folder, the task's
+ * worktree, the main checkout).
  */
 function buildDirs(worktreeRoot: string, mainRoot: string, taskId: string) {
   const legacy = [worktreeRoot, mainRoot].map((root) =>
     join(root, '.review-build', taskId),
   )
-  return [join(reviewBuildsRoot(), taskId), ...legacy]
+  return [
+    join(reviewBuildsRoot(), taskId),
+    join(formerReviewBuildsRoot(), taskId),
+    ...legacy,
+  ]
 }
 
 /** Bundles an older review-build.ts left in the shared Cargo target (it now moves them out). */

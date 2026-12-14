@@ -162,6 +162,8 @@ function moveFormerDevFiles(): void {
       try {
         renameSync(from, to)
       } catch (error) {
+        // Another script, started at the same time, moved it first.
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
         console.warn(
           `Couldn't move ${from} to ${to} (${error}); remove it by hand.`,
         )
@@ -180,6 +182,14 @@ function moveFormerDevFiles(): void {
 export function reviewBuildsRoot(): string {
   moveFormerDevFiles()
   return join(userDataBase(), DEV_FOLDER, 'review-builds')
+}
+
+/**
+ * Where older scripts put review builds, in the installed app's folder: one
+ * a review app still ran from (Windows locks it) stayed there.
+ */
+export function formerReviewBuildsRoot(): string {
+  return join(userDataBase(), 'church-hub', 'review-builds')
 }
 
 /**
