@@ -18,7 +18,10 @@
     "faderLabel": "Fader {{name}}",
     "channel": "Canal {{number}}",
     "bus": "Bus {{number}}",
-    "main": "Principal"
+    "main": "Principal",
+    "held": "Manual",
+    "resume": "Reia",
+    "resumeLabel": "Reia automatizarea pentru {{name}}"
   },
   "errors": {
     "noPermission": "Nu ai dreptul să modifici mixerul.",
@@ -39,7 +42,9 @@
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
-    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici."
+    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
+    "noPreacher": "Alege canalul predicatorului din Configurare, ca automatizarea să nu-l coboare niciodată.",
+    "choosePreacher": "Alege"
   },
   "service": {
     "strips": "Canale"
@@ -83,6 +88,11 @@
       "description": "Un X32 de probă, cu o mică formație, ca să înveți mixajul fără să atingi sunetul real.",
       "use": "Folosește mixerul de exersare",
       "inUse": "În folosință"
+    },
+    "preacher": {
+      "title": "Canalul predicatorului",
+      "description": "Automatizarea nu oprește și nu coboară niciodată acest canal sau mixul principal, ca predicatorul să se audă mereu.",
+      "none": "Neales"
     }
   },
   "changes": {
@@ -126,12 +136,59 @@
       "rate_limited": "Nefăcută: prea multe deodată"
     },
     "locks": {
-      "hint": "Automatizarea nu le atinge până nu le eliberezi.",
-      "resume": "Eliberează",
-      "resumeAll": "Eliberează tot",
+      "hint": "Automatizarea nu le atinge până nu le reiei.",
+      "resume": "Reia",
+      "resumeAll": "Reia tot",
       "title_one": "{{count}} control ținut manual",
       "title_few": "{{count}} controale ținute manual",
       "title_other": "{{count}} de controale ținute manual"
+    },
+    "showMore_one": "Arată încă {{count}}",
+    "showMore_few": "Arată încă {{count}}",
+    "showMore_other": "Arată încă {{count}}"
+  },
+  "follow": {
+    "following": "Urmează slujba",
+    "paused": "În pauză",
+    "disconnected": "Mixer deconectat",
+    "pause": "Pauză",
+    "resume": "Reia"
+  },
+  "mixes": {
+    "default": "Mixaj implicit",
+    "defaultUnset": "Încă nu există un mixaj implicit. Reglează mixerul cum trebuie să sune când nu e nimic special, apoi salvează-l aici.",
+    "capture": "Salvează mixerul actual ca implicit",
+    "overrides": "Excepții",
+    "noOverrides": "Nicio excepție încă.",
+    "now": "Acum",
+    "notSet": "Nesetat",
+    "settingCount_one": "{{count}} setare",
+    "settingCount_few": "{{count}} setări",
+    "settingCount_other": "{{count}} de setări",
+    "sceneLabel": "Scenă: {{name}}",
+    "songLabel": "Cântare: {{title}}",
+    "scopeHint": {
+      "default": "Așa revine mixerul când nu se aplică nicio excepție.",
+      "scene": "Se aplică cât timp această scenă OBS e în emisie.",
+      "song": "Se aplică cât timp această cântare e pe ecran. Are prioritate față de orice alt mixaj."
+    },
+    "affectsRoom": "Schimbă și ce se aude în sală, nu doar în transmisiune.",
+    "takeConsole": "Preia valorile din mixer",
+    "remove": "Șterge",
+    "cancel": "Renunță",
+    "save": "Salvează",
+    "discard": "Renunță la modificări",
+    "noSettings": "Nimic nu diferă de mixajul implicit. Reglează mixerul și preia-i valorile sau adaugă o setare mai jos.",
+    "needsSetting": "Un mixaj are nevoie de cel puțin o setare.",
+    "addSetting": "Adaugă",
+    "levelLabel": "Nivel {{name}}",
+    "removeSetting": "Șterge {{name}}",
+    "add": {
+      "title": "Adaugă o excepție pentru",
+      "song": "O cântare",
+      "scene": "O scenă",
+      "sceneName": "Numele scenei OBS",
+      "confirm": "Adaugă"
     }
   }
 }

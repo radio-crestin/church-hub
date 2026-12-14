@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 interface MixingNoticeProps {
   icon?: LucideIcon
   children: ReactNode
+  /** A button that fixes it, at the end of the line. */
+  action?: ReactNode
   testId?: string
 }
 
@@ -11,15 +13,17 @@ interface MixingNoticeProps {
 export function MixingNotice({
   icon: Icon = Info,
   children,
+  action,
   testId,
 }: MixingNoticeProps) {
   return (
-    <p
+    <div
       data-testid={testId}
-      className="flex items-start gap-2 rounded-lg bg-field px-3 py-2 text-sm text-fg-label"
+      className="flex items-center gap-2 rounded-lg bg-field px-3 py-2 text-sm text-fg-label"
     >
-      <Icon strokeWidth={1.75} className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-      <span>{children}</span>
-    </p>
+      <Icon strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
+      <p className="min-w-0 flex-1">{children}</p>
+      {action}
+    </div>
   )
 }

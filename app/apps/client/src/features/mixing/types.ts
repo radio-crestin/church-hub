@@ -121,3 +121,36 @@ export interface UndoResult {
   undone: MixChange[]
   refused: UndoRefusal[]
 }
+
+/** Where a mix layer applies: always, while an OBS scene is on air, or while a song is shown. */
+export type MixLayerScope = 'default' | 'scene' | 'song'
+
+/** The default mix or an override: only the parameters it sets (server: service/mixing/follow/types.ts). */
+export interface MixLayer {
+  scope: MixLayerScope
+  /** '' for the default; the OBS scene's name, or the song's id. */
+  key: string
+  values: MixValue[]
+  /** It changes what the room hears too: a channel's or the main mix's mute or fader. */
+  affectsRoom: boolean
+  updatedAt: number
+}
+
+export type LayerRef = Pick<MixLayer, 'scope' | 'key'>
+
+export interface FollowStatus {
+  following: boolean
+  state: 'following' | 'paused' | 'disconnected'
+  moment: {
+    obsScene: string | null
+    songId: number | null
+  }
+  /** The layers that apply now, the lowest first: the last one wins. */
+  activeLayers: LayerRef[]
+}
+
+/** What automation and the assistant never turn down (server: GET /api/mixing/safety). */
+export interface MixingSafety {
+  /** The preacher's channel number, or null when not chosen. */
+  preacherChannel: number | null
+}

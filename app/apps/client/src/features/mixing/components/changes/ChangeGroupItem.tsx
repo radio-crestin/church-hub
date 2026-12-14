@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -9,6 +10,9 @@ import type { ChangeGroup } from '../../utils/groupChanges'
 import { isUndoable } from '../../utils/isUndoable'
 import { sourceLabel } from '../../utils/sourceLabel'
 
+/** Moves on the mixer itself shown before "Show more". */
+const CONSOLE_RUN_SHOWN = 3
+
 interface ChangeGroupItemProps {
   group: ChangeGroup
   mix: MixState | undefined
@@ -19,9 +23,15 @@ interface ChangeGroupItemProps {
 export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
   const { t, i18n } = useTranslation('mixing')
   const undo = useUndoMixChange()
+  const [isExpanded, setIsExpanded] = useState(false)
   const [first] = group.changes
   if (!first) return null
   const undoable = group.changes.filter(isUndoable).length
+  const shown =
+    group.isConsoleRun && !isExpanded
+      ? group.changes.slice(0, CONSOLE_RUN_SHOWN)
+      : group.changes
+  const hidden = group.changes.length - shown.length
 
   return (
     <li
@@ -37,7 +47,7 @@ export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
           {sourceLabel(first, t)}
           {first.reason && ` · ${first.reason}`}
         </p>
-        {canUndo && undoable > 1 && (
+        {canUndo && undoable > 1 && !group.isConsoleRun && (
           <Button
             variant="ghost"
             size="sm"
@@ -50,7 +60,7 @@ export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
         )}
       </div>
       <ul>
-        {group.changes.map((change) => (
+        {shown.map((change) => (
           <ChangeRow
             key={change.id}
             change={change}
@@ -60,6 +70,15 @@ export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
           />
         ))}
       </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setIsExpanded(true)}
+          className="h-8 rounded-md px-1 text-xs text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+        >
+          {t('changes.showMore', { count: hidden })}
+        </button>
+      )}
     </li>
   )
 }

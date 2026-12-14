@@ -57,7 +57,7 @@ export function CurrentConsoleCard({
             variant="secondary"
             size="sm"
             disabled={disconnect.isPending}
-            onClick={() => disconnect.mutate()}
+            onClick={() => disconnect.mutate(undefined)}
             data-testid="mixing-disconnect"
           >
             {t('setup.current.disconnect')}

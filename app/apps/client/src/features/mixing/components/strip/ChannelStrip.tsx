@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Fader } from './Fader'
+import { HeldMark } from './HeldMark'
 import { MuteButton } from './MuteButton'
 import type { MixStrip, MixValue } from '../../types'
 import { formatDb } from '../../utils/formatDb'
@@ -15,7 +16,7 @@ interface ChannelStripProps {
   onWrite: (value: MixValue) => void
 }
 
-/** One console strip: its name, level in dB, fader and mute. */
+/** One console strip: its name, level in dB, whether it is held by hand, fader and mute. */
 export const ChannelStrip = memo(function ChannelStrip({
   strip,
   disabled,
@@ -46,6 +47,7 @@ export const ChannelStrip = memo(function ChannelStrip({
       >
         {formatDb(strip.level)} dB
       </p>
+      <HeldMark strip={strip} name={name} canResume={!disabled} />
       <div className="flex min-h-0 flex-1 justify-center">
         <Fader
           level={strip.level}
