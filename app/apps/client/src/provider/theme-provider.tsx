@@ -1,7 +1,12 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 
 import {
-  detectSystemTheme,
   getThemePreference,
   resolveTheme,
   saveThemePreference,
@@ -14,6 +19,8 @@ interface ThemeContextType {
   preference: ThemePreference
   setThemePreference: (preference: ThemePreference) => Promise<void>
   isLoading: boolean
+  /** Reads the saved preference again (another user signed in). */
+  reload: () => Promise<void>
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
@@ -23,27 +30,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>('dark')
   const [isLoading, setIsLoading] = useState(true)
 
-  // Load theme preference on mount
-  useEffect(() => {
-    async function loadThemePreference() {
-      try {
-        const savedPreference = await getThemePreference()
-        const effectivePreference = savedPreference || 'system'
-        const effectiveTheme = resolveTheme(effectivePreference)
-
-        setPreference(effectivePreference)
-        setTheme(effectiveTheme)
-      } catch (_error) {
-        // Fallback to system theme
-        const systemTheme = detectSystemTheme()
-        setTheme(systemTheme)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    loadThemePreference()
+  // Loads the saved preference: on mount, and again for each new user
+  // (AppearanceFollowsUser), whose theme may be the church's or their own.
+  const reload = useCallback(async () => {
+    const effectivePreference = (await getThemePreference()) ?? 'system'
+    setPreference(effectivePreference)
+    setTheme(resolveTheme(effectivePreference))
+    setIsLoading(false)
   }, [])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
 
   // Apply theme to DOM
   useEffect(() => {
@@ -94,7 +92,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeContext.Provider
-      value={{ theme, preference, setThemePreference, isLoading }}
+      value={{ theme, preference, setThemePreference, isLoading, reload }}
     >
       {children}
     </ThemeContext.Provider>

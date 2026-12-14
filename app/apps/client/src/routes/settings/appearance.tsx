@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings'
 import { useI18n } from '~/provider/i18n-provider'
-import { usePermissions } from '~/provider/permissions-provider'
 import { useTheme } from '~/provider/theme-provider'
 import type { LanguagePreference } from '~/service/locale'
 import type { ThemePreference } from '~/service/theme'
@@ -16,11 +15,8 @@ export const Route = createFileRoute('/settings/appearance')({
 
 function AppearanceSettings() {
   const { t } = useTranslation('settings')
-  const { hasPermission } = usePermissions()
-  // Appearance can be changed with full edit OR the granular appearance
-  // permission; without either, the controls are shown read-only.
-  const canEditAppearance =
-    hasPermission('settings.edit') || hasPermission('settings.edit_appearance')
+  // Always editable: whoever may not change the church computer's language
+  // or theme changes this device's own (service/device-preferences).
 
   const {
     preference: languagePreference,
@@ -59,7 +55,7 @@ function AppearanceSettings() {
           options={languageOptions}
           value={languagePreference}
           onChange={(val) => setLanguagePreference(val as LanguagePreference)}
-          disabled={isLanguageLoading || !canEditAppearance}
+          disabled={isLanguageLoading}
           allowClear={false}
         />
         <p className="text-xs text-fg-label">
@@ -79,7 +75,7 @@ function AppearanceSettings() {
           options={themeOptions}
           value={themePreference}
           onChange={(val) => setThemePreference(val as ThemePreference)}
-          disabled={isThemeLoading || !canEditAppearance}
+          disabled={isThemeLoading}
           allowClear={false}
         />
         <p className="text-xs text-fg-label">

@@ -3,6 +3,7 @@ import { Link2, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { DeviceAppearanceChoices } from '~/features/device-appearance'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { ChurchMenuAccount } from './ChurchMenuAccount'
 import { ChurchMenuCurrent } from './ChurchMenuCurrent'
@@ -186,6 +187,8 @@ export function ChurchMenuPanel({
           {t(signedIn ? 'churchMenu.join' : 'churchMenu.joinWithLink')}
         </span>
       </button>
+
+      <DeviceAppearanceChoices />
 
       {signedIn && list.email && (
         <>

@@ -38,6 +38,7 @@ import { PcOnlyPageGate } from '~/features/sidebar-config/components/PcOnlyPageG
 import { useAutoOpenPageWindows } from '~/features/sidebar-config/hooks'
 import { FileDropZoneProvider } from '~/features/song-import'
 import { SongDragGhost } from '~/features/songs/components/SongDragGhost'
+import { AppearanceFollowsUser } from '~/provider/AppearanceFollowsUser'
 import { I18nProvider } from '~/provider/i18n-provider'
 import { PermissionsProvider } from '~/provider/permissions-provider'
 import { QueryClientProvider } from '~/provider/QueryClientProvider'
@@ -164,6 +165,7 @@ function MainLayout() {
           <PermissionsProvider>
             <MobileConnectionGuard>
               <I18nProvider>
+                <AppearanceFollowsUser />
                 <ToastProvider>
                   <ServerChangedNotice />
                   <ServerTabAsleepNotice />
