@@ -241,7 +241,7 @@ export function BackupManager() {
                 type="button"
                 onClick={() => backup.connect()}
                 disabled={backup.isAuthenticating}
-                className="inline-flex h-8 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex h-8 touch:h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {backup.isAuthenticating && (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -273,12 +273,12 @@ export function BackupManager() {
                   readOnly
                   value={connectUrl}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="h-8 w-full rounded-[10px] bg-field px-2.5 font-mono text-xs text-fg-body focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+                  className="h-8 touch:h-11 w-full rounded-[10px] bg-field px-2.5 font-mono text-xs text-fg-body focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
                 />
                 <button
                   type="button"
                   onClick={handleCopyShownUrl}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-field px-2.5 text-xs font-medium text-fg hover:bg-hover"
+                  className="inline-flex h-8 touch:h-11 shrink-0 items-center gap-1.5 rounded-lg bg-field px-2.5 text-xs font-medium text-fg hover:bg-hover"
                 >
                   <Copy strokeWidth={1.75} className="h-3.5 w-3.5" />
                   {t('sections.backup.copyLink')}
@@ -325,7 +325,7 @@ export function BackupManager() {
           type="button"
           onClick={() => backup.disconnect()}
           disabled={backup.isDisconnecting}
-          className="inline-flex h-8 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+          className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
         >
           <LogOut strokeWidth={1.5} className="h-4 w-4" />
           {t('sections.backup.status.disconnect')}
@@ -348,7 +348,7 @@ export function BackupManager() {
             type="button"
             onClick={() => backup.connect()}
             disabled={backup.isAuthenticating}
-            className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
           >
             {backup.isAuthenticating && (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -404,7 +404,7 @@ export function BackupManager() {
                     type="button"
                     onClick={handleBackupNow}
                     disabled={backup.isBackingUp}
-                    className="mt-3 inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+                    className="mt-3 inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
                   >
                     {backup.isBackingUp ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -512,7 +512,7 @@ export function BackupManager() {
                     }
                     disabled={backup.isUpdatingConfig}
                     aria-label={t('sections.backup.retention.title')}
-                    className="h-8 w-16 shrink-0 rounded-[10px] bg-field px-2 text-center text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:opacity-50"
+                    className="h-8 touch:h-11 w-16 shrink-0 rounded-[10px] bg-field px-2 text-center text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -534,7 +534,7 @@ export function BackupManager() {
                   backup.isBackingUp
                 }
                 title={t('sections.backup.list.refresh')}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50"
+                className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50"
               >
                 <RefreshCw
                   strokeWidth={1.5}
@@ -580,7 +580,7 @@ export function BackupManager() {
                         type="button"
                         onClick={() => setInspecting(file)}
                         title={t('sections.backup.list.inspect')}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+                        className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
                       >
                         <Eye strokeWidth={1.5} className="h-4 w-4" />
                       </button>
@@ -588,7 +588,7 @@ export function BackupManager() {
                         type="button"
                         onClick={() => setPendingRestore(file)}
                         disabled={backup.isRestoring}
-                        className="inline-flex h-8 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+                        className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
                       >
                         <CloudDownload strokeWidth={1.5} className="h-4 w-4" />
                         {t('sections.backup.list.restore')}
@@ -598,7 +598,7 @@ export function BackupManager() {
                         onClick={() => setPendingDelete(file)}
                         disabled={backup.isDeleting}
                         title={t('sections.backup.list.delete')}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-live disabled:opacity-50"
+                        className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-live disabled:opacity-50"
                       >
                         <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                       </button>
@@ -671,7 +671,7 @@ export function BackupManager() {
                 type="button"
                 onClick={() => setPendingRestore(null)}
                 disabled={backup.isRestoring}
-                className="h-9 rounded-lg bg-field px-3.5 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+                className="h-9 touch:h-11 rounded-lg bg-field px-3.5 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
               >
                 {t('sections.backup.restoreModal.cancel')}
               </button>
@@ -679,7 +679,7 @@ export function BackupManager() {
                 type="button"
                 onClick={handleRestoreConfirm}
                 disabled={backup.isRestoring}
-                className="flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+                className="flex h-9 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {backup.isRestoring && (
                   <RefreshCw className="h-4 w-4 animate-spin" />
@@ -725,7 +725,7 @@ export function BackupManager() {
                 type="button"
                 onClick={() => setPendingDelete(null)}
                 disabled={backup.isDeleting}
-                className="h-9 rounded-lg bg-field px-3.5 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+                className="h-9 touch:h-11 rounded-lg bg-field px-3.5 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
               >
                 {t('sections.backup.deleteModal.cancel')}
               </button>
@@ -733,7 +733,7 @@ export function BackupManager() {
                 type="button"
                 onClick={handleDeleteConfirm}
                 disabled={backup.isDeleting}
-                className="flex h-9 items-center gap-2 rounded-lg bg-live-fill px-3.5 text-sm font-medium text-white hover:bg-live-fill/90 disabled:opacity-50"
+                className="flex h-9 touch:h-11 items-center gap-2 rounded-lg bg-live-fill px-3.5 text-sm font-medium text-white hover:bg-live-fill/90 disabled:opacity-50"
               >
                 {backup.isDeleting && (
                   <RefreshCw className="h-4 w-4 animate-spin" />

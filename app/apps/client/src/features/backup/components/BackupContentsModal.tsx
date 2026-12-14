@@ -65,7 +65,7 @@ export function BackupContentsModal({
             type="button"
             onClick={onClose}
             title={t('sections.backup.inspectModal.close')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+            className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
           >
             <X strokeWidth={1.5} className="h-4 w-4" />
           </button>
