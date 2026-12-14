@@ -355,6 +355,14 @@ test.describe('Gallery', () => {
     expect(await listMediaIds(request)).toEqual(before)
     expect(uploads).toEqual([])
 
+    // Escape cancels too; picking again at once asks again (a closed
+    // question never answers the next one).
+    await pick()
+    await expect(items).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(warning).toBeHidden()
+    expect(uploads).toEqual([])
+
     // Upload anyway: both are.
     await pick()
     await expect(items).toHaveCount(1)

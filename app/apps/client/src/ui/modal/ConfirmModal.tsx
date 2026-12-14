@@ -68,7 +68,13 @@ export function ConfirmModal({
       ref={dialogRef}
       data-testid={testId}
       className="fixed inset-0 m-auto p-0 rounded-xl border border-line shadow-popover backdrop:bg-black/50 bg-panel"
-      onClose={onCancel}
+      // Escape asks to cancel; the parent closes the dialog through isOpen.
+      // Not onClose: the close event fires a frame after close(), so after a
+      // quick reopen it would cancel the next question.
+      onCancel={(event) => {
+        event.preventDefault()
+        onCancel()
+      }}
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
     >

@@ -60,7 +60,13 @@ export function AlertModal({
     <dialog
       ref={dialogRef}
       className="fixed inset-0 m-auto p-0 rounded-xl border border-line shadow-popover backdrop:bg-black/50 bg-panel"
-      onClose={onClose}
+      // Escape asks to close; the parent closes the dialog through isOpen.
+      // Not onClose: the close event fires a frame after close(), so after a
+      // quick reopen it would dismiss the next alert.
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
     >

@@ -1,10 +1,14 @@
 import { type CloudIdentity, updateCloudIdentity } from './cloudIdentityStore'
 import { announceChangesCommitted } from './committedChanges'
+import { describeConflicts } from './describeConflicts'
 import type { ObjectRef } from './objectRef'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
 import { setSyncVersions } from './syncVersionsStore'
 import type { ChangeInput, EntityVersion, RejectedChange } from './types'
+import { createLogger } from '../../../utils/logger'
 import { dirtyKey } from '../mergeLibraries'
+
+const logger = createLogger('sync')
 
 /** Changes per request: a first sync of thousands of songs goes in chunks. */
 export const CHANGES_PER_REQUEST = 500
@@ -42,7 +46,15 @@ export async function pushChanges(
       '/changes',
       { changes: chunk },
     )
-    if (response.status === 409) return { outcome: 'conflict' }
+    if (response.status === 409) {
+      const { conflicts } = response.body as unknown as {
+        conflicts?: Parameters<typeof describeConflicts>[1]
+      }
+      logger.warning(
+        `Changed elsewhere first: ${describeConflicts(chunk, conflicts)}`,
+      )
+      return { outcome: 'conflict' }
+    }
     if (response.status === 403) {
       const { rejected } = response.body as unknown as {
         rejected?: RejectedChange[]
