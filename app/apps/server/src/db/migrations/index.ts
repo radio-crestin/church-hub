@@ -64,6 +64,7 @@ import { seedSongCategories } from './seed-song-categories'
 import { seedSongs } from './seed-songs'
 import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
+import { topUpDefaultAccounts } from './top-up-default-accounts'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
 import type { Database } from 'bun:sqlite'
@@ -547,6 +548,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // the settings (named in the app's language).
   runStep('seed_default_accounts', 'Seeding the default accounts', () =>
     seedDefaultAccounts(rawDb),
+  )
+  // What an update added to them, while the church never edited them.
+  runStep('top_up_default_accounts', 'Topping up the default accounts', () =>
+    topUpDefaultAccounts(rawDb),
   )
 
   // Strip <i>, <b> and similar formatting tags from every song. After

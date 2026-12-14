@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite'
 import {
   type APIRequestContext,
   type Browser,
@@ -189,10 +190,15 @@ test('signed in as Worship team, the presentations open too, read only', async (
 
 test('each sees only its pages in the navigation', async ({ browser }) => {
   const pages = [
-    { name: PUBLIC_NAME, shown: ['songs', 'bible'], hidden: ['schedules'] },
     {
+      name: PUBLIC_NAME,
+      shown: ['songs', 'bible'],
+      hidden: ['schedules', 'present', 'gallery'],
+    },
+    {
+      // The control room too, to follow the screens.
       name: WORSHIP_TEAM_NAME,
-      shown: ['songs', 'bible', 'schedules'],
+      shown: ['songs', 'bible', 'schedules', 'present'],
       hidden: [],
     },
   ]
@@ -209,7 +215,7 @@ test('each sees only its pages in the navigation', async ({ browser }) => {
       for (const id of shown) {
         await expect(page.getByTestId(`sidebar-link-${id}`), name).toBeVisible()
       }
-      for (const id of [...hidden, 'present', 'gallery', 'settings']) {
+      for (const id of [...hidden, 'settings']) {
         await expect(page.getByTestId(`sidebar-link-${id}`), name).toHaveCount(
           0,
         )
@@ -285,4 +291,59 @@ test('an update brings a missing account once, named in the app language of the 
     en.defaultAccounts.worship_team,
   )
   expect(await usersNamed(PUBLIC_NAME)).toEqual([])
+})
+
+/** The screens, which an update gave Worship team. */
+const SCREEN_PERMISSIONS = ['control_room.view', 'displays.view']
+
+/** Worship team as a version before the screens left it, dated `updatedAt`. */
+function withoutScreens(updatedAt: number) {
+  return (db: DatabaseSync) => {
+    const { id } = db
+      .prepare('SELECT id FROM users WHERE uuid = ?')
+      .get(WORSHIP_TEAM_ACCOUNT.uuid) as { id: number }
+    for (const permission of SCREEN_PERMISSIONS) {
+      db.prepare(
+        'DELETE FROM user_permissions WHERE user_id = ? AND permission = ?',
+      ).run(id, permission)
+    }
+    db.prepare('UPDATE users SET updated_at = ? WHERE id = ?').run(
+      updatedAt,
+      id,
+    )
+  }
+}
+
+function worshipTeamUpdatedAt(): number | undefined {
+  return withDatabase(
+    pc.databasePath,
+    (db) =>
+      (
+        db
+          .prepare('SELECT updated_at FROM users WHERE uuid = ?')
+          .get(WORSHIP_TEAM_ACCOUNT.uuid) as { updated_at: number } | undefined
+      )?.updated_at,
+  )
+}
+
+test('an update gives Worship team the screens, unless the church edited it', async () => {
+  const name = en.defaultAccounts.worship_team
+
+  // Never edited (dated 0, as seeded): it gets them, dated 1 so any edit of
+  // the church's still wins over it.
+  await restartPc(withoutScreens(0))
+  const [user] = await usersNamed(name)
+  expect(sorted(user.permissions)).toEqual(
+    sorted(WORSHIP_TEAM_ACCOUNT.permissions),
+  )
+  expect(worshipTeamUpdatedAt()).toBe(1)
+
+  // Edited by the church: it keeps what the church chose.
+  const editedAt = Math.floor(Date.now() / 1000)
+  await restartPc(withoutScreens(editedAt))
+  const [edited] = await usersNamed(name)
+  for (const permission of SCREEN_PERMISSIONS) {
+    expect(edited.permissions).not.toContain(permission)
+  }
+  expect(worshipTeamUpdatedAt()).toBe(editedAt)
 })

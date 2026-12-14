@@ -22,11 +22,21 @@ export const PUBLIC_ACCOUNT: DefaultAccount = {
   permissions: ['songs.view', 'bible.view'],
 }
 
-/** Songs, the Bible and the presentations, read only. */
+/**
+ * Songs, the Bible and the presentations, read only, and the screens: the
+ * live preview and the control room to follow them, and any screen opened
+ * full screen on their own device. They change nothing on them.
+ */
 export const WORSHIP_TEAM_ACCOUNT: DefaultAccount = {
   key: 'worship_team',
   uuid: '776f7273686970000000000000000001',
-  permissions: ['songs.view', 'bible.view', 'programs.view'],
+  permissions: [
+    'songs.view',
+    'bible.view',
+    'programs.view',
+    'control_room.view',
+    'displays.view',
+  ],
 }
 
 export const DEFAULT_ACCOUNTS: readonly DefaultAccount[] = [

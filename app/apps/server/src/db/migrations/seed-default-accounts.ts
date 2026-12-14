@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
 
 import { appLanguage } from './appLanguage'
+import { queueSeededUser } from './queueSeededUser'
 import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
 import { sealSecret } from '../../service/secret-store/sealSecret'
 import { secretPlaces } from '../../service/secret-store/secretPlaces'
-import { BUMP_PENDING_SEQ, PENDING_SEQ } from '../../service/sync/pendingSeqSql'
 import { withTriggersSuppressed } from '../../service/sync/syncStateStore'
 import { defaultAccountName } from '../../service/users/defaultAccountName'
 import {
@@ -30,7 +30,7 @@ export function seedDefaultAccounts(db: Database): void {
         withTriggersSuppressed(() =>
           insertAccount(db, account, defaultAccountName(account, language)),
         )
-        if (isSyncing(db)) queueAccount(db, account)
+        queueSeededUser(db, account.uuid)
       })
     }
   })()
@@ -79,26 +79,4 @@ function insertAccount(
       [permission, account.uuid],
     )
   }
-}
-
-function isSyncing(db: Database): boolean {
-  return !!db
-    .query<{ n: number }, []>(
-      'SELECT COUNT(*) AS n FROM sync_config WHERE sync_enabled = 1',
-    )
-    .get()?.n
-}
-
-/**
- * An install that already syncs sends it to its church, as the server's
- * (no author). A new one sends it when it joins a church, with its library.
- */
-function queueAccount(db: Database, account: DefaultAccount): void {
-  db.run(BUMP_PENDING_SEQ)
-  db.run(
-    `INSERT INTO sync_pending (entity_type, entity_uuid, queued_at, author, seq)
-     VALUES ('user', ?, unixepoch(), NULL, ${PENDING_SEQ})
-     ON CONFLICT (entity_type, entity_uuid) DO NOTHING`,
-    [account.uuid],
-  )
 }

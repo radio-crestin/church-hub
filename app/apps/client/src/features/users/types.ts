@@ -258,7 +258,13 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
   song_key_only: ['song_key.view', 'song_key.edit'],
   // The default accounts' (service/users/defaultAccounts on the server).
   public: ['songs.view', 'bible.view'],
-  worship_team: ['songs.view', 'bible.view', 'programs.view'],
+  worship_team: [
+    'songs.view',
+    'bible.view',
+    'programs.view',
+    'control_room.view',
+    'displays.view',
+  ],
 }
 
 /**
