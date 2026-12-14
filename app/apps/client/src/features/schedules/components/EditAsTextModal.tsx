@@ -642,7 +642,7 @@ export function EditAsTextModal({
                           message: error.message,
                         })}{' '}
                         <span className="font-mono text-fg">
-                          "{error.content}"
+                          {t('editAsText.quotedLine', { text: error.content })}
                         </span>
                       </div>
                     ))}
