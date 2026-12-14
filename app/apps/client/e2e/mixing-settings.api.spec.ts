@@ -153,6 +153,24 @@ test.describe('Mixing settings', () => {
     expect(await valueOf(request, ch, `/${ch}/dyn/on`)).toBe('ON')
     expect(await valueOf(request, 'dca/1', '/dca/1/fader')).toBeCloseTo(-6, 0)
 
+    // A bus's `mix/01` is its matrix send, and links pair channels.
+    const more = await apply(request, [
+      {
+        target: { kind: 'bus', number: 16 },
+        param: 'mix/01/level',
+        value: -20,
+      },
+      {
+        target: { kind: 'console' },
+        param: 'config/chlink/29-30',
+        value: 'OFF',
+      },
+    ])
+    expect(more.status(), await more.text()).toBe(200)
+    expect(
+      await valueOf(request, 'bus/16', '/bus/16/mix/01/level'),
+    ).toBeCloseTo(-20, 0)
+
     for (const wrong of [
       setting('eq/1/g', 99),
       setting('eq/9/g', 1),

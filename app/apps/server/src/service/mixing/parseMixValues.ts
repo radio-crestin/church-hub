@@ -19,19 +19,25 @@ function parseTarget(raw: unknown): MixTarget {
   throw new MixingInputError(`Unknown target kind: ${String(kind)}`)
 }
 
-const SETTING_PATH = /^[a-z0-9]+(?:\/[a-z0-9]+)+$/i
+const SETTING_PATH = /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)+$/i
 
 const isSettingPath = (param: unknown): param is MixSettingPath =>
   typeof param === 'string' && SETTING_PATH.test(param)
 
-const MIX_PARAM_PATH = /^mix\/(?:on|fader|\d{2}\/(?:on|level))$/
+/** A strip's mute or fader, and a channel's sends (a bus's and the main's `mix/01` are matrix sends: settings). */
+const MIX_PARAM_PATH = /^mix\/(?:on|fader)$/
+const SEND_PATH = /^mix\/\d{2}\/(?:on|level)$/
+
+const isMixParamPath = (target: MixTarget, path: string) =>
+  MIX_PARAM_PATH.test(path) ||
+  (target.kind === 'channel' && SEND_PATH.test(path))
 
 /** A setting's path, checked: one a console has, set on its own target. */
 function checkSettingPath(target: MixTarget, path: MixSettingPath) {
   if (target.kind === 'console' && isStripAddress(`/${path}`)) {
     throw new MixingInputError(`${path} is a strip's: set it on its strip`)
   }
-  if (target.kind !== 'console' && MIX_PARAM_PATH.test(path)) {
+  if (target.kind !== 'console' && isMixParamPath(target, path)) {
     throw new MixingInputError(
       `${path} is a mute or a fader: set \`on\` or \`level\` (on a send's target for a send)`,
     )

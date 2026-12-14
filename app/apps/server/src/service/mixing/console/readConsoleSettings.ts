@@ -16,7 +16,7 @@ export interface ConsoleSetting
   value: MixParamValue
 }
 
-const PREFIX = /^[a-z0-9]+(?:\/[a-z0-9]+)*$/i
+const PREFIX = /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*$/i
 /** Asked at once, as osc-mcp does: a real console answers them in one round trip. */
 const BATCH = 16
 /** More than a strip's or an effect's settings: ask for a smaller part. */
