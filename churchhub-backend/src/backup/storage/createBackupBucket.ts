@@ -1,5 +1,6 @@
 import { AwsClient } from 'aws4fetch'
 import type { BackupBucketSettings } from '../backupSettings'
+import { completeMultipartOnce } from './completeMultipartOnce'
 import { CONDITION_FAILED, putConditionally } from '../../utils/putConditionally'
 import { putIfMatch } from '../../utils/putIfMatch'
 import { StoreRequestError } from '../../utils/StoreRequestError'
@@ -97,6 +98,16 @@ const tag = (xml: string, name: string) =>
   xml.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1]
 
 /**
+ * The status an error in a 200 completion answer stands for: S3 sends
+ * InternalError and the like that way when completing fails late (the
+ * outcome is unknown); NoSuchUpload means the upload is gone.
+ */
+function lateErrorStatus(code: string): number {
+  if (code === 'NoSuchUpload') return 404
+  return /^(InternalError|SlowDown|ServiceUnavailable)$/.test(code) ? 503 : 400
+}
+
+/**
  * The private bucket the encrypted backups live in, on any S3-compatible
  * store with multipart uploads and conditional writes (R2, AWS S3, MinIO),
  * path-style and signed with SigV4. Errors carry only the operation, the
@@ -175,6 +186,12 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     return response.status === 404 ? null : (response.headers.get('ETag') ?? '')
   }
 
+  const sizeOf = async (key: string): Promise<number | null> => {
+    const response = await send('HeadObject', objectUrl(key), { method: 'HEAD' })
+    if (response.status === 404) return null
+    return Number(response.headers.get('Content-Length') ?? 0)
+  }
+
   const getObject = async (key: string) => {
     const response = await send(
       'GetObject',
@@ -232,11 +249,7 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
       }
       return response.headers.get('ETag') ?? ''
     },
-    async size(key) {
-      const response = await send('HeadObject', objectUrl(key), { method: 'HEAD' })
-      if (response.status === 404) return null
-      return Number(response.headers.get('Content-Length') ?? 0)
-    },
+    size: sizeOf,
     async list(prefix, limit) {
       const objects: StoredObject[] = []
       let token: string | undefined
@@ -266,6 +279,8 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     async delete(key) {
       await send('DeleteObject', objectUrl(key), { method: 'DELETE' })
     },
+    // Resent by the client after a lost answer, a creation only leaves an
+    // empty upload behind, which maintenance aborts (abortStaleUploads).
     async createMultipartUpload(key) {
       const response = await send(
         'CreateMultipartUpload',
@@ -335,19 +350,27 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
             `<Part><PartNumber>${part.partNumber}</PartNumber><ETag>${escapeXml(part.etag)}</ETag></Part>`
         )
         .join('')}</CompleteMultipartUpload>`
-      const response = await send(
-        'CompleteMultipartUpload',
-        objectUrl(key, { uploadId }),
-        { method: 'POST', body, headers: { 'Content-Type': 'application/xml' } },
-        { timeoutMs: LONG_CALL_MS }
-      )
-      // S3 can answer 200 with an <Error> body when completing fails late.
-      const xml = await response.text()
-      if (response.status === 404 || /<Error>/.test(xml)) {
-        const code = tag(xml, 'Code') ?? 'NoSuchUpload'
-        throw new Error(`S3 CompleteMultipartUpload failed: ${code}`)
-      }
+      await completeMultipartOnce({
+        expectedSize: parts.reduce((sum, part) => sum + part.size, 0),
+        size: () => sizeOf(key),
+        attempt: async () => {
+          const response = await send(
+            'CompleteMultipartUpload',
+            objectUrl(key, { uploadId }),
+            { method: 'POST', body, headers: { 'Content-Type': 'application/xml' } },
+            { timeoutMs: LONG_CALL_MS, once: true }
+          )
+          // S3 can answer 200 with an <Error> body when completing fails late.
+          const xml = await response.text()
+          if (response.status === 404 || /<Error>/.test(xml)) {
+            const code = tag(xml, 'Code') ?? 'NoSuchUpload'
+            const status = response.status === 404 ? 404 : lateErrorStatus(code)
+            throw new StoreRequestError('CompleteMultipartUpload', status, code)
+          }
+        },
+      })
     },
+    // A resent abort finds the upload gone (404), which send accepts.
     async abortMultipartUpload(key, uploadId) {
       await send('AbortMultipartUpload', objectUrl(key, { uploadId }), {
         method: 'DELETE',
