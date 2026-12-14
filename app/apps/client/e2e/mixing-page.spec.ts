@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { selectOption } from './helpers/select-option'
 
 /**
  * The Mixing page (features/mixing) against the practice mixer: the menu
@@ -525,7 +526,7 @@ test.describe('Mixing page', () => {
     try {
       await page.goto('/mixing?tab=mixes')
       await page.getByRole('button', { name: 'A scene' }).click()
-      await page.locator('#mixing-override-scene').selectOption(sceneName)
+      await selectOption(page.locator('#mixing-override-scene'), sceneName)
       await page.getByRole('button', { name: 'Add', exact: true }).click()
       const panel = page.getByTestId('mixing-overrides')
       await expect(panel).toContainText(
@@ -629,10 +630,10 @@ test.describe('Mixing page', () => {
       .getByTestId('mixing-no-preacher')
       .getByRole('button', { name: 'Choose' })
       .click()
-    await page
-      .getByTestId('mixing-preacher-channel')
-      .getByRole('combobox')
-      .selectOption({ label: 'Lead Vox (Ch 13)' })
+    await selectOption(
+      page.getByTestId('mixing-preacher-channel').getByRole('combobox'),
+      { label: 'Lead Vox (Ch 13)' },
+    )
     await expect
       .poll(
         async () =>

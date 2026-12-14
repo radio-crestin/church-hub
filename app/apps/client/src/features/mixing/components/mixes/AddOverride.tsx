@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useOBSScenes } from '~/features/livestream/hooks'
 import { SongPickerModal } from '~/features/songs/components'
 import { Button } from '~/ui/button'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import type { LayerRef } from '../../types'
 
 interface AddOverrideProps {
@@ -61,7 +61,7 @@ export function AddOverride({ onAdd }: AddOverrideProps) {
             if (chosenScene) add({ scope: 'scene', key: chosenScene })
           }}
         >
-          <NativeSelect
+          <Select
             id="mixing-override-scene"
             value={chosenScene}
             onChange={setScene}
