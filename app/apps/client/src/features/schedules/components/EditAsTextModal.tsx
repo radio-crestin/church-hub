@@ -368,21 +368,22 @@ export function EditAsTextModal({
           const invalidEntries: string[] = []
 
           for (const entryText of entries) {
-            // Parse format: "PersonName - Reference"
-            const vtMatch = entryText.match(/^(.+?)\s*[-–—]\s*(.+)$/)
-
-            if (!vtMatch) {
+            // "PersonName - Reference", or a reference alone ("Ioan
+            // 3:16-18" has a dash of its own, so it is tried first).
+            const alone = parsePassageRange({ input: entryText, books })
+            const vtMatch =
+              alone.status === 'valid'
+                ? null
+                : entryText.match(/^(.+?)\s*[-–—]\s*(.+)$/)
+            if (alone.status !== 'valid' && !vtMatch) {
               invalidEntries.push(entryText)
               continue
             }
 
-            const personName = vtMatch[1].trim()
-            const reference = vtMatch[2].trim()
-
-            const parsed = parsePassageRange({
-              input: reference,
-              books,
-            })
+            const personName = vtMatch ? vtMatch[1].trim() : ''
+            const parsed = vtMatch
+              ? parsePassageRange({ input: vtMatch[2].trim(), books })
+              : alone
 
             if (parsed.status === 'valid') {
               vtEntries.push({

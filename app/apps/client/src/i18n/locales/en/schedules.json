@@ -165,12 +165,12 @@
   "verseteTineri": {
     "title": "Bible verses",
     "addEntry": "Add reading",
-    "noEntries": "Add a name and a Bible reference for each reading.",
+    "noEntries": "Add a Bible reference for each reading, and who reads it if you like.",
     "entriesCount_one": "{{count}} reading",
     "entriesCount_other": "{{count}} readings",
-    "personNamePlaceholder": "Name",
+    "personNamePlaceholder": "Name (optional)",
     "removeEntry": "Remove reading",
-    "errorNoValidEntries": "Add at least one reading with a name and a valid Bible reference.",
+    "errorNoValidEntries": "Add at least one reading with a valid Bible reference.",
     "errorNoTranslation": "Choose a Bible translation first."
   },
   "modal": {
@@ -231,7 +231,7 @@
     "missingContent": "Missing content",
     "noSlides": "This song has no slides. Edit the song to add slides.",
     "noVerses": "No verses found for this passage. Check the reference.",
-    "noEntries": "Edit this item to add Bible readings and readers’ names.",
+    "noEntries": "Edit this item to add Bible readings.",
     "invalidReference": "No verses found. Check the reference."
   },
   "contextMenu": {

@@ -104,7 +104,7 @@ test.describe('program readings accept comma verse lists', () => {
       const addEntry = modal.getByRole('button', {
         name: /Adaugă o lectură|Add reading/,
       })
-      const names = modal.getByPlaceholder(/^(Nume|Name)$/)
+      const names = modal.getByPlaceholder(/^(Nume|Name)/)
       const references = modal.getByPlaceholder(/Gen 1:1/)
 
       // The first reading is there when the modal opens.

@@ -188,9 +188,9 @@ export function InsertSlideModal({
     // Handle Versete Tineri template
     if (selectedTemplate === 'versete_tineri') {
       // Validate entries
+      // The reader's name is optional: a reading is its reference.
       const validEntries = verseteTineriEntries.filter(
-        (entry) =>
-          entry.personName.trim() && entry.parsedResult?.status === 'valid',
+        (entry) => entry.parsedResult?.status === 'valid',
       )
 
       if (validEntries.length === 0) {
