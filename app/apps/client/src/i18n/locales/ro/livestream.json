@@ -124,14 +124,8 @@
       "verseteTineri": "Versete biblice",
       "empty": "Ecran gol sau ceas"
     },
-    "mixerActions": "Canalele mixerului",
-    "mixerActionsDescription": "Alege canalele la care oprești sau pornești sunetul când OBS trece la această scenă.",
-    "unmute": "Pornește sunetul",
-    "mute": "Oprește sunetul",
-    "selectChannels": "Alege canalele…",
     "selectContentTypes": "Alege tipurile de conținut…",
     "addMore": "Adaugă…",
-    "addAllChannels": "Adaugă tot",
     "addCustomScene": "Adaugă scenă personalizată",
     "newScenePlaceholder": "Numele scenei",
     "add": "Adaugă",
@@ -140,23 +134,6 @@
     "syncFromOBS": "Sincronizează scenele OBS",
     "delete": "Șterge",
     "deleting": "Se șterge…"
-  },
-  "mixer": {
-    "connected": "Mixer conectat",
-    "setup": {
-      "description": "Church Hub controlează mixerele audio digitale prin OSC. Poate opri sau porni sunetul pe canale când se schimbă scena în timpul transmisiunii.",
-      "supportedMixers": "Funcționează cu Behringer X32, XR18, XR16, XR12, seria X-AIR și alte mixere care acceptă OSC.",
-      "host": "Adresa IP",
-      "port": "Port",
-      "enableControl": "Activează controlul mixerului",
-      "channelConfiguration": "Canale",
-      "channelCount": "Număr de canale",
-      "testConnection": "Testează conexiunea",
-      "testing": "Se testează…",
-      "testSuccess": "Conexiunea funcționează",
-      "testFailed": "Nu s-a putut face conexiunea la mixer. Verifică adresa și portul.",
-      "save": "Salvează"
-    }
   },
   "errors": {
     "obsConnectionFailed": "Nu s-a putut face conexiunea la OBS. Verifică dacă OBS e deschis și încearcă din nou.",
@@ -223,9 +200,9 @@
       "openSettings": "Deschide setările MIDI"
     },
     "mixer": {
-      "title": "Conectează mixerul audio",
-      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate opri sau porni sunetul pe canale când se schimbă scena. Introdu adresa IP a mixerului și activează controlul.",
-      "openSetup": "Deschide setările mixerului"
+      "title": "Configurează sunetul în Mixaj",
+      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul și alege mixajul implicit și excepțiile în Mixaj.",
+      "openSetup": "Deschide Mixaj"
     },
     "youtube": {
       "title": "Intră live pe YouTube",
@@ -247,9 +224,6 @@
     "obs": {
       "button": "Setări OBS"
     },
-    "mixer": {
-      "button": "Setări mixer audio"
-    },
     "scenes": {
       "button": "Setări scene",
       "count_one": "{{count}} scenă",
@@ -263,7 +237,6 @@
       "connected": "Conectat",
       "connecting": "Se conectează…",
       "notConnected": "Neconectat",
-      "notAnswering": "Nu răspunde",
       "off": "Oprit",
       "connectedAs": "Conectat la {{name}}",
       "on": "Pornit"
@@ -273,16 +246,14 @@
       "source": "Sursa transmisiunii",
       "youtube": "YouTube",
       "obs": "OBS",
-      "mixer": "Mixer audio",
       "scenes": "Scene",
       "hls": "HLS și S3"
     },
     "overview": {
-      "description": "Configurează sursa transmisiunii live, canalul YouTube, OBS, mixerul audio și scenele.",
+      "description": "Configurează sursa transmisiunii live, canalul YouTube, OBS și scenele.",
       "source": "Alege cum transmiți din OBS, direct pe YouTube sau prin Church Hub. Poți folosi și o cameră.",
       "youtube": "Alege canalul, șablonul și detaliile fiecărei transmisiuni noi.",
       "obs": "Configurează legătura cu OBS Studio și parola.",
-      "mixer": "Conectează mixerul și configurează canalele folosite la schimbarea scenelor.",
       "scenes": "Schimbă ordinea scenelor OBS și ce face fiecare.",
       "hls": "Încarcă fiecare transmisiune în bucketul tău S3, cu subtitrări și jurnal."
     }
@@ -488,21 +459,8 @@
     "restarts_other": "Repornită de {{count}} de ori",
     "stopped": "Oprită: {{error}}"
   },
-  "mixerSettings": {
-    "title": "Setări mixer audio",
-    "subtitle": "Church Hub poate opri sau porni sunetul pe canalele acestui mixer digital când se schimbă scena.",
-    "connection": {
-      "title": "Mixer",
-      "enableHint": "Când opțiunea e oprită, Church Hub nu controlează mixerul.",
-      "notAnswering": "Control activ, dar mixerul nu răspunde",
-      "portHint": "10023 pentru X32, 10024 pentru seria XR."
-    },
-    "channels": {
-      "description": "Dă un nume canalelor ca să vezi ușor la care se oprește sunetul în fiecare scenă."
-    }
-  },
   "sceneSettingsPage": {
-    "subtitle": "Alege ce activează scena și ce scurtături folosești. Poți alege și ce face mixerul când scena e activă.",
+    "subtitle": "Alege ce activează scena și ce scurtături folosești. Sunetul pentru fiecare scenă se alege în Mixaj.",
     "notFound": "Scena nu mai există."
   },
   "hls": {

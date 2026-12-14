@@ -17,7 +17,6 @@ import {
   ScrollText,
   ShieldCheck,
   Sliders,
-  SlidersHorizontal,
   Smartphone,
   SwatchBook,
   Tv,
@@ -35,7 +34,6 @@ import { BIBLE_SETTINGS_SUBPAGES } from '~/features/bible/components/settings-pa
 import { DEVELOPER_SETTINGS_SUBPAGES } from '~/features/developer-tools/components/developerSettingsSubpages'
 import { useHlsSettingsStatus } from '~/features/livestream/hls'
 import {
-  useMixerSettingsStatus,
   useOBSSettingsStatus,
   useScenesSettingsStatus,
   useStreamSourceSettingsStatus,
@@ -338,18 +336,6 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
               'livestream:obsSettings.connection.title',
               'livestream:obsSettings.access.title',
               'livestream:obsSettings.steps.title',
-            ],
-          },
-          {
-            id: 'mixer',
-            labelKey: 'livestream:settingsPages.rail.mixer',
-            descriptionKey: 'livestream:settingsPages.overview.mixer',
-            icon: SlidersHorizontal,
-            to: '/settings/livestream/mixer',
-            useStatus: useMixerSettingsStatus,
-            settings: [
-              'livestream:mixerSettings.connection.title',
-              'livestream:mixer.setup.channelConfiguration',
             ],
           },
           {

@@ -1,0 +1,153 @@
+import {
+  MIX_LAYER_PATH,
+  MIXING_FOLLOW_PERMISSIONS,
+} from './mixing-follow-permissions'
+import {
+  type CheckPermission,
+  checkRoutePermission,
+} from '../middleware/route-permissions'
+import {
+  MixingInputError,
+  MixingNotConnectedError,
+  parseMixValue,
+} from '../service/mixing'
+import {
+  CONTENT_KINDS,
+  captureDefaultMix,
+  followStatus,
+  type MixLayerScope,
+  readMixLayers,
+  removeMixLayer,
+  saveMixLayer,
+  setFollowing,
+} from '../service/mixing/follow'
+import { mixingLogger } from '../service/mixing/logger'
+import { getSongById } from '../service/songs/songs'
+
+type HandleCors = (req: Request, res: Response) => Response
+
+/** A request for something that isn't there (a song, an override). */
+class NotFoundError extends Error {}
+
+async function readJson(req: Request): Promise<Record<string, unknown>> {
+  try {
+    const body = await req.json()
+    if (typeof body === 'object' && body !== null) return body
+  } catch {}
+  throw new MixingInputError('The body must be a JSON object')
+}
+
+/** The layer a path names, its key checked: a content kind, an OBS scene's name or a song's id. */
+function layerOf(pathname: string): { scope: MixLayerScope; key: string } {
+  const [, scope, raw = ''] = pathname
+    .replace('/api/mixing/mixes/', '')
+    .match(/^(default|content|scene|song)(?:\/(.+))?$/) as string[]
+  const key = decodeURIComponent(raw)
+  if (scope === 'content' && !CONTENT_KINDS.includes(key as never)) {
+    throw new MixingInputError(`Content is one of ${CONTENT_KINDS.join(', ')}`)
+  }
+  if (scope === 'scene' && (!key.trim() || key.length > 256)) {
+    throw new MixingInputError('A scene override needs the OBS scene’s name')
+  }
+  if (scope === 'song' && !(/^\d+$/.test(key) && getSongById(Number(key)))) {
+    throw new NotFoundError(`No song ${key}`)
+  }
+  return { scope: scope as MixLayerScope, key }
+}
+
+function parseValues(body: Record<string, unknown>) {
+  const { values } = body
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new MixingInputError(
+      '`values` must be a non-empty array (DELETE removes a mix)',
+    )
+  }
+  return values.map(parseMixValue)
+}
+
+function parseParams(body: Record<string, unknown>) {
+  if (body.params === undefined) return null
+  if (!Array.isArray(body.params) || body.params.length === 0) {
+    throw new MixingInputError('`params` must be a non-empty array')
+  }
+  return body.params.map(parseMixValue)
+}
+
+async function answer(req: Request, url: URL): Promise<Response | null> {
+  const { pathname } = url
+  if (req.method === 'GET' && pathname === '/api/mixing/mixes') {
+    return Response.json({ data: readMixLayers() })
+  }
+  if (
+    req.method === 'POST' &&
+    pathname === '/api/mixing/mixes/default/capture'
+  ) {
+    const body = await req.json().catch(() => ({}))
+    return Response.json({ data: await captureDefaultMix(parseParams(body)) })
+  }
+  if (req.method === 'PUT' && MIX_LAYER_PATH.test(pathname)) {
+    const { scope, key } = layerOf(pathname)
+    const values = parseValues(await readJson(req))
+    return Response.json({ data: saveMixLayer(scope, key, values) })
+  }
+  if (req.method === 'DELETE' && MIX_LAYER_PATH.test(pathname)) {
+    const { scope, key } = layerOf(pathname)
+    if (!removeMixLayer(scope, key)) throw new NotFoundError('No such mix')
+    return Response.json({ data: { removed: true } })
+  }
+  if (req.method === 'GET' && pathname === '/api/mixing/following') {
+    return Response.json({ data: followStatus() })
+  }
+  if (req.method === 'PUT' && pathname === '/api/mixing/following') {
+    const { following } = await readJson(req)
+    if (typeof following !== 'boolean') {
+      throw new MixingInputError('`following` must be true or false')
+    }
+    setFollowing(following)
+    return Response.json({ data: followStatus() })
+  }
+  return null
+}
+
+function errorStatus(error: unknown): number {
+  if (error instanceof MixingInputError) return 400
+  if (error instanceof NotFoundError) return 404
+  if (error instanceof MixingNotConnectedError) return 409
+  return 500
+}
+
+const isFollowRoute = (pathname: string) =>
+  pathname === '/api/mixing/mixes' ||
+  pathname.startsWith('/api/mixing/mixes/') ||
+  pathname === '/api/mixing/following'
+
+/** /api/mixing/mixes and /api/mixing/following: the default mix, its overrides, and following the service. */
+export async function handleMixingFollowRoutes(
+  req: Request,
+  url: URL,
+  handleCors: HandleCors,
+  checkPermission: CheckPermission,
+): Promise<Response | null> {
+  if (!isFollowRoute(url.pathname)) return null
+  const refused = checkRoutePermission(
+    req,
+    url.pathname,
+    MIXING_FOLLOW_PERMISSIONS,
+    checkPermission,
+  )
+  if (refused) return refused
+  try {
+    const response = await answer(req, url)
+    return response && handleCors(req, response)
+  } catch (error) {
+    const status = errorStatus(error)
+    if (status === 500) {
+      mixingLogger.error('Mixing request failed', {
+        route: url.pathname,
+        error: String(error),
+      })
+    }
+    const message = error instanceof Error ? error.message : String(error)
+    return handleCors(req, Response.json({ error: message }, { status }))
+  }
+}

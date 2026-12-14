@@ -79,3 +79,5 @@ export type MixingEvent =
   | { type: 'changes' }
   /** A parameter was locked by the operator, or resumed. */
   | { type: 'locks' }
+  /** The default mix, an override, the following switch or what is on screen (the active layers) changed. */
+  | { type: 'mixes' }

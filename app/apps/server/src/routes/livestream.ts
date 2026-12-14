@@ -16,13 +16,6 @@ import {
 import type { RequestContext } from '../middleware/types'
 import { generateBroadcastMessage } from '../service/livestream/message'
 import {
-  getMixerChannels,
-  getMixerConfig,
-  testMixerConnection,
-  updateMixerChannels,
-  updateMixerConfig,
-} from '../service/livestream/mixer'
-import {
   createScene,
   deleteScene,
   getAllSceneShortcuts,
@@ -42,11 +35,7 @@ import {
   startStream,
   stopStream,
 } from '../service/livestream/stream-control'
-import type {
-  ContentType,
-  MixerConfig,
-  OBSConfig,
-} from '../service/livestream/types'
+import type { ContentType, OBSConfig } from '../service/livestream/types'
 import {
   createBroadcast,
   createYouTubeAuthUrl,
@@ -1034,116 +1023,6 @@ export async function handleLivestreamRoutes(
           status: 400,
           headers: { 'Content-Type': 'application/json' },
         }),
-      )
-    }
-  }
-
-  // Mixer Config endpoints
-  // GET /api/livestream/mixer/config
-  if (req.method === 'GET' && url.pathname === '/api/livestream/mixer/config') {
-    const config = await getMixerConfig()
-    return handleCors(
-      req,
-      new Response(JSON.stringify({ data: config }), {
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    )
-  }
-
-  // PUT /api/livestream/mixer/config
-  if (req.method === 'PUT' && url.pathname === '/api/livestream/mixer/config') {
-    try {
-      const body = (await req.json()) as Partial<MixerConfig>
-      const config = await updateMixerConfig(body)
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ data: config }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-    } catch {
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-    }
-  }
-
-  // GET /api/livestream/mixer/channels
-  if (
-    req.method === 'GET' &&
-    url.pathname === '/api/livestream/mixer/channels'
-  ) {
-    const channels = await getMixerChannels()
-    return handleCors(
-      req,
-      new Response(JSON.stringify({ data: channels }), {
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    )
-  }
-
-  // PUT /api/livestream/mixer/channels
-  if (
-    req.method === 'PUT' &&
-    url.pathname === '/api/livestream/mixer/channels'
-  ) {
-    try {
-      const body = (await req.json()) as {
-        channels: { channelNumber: number; label: string }[]
-      }
-      if (!body.channels || !Array.isArray(body.channels)) {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'Invalid channels array' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      }
-      const channels = await updateMixerChannels(body.channels)
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ data: channels }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-    } catch {
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-    }
-  }
-
-  // POST /api/livestream/mixer/test
-  if (req.method === 'POST' && url.pathname === '/api/livestream/mixer/test') {
-    try {
-      const result = await testMixerConnection()
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ data: result }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-    } catch (error) {
-      return handleCors(
-        req,
-        new Response(
-          JSON.stringify({
-            data: {
-              success: false,
-              error: error instanceof Error ? error.message : 'Unknown error',
-            },
-          }),
-          { headers: { 'Content-Type': 'application/json' } },
-        ),
       )
     }
   }

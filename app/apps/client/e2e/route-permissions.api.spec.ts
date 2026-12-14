@@ -128,19 +128,6 @@ const LIVESTREAM: RouteCase[] = [
     need: 'settings.edit',
     body: {},
   },
-  {
-    method: 'GET',
-    path: '/api/livestream/mixer/config',
-    need: 'settings.view',
-    safe: true,
-  },
-  {
-    method: 'PUT',
-    path: '/api/livestream/mixer/channels',
-    need: 'settings.edit',
-    body: {},
-  },
-  { method: 'POST', path: '/api/livestream/mixer/test', need: 'settings.edit' },
 ]
 
 const LIVE_TRANSLATION: RouteCase[] = [
@@ -320,6 +307,40 @@ const MIXING: RouteCase[] = [
   {
     method: 'POST',
     path: '/api/mixing/test/apply-tracked',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
+  { method: 'GET', path: '/api/mixing/mixes', need: 'mixing.view', safe: true },
+  // Refused as a bad request (400): still past the permission.
+  {
+    method: 'PUT',
+    path: '/api/mixing/mixes/default',
+    need: 'mixing.control',
+    body: { values: [] },
+    safe: true,
+  },
+  {
+    method: 'DELETE',
+    path: '/api/mixing/mixes/scene/E2E%20no%20such%20scene',
+    need: 'mixing.control',
+    safe: true,
+  },
+  // Not called: with a mixer connected it would replace the default mix.
+  {
+    method: 'POST',
+    path: '/api/mixing/mixes/default/capture',
+    need: 'mixing.control',
+  },
+  {
+    method: 'GET',
+    path: '/api/mixing/following',
+    need: 'mixing.view',
+    safe: true,
+  },
+  {
+    method: 'PUT',
+    path: '/api/mixing/following',
     need: 'mixing.control',
     body: {},
     safe: true,

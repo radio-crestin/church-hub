@@ -1467,9 +1467,10 @@ export function broadcastTranslationAudioOutput(
 setOnSongPresentedCallback(broadcastSongUpdated)
 
 /**
- * The mixer changed: its connection (`status`) or a strip (`strips`). The
- * console's data stays behind /api/mixing (mixing.view): a page that may see
- * mixing reads it again from there.
+ * The mixer changed: its connection (`status`), a strip (`strips`), or the
+ * default mix, an override, the following switch or the active layers
+ * (`mixes`). The console's data stays behind /api/mixing (mixing.view): a
+ * page that may see mixing reads it again from there.
  */
 export type MixingChangedMessage = {
   type: 'mixing_changed'

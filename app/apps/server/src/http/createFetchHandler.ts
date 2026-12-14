@@ -37,6 +37,7 @@ import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
 import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
+import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
@@ -7823,6 +7824,15 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (midiResponse) return midiResponse
+
+    // Mixing's default mix, its overrides and following the service
+    const mixingFollowResponse = await handleMixingFollowRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+    )
+    if (mixingFollowResponse) return mixingFollowResponse
 
     // Mixing routes (the sound console over OSC)
     const mixingResponse = await handleMixingRoutes(
