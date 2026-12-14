@@ -11,6 +11,7 @@ import {
   type CurrentTrack,
   type MusicPlayerCommand,
   type MusicPlayerState,
+  type NowPlayingItem,
   QUEUE_ORDERS,
   type QueueItemSummary,
   type QueueOrder,
@@ -32,18 +33,31 @@ const AUDIO_SERVER_PORT = Number(
 )
 const AUDIO_SERVER_URL = `http://127.0.0.1:${AUDIO_SERVER_PORT}`
 
+const DEFAULT_VOLUME = 50
+
+interface AudioServerState {
+  is_playing: boolean
+  current_time: number
+  duration: number
+  volume: number
+  is_muted: boolean
+  current_file: string | null
+}
+
 let stateCallback: ((state: MusicPlayerState) => void) | null = null
 let statePollingInterval: ReturnType<typeof setInterval> | null = null
 let audioServerAvailable = false
-let audioServerConnected = false
-/** Counts seeks, so a state poll that left before one cannot undo it. */
-let seekCount = 0
+/**
+ * Counts the commands sent to the audio server, so a state poll that left
+ * before one cannot undo it (show a track just started as stopped).
+ */
+let commandCount = 0
 
 let playerState: MusicPlayerState = {
   isPlaying: false,
   currentTime: 0,
   duration: 0,
-  volume: 0,
+  volume: DEFAULT_VOLUME,
   isMuted: false,
   queueOrder: 'in_order',
   currentIndex: -1,
@@ -77,6 +91,7 @@ async function audioRequest(
       options.body = JSON.stringify(body)
     }
     const response = await fetch(`${AUDIO_SERVER_URL}${path}`, options)
+    if (method === 'POST') commandCount++
     return await response.json()
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
@@ -109,7 +124,11 @@ function loadPersistedSettings(): {
   const orderSetting = getSetting('app_settings', SETTING_QUEUE_ORDER)
   const indexSetting = getSetting('app_settings', SETTING_CURRENT_INDEX)
 
-  const volume = volumeSetting ? Number(volumeSetting.value) : 50
+  // Rounded: older versions saved the audio server's float (36.99…)
+  const savedVolume = Number(volumeSetting?.value)
+  const volume = Number.isFinite(savedVolume)
+    ? Math.round(savedVolume)
+    : DEFAULT_VOLUME
   const queueOrder =
     QUEUE_ORDERS.find((order) => order === orderSetting?.value) ?? 'in_order'
   const currentIndex = indexSetting ? Number(indexSetting.value) : -1
@@ -127,17 +146,13 @@ function startStatePolling(): void {
     if (!audioServerAvailable) return
 
     try {
-      const seeksBefore = seekCount
-      const result = (await audioRequest('GET', '/state')) as {
-        is_playing: boolean
-        current_time: number
-        duration: number
-        volume: number
-        is_muted: boolean
-        current_file: string | null
-      } | null
+      const commandsBefore = commandCount
+      const result = (await audioRequest(
+        'GET',
+        '/state',
+      )) as AudioServerState | null
 
-      if (!result || seeksBefore !== seekCount) return
+      if (!result || commandsBefore !== commandCount) return
 
       const wasPlaying = playerState.isPlaying
       const isNowPlaying = result.is_playing
@@ -146,9 +161,8 @@ function startStatePolling(): void {
         isPlaying: isNowPlaying,
         currentTime: result.current_time,
         duration: result.duration > 0 ? result.duration : playerState.duration,
-        volume: result.volume,
-        isMuted: result.is_muted,
       })
+      await keepAudioServerVolume(result)
 
       // Detect track end: was playing, now not playing, and we have a current
       // track from the queue (a file played by itself, fileId -1, just ends)
@@ -173,6 +187,19 @@ function startStatePolling(): void {
       // Silently ignore polling errors
     }
   }, 500)
+}
+
+/**
+ * The player's volume is the one the user set (and saved): an audio server
+ * that reports another, e.g. one that restarted at its default, gets it back.
+ */
+async function keepAudioServerVolume(result: AudioServerState): Promise<void> {
+  if (Math.round(result.volume) !== playerState.volume) {
+    await audioRequest('POST', '/volume', { level: playerState.volume })
+  }
+  if (result.is_muted !== playerState.isMuted) {
+    await audioRequest('POST', '/mute', { muted: playerState.isMuted })
+  }
 }
 
 function stopStatePolling(): void {
@@ -201,10 +228,14 @@ async function waitForAudioServer(
 }
 
 export async function initializeMusicPlayer(): Promise<boolean> {
+  restorePlayerState()
   // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
   console.log(LOG_PREFIX, 'Waiting for audio server...')
 
-  audioServerAvailable = await waitForAudioServer()
+  const found = await waitForAudioServer()
+  // A first command took it on meanwhile (ensureAudioServer)
+  if (audioServerAvailable) return true
+  audioServerAvailable = found
 
   if (!audioServerAvailable) {
     // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
@@ -220,56 +251,37 @@ export async function initializeMusicPlayer(): Promise<boolean> {
 }
 
 /**
- * Restores the player's settings and queue on the audio server and starts
- * following its state.
+ * The saved volume, queue order, queue and track, shown from the start,
+ * before (and without) an audio server. The track is not loaded: Play
+ * starts it (see play).
  */
-async function connectAudioServer(): Promise<void> {
-  // The start-up wait and a first command can both find the server: a second
-  // connect would put the saved track back over the one playing.
-  if (audioServerConnected) return
-  audioServerConnected = true
-  // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
-  console.log(LOG_PREFIX, 'Audio server connected')
-
-  // Load persisted settings
+function restorePlayerState(): void {
   const persisted = loadPersistedSettings()
-
-  // Set volume on audio server
-  await audioRequest('POST', '/volume', { level: persisted.volume })
-
-  // Restore persisted state
   updateState({
     volume: persisted.volume,
     queueOrder: persisted.queueOrder,
   })
-
-  // Load persisted queue from database
   refreshQueueState()
 
-  // If there was a persisted currentIndex, restore the track info without auto-playing
-  if (persisted.currentIndex >= 0) {
-    const queueLen = getQueueLength()
-    if (persisted.currentIndex < queueLen) {
-      const item = getQueueItemAtIndex(persisted.currentIndex)
-      if (item) {
-        const currentTrack: CurrentTrack = {
-          id: item.id,
-          fileId: item.fileId,
-          path: item.file.path,
-          filename: item.file.filename,
-          title: item.file.title ?? undefined,
-          artist: item.file.artist ?? undefined,
-          album: item.file.album ?? undefined,
-          duration: item.file.duration ?? undefined,
-        }
-        updateState({ currentIndex: persisted.currentIndex, currentTrack })
-      }
-    }
+  // A negative OFFSET reads the first row: -1 (no track) is checked here
+  const item =
+    persisted.currentIndex >= 0
+      ? getQueueItemAtIndex(persisted.currentIndex)
+      : null
+  if (item) {
+    updateState({
+      currentIndex: persisted.currentIndex,
+      currentTrack: trackOf(item),
+    })
   }
+}
 
-  // Start polling for state updates
+/** Gives the audio server the player's volume and follows its state. */
+async function connectAudioServer(): Promise<void> {
+  // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
+  console.log(LOG_PREFIX, 'Audio server connected')
+  await audioRequest('POST', '/volume', { level: playerState.volume })
   startStatePolling()
-
   // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
   console.log(LOG_PREFIX, 'Music player initialized')
 }
@@ -286,22 +298,6 @@ export function shutdownMusicPlayer(): void {
   })
 
   audioServerAvailable = false
-  audioServerConnected = false
-
-  playerState = {
-    isPlaying: false,
-    currentTime: 0,
-    duration: 0,
-    volume: 0,
-    isMuted: false,
-    queueOrder: 'in_order',
-    currentIndex: -1,
-    queueLength: 0,
-    currentTrack: null,
-    queue: [],
-    error: null,
-    updatedAt: Date.now(),
-  }
 
   // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
   console.log(LOG_PREFIX, 'Music player shutdown complete')
@@ -309,7 +305,6 @@ export function shutdownMusicPlayer(): void {
 
 async function seekTo(time: number): Promise<void> {
   await audioRequest('POST', '/seek', { time })
-  seekCount++
   updateState({ currentTime: time })
 }
 
@@ -350,15 +345,8 @@ async function playPrevious(): Promise<void> {
   }
 }
 
-async function playAtIndex(index: number): Promise<void> {
-  const item = getQueueItemAtIndex(index)
-  if (!item) {
-    // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
-    console.warn(LOG_PREFIX, 'No item at index:', index)
-    return
-  }
-
-  const currentTrack: CurrentTrack = {
+function trackOf(item: NowPlayingItem): CurrentTrack {
+  return {
     id: item.id,
     fileId: item.fileId,
     path: item.file.path,
@@ -368,10 +356,19 @@ async function playAtIndex(index: number): Promise<void> {
     album: item.file.album ?? undefined,
     duration: item.file.duration ?? undefined,
   }
+}
+
+async function playAtIndex(index: number): Promise<void> {
+  const item = getQueueItemAtIndex(index)
+  if (!item) {
+    // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
+    console.warn(LOG_PREFIX, 'No item at index:', index)
+    return
+  }
 
   updateState({
     currentIndex: index,
-    currentTrack,
+    currentTrack: trackOf(item),
     queueLength: getQueueLength(),
   })
 
@@ -397,6 +394,27 @@ async function playFile(fileId: number): Promise<void> {
   const index = playerState.currentIndex + 1
   insertIntoNowPlaying(fileId, index)
   await playAtIndex(index)
+}
+
+/**
+ * Resumes the track the audio server holds. False when it holds none: it
+ * (re)started after the track was chosen, e.g. one restored at start-up, or
+ * the track ended.
+ */
+async function resumeLoadedTrack(): Promise<boolean> {
+  if (!playerState.currentTrack) return false
+  await audioRequest('POST', '/resume')
+  const state = (await audioRequest('GET', '/state')) as AudioServerState | null
+  if (!state?.is_playing) return false
+  updateState({ isPlaying: true })
+  return true
+}
+
+/** Goes on with the current track, else starts it (or the queue's first). */
+async function play(): Promise<void> {
+  if (await resumeLoadedTrack()) return
+  if (getQueueLength() === 0) return
+  await playAtIndex(Math.max(playerState.currentIndex, 0))
 }
 
 /** An audio server that came up after the start is taken on at first use. */
@@ -448,12 +466,7 @@ export async function executeCommand(
 
   switch (command.type) {
     case 'play':
-      if (playerState.currentIndex === -1 && getQueueLength() > 0) {
-        await playAtIndex(0)
-      } else {
-        await audioRequest('POST', '/resume')
-        updateState({ isPlaying: true })
-      }
+      await play()
       break
 
     case 'pause':
@@ -476,15 +489,17 @@ export async function executeCommand(
       await seekTo(command.time)
       break
 
+    // The state first: a state poll that answers meanwhile puts it back on
+    // the audio server (keepAudioServerVolume), never the old one.
     case 'volume':
-      await audioRequest('POST', '/volume', { level: command.level })
       updateState({ volume: command.level })
       persistPlayerSettings()
+      await audioRequest('POST', '/volume', { level: command.level })
       break
 
     case 'mute':
-      await audioRequest('POST', '/mute', { muted: command.muted })
       updateState({ isMuted: command.muted })
+      await audioRequest('POST', '/mute', { muted: command.muted })
       break
 
     case 'next':
