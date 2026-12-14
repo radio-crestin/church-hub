@@ -1,3 +1,4 @@
+export * from './DetailPageHeader'
 export * from './EmptyState'
 export * from './Page'
 export * from './PageHeader'

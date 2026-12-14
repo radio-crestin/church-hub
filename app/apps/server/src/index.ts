@@ -75,7 +75,9 @@ import {
   type QueueOrder,
   refreshQueueState,
   removeFromNowPlaying,
+  setLoop,
   setQueueOrder,
+  setStartAtZeroVolume,
   setStateCallback,
   shutdownMusicPlayer,
 } from './service/music-player'
@@ -697,6 +699,16 @@ async function startRealServer(): Promise<void> {
           setQueueOrder(order)
           broadcastMusicState(getPlayerState())
         }
+        break
+      }
+      case 'music_loop': {
+        const { loop } = payload as { loop: boolean }
+        setLoop(loop === true)
+        break
+      }
+      case 'music_start_at_zero_volume': {
+        const { enabled } = payload as { enabled: boolean }
+        setStartAtZeroVolume(enabled === true)
         break
       }
       case 'music_get_state':

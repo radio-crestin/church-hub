@@ -14,7 +14,7 @@
     "fullTextSearchTooltip": "Caută în textul versetelor"
   },
   "navigation": {
-    "back": "Înapoi",
+    "search": "Căutare",
     "oldTestament": "Vechiul Testament",
     "newTestament": "Noul Testament",
     "noBooks": "Nicio carte disponibilă",

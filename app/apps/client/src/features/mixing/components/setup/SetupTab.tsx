@@ -21,7 +21,7 @@ export function SetupTab() {
         </MixingNotice>
       )}
       <CurrentConsoleCard status={status} canSetup={canSetup} />
-      <div className="grid items-start gap-3 xl:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         <FindConsolesCard current={status?.console} canSetup={canSetup} />
         <ConnectByAddressCard canSetup={canSetup} />
       </div>
