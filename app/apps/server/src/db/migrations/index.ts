@@ -6,6 +6,7 @@ import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
+import { addGalleryMediaNames } from './add-gallery-media-names'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -607,6 +608,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Webhooks: live events POSTed to the URLs the user sets up.
   runStep('add_webhooks', 'Running add webhooks migration', () =>
     addWebhooks(rawDb),
+  )
+
+  // The names gallery files were uploaded with.
+  runStep('add_gallery_media_names', 'Adding gallery file names', () =>
+    addGalleryMediaNames(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }
