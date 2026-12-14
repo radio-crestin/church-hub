@@ -49,11 +49,18 @@ async function signIn(
   return page
 }
 
-/** The operator starts with every message read. */
-async function readAll(page: Page) {
-  await page.goto('/chat')
-  await expect(page.getByTestId('chat-conversation')).toBeVisible()
-  await expect(page.getByTestId('sidebar-unread-chat')).toHaveCount(0)
+/**
+ * Opens Messages and waits for the messages to show (or the empty state),
+ * so they count as read: the suite's server keeps those other specs sent.
+ */
+async function readAll(page: Page, base = '') {
+  await page.goto(`${base}/chat`)
+  await expect(
+    page
+      .getByTestId('chat-message')
+      .last()
+      .or(page.getByText(/^(No messages yet\.|Niciun mesaj încă\.)$/)),
+  ).toBeVisible()
 }
 
 test.afterAll(async ({ request }) => {
@@ -71,6 +78,7 @@ test('the worship team writes, the operator answers from the Control Room', asyn
 }) => {
   const singer = await addUser(request, [...WORSHIP_TEAM_ACCOUNT.permissions])
   await readAll(page)
+  await expect(page.getByTestId('sidebar-unread-chat')).toHaveCount(0)
   await page.goto('/present')
   await expect(page.getByTestId('control-room-chat')).toBeVisible()
 
@@ -126,8 +134,7 @@ test('on a phone, a new message puts a dot on More and a badge on Messages', asy
   const singer = await addUser(request, [...WORSHIP_TEAM_ACCOUNT.permissions])
   const phone = await signIn(browser, singer.token, PHONE)
   try {
-    await phone.goto(`${lanBaseUrl()}/chat`)
-    await expect(phone.getByTestId('chat-conversation')).toBeVisible()
+    await readAll(phone, lanBaseUrl())
     await phone.goto(`${lanBaseUrl()}/songs`)
     await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
 
