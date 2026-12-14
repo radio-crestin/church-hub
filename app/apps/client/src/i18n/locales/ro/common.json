@@ -170,7 +170,9 @@
     "none": "Nu s-a găsit niciun rezultat.",
     "create": "Creează",
     "createOption": "{{action}} „{{name}}”",
-    "selected": "Opțiuni selectate: {{count}}"
+    "selected": "Opțiuni selectate: {{count}}",
+    "clear": "Golește",
+    "delete": "Șterge „{{name}}”"
   },
   "indicators": {
     "live": "Live"

@@ -170,7 +170,9 @@
     "none": "No matches found.",
     "create": "Create",
     "createOption": "{{action}} “{{name}}”",
-    "selected": "Selected: {{count}}"
+    "selected": "Selected: {{count}}",
+    "clear": "Clear",
+    "delete": "Delete “{{name}}”"
   },
   "indicators": {
     "live": "Live"
