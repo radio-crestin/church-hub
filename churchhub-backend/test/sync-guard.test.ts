@@ -57,13 +57,14 @@ const timing = (overrides: Partial<SyncGuardTiming> = {}): SyncGuardTiming => ({
   ...overrides,
 })
 
-/** A bucket that answers every PUT 503, counting them. */
+/** A bucket that answers every PUT 503 without storing it, counting them. */
 function failingBucket() {
   const calls = { put: 0 }
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init)
     if (request.method === 'PUT') calls.put++
-    return new Response(null, { status: request.method === 'PUT' ? 503 : 204 })
+    const status = { PUT: 503, DELETE: 204 }[request.method] ?? 404
+    return new Response(null, { status })
   }) as typeof fetch
   return calls
 }
@@ -138,10 +139,13 @@ describe('createSyncGuard', () => {
     expect(bindingsFor().SYNC_SECRET).toBe('secret')
   })
 
-  test('sends each probe write once: a 5xx fails the probe instead of being retried', async () => {
+  test('a store that fails a probe write gets it once: no client retries, no blind resend', async () => {
     const calls = failingBucket()
     const bindingsFor = createSyncGuard(ENV, timing({ retryDelaysMs: [] }))
-    await settle(100)
+    const startedAt = Date.now()
+    while (bindingsFor().SYNC_READINESS === 'starting' && Date.now() - startedAt < 2_000) {
+      await settle()
+    }
     expect(bindingsFor().SYNC_READINESS).toBe('disabled')
     expect(calls.put).toBe(1)
   })

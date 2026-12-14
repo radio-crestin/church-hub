@@ -1,6 +1,14 @@
 import { AwsClient } from 'aws4fetch'
 import type { BackupBucketSettings } from '../backupSettings'
+import { CONDITION_FAILED, putConditionally } from '../../utils/putConditionally'
 import { putIfMatch } from '../../utils/putIfMatch'
+import { StoreRequestError } from '../../utils/StoreRequestError'
+import {
+  LONG_CALL_MS,
+  putDeadlineMs,
+  SHORT_CALL_MS,
+  storeSignal,
+} from '../../utils/storeDeadline'
 import { trimTrailingSlashes } from '../../utils/trimTrailingSlashes'
 
 /** How long a presigned upload-part or download URL works. */
@@ -68,8 +76,6 @@ export interface BackupBucket {
   presignGet(key: string): Promise<string>
 }
 
-const CONDITION_FAILED = new Set([409, 412])
-
 function decodeXml(text: string): string {
   return text
     .replace(/&lt;/g, '<')
@@ -97,14 +103,16 @@ const tag = (xml: string, name: string) =>
  * status and S3's error code: never an object key.
  */
 export function createBackupBucket(settings: BackupBucketSettings): BackupBucket {
-  const client = new AwsClient({
+  const credentials = {
     accessKeyId: settings.accessKeyId,
     secretAccessKey: settings.secretAccessKey,
     service: 's3',
     region: settings.region,
-    // A few quick retries on 5xx, not aws4fetch's default ten with backoff.
-    retries: 3,
-  })
+  }
+  // A few quick retries on 5xx, not aws4fetch's default ten with backoff.
+  const client = new AwsClient({ ...credentials, retries: 3 })
+  // Conditional writes: one request per try, never resent by the client.
+  const onceClient = new AwsClient({ ...credentials, retries: 0 })
   const urlOf = (endpoint: string, key = '') => {
     const base = `${trimTrailingSlashes(endpoint)}/${settings.bucket}`
     return key ? `${base}/${key.split('/').map(encodeURIComponent).join('/')}` : base
@@ -117,19 +125,27 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     return url.toString()
   }
 
+  /** One call, within its deadline; `once`: sent once, whatever the answer. */
   const send = async (
     operation: string,
     url: string,
     init: RequestInit,
-    allowed: (status: number) => boolean = () => false
+    {
+      allowed = () => false,
+      timeoutMs = SHORT_CALL_MS,
+      once = false,
+    }: { allowed?: (status: number) => boolean; timeoutMs?: number; once?: boolean } = {}
   ): Promise<Response> => {
-    const response = await client.fetch(url, init)
+    const response = await (once ? onceClient : client).fetch(url, {
+      ...init,
+      signal: storeSignal(timeoutMs),
+    })
     if (response.ok || response.status === 404 || allowed(response.status)) {
       return response
     }
     const body = await response.text().catch(() => '')
     const code = body.match(/<Code>([A-Za-z0-9.]{1,64})<\/Code>/)?.[1] ?? 'unknown'
-    throw new Error(`S3 ${operation} failed: ${response.status} ${code}`)
+    throw new StoreRequestError(operation, response.status, code)
   }
 
   const presign = async (
@@ -159,36 +175,57 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     return response.status === 404 ? null : (response.headers.get('ETag') ?? '')
   }
 
+  const getObject = async (key: string) => {
+    const response = await send(
+      'GetObject',
+      objectUrl(key),
+      { method: 'GET' },
+      { timeoutMs: LONG_CALL_MS }
+    )
+    if (response.status === 404) return null
+    return {
+      text: await response.text(),
+      etag: response.headers.get('ETag') ?? '',
+    }
+  }
+
   return {
-    async get(key) {
-      const response = await send('GetObject', objectUrl(key), { method: 'GET' })
-      if (response.status === 404) return null
-      return {
-        text: await response.text(),
-        etag: response.headers.get('ETag') ?? '',
-      }
-    },
+    get: getObject,
     async put(key, body, condition) {
+      const bytes = new TextEncoder().encode(body)
       const write = (header: Record<string, string>) =>
         send(
           'PutObject',
           objectUrl(key),
           {
             method: 'PUT',
-            body,
+            body: bytes,
             headers: { 'Content-Type': 'application/json', ...header },
           },
-          (status) => CONDITION_FAILED.has(status)
+          {
+            allowed: (status) => CONDITION_FAILED.has(status),
+            timeoutMs: putDeadlineMs(bytes.byteLength),
+            once: true,
+          }
         )
-      const response =
-        'ifMatch' in condition
-          ? await putIfMatch(
-              urlOf(settings.endpoint),
-              condition.ifMatch,
-              (ifMatch) => write({ 'If-Match': ifMatch }),
-              () => headEtag(key)
-            )
-          : await write({ 'If-None-Match': condition.ifNoneMatch })
+      const ifMatch = 'ifMatch' in condition ? condition.ifMatch : null
+      const response = await putConditionally({
+        body: bytes,
+        expected: ifMatch,
+        attempt: () =>
+          ifMatch
+            ? putIfMatch(
+                urlOf(settings.endpoint),
+                ifMatch,
+                (etag) => write({ 'If-Match': etag }),
+                () => headEtag(key)
+              )
+            : write({ 'If-None-Match': '*' }),
+        current: async () => {
+          const found = await getObject(key)
+          return found && { bytes: new TextEncoder().encode(found.text), etag: found.etag }
+        },
+      })
       if (CONDITION_FAILED.has(response.status)) {
         await response.body?.cancel()
         return null
@@ -301,7 +338,8 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
       const response = await send(
         'CompleteMultipartUpload',
         objectUrl(key, { uploadId }),
-        { method: 'POST', body, headers: { 'Content-Type': 'application/xml' } }
+        { method: 'POST', body, headers: { 'Content-Type': 'application/xml' } },
+        { timeoutMs: LONG_CALL_MS }
       )
       // S3 can answer 200 with an <Error> body when completing fails late.
       const xml = await response.text()
