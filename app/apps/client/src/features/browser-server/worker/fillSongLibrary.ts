@@ -40,16 +40,6 @@ function songLibraryPending(): boolean {
   )
 }
 
-type LibraryWrite = <T>(write: () => Promise<T>) => Promise<T>
-
-/** How the later songs are written: on the database as it is, unless set. */
-let writeLibrary: LibraryWrite = (write) => write()
-
-/** Sets how the later songs are written (bootBrowserServer: in memory). */
-export function setSongLibraryWrite(write: LibraryWrite): void {
-  writeLibrary = write
-}
-
 /** Streams the later songs in, seeded and indexed as they arrive; false once stopped. */
 async function streamLaterSongs(stopped: () => boolean): Promise<boolean> {
   for await (const songs of readFixtureLines<SongFixture>(
@@ -83,7 +73,7 @@ export async function fillSongLibrary(
   try {
     await pageShown
     const start = performance.now()
-    if (await writeLibrary(() => streamLaterSongs(stopped))) {
+    if (await streamLaterSongs(stopped)) {
       getRawDatabase().run('DELETE FROM app_settings WHERE key = ?', [
         PENDING_KEY,
       ])

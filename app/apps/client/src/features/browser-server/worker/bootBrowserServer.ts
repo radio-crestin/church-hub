@@ -7,7 +7,7 @@ import {
   useDatabaseFile,
 } from './database'
 import { BIBLE_FIXTURES } from './fillLibrary'
-import { markSongLibraryPending, setSongLibraryWrite } from './fillSongLibrary'
+import { markSongLibraryPending } from './fillSongLibrary'
 import { joinChurchDatabase, syncChurchDatabase } from './joinChurchDatabase'
 import { adoptLegacyDatabase } from './legacyPool'
 import type { BootStep, ChurchConnection, StartMessage } from './protocol'
@@ -127,9 +127,6 @@ export async function bootBrowserServer(
     // Its library, read the first time behind the pages, is written in memory.
     setFirstReadApply((apply) => writeInMemory(storage, file, apply))
     startSyncScheduler()
-  } else {
-    // A guest's song library, past its first songs, is written in memory too.
-    setSongLibraryWrite((write) => writeInMemory(storage, file, write))
   }
   setBootReady()
   return {
