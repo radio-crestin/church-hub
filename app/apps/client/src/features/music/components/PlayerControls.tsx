@@ -1,4 +1,4 @@
-import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -10,6 +10,8 @@ interface PlayerControlsProps {
   onPlayPause: () => void
   onPrevious: () => void
   onNext: () => void
+  /** The repeat toggle, where there is room for it. */
+  loop?: { isOn: boolean; onToggle: () => void }
   /** 44px buttons, for a thumb on a phone. */
   touch?: boolean
 }
@@ -21,6 +23,7 @@ export function PlayerControls({
   onPlayPause,
   onPrevious,
   onNext,
+  loop,
   touch = false,
 }: PlayerControlsProps) {
   const { t } = useTranslation('music')
@@ -66,6 +69,20 @@ export function PlayerControls({
       >
         <SkipForward className="h-4 w-4" strokeWidth={1.5} />
       </Button>
+      {loop && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className={`${skipSize} ${loop.isOn ? 'bg-selected text-primary hover:text-primary' : ''}`}
+          onClick={loop.onToggle}
+          aria-pressed={loop.isOn}
+          aria-label={t('player.loop')}
+          title={t('player.loop')}
+          data-testid="music-loop"
+        >
+          <Repeat className="h-4 w-4" strokeWidth={1.5} />
+        </Button>
+      )}
     </div>
   )
 }
