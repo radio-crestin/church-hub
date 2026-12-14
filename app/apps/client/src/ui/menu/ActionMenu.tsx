@@ -1,4 +1,4 @@
-import { Check, MoreVertical } from 'lucide-react'
+import { Check, type LucideIcon, MoreVertical } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -32,6 +32,8 @@ interface ActionMenuProps {
    * header that gains the trigger keeps its height.
    */
   size?: 'default' | 'compact'
+  /** The trigger's icon; "more" (three dots) when not given. */
+  icon?: LucideIcon
 }
 
 const PANEL_MIN_WIDTH = 264
@@ -59,6 +61,7 @@ export function ActionMenu({
   className,
   align = 'end',
   size = 'default',
+  icon: TriggerIcon = MoreVertical,
 }: ActionMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -355,7 +358,7 @@ export function ActionMenu({
               }`
         }
       >
-        <MoreVertical
+        <TriggerIcon
           size={size === 'compact' ? 14 : 16}
           strokeWidth={size === 'compact' ? 1.75 : 1.5}
         />

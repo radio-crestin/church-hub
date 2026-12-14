@@ -45,6 +45,7 @@ import {
   OpenOnScreenButton,
   PhoneSlideControls,
   PhoneStage,
+  useCanPresent,
   useClearSlide,
   useNavigateTemporary,
   usePresentationState,
@@ -81,6 +82,7 @@ import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
+import { useHasPermission } from '~/ui/PermissionGate'
 import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 
@@ -179,6 +181,9 @@ function BiblePage() {
   const libraryLoading = useLibraryLoading()
   const { data: primaryBooks = [] } = useBooks(primaryTranslation?.id)
   const presentTemporaryBible = usePresentTemporaryBible()
+  // Who only follows the screens (Worship team) reads the verses, no more.
+  const canPresent = useCanPresent()
+  const canAddToProgram = useHasPermission('programs.edit')
   const clearSlide = useClearSlide()
   const showSlide = useShowSlide()
   const navigateTemporary = useNavigateTemporary()
@@ -1085,9 +1090,11 @@ function BiblePage() {
    * cursor there or already past it, so it is never taken for a move.
    */
   const presentCursorVerse = useCallback(
-    (verse: BibleVerse, verseIndex: number, topic?: TopicVerseSource) =>
-      sendOwn(() => presentVerseToScreen(verse, verseIndex, topic)),
-    [sendOwn, presentVerseToScreen],
+    async (verse: BibleVerse, verseIndex: number, topic?: TopicVerseSource) => {
+      if (!canPresent) return
+      await sendOwn(() => presentVerseToScreen(verse, verseIndex, topic))
+    },
+    [canPresent, sendOwn, presentVerseToScreen],
   )
 
   /**
@@ -1193,11 +1200,12 @@ function BiblePage() {
   // continues the passage.
   const handlePresentTopicVerse = useCallback(
     async (verse: BibleVerse, topic: TopicVerseSource) => {
+      if (!canPresent) return
       isBrowsingRef.current = false
       hasNavigatedOnOpen.current = true
       await presentVerseToScreen(verse, verse.verse - 1, topic)
     },
-    [presentVerseToScreen],
+    [canPresent, presentVerseToScreen],
   )
 
   // Handle search result selection - navigate to verse via URL and select it (without presenting)
@@ -1377,6 +1385,7 @@ function BiblePage() {
   // Bible): the verse the search landed on, or the highlighted one; when that
   // is already what is live, just bring it back on screen.
   const handleShowSelectedVerse = useCallback(() => {
+    if (!canPresent) return
     const { searchedIndex, presentedIndex } = navigation.state
     if (searchedIndex !== null && searchedIndex !== presentedIndex) {
       void handlePresentSearched()
@@ -1395,6 +1404,7 @@ function BiblePage() {
     handlePresentSearched,
     presentVerseToScreen,
     showSlide,
+    canPresent,
   ])
   usePageShortcutEvent('bible', 'showSlide', handleShowSelectedVerse)
 
@@ -1519,11 +1529,13 @@ function BiblePage() {
     onGoBack: handleGoBack,
     onHidePresentation: handleHidePresentation,
     onPresentSearched: handlePresentSearched,
+    // Its keys move what is on the screens: none for who only follows them.
     enabled:
-      isScheduleLive ||
-      isVersesLevel ||
-      isChaptersLevel ||
-      isBooksLevelWithSearch,
+      canPresent &&
+      (isScheduleLive ||
+        isVersesLevel ||
+        isChaptersLevel ||
+        isBooksLevelWithSearch),
     // Check if Bible content is actually displayed on screen (not just selected)
     isPresenting: tempContentType === 'bible',
     // Arrows are gated on the verses level; a live program step counts too, so
@@ -1767,18 +1779,19 @@ function BiblePage() {
    * Mirrors the song page: the bookmark toggle is used all service long, so it
    * sits in the header as its own button (below); the rest stays in the menu.
    */
+  const addToProgramAction: ActionMenuItem = {
+    id: 'add-to-schedule',
+    label: t('actionsMenu.addToSchedule'),
+    description: candidatePassage
+      ? tSchedules('panel.addVerse', { reference: candidatePassage.label })
+      : tSchedules('panel.addVerseDisabled'),
+    icon: <CalendarPlus size={18} />,
+    disabled: !candidatePassage,
+    onSelect: handleAddCurrentVerseToProgram,
+    testId: 'bible-add-to-schedule',
+  }
   const bibleActionItems: ActionMenuItem[] = [
-    {
-      id: 'add-to-schedule',
-      label: t('actionsMenu.addToSchedule'),
-      description: candidatePassage
-        ? tSchedules('panel.addVerse', { reference: candidatePassage.label })
-        : tSchedules('panel.addVerseDisabled'),
-      icon: <CalendarPlus size={18} />,
-      disabled: !candidatePassage,
-      onSelect: handleAddCurrentVerseToProgram,
-      testId: 'bible-add-to-schedule',
-    },
+    ...(canAddToProgram ? [addToProgramAction] : []),
     // Panels only form movable columns on a large screen; on a phone they are
     // a plain stack, so there is nothing to rearrange.
     ...(isLargeScreen ? [editLayoutAction] : []),

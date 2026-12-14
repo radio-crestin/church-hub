@@ -1,15 +1,10 @@
 import { Maximize, Minimize } from 'lucide-react'
-import { type RefObject, useEffect, useState } from 'react'
+import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { createLogger } from '~/utils/logger'
-import {
-  canFullscreen,
-  enterFullscreen,
-  exitFullscreen,
-  FULLSCREEN_EVENTS,
-  fullscreenElement,
-} from './fullscreen'
+import { canFullscreen, enterFullscreen, exitFullscreen } from './fullscreen'
+import { useIsFullscreen } from './useIsFullscreen'
 
 const logger = createLogger('shared-screens:fullscreen')
 
@@ -23,19 +18,7 @@ export function FullscreenButton({
   target: RefObject<HTMLElement | null>
 }) {
   const { t } = useTranslation('publicApp')
-  const [isFullscreen, setIsFullscreen] = useState(false)
-
-  useEffect(() => {
-    const follow = () => setIsFullscreen(fullscreenElement() !== null)
-    for (const name of FULLSCREEN_EVENTS) {
-      document.addEventListener(name, follow)
-    }
-    return () => {
-      for (const name of FULLSCREEN_EVENTS) {
-        document.removeEventListener(name, follow)
-      }
-    }
-  }, [])
+  const isFullscreen = useIsFullscreen()
 
   if (!canFullscreen()) return null
   const label = t(isFullscreen ? 'watch.exitFullscreen' : 'watch.fullscreen')

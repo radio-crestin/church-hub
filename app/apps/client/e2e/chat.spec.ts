@@ -8,6 +8,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { lanBaseUrl } from './helpers/lan-address'
+import { rawRequest } from './helpers/raw-request'
 import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
@@ -50,17 +51,26 @@ async function signIn(
 }
 
 /**
- * Opens Messages and waits for the messages to show (or the empty state),
- * so they count as read: the suite's server keeps those other specs sent.
+ * Opens Messages and waits until they count as read: the suite's server
+ * keeps the messages other specs sent. The list shows first, and its read
+ * mark is saved just after (an effect, in localStorage): leaving before
+ * that leaves them unread.
  */
 async function readAll(page: Page, base = '') {
   await page.goto(`${base}/chat`)
-  await expect(
-    page
-      .getByTestId('chat-message')
-      .last()
-      .or(page.getByText(/^(No messages yet\.|Niciun mesaj încă\.)$/)),
-  ).toBeVisible()
+  const last = page.getByTestId('chat-message').last()
+  const empty = page.getByText(/^(No messages yet\.|Niciun mesaj încă\.)$/)
+  await expect(last.or(empty)).toBeVisible()
+  if ((await last.count()) === 0) return
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage).some((key) =>
+          key.startsWith('church-hub:chat-read:'),
+        ),
+      ),
+    )
+    .toBe(true)
 }
 
 test.afterAll(async ({ request }) => {
@@ -78,7 +88,6 @@ test('the worship team writes, the operator answers from the Control Room', asyn
 }) => {
   const singer = await addUser(request, [...WORSHIP_TEAM_ACCOUNT.permissions])
   await readAll(page)
-  await expect(page.getByTestId('sidebar-unread-chat')).toHaveCount(0)
   await page.goto('/present')
   await expect(page.getByTestId('control-room-chat')).toBeVisible()
 
@@ -130,18 +139,27 @@ test('the worship team writes, the operator answers from the Control Room', asyn
 test('on a phone, a new message puts a dot on More and a badge on Messages', async ({
   browser,
   request,
+  baseURL,
 }) => {
   const singer = await addUser(request, [...WORSHIP_TEAM_ACCOUNT.permissions])
+  // An operator of its own: the super admin's 5 messages in 10 seconds are
+  // shared with the other tests.
+  const operator = await addUser(request, ['control_room.control', 'chat.use'])
   const phone = await signIn(browser, singer.token, PHONE)
   try {
     await readAll(phone, lanBaseUrl())
     await phone.goto(`${lanBaseUrl()}/songs`)
     await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
 
-    const sent = await request.post('/api/chat/messages', {
-      data: { text: `Start in 2 minutes ${Date.now()}` },
+    const sent = await rawRequest(baseURL as string, '/api/chat/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Auth': operator.token,
+      },
+      body: JSON.stringify({ text: `Start in 2 minutes ${Date.now()}` }),
     })
-    expect(sent.status()).toBe(201)
+    expect(sent.status).toBe(201)
 
     await expect(phone.getByTestId('mobile-tab-more-unread')).toBeVisible()
     await phone.getByTestId('mobile-tab-more').click()

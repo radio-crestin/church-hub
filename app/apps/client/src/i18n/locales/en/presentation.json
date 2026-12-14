@@ -619,5 +619,9 @@
   "livePreview": {
     "noScreenAccess": "Your account can’t see the screens, so there’s no preview.",
     "openControlRoom": "Open the control room"
+  },
+  "openScreen": {
+    "label": "Open a screen here",
+    "close": "Close screen"
   }
 }

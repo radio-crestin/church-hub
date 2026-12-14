@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import { PhoneBottomBar } from '~/ui/layout/phone-bottom-bar'
 import { LiveThumbnailButton } from './LiveThumbnailButton'
+import { useCanPresent } from '../hooks/useCanPresent'
 
 /** The middle button's other job, in place of hiding what is live. */
 interface PhoneSlideAction {
@@ -43,7 +44,8 @@ interface PhoneSlideControlsProps {
  * Previous, hide (or show the staged slide) and next, as large buttons at the
  * bottom of a phone screen where the thumb reaches them, after a small picture
  * of what is live when the page asks for it. Beside that picture, on a narrow
- * phone, previous and next keep only their arrows.
+ * phone, previous and next keep only their arrows. None for who may not
+ * present: the live strip names what is up for them.
  */
 export function PhoneSlideControls({
   testId,
@@ -60,6 +62,8 @@ export function PhoneSlideControls({
   showsLive = false,
 }: PhoneSlideControlsProps) {
   const { t } = useTranslation(['bible', 'songs'])
+  const canPresent = useCanPresent()
+  if (!canPresent) return null
   const buttonClass =
     'flex h-12 items-center justify-center gap-1.5 rounded-lg text-base font-medium transition-colors disabled:opacity-40'
   const iconButtonClass = `${buttonClass} w-14 shrink-0 bg-field`
