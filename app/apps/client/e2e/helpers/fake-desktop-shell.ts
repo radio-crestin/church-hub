@@ -20,6 +20,8 @@ export const REFUSED = [
 export interface ShellCall {
   command: string
   args: Record<string, unknown>
+  /** The invoke's headers, as a raw-body command gets its metadata. */
+  headers?: Record<string, string>
 }
 
 interface FakeShellOptions {
@@ -36,7 +38,11 @@ export async function fakeDesktopShell(
   await pinShellServerPort(page)
   await page.addInitScript(
     ({ refused, answers }) => {
-      const calls: Array<{ command: string; args: unknown }> = []
+      const calls: Array<{
+        command: string
+        args: unknown
+        headers?: Record<string, string>
+      }> = []
       const webviews = [{ windowLabel: 'main', label: 'main' }]
       const windows = ['main']
       const callbacks = new Map<number, (payload: unknown) => void>()
@@ -65,10 +71,15 @@ export async function fakeDesktopShell(
           },
           unregisterCallback: (id: number) => callbacks.delete(id),
           convertFileSrc: (path: string) => path,
-          invoke: async (command: string, args?: Record<string, unknown>) => {
+          invoke: async (
+            command: string,
+            args?: Record<string, unknown>,
+            options?: { headers?: Record<string, string> },
+          ) => {
             calls.push({
               command,
               args: JSON.parse(JSON.stringify(args ?? {})),
+              headers: options?.headers,
             })
             if (refused.includes(command)) {
               throw new Error(`${command} not allowed by ACL`)

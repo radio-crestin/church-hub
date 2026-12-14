@@ -106,9 +106,11 @@ test.describe('Song print export', () => {
   })
 
   test.describe('in the desktop app', () => {
-    test('writes the PDF where the save dialog says', async ({ page }) => {
+    test('hands the PDF to the shell, which asks where to save it', async ({
+      page,
+    }) => {
       await fakeDesktopShell(page, {
-        answers: { 'plugin:dialog|save': '/Users/test/Măreț.pdf' },
+        answers: { save_file_with_dialog: '/Users/test/Măreț.pdf' },
       })
       await openSong(page)
       await selectAction(page, 'song-actions-menu', 'song-export-pdf')
@@ -118,21 +120,26 @@ test.describe('Song print export', () => {
       ).toBeVisible()
 
       const calls = await shellCalls(page)
-      const dialog = calls.find((c) => c.command === 'plugin:dialog|save')
-      expect(dialog?.args).toMatchObject({
-        options: {
-          defaultPath: expect.stringMatching(/^Măreț ești, Doamne.*\.pdf$/),
-          filters: [{ name: 'PDF', extensions: ['pdf'] }],
-        },
+      const save = calls.find((c) => c.command === 'save_file_with_dialog')
+      const request = JSON.parse(
+        decodeURIComponent(save?.headers?.['x-save-file'] ?? '{}'),
+      )
+      expect(request).toMatchObject({
+        suggestedName: expect.stringMatching(/^Măreț ești, Doamne.*\.pdf$/),
+        filterName: 'PDF',
+        extensions: ['pdf'],
       })
-      const write = calls.find((c) => c.command === 'plugin:fs|write_file')
-      const bytes = Object.values(write?.args ?? {}) as number[]
+      const bytes = Object.values(save?.args ?? {}) as number[]
       expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe('%PDF-')
+      // The page never touches the dialog or the file system itself.
+      const commands = calls.map((c) => c.command)
+      expect(commands).not.toContain('plugin:dialog|save')
+      expect(commands).not.toContain('plugin:fs|write_file')
     })
 
     test('says plainly when the save is refused', async ({ page }) => {
-      // A window the shell gives no file dialog refuses the save outright.
-      await fakeDesktopShell(page, { refuse: ['plugin:dialog|save'] })
+      // A window the shell doesn't let save refuses the command outright.
+      await fakeDesktopShell(page, { refuse: ['save_file_with_dialog'] })
       await openSong(page)
       await selectAction(page, 'song-actions-menu', 'song-export-pdf')
 
