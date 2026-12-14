@@ -2,13 +2,13 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 /** An address with no page: says so, with a way back and a way on. */
-export default function NotFound({ children }: { children?: any }) {
+export default function NotFound() {
   const { t } = useTranslation('common')
 
   return (
     <div data-testid="page-not-found" className="space-y-2 p-2">
       <div className="text-sm text-fg-label">
-        {children || <p>{t('errors.pageNotFound')}</p>}
+        <p>{t('errors.pageNotFound')}</p>
       </div>
       <p className="flex items-center gap-2 flex-wrap">
         <button

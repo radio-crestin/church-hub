@@ -64,7 +64,7 @@ test('Bible verses open with a reading ready, and adding them closes the menu', 
     await expect(
       modal.getByRole('heading', { name: /^(Versete biblice|Bible verses)$/ }),
     ).toBeVisible()
-    const name = modal.getByPlaceholder(/^(Nume|Name)$/)
+    const name = modal.getByPlaceholder(/^(Nume|Name)/)
     await expect(name).toHaveCount(1)
     await expect(name).toBeFocused()
 

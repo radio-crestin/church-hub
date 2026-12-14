@@ -26,7 +26,7 @@ test('a reading accepts "Psalmul 23:1-3"', async ({ page, request }) => {
     await page.getByTestId('schedule-add-item').click()
     await page.getByTestId('add-schedule-item-verseteTineri').click()
     const modal = page.getByTestId('insert-slide-modal')
-    await modal.getByPlaceholder(/^(Nume|Name)$/).fill('Ana')
+    await modal.getByPlaceholder(/^(Nume|Name)/).fill('Ana')
     await modal.getByPlaceholder(/Gen 1:1/).fill('Psalmul 23:1-3')
     await expect(
       modal.getByText(/^(Psalmii|Psalms) 23:1-3$/, { exact: false }),
