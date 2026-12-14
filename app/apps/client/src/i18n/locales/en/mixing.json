@@ -81,7 +81,8 @@
       "x32": "X32 or M32",
       "xair": "X Air (XR12, XR16, XR18, MR18)",
       "host": "IP address",
-      "port": "Port"
+      "port": "Port",
+      "needsHost": "Type the IP address to connect."
     },
     "practice": {
       "title": "Practice mixer",
