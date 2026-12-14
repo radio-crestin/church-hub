@@ -141,7 +141,11 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   workers: SERVER_COUNT,
-  reporter: isCI ? 'github' : 'html',
+  // On CI the JSON report also gives each spec file's time, which
+  // scripts/e2e-durations.ts turns into the shards' split.
+  reporter: isCI
+    ? [['github'], ['json', { outputFile: 'e2e-report.json' }]]
+    : 'html',
   timeout: 30000,
   use: {
     baseURL: SERVER.baseURL,
