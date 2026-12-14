@@ -30,7 +30,7 @@ const SETTING_CURRENT_INDEX = 'music_player_current_index'
 const AUDIO_SERVER_PORT = Number(
   process.env.CHURCH_HUB_AUDIO_SERVER_PORT ?? 3199,
 )
-const AUDIO_SERVER_URL = `http://127.0.0.1:${AUDIO_SERVER_PORT}`
+export const AUDIO_SERVER_URL = `http://127.0.0.1:${AUDIO_SERVER_PORT}`
 
 let stateCallback: ((state: MusicPlayerState) => void) | null = null
 let statePollingInterval: ReturnType<typeof setInterval> | null = null
