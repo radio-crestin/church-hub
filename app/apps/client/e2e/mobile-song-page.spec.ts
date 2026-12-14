@@ -1,0 +1,168 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+/**
+ * A song on a phone shows its slides alone: the header at the top, the slides
+ * with the live one marked, previous / hide / next, and the tab bar under
+ * them, always. No preview, so the page asks nothing about the screens. A
+ * computer keeps its preview.
+ */
+
+const PHONES = [
+  { name: 'iPhone', width: 390, height: 844 },
+  { name: 'Android', width: 360, height: 780 },
+]
+
+const VERSE_COUNT = 12
+const VERSES = Array.from(
+  { length: VERSE_COUNT },
+  (_, i) =>
+    `<p>Strofa ${i + 1} rândul unu</p><p>rândul doi</p><p>rândul trei</p><p>rândul patru</p>`,
+)
+
+async function createSong(request: APIRequestContext) {
+  const response = await request.post('/api/songs', {
+    data: {
+      title: `E2E Song on a phone ${Date.now()}`,
+      slides: VERSES.map((content, sortOrder) => ({ content, sortOrder })),
+    },
+  })
+  expect(response.status()).toBe(201)
+  return ((await response.json()).data as { id: number }).id
+}
+
+async function presentedSlideIndex(request: APIRequestContext) {
+  const state = (await (await request.get('/api/presentation/state')).json())
+    .data
+  return state.isHidden ? null : state.temporaryContent?.data?.currentSlideIndex
+}
+
+/** Every request the page makes for the screens, from now on. */
+function screensRequests(page: Page): string[] {
+  const urls: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/screens')) {
+      urls.push(request.url())
+    }
+  })
+  return urls
+}
+
+async function topOf(page: Page, testId: string) {
+  return Math.round((await page.getByTestId(testId).boundingBox())?.y ?? -1)
+}
+
+test.describe('A song on a phone', () => {
+  let songId: number
+
+  test.beforeEach(async ({ request }) => {
+    songId = await createSong(request)
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 0 },
+    })
+  })
+
+  test.afterEach(async ({ request }) => {
+    await request.post('/api/presentation/clear-temporary').catch(() => {})
+    await request.delete(`/api/songs/${songId}`).catch(() => {})
+  })
+
+  for (const phone of PHONES) {
+    test(`on an ${phone.name} (${phone.width} wide): header, slides, controls and tab bar, no preview`, async ({
+      page,
+      request,
+    }) => {
+      await page.setViewportSize({ width: phone.width, height: phone.height })
+      const screens = screensRequests(page)
+      await page.goto(`/songs/${songId}`)
+
+      const live = page.getByTestId('song-slide-0')
+      await expect(live).toHaveAttribute('aria-current', 'true', {
+        timeout: 15000,
+      })
+      await expect(live).toBeInViewport()
+      await expect(page.getByTestId('song-back')).toBeInViewport()
+      await expect(page.getByTestId('song-phone-controls')).toBeInViewport()
+      await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
+      await expect(page.getByTestId('mobile-tab-songs')).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      // Nothing else: no preview, no tabs of side panels.
+      await expect(page.getByTestId('live-preview')).toHaveCount(0)
+      await expect(page.getByTestId('song-phone-stage')).toHaveCount(0)
+      await expect(page.getByTestId('workspace-pinned')).toHaveCount(0)
+      await expect(page.locator('[data-testid^="workspace-tab-"]')).toHaveCount(
+        0,
+      )
+
+      // The controls sit right above the tab bar, which ends the screen.
+      const controls = await page
+        .getByTestId('song-phone-controls')
+        .boundingBox()
+      const tabBarTop = await topOf(page, 'mobile-tab-bar')
+      expect(Math.round((controls?.y ?? 0) + (controls?.height ?? 0))).toBe(
+        tabBarTop,
+      )
+      const headerTop = await topOf(page, 'song-back')
+
+      // Scrolled to the last verse, only the slides move.
+      const last = page.getByTestId(`song-slide-${VERSE_COUNT - 1}`)
+      await expect(last).not.toBeInViewport()
+      await page.getByTestId('song-phone-slides').hover()
+      await page.mouse.wheel(0, 5000)
+      await expect(last).toBeInViewport()
+      expect(await topOf(page, 'mobile-tab-bar')).toBe(tabBarTop)
+      expect(await topOf(page, 'song-back')).toBe(headerTop)
+      await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
+      expect(
+        await page
+          .locator('[data-page-scroll]')
+          .evaluate((area) => area.scrollTop),
+      ).toBe(0)
+
+      // A tapped verse goes to the screens (no slide waits staged).
+      await last.click()
+      await expect
+        .poll(() => presentedSlideIndex(request))
+        .toBe(VERSE_COUNT - 1)
+      await expect(last).toHaveAttribute('aria-current', 'true')
+
+      // Back up through the controls: the live verse is followed into view.
+      await page.getByTestId('song-phone-prev').click()
+      await expect
+        .poll(() => presentedSlideIndex(request))
+        .toBe(VERSE_COUNT - 2)
+      for (let i = VERSE_COUNT - 3; i >= 0; i--) {
+        await page.getByTestId('song-phone-prev').click()
+        await expect
+          .poll(() => presentedSlideIndex(request), { timeout: 10000 })
+          .toBe(i)
+      }
+      await expect(live).toHaveAttribute('aria-current', 'true')
+      await expect(live).toBeInViewport()
+
+      await page.getByTestId('song-phone-hide').click()
+      await expect.poll(() => presentedSlideIndex(request)).toBeNull()
+
+      expect(screens).toEqual([])
+    })
+  }
+
+  test('a computer keeps the preview', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/songs/${songId}`)
+    await expect(page.getByTestId('live-preview')).toBeVisible({
+      timeout: 15000,
+    })
+    await expect(page.getByTestId('song-slide-0')).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    await expect(page.getByTestId('song-phone-slides')).toHaveCount(0)
+  })
+})
