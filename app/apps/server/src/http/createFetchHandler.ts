@@ -29,6 +29,7 @@ import { authenticateLogin, type LoginBody } from '../routes/auth-login'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
 import { handleBibleTopicRoutes } from '../routes/bible-topics'
+import { handleChatRoutes } from '../routes/chat'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
@@ -7948,6 +7949,16 @@ export function createFetchHandler(): (
       _context,
     )
     if (notificationsResponse) return notificationsResponse
+
+    // The chat between the worship team and the control room
+    const chatResponse = await handleChatRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (chatResponse) return chatResponse
 
     // What the worship team proposes to the control room
     const proposalsResponse = await handleProposalRoutes(

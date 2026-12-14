@@ -32,27 +32,8 @@ export function seedDefaultAccounts(db: Database): void {
         )
         if (isSyncing(db)) queueAccount(db, account)
       })
-      grantLaterPermissions(db, account)
     }
   })()
-}
-
-/**
- * A permission an update added to the account, once per database: an
- * install that has the account already gets it, as an edit its church
- * syncs; a new one has it from the start; one the church took away stays
- * away (seedOnce remembers it was given).
- */
-function grantLaterPermissions(db: Database, account: DefaultAccount): void {
-  for (const permission of account.grantedLater ?? []) {
-    seedOnce(db, `user_permission:${account.key}:${permission}`, () =>
-      db.run(
-        `INSERT OR IGNORE INTO user_permissions (user_id, permission)
-         SELECT id, ? FROM users WHERE uuid = ?`,
-        [permission, account.uuid],
-      ),
-    )
-  }
 }
 
 /** The account is here, or the church had it (a version, a deletion). */

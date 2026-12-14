@@ -370,7 +370,8 @@
         "displays": "Screens",
         "users": "User management",
         "song_key": "Song keys",
-        "logs": "Logs"
+        "logs": "Logs",
+        "chat": "Messages"
       },
       "permissionLabels": {
         "songs.view": "View songs",
@@ -415,7 +416,8 @@
         "song_key.view": "View song keys",
         "song_key.edit": "Edit song keys",
         "logs.view": "View app logs",
-        "logs.clear": "Clear app logs"
+        "logs.clear": "Clear app logs",
+        "chat.use": "Read and send messages"
       },
       "actions": {
         "edit": "Edit",

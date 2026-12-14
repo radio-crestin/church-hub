@@ -56,6 +56,8 @@ export type BuiltInPermission =
   // Application Logs (view the local log files / clear them)
   | 'logs.view'
   | 'logs.clear'
+  // Messages: the chat between the worship team and the control room
+  | 'chat.use'
 
 /**
  * Dynamic permission for custom pages
@@ -135,6 +137,8 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   // Application Logs
   'logs.view',
   'logs.clear',
+  // Messages
+  'chat.use',
 ]
 
 /**
@@ -200,6 +204,7 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
+  chat: ['chat.use'] as Permission[],
 } as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS
@@ -238,6 +243,7 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'programs.view',
     'programs.import_to_queue',
     'displays.view',
+    'chat.use',
   ],
   viewer: [
     'control_room.view',
@@ -268,6 +274,7 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'songs.view',
     'bible.view',
     'programs.view',
+    'chat.use',
     'control_room.propose',
   ],
 }

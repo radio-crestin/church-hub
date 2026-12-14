@@ -1490,3 +1490,28 @@ export function broadcastTranslationAudioOutput(
 // Register callback to broadcast song updates when songs are presented
 // This avoids circular dependencies between websocket and presentation-state modules
 setOnSongPresentedCallback(broadcastSongUpdated)
+
+/**
+ * A message was sent in the chat (service/chat). The messages stay behind
+ * /api/chat (chat.use): a page that may read them asks there again.
+ */
+export type ChatChangedMessage = {
+  type: 'chat_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the chat has a new message; see ChatChangedMessage. */
+export function broadcastChatChanged() {
+  const message = JSON.stringify({
+    type: 'chat_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ChatChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}

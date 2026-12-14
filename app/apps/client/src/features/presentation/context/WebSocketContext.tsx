@@ -234,6 +234,7 @@ type MessageData =
   | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
+  | { type: 'chat_changed'; payload: { updatedAt: number } }
   | { type: 'proposals_changed'; payload: { updatedAt: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
@@ -541,6 +542,11 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           queryClient.invalidateQueries({
             queryKey: ['schedule', data.payload.scheduleId],
           })
+        }
+
+        if (data.type === 'chat_changed') {
+          // A message was sent (features/chat asks for the new ones).
+          queryClient.invalidateQueries({ queryKey: ['chat'] })
         }
 
         if (data.type === 'sidebar_navigation') {

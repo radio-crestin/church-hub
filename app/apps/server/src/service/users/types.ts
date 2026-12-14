@@ -60,6 +60,8 @@ export type Permission =
   // Application Logs (view the local log files / clear them)
   | 'logs.view'
   | 'logs.clear'
+  // Messages: the chat between the worship team and the control room
+  | 'chat.use'
 
 /**
  * All available permissions as an array
@@ -119,6 +121,8 @@ export const ALL_PERMISSIONS: Permission[] = [
   // Application Logs
   'logs.view',
   'logs.clear',
+  // Messages
+  'chat.use',
 ]
 
 /**
@@ -167,6 +171,7 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
+  chat: ['chat.use'] as Permission[],
 } as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS

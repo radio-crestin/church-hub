@@ -54,6 +54,8 @@ const ALL_PERMISSIONS = [
   // Application logs — view the local log files / clear them.
   'logs.view',
   'logs.clear',
+  // Messages — the chat between the worship team and the control room.
+  'chat.use',
 ]
 
 const ROLE_TEMPLATES: Record<string, string[]> = {
@@ -75,6 +77,7 @@ const ROLE_TEMPLATES: Record<string, string[]> = {
     'programs.view',
     'programs.import_to_queue',
     'displays.view',
+    'chat.use',
   ],
   viewer: [
     'control_room.view',
