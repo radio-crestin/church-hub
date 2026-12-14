@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { PageHeaderExtras } from './PageHeaderExtras'
 import { useStuckHeaderHeight } from './useStuckHeaderHeight'
 import { PhoneMenuButton } from '../layout/phone-menu-button'
 
@@ -52,11 +53,10 @@ export function DetailPageHeader({
           </div>
         )}
       </div>
-      {actions && (
-        <div className="flex shrink-0 items-center gap-2 sm:justify-end">
-          {actions}
-        </div>
-      )}
+      <div className="flex shrink-0 items-center gap-2 sm:justify-end empty:hidden">
+        <PageHeaderExtras />
+        {actions}
+      </div>
     </header>
   )
 }

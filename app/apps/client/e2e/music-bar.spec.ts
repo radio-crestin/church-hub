@@ -69,7 +69,13 @@ test.describe('The music playing on a computer', () => {
     await expect(nowPlaying).toHaveCount(0)
 
     // Page after page, in the header, and no bar at the bottom.
-    for (const pageId of ['songs', 'schedules', 'gallery', 'present']) {
+    for (const pageId of [
+      'songs',
+      'bible',
+      'schedules',
+      'gallery',
+      'present',
+    ]) {
       await page.getByTestId(`sidebar-link-${pageId}`).click()
       await expect(page).toHaveURL(new RegExp(`/${pageId}`))
       await expect(
