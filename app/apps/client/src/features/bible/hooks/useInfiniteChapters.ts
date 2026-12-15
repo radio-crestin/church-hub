@@ -1,8 +1,13 @@
 import { useQueries } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { getVerses } from '../service'
+import { versesQuery } from './useVerses'
 import type { BibleBook, BibleVerse } from '../types'
+import {
+  type ChapterRef,
+  chapterRefsAround,
+  OPENING_CHAPTER_RANGE,
+} from '../utils/chapterRefsAround'
 
 export interface ChapterData {
   bookId: number
@@ -31,12 +36,6 @@ interface UseInfiniteChaptersReturn {
   isLoadingNext: boolean
 }
 
-interface ChapterRef {
-  bookId: number
-  bookIndex: number
-  chapter: number
-}
-
 /**
  * Hook for infinite scroll through Bible chapters
  * Manages loading chapters before and after the current position
@@ -48,96 +47,24 @@ export function useInfiniteChapters({
   enabled,
 }: UseInfiniteChaptersProps): UseInfiniteChaptersReturn {
   // Track the range of chapters to load relative to current position
-  const [loadedRange, setLoadedRange] = useState({ before: 1, after: 1 })
+  const [loadedRange, setLoadedRange] = useState(OPENING_CHAPTER_RANGE)
 
   // Reset range when current chapter changes
   useEffect(() => {
-    setLoadedRange({ before: 1, after: 1 })
+    setLoadedRange(OPENING_CHAPTER_RANGE)
   }, [currentBookId, currentChapter])
-
-  // Get current book info
-  const currentBookIndex = useMemo(
-    () => books.findIndex((b) => b.id === currentBookId),
-    [books, currentBookId],
-  )
-  const currentBook =
-    currentBookIndex >= 0 ? books[currentBookIndex] : undefined
 
   // Calculate all chapter references to fetch
   const chapterRefs = useMemo((): ChapterRef[] => {
-    if (!enabled || !currentBook || !currentChapter) return []
-
-    const refs: ChapterRef[] = []
-
-    // Calculate chapters before current
-    let remainingBefore = loadedRange.before
-    let bookIdx = currentBookIndex
-    let ch = currentChapter - 1
-
-    while (remainingBefore > 0 && bookIdx >= 0) {
-      if (ch >= 1) {
-        refs.unshift({
-          bookId: books[bookIdx].id,
-          bookIndex: bookIdx,
-          chapter: ch,
-        })
-        remainingBefore--
-        ch--
-      } else {
-        // Move to previous book's last chapter
-        bookIdx--
-        if (bookIdx >= 0) {
-          ch = books[bookIdx].chapterCount
-        }
-      }
-    }
-
-    // Add current chapter
-    refs.push({
-      bookId: currentBook.id,
-      bookIndex: currentBookIndex,
-      chapter: currentChapter,
-    })
-
-    // Calculate chapters after current
-    let remainingAfter = loadedRange.after
-    bookIdx = currentBookIndex
-    ch = currentChapter + 1
-
-    while (remainingAfter > 0 && bookIdx < books.length) {
-      const book = books[bookIdx]
-      if (ch <= book.chapterCount) {
-        refs.push({
-          bookId: book.id,
-          bookIndex: bookIdx,
-          chapter: ch,
-        })
-        remainingAfter--
-        ch++
-      } else {
-        // Move to next book's first chapter
-        bookIdx++
-        ch = 1
-      }
-    }
-
-    return refs
-  }, [
-    books,
-    currentBook,
-    currentBookIndex,
-    currentChapter,
-    loadedRange,
-    enabled,
-  ])
+    if (!enabled || !currentBookId || !currentChapter) return []
+    return chapterRefsAround(books, currentBookId, currentChapter, loadedRange)
+  }, [books, currentBookId, currentChapter, loadedRange, enabled])
 
   // Fetch all chapters in the range
   const queries = useQueries({
     queries: chapterRefs.map((ref) => ({
-      queryKey: ['bible', 'verses', ref.bookId, ref.chapter],
-      queryFn: () => getVerses(ref.bookId, ref.chapter),
+      ...versesQuery(ref.bookId, ref.chapter),
       enabled: enabled && !!ref.bookId && !!ref.chapter,
-      staleTime: 10 * 60 * 1000,
     })),
   })
 

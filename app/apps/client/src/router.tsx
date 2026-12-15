@@ -68,6 +68,9 @@ const router = createRouter({
   // from Songs (features/demo).
   history: demoHistory(),
   defaultPreload: 'intent',
+  // Pages' loaders only warm React Query's cache, which decides what is
+  // fresh: the router keeps no preloaded result of its own.
+  defaultPreloadStaleTime: 0,
   // Catch + report render errors thrown inside route components.
   defaultErrorComponent: DefaultCatchBoundary,
   // A mistyped or old address says so in the app's language, with a way out.

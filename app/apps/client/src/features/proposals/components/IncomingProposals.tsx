@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { IncomingProposalRow } from './IncomingProposalRow'
+import { ProposalsEmpty } from './ProposalsEmpty'
 import { useControlRoomAddTarget } from '../hooks/useControlRoomAddTarget'
 import { usePresentProposal } from '../hooks/usePresentProposal'
 import { useProposalMutations } from '../hooks/useProposalMutations'
@@ -18,7 +19,7 @@ export function IncomingProposals({ proposals }: { proposals: Proposal[] }) {
   const { dismiss } = useProposalMutations()
 
   if (proposals.length === 0) {
-    return <p className="px-3 py-6 text-sm text-fg-hint">{t('panel.empty')}</p>
+    return <ProposalsEmpty hint={t('panel.emptyHint')} />
   }
   return (
     <ul className="divide-y divide-line">

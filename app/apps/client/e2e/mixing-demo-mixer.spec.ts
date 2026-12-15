@@ -44,10 +44,9 @@ test.describe('Mixing: the demo mixer', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('the empty page connects it; it says it is the demo; its console takes a fader and a mute; Disconnect returns to normal', async ({
-    page,
-    request,
-  }) => {
+  test('the empty page connects it; it says it is the demo; its console takes a fader and a mute; Disconnect returns to normal', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     await setAppLanguage(page, 'en')
     await request.post('/api/mixing/disconnect')
     await page.goto('/mixing')

@@ -13,8 +13,8 @@ const isPlainClick = (e?: React.MouseEvent<HTMLAnchorElement>) =>
  * What a click on a page link in the sidebar (or the phone's tab bar) does on
  * top of following the link: custom page webviews are hidden, Songs reopens
  * the song last open there, and kiosk opens its configured startup page.
- * Bible needs nothing here: opened without a verse, the page reopens the
- * chapter last read there itself.
+ * Bible and Programs need nothing here: opened bare, their routes reopen the
+ * chapter or program last open there.
  */
 export function useSidebarItemClick() {
   const location = useLocation()

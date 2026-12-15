@@ -54,10 +54,9 @@ test.describe('The control room on a phone', () => {
     await request.delete(`/api/songs/${songId}`).catch(() => {})
   })
 
-  test('what is live is moved on and hidden from the bottom bar', async ({
-    page,
-    request,
-  }) => {
+  test('what is live is moved on and hidden from the bottom bar', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     await onPhone(page)
     await page.goto('/present')
     const bar = page.getByTestId('control-room-phone-controls')

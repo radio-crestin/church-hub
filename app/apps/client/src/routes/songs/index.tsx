@@ -10,6 +10,10 @@ import {
   OpenOnScreenButton,
   usePresentationState,
 } from '~/features/presentation'
+import {
+  PROPOSALS_PANEL_ID,
+  useProposalsWorkspacePanel,
+} from '~/features/proposals'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   AddSongToScheduleModal,
@@ -22,6 +26,7 @@ import {
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
+import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
@@ -41,7 +46,7 @@ import { useToast } from '~/ui/toast'
 const SONGS_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['list'] },
-    { id: 'col-2', panelIds: ['bookmarks', 'schedules'] },
+    { id: 'col-2', panelIds: ['bookmarks', 'schedules', PROPOSALS_PANEL_ID] },
   ],
 }
 
@@ -56,6 +61,7 @@ interface SongsSearchParams {
 
 export const Route = createFileRoute('/songs/')({
   component: SongsPage,
+  loader: () => warmSongsPage(),
   validateSearch: (search: Record<string, unknown>): SongsSearchParams => ({
     q: typeof search.q === 'string' ? search.q : undefined,
     fromSong: search.fromSong === true || search.fromSong === 'true',
@@ -338,9 +344,10 @@ function SongsPage() {
   )
 
   const songOnScreen = getSongOnScreen(presentationState)
+  const proposalsPanel = useProposalsWorkspacePanel('songs-list', isLargeScreen)
 
-  // Marcaje and Programe sit beside the list on a computer; on a phone each is
-  // a tab next to it, always open (the tab is the toggle).
+  // Marcaje, Programe and Propuneri sit beside the list on a computer; on a
+  // phone each is a tab next to it, always open (the tab is the toggle).
   const workspacePanels: WorkspacePanel[] = [
     {
       id: 'list',
@@ -405,6 +412,7 @@ function SongsPage() {
         />
       ),
     },
+    proposalsPanel,
   ]
 
   const editLayoutAction = useEditLayoutAction('songs-list')

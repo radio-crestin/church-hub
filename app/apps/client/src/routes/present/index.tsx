@@ -3,17 +3,19 @@ import { useTranslation } from 'react-i18next'
 
 import { ControlRoomChat } from '~/features/chat'
 import { ControlRoom, usePresentationState } from '~/features/presentation'
-import { ProposalsButton } from '~/features/proposals'
+import { ControlRoomProposals } from '~/features/proposals'
 import {
   ControlRoomQueue,
   useLiveProgramNavigation,
   useQueueSchedule,
   useScheduleFlatNavigation,
 } from '~/features/schedules'
+import { warmControlRoomPage } from '~/features/schedules/loaders/warmControlRoomPage'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 
 export const Route = createFileRoute('/present/')({
   component: PresentPage,
+  loader: () => warmControlRoomPage(),
 })
 
 function PresentPage() {
@@ -36,11 +38,11 @@ function PresentPage() {
           playlist={
             <>
               <ControlRoomQueue />
+              <ControlRoomProposals />
               <ControlRoomChat />
             </>
           }
           playlistTitle={t('queue.title')}
-          headerActions={<ProposalsButton />}
         />
       </div>
     </PagePermissionGuard>
