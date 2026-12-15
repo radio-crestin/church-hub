@@ -114,6 +114,24 @@ test.describe('Music commands check the account', () => {
     }
   })
 
+  test('a command no one may send is refused; ping is for anyone', async ({
+    baseURL,
+  }) => {
+    const display = await openSocket(baseURL as string)
+    try {
+      display.send({ type: 'ping' })
+      display.send({ type: 'made_up_command' })
+      await expect.poll(() => refusals(display).length).toBe(1)
+      expect(refusals(display)[0]?.payload).toEqual({
+        command: 'made_up_command',
+        permissions: [],
+      })
+      expect(display.messages.some(({ type }) => type === 'pong')).toBe(true)
+    } finally {
+      display.close()
+    }
+  })
+
   test('let through with music.use, until it is taken away', async ({
     request,
     baseURL,

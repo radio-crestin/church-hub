@@ -8,11 +8,25 @@ import { wsLogger } from '../utils/fileLogger'
 /** Each socket's commands so far, so the next one runs after them. */
 const queues = new WeakMap<WebSocketData, Promise<void>>()
 
+/** Tells a socket its command didn't run, and which permissions would run it. */
+function refuse(
+  ws: ServerWebSocket<WebSocketData>,
+  command: string,
+  permissions: readonly string[],
+): void {
+  ws.send(
+    JSON.stringify({
+      type: 'command_refused',
+      payload: { command, permissions },
+    }),
+  )
+}
+
 /**
  * Runs a socket's command once its account may send it, in the order the
  * socket sent them (a volume drag stays in order); else answers
- * `command_refused` with the permissions it needs. A message that is no
- * command does nothing.
+ * `command_refused` with the permissions it needs. A command no one may
+ * send (not in commandPermissions) is refused with none.
  */
 export function guardCommand(
   ws: ServerWebSocket<WebSocketData>,
@@ -21,8 +35,8 @@ export function guardCommand(
 ): void {
   const needed = commandPermissions(type)
   if (!needed) {
-    wsLogger.debug(`Not a command: '${type}' from ${ws.data.clientId}`)
-    return
+    wsLogger.warn(`Refused unknown command '${type}' from ${ws.data.clientId}`)
+    return refuse(ws, type, [])
   }
   const previous = queues.get(ws.data) ?? Promise.resolve()
   const next = previous
@@ -31,12 +45,7 @@ export function guardCommand(
       wsLogger.warn(
         `Refused '${type}' from ${ws.data.clientId}: needs ${needed.join(' or ')}`,
       )
-      ws.send(
-        JSON.stringify({
-          type: 'command_refused',
-          payload: { command: type, permissions: needed },
-        }),
-      )
+      refuse(ws, type, needed)
     })
     .catch((error) => wsLogger.error(`Command '${type}' failed: ${error}`))
   queues.set(ws.data, next)

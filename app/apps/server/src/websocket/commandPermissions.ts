@@ -19,7 +19,7 @@ const BY_PREFIX: readonly [string, readonly Permission[]][] = [
 
 /**
  * Who may send a command over /ws (any one of the permissions), or null
- * for a message that is no command: it does nothing.
+ * for one no one may send: it is refused. `ping` is answered before this.
  */
 export function commandPermissions(type: string): readonly Permission[] | null {
   const byType = BY_TYPE[type]
