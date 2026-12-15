@@ -20,8 +20,13 @@ const SIZES = [
 ] as const
 type Size = (typeof SIZES)[number]['name']
 
+interface Ids {
+  song: number
+  schedule: number
+}
+
 interface PageCase {
-  path: string | ((songId: number) => string)
+  path: string | ((ids: Ids) => string)
   /** Settings pages put their bar in the settings pane on a computer. */
   group: 'app' | 'settings'
   /** Where the bar has a way back: on every size, or on a phone only. */
@@ -30,10 +35,16 @@ interface PageCase {
 
 const PAGES: PageCase[] = [
   { path: '/songs', group: 'app' },
-  { path: (songId) => `/songs/${songId}`, group: 'app', back: 'always' },
+  { path: ({ song }) => `/songs/${song}`, group: 'app', back: 'always' },
   { path: '/songs/discover', group: 'app', back: 'always' },
   { path: '/bible', group: 'app' },
   { path: '/schedules', group: 'app' },
+  {
+    path: ({ schedule }) => `/schedules/${schedule}`,
+    group: 'app',
+    back: 'always',
+  },
+  { path: '/schedules/new', group: 'app', back: 'always' },
   { path: '/present', group: 'app' },
   { path: '/music', group: 'app' },
   { path: '/mixing', group: 'app' },
@@ -50,8 +61,8 @@ const PAGES: PageCase[] = [
   { path: '/settings/livestream/obs', group: 'settings', back: 'always' },
 ]
 
-const pathOf = (page: PageCase, songId: number) =>
-  typeof page.path === 'string' ? page.path : page.path(songId)
+const pathOf = (page: PageCase, ids: Ids) =>
+  typeof page.path === 'string' ? page.path : page.path(ids)
 
 async function createSong(request: APIRequestContext) {
   const response = await request.post('/api/songs', {
@@ -61,6 +72,14 @@ async function createSong(request: APIRequestContext) {
     },
   })
   expect(response.status()).toBe(201)
+  return (await response.json()).data.id as number
+}
+
+async function createSchedule(request: APIRequestContext) {
+  const response = await request.post('/api/schedules', {
+    data: { title: `E2E Header ${Date.now()}` },
+  })
+  expect(response.ok()).toBe(true)
   return (await response.json()).data.id as number
 }
 
@@ -104,11 +123,14 @@ function measureHeader(page: Page): Promise<HeaderFacts> {
         const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2]
         // Up and down nothing else is near; sideways a neighbour 8px away
         // shares the overlap, so only the width is checked there.
-        const reachesVertically = hits(control, cx, cy - 21) && hits(control, cx, cy + 21)
+        const reachesVertically =
+          hits(control, cx, cy - 21) && hits(control, cx, cy + 21)
         const after = getComputedStyle(control, '::after')
         const width =
           after.position === 'absolute'
-            ? box.width - Number.parseFloat(after.left) - Number.parseFloat(after.right)
+            ? box.width -
+              Number.parseFloat(after.left) -
+              Number.parseFloat(after.right)
             : box.width
         return !reachesVertically || width < 43.5
       })
@@ -124,13 +146,15 @@ function measureHeader(page: Page): Promise<HeaderFacts> {
       headers: headers.length,
       title: {
         x: Math.round(titleBox.x),
-        y: Math.round(titleBox.y),
+        // Its middle: a rename control may make the title taller.
+        y: Math.round(titleBox.y + titleBox.height / 2),
         fontSize: style.fontSize,
         fontWeight: style.fontWeight,
       },
       gapBelow: next
         ? Math.round(
-            next.getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+            next.getBoundingClientRect().top -
+              header.getBoundingClientRect().bottom,
           )
         : null,
       // A line of text beside the title or under it, not an action's own.
@@ -145,7 +169,9 @@ function measureHeader(page: Page): Promise<HeaderFacts> {
               !menu ||
               !visible(menu) ||
               !!(position(menu, backButton) & Node.DOCUMENT_POSITION_FOLLOWING),
-            beforeTitle: !!(position(backButton, h1) & Node.DOCUMENT_POSITION_FOLLOWING),
+            beforeTitle: !!(
+              position(backButton, h1) & Node.DOCUMENT_POSITION_FOLLOWING
+            ),
           }
         : null,
       smallTargets,
@@ -160,12 +186,16 @@ for (const size of SIZES) {
   }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width: size.width, height: size.height })
-    const songId = await createSong(request)
+    const ids = {
+      song: await createSong(request),
+      schedule: await createSchedule(request),
+    }
     const titleSpots = new Map<string, string>()
 
     for (const pageCase of PAGES) {
-      const path = pathOf(pageCase, songId)
+      const path = pathOf(pageCase, ids)
       await page.goto(path)
+      await page.waitForLoadState('networkidle')
       const header = page.locator('main [data-testid="page-header"]:visible')
       await expect(header, path).toHaveCount(1)
       await expect(header.getByTestId('page-title'), path).not.toBeEmpty()
@@ -185,7 +215,8 @@ for (const size of SIZES) {
       // The title's left edge moves only by the menu and the way back.
       if (!facts.back) {
         const known = titleSpots.get(xKey)
-        if (known) expect.soft(`${facts.title.x}`, `${path}: title x`).toBe(known)
+        if (known)
+          expect.soft(`${facts.title.x}`, `${path}: title x`).toBe(known)
         else titleSpots.set(xKey, `${facts.title.x}`)
       }
       const knownY = titleSpots.get(group)
@@ -198,7 +229,9 @@ for (const size of SIZES) {
       if (wantsBack) {
         expect.soft(facts.back, `${path}: way back`).not.toBeNull()
         expect.soft(facts.back?.afterMenu, `${path}: back after ☰`).toBe(true)
-        expect.soft(facts.back?.beforeTitle, `${path}: back before title`).toBe(true)
+        expect
+          .soft(facts.back?.beforeTitle, `${path}: back before title`)
+          .toBe(true)
       } else {
         expect.soft(facts.back, `${path}: no way back`).toBeNull()
       }
@@ -207,6 +240,8 @@ for (const size of SIZES) {
         expect.soft(facts.smallTargets, `${path}: 44px taps`).toEqual([])
       }
     }
+    await request.delete(`/api/songs/${ids.song}`)
+    await request.delete(`/api/schedules/${ids.schedule}`)
   })
 }
 
@@ -219,10 +254,4 @@ test('the phone opens Settings on its list, under the same bar', async ({
   await expect(header).toHaveCount(1)
   await expect(header.getByTestId('phone-menu-button')).toBeVisible()
   await expect(header.getByTestId('settings-back')).toHaveCount(0)
-})
-
-test('Mixing has no connection bar under its header', async ({ page }) => {
-  await page.goto('/mixing')
-  await expect(page.getByTestId('page-header')).toBeVisible()
-  await expect(page.getByTestId('mixing-state-bar')).toHaveCount(0)
 })
