@@ -252,6 +252,53 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored; 
     callerWithoutTheKeyGetsNothing())
 })
 
+test('a start is refused while OBS sends elsewhere, and an OBS older than 28 is never set up', async () => {
+  // The relay test ended with OBS disconnected.
+  const connected = await api.post('/api/livestream/obs/connect')
+  expect(connected.ok(), await connected.text()).toBe(true)
+  obs.setStreamService(OBS_YOUTUBE_SERVICE)
+  const useSource = (data: object) =>
+    api.put('/api/livestream/source/config', { data })
+  const startRefusal = async () => {
+    const start = await api.post('/api/livestream/obs/stream/start')
+    expect(start.status(), await start.text()).toBe(409)
+    return (await start.json()).refused
+  }
+
+  await test.step('OBS → Church Hub while OBS still streams to YouTube', async () => {
+    await useSource({ source: 'obs-relay', ingestPort })
+    expect(await startRefusal()).toBe('obs-not-on-church-hub')
+    const status = (await (await api.get('/api/livestream/source/status')).json())
+      .data
+    expect(status).toMatchObject({ running: false })
+    expect(push).toBeNull()
+  })
+
+  await test.step('OBS → YouTube while OBS still streams to Church Hub', async () => {
+    const pointed = await api.post('/api/livestream/source/obs/use-church-hub')
+    expect(pointed.ok(), await pointed.text()).toBe(true)
+    await useSource({ source: 'obs-direct' })
+    expect(await startRefusal()).toBe('obs-still-on-church-hub')
+    await api.post('/api/livestream/source/obs/restore')
+    expect(obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
+  })
+
+  await test.step('an OBS older than 28 is told so and never set up', async () => {
+    obs.setObsVersion('27.2.4')
+    try {
+      await useSource({ source: 'obs-relay', ingestPort })
+      const setup = (await (await api.get('/api/livestream/source/obs')).json())
+        .data
+      expect(setup).toMatchObject({ obsVersion: '27.2.4', obsTooOld: true })
+      const refused = await api.post('/api/livestream/source/obs/use-church-hub')
+      expect(refused.status()).toBe(409)
+      expect(obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
+    } finally {
+      obs.setObsVersion('31.0.2')
+    }
+  })
+})
+
 async function callerWithoutTheKeyGetsNothing() {
   await api.put('/api/livestream/source/config', {
     data: { source: 'obs-relay', ingestPort },

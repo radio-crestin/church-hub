@@ -22,13 +22,18 @@ import { checksTimingBudgets } from './helpers/timing-budgets'
  * desktop server starts and answers as fast as ever, presenting works,
  * phones on the church Wi-Fi connect directly, and all the app shows is a
  * quiet "Changes not synced" row. When the backend is back, the changes
- * kept meanwhile go out once.
+ * kept meanwhile go out once and phones away from the church reach the
+ * computer over WebRTC again.
  */
 
-// The LAN stand-in's name (lan-address.ts).
+// The LAN stand-in's name (lan-address.ts), and real WebRTC addresses for
+// the phone away from the church (remote-access.spec.ts).
 test.use({
   launchOptions: {
-    args: [`--host-resolver-rules=MAP ${LAN_HOST} 127.0.0.1`],
+    args: [
+      `--host-resolver-rules=MAP ${LAN_HOST} 127.0.0.1`,
+      '--disable-features=WebRtcHideLocalIpsWithMdns',
+    ],
   },
 })
 
@@ -48,6 +53,8 @@ const PAGE_READS = [
   '/api/backend/status',
   '/api/backup/cloud/status',
 ]
+/** The computer's address on the church Wi-Fi, out of reach (a phone away). */
+const UNREACHABLE_COMPUTER = 'http://127.0.0.1:9'
 
 const s3 = new FakeS3()
 const service = new SyncService()
@@ -375,5 +382,38 @@ test.describe
         { timeout: 30_000 },
       )
       await page.close()
+    })
+
+    test('the relay back after a restart that forgot the room: a phone away from the church connects over WebRTC', async ({
+      browser,
+    }) => {
+      // The backend restarts: its rooms live in memory and are gone.
+      await service.dispose()
+      await service.start(s3.endpoint, {
+        SYNC_COMPACT_AFTER: '100000',
+        ALLOWED_ORIGINS: server.baseURL,
+      })
+      // The computer finds its room gone and opens it again within 30 s.
+      const roomOpen = async () =>
+        (
+          (await (
+            await fetch(`${backend.url}/signal/${room.secret}/check`)
+          ).json()) as { active: boolean }
+        ).active
+      await expect.poll(roomOpen, { timeout: 90_000 }).toBe(true)
+      await withPhoneUser(async ({ name, token }) => {
+        const { phone, app } = await openPairedPhone(
+          browser,
+          {
+            token,
+            pairing: { relay: backend.url, room: room.secret },
+            computer: UNREACHABLE_COMPUTER,
+          },
+          server.baseURL,
+        )
+        await expectPhoneAs(app, UNREACHABLE_COMPUTER, { name, token })
+        await phone.close()
+      })
+      expect((await backendStatus()).relay.unreachableSince).toBeNull()
     })
   })

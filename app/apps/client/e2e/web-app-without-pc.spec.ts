@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib'
 import {
   type APIRequestContext,
   type BrowserContext,
@@ -56,6 +57,30 @@ async function syncPcUntil(
     .toBe(true)
 }
 
+/** The bucket's snapshot and segments: the church's library. */
+const LIBRARY_FILES = /\/(snap|log)\//
+/** Rows a start's seeds create (default roles, admin, categories, settings): never a phone's to send. */
+const SEEDED_TYPES = ['role', 'user', 'song_category', 'setting']
+
+const segmentKeys = () =>
+  [...s3.objects.keys()].filter((key) => key.includes('/log/'))
+
+/** The row types a segment in the bucket changed. */
+function changedTypes(key: string): string[] {
+  const body = s3.objects.get(key)
+  if (!body) return []
+  const segment = JSON.parse(gunzipSync(body).toString('utf8')) as {
+    changes: { type: string }[]
+  }
+  return segment.changes.map((change) => change.type)
+}
+
+async function superAdminId(api: APIRequestContext) {
+  const users = (await (await api.get('/api/auth/local-users')).json())
+    .data as { id: number; isSuperAdmin: boolean }[]
+  return users.find((user) => user.isSuperAdmin)?.id
+}
+
 async function songTitle(api: APIRequestContext, id: number) {
   return (await (await api.get(`/api/songs/${id}`)).json()).data?.title
 }
@@ -76,6 +101,8 @@ test.describe
     let songId = 0
     let scheduleId = 0
     let joinUrl = ''
+    /** The bucket's segments before the phone joined: the PC's. */
+    let pcSegments = new Set<string>()
     /** One phone: its browser keeps the church (OPFS, local storage). */
     let phone: BrowserContext
     let phonePage: Page
@@ -124,11 +151,8 @@ test.describe
         data: { serviceUrl },
       })
       expect(connected.status()).toBe(200)
-      const users = (await (await api.get('/api/auth/local-users')).json())
-        .data as { id: number; isSuperAdmin: boolean }[]
-      const admin = users.find((user) => user.isSuperAdmin)
       const device = await api.post('/api/sync/cloud/devices', {
-        data: { userId: admin?.id, name: 'E2E phone' },
+        data: { userId: await superAdminId(api), name: 'E2E phone' },
       })
       expect(device.status()).toBe(201)
       joinUrl = (await device.json()).data.joinUrl
@@ -152,8 +176,19 @@ test.describe
     }) => {
       phone = await browser.newContext({ ...devices['Pixel 7'] })
       phonePage = await phone.newPage()
-      await phonePage.goto(joinUrl)
-      await waitForApp(phonePage)
+      pcSegments = new Set(segmentKeys())
+      // Reopened before its first sync read the church: its database, and
+      // its start's seeds, open again before the church's rows arrive.
+      s3.holdBack = LIBRARY_FILES
+      try {
+        await phonePage.goto(joinUrl)
+        await waitForApp(phonePage)
+        await phonePage.reload()
+        await waitForApp(phonePage)
+      } finally {
+        s3.release()
+        s3.holdBack = null
+      }
       await expect(phonePage).toHaveURL(new RegExp(`^${publicApp.url}/`))
 
       // The church's library, from its bucket: its song and its program,
@@ -216,6 +251,12 @@ test.describe
           { timeout: 90_000, intervals: [1000, 2000] },
         )
         .toBe(true)
+      // Only its edits went up: none of its start's seeds.
+      const sent = segmentKeys()
+        .filter((key) => !pcSegments.has(key))
+        .flatMap(changedTypes)
+      expect(sent).toContain('song')
+      expect(sent.filter((type) => SEEDED_TYPES.includes(type))).toEqual([])
       await test.step('the PC starts again and pulls the phone’s edits', async () => {
         await pc.start(pcEnv())
         const api = await pc.adminRequest()
@@ -227,6 +268,38 @@ test.describe
         )
         await api.dispose()
       })
+    })
+
+    test('an old link (a released version’s) still joins; the read path in it is never read', async ({
+      browser,
+    }) => {
+      const api = await pc.adminRequest()
+      const minted = await api.post('/api/sync/cloud/devices', {
+        data: { userId: await superAdminId(api), name: 'E2E old-link phone' },
+      })
+      await api.dispose()
+      expect(minted.status()).toBe(201)
+      const { churchId, token } = (await minted.json()).data
+      // The read path's secret is the service's to name: a wrong one joins.
+      const fragment = new URLSearchParams({
+        c: `${churchId}-${'x'.repeat(43)}`,
+        t: token,
+        s: serviceUrl,
+      })
+      const oldPhone = await browser.newContext({ ...devices['Pixel 7'] })
+      try {
+        const page = await oldPhone.newPage()
+        await page.goto(`${publicApp.url}/join#${fragment}`)
+        await waitForApp(page)
+        // It runs under the church's address, as a short link's phone does.
+        const slug = new URL(joinUrl).pathname.split('/')[1]
+        await expect(page).toHaveURL(new RegExp(`^${publicApp.url}/${slug}/`))
+        await expect
+          .poll(() => findSong(page, songTitleFromPhone), { timeout: 120_000 })
+          .toBeTruthy()
+      } finally {
+        await oldPhone.close()
+      }
     })
 
     test('the phone leaves its church: it opens as a guest on the Church Hub library, and presents on a display it opens', async () => {
