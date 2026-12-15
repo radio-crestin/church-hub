@@ -70,6 +70,9 @@ export interface ProposalRecord {
   decidedBy: string | null
 }
 
+/** What a chat card shows of a proposal (its sender is the proposer). */
+export type ProposalCard = Omit<ProposalRecord, 'proposedBy' | 'decidedAt'>
+
 /** A proposal as the API gives it: a passage's verses with it. */
 export interface Proposal extends ProposalRecord {
   verses: ProposalVerse[]

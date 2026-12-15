@@ -10,13 +10,7 @@ import { useSendChatMessage } from '../hooks/useSendChatMessage'
 import type { ChatMessage } from '../types'
 
 const proposalCard = (message: ChatMessage) =>
-  message.proposalId && (
-    <ProposalChatCard
-      proposalId={message.proposalId}
-      proposal={message.proposal ?? null}
-      title={message.text}
-    />
-  )
+  message.proposal && <ProposalChatCard proposal={message.proposal} />
 
 interface ChatConversationProps {
   roomId: number

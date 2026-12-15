@@ -36,6 +36,8 @@ export type AnimationKey = (typeof ANIMATION_KEYS)[number]['key']
 
 interface AnimationControlsProps {
   config: Partial<Record<AnimationKey, AnimationConfig>>
+  /** Only how the element comes in: it leaves with another one */
+  entriesOnly?: boolean
   onChange: (key: AnimationKey, animation: AnimationConfig) => void
 }
 
@@ -65,8 +67,12 @@ function withType(
  */
 export function AnimationControls({
   config,
+  entriesOnly = false,
   onChange,
 }: AnimationControlsProps) {
+  const keys = entriesOnly
+    ? ANIMATION_KEYS.filter(({ enters }) => enters)
+    : ANIMATION_KEYS
   const { t } = useTranslation('presentation')
   const optionsFor = (enters: boolean) =>
     [...ANIMATION_TYPES, ...(enters ? [TYPEWRITER_TYPE] : [])].map(
@@ -75,7 +81,7 @@ export function AnimationControls({
 
   return (
     <div className="space-y-4">
-      {ANIMATION_KEYS.map(({ key, described, enters }, index) => {
+      {keys.map(({ key, described, enters }, index) => {
         const animation = config[key] ?? FACTORY_TRANSITIONS[key]
         const types = animation.type === 'typewriter'
         return (

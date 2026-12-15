@@ -31,8 +31,7 @@
     "presented": "Shown on screen",
     "queued": "Added for later",
     "dismissed": "Dismissed",
-    "withdrawn": "Withdrawn",
-    "expired": "Expired"
+    "withdrawn": "Withdrawn"
   },
   "actions": {
     "presentNow": "Present now",
