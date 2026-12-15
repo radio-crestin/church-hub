@@ -10,6 +10,7 @@ import {
   usePresentationState,
   useShowSlide,
 } from './index'
+import { useCanPresent } from './useCanPresent'
 
 interface UseKeyboardShortcutsOptions {
   /**
@@ -25,7 +26,8 @@ interface UseKeyboardShortcutsOptions {
 
 /**
  * Global keyboard shortcuts for presentation navigation
- * Registered at PRESENTATION priority (lowest) so page-specific handlers take precedence
+ * Registered at PRESENTATION priority (lowest) so page-specific handlers take precedence.
+ * None for who may not present: their keys change nothing on the screens.
  */
 export function useKeyboardShortcuts({
   liveProgram = null,
@@ -34,6 +36,7 @@ export function useKeyboardShortcuts({
   const navigateTemporary = useNavigateTemporary()
   const clearSlide = useClearSlide()
   const showSlide = useShowSlide()
+  const canPresent = useCanPresent()
 
   // Determine if we have content to navigate (song slides or temporary content)
   const hasNavigableContent =
@@ -123,6 +126,6 @@ export function useKeyboardShortcuts({
     'presentation-navigation',
     KEYBOARD_PRIORITY.PRESENTATION,
     handleKeyDown,
-    true,
+    canPresent,
   )
 }

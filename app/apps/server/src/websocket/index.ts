@@ -626,6 +626,32 @@ export function broadcastSyncApplied(appliedCount: number) {
 }
 
 /**
+ * The proposals to the control room changed (one sent, answered or taken
+ * back). Nothing else: a page that may see them reads them again from
+ * GET /api/proposals, which checks who asks.
+ */
+export type ProposalsChangedMessage = {
+  type: 'proposals_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the proposals changed; see ProposalsChangedMessage. */
+export function broadcastProposalsChanged() {
+  const message = JSON.stringify({
+    type: 'proposals_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ProposalsChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * More of the church's library went in during its first sync: the pages
  * read again only the songs lists still at their first page.
  */
@@ -1465,6 +1491,31 @@ export function broadcastTranslationAudioOutput(
 // Register callback to broadcast song updates when songs are presented
 // This avoids circular dependencies between websocket and presentation-state modules
 setOnSongPresentedCallback(broadcastSongUpdated)
+
+/**
+ * A message was sent in the chat (service/chat). The messages stay behind
+ * /api/chat (chat.use): a page that may read them asks there again.
+ */
+export type ChatChangedMessage = {
+  type: 'chat_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the chat has a new message; see ChatChangedMessage. */
+export function broadcastChatChanged() {
+  const message = JSON.stringify({
+    type: 'chat_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ChatChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
 
 /**
  * The mixer changed: its connection (`status`), a strip (`strips`), or the

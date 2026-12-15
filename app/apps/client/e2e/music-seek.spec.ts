@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
+import { stopMusic } from './helpers/stop-music'
 import { FAKE_AUDIO_PORT } from '../playwright.config'
 
 /**
@@ -22,6 +23,8 @@ test.beforeAll(async () => {
   stopFakeAudio = await startFakeAudioServer()
 })
 test.afterAll(() => stopFakeAudio?.())
+// The next spec on this server starts with no music playing.
+test.afterEach(({ page }) => stopMusic(page))
 
 async function seeksSent(page: Page): Promise<number[]> {
   const response = await page.request.get(

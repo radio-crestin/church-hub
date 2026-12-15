@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { startFakeAudioServer } from './helpers/fake-audio'
 import { buildMidiFile } from './helpers/midi-file'
+import { stopMusic } from './helpers/stop-music'
 
 /**
  * MIDI music with synced verses (T-185): a song item of a presentation gets
@@ -18,6 +19,8 @@ test.beforeAll(async () => {
   stopFakeAudio = await startFakeAudioServer()
 })
 test.afterAll(() => stopFakeAudio?.())
+// The next spec on this server starts with no music playing.
+test.afterEach(({ page }) => stopMusic(page))
 
 async function createMidiPresentation(request: APIRequestContext) {
   const title = `E2E MIDI ${Date.now()}`

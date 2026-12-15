@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite'
 import {
   type APIRequestContext,
   type Browser,
@@ -160,7 +161,7 @@ test('signed in as Public, the songs and the Bible open and everything else is r
   }
 })
 
-test('signed in as Worship team, the presentations open too, read only', async ({
+test('signed in as Worship team, the presentations open too, and only they can be written', async ({
   playwright,
 }) => {
   const guest = await signedInAs(playwright, WORSHIP_TEAM_NAME)
@@ -178,10 +179,11 @@ test('signed in as Worship team, the presentations open too, read only', async (
     expect(
       (await guest.get('/api/settings/app_settings/appearance')).status(),
     ).toBe(403)
-    const edit = await guest.post('/api/schedules', {
-      data: { title: `E2E Worship team may not add ${Date.now()}` },
+    // Presentations they make (worship-team-read-only.api.spec); songs not.
+    const song = await guest.post('/api/songs', {
+      data: { title: `E2E Worship team may not add ${Date.now()}`, slides: [] },
     })
-    expect(edit.status()).toBe(403)
+    expect(song.status()).toBe(403)
   } finally {
     await guest.dispose()
   }
@@ -189,10 +191,15 @@ test('signed in as Worship team, the presentations open too, read only', async (
 
 test('each sees only its pages in the navigation', async ({ browser }) => {
   const pages = [
-    { name: PUBLIC_NAME, shown: ['songs', 'bible'], hidden: ['schedules'] },
     {
+      name: PUBLIC_NAME,
+      shown: ['songs', 'bible'],
+      hidden: ['schedules', 'present', 'gallery'],
+    },
+    {
+      // The control room too, to follow the screens.
       name: WORSHIP_TEAM_NAME,
-      shown: ['songs', 'bible', 'schedules'],
+      shown: ['songs', 'bible', 'schedules', 'present'],
       hidden: [],
     },
   ]
@@ -209,7 +216,7 @@ test('each sees only its pages in the navigation', async ({ browser }) => {
       for (const id of shown) {
         await expect(page.getByTestId(`sidebar-link-${id}`), name).toBeVisible()
       }
-      for (const id of [...hidden, 'present', 'gallery', 'settings']) {
+      for (const id of [...hidden, 'settings']) {
         await expect(page.getByTestId(`sidebar-link-${id}`), name).toHaveCount(
           0,
         )
@@ -313,4 +320,53 @@ test('an update brings a missing account once, named in the app language of the 
     en.defaultAccounts.worship_team,
   )
   expect(await usersNamed(PUBLIC_NAME)).toEqual([])
+})
+
+/** The screens, which an update gave Worship team. */
+const SCREEN_PERMISSIONS = ['control_room.view', 'displays.view']
+
+function worshipTeamId(db: DatabaseSync): number {
+  return (
+    db
+      .prepare('SELECT id FROM users WHERE uuid = ?')
+      .get(WORSHIP_TEAM_ACCOUNT.uuid) as { id: number }
+  ).id
+}
+
+/** Worship team without the screens, as the church left it or an older version did. */
+function takeScreens(db: DatabaseSync, { neverGranted = false } = {}) {
+  // An older version's, not an edit: the sync triggers stay quiet.
+  if (neverGranted) db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
+  const id = worshipTeamId(db)
+  for (const permission of SCREEN_PERMISSIONS) {
+    db.prepare(
+      'DELETE FROM user_permissions WHERE user_id = ? AND permission = ?',
+    ).run(id, permission)
+    if (neverGranted) {
+      db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+        `user_permission:${WORSHIP_TEAM_ACCOUNT.key}:${permission}`,
+      )
+    }
+  }
+  db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
+}
+
+async function worshipTeamPermissions(): Promise<string[]> {
+  const [user] = await usersNamed(en.defaultAccounts.worship_team)
+  return user.permissions
+}
+
+test('an update gives Worship team the screens once; one the church took away stays away', async () => {
+  // A version before the screens: the update grants them.
+  await restartPc((db) => takeScreens(db, { neverGranted: true }))
+  expect(sorted(await worshipTeamPermissions())).toEqual(
+    sorted(WORSHIP_TEAM_ACCOUNT.permissions),
+  )
+
+  // The church took them away afterwards: a restart doesn't bring them back.
+  await restartPc((db) => takeScreens(db))
+  const kept = await worshipTeamPermissions()
+  for (const permission of SCREEN_PERMISSIONS) {
+    expect(kept).not.toContain(permission)
+  }
 })

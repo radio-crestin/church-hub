@@ -242,6 +242,55 @@ test.describe
       await phone.close()
     })
 
+    test('the worship team proposes from a joined phone, and the PC gets it', async ({
+      browser,
+      request,
+    }) => {
+      const user = await request.post('/api/users', {
+        data: {
+          name: `E2E WebRTC worship ${Date.now()}`,
+          permissions: ['songs.view', 'control_room.propose'],
+        },
+      })
+      const proposerId = (await user.json()).data.user.id as number
+      const minted = await request.post('/api/sync/cloud/devices', {
+        data: { userId: proposerId, name: 'E2E worship phone' },
+      })
+      expect(minted.status()).toBe(201)
+      const title = `E2E Proposed over WebRTC ${Date.now()}`
+      const songId = await saveSong(request, { title, lyrics: 'Propose me' })
+      const phone = await browser.newContext({ ...devices['Pixel 7'] })
+      try {
+        const page = await phone.newPage()
+        await page.goto((await minted.json()).data.joinUrl)
+        await waitForApp(page)
+        expect(await onThePc(page)).toBe(true)
+
+        // The song's page under the church's address, reached over the PC.
+        const { origin, pathname } = new URL(page.url())
+        const slug = pathname.split('/')[1]
+        await page.goto(`${origin}/${slug}/songs/${songId}`)
+        await waitForApp(page)
+        expect(await onThePc(page)).toBe(true)
+        await page.getByTestId('propose-button').click()
+        const dialog = page.getByTestId('propose-dialog')
+        await dialog.getByTestId('propose-note').fill('From the phone')
+        await dialog.getByRole('button').last().click()
+        await expect(dialog).toBeHidden()
+
+        const { data } = await (await request.get('/api/proposals')).json()
+        const proposal = (
+          data as { id: string; title: string; note: string }[]
+        ).find((p) => p.title === title)
+        expect(proposal?.note).toBe('From the phone')
+        await request.post(`/api/proposals/${proposal?.id}/dismiss`)
+      } finally {
+        await phone.close()
+        await request.delete(`/api/users/${proposerId}`)
+        await request.delete(`/api/songs/${songId}`)
+      }
+    })
+
     test('a screen link from the PC is short, and a TV opens the PC’s screen by it', async ({
       browser,
       page,

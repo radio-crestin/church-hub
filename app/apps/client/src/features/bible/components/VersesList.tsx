@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -15,9 +14,9 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCanPresent } from '~/features/presentation/hooks/useCanPresent'
 import { useFontScale } from '~/hooks/useFontScale'
 import { FontSizeButtons } from '~/ui/button'
-import { KeyboardShortcutBadge } from '~/ui/kbd'
 import {
   type ContextMenuContent,
   type ContextMenuItem,
@@ -50,7 +49,6 @@ interface VersesListProps {
     bookId?: number,
     bookName?: string,
   ) => void
-  onGoBack: () => void
   onLoadPrevious: () => void
   onLoadNext: () => void
   canLoadPrevious: boolean
@@ -75,7 +73,6 @@ export function VersesList({
   isLoading,
   selectedTranslations,
   onSelectVerse,
-  onGoBack,
   onLoadPrevious,
   onLoadNext,
   canLoadPrevious,
@@ -411,6 +408,7 @@ export function VersesList({
   )
 
   const verseMenu = useContextMenu('verse-context-menu')
+  const canPresent = useCanPresent()
 
   const getVerseMenu = useCallback(
     (
@@ -420,24 +418,28 @@ export function VersesList({
     ): ContextMenuContent => ({
       label: `${verse.bookName} ${verse.chapter}:${verse.verse}`,
       items: [
-        {
-          id: 'present',
-          label: t('contextMenu.present'),
-          icon: <MonitorPlay strokeWidth={1.5} />,
-          shortcut: 'Enter',
-          onSelect: () =>
-            handleVerseClick(
-              verseIndex,
-              chapterData.chapter,
-              chapterData.bookId,
-              chapterData.bookName,
-            ),
-          testId: 'verse-menu-present',
-        },
+        ...(canPresent
+          ? [
+              {
+                id: 'present',
+                label: t('contextMenu.present'),
+                icon: <MonitorPlay strokeWidth={1.5} />,
+                shortcut: 'Enter',
+                onSelect: () =>
+                  handleVerseClick(
+                    verseIndex,
+                    chapterData.chapter,
+                    chapterData.bookId,
+                    chapterData.bookName,
+                  ),
+                testId: 'verse-menu-present',
+              },
+            ]
+          : []),
         ...(verseMenuItems?.(verse) ?? []),
       ],
     }),
-    [t, handleVerseClick, verseMenuItems],
+    [t, canPresent, handleVerseClick, verseMenuItems],
   )
 
   // The Menu key (or Shift+F10) opens the menu of the verse the page has in
@@ -477,33 +479,24 @@ export function VersesList({
 
   return (
     <div className="flex flex-col h-full">
+      {/* As over the song's verses: the text size left, the way to the
+          verse on screen right; the way back is in the page's bar. */}
       <div className="flex items-center justify-between mb-3">
-        <button
-          type="button"
-          onClick={onGoBack}
-          className="flex items-center gap-1.5 text-sm text-fg-label hover:text-fg transition-colors"
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} />
-          {t('navigation.back')}
-          <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
-        </button>
-        <div className="flex items-center gap-1">
-          {presentedIndex !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                if (highlightedRef.current) {
-                  smoothScrollIntoView(highlightedRef.current, 'center')
-                }
-              }}
-              className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={t('navigation.scrollToVerse')}
-            >
-              <LocateFixed size={16} strokeWidth={1.5} />
-            </button>
-          )}
-          <FontSizeButtons fontScale={fontScale} testIdPrefix="bible-font" />
-        </div>
+        <FontSizeButtons fontScale={fontScale} testIdPrefix="bible-font" />
+        {presentedIndex !== null && (
+          <button
+            type="button"
+            onClick={() => {
+              if (highlightedRef.current) {
+                smoothScrollIntoView(highlightedRef.current, 'center')
+              }
+            }}
+            className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
+            title={t('navigation.scrollToVerse')}
+          >
+            <LocateFixed size={16} strokeWidth={1.5} />
+          </button>
+        )}
       </div>
 
       <div

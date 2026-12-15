@@ -10,7 +10,7 @@ const consoleKind = {
   type: 'string',
   enum: ['x32', 'xair', 'practice'],
   description:
-    '`x32`: an X32 or M32 (OSC port 10023). `xair`: an X Air XR12/16/18 or MR18 (10024). `practice`: the built-in practice mixer, an offline X32 with a small band, for demos and tests.',
+    '`x32`: an X32 or M32 (OSC port 10023). `xair`: an X Air XR12/16/18 or MR18 (10024). `practice`: the demo mixer, an X32 simulated in the server (never on the network) with a church’s channels, for trying Mixing, the landing’s demo and tests.',
 }
 
 const status = {
@@ -117,18 +117,87 @@ export const mixingPaths = {
       },
     },
   },
+  '/api/mixing/settings': {
+    get: {
+      tags: ['Mixing'],
+      summary: 'Settings of a part of the console',
+      description:
+        "Every setting under a path of the connected console, with what it is (its description, type, range and unit, from the console's parameter table), the mix parameter that sets it (`target` and `param`, as POST /api/mixing/apply and the mixes take it) and the value the console has now. Needs `mixing.view`.",
+      security,
+      parameters: [
+        {
+          name: 'prefix',
+          in: 'query',
+          required: true,
+          schema: {
+            type: 'string',
+            examples: ['ch/01', 'bus/02', 'fx/1', 'dca'],
+          },
+          description:
+            'A strip (`ch/01`, `bus/01`, `main/st`, `lr`), an effect (`fx/1`), the DCAs (`dca`), the mute groups (`config/mute`). At most 400 settings at once.',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'The settings',
+          content: json({
+            type: 'object',
+            properties: {
+              data: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    target: mixValue.properties.target,
+                    param: mixValue.properties.param,
+                    address: { type: 'string', example: '/ch/01/eq/1/g' },
+                    description: { type: 'string' },
+                    type: {
+                      type: 'object',
+                      description:
+                        '`kind`: string, enum (`values`), int (`min`, `max`), linf (`min`, `max`, `step`), logf (`min`, `max`, `steps`), level (`minDb`, `maxDb`) or bitmap (`bits`).',
+                    },
+                    unit: { type: 'string', example: 'dB' },
+                    value: mixValue.properties.value,
+                    access: {
+                      type: 'string',
+                      enum: ['mix', 'setup', 'confirm'],
+                      description:
+                        "Who may set it: `mix` with `mixing.control` (fader, mute, pan, EQ, dynamics, gate, sends, insert switch, DCAs, mute groups); `setup` with `mixing.setup` (the rest of the console); `confirm` with `mixing.setup` and `confirm: true` each time (routing, outputs, a strip's source, preamp gain, 48 V), never kept in a mix.",
+                    },
+                  },
+                },
+              },
+            },
+          }),
+        },
+        '400': { description: 'Not a path', content: errorBody },
+        '409': {
+          description: 'The mixer is not connected',
+          content: errorBody,
+        },
+      },
+    },
+  },
   '/api/mixing/apply': {
     post: {
       tags: ['Mixing'],
       summary: 'Change the mix',
       description:
-        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first: a channel or bus the console lacks, or a level out of range, refuses the request (400) and writes nothing. There is no raw OSC. Needs `mixing.control`.",
+        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first: a channel or bus the console lacks, a fader out of range, or a value of the wrong kind (a number setting takes only a finite number, held to its range; text only a text or choice setting) refuses the request (400) and writes nothing. There is no raw OSC. Needs `mixing.control`; a setting outside the mix families (`access` in GET /api/mixing/settings) also `mixing.setup`, and routing, outputs, preamp gain and 48 V also `confirm: true`.",
       security,
       requestBody: {
         required: true,
         content: json({
           type: 'object',
-          properties: { changes: { type: 'array', items: mixValue } },
+          properties: {
+            changes: { type: 'array', items: mixValue },
+            confirm: {
+              type: 'boolean',
+              description:
+                'The person confirmed this write: needed for routing, outputs, preamp gain and 48 V.',
+            },
+          },
           required: ['changes'],
           example: {
             changes: [
@@ -158,8 +227,14 @@ export const mixingPaths = {
           description: 'A change the console cannot take',
           content: errorBody,
         },
+        '403': {
+          description:
+            'A setting outside the mix families needs `mixing.setup`',
+          content: errorBody,
+        },
         '409': {
-          description: 'The mixer is not connected',
+          description:
+            'The mixer is not connected, or (`code: confirm_required`) routing, outputs, preamp gain or 48 V without `confirm: true`',
           content: errorBody,
         },
         '502': {

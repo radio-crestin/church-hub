@@ -78,6 +78,7 @@
     "next": "Piesa următoare",
     "play": "Redă",
     "pause": "Pune pe pauză",
+    "stop": "Oprește",
     "resume": "Continuă",
     "volume": "Volum",
     "position": "Poziția în piesă",
@@ -89,12 +90,23 @@
     "removeFromQueue": "Scoate din lista de redare",
     "addSongsToQueue": "Adaugă piese în lista de redare, apoi apasă „Redă”.",
     "order": "Ordinea de redare",
+    "loop": "Repetă lista de redare",
+    "startAtZeroVolume": "Pornește muzica cu volumul la 0",
+    "startAtZeroVolumeHint": "La fiecare pornire, în locul ultimului volum folosit.",
     "orders": {
       "in_order": "În ordine",
       "random": "Aleator",
       "most_played": "Cele mai des redate",
       "least_played": "Cele mai rar redate"
     }
+  },
+  "bar": {
+    "openMusic": "{{title}}, deschide în Muzică"
+  },
+  "controls": {
+    "playTrack": "Redă „{{title}}”",
+    "pauseTrack": "Pune pe pauză „{{title}}”",
+    "volume": "Volumul muzicii"
   },
   "playlist": {
     "title": "Playlisturi",

@@ -103,11 +103,13 @@ class WorkerSocket implements TunnelSocket {
  * browser). Each
  * request counts as in flight until answered: background work (a first
  * sync, the Bible's seed) waits for it (requestPriority); `answer` wraps
- * each (answerDurably: what it wrote is on storage before it answers).
+ * each (answerDurably: what it wrote is on storage before it answers);
+ * `pcOnly` says which routes are refused (the demo's: needsChurchPcInDemo).
  */
 export function workerTarget(
   handleRequest: HandleRequest,
   answer: <T>(request: () => Promise<T>) => Promise<T> = (request) => request(),
+  pcOnly: (pathname: string) => boolean = needsChurchPc,
 ): TunnelTarget {
   const server = {
     port: 0,
@@ -117,7 +119,7 @@ export function workerTarget(
   return {
     origin: ORIGIN,
     fetch: async (url, init) => {
-      if (needsChurchPc(url.pathname)) return needsChurchPcResponse()
+      if (pcOnly(url.pathname)) return needsChurchPcResponse()
       // Counted, so background work (a first sync) waits for it.
       return trackRequest(() =>
         answer(() =>

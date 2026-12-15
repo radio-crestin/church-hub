@@ -371,6 +371,7 @@
         "users": "User management",
         "song_key": "Song keys",
         "logs": "Logs",
+        "chat": "Messages",
         "mixing": "Mixing"
       },
       "permissionLabels": {
@@ -391,6 +392,7 @@
         "bible.present_now": "Show Bible verses now",
         "control_room.view": "Access the control room",
         "control_room.control": "Control what’s on screen",
+        "control_room.propose": "Propose songs and verses to the control room",
         "programs.view": "View presentations",
         "programs.create": "Create presentations",
         "programs.edit": "Edit presentations",
@@ -416,6 +418,7 @@
         "song_key.edit": "Edit song keys",
         "logs.view": "View app logs",
         "logs.clear": "Clear app logs",
+        "chat.use": "Read and send messages",
         "mixing.view": "View the mixer",
         "mixing.control": "Change the sound on the mixer",
         "mixing.setup": "Choose and connect the mixer"

@@ -14,7 +14,8 @@
     "liveTranslation": "Traducere live",
     "kiosk": "Kiosk",
     "settings": "Setări",
-    "admin": "Administrare"
+    "admin": "Administrare",
+    "chat": "Mesaje"
   },
   "actions": {
     "collapse": "Restrânge",
@@ -46,7 +47,8 @@
   },
   "tabs": {
     "present": "Proiecție",
-    "more": "Mai multe"
+    "more": "Mai multe",
+    "moreUnread": "Mai multe, mesaje necitite"
   },
   "groups": {
     "live": "Live",

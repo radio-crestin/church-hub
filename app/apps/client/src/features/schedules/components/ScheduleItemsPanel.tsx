@@ -354,7 +354,12 @@ export function ScheduleItemsPanel({
           item={contextMenu.item}
           position={contextMenu.position}
           onClose={handleCloseContextMenu}
-          onEdit={handleEditFromContextMenu}
+          // A song's edit is its own editor's: none without onEditSong.
+          onEdit={
+            contextMenu.item.itemType === 'song' && !onEditSong
+              ? undefined
+              : handleEditFromContextMenu
+          }
           onDelete={handleDeleteFromContextMenu}
           onChangeSong={onChangeSong}
           onEditKeyLine={onEditKeyLine}

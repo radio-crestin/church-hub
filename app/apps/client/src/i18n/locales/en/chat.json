@@ -1,0 +1,26 @@
+{
+  "title": "Messages",
+  "description": "Between the worship team and the control room.",
+  "empty": {
+    "title": "No messages yet.",
+    "hint": "Write to the control room or the worship team. Messages are kept for 30 days."
+  },
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "you": "You",
+  "controlRoom": "Control room",
+  "composer": {
+    "label": "Message",
+    "placeholder": "Write a message",
+    "send": "Send"
+  },
+  "errors": {
+    "load": "Couldn’t load the messages.",
+    "tooFast": "Too many messages at once. Wait a moment.",
+    "failed": "Couldn’t send the message. Try again."
+  },
+  "panel": {
+    "unread_one": "{{count}} new message",
+    "unread_other": "{{count}} new messages"
+  }
+}

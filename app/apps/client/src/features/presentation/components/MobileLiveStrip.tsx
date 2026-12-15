@@ -1,9 +1,7 @@
-import { ChevronLeft, ChevronRight, EyeOff } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-
-import { ContentTypeButton } from './ContentTypeButton'
+import { PhoneLiveBar } from './PhoneLiveBar'
 import {
   type LiveProgramSteps,
+  useCanPresent,
   useClearSlide,
   useMoveLive,
   usePresentationState,
@@ -18,57 +16,39 @@ interface MobileLiveStripProps {
 }
 
 /**
- * What is on the screens, above the phone's tab bar on every page: its name
- * (a tap opens it, with the preview and every slide) and previous, next and
- * hide, so the operator never has to leave the page they are on.
+ * What is on the screens, above the phone's tab bar on every page without a
+ * bar of its own: the shared live row, with its small picture and name, and
+ * previous, hide and next, so the operator never has to leave the page they
+ * are on. Who may not present sees the picture and the name only.
  */
 export function MobileLiveStrip({ liveProgram }: MobileLiveStripProps) {
-  const { t } = useTranslation('bible')
   const { data: state } = usePresentationState()
-  const { goNext, goPrev } = useMoveLive(liveProgram)
+  const { goNext, goPrev, isMoving } = useMoveLive(liveProgram)
   const clearSlide = useClearSlide()
+  const canPresent = useCanPresent()
 
-  const content = state?.temporaryContent
-  if (!content || state.isHidden) return null
-
-  const buttonClass =
-    'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-label active:bg-hover'
+  if (!state?.temporaryContent || state.isHidden) return null
 
   return (
-    <div
-      data-testid="mobile-live-strip"
-      className="flex items-center gap-2 px-3 py-2 bg-panel border-t border-line"
-    >
-      <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-live" />
-      <div className="flex min-w-0 flex-1">
-        <ContentTypeButton temporaryContent={content} />
-      </div>
-      <button
-        type="button"
-        onClick={goPrev}
-        aria-label={t('controls.prev')}
-        className={buttonClass}
-      >
-        <ChevronLeft size={20} strokeWidth={1.5} />
-      </button>
-      <button
-        type="button"
-        onClick={goNext}
-        aria-label={t('controls.next')}
-        data-testid="mobile-live-strip-next"
-        className={buttonClass}
-      >
-        <ChevronRight size={20} strokeWidth={1.5} />
-      </button>
-      <button
-        type="button"
-        onClick={() => clearSlide.mutate()}
-        aria-label={t('controls.hide')}
-        data-testid="mobile-live-strip-hide"
-        className={buttonClass}
-      >
-        <EyeOff size={20} strokeWidth={1.5} />
-      </button>
-    </div>
+    <PhoneLiveBar
+      containerTestId="mobile-live-strip"
+      testId="mobile-live-strip"
+      showsThumbnail
+      controls={
+        canPresent
+          ? {
+              prev: { go: goPrev, can: true, busy: isMoving },
+              next: { go: goNext, can: true, busy: isMoving },
+              middle: {
+                hide: {
+                  onClick: () => clearSlide.mutate(),
+                  can: true,
+                  busy: clearSlide.isPending,
+                },
+              },
+            }
+          : undefined
+      }
+    />
   )
 }

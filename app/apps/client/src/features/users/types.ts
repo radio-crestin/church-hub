@@ -23,6 +23,7 @@ export type BuiltInPermission =
   // Control Room
   | 'control_room.view'
   | 'control_room.control'
+  | 'control_room.propose'
   // Programs/Schedules
   | 'programs.view'
   | 'programs.create'
@@ -55,6 +56,8 @@ export type BuiltInPermission =
   // Application Logs (view the local log files / clear them)
   | 'logs.view'
   | 'logs.clear'
+  // Messages: the chat between the worship team and the control room
+  | 'chat.use'
   // Mixing (the sound console): read it, change its sound, choose which one
   | 'mixing.view'
   | 'mixing.control'
@@ -105,6 +108,7 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   // Control Room
   'control_room.view',
   'control_room.control',
+  'control_room.propose',
   // Programs
   'programs.view',
   'programs.create',
@@ -137,6 +141,8 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   // Application Logs
   'logs.view',
   'logs.clear',
+  // Messages
+  'chat.use',
   // Mixing
   'mixing.view',
   'mixing.control',
@@ -168,7 +174,11 @@ export const PERMISSION_GROUPS = {
     'bible.add_to_queue',
     'bible.present_now',
   ] as Permission[],
-  control_room: ['control_room.view', 'control_room.control'] as Permission[],
+  control_room: [
+    'control_room.view',
+    'control_room.control',
+    'control_room.propose',
+  ] as Permission[],
   programs: [
     'programs.view',
     'programs.create',
@@ -202,6 +212,7 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
+  chat: ['chat.use'] as Permission[],
   mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
 } as const
 
@@ -241,6 +252,7 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'programs.view',
     'programs.import_to_queue',
     'displays.view',
+    'chat.use',
   ],
   viewer: [
     'control_room.view',
@@ -267,7 +279,17 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
   song_key_only: ['song_key.view', 'song_key.edit'],
   // The default accounts' (service/users/defaultAccounts on the server).
   public: ['songs.view', 'bible.view'],
-  worship_team: ['songs.view', 'bible.view', 'programs.view'],
+  worship_team: [
+    'songs.view',
+    'bible.view',
+    'programs.view',
+    'programs.create',
+    'programs.edit',
+    'control_room.view',
+    'displays.view',
+    'chat.use',
+    'control_room.propose',
+  ],
 }
 
 /**
