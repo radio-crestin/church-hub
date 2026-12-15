@@ -3,8 +3,9 @@ import { consoleParameters } from './consoleParameters'
 import { MixingInputError } from './mixingErrors'
 import type { ConsoleKind, MixTarget, MixValue } from '../types'
 
-const MIN_DB = -90
-const MAX_DB = 10
+/** A fader's range in dB (-90 is -∞). */
+export const MIN_DB = -90
+export const MAX_DB = 10
 
 function checkRange(what: string, n: number, max: number) {
   if (!Number.isInteger(n) || n < 1 || n > max) {

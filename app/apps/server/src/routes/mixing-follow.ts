@@ -2,6 +2,7 @@ import {
   MIX_LAYER_PATH,
   MIXING_FOLLOW_PERMISSIONS,
 } from './mixing-follow-permissions'
+import { refuseSettings } from './mixing-setting-access'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -9,6 +10,9 @@ import {
 import {
   MixingInputError,
   MixingNotConnectedError,
+  type MixParam,
+  type MixValue,
+  mixValueKey,
   parseMixParam,
   parseMixValue,
 } from '../service/mixing'
@@ -17,6 +21,7 @@ import {
   followStatus,
   type MixLayerScope,
   patchMixLayer,
+  readMixLayer,
   readMixLayers,
   removeMixLayer,
   saveMixLayer,
@@ -97,8 +102,30 @@ function parseParams(body: Record<string, unknown>) {
   return body.params.map(parseMixValue)
 }
 
-async function answer(req: Request, url: URL): Promise<Response | null> {
+const savedValues = (scope: MixLayerScope, key: string) =>
+  readMixLayer(scope, key)?.values ?? []
+
+/** What saving `after` over `before` changes: values set or changed, and parameters dropped. */
+function changedParams(before: MixValue[], after: MixValue[]): MixParam[] {
+  const keyOf = (value: MixParam) => mixValueKey(value.target, value.param)
+  const was = new Map(before.map((value) => [keyOf(value), value.value]))
+  const kept = new Set(after.map(keyOf))
+  return [
+    ...after.filter((value) => was.get(keyOf(value)) !== value.value),
+    ...before.filter((value) => !kept.has(keyOf(value))),
+  ]
+}
+
+async function answer(
+  req: Request,
+  url: URL,
+  checkPermission: CheckPermission,
+): Promise<Response | null> {
   const { pathname } = url
+  // A mix applies on its own: who may change one is checked like a direct
+  // write. What needs a confirmation is never kept in one (saveMixLayer, 400).
+  const refuse = (params: MixParam[]) =>
+    refuseSettings(params, checkPermission, true)
   if (req.method === 'GET' && pathname === '/api/mixing/mixes') {
     return Response.json({ data: readMixLayers() })
   }
@@ -107,20 +134,29 @@ async function answer(req: Request, url: URL): Promise<Response | null> {
     pathname === '/api/mixing/mixes/default/capture'
   ) {
     const body = await req.json().catch(() => ({}))
-    return Response.json({ data: await captureDefaultMix(parseParams(body)) })
+    const params = parseParams(body)
+    const refused = refuse(params ?? savedValues('default', ''))
+    if (refused) return refused
+    return Response.json({ data: await captureDefaultMix(params) })
   }
   if (req.method === 'PUT' && MIX_LAYER_PATH.test(pathname)) {
     const { scope, key } = layerOf(pathname)
     const values = parseValues(await readJson(req))
+    const refused = refuse(changedParams(savedValues(scope, key), values))
+    if (refused) return refused
     return Response.json({ data: saveMixLayer(scope, key, values) })
   }
   if (req.method === 'PATCH' && MIX_LAYER_PATH.test(pathname)) {
     const { scope, key } = layerOf(pathname)
     const { set, remove } = parsePatch(await readJson(req))
+    const refused = refuse([...set, ...remove])
+    if (refused) return refused
     return Response.json({ data: patchMixLayer(scope, key, set, remove) })
   }
   if (req.method === 'DELETE' && MIX_LAYER_PATH.test(pathname)) {
     const { scope, key } = layerOf(pathname, false)
+    const refused = refuse(savedValues(scope, key))
+    if (refused) return refused
     if (!removeMixLayer(scope, key)) throw new NotFoundError('No such mix')
     return Response.json({ data: { removed: true } })
   }
@@ -166,7 +202,7 @@ export async function handleMixingFollowRoutes(
   )
   if (refused) return refused
   try {
-    const response = await answer(req, url)
+    const response = await answer(req, url, checkPermission)
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)
