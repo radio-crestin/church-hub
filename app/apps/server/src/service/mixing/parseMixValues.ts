@@ -1,5 +1,6 @@
 import { checkSettingValue, findSetting } from './console/checkSettingValue'
 import { MixingInputError } from './console/mixingErrors'
+import { MAX_DB, MIN_DB } from './console/mixValueAddress'
 import { isStripAddress } from './console/settingOfAddress'
 import type { MixSettingPath, MixTarget, MixValue } from './types'
 
@@ -18,6 +19,9 @@ function parseTarget(raw: unknown): MixTarget {
   }
   throw new MixingInputError(`Unknown target kind: ${String(kind)}`)
 }
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
 
 const SETTING_PATH = /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)+$/i
 
@@ -80,13 +84,18 @@ export function parseMixValue(raw: unknown): MixValue {
   if (raw.param === 'on' && typeof raw.value === 'boolean') {
     return { target, param: 'on', value: raw.value }
   }
-  if (raw.param === 'level' && typeof raw.value === 'number') {
+  if (raw.param === 'level' && isFiniteNumber(raw.value)) {
+    if (raw.value < MIN_DB || raw.value > MAX_DB) {
+      throw new MixingInputError(
+        `Level ${raw.value} dB is out of range (${MIN_DB} to ${MAX_DB})`,
+      )
+    }
     return { target, param: 'level', value: raw.value }
   }
   if (isSettingPath(raw.param))
     return parseSetting(target, raw.param, raw.value)
   throw new MixingInputError(
-    'A change sets `on` (true or false), `level` (dB, a number) or a setting of the console (`eq/1/g`, a number or a choice)',
+    'A change sets `on` (true or false), `level` (dB, a finite number) or a setting of the console (`eq/1/g`, a number or a choice)',
   )
 }
 
