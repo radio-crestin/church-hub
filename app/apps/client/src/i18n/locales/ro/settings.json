@@ -850,6 +850,10 @@
           "notice": "Demonstrație. Modificările nu se salvează.",
           "description": "Folosești o biserică de exemplu. Modificările nu se salvează."
         }
+      },
+      "camera": {
+        "hint": "Îndreaptă camera spre codul QR din Church Hub de pe calculatorul bisericii, din Setări › Telefoane.",
+        "typeAddress": "Scrie adresa"
       }
     },
     "kiosk": {

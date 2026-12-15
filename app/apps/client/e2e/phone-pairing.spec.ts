@@ -162,9 +162,8 @@ test('Pairing a phone: the code on Settings › Phones signs it in after one tap
       }, link)
 
       await app.goto('/')
-      // Its first screen: connect to a church computer, then scan.
+      // Its first screen: connecting opens the camera on the code at once.
       await app.getByTestId('phone-start-connect').click()
-      await app.getByTestId('scan-pairing-code').click()
       // Saved, the app reloads onto the computer: read across the reload.
       await expect
         .poll(() =>

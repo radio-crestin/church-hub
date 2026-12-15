@@ -844,6 +844,10 @@
           "notice": "Demo church. Changes won’t be saved.",
           "description": "You’re in the demo church. Changes won’t be saved."
         }
+      },
+      "camera": {
+        "hint": "Point the camera at the QR code in Church Hub on the church computer, under Settings › Phones.",
+        "typeAddress": "Type the address"
       }
     },
     "kiosk": {
