@@ -382,7 +382,7 @@ export const presentationPaths = {
       tags: ['Presentation'],
       summary: 'Navigate within temporary content',
       description:
-        'Navigate to next or previous item within temporary content (verse or song slide). Content presented as a program step moves its scheduleItemIndex along with it, so the program keeps its place.',
+        "Navigate to next or previous item within temporary content (verse or song slide). A verse presented from a Bible topic steps through the topic's passages instead of its chapter, and clears the screen past the topic's last verse. Content presented as a program step moves its scheduleItemIndex along with it, so the program keeps its place.",
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       requestBody: {
         required: true,

@@ -157,7 +157,7 @@ export function ShortcutRecorder({
           onFocus={handleFocus}
           onBlur={handleBlur}
           className={`
-            w-full h-9 text-sm
+            w-full h-9 touch:h-11 text-sm
             border rounded-[10px]
             bg-field
             text-fg
@@ -188,7 +188,7 @@ export function ShortcutRecorder({
       <button
         type="button"
         onClick={onRemove}
-        className="h-8 w-8 inline-flex items-center justify-center text-fg-label hover:text-red-600 dark:hover:text-red-400 hover:bg-hover rounded-lg transition-colors"
+        className="h-8 touch:h-11 touch:w-11 w-8 inline-flex items-center justify-center text-fg-label hover:text-red-600 dark:hover:text-red-400 hover:bg-hover rounded-lg transition-colors"
         title={t(`${translationPrefix}.removeShortcut`)}
       >
         <X size={16} strokeWidth={1.5} />

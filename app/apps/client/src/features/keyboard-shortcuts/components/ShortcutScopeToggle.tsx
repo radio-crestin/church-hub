@@ -45,7 +45,7 @@ export function ShortcutScopeToggle({
           withShortcutScope(shortcuts, shortcut, isSystem ? 'app' : 'system'),
         )
       }
-      className={`flex shrink-0 items-center gap-1.5 h-9 rounded-lg px-2.5 text-xs font-medium transition-colors hover:bg-hover disabled:opacity-50 ${
+      className={`flex shrink-0 items-center gap-1.5 h-9 touch:h-11 rounded-lg px-2.5 text-xs font-medium transition-colors hover:bg-hover disabled:opacity-50 ${
         isSystem ? 'bg-selected text-fg' : 'bg-field text-fg-label'
       }`}
     >

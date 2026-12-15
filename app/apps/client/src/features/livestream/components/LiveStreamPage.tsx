@@ -22,7 +22,7 @@ export function LiveStreamPage() {
   const canViewSettings = usePermissions().hasPermission('settings.view')
 
   return (
-    <div className="flex flex-col gap-4 h-full lg:overflow-hidden overflow-auto scrollbar-thin">
+    <div className="flex flex-col gap-4 h-full lg:overflow-hidden">
       <PageHeader
         title={t('title')}
         actions={

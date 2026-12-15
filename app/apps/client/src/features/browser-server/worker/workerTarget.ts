@@ -16,6 +16,12 @@ import {
 type HandleRequest = (req: Request, server: FetchServer) => Promise<Response>
 
 /**
+ * A church PC route the demo's stand-ins answer themselves (its OBS and
+ * YouTube, demo/startDemoStandIns); null: not one of theirs.
+ */
+export type StandIn = (url: URL, init: RequestInit) => Promise<Response> | null
+
+/**
  * Where the server sees its requests come from: this machine. The page is
  * this device's own app, its only client, as the desktop app's windows are
  * the PC's: what the PC keeps to its own machine (sync, settings) is the
@@ -104,12 +110,14 @@ class WorkerSocket implements TunnelSocket {
  * request counts as in flight until answered: background work (a first
  * sync, the Bible's seed) waits for it (requestPriority); `answer` wraps
  * each (answerDurably: what it wrote is on storage before it answers);
- * `pcOnly` says which routes are refused (the demo's: needsChurchPcInDemo).
+ * `pcOnly` says which routes are refused (the demo's: needsChurchPcInDemo),
+ * after the demo's `standIn` has answered its own.
  */
 export function workerTarget(
   handleRequest: HandleRequest,
   answer: <T>(request: () => Promise<T>) => Promise<T> = (request) => request(),
-  pcOnly: (pathname: string) => boolean = needsChurchPc,
+  pcOnly: (pathname: string, method: string) => boolean = needsChurchPc,
+  standIn?: StandIn,
 ): TunnelTarget {
   const server = {
     port: 0,
@@ -119,7 +127,11 @@ export function workerTarget(
   return {
     origin: ORIGIN,
     fetch: async (url, init) => {
-      if (pcOnly(url.pathname)) return needsChurchPcResponse()
+      const standInAnswer = standIn?.(url, init)
+      if (standInAnswer) return standInAnswer
+      if (pcOnly(url.pathname, init.method ?? 'GET')) {
+        return needsChurchPcResponse()
+      }
       // Counted, so background work (a first sync) waits for it.
       return trackRequest(() =>
         answer(() =>

@@ -119,7 +119,7 @@ export function SongEditor({
     >
       <header
         data-testid="song-editor-header"
-        className="sticky top-0 z-20 -mx-3 -mt-2 flex shrink-0 items-center gap-2 bg-app px-3 pb-2 pt-2 sm:-mx-4 sm:px-4 md:-mx-6 md:-mt-3 md:px-6 md:pt-3 lg:static lg:m-0 lg:p-0"
+        className="touch-targets sticky top-0 z-20 -mx-3 -mt-2 flex shrink-0 items-center gap-2 bg-app px-3 pb-2 pt-2 sm:-mx-4 sm:px-4 md:-mx-6 md:-mt-3 md:px-6 md:pt-3 lg:static lg:m-0 lg:p-0"
       >
         <h1
           data-testid="song-editor-title"
