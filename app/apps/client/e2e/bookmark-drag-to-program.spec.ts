@@ -32,6 +32,17 @@ async function createProgram(request: APIRequestContext, title: string) {
   return (await response.json()).data as { id: number }
 }
 
+/**
+ * Picks the program in the Programe panel, as the operator's last pick. Left
+ * alone, the panel shows the most recently updated program, which on a
+ * shared test server can be another spec's.
+ */
+async function selectProgram(page: Page, scheduleId: number) {
+  await page.addInitScript((id) => {
+    window.localStorage.setItem('songPage.selectedScheduleId', String(id))
+  }, scheduleId)
+}
+
 /** Song ids currently in a program, in order. */
 async function programSongIds(
   request: APIRequestContext,
@@ -56,6 +67,8 @@ async function dragOnto(
   target: Locator,
   yRatio = 0.5,
 ) {
+  // The side panels load one by one: measure once they are all in place.
+  await page.waitForLoadState('networkidle')
   const from = await source.boundingBox()
   const to = await target.boundingBox()
   if (!from || !to) throw new Error('drag source or target is not on screen')
@@ -97,6 +110,7 @@ test.describe('Drag a marked song into a program', () => {
       const open = await createSong(request, `E2E Drag Host ${uniq}`)
       const marked = await createSong(request, `E2E Drag Marked ${uniq}`)
       const program = await createProgram(request, `E2E Drag Program ${uniq}`)
+      await selectProgram(page, program.id)
 
       try {
         await request.delete('/api/song-bookmarks')
@@ -149,6 +163,7 @@ test.describe('Drag a marked song into a program', () => {
           request,
           `E2E List Drag Prog ${uniq}`,
         )
+        await selectProgram(page, program.id)
 
         try {
           await page.goto(`/songs?q=${encodeURIComponent(song.title)}`)
