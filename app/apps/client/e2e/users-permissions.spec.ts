@@ -29,74 +29,75 @@ test.describe('Users & permissions', () => {
     )
   })
 
-  test('a password-protected limited user is restricted server-side', async ({
-    request,
-    playwright,
-  }, testInfo) => {
-    const baseURL = testInfo.project.use.baseURL as string
+  test(
+    'a password-protected limited user is restricted server-side',
+    { tag: '@smoke' },
+    async ({ request, playwright }, testInfo) => {
+      const baseURL = testInfo.project.use.baseURL as string
 
-    // Create a limited user (songs.view only) with a password, as super admin.
-    const createRes = await request.post('/api/users', {
-      data: {
-        name: `E2E Limited ${Date.now()}`,
-        permissions: ['songs.view'],
-        password: PASSWORD,
-      },
-    })
-    expect([200, 201]).toContain(createRes.status())
-    const userId = (await createRes.json()).data.user.id as number
-
-    // A fresh session with no cookie — simulates a separate operator.
-    const guest: APIRequestContext = await playwright.request.newContext({
-      baseURL,
-    })
-
-    try {
-      // Wrong password is rejected.
-      const wrong = await guest.post('/api/auth/login', {
-        data: { userId, password: 'nope' },
+      // Create a limited user (songs.view only) with a password, as super admin.
+      const createRes = await request.post('/api/users', {
+        data: {
+          name: `E2E Limited ${Date.now()}`,
+          permissions: ['songs.view'],
+          password: PASSWORD,
+        },
       })
-      expect(wrong.status()).toBe(401)
+      expect([200, 201]).toContain(createRes.status())
+      const userId = (await createRes.json()).data.user.id as number
 
-      // Correct password signs in and returns the limited permission set.
-      const ok = await guest.post('/api/auth/login', {
-        data: { userId, password: PASSWORD },
+      // A fresh session with no cookie — simulates a separate operator.
+      const guest: APIRequestContext = await playwright.request.newContext({
+        baseURL,
       })
-      expect(ok.ok()).toBeTruthy()
-      const loggedIn = (await ok.json()).data
-      expect(loggedIn.isApp).toBe(false)
-      expect(loggedIn.permissions).toContain('songs.view')
-      expect(loggedIn.permissions).not.toContain('users.view')
 
-      // /api/auth/me reflects the same limited session.
-      const me = await guest.get('/api/auth/me')
-      const meData = (await me.json()).data
-      expect(meData.isApp).toBe(false)
-      expect(meData.permissions).toEqual(['songs.view'])
+      try {
+        // Wrong password is rejected.
+        const wrong = await guest.post('/api/auth/login', {
+          data: { userId, password: 'nope' },
+        })
+        expect(wrong.status()).toBe(401)
 
-      // The server forbids user management for a non-admin session.
-      const forbidden = await guest.get('/api/users')
-      expect(forbidden.status()).toBe(403)
+        // Correct password signs in and returns the limited permission set.
+        const ok = await guest.post('/api/auth/login', {
+          data: { userId, password: PASSWORD },
+        })
+        expect(ok.ok()).toBeTruthy()
+        const loggedIn = (await ok.json()).data
+        expect(loggedIn.isApp).toBe(false)
+        expect(loggedIn.permissions).toContain('songs.view')
+        expect(loggedIn.permissions).not.toContain('users.view')
 
-      // But the sidebar configuration is readable without settings.view, so
-      // limited users see the same hidden/shown nav items the owner configured
-      // (e.g. a hidden page stays hidden for everyone).
-      const sidebarCfg = await guest.get(
-        '/api/settings/app_settings/sidebar_configuration',
-      )
-      expect(sidebarCfg.status()).toBe(200)
+        // /api/auth/me reflects the same limited session.
+        const me = await guest.get('/api/auth/me')
+        const meData = (await me.json()).data
+        expect(meData.isApp).toBe(false)
+        expect(meData.permissions).toEqual(['songs.view'])
 
-      // Other settings still require settings.view → forbidden.
-      const otherSetting = await guest.get(
-        '/api/settings/app_settings/appearance',
-      )
-      expect(otherSetting.status()).toBe(403)
-    } finally {
-      await guest.dispose()
-      // Clean up the test user (as super admin).
-      await request.delete(`/api/users/${userId}`)
-    }
-  })
+        // The server forbids user management for a non-admin session.
+        const forbidden = await guest.get('/api/users')
+        expect(forbidden.status()).toBe(403)
+
+        // But the sidebar configuration is readable without settings.view, so
+        // limited users see the same hidden/shown nav items the owner configured
+        // (e.g. a hidden page stays hidden for everyone).
+        const sidebarCfg = await guest.get(
+          '/api/settings/app_settings/sidebar_configuration',
+        )
+        expect(sidebarCfg.status()).toBe(200)
+
+        // Other settings still require settings.view → forbidden.
+        const otherSetting = await guest.get(
+          '/api/settings/app_settings/appearance',
+        )
+        expect(otherSetting.status()).toBe(403)
+      } finally {
+        await guest.dispose()
+        // Clean up the test user (as super admin).
+        await request.delete(`/api/users/${userId}`)
+      }
+    },
+  )
 
   test('a bible.view user can read the translation selection so the Bible page works', async ({
     request,

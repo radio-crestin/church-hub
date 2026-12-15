@@ -86,10 +86,9 @@ test.describe('The control room column', () => {
     created = []
   })
 
-  test('shows the queue, not every presentation; a presentation on the screens takes its place, and Next steps through it', async ({
-    page,
-    request,
-  }) => {
+  test('shows the queue, not every presentation; a presentation on the screens takes its place, and Next steps through it', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     const presentation = await createPresentation(request)
     created.push(presentation)
     await page.goto('/present')

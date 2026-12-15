@@ -81,11 +81,9 @@ test.beforeEach(async ({ page }) => {
   await setAppLanguage(page, 'en')
 })
 
-test('the worship team writes, the operator answers from the Control Room', async ({
-  page,
-  browser,
-  request,
-}) => {
+test('the worship team writes, the operator answers from the Control Room', {
+  tag: '@smoke',
+}, async ({ page, browser, request }) => {
   const singer = await addUser(request, [...WORSHIP_TEAM_ACCOUNT.permissions])
   await readAll(page)
   await page.goto('/present')

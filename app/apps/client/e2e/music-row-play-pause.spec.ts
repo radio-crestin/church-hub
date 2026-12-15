@@ -109,9 +109,9 @@ test.describe('Pause and resume from the playing row (desktop)', () => {
     expect(await audioCalls(page, '/play')).toBe(plays)
   })
 
-  test('the queue item pauses too, and so does the keyboard', async ({
-    page,
-  }) => {
+  test('the queue item pauses too, and so does the keyboard', {
+    tag: '@smoke',
+  }, async ({ page }) => {
     const row = await playAmazingGrace(page)
     const queued = page
       .getByTestId('music-queue-item')
