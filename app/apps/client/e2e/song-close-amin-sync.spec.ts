@@ -10,8 +10,9 @@ import {
  * projection and in the Control Room preview. A screen whose lyrics were set
  * to fade out in 150 ms kept the factory 400 ms on its Amin, saved when the
  * Amin was added: the lyrics went first and the Amin stayed on after them.
- * The Amin, the key and the title now play the lyrics' transitions. The
- * screens' settings are changed in the browser only.
+ * The Amin, the key and the title now leave with the lyrics' exit; how they
+ * come in stays their own. The screens' settings are changed in the browser
+ * only.
  */
 
 const STAMP = Date.now()
