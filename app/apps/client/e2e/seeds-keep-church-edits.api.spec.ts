@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { asOlderVersion } from './helpers/as-older-version'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { withDatabase } from './helpers/plain-secrets'
@@ -236,17 +237,17 @@ test('what the church removed stays removed after the PC restarts, on the PC and
 test('a permission new in an update reaches its role once', async () => {
   // The database as a version whose "viewer" template lacked the permission
   // left it: the role without it, and never offered it.
-  const sent = await restartPc((db) => {
-    db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
-    db.prepare(
-      `DELETE FROM role_permissions WHERE permission = ?
-         AND role_id = (SELECT id FROM roles WHERE name = 'viewer')`,
-    ).run(NEW_PERMISSION)
-    db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
-      `role_permission:viewer:${NEW_PERMISSION}`,
-    )
-    db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
-  })
+  const sent = await restartPc((db) =>
+    asOlderVersion(db, () => {
+      db.prepare(
+        `DELETE FROM role_permissions WHERE permission = ?
+           AND role_id = (SELECT id FROM roles WHERE name = 'viewer')`,
+      ).run(NEW_PERMISSION)
+      db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+        `role_permission:viewer:${NEW_PERMISSION}`,
+      )
+    }),
+  )
 
   expect(await rolePermissions('viewer')).toContain(NEW_PERMISSION)
   expect(sent.map((change) => [change.type, change.data?.name])).toEqual([
@@ -344,13 +345,13 @@ function worshipTeamHere(): { permissions: string[]; updatedAt: number } {
 
 /** The PC's database as a version before the chat left it (no edit of its own). */
 function beforeTheChat(db: DatabaseSync) {
-  db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
-  db.prepare(
-    `DELETE FROM user_permissions WHERE permission = ?
-       AND user_id = (SELECT id FROM users WHERE uuid = ?)`,
-  ).run(CHAT, WORSHIP_TEAM_ACCOUNT.uuid)
-  db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(CHAT_ITEM)
-  db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
+  asOlderVersion(db, () => {
+    db.prepare(
+      `DELETE FROM user_permissions WHERE permission = ?
+         AND user_id = (SELECT id FROM users WHERE uuid = ?)`,
+    ).run(CHAT, WORSHIP_TEAM_ACCOUNT.uuid)
+    db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(CHAT_ITEM)
+  })
 }
 
 /** The church's admin, on a phone, takes the chat from Worship team. */
