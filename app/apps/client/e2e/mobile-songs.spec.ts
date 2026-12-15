@@ -62,7 +62,7 @@ test.describe('Songs on a phone', () => {
     await page.goto('/songs?fromSong=true')
     const tabs = page.getByTestId('mobile-tab-bar')
     await expect(tabs).toBeInViewport()
-    for (const id of ['songs', 'bible', 'schedules', 'present', 'more']) {
+    for (const id of ['songs', 'bible', 'chat', 'present', 'more']) {
       await expect(page.getByTestId(`mobile-tab-${id}`)).toBeVisible()
     }
     await expect(page.getByTestId('mobile-tab-songs')).toHaveAttribute(
@@ -85,7 +85,7 @@ test.describe('Songs on a phone', () => {
     await expect(tabs).toBeHidden()
   })
 
-  test('every tab shows its whole name, "Presentations" too', async ({
+  test('every tab shows its whole name, "Control room" too', async ({
     page,
   }) => {
     await page.setViewportSize(PHONE)
@@ -93,11 +93,11 @@ test.describe('Songs on a phone', () => {
       window.localStorage.setItem('church-hub-language', 'en')
     })
     await page.goto('/songs?fromSong=true')
-    await expect(page.getByTestId('mobile-tab-schedules')).toBeVisible()
-    // The labels only: an unread dot spills out of its icon on purpose.
+    await expect(page.getByTestId('mobile-tab-present')).toBeVisible()
+    // The labels only: an unread count spills out of its icon on purpose.
     for (const label of await page
       .getByTestId('mobile-tab-bar')
-      .locator('span')
+      .locator('span.truncate')
       .filter({ hasText: /\S/ })
       .all()) {
       const clipped = await label.evaluate(
