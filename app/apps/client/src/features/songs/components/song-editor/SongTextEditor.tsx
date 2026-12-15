@@ -136,8 +136,7 @@ export function SongTextEditor({
         <span className="flex flex-wrap gap-x-3 gap-y-1">
           <span>{t('textEditor.help.newSlide')}</span>
           <span>
-            <code className="text-amber-600 dark:text-amber-400">[G]</code>{' '}
-            {t('textEditor.help.chord')}
+            <code className="text-key">[G]</code> {t('textEditor.help.chord')}
           </span>
           <span>
             <code className="text-fg">#C1</code> {t('textEditor.help.label')}

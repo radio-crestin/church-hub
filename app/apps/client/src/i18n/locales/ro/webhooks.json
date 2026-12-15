@@ -1,6 +1,5 @@
 {
   "page": {
-    "description": "Webhook-urile anunță alte sisteme ce se întâmplă live. Fiecare trimite evenimentele alese prin cereri POST și le semnează dacă adaugi o cheie de semnare.",
     "add": "Adaugă webhook",
     "empty": "Adaugă un webhook ca site-ul bisericii sau alt sistem să afle ce e live.",
     "loadFailed": "Nu s-au putut încărca webhook-urile.",
@@ -43,7 +42,6 @@
   },
   "form": {
     "newTitle": "Webhook nou",
-    "description": "Alege ce evenimente trimiți și unde.",
     "notFound": "Acest webhook nu mai există.",
     "destination": {
       "title": "Destinație"

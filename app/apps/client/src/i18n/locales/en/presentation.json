@@ -502,7 +502,6 @@
     },
     "page": {
       "title": "Themes",
-      "description": "Themes set slide colors, fonts, backgrounds, positions, and transitions. Choose one for each screen and presentation.",
       "new": "Create theme",
       "newName": "New theme",
       "empty": "No themes yet."

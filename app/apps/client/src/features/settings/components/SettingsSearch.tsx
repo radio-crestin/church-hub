@@ -56,7 +56,7 @@ export function SettingsSearch({
           placeholder={t('nav.search.placeholder')}
           aria-label={t('nav.search.placeholder')}
           data-testid="settings-search"
-          className={`h-8 w-full rounded-[10px] bg-field pl-9 text-sm text-fg outline-none placeholder:text-fg-hint focus:ring-1 focus:ring-inset focus:ring-focus ${
+          className={`h-8 touch:h-11 w-full rounded-[10px] bg-field pl-9 text-sm text-fg outline-none placeholder:text-fg-hint focus:ring-1 focus:ring-inset focus:ring-focus ${
             query ? 'pr-9' : 'pr-3'
           }`}
         />

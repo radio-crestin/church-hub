@@ -55,6 +55,7 @@ import { i18nReady } from './i18n/config'
 import { routeTree } from './routeTree.gen'
 import DefaultCatchBoundary from './ui/DefaultCatchBoundary'
 import { ErrorBoundary } from './ui/error-boundary'
+import NotFound from './ui/NotFound'
 import { captureActivity } from './utils/activity-logger'
 import { getServerConfig, restartServer } from './utils/tauri-commands'
 
@@ -62,11 +63,14 @@ const router = createRouter({
   routeTree,
   // The build's base, or the web app's church address (`/<slug>`).
   basepath: appBasepath(),
-  // The landing page's demo moves between pages in memory (features/demo).
+  // Every demo (the landing's, the phone's) moves between pages in memory,
+  // from Songs (features/demo).
   history: demoHistory(),
   defaultPreload: 'intent',
   // Catch + report render errors thrown inside route components.
   defaultErrorComponent: DefaultCatchBoundary,
+  // A mistyped or old address says so in the app's language, with a way out.
+  defaultNotFoundComponent: NotFound,
 })
 
 declare module '@tanstack/react-router' {

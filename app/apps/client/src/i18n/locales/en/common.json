@@ -22,7 +22,7 @@
     "announcement": "Announcement",
     "announcementDescription": "Add an announcement slide.",
     "verseteTineri": "Bible verses",
-    "verseteTineriDescription": "Add Bible verses with the readers’ names.",
+    "verseteTineriDescription": "Add Bible verses, and who reads them if you like.",
     "scene": "OBS scene",
     "sceneDescription": "Choose an OBS scene to switch to.",
     "music": "Music",
@@ -126,6 +126,10 @@
       "live_translation": "Live translation runs on the church computer. You start and stop it from here.",
       "chat": "Messages are kept on the church computer.",
       "mixing": "The mixer is connected to the church computer. You control it from here."
+    },
+    "demo": {
+      "music": "In the demo, nothing plays out loud. On the church computer, music plays through its speakers.",
+      "livestream": "In the demo, OBS and YouTube are simulated. Switch scenes or start a stream: nothing is broadcast."
     }
   },
   "s3Storage": {

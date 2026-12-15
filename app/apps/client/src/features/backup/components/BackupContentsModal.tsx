@@ -39,7 +39,7 @@ export function BackupContentsModal({
   file,
   onClose,
 }: BackupContentsModalProps) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { data: contents, isLoading, error } = useBackupContents(file.id)
 
   return (
@@ -57,7 +57,7 @@ export function BackupContentsModal({
               {t('sections.backup.inspectModal.title')}
             </h3>
             <p className="mt-0.5 text-xs text-fg-hint">
-              {new Date(file.createdAtMs).toLocaleString()}
+              {new Date(file.createdAtMs).toLocaleString(i18n.language)}
               {file.appVersion ? ` · v${file.appVersion}` : ''}
             </p>
           </div>
@@ -65,7 +65,7 @@ export function BackupContentsModal({
             type="button"
             onClick={onClose}
             title={t('sections.backup.inspectModal.close')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+            className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
           >
             <X strokeWidth={1.5} className="h-4 w-4" />
           </button>
@@ -173,7 +173,7 @@ export function BackupContentsModal({
                               <span className="text-xs text-fg-hint">
                                 {new Date(
                                   schedule.createdAtMs,
-                                ).toLocaleDateString()}
+                                ).toLocaleDateString(i18n.language)}
                               </span>
                             )}
                           </span>

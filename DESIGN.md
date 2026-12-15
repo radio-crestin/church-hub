@@ -8,12 +8,13 @@ Open this before building or restyling any UI. The reference screens are on the 
 This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, built for an operator running a live service, often in a dim room.
 
 - **Restyle only.** The layout and features stay as they are: songs on the left, the preview in the middle, Bookmarks / History / Programs on the right, and the Bible search flow. A new screen follows the same structure.
-- **Colour has a job, or it isn't there.** There are only five hues:
+- **Colour has a job, or it isn't there.** There are only six hues:
   - blue for the primary action and focus
   - red for what is on the projector now
   - gold for the musical key (gamă)
   - yellow for a bookmark
   - green for a healthy connection
+  - orange for a warning: something needs the operator's attention before it works as expected (a song missing from a presentation, a reference that matches no verse, unsaved changes, a source that failed, a conflict). An icon, a short line of text or an outline, with the details in body text; a warning box is `bg-warning-tint` with a `border-warning/40` outline. Never for what is live (red), the key (gold), a bookmark (yellow) or an error that stopped an action (that says so in plain text)
 
   Everything else is grey.
 - **No decoration:**
@@ -49,6 +50,9 @@ Both themes use the same names. The light values are darker so that every text r
 | `live-fill` | `#ce2c31` | `#ce2c31` | Solid fill of a badge marking what is live (the current OBS scene), with white text (5.2:1) |
 | `key` | `#f0c040` | `#7d5c00` | Musical key text ("Do major") |
 | `bookmark` | `#f5c041` | `#a67c00` | Filled bookmark icon |
+| `warning` | `#ff8a3d` | `#a84300` | Warning icon, text and outline (7.7:1 on panel dark, 6.1:1 light) |
+| `warning-tint` | `rgba(255,138,61,0.10)` | `rgba(168,67,0,0.08)` | Fill behind a warning box |
+| `warning-fill` | `#a84300` | `#a84300` | Solid fill of a button that goes ahead despite a warning, with white text (6.1:1) |
 | `ok` | `#30d158` | `#1f9d55` | Connected or active status dot |
 | `keycap-bg` | `rgba(255,255,255,0.06)` | `rgba(0,0,0,0.05)` | Shortcut keycaps |
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |

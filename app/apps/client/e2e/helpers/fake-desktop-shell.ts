@@ -20,74 +20,105 @@ export const REFUSED = [
 export interface ShellCall {
   command: string
   args: Record<string, unknown>
+  /** The invoke's headers, as a raw-body command gets its metadata. */
+  headers?: Record<string, string>
 }
 
-export async function fakeDesktopShell(page: Page): Promise<void> {
+interface FakeShellOptions {
+  /** More commands the shell refuses, as a window's capabilities would. */
+  refuse?: string[]
+  /** What the shell answers to a command, e.g. the path a dialog picked. */
+  answers?: Record<string, unknown>
+}
+
+export async function fakeDesktopShell(
+  page: Page,
+  { refuse = [], answers = {} }: FakeShellOptions = {},
+): Promise<void> {
   await pinShellServerPort(page)
-  await page.addInitScript((refused) => {
-    const calls: Array<{ command: string; args: unknown }> = []
-    const webviews = [{ windowLabel: 'main', label: 'main' }]
-    const windows = ['main']
-    const callbacks = new Map<number, (payload: unknown) => void>()
-    const listeners: Array<{ event: string; handler: number }> = []
-    let nextCallback = 1
-    Object.assign(window, {
-      __shellCalls: calls,
-      __emitShellEvent: (event: string, payload: unknown) => {
-        for (const listener of listeners.filter((l) => l.event === event)) {
-          callbacks.get(listener.handler)?.({ event, id: 0, payload })
-        }
-      },
-      __TAURI__: {},
-      __TAURI_EVENT_PLUGIN_INTERNALS__: {
-        unregisterListener: () => undefined,
-      },
-      __TAURI_INTERNALS__: {
-        metadata: {
-          currentWindow: { label: 'main' },
-          currentWebview: { windowLabel: 'main', label: 'main' },
-        },
-        transformCallback: (callback: (payload: unknown) => void) => {
-          const id = nextCallback++
-          callbacks.set(id, callback)
-          return id
-        },
-        unregisterCallback: (id: number) => callbacks.delete(id),
-        convertFileSrc: (path: string) => path,
-        invoke: async (command: string, args?: Record<string, unknown>) => {
-          calls.push({ command, args: JSON.parse(JSON.stringify(args ?? {})) })
-          if (refused.includes(command)) {
-            throw new Error(`${command} not allowed by ACL`)
+  await page.addInitScript(
+    ({ refused, answers }) => {
+      const calls: Array<{
+        command: string
+        args: unknown
+        headers?: Record<string, string>
+      }> = []
+      const webviews = [{ windowLabel: 'main', label: 'main' }]
+      const windows = ['main']
+      const callbacks = new Map<number, (payload: unknown) => void>()
+      const listeners: Array<{ event: string; handler: number }> = []
+      let nextCallback = 1
+      Object.assign(window, {
+        __shellCalls: calls,
+        __emitShellEvent: (event: string, payload: unknown) => {
+          for (const listener of listeners.filter((l) => l.event === event)) {
+            callbacks.get(listener.handler)?.({ event, id: 0, payload })
           }
-          switch (command) {
-            case 'get_server_config':
-              return { serverPort: Number(window.location.port) }
-            case 'create_child_webview':
-              webviews.push({ windowLabel: 'main', label: String(args?.label) })
-              return null
-            case 'plugin:event|listen':
-              listeners.push({
-                event: String(args?.event),
-                handler: Number(args?.handler),
-              })
-              return listeners.length
-            case 'plugin:webview|create_webview_window': {
-              const { label } = args?.options as { label: string }
-              windows.push(label)
-              webviews.push({ windowLabel: label, label })
-              return null
+        },
+        __TAURI__: {},
+        __TAURI_EVENT_PLUGIN_INTERNALS__: {
+          unregisterListener: () => undefined,
+        },
+        __TAURI_INTERNALS__: {
+          metadata: {
+            currentWindow: { label: 'main' },
+            currentWebview: { windowLabel: 'main', label: 'main' },
+          },
+          transformCallback: (callback: (payload: unknown) => void) => {
+            const id = nextCallback++
+            callbacks.set(id, callback)
+            return id
+          },
+          unregisterCallback: (id: number) => callbacks.delete(id),
+          convertFileSrc: (path: string) => path,
+          invoke: async (
+            command: string,
+            args?: Record<string, unknown>,
+            options?: { headers?: Record<string, string> },
+          ) => {
+            calls.push({
+              command,
+              args: JSON.parse(JSON.stringify(args ?? {})),
+              headers: options?.headers,
+            })
+            if (refused.includes(command)) {
+              throw new Error(`${command} not allowed by ACL`)
             }
-            case 'plugin:webview|get_all_webviews':
-              return webviews
-            case 'plugin:window|get_all_windows':
-              return windows
-            default:
-              return null
-          }
+            if (command in answers) return answers[command]
+            switch (command) {
+              case 'get_server_config':
+                return { serverPort: Number(window.location.port) }
+              case 'create_child_webview':
+                webviews.push({
+                  windowLabel: 'main',
+                  label: String(args?.label),
+                })
+                return null
+              case 'plugin:event|listen':
+                listeners.push({
+                  event: String(args?.event),
+                  handler: Number(args?.handler),
+                })
+                return listeners.length
+              case 'plugin:webview|create_webview_window': {
+                const { label } = args?.options as { label: string }
+                windows.push(label)
+                webviews.push({ windowLabel: label, label })
+                return null
+              }
+              case 'plugin:webview|get_all_webviews':
+                return webviews
+              case 'plugin:window|get_all_windows':
+                return windows
+              default:
+                return null
+            }
+          },
         },
-      },
-    })
-  }, REFUSED)
+      })
+    },
+    { refused: [...REFUSED, ...refuse], answers },
+  )
 }
 
 export async function shellCalls(page: Page): Promise<ShellCall[]> {

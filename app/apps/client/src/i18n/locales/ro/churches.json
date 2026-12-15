@@ -51,7 +51,6 @@
   },
   "admin": {
     "title": "Administrare Church Hub",
-    "description": "Poți intra în orice biserică pentru 12 ore, ca superadministrator. Fiecare sesiune apare în jurnalul de audit și în lista de dispozitive a bisericii.",
     "panel": "Deschide panoul",
     "tabs": {
       "churches": "Biserici",

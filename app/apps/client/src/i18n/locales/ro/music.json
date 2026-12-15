@@ -136,5 +136,8 @@
     "search": "Caută playlisturi…",
     "noMatch": "Niciun playlist găsit",
     "close": "Închide"
+  },
+  "demo": {
+    "playlist": "Înainte de slujbă"
   }
 }

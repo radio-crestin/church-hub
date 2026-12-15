@@ -20,6 +20,7 @@ async function askForUpload(file: {
   hash: string
   size: number
   type: string
+  name: string
 }): Promise<UploadAnswer> {
   const response = await apiFetch(
     `${getApiUrl()}/api/media/backgrounds/uploads`,
@@ -56,6 +57,7 @@ export async function uploadToChurchStorage(
     hash: await hashFile(file),
     size: file.size,
     type: getBackgroundMediaMimeType(file),
+    name: file.name,
   }
   logger.debug(
     `Uploading ${file.name} (${file.size} bytes) to the church storage`,

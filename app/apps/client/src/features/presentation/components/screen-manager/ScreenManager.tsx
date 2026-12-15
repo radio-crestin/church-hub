@@ -224,10 +224,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={t('settings:sections.screens.title')}
-        description={t('settings:sections.screens.description')}
         actions={
           <Button
             onClick={handleAddNew}
@@ -304,7 +303,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
                   value={newScreenName}
                   onChange={(e) => setNewScreenName(e.target.value)}
                   placeholder={t('presentation:screens.screenNamePlaceholder')}
-                  className="w-full h-9 px-3 text-sm rounded-[10px] bg-field text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+                  className="w-full h-9 touch:h-11 px-3 text-sm rounded-[10px] bg-field text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
                   autoFocus
                 />
               </div>

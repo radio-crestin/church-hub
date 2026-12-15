@@ -9,11 +9,7 @@ export function HlsSettingsPage() {
   const { t } = useTranslation('livestream')
 
   return (
-    <SettingsSubpage
-      title={t('hls.title')}
-      description={t('hls.subtitle')}
-      testId="hls-settings-page"
-    >
+    <SettingsSubpage title={t('hls.title')} testId="hls-settings-page">
       <HlsStorageSection />
       <HlsLastStreamSection />
     </SettingsSubpage>
