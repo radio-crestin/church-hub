@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import type { ProposalRecord } from '../types'
+import type { ProposalCard, ProposalRecord } from '../types'
 import { proposalTime } from '../utils/proposalTime'
 
 /** What was proposed, by whom and when, and its note: one row's text. */
@@ -9,7 +9,8 @@ export function ProposalSummary({
   showProposer,
   showTime = true,
 }: {
-  proposal: ProposalRecord
+  /** A chat card's has no proposer: its message names them. */
+  proposal: ProposalCard & Partial<Pick<ProposalRecord, 'proposedBy'>>
   showProposer: boolean
   /** Left out where the time shows already (a chat card's header). */
   showTime?: boolean
@@ -48,7 +49,7 @@ export function ProposalSummary({
       )}
       {showProposer && (
         <p className="mt-0.5 text-xs text-fg-hint">
-          {proposal.proposedBy.name}
+          {proposal.proposedBy?.name}
         </p>
       )}
     </div>

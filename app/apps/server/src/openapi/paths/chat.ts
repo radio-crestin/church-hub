@@ -1,5 +1,13 @@
 import { proposalRecord } from './proposals'
 
+/** What a card shows of its proposal: never the proposer's user id. */
+const {
+  proposedBy: _proposedBy,
+  decidedAt: _decidedAt,
+  ...cardFields
+} = proposalRecord.properties
+const proposalCard = { type: 'object', properties: cardFields }
+
 /**
  * The church's chat rooms: rolling conversations on the church computer,
  * kept 30 days (never synced); and the secret links that let someone
@@ -72,7 +80,7 @@ const message = {
       type: 'string',
       nullable: true,
       description:
-        'Set: the message is this proposal’s card, posted in the first room (General) by its proposer when it is sent. Its state is in the page’s `proposals`. Never set for a guest: they never see the cards.',
+        'Set: the message is this proposal’s card, posted in the first room (General) by its proposer when it is sent. Its state is in the page’s `proposals`. Only who may see the proposal gets the card; a guest never does.',
     },
   },
 }
@@ -89,9 +97,9 @@ const messagePage = json('The messages', {
     },
     proposals: {
       type: 'array',
-      items: proposalRecord,
+      items: proposalCard,
       description:
-        'The current state of every proposal the room’s cards show, of any page, not just this one (a proposal past its service day is no longer here). The team only: a guest’s page has none.',
+        'The current state of every proposal whose card the caller may see in the room, of any page, not just this one. A card reaches only who may see its proposal, as `GET /api/proposals` decides: who has `control_room.control` sees all, who has `control_room.propose` their own, and a song’s needs `songs.view`, a passage’s `bible.view`. The other cards (and their text) are left out of the messages, the room list’s `last` and its unread counts, and so is a card past its proposal’s service day. A guest’s page has none.',
     },
   },
 })
