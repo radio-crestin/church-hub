@@ -9,6 +9,7 @@ import {
 } from '@playwright/test'
 
 import { escapeRegExp } from './escape-reg-exp'
+import { selectOption } from './select-option'
 
 /**
  * Shared bits of the background media specs (screen backgrounds, song
@@ -295,13 +296,7 @@ export async function chooseBackgroundType(
   page: Page,
   type: BackgroundType,
 ): Promise<void> {
-  await page.getByTestId('background-type-select').click()
-  await page
-    .locator(
-      `[data-testid="background-type-select-option"][data-value="${type}"] button`,
-    )
-    .first()
-    .click()
+  await selectOption(page.getByTestId('background-type-select'), type)
   await expect(page.getByTestId('background-type-select')).toHaveText(
     label('presentation', `screens.background.types.${type}`),
   )

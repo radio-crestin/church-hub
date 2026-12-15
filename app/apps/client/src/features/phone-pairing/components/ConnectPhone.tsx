@@ -9,7 +9,7 @@ import {
 } from '~/features/remote-access'
 import { AddUserButton, PairingQRCode, useUsers } from '~/features/users'
 import { usePermissions } from '~/provider/permissions-provider'
-import { Combobox } from '~/ui/combobox'
+import { Select } from '~/ui/select'
 
 /**
  * Settings > Phones on the computer: pick the account a phone signs in with,
@@ -45,7 +45,7 @@ export function ConnectPhone() {
             </label>
             <div className="flex gap-2">
               <div className="min-w-0 flex-1">
-                <Combobox
+                <Select
                   testId="phone-account"
                   options={accounts.map((user) => ({
                     value: user.id,
@@ -53,7 +53,6 @@ export function ConnectPhone() {
                   }))}
                   value={account.id}
                   onChange={(value) => setChosenId(Number(value))}
-                  allowClear={false}
                 />
               </div>
               <AddUserButton

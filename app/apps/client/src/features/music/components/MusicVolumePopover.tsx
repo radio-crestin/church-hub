@@ -13,24 +13,23 @@ const GAP = 8
 
 interface MusicVolumePopoverProps {
   player: ServerAudioPlayer
-  /** Above the button (the sidebar's foot) or below it (the page header). */
-  opens: 'up' | 'down'
   className: string
   testId: string
 }
 
 /**
  * The music's volume from a small control: a speaker button that opens the
- * player's own mute button and slider in a popover.
+ * player's own mute button and slider in a popover above it, on hover (or focus, or a
+ * tap on a touch screen), closing once the pointer leaves both.
  */
 export function MusicVolumePopover({
   player,
-  opens,
   className,
   testId,
 }: MusicVolumePopoverProps) {
   const { t } = useTranslation('music')
-  const { anchor, toggle, buttonRef, panelRef } = useAnchoredPopover()
+  const { anchor, buttonRef, panelRef, buttonProps, panelProps } =
+    useAnchoredPopover({ hover: true })
   const { volume, isMuted } = player.state
   const label = t('controls.volume')
   const Icon = isMuted || volume === 0 ? VolumeX : Volume2
@@ -42,7 +41,7 @@ export function MusicVolumePopover({
         variant="ghost"
         size="icon"
         className={className}
-        onClick={toggle}
+        {...buttonProps}
         aria-label={label}
         aria-expanded={anchor !== null}
         title={label}
@@ -54,6 +53,7 @@ export function MusicVolumePopover({
         createPortal(
           <div
             ref={panelRef}
+            {...panelProps}
             role="dialog"
             aria-label={label}
             data-testid={`${testId}-panel`}
@@ -62,14 +62,9 @@ export function MusicVolumePopover({
               width: Math.min(WIDTH, window.innerWidth - GAP * 2),
               left: Math.max(
                 GAP,
-                Math.min(
-                  opens === 'up' ? anchor.left : anchor.right - WIDTH,
-                  window.innerWidth - WIDTH - GAP,
-                ),
+                Math.min(anchor.left, window.innerWidth - WIDTH - GAP),
               ),
-              ...(opens === 'up'
-                ? { bottom: window.innerHeight - anchor.top + GAP }
-                : { top: anchor.bottom + GAP }),
+              bottom: window.innerHeight - anchor.top + GAP,
             }}
           >
             <VolumeSlider

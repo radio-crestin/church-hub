@@ -2,8 +2,8 @@ import { FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
-import { Combobox } from '~/ui/combobox/Combobox'
 import { Input } from '~/ui/input'
+import { Select } from '~/ui/select'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import type { SetSetting, YouTubeSettingsDraft } from './useYouTubeSettingsForm'
 import { useVideoCategories } from '../../hooks'
@@ -72,7 +72,7 @@ export function YouTubeDetailsSection({
           description={t('youtubeSettings.details.categoryHint')}
         >
           {() => (
-            <Combobox
+            <Select
               testId="youtube-category"
               options={categories.map((category) => ({
                 value: category.id,
@@ -83,7 +83,7 @@ export function YouTubeDetailsSection({
                 set('categoryId', value ? String(value) : undefined)
               }
               placeholder={t('youtubeSettings.details.categoryPlaceholder')}
-              allowClear
+              onClear={() => set('categoryId', undefined)}
             />
           )}
         </SettingField>

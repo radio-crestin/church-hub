@@ -65,7 +65,6 @@ interface ElementSettingsProps {
   onUpdateNextSlideConfig: (config: Partial<NextSlideSectionConfig>) => void
   onUpdateGlobalSettings: (settings: ScreenGlobalSettings) => void
   onBack: () => void
-  portalContainer?: HTMLElement | null
 }
 
 /**
@@ -84,7 +83,6 @@ export function ElementSettings({
   onUpdateNextSlideConfig,
   onUpdateGlobalSettings,
   onBack,
-  portalContainer,
 }: ElementSettingsProps) {
   const { t } = useTranslation('presentation')
   const isClock = element.type === 'clock'
@@ -180,7 +178,6 @@ export function ElementSettings({
             onChange={(changes) =>
               update({ style: { ...elementConfig.style!, ...changes } })
             }
-            portalContainer={portalContainer}
           />
         </SettingsSection>
       )}
@@ -201,7 +198,6 @@ export function ElementSettings({
                   [styleKey]: { ...elementConfig[styleKey]!, ...changes },
                 })
               }
-              portalContainer={portalContainer}
             />
           </SettingsSection>
         ))}
@@ -274,7 +270,6 @@ export function ElementSettings({
           <AnimationControls
             config={elementConfig}
             onChange={(key, animation) => update({ [key]: animation })}
-            portalContainer={portalContainer}
           />
         </SettingsSection>
       )}
