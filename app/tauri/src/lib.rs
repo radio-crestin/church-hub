@@ -248,6 +248,11 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = builder.plugin(autostart_plugin());
 
+    // New messages as the system's notifications; only the main window may
+    // send them (capabilities/notifications.json).
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_notification::init());
+
     // Window state plugin is desktop-only
     #[cfg(desktop)]
     let builder = {

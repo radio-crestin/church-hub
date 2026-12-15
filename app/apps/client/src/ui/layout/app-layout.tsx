@@ -1,6 +1,7 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 
+import { ChatNotifier } from '~/features/chat'
 import { MusicBar } from '~/features/music'
 import { useWarmPagesWhenIdle } from '~/features/navigation'
 import { PhoneDemoBar } from '~/features/phone-start'
@@ -94,6 +95,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       data-app-pending={pagesLoading || undefined}
     >
       <WebviewRouteManager />
+      <ChatNotifier />
       <Sidebar
         isMobileMenuOpen={isMobileMenuOpen}
         onMobileMenuChange={setIsMobileMenuOpen}

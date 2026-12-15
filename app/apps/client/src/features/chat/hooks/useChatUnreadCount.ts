@@ -1,16 +1,7 @@
-import { useSyncExternalStore } from 'react'
+import { useChatRooms } from './useChatRooms'
 
-import { useChatIdentity } from './useChatIdentity'
-import { useChatMessages } from './useChatMessages'
-import { readChatMark, subscribeChatMark } from '../utils/chatReadMark'
-import { countUnread } from '../utils/countUnread'
-
-/** How many messages from others this person hasn't seen yet. */
+/** Messages from others this person hasn't read yet, in every room. */
 export function useChatUnreadCount(): number {
-  const { data: messages = [] } = useChatMessages()
-  const { userKey, isMine } = useChatIdentity()
-  const mark = useSyncExternalStore(subscribeChatMark, () =>
-    readChatMark(userKey),
-  )
-  return countUnread(messages, mark, isMine)
+  const { data: rooms = [] } = useChatRooms()
+  return rooms.reduce((total, room) => total + room.unread, 0)
 }

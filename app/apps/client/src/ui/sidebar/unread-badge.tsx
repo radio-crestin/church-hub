@@ -1,3 +1,5 @@
+import { CountBadge } from '~/ui/badge'
+
 interface UnreadBadgeProps {
   pageId: string
   count: string
@@ -6,9 +8,13 @@ interface UnreadBadgeProps {
   isCollapsed: boolean
 }
 
+/** "3" or "99+" as the number CountBadge shows. */
+export const countOf = (count: string) =>
+  count.endsWith('+') ? 100 : Number.parseInt(count, 10)
+
 /**
- * A page's unread count at the end of its sidebar row: a primary pill, as
- * quiet as a keycap. The collapsed sidebar shows an UnreadDot instead.
+ * A page's unread count at the end of its sidebar row. The collapsed
+ * sidebar shows it on the page's icon instead (UnreadDot).
  */
 export function UnreadBadge({
   pageId,
@@ -17,15 +23,11 @@ export function UnreadBadge({
   isCollapsed,
 }: UnreadBadgeProps) {
   return (
-    <>
-      <span className="sr-only">{label}</span>
-      <span
-        aria-hidden
-        data-testid={`sidebar-unread-${pageId}`}
-        className={`ml-auto h-[18px] min-w-[18px] px-1.5 inline-flex flex-shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium leading-none text-white tabular-nums ${isCollapsed ? 'md:hidden' : ''}`}
-      >
-        {count}
-      </span>
-    </>
+    <CountBadge
+      count={countOf(count)}
+      label={label}
+      testId={`sidebar-unread-${pageId}`}
+      className={`ml-auto ${isCollapsed ? 'md:hidden' : ''}`}
+    />
   )
 }

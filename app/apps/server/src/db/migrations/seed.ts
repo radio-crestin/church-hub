@@ -56,6 +56,7 @@ const ALL_PERMISSIONS = [
   'logs.clear',
   // Messages — the chat between the worship team and the control room.
   'chat.use',
+  'chat.manage',
   // Mixing — open the sound console and change its sound; choose which one.
   'mixing.use',
   'mixing.setup',

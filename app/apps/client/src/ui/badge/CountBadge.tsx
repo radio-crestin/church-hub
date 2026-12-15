@@ -1,33 +1,40 @@
+const SIZE_CLASS = {
+  default: 'h-[18px] min-w-[18px] px-1.5 text-xs',
+  /** On an icon (a collapsed sidebar, a phone tab), ringed off what it covers. */
+  small: 'h-[14px] min-w-[14px] px-1 text-[10px] ring-2 ring-panel',
+}
+
 interface CountBadgeProps {
+  /** Nothing shows at 0; above 99, "99+". */
   count: number
-  /** Read out instead of the number: "2 waiting". */
-  label: string
+  /** Read out instead of the number ("3 unread"); none when the parent names it. */
+  label?: string
+  size?: keyof typeof SIZE_CLASS
   testId?: string
   className?: string
 }
 
-const MAX_SHOWN = 99
-
 /**
- * How many are new or wait, as a quiet primary pill: a sidebar row, a panel
- * header, a phone tab. Nothing at zero; "99+" past 99.
+ * A count of what is new (unread messages, waiting proposals): a primary
+ * pill, as quiet as a keycap, the same wherever it shows.
  */
 export function CountBadge({
   count,
   label,
+  size = 'default',
   testId,
   className = '',
 }: CountBadgeProps) {
   if (count <= 0) return null
   return (
     <>
-      <span className="sr-only">{label}</span>
+      {label && <span className="sr-only">{label}</span>}
       <span
         aria-hidden
         data-testid={testId}
-        className={`inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium leading-none text-white tabular-nums ${className}`}
+        className={`inline-flex flex-shrink-0 items-center justify-center rounded-full bg-primary font-medium leading-none text-white tabular-nums ${SIZE_CLASS[size]} ${className}`}
       >
-        {count > MAX_SHOWN ? `${MAX_SHOWN}+` : count}
+        {count > 99 ? '99+' : count}
       </span>
     </>
   )

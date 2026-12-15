@@ -1,13 +1,23 @@
+import { CountBadge } from '~/ui/badge'
+import { countOf } from './unread-badge'
+
 /**
- * The collapsed sidebar's sign that a page has unread messages: a primary dot
- * on its icon, as the notifications bell has.
+ * The collapsed sidebar's unread count, on the page's icon (named by the
+ * row's title).
  */
-export function UnreadDot({ pageId }: { pageId: string }) {
+export function UnreadDot({
+  pageId,
+  count,
+}: {
+  pageId: string
+  count: string
+}) {
   return (
-    <span
-      aria-hidden
-      data-testid={`sidebar-unread-dot-${pageId}`}
-      className="hidden md:block absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary ring-2 ring-panel"
+    <CountBadge
+      count={countOf(count)}
+      size="small"
+      testId={`sidebar-unread-dot-${pageId}`}
+      className="absolute -top-1.5 -right-2 hidden md:inline-flex"
     />
   )
 }

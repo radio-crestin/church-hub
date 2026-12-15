@@ -5,6 +5,7 @@ import './styles.css'
 
 import { offerStoreApp } from './features/app-banner/offerStoreApp'
 import { captureInstallPrompt } from './features/app-install/service/captureInstallPrompt'
+import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
@@ -190,6 +191,14 @@ void (async () => {
       './features/shared-screens/viewer/SharedScreenViewer'
     )
     return renderPage(<SharedScreenViewer target={watch} />)
+  }
+  // A chat room's secret link: that room, as a guest, nothing else.
+  const guestChat = parseGuestChatUrl(new URL(window.location.href))
+  if (guestChat) {
+    const { startGuestChat } = await import(
+      './features/chat/guest/service/startGuestChat'
+    )
+    return startGuestChat(guestChat)
   }
   // A short join or screen link, under the church's address: the app's.
   if (isShortLink(new URL(window.location.href))) return startApp()

@@ -1,20 +1,24 @@
 import type { ChatMessage } from './types'
 import { getRawDatabase } from '../../db'
 
-export interface ChatMessageInput {
-  senderId: number | null
-  senderName: string
-  text: string
-}
+export type ChatMessageInput = Omit<ChatMessage, 'id' | 'createdAt'>
 
-/** Adds a message, dated now. */
+/** Adds a message to its room, dated now. */
 export function upsertChatMessage(input: ChatMessageInput): ChatMessage {
   const createdAt = Date.now()
   const { lastInsertRowid } = getRawDatabase()
     .query(
-      `INSERT INTO chat_messages (sender_id, sender_name, text, created_at)
-       VALUES (?, ?, ?, ?)`,
+      `INSERT INTO chat_messages
+         (room_id, sender_id, sender_name, guest, text, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     )
-    .run(input.senderId, input.senderName, input.text, createdAt)
+    .run(
+      input.roomId,
+      input.senderId,
+      input.senderName,
+      input.guest ? 1 : 0,
+      input.text,
+      createdAt,
+    )
   return { id: Number(lastInsertRowid), ...input, createdAt }
 }

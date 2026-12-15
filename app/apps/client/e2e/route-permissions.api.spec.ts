@@ -510,13 +510,52 @@ const WEBHOOKS: RouteCase[] = [
   },
 ]
 
+/** A room no test server has: with the permission, each answers 404 or 400. */
+const NO_ROOM = '/api/chat/rooms/999999'
+
 const CHAT: RouteCase[] = [
-  { method: 'GET', path: '/api/chat/messages', need: 'chat.use', safe: true },
+  { method: 'GET', path: '/api/chat/rooms', need: 'chat.use', safe: true },
   {
     method: 'POST',
-    path: '/api/chat/messages',
+    path: '/api/chat/rooms',
+    need: 'chat.manage',
+    body: { name: '' },
+    safe: true,
+  },
+  {
+    method: 'PATCH',
+    path: NO_ROOM,
+    need: 'chat.manage',
+    body: { name: 'x' },
+    safe: true,
+  },
+  { method: 'DELETE', path: NO_ROOM, need: 'chat.manage', safe: true },
+  {
+    method: 'GET',
+    path: `${NO_ROOM}/messages`,
     need: 'chat.use',
-    body: { text: '' },
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: `${NO_ROOM}/messages`,
+    need: 'chat.use',
+    body: { text: 'x' },
+    safe: true,
+  },
+  {
+    method: 'DELETE',
+    path: `${NO_ROOM}/messages`,
+    need: 'chat.manage',
+    safe: true,
+  },
+  { method: 'GET', path: `${NO_ROOM}/links`, need: 'chat.manage', safe: true },
+  { method: 'POST', path: `${NO_ROOM}/links`, need: 'chat.manage', safe: true },
+  {
+    method: 'DELETE',
+    path: '/api/chat/links/e2e-none',
+    need: 'chat.manage',
+    safe: true,
   },
 ]
 

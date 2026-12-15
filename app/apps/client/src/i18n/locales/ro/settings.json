@@ -424,6 +424,7 @@
         "logs.view": "Vizualizarea jurnalelor aplicației",
         "logs.clear": "Ștergerea jurnalelor aplicației",
         "chat.use": "Citirea și trimiterea mesajelor",
+        "chat.manage": "Administrarea mesajelor",
         "mixing.use": "Deschiderea mixerului și modificarea sunetului",
         "mixing.setup": "Alegerea și conectarea mixerului",
         "music.use": "Redarea muzicii de pe calculatorul bisericii: pornire, pauză, volum, liste de redare",

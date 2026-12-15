@@ -422,6 +422,7 @@
         "logs.view": "View app logs",
         "logs.clear": "Clear app logs",
         "chat.use": "Read and send messages",
+        "chat.manage": "Manage messages",
         "mixing.use": "Open the mixer and change its sound",
         "mixing.setup": "Choose and connect the mixer",
         "music.use": "Play the church computer’s music: play, pause, volume, playlists",

@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * A church's roles on an older app keep the pages they had once Music,
@@ -73,22 +74,31 @@ test.afterAll(async () => {
   await server?.dispose()
 })
 
-function permissionsOf(role: string): string[] {
+function permissions(sql: string, owner: string): string[] {
   const db = new DatabaseSync(server.databasePath)
   try {
-    return (
-      db
-        .prepare(
-          `SELECT permission FROM role_permissions
-            WHERE role_id = (SELECT id FROM roles WHERE name = ?)
-            ORDER BY permission`,
-        )
-        .all(role) as { permission: string }[]
-    ).map((row) => row.permission)
+    return (db.prepare(sql).all(owner) as { permission: string }[]).map(
+      (row) => row.permission,
+    )
   } finally {
     db.close()
   }
 }
+
+const permissionsOf = (role: string) =>
+  permissions(
+    `SELECT permission FROM role_permissions
+      WHERE role_id = (SELECT id FROM roles WHERE name = ?)
+      ORDER BY permission`,
+    role,
+  )
+
+const accountPermissions = (uuid: string) =>
+  permissions(
+    `SELECT permission FROM user_permissions
+      WHERE user_id = (SELECT id FROM users WHERE uuid = ?)`,
+    uuid,
+  )
 
 test('roles keep their pages under the new permissions', async () => {
   await server.start()
@@ -110,4 +120,8 @@ test('roles keep their pages under the new permissions', async () => {
     expect.arrayContaining([...PAGES, 'mixing.use', 'mixing.setup']),
   )
   expect(permissionsOf('admin')).not.toContain('mixing.view')
+  // Worship team, new to this install, comes with all it may do.
+  expect(accountPermissions(WORSHIP_TEAM_ACCOUNT.uuid).sort()).toEqual(
+    [...WORSHIP_TEAM_ACCOUNT.permissions].sort(),
+  )
 })

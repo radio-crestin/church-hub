@@ -1213,6 +1213,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           />
         }
         title={song.title}
+        actionsBelowOnPhone
         meta={
           hasSongFacts && (
             <>
