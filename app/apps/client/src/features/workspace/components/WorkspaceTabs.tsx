@@ -59,8 +59,6 @@ export function WorkspaceTabs({
             {panel.render()}
           </div>
         ))}
-        {/* Each tab takes the width its name needs, so the long ones
-            ("Prezentări") keep their full name next to the short ones. */}
         {tabs.length > 1 && (
           <SegmentedTabs
             tabs={tabs}
