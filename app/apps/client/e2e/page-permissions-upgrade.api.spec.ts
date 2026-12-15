@@ -1,0 +1,113 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
+import { gunzipSync } from 'node:zlib'
+import { expect, test } from '@playwright/test'
+
+import { ExtraServer } from './helpers/extra-server'
+
+/**
+ * A church's roles on an older app keep the pages they had once Music,
+ * Livestream and Live translation get permissions of their own, and Mixing's
+ * view and control become one: a role that held settings.view gets the
+ * three page permissions (unless edited since they came), one that held
+ * mixing.view or mixing.control gets mixing.use instead.
+ */
+
+const RELEASED_DB = new URL(
+  './fixtures/released-v0.1.105.db.gz',
+  import.meta.url,
+)
+
+/** 2026-12-15 00:00 UTC, when the pages got their permissions. */
+const PAGES_SINCE = 1797292800
+
+const PAGES = ['music.use', 'livestream.use', 'live_translation.use']
+
+const ROLES: Record<string, { permissions: string[]; updatedAt: number }> = {
+  'E2E settings reader': {
+    permissions: ['songs.view', 'settings.view'],
+    updatedAt: PAGES_SINCE - 86400,
+  },
+  'E2E edited since': {
+    permissions: ['songs.view', 'settings.view'],
+    updatedAt: PAGES_SINCE + 86400,
+  },
+  'E2E mixing watcher': {
+    permissions: ['mixing.view'],
+    updatedAt: PAGES_SINCE - 86400,
+  },
+  'E2E mixing operator': {
+    permissions: ['mixing.view', 'mixing.control', 'mixing.setup'],
+    updatedAt: PAGES_SINCE - 86400,
+  },
+}
+
+test.describe.configure({ mode: 'serial', timeout: 300_000 })
+
+let server: ExtraServer
+
+test.beforeAll(() => {
+  server = new ExtraServer()
+  writeFileSync(server.databasePath, gunzipSync(readFileSync(RELEASED_DB)))
+  const db = new DatabaseSync(server.databasePath)
+  try {
+    for (const [name, { permissions, updatedAt }] of Object.entries(ROLES)) {
+      const { id } = db
+        .prepare(
+          `INSERT INTO roles (name, is_system, created_at, updated_at)
+           VALUES (?, 0, ?, ?) RETURNING id`,
+        )
+        .get(name, updatedAt, updatedAt) as { id: number }
+      for (const permission of permissions) {
+        db.prepare(
+          'INSERT INTO role_permissions (role_id, permission) VALUES (?, ?)',
+        ).run(id, permission)
+      }
+    }
+  } finally {
+    db.close()
+  }
+})
+
+test.afterAll(async () => {
+  await server?.dispose()
+})
+
+function permissionsOf(role: string): string[] {
+  const db = new DatabaseSync(server.databasePath)
+  try {
+    return (
+      db
+        .prepare(
+          `SELECT permission FROM role_permissions
+            WHERE role_id = (SELECT id FROM roles WHERE name = ?)
+            ORDER BY permission`,
+        )
+        .all(role) as { permission: string }[]
+    ).map((row) => row.permission)
+  } finally {
+    db.close()
+  }
+}
+
+test('roles keep their pages under the new permissions', async () => {
+  await server.start()
+  await server.stop()
+
+  expect(permissionsOf('E2E settings reader')).toEqual(
+    expect.arrayContaining(['settings.view', ...PAGES]),
+  )
+  for (const page of PAGES) {
+    expect(permissionsOf('E2E edited since')).not.toContain(page)
+  }
+  expect(permissionsOf('E2E mixing watcher')).toEqual(['mixing.use'])
+  expect(permissionsOf('E2E mixing operator')).toEqual([
+    'mixing.setup',
+    'mixing.use',
+  ])
+  // The admin role holds every permission, the new ones too.
+  expect(permissionsOf('admin')).toEqual(
+    expect.arrayContaining([...PAGES, 'mixing.use', 'mixing.setup']),
+  )
+  expect(permissionsOf('admin')).not.toContain('mixing.view')
+})

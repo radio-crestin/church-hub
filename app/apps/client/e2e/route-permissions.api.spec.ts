@@ -25,17 +25,24 @@ interface RouteCase {
   safe?: boolean
 }
 
+/** A page's reads: its own permission, or the settings with its setup. */
+const READ_LIVESTREAM = ['livestream.use', 'settings.view']
+const READ_LIVE_TRANSLATION = ['live_translation.use', 'settings.view']
+/** Running it: its own permission, or the control room. */
+const RUN_LIVESTREAM = ['livestream.use', 'control_room.control']
+const RUN_LIVE_TRANSLATION = ['live_translation.use', 'control_room.control']
+
 const LIVESTREAM: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/livestream/youtube/status',
-    need: 'settings.view',
+    need: READ_LIVESTREAM,
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/livestream/youtube/config',
-    need: 'settings.view',
+    need: READ_LIVESTREAM,
     safe: true,
   },
   {
@@ -64,51 +71,51 @@ const LIVESTREAM: RouteCase[] = [
   {
     method: 'POST',
     path: '/api/livestream/youtube/broadcast',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
     body: {},
   },
   {
     method: 'PUT',
     path: '/api/livestream/youtube/broadcast/x/end',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'GET',
     path: '/api/livestream/obs/status',
-    need: 'settings.view',
+    need: READ_LIVESTREAM,
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/livestream/obs/scenes',
-    need: 'settings.view',
+    need: READ_LIVESTREAM,
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/connect',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/disconnect',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/scene/Main',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/stream/start',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/stream/stop',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'PUT',
@@ -134,36 +141,36 @@ const LIVE_TRANSLATION: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/live-translation/state',
-    need: 'settings.view',
+    need: READ_LIVE_TRANSLATION,
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/live-translation/settings',
-    need: 'settings.view',
+    need: READ_LIVE_TRANSLATION,
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/live-translation/stream-info',
-    need: 'settings.view',
+    need: READ_LIVE_TRANSLATION,
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/live-translation/start',
-    need: 'control_room.control',
+    need: RUN_LIVE_TRANSLATION,
     body: {},
   },
   {
     method: 'POST',
     path: '/api/live-translation/stop',
-    need: 'control_room.control',
+    need: RUN_LIVE_TRANSLATION,
   },
   {
     method: 'POST',
     path: '/api/live-translation/clear',
-    need: 'control_room.control',
+    need: RUN_LIVE_TRANSLATION,
     safe: true,
   },
   {
@@ -184,19 +191,19 @@ const MUSIC: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/music/folders',
-    need: 'settings.view',
+    need: 'music.use',
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/music/playlists',
-    need: 'settings.view',
+    need: 'music.use',
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/music/player/status',
-    need: 'settings.view',
+    need: 'music.use',
     safe: true,
   },
   {
@@ -208,13 +215,13 @@ const MUSIC: RouteCase[] = [
   {
     method: 'POST',
     path: '/api/music/playlists',
-    need: 'settings.edit',
+    need: 'music.use',
     body: {},
   },
   {
     method: 'DELETE',
     path: '/api/music/playlists/999999',
-    need: 'settings.edit',
+    need: 'music.use',
     safe: true,
   },
 ]
@@ -245,15 +252,15 @@ const MIXING: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/mixing/status',
-    need: 'mixing.view',
+    need: 'mixing.use',
     safe: true,
   },
   // Answers 409 while no console is connected: still past the permission.
-  { method: 'GET', path: '/api/mixing/state', need: 'mixing.view', safe: true },
+  { method: 'GET', path: '/api/mixing/state', need: 'mixing.use', safe: true },
   {
     method: 'POST',
     path: '/api/mixing/apply',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: { changes: [] },
     safe: true,
   },
@@ -268,33 +275,33 @@ const MIXING: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/mixing/changes',
-    need: 'mixing.view',
+    need: 'mixing.use',
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/mixing/changes/999999/undo',
-    need: 'mixing.control',
+    need: 'mixing.use',
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/mixing/changes/groups/e2e-none/undo',
-    need: 'mixing.control',
+    need: 'mixing.use',
     safe: true,
   },
-  { method: 'GET', path: '/api/mixing/locks', need: 'mixing.view', safe: true },
+  { method: 'GET', path: '/api/mixing/locks', need: 'mixing.use', safe: true },
   {
     method: 'POST',
     path: '/api/mixing/locks/resume',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: { keys: ['e2e:none'] },
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/mixing/safety',
-    need: 'mixing.view',
+    need: 'mixing.use',
     safe: true,
   },
   {
@@ -307,48 +314,48 @@ const MIXING: RouteCase[] = [
   {
     method: 'POST',
     path: '/api/mixing/test/apply-tracked',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: {},
     safe: true,
   },
-  { method: 'GET', path: '/api/mixing/mixes', need: 'mixing.view', safe: true },
+  { method: 'GET', path: '/api/mixing/mixes', need: 'mixing.use', safe: true },
   // Refused as a bad request (400): still past the permission.
   {
     method: 'PUT',
     path: '/api/mixing/mixes/default',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: { values: [] },
     safe: true,
   },
   {
     method: 'PATCH',
     path: '/api/mixing/mixes/default',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: {},
     safe: true,
   },
   {
     method: 'DELETE',
     path: '/api/mixing/mixes/scene/E2E%20no%20such%20scene',
-    need: 'mixing.control',
+    need: 'mixing.use',
     safe: true,
   },
   // Not called: with a mixer connected it would replace the default mix.
   {
     method: 'POST',
     path: '/api/mixing/mixes/default/capture',
-    need: 'mixing.control',
+    need: 'mixing.use',
   },
   {
     method: 'GET',
     path: '/api/mixing/following',
-    need: 'mixing.view',
+    need: 'mixing.use',
     safe: true,
   },
   {
     method: 'PUT',
     path: '/api/mixing/following',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: {},
     safe: true,
   },
@@ -565,8 +572,9 @@ function call(
 }
 
 const label = (route: RouteCase) => `${route.method} ${route.path}`
+/** A display (every *.view) holds one of the permissions it accepts. */
 const isViewOnly = (need: Need) =>
-  need !== 'admin' && [need].flat().every((p) => p.endsWith('.view'))
+  need !== 'admin' && [need].flat().some((p) => p.endsWith('.view'))
 
 test.describe('Every route checks its permission', () => {
   test.afterAll(async ({ request }) => {

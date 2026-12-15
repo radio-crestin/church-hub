@@ -11,7 +11,7 @@ import { selectOption } from './helpers/select-option'
 
 /**
  * The Mixing page (features/mixing) against the demo mixer: the menu
- * item follows mixing.view (on a phone too), Setup connects and disconnects,
+ * item follows mixing.use (on a phone too), Setup connects and disconnects,
  * and the strips' faders and mutes reach the console. The Mixer's scenes
  * are in mixing-scenes.spec.ts. The default `page` and `request` are
  * the super admin's.
@@ -454,17 +454,16 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-no-preacher')).toHaveCount(0)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
 
-    // Someone who may watch but not set up or change the mixer.
+    // Someone who may open Mixing (so change the sound) but not set it up.
     await useDemoMixer(request)
-    const watcher = await pageAs(browser, page, request, ['mixing.view'])
+    const watcher = await pageAs(browser, page, request, ['mixing.use'])
     await watcher.goto('/mixing')
-    await expect(watcher.getByTestId('mixing-view-only-notice')).toBeVisible()
     await expect(
       watcher.getByTestId(`mixing-strip-${DRUMS}-mute`),
-    ).toBeDisabled()
+    ).toBeEnabled()
     await expect(
       watcher.getByTestId(`mixing-strip-${DRUMS}-fader`),
-    ).toHaveAttribute('aria-disabled', 'true')
+    ).not.toHaveAttribute('aria-disabled', 'true')
     await watcher.goto('/mixing?tab=setup')
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
     await expect(watcher.getByTestId('mixing-disconnect')).toHaveCount(0)

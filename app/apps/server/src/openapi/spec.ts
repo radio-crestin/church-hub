@@ -21,6 +21,7 @@ import {
   healthPaths,
   liveEventWebhooks,
   livestreamHlsPaths,
+  livestreamObsPaths,
   livestreamSourcePaths,
   livestreamYouTubePaths,
   liveTranslationPaths,
@@ -173,7 +174,8 @@ export const openApiSpec = {
     { name: 'Presentation', description: 'Presentation state control' },
     {
       name: 'Music',
-      description: "The music library, playlists and the audio player's status",
+      description:
+        "The music library, playlists and the audio player's status, for `music.use` (choosing the folders it reads needs `settings.edit`). The player itself is driven over the WebSocket (`/ws`, signed in with the session cookie or `?token=`): `music_play`, `music_pause`, `music_stop`, `music_next`, `music_previous`, `music_seek`, `music_volume`, `music_mute`, `music_play_file`, `music_play_index`, `music_loop`, `music_start_at_zero_volume`, `music_get_state` and the queue's `music_add_to_queue`, `music_remove_from_queue`, `music_clear_queue`, `music_queue_order`, each refused without `music.use` with a `command_refused` message (`{ command, permissions }`; a command no one may send is refused with no permissions, and `ping` is answered for anyone); `music_state` tells every page what plays.",
     },
     { name: 'Conversion', description: 'File format conversion utilities' },
     {
@@ -222,6 +224,7 @@ export const openApiSpec = {
     ...livestreamYouTubePaths,
     ...livestreamHlsPaths,
     ...livestreamSourcePaths,
+    ...livestreamObsPaths,
     ...settingsPaths,
     ...databasePaths,
     ...backupPaths,

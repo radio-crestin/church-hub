@@ -8,7 +8,7 @@ const CONSOLE_MIX = /^(?:dca\/\d+\/(?:fader|on)|config\/mute\/\d+)$/
 const CONSOLE_CONFIRM =
   /^(?:headamp\/\d+\/(?:gain|phantom)$|routing\/|config\/routing\/|outputs\/)/
 
-/** Who may set a parameter: the mix families with mixing.control, the rest with mixing.setup (and a confirmation for routing, preamp gain and 48 V). */
+/** Who may set a parameter: the mix families with mixing.use, the rest with mixing.setup (and a confirmation for routing, preamp gain and 48 V). */
 export function settingAccess({ target, param }: MixParam): SettingAccess {
   if (param === 'on' || param === 'level') return 'mix'
   if (target.kind === 'console') {
@@ -19,11 +19,11 @@ export function settingAccess({ target, param }: MixParam): SettingAccess {
   return STRIP_CONFIRM.test(param) ? 'confirm' : 'setup'
 }
 
+/** What this person may change beyond the mix: the page (mixing.use) changes the mix itself. */
 export interface EditRights {
-  canControl: boolean
   canSetup: boolean
 }
 
 /** This person may change (or revert) the parameter in a mix. */
 export const mayEditParam = (param: MixParam, rights: EditRights) =>
-  rights.canControl && (settingAccess(param) === 'mix' || rights.canSetup)
+  settingAccess(param) === 'mix' || rights.canSetup
