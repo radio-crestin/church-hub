@@ -172,7 +172,7 @@ test.describe('Mixing settings', () => {
     ).toBeCloseTo(-20, 0)
 
     for (const wrong of [
-      setting('eq/1/g', 99),
+      setting('eq/1/g', '4'),
       setting('eq/9/g', 1),
       setting('mix/fader', -10),
       setting('dyn/on', 'MAYBE'),
