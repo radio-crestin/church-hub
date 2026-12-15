@@ -227,7 +227,6 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
     <div className="space-y-6">
       <PageHeader
         title={t('settings:sections.screens.title')}
-        description={t('settings:sections.screens.description')}
         actions={
           <Button
             onClick={handleAddNew}
