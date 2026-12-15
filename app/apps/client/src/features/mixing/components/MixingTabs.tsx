@@ -9,7 +9,7 @@ interface MixingTabsProps {
   onChange: (tab: MixingTab) => void
 }
 
-/** Service, Mixer, Mixes, Setup: the arrow keys move between them. */
+/** Service, Mixer, Setup: the arrow keys move between them. */
 export function MixingTabs({ value, onChange }: MixingTabsProps) {
   const { t } = useTranslation('mixing')
 

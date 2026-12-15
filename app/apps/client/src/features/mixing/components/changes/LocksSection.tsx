@@ -5,6 +5,7 @@ import { Button } from '~/ui/button'
 import { useResumeMixLocks } from '../../hooks/useResumeMixLocks'
 import type { MixLock, MixState } from '../../types'
 import { formatClock } from '../../utils/formatClock'
+import { settingLabel } from '../../utils/settingLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface LocksSectionProps {
@@ -58,7 +59,7 @@ export function LocksSection({ locks, mix }: LocksSectionProps) {
               {targetLabel(lock.target, mix, t)}
               <span className="text-fg-hint">
                 {' · '}
-                {t(`changes.param.${lock.param}`)}
+                {settingLabel(lock, undefined, t)}
                 {' · '}
                 <span className="tabular-nums">
                   {formatClock(lock.since, i18n.language)}
