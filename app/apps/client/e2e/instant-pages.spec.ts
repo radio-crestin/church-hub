@@ -97,7 +97,8 @@ const OTHER_PAGES: PageCheck[] = [
 /**
  * Watches every DOM change after the click, before it is painted: any
  * spinner, skeleton or busy region that appears, every change in which the
- * page left (its title gone) is replaced by one without its content, and,
+ * page left (its root gone from the page area) is replaced by one without
+ * its content (a page may retitle itself while it stays), and,
  * with a slide live, every preview drawn without it.
  */
 function watchNextPage({
@@ -110,11 +111,9 @@ function watchNextPage({
   const INDICATORS =
     '.animate-spin, .animate-pulse, [aria-busy="true"], [role="progressbar"]'
   const main = () => document.querySelector('main')
-  const titles = () =>
-    [...(main()?.querySelectorAll('h1') ?? [])]
-      .map((h) => h.textContent ?? '')
-      .join('|')
-  const left = titles()
+  const leftPage =
+    document.querySelector('[data-page-area]')?.firstElementChild ?? null
+  const left = leftPage?.textContent?.slice(0, 60) ?? ''
   const seen = new Set(main()?.querySelectorAll(INDICATORS) ?? [])
   const probe = {
     left,
@@ -134,7 +133,7 @@ function watchNextPage({
       seen.add(el)
       probe.indicators.push(el.outerHTML.slice(0, 160))
     }
-    if (titles() === left) return
+    if (leftPage?.isConnected) return
     if (!page.querySelector(content)) {
       probe.withoutContent.push(page.innerText.slice(0, 120))
     }
@@ -212,7 +211,7 @@ async function expectWholeInFirstFrame(
   const probe = await page.evaluate(
     () => (window as unknown as { __nextPage: NextPageProbe }).__nextPage,
   )
-  expect(probe.left, 'the page left has a title').not.toBe('')
+  expect(probe.left, 'the page left was found').not.toBe('')
   expect(
     probe.withoutContent,
     `${check.id}: a frame without its content`,
