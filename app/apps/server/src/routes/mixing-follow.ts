@@ -116,6 +116,18 @@ function changedParams(before: MixValue[], after: MixValue[]): MixParam[] {
   ]
 }
 
+/**
+ * What a capture writes: every parameter it reads back from the console
+ * (whatever value the request gave), plus the saved ones it drops.
+ */
+function capturedParams(
+  saved: MixValue[],
+  params: MixValue[] | null,
+): MixParam[] {
+  if (!params) return saved
+  return [...params, ...changedParams(saved, params)]
+}
+
 async function answer(
   req: Request,
   url: URL,
@@ -135,7 +147,7 @@ async function answer(
   ) {
     const body = await req.json().catch(() => ({}))
     const params = parseParams(body)
-    const refused = refuse(params ?? savedValues('default', ''))
+    const refused = refuse(capturedParams(savedValues('default', ''), params))
     if (refused) return refused
     return Response.json({ data: await captureDefaultMix(params) })
   }
