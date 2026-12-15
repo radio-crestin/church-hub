@@ -22,7 +22,8 @@ interface PageHeaderProps {
 /**
  * Every page's top bar, the same on all of them: the phone's menu button, the
  * way back, the title and its facts on the left, the actions on the right
- * (on a phone, under them when they don't fit beside). Below a large screen it
+ * (on a phone, beside the title while they take under two fifths of the row,
+ * else under it). Below a large screen it
  * stays at the top while the page scrolls under it, covering the scrolling
  * area's top padding too, so stuck or not it sits at the same height. Its
  * title row is one height everywhere, and on a phone every control in it takes
@@ -39,7 +40,7 @@ export function PageHeader({ title, back, meta, actions }: PageHeaderProps) {
       className="touch-targets flex shrink-0 flex-col max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mt-3 max-lg:bg-app max-lg:pt-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap">
-        <div className="flex min-w-0 max-w-full flex-auto flex-col gap-1 md:flex-row md:items-center md:gap-3 lg:gap-4">
+        <div className="flex min-w-0 max-w-full flex-auto flex-col max-sm:basis-3/5 gap-1 md:flex-row md:items-center md:gap-3 lg:gap-4">
           <div className="flex h-11 min-w-0 items-center gap-2 md:h-10 lg:gap-4">
             <PhoneMenuButton />
             {back ?? shell?.back}
