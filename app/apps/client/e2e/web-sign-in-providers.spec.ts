@@ -11,7 +11,7 @@ import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { mintOwnerTicket, SyncService } from './helpers/sync-service'
-import { pageApi, waitForApp } from './helpers/web-app'
+import { waitForApp } from './helpers/web-app'
 import {
   churchMenuName,
   openChurchMenu,
@@ -56,13 +56,12 @@ async function newPage(browser: Browser) {
   return { context, page: await context.newPage() }
 }
 
-/** The web app in `theme`: its saved theme, then reloaded. */
+/** The web app in `theme`: this device's own choice, then reloaded. */
 async function showTheme(page: Page, theme: 'light' | 'dark') {
-  const saved = await pageApi(page, 'POST', '/api/settings/app_settings', {
-    key: 'theme',
-    value: theme,
-  })
-  expect(saved.status).toBe(200)
+  await page.evaluate(
+    (chosen) => localStorage.setItem('church-hub-theme-preference', chosen),
+    theme,
+  )
   await page.reload()
   await waitForApp(page)
   await expect(page.locator('html')).toHaveClass(new RegExp(theme))

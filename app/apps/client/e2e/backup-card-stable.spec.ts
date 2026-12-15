@@ -45,11 +45,19 @@ test.describe('Local backup card', () => {
       await route.continue()
     })
 
+    // The text above the buttons in one language, in its final font: on a
+    // fresh server the page could switch language or font between the two
+    // measurements, rewrapping that text, which says nothing about the card.
+    await setAppLanguage(page, 'en')
     await page.goto('/settings/backup')
     await expect(page.getByTestId('backup-drive-loading')).toBeVisible()
     const panel = page.getByTestId('local-backup-panel')
     const choose = page.getByTestId('local-backup-choose')
     await expect(choose).toBeDisabled()
+    await expect(
+      panel.getByRole('heading', { name: 'Local backup' }),
+    ).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
     // The card sits below Church Hub Cloud and Google Drive, which load on
     // their own: what must not move is the card's size and its buttons.
     const layout = async () => {

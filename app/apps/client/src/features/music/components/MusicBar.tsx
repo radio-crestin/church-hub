@@ -4,7 +4,7 @@ import { useCanUseMusic } from '../hooks'
 
 /**
  * The music playing on the church computer, at the bottom of a phone's
- * pages. A wider screen shows it in the page header (MusicNowPlaying).
+ * pages. A wider screen shows it in the sidebar only (SidebarMusic).
  */
 export function MusicBar() {
   const canUseMusic = useCanUseMusic()

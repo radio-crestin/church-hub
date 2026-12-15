@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useHasPermission } from '~/provider/permissions-provider'
 import { getSetting, upsertSetting } from '~/service/settings'
 
 const AUTO_PRESENT_KEY = 'bible_auto_present_on_select'
@@ -10,6 +11,7 @@ const AUTO_PRESENT_KEY = 'bible_auto_present_on_select'
  * default: the operator reads the verse in the preview first.
  */
 export function useAutoPresentOnSelect() {
+  const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
   const queryKey = ['settings', AUTO_PRESENT_KEY]
 
@@ -17,6 +19,7 @@ export function useAutoPresentOnSelect() {
     queryKey,
     queryFn: async () =>
       (await getSetting('app_settings', AUTO_PRESENT_KEY))?.value === 'true',
+    enabled: canViewSettings,
   })
 
   const mutation = useMutation({

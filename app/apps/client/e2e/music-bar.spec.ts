@@ -11,12 +11,12 @@ import { startFakeAudioServer } from './helpers/fake-audio'
 import { stopMusic } from './helpers/stop-music'
 
 /**
- * The music playing on the church computer shows on every page but Music
- * (which shows the same player in full): its title, which opens Music, and
- * its controls. A computer has it in the page header, playing or paused,
- * with the volume, and nothing at the bottom. A phone has it at the bottom
- * only while the music plays, on top of the live controls and the tab bar,
- * below the page, never over it. Stopped, it is gone.
+ * The music playing on the church computer: its title, which opens Music,
+ * and its controls. A computer has it only in the sidebar, playing or paused
+ * (sidebar-music.spec.ts): never in a page header, never at the bottom. A
+ * phone has it at the bottom of every page but Music (which shows the
+ * player in full), only while the music plays, on top of the live controls
+ * and the tab bar, below the page, never over it. Stopped, it is gone.
  */
 
 let stopFakeAudio: (() => void) | undefined
@@ -53,7 +53,7 @@ async function expectBelowThePage(page: Page, bar: Locator) {
 test.describe('The music playing on a computer', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('sits in the page header of every page, never at the bottom, playing or paused', async ({
+  test('shows only in the sidebar, never in a page header nor at the bottom, playing or paused', async ({
     page,
   }) => {
     await setAppLanguage(page, 'en')
@@ -64,11 +64,10 @@ test.describe('The music playing on a computer', () => {
     await trackRow(page).click()
     await expect(trackRow(page)).toHaveAttribute('data-current', 'true')
 
-    // Music shows the player in full: nothing in its header.
-    const nowPlaying = page.getByTestId('header-music')
-    await expect(nowPlaying).toHaveCount(0)
+    const section = page.getByTestId('sidebar-music-section')
+    const nowPlaying = page.getByTestId('sidebar-music')
 
-    // Page after page, in the header, and no bar at the bottom.
+    // Page after page: the sidebar has it, the page header and the bottom don't.
     for (const pageId of [
       'songs',
       'bible',
@@ -78,27 +77,31 @@ test.describe('The music playing on a computer', () => {
     ]) {
       await page.getByTestId(`sidebar-link-${pageId}`).click()
       await expect(page).toHaveURL(new RegExp(`/${pageId}`))
+      await expect(page.getByTestId('page-header').first()).toBeVisible()
       await expect(
-        page.getByTestId('page-header').getByTestId('header-music'),
-      ).toBeVisible()
+        page.getByTestId('page-header').getByRole('group', {
+          name: 'Now playing',
+        }),
+      ).toHaveCount(0)
       await expect(page.getByTestId('music-bar')).toHaveCount(0)
+      await expect(section).toBeVisible()
     }
     await page.getByTestId('sidebar-link-songs').click()
     await expect(nowPlaying).toHaveAttribute('data-state', 'playing')
-    await expect(
-      page.getByRole('group', { name: 'Now playing' }).first(),
-    ).toBeVisible()
-    await expect(nowPlaying.getByTestId('header-music-track-title')).toHaveText(
-      AMAZING,
+    await expect(page.getByRole('group', { name: 'Now playing' })).toHaveCount(
+      1,
     )
     await expect(
-      nowPlaying.getByTestId('header-music-track'),
+      nowPlaying.getByTestId('sidebar-music-track-title'),
+    ).toHaveText(AMAZING)
+    await expect(
+      nowPlaying.getByTestId('sidebar-music-track'),
     ).toHaveAccessibleName(`${AMAZING}, open in Music`)
 
     // Paused, it stays; the keyboard reaches its buttons.
-    await nowPlaying.getByTestId('header-music-track').focus()
+    await nowPlaying.getByTestId('sidebar-music-track').focus()
     await page.keyboard.press('Tab')
-    const toggle = nowPlaying.getByTestId('header-music-play-pause')
+    const toggle = nowPlaying.getByTestId('sidebar-music-play-pause')
     await expect(toggle).toBeFocused()
     await expect(toggle).toHaveAccessibleName(`Pause ${AMAZING}`)
     await page.keyboard.press('Enter')
@@ -106,35 +109,19 @@ test.describe('The music playing on a computer', () => {
     await expect(toggle).toHaveAccessibleName(`Play ${AMAZING}`)
     await expect(page.getByTestId('music-bar')).toHaveCount(0)
 
-    // Its volume is the player's: the sidebar's slider follows.
-    await nowPlaying.getByTestId('header-music-volume').click()
-    const volume = page
-      .getByTestId('header-music-volume-panel')
-      .getByRole('slider', { name: 'Volume' })
-    await expect(volume).toBeInViewport()
-    const startVolume = await volume.inputValue()
-    const nextVolume = startVolume === '0.3' ? '0.6' : '0.3'
-    await volume.fill(nextVolume)
-    await page.keyboard.press('Escape')
-    await page.getByTestId('sidebar-music-volume').click()
-    const sidebarVolume = page
-      .getByTestId('sidebar-music-volume-panel')
-      .getByRole('slider', { name: 'Volume' })
-    await expect(sidebarVolume).toHaveValue(nextVolume)
-    await sidebarVolume.fill(startVolume)
-    await page.keyboard.press('Escape')
-
     // Its title opens Music.
-    await nowPlaying.getByTestId('header-music-track').click()
+    await nowPlaying.getByTestId('sidebar-music-track').click()
     await expect(page).toHaveURL(/\/music$/)
-    await expect(nowPlaying).toHaveCount(0)
 
-    // Stopped: gone from the headers.
+    // Stopped: gone from the sidebar too.
     await page.getByTestId('sidebar-music-stop').click()
+    await expect(section).toHaveCount(0)
     await page.getByTestId('sidebar-link-songs').click()
     await expect(page).toHaveURL(/\/songs/)
     await expect(page.getByTestId('page-header')).toBeVisible()
-    await expect(nowPlaying).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Now playing' })).toHaveCount(
+      0,
+    )
   })
 })
 
@@ -180,7 +167,11 @@ test.describe('The music bar on a phone', () => {
     await expect(bar).toBeVisible()
     await expect(bar.getByTestId('music-bar-track-title')).toHaveText(AMAZING)
     await expect(bar.getByTestId('music-bar-progress')).toBeAttached()
-    await expect(page.getByTestId('header-music')).toBeHidden()
+    await expect(
+      page
+        .getByTestId('page-header')
+        .getByRole('group', { name: 'Now playing' }),
+    ).toHaveCount(0)
     const strip = page.getByTestId('mobile-live-strip')
     const tabBar = page.getByTestId('mobile-tab-bar')
     await expect(strip).toBeVisible()

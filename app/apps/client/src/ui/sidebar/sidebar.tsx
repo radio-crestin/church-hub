@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, Monitor, Settings, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Monitor, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,9 +8,12 @@ import { useIsPhone } from '~/hooks/useIsPhone'
 import { SidebarAccountRow } from './sidebar-account-row'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
+import { SidebarResizeHandle } from './sidebar-resize-handle'
+import { SidebarSettingsButton } from './sidebar-settings-button'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
+import { useSidebarWidth } from './use-sidebar-width'
 import { useDrawerFocus } from './useDrawerFocus'
 import { useDrawerSwipe } from './useDrawerSwipe'
 import { useSidebarPageMenu } from './useSidebarPageMenu'
@@ -44,7 +47,9 @@ export function Sidebar({
   isMobileMenuOpen: externalMobileMenuOpen,
   onMobileMenuChange,
 }: SidebarProps = {}) {
-  const { isCollapsed, toggleCollapsed } = useSidebarCollapsed()
+  const { isCollapsed, setCollapsed, toggleCollapsed } = useSidebarCollapsed()
+  const { width, setWidth, resetWidth } = useSidebarWidth()
+  const [isResizing, setIsResizing] = useState(false)
   const [internalMobileMenuOpen, setInternalMobileMenuOpen] = useState(false)
   const isMobileMenuOpen = externalMobileMenuOpen ?? internalMobileMenuOpen
   const setIsMobileMenuOpen = onMobileMenuChange ?? setInternalMobileMenuOpen
@@ -137,6 +142,25 @@ export function Sidebar({
     />
   )
 
+  // Settings, a gear beside the bell.
+  const settingsButton = canViewSettings && (
+    <SidebarSettingsButton
+      menuTriggerProps={pageMenu.triggerProps(() =>
+        getPageMenu(
+          {
+            pageId: 'settings',
+            label: t('sidebar:navigation.settings'),
+            to: '/settings',
+            nativeWindowSettings: getItemNativeWindowSettings('settings'),
+          },
+          [],
+        ),
+      )}
+      nativeWindowSettings={getItemNativeWindowSettings('settings')}
+      onClick={(e) => handleSidebarItemClick('/settings', e)}
+    />
+  )
+
   // Close mobile menu on route change
   useEffect(() => {
     setIsMobileMenuOpen(false)
@@ -188,15 +212,21 @@ export function Sidebar({
         data-testid="main-sidebar"
         data-collapsed={isCollapsed}
         data-open={isMobileMenuOpen}
+        data-resizing={isResizing || undefined}
+        style={
+          width && !isCollapsed
+            ? ({ '--sidebar-width': `${width}px` } as React.CSSProperties)
+            : undefined
+        }
         // Closed on a phone, the drawer is off screen: out of the tab order too.
         inert={isPhone && !isMobileMenuOpen}
         className={`
           fixed md:relative z-50 md:z-auto
           flex flex-col h-full bg-panel border-r border-line
-          transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none
+          transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none data-[resizing=true]:transition-none
           w-72 top-0 left-0
           safe-area-top safe-area-left safe-area-bottom
-          ${isCollapsed ? 'md:w-20' : 'md:w-fit md:min-w-56 md:max-w-72'}
+          ${isCollapsed ? 'md:w-20' : width ? 'md:w-(--sidebar-width)' : 'md:w-fit md:min-w-56 md:max-w-72'}
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
         `}
       >
@@ -207,6 +237,7 @@ export function Sidebar({
           action={
             <>
               {bell}
+              {settingsButton}
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -275,9 +306,9 @@ export function Sidebar({
             </section>
           ))}
 
-          {/* Bottom section - fixed at the bottom, above the collapse button */}
-          <div className="mt-auto space-y-0.5">
-            {/* Kiosk - shown when kiosk mode is enabled */}
+          {/* Rows that show only now and then (kiosk, sync, install,
+              admin), under the pages; gone with their divider when none do. */}
+          <div className="mt-auto space-y-0.5 border-t border-line pt-2 empty:hidden">
             {showKiosk && (
               <SidebarItem
                 pageId="kiosk"
@@ -291,20 +322,12 @@ export function Sidebar({
                 nativeWindowSettings={getItemNativeWindowSettings('kiosk')}
               />
             )}
-
-            {/* Divider */}
-            <div className="my-1.5 border-t border-line" />
-
-            {/* The music on the church computer, while a track is loaded */}
-            <SidebarMusic isCollapsed={isCollapsed} />
             {/* Only while the backend doesn't answer: changes not synced */}
             <BackendStatusIndicator isCollapsed={isCollapsed} />
             {/* Only while the database still fills in (a browser's first sync) */}
             <LibraryLoadingIndicator isCollapsed={isCollapsed} />
-
             {/* The web app: install the desktop app or the web app */}
             {isWebApp && <InstallAppItem isCollapsed={isCollapsed} />}
-
             {/* Church Hub's admin page: the web app's super admins only */}
             {isWebApp && (
               <AdminSidebarItem
@@ -313,38 +336,20 @@ export function Sidebar({
                 onClick={(e) => handleSidebarItemClick('/admin', e)}
               />
             )}
-
-            {/* Settings */}
-            {canViewSettings && (
-              <SidebarItem
-                pageId="settings"
-                menuTriggerProps={pageMenu.triggerProps(() =>
-                  getPageMenu(
-                    {
-                      pageId: 'settings',
-                      label: t('sidebar:navigation.settings'),
-                      to: '/settings',
-                    },
-                    [],
-                  ),
-                )}
-                icon={Settings}
-                label={t('sidebar:navigation.settings')}
-                to="/settings"
-                isCollapsed={isCollapsed}
-                isActive={
-                  location.pathname === '/settings' ||
-                  location.pathname.startsWith('/settings/')
-                }
-                className="md:flex"
-                onClick={(e) => handleSidebarItemClick('/settings', e)}
-                nativeWindowSettings={getItemNativeWindowSettings('settings')}
-              />
-            )}
-
-            <SidebarAccountRow isCollapsed={isCollapsed} />
           </div>
         </nav>
+
+        {/* The music on the church computer, its own section, while a
+            track is loaded */}
+        <SidebarMusic isCollapsed={isCollapsed} />
+
+        {/* Who is signed in, its own section */}
+        <div
+          data-testid="sidebar-account-section"
+          className="shrink-0 border-t border-line p-2"
+        >
+          <SidebarAccountRow isCollapsed={isCollapsed} />
+        </div>
 
         {/* Desktop-only collapse button: on a phone the drawer's list (its
             Install and account rows last) gets the room. */}
@@ -381,6 +386,18 @@ export function Sidebar({
             )}
           </button>
         </div>
+        <SidebarResizeHandle
+          sidebarRef={drawerRef}
+          isCollapsed={isCollapsed}
+          width={width}
+          onResize={setWidth}
+          onCollapsedChange={setCollapsed}
+          onReset={() => {
+            resetWidth()
+            setCollapsed(false)
+          }}
+          onDraggingChange={setIsResizing}
+        />
       </aside>
       {pageMenu.element}
     </>
