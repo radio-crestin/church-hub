@@ -105,33 +105,28 @@ test.describe('Songs on a phone', () => {
     }
   })
 
-  test('the preview stays in view while a lower verse is shown', async ({
+  // The song page has no preview on a phone (mobile-song-page.spec.ts): what
+  // is live stays in view as the marked verse and the bar's small picture.
+  test('what is live stays in view while a lower verse is shown', async ({
     page,
     request,
   }) => {
     await onPhone(page)
     await page.goto(`/songs/${songId}`)
-    const stage = page.getByTestId('song-phone-stage')
-    await expect(stage).toBeVisible()
-    // The song page has its own controls in place of the tab bar.
-    await expect(page.getByTestId('song-phone-controls')).toBeInViewport()
-    await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
-
-    const lastVerse = page.getByText('Strofa 4 rândul unu')
+    const lastVerse = page.getByTestId('song-slide-3')
     await lastVerse.scrollIntoViewIfNeeded()
     await lastVerse.click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(3)
 
-    // Scrolled down to verse 4, the preview is still on screen, shrunk.
-    await expect(page.getByTestId('workspace-pinned')).toHaveAttribute(
-      'data-stuck',
-      'true',
-    )
-    await expect(stage).toBeInViewport()
-    await expect(stage).toContainText('Strofa 4 rândul unu')
+    await expect(lastVerse).toHaveAttribute('aria-current', 'true')
+    await expect(lastVerse).toBeInViewport()
+    await expect(page.getByTestId('song-phone-live-thumbnail')).toBeInViewport()
+    await expect(page.getByTestId('song-phone-controls')).toBeInViewport()
+    await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
 
     await page.getByTestId('song-phone-prev').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(2)
+    await expect(page.getByTestId('song-slide-2')).toBeInViewport()
     await page.getByTestId('song-phone-next').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(3)
     await page.getByTestId('song-phone-hide').click()
