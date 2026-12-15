@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { hasChurchPc } from '~/features/app-runtime'
 import type { ContentType } from '../constants/content-types'
@@ -13,13 +18,18 @@ import {
 } from '../service'
 import type { OBSScene } from '../types'
 
+export const obsScenesQuery = (visibleOnly: boolean) =>
+  queryOptions({
+    queryKey: ['livestream', 'obs', 'scenes', visibleOnly],
+    queryFn: () => getOBSScenes(visibleOnly),
+    staleTime: 10 * 1000,
+  })
+
 export function useOBSScenes(visibleOnly = false) {
   const queryClient = useQueryClient()
 
   const query = useQuery({
-    queryKey: ['livestream', 'obs', 'scenes', visibleOnly],
-    queryFn: () => getOBSScenes(visibleOnly),
-    staleTime: 10 * 1000,
+    ...obsScenesQuery(visibleOnly),
     refetchInterval: 30 * 1000,
     // OBS runs on the church PC: nothing to read with the PC off
     enabled: hasChurchPc(),

@@ -214,7 +214,10 @@ export function LiveTranslationPage() {
 
       {/* Always-visible listener link bar */}
       {streamUrl && (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-3 bg-panel border border-line rounded-xl flex-shrink-0">
+        <div
+          data-testid="live-translation-listener-link"
+          className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-3 bg-panel border border-line rounded-xl flex-shrink-0"
+        >
           <div className="flex-1 min-w-0">
             <div className="text-sm font-medium text-fg mb-0.5">
               {t('settings.streamUrl')}

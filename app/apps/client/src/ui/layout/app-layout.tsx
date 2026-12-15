@@ -1,6 +1,7 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { useWarmPagesWhenIdle } from '~/features/navigation'
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
   MobileLiveStrip,
@@ -49,6 +50,9 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   // Auto-clear highlights when slide changes (works globally)
   useAutoClearHighlights()
+
+  // Every sidebar page opens whole in its first frame.
+  useWarmPagesWhenIdle()
 
   // The window ends above a phone's on-screen keyboard (.app-shell).
   useEffect(followKeyboard, [])
