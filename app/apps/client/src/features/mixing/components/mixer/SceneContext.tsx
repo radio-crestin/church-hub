@@ -9,7 +9,6 @@ import { consoleTitle } from '../../utils/consoleTitle'
 interface SceneContextProps {
   layer: LayerRef
   layerName: string
-  canControl: boolean
 }
 
 type Context = 'paused' | 'default' | 'onAir' | 'sceneLater' | 'songLater'
@@ -27,11 +26,7 @@ function contextOf(layer: LayerRef, follow: FollowStatus): Context {
 }
 
 /** Where the edits of the chosen scene go (the console now, later when it is on air, or nowhere while following is paused), the mixer they reach, Pause and Resume. */
-export function SceneContext({
-  layer,
-  layerName,
-  canControl,
-}: SceneContextProps) {
+export function SceneContext({ layer, layerName }: SceneContextProps) {
   const { t } = useTranslation('mixing')
   const { data: follow } = useFollowStatus()
   const { status } = useMixingConsole()
@@ -51,17 +46,15 @@ export function SceneContext({
           {consoleTitle(status.console, t)}
         </span>
       )}
-      {canControl && (
-        <button
-          type="button"
-          disabled={setFollowing.isPending}
-          onClick={() => setFollowing.mutate(!follow.following)}
-          data-testid="mixing-follow-toggle"
-          className="rounded text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus pointer-coarse:py-2.5"
-        >
-          {follow.following ? t('follow.pause') : t('follow.resume')}
-        </button>
-      )}
+      <button
+        type="button"
+        disabled={setFollowing.isPending}
+        onClick={() => setFollowing.mutate(!follow.following)}
+        data-testid="mixing-follow-toggle"
+        className="rounded text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus pointer-coarse:py-2.5"
+      >
+        {follow.following ? t('follow.pause') : t('follow.resume')}
+      </button>
     </p>
   )
 }

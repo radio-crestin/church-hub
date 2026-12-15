@@ -8,18 +8,18 @@ export const MIX_LAYER_PATH =
 
 /**
  * Who may use the default mix, its overrides and the following switch:
- * reading needs `mixing.view`; changing a mix or pausing `mixing.control`.
+ * reading them, changing a mix and pausing all need `mixing.use`.
  */
 export const MIXING_FOLLOW_PERMISSIONS: RoutePermission[] = [
-  { method: 'GET', path: `${MX}/mixes`, permission: 'mixing.view' },
-  { method: 'PUT', path: MIX_LAYER_PATH, permission: 'mixing.control' },
-  { method: 'PATCH', path: MIX_LAYER_PATH, permission: 'mixing.control' },
-  { method: 'DELETE', path: MIX_LAYER_PATH, permission: 'mixing.control' },
+  { method: 'GET', path: `${MX}/mixes`, permission: 'mixing.use' },
+  { method: 'PUT', path: MIX_LAYER_PATH, permission: 'mixing.use' },
+  { method: 'PATCH', path: MIX_LAYER_PATH, permission: 'mixing.use' },
+  { method: 'DELETE', path: MIX_LAYER_PATH, permission: 'mixing.use' },
   {
     method: 'POST',
     path: `${MX}/mixes/default/capture`,
-    permission: 'mixing.control',
+    permission: 'mixing.use',
   },
-  { method: 'GET', path: `${MX}/following`, permission: 'mixing.view' },
-  { method: 'PUT', path: `${MX}/following`, permission: 'mixing.control' },
+  { method: 'GET', path: `${MX}/following`, permission: 'mixing.use' },
+  { method: 'PUT', path: `${MX}/following`, permission: 'mixing.use' },
 ]

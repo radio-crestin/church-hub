@@ -91,7 +91,7 @@ test.describe('Mixing setting access', () => {
     const created = await request.post('/api/users', {
       data: {
         name: `E2E mix only ${STAMP}`,
-        permissions: ['mixing.view', 'mixing.control'],
+        permissions: ['mixing.use'],
       },
     })
     expect(created.ok(), await created.text()).toBe(true)

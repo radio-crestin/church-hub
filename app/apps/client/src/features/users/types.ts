@@ -58,10 +58,13 @@ export type BuiltInPermission =
   | 'logs.clear'
   // Messages: the chat between the worship team and the control room
   | 'chat.use'
-  // Mixing (the sound console): read it, change its sound, choose which one
-  | 'mixing.view'
-  | 'mixing.control'
+  // Mixing (the sound console): open it and change its sound; choose which one
+  | 'mixing.use'
   | 'mixing.setup'
+  // Pages with one permission each: opening the page and using its controls
+  | 'music.use'
+  | 'livestream.use'
+  | 'live_translation.use'
 
 /**
  * Dynamic permission for custom pages
@@ -144,9 +147,12 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   // Messages
   'chat.use',
   // Mixing
-  'mixing.view',
-  'mixing.control',
+  'mixing.use',
   'mixing.setup',
+  // Pages
+  'music.use',
+  'livestream.use',
+  'live_translation.use',
 ]
 
 /**
@@ -213,7 +219,10 @@ export const PERMISSION_GROUPS = {
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
   chat: ['chat.use'] as Permission[],
-  mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
+  mixing: ['mixing.use', 'mixing.setup'] as Permission[],
+  music: ['music.use'] as Permission[],
+  livestream: ['livestream.use'] as Permission[],
+  live_translation: ['live_translation.use'] as Permission[],
 } as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS
@@ -253,6 +262,8 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'programs.import_to_queue',
     'displays.view',
     'chat.use',
+    'music.use',
+    'livestream.use',
   ],
   viewer: [
     'control_room.view',
@@ -289,6 +300,9 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'displays.view',
     'chat.use',
     'control_room.propose',
+    'music.use',
+    'livestream.use',
+    'live_translation.use',
   ],
 }
 

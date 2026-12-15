@@ -22,8 +22,7 @@ interface ConsoleGateProps {
  */
 export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
   const { t } = useTranslation('mixing')
-  const { status, isLoading, mix, isConnected, canControl, canSetup } =
-    useMixingConsole()
+  const { status, isLoading, mix, isConnected, canSetup } = useMixingConsole()
   const state = status?.state ?? 'disconnected'
 
   if (isLoading || (isConnected && !mix)) {
@@ -75,12 +74,7 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
           {t('notice.notAnswering')}
         </MixingNotice>
       )}
-      {!canControl && (
-        <MixingNotice testId="mixing-view-only-notice">
-          {t('notice.viewOnly')}
-        </MixingNotice>
-      )}
-      {children(mix, !isConnected || !canControl)}
+      {children(mix, !isConnected)}
     </div>
   )
 }

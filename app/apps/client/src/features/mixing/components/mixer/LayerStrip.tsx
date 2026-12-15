@@ -11,7 +11,6 @@ interface LayerStripProps {
   strip: MixStrip
   editor: LayerEditor
   layerName: string
-  disabled: boolean
   isWide: boolean
   onOpen: (strip: MixStrip) => void
 }
@@ -21,7 +20,6 @@ export function LayerStrip({
   strip,
   editor,
   layerName,
-  disabled,
   isWide,
   onOpen,
 }: LayerStripProps) {
@@ -34,7 +32,6 @@ export function LayerStrip({
   return (
     <ChannelStrip
       strip={{ ...strip, level: Number(level.value), on: Boolean(on.value) }}
-      disabled={disabled}
       onWrite={editor.write}
       isWide={isWide}
       onOpen={() => onOpen(strip)}

@@ -42,7 +42,6 @@
   },
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
-    "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
     "setupLocked": "Only someone with the right to set up the mixer can change it here.",
     "noPreacher": "Choose the preacher’s channel in Setup, so automation never turns it down.",
     "choosePreacher": "Choose"

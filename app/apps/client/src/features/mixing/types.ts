@@ -87,7 +87,7 @@ export interface ConsoleSetting {
   type: SettingType
   unit?: string
   value: MixParamValue
-  /** Who may set it: `mix` (mixing.control), `setup` (mixing.setup), `confirm` (mixing.setup and a confirmation each time; never kept in a mix). */
+  /** Who may set it: `mix` (mixing.use), `setup` (mixing.setup), `confirm` (mixing.setup and a confirmation each time; never kept in a mix). */
   access: SettingAccess
 }
 

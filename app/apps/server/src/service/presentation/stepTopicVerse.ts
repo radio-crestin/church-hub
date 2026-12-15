@@ -1,3 +1,4 @@
+import { secondaryVerseFields } from './secondaryVerseFields'
 import type { TemporaryBibleContent, TopicVerseSource } from './types'
 import { getRawDatabase } from '../../db'
 import { getBibleTopicPassages } from '../bible/topics/getBibleTopicPassages'
@@ -45,9 +46,6 @@ function toTopicVerse(
   passage: BibleTopicPassage,
   verse: BibleVerse,
 ): TemporaryBibleContent {
-  const secondary = data.secondaryTranslationAbbreviation
-    ? secondaryVerse(data.secondaryTranslationAbbreviation, verse)
-    : null
   return {
     ...data,
     verseId: verse.id,
@@ -58,11 +56,7 @@ function toTopicVerse(
     bookName: verse.bookName,
     chapter: verse.chapter,
     currentVerseIndex: indexInChapter(verse),
-    secondaryText: secondary?.text,
-    secondaryBookName: secondary?.bookName,
-    secondaryTranslationAbbreviation: secondary
-      ? data.secondaryTranslationAbbreviation
-      : undefined,
+    ...secondaryVerseFields(data.secondaryTranslationAbbreviation, verse),
     topic: {
       topicId,
       passage: {
@@ -84,20 +78,4 @@ function indexInChapter(verse: BibleVerse): number {
     )
     .get(verse.translationId, verse.bookId, verse.chapter, verse.verse)
   return row?.count ?? verse.verse - 1
-}
-
-/** The same verse in the second translation shown under it, if it has it. */
-function secondaryVerse(abbreviation: string, verse: BibleVerse) {
-  return getRawDatabase()
-    .query<
-      { text: string; bookName: string },
-      [string, string, number, number]
-    >(
-      `SELECT v.text AS text, b.book_name AS bookName
-       FROM bible_verses v
-       JOIN bible_books b ON b.id = v.book_id
-       JOIN bible_translations t ON t.id = v.translation_id
-       WHERE t.abbreviation = ? AND b.book_code = ? AND v.chapter = ? AND v.verse = ?`,
-    )
-    .get(abbreviation, verse.bookCode, verse.chapter, verse.verse)
 }

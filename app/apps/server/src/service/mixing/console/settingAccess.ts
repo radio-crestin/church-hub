@@ -1,7 +1,7 @@
 import type { MixParam } from './mixParamOfAddress'
 
 /**
- * Who may set a parameter: `mix` with `mixing.control` (the sound of the
+ * Who may set a parameter: `mix` with `mixing.use` (the sound of the
  * service), `setup` with `mixing.setup` (the console's configuration), and
  * `confirm` with `mixing.setup` and a person's explicit confirmation each
  * time (what can cut or harm the sound: routing, outputs, preamp gain, 48 V).

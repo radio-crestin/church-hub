@@ -13,7 +13,10 @@ test('"Psalmul 23" opens Psalmii 23 in the Bible search', async ({ page }) => {
   const search = page.getByPlaceholder(/search|caută/i).first()
   await search.fill('Psalmul 23')
   await expect(page).toHaveURL(/chapter=23/)
-  await expect(page.getByText(/^(Psalmii|Psalms) 23$/)).toBeVisible()
+  // The page's title; the verses list labels each chapter it holds too.
+  await expect(page.getByTestId('page-title')).toHaveText(
+    /^(Psalmii|Psalms) 23$/,
+  )
 })
 
 test('a reading accepts "Psalmul 23:1-3"', async ({ page, request }) => {
