@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
   getSelectedBibleTranslationIds,
@@ -14,16 +19,22 @@ export const SELECTED_BIBLE_TRANSLATIONS_QUERY_KEY = [
 
 export const MAX_TRANSLATIONS = 2
 
+/** The translations the Bible page reads, the primary first. */
+export const selectedTranslationIdsQuery = () =>
+  queryOptions({
+    queryKey: SELECTED_BIBLE_TRANSLATIONS_QUERY_KEY,
+    queryFn: getSelectedBibleTranslationIds,
+    staleTime: 0, // Always fetch fresh data - translation changes need to be immediate
+  })
+
 export function useSelectedBibleTranslations() {
   const queryClient = useQueryClient()
   const { data: translations = [], isLoading: isTranslationsLoading } =
     useTranslations()
 
-  const { data: selectedIds = [], isLoading: isSettingLoading } = useQuery({
-    queryKey: SELECTED_BIBLE_TRANSLATIONS_QUERY_KEY,
-    queryFn: getSelectedBibleTranslationIds,
-    staleTime: 0, // Always fetch fresh data - translation changes need to be immediate
-  })
+  const { data: selectedIds = [], isLoading: isSettingLoading } = useQuery(
+    selectedTranslationIdsQuery(),
+  )
 
   const saveTranslations = useMutation({
     mutationFn: saveSelectedBibleTranslationIds,

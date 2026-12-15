@@ -32,7 +32,10 @@ export function ChatMessageList({
   }, [followNewest, lastId])
   if (messages.length === 0) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-6 py-8 text-center">
+      <div
+        data-testid="chat-empty"
+        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-6 py-8 text-center"
+      >
         <p className="text-sm font-medium text-fg">{t('empty.title')}</p>
         <p className="text-sm text-fg-hint">{t('empty.hint')}</p>
       </div>

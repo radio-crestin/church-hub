@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { createLogger } from '~/utils/logger'
 import { serverFetch } from '~/utils/serverFetch'
+import {
+  audioDevicesQuery,
+  liveTranslationSettingsQuery,
+  streamLinkQuery,
+} from './liveTranslationQueries'
 import type {
   TranslationProblem,
   TranslationProblemCode,
@@ -14,7 +20,7 @@ export type TranslationEngine = 'openai' | 'gemini'
 export type OutputModality = 'audio_text' | 'text_only'
 
 /** The listeners' room and the link that opens it (/api/live-translation/stream-secret). */
-interface StreamLink {
+export interface StreamLink {
   secret: string
   link: string
 }
@@ -159,6 +165,31 @@ const DEFAULT_SETTINGS: LiveTranslationSettings = {
   outputMode: 'device',
 }
 
+/** The saved settings with the defaults filled in (and the old browser-kept Gemini key). */
+function withDefaults(
+  data: Partial<LiveTranslationSettings>,
+): LiveTranslationSettings {
+  const lsKey = localStorage.getItem('gemini-api-key') || ''
+  const targets =
+    Array.isArray(data.targets) && data.targets.length > 0
+      ? data.targets
+      : [{ ...DEFAULT_TARGET, id: genTargetId() }]
+  const engine: TranslationEngine =
+    data.engine === 'gemini' ? 'gemini' : 'openai'
+  const outputModality: OutputModality =
+    data.outputModality === 'text_only' ? 'text_only' : 'audio_text'
+  return {
+    ...DEFAULT_SETTINGS,
+    ...data,
+    engine,
+    outputModality,
+    targets,
+    primaryTargetId: data.primaryTargetId || targets[0]?.id,
+    geminiApiKey: data.geminiApiKey || lsKey,
+    openaiApiKey: data.openaiApiKey || '',
+  }
+}
+
 const DEFAULT_STATE: LiveTranslationState = {
   isActive: false,
   engine: 'openai',
@@ -173,77 +204,54 @@ const DEFAULT_STATE: LiveTranslationState = {
 
 export function useLiveTranslation() {
   const [state, setState] = useState<LiveTranslationState>(DEFAULT_STATE)
-  const [settings, setSettings] =
-    useState<LiveTranslationSettings>(DEFAULT_SETTINGS)
-  const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([])
-  const [settingsLoaded, setSettingsLoaded] = useState(false)
-  const [streamSecret, setStreamSecret] = useState<string>('')
-  const [streamUrl, setStreamUrl] = useState<string>('')
   const [startError, setStartError] = useState<TranslationProblem | null>(null)
   const mayEditSettings = usePermissions().hasPermission('settings.edit')
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const queryClient = useQueryClient()
 
+  // Read through React Query, so a page warmed ahead (warmLiveTranslationPage)
+  // shows them in its first frame.
+  const savedSettings = useQuery(liveTranslationSettingsQuery())
+  const { data: audioDevices = [] } = useQuery(audioDevicesQuery())
+  const { data: streamLink } = useQuery(streamLinkQuery())
+  const streamSecret = streamLink?.secret ?? ''
+  const streamUrl = streamLink?.link ?? ''
+
+  const loadedSettings = useMemo(
+    () => (savedSettings.data ? withDefaults(savedSettings.data) : null),
+    [savedSettings.data],
+  )
+  const settingsLoaded = loadedSettings !== null || savedSettings.isError
+  // The operator's changes, kept over what was loaded (and saved, debounced).
+  const [editedSettings, setEditedSettings] =
+    useState<LiveTranslationSettings | null>(null)
+  const settings = editedSettings ?? loadedSettings ?? DEFAULT_SETTINGS
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const setSettings = useCallback(
+    (update: (prev: LiveTranslationSettings) => LiveTranslationSettings) => {
+      setEditedSettings((edited) => update(edited ?? settingsRef.current))
+    },
+    [],
+  )
+
+  // The Gemini key once kept in this browser moves to the server.
   useEffect(() => {
-    serverFetch(`/api/live-translation/settings`)
-      .then((res) => res.json())
-      .then((data: Partial<LiveTranslationSettings>) => {
-        // Migrate legacy gemini-api-key in localStorage
-        const lsKey = localStorage.getItem('gemini-api-key') || ''
-        const targets =
-          Array.isArray(data.targets) && data.targets.length > 0
-            ? data.targets
-            : [{ ...DEFAULT_TARGET, id: genTargetId() }]
-        const engine: TranslationEngine =
-          data.engine === 'gemini' ? 'gemini' : 'openai'
-        const outputModality: OutputModality =
-          data.outputModality === 'text_only' ? 'text_only' : 'audio_text'
-        const merged: LiveTranslationSettings = {
-          ...DEFAULT_SETTINGS,
-          ...data,
-          engine,
-          outputModality,
-          targets,
-          primaryTargetId: data.primaryTargetId || targets[0]?.id,
-          geminiApiKey: data.geminiApiKey || lsKey,
-          openaiApiKey: data.openaiApiKey || '',
-        }
-        setSettings(merged)
-        setSettingsLoaded(true)
-        if (!data.geminiApiKey && lsKey) {
-          serverFetch(`/api/live-translation/settings`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(merged),
-          }).then(() => localStorage.removeItem('gemini-api-key'))
-        }
+    const lsKey = localStorage.getItem('gemini-api-key')
+    if (!loadedSettings || savedSettings.data?.geminiApiKey || !lsKey) return
+    serverFetch(`/api/live-translation/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(loadedSettings),
+    })
+      .then((res) => {
+        if (res.ok) localStorage.removeItem('gemini-api-key')
+        else logger.warn(`Moving the Gemini key failed: ${res.status}`)
       })
-      .catch(() => setSettingsLoaded(true))
-  }, [])
-
-  useEffect(() => {
-    serverFetch(`/api/live-translation/devices`)
-      .then((res) => res.json())
-      .then(
-        (data: {
-          devices: AudioDevice[]
-          defaultInputId: number
-          defaultOutputId: number
-        }) => {
-          setAudioDevices(Array.isArray(data.devices) ? data.devices : [])
-        },
+      .catch((error: unknown) =>
+        logger.warn('Moving the Gemini key failed', error),
       )
-      .catch(() => {})
-  }, [])
-
-  useEffect(() => {
-    serverFetch(`/api/live-translation/stream-secret`)
-      .then((res) => res.json())
-      .then((data: StreamLink) => {
-        setStreamSecret(data.secret)
-        setStreamUrl(data.link)
-      })
-      .catch(() => {})
-  }, [])
+  }, [loadedSettings, savedSettings.data])
 
   const saveSettings = useCallback((next: LiveTranslationSettings) => {
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
@@ -483,10 +491,9 @@ export function useLiveTranslation() {
     })
     if (res.ok) {
       const data = (await res.json()) as StreamLink
-      setStreamSecret(data.secret)
-      setStreamUrl(data.link)
+      queryClient.setQueryData(streamLinkQuery().queryKey, data)
     }
-  }, [])
+  }, [queryClient])
 
   return {
     state,

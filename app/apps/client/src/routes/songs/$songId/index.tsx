@@ -32,7 +32,11 @@ import {
   usePresentationState,
   usePresentTemporarySong,
 } from '~/features/presentation'
-import { ProposalsButton, ProposeButton } from '~/features/proposals'
+import {
+  PROPOSALS_PANEL_ID,
+  ProposeButton,
+  useProposalsWorkspacePanel,
+} from '~/features/proposals'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   AddSongToScheduleModal,
@@ -90,6 +94,7 @@ import {
   useSongSlideSelectionKeyboard,
   useUndismissedSuggestionCount,
 } from '~/features/songs/hooks'
+import { warmSongPage } from '~/features/songs/loaders/warmSongPage'
 import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
@@ -130,7 +135,7 @@ const CLASSIC_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['slides'] },
     { id: 'col-2', panelIds: ['control', 'versions'] },
-    { id: 'col-3', panelIds: ['bookmarks', 'schedules'] },
+    { id: 'col-3', panelIds: ['bookmarks', 'schedules', PROPOSALS_PANEL_ID] },
   ],
 }
 
@@ -151,12 +156,20 @@ const PREVIOUS_CLASSIC_WORKSPACE_LAYOUT: WorkspaceLayout = {
 const POWERPOINT_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['stage'] },
-    { id: 'col-2', panelIds: ['bookmarks', 'schedules', 'versions'] },
+    {
+      id: 'col-2',
+      panelIds: ['bookmarks', 'schedules', 'versions', PROPOSALS_PANEL_ID],
+    },
   ],
 }
 
 export const Route = createFileRoute('/songs/$songId/')({
   component: SongPage,
+  // A song's link (uuid) is looked up by the page itself.
+  loader: ({ params }) => {
+    const songId = Number(params.songId)
+    if (songId > 0) return warmSongPage(songId)
+  },
   validateSearch: (search: Record<string, unknown>): SongSearchParams => ({
     q: typeof search.q === 'string' ? search.q : undefined,
     reset:
@@ -365,6 +378,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const [showExportFormatModal, setShowExportFormatModal] = useState(false)
   const [showResetCountConfirm, setShowResetCountConfirm] = useState(false)
   const isLargeScreen = useIsLargeScreen()
+  const proposalsPanel = useProposalsWorkspacePanel(
+    'song-detail',
+    isLargeScreen,
+  )
   // A phone shows the slides alone, between the header and the controls: no
   // preview, so nothing is asked about the screens and no slide is staged.
   const isPhone = useIsPhone()
@@ -902,9 +919,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const isPowerpointLayout =
     editorLayout === 'powerpoint' && canEditSong && !isPhone
 
-  // Marcaje / Programe / Versiuni: side panels on a computer, tabs under the
-  // verses on a phone, where each is always open (the tab is the toggle). An
-  // unavailable panel keeps its stored slot for when it returns.
+  // Marcaje / Programe / Versiuni / Propuneri: side panels on a computer,
+  // tabs under the verses on a tablet, where each is always open (the tab is
+  // the toggle). An unavailable panel keeps its stored slot for when it
+  // returns.
   const sidePanels: WorkspacePanel[] = [
     {
       id: 'bookmarks',
@@ -980,6 +998,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         />
       ),
     },
+    proposalsPanel,
   ]
 
   // The slides fill their slot and scroll inside it, following what is live,
@@ -1250,7 +1269,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 testId="song-open-on-screen"
               />
             )}
-            <ProposalsButton />
             <HeaderBookmarkButton
               isBookmarked={isBookmarked}
               onToggle={handleToggleBookmark}

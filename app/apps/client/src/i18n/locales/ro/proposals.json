@@ -13,14 +13,17 @@
   "sent": "Trimis la Proiecție",
   "tooMany": "Prea multe propuneri. Încearcă din nou peste câteva minute.",
   "failed": "Propunerea nu a putut fi trimisă",
-  "button": "Propuneri",
-  "buttonWithCount": "Propuneri, {{count}} în așteptare",
   "panel": {
     "title": "Propuneri",
-    "mine": "Propunerile tale",
     "empty": "Nicio propunere încă.",
-    "mineEmpty": "Nicio propunere încă. Propune o cântare sau un verset din pagina lor."
+    "emptyHint": "Aici apar cântările și versetele propuse de echipa de laudă.",
+    "mineEmptyHint": "Propune o cântare sau un verset din pagina lor.",
+    "expand": "Extinde",
+    "collapse": "Restrânge"
   },
+  "waitingCount_one": "{{count}} în așteptare",
+  "waitingCount_few": "{{count}} în așteptare",
+  "waitingCount_other": "{{count}} în așteptare",
   "state": {
     "waiting": "În așteptare",
     "presented": "Afișată pe ecran",

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { getGroupForSong } from '../service'
 import type { SongGroup } from '../types'
@@ -8,10 +8,12 @@ import type { SongGroup } from '../types'
  * error) when the song is standalone — the UI uses that to decide whether
  * to render the "Other versions" panel.
  */
-export function useSongGroup(songId: number | null) {
-  return useQuery<SongGroup | null>({
+export const songGroupQuery = (songId: number) =>
+  queryOptions<SongGroup | null>({
     queryKey: ['song-group', songId],
-    queryFn: () => getGroupForSong(songId!),
-    enabled: songId !== null,
+    queryFn: () => getGroupForSong(songId),
   })
+
+export function useSongGroup(songId: number | null) {
+  return useQuery({ ...songGroupQuery(songId!), enabled: songId !== null })
 }

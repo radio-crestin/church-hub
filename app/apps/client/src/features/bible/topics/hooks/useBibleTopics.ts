@@ -1,16 +1,18 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { getBibleTopic, getBibleTopics } from '../service/getBibleTopics'
 
 export const BIBLE_TOPICS_QUERY_KEY = ['bible', 'topics'] as const
 
-export function useBibleTopics({ enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery({
+export const bibleTopicsQuery = () =>
+  queryOptions({
     queryKey: BIBLE_TOPICS_QUERY_KEY,
     queryFn: getBibleTopics,
     staleTime: 10 * 60 * 1000,
-    enabled,
   })
+
+export function useBibleTopics({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ ...bibleTopicsQuery(), enabled })
 }
 
 /** A topic's passages in the translation. */
