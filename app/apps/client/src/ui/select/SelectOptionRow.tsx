@@ -35,7 +35,7 @@ export function SelectOptionRow<T extends SelectValue>({
   onDelete,
   testId,
 }: SelectOptionRowProps<T>) {
-  const size = large ? 'min-h-11 text-base' : 'min-h-8 text-sm'
+  const size = large ? 'min-h-11 text-base' : 'min-h-8 touch:min-h-11 text-sm'
   const state = option.disabled
     ? 'cursor-not-allowed opacity-40'
     : `cursor-pointer ${isChosen ? 'text-fg' : 'text-fg-body'}`
@@ -83,7 +83,7 @@ export function SelectOptionRow<T extends SelectValue>({
             event.stopPropagation()
             onDelete()
           }}
-          className="shrink-0 rounded-md p-1 text-fg-hint opacity-0 hover:bg-hover hover:text-fg group-hover:opacity-100 group-data-[active]:opacity-100 [@media(pointer:coarse)]:opacity-100"
+          className="flex shrink-0 items-center justify-center rounded-md p-1 text-fg-hint opacity-0 hover:bg-hover hover:text-fg group-hover:opacity-100 group-data-[active]:opacity-100 touch:min-h-11 touch:min-w-11 touch:opacity-100"
         >
           <Trash2 strokeWidth={1.75} className="h-3.5 w-3.5" />
         </button>

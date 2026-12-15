@@ -30,7 +30,9 @@ export function SelectSearchBox({
   testId,
 }: SelectSearchBoxProps) {
   const { t } = useTranslation('common')
-  const height = large ? 'h-11 text-base' : 'h-8 text-sm'
+  const height = large
+    ? 'h-11 text-base'
+    : 'h-8 touch:h-11 text-base md:text-sm'
   return (
     <div className="shrink-0 border-b border-line p-1.5">
       <div className="relative">

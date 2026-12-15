@@ -148,7 +148,7 @@ export function TrackRow({
         }}
         title={t('files.addToQueue')}
         data-testid="music-track-queue"
-        className="flex items-center justify-self-end gap-1 rounded-lg px-2 py-1 text-xs font-medium text-fg-label hover:bg-hover hover:text-fg"
+        className="flex items-center justify-center justify-self-end gap-1 rounded-lg px-2 py-1 touch:min-h-11 touch:min-w-11 text-xs font-medium text-fg-label hover:bg-hover hover:text-fg"
       >
         <ListPlus className="h-4 w-4" strokeWidth={1.5} />
         <span className="hidden @3xl:inline">{t('tracks.queue')}</span>

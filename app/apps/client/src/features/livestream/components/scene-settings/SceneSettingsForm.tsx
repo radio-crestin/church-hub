@@ -343,7 +343,7 @@ export function SceneSettingsForm({
               type="button"
               onClick={onDelete}
               disabled={isDeleting}
-              className="flex h-9 items-center gap-1.5 px-3 text-sm font-medium text-fg-label hover:text-red-600 dark:hover:text-red-400 hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+              className="flex h-9 touch:h-11 items-center gap-1.5 px-3 text-sm font-medium text-fg-label hover:text-red-600 dark:hover:text-red-400 hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
             >
               <Trash2 size={16} strokeWidth={1.5} />
               {isDeleting ? t('scenes.deleting') : t('scenes.delete')}

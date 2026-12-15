@@ -23,8 +23,8 @@ interface SelectTriggerProps {
 
 const SIZES = {
   lg: 'h-11 rounded-[10px] px-3 text-base md:text-sm',
-  md: 'h-9 rounded-[10px] px-3 text-base md:text-sm',
-  sm: 'h-8 rounded-lg px-2.5 text-sm',
+  md: 'h-9 touch:h-11 rounded-[10px] px-3 text-base md:text-sm',
+  sm: 'h-8 touch:h-11 rounded-lg px-2.5 text-sm',
 }
 
 /**

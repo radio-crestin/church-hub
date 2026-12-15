@@ -36,7 +36,7 @@ export function SelectCreateRow({
         (event.movementX || event.movementY) && !isActive && onHover()
       }
       className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-fg ${
-        large ? 'min-h-11 text-base' : 'min-h-8 text-sm'
+        large ? 'min-h-11 text-base' : 'min-h-8 touch:min-h-11 text-sm'
       } ${activeRowClass(isActive, byKeyboard)}`}
     >
       <Plus strokeWidth={1.5} className="h-4 w-4 shrink-0 text-fg-label" />

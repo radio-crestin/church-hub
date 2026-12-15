@@ -170,7 +170,7 @@ export function ScreenExportModal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 flex items-center justify-center h-8 w-8 rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+          className="absolute top-4 right-4 flex items-center justify-center h-8 touch:h-11 touch:w-11 w-8 rounded-lg text-fg-label hover:bg-hover hover:text-fg"
         >
           <X size={16} strokeWidth={1.5} />
         </button>
