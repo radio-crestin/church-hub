@@ -87,6 +87,16 @@ body {
   }
 }
 
+/* The pairing camera (features/api-url-config) draws the camera behind the
+   webview: the page goes clear and the app hides, leaving its own screen. */
+html.camera-live,
+html.camera-live body {
+  background: transparent;
+}
+html.camera-live body > :not([data-camera-screen]) {
+  visibility: hidden;
+}
+
 #app {
   @apply h-full;
   /* Ensure app fills the entire viewport including safe areas */

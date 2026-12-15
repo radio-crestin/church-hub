@@ -146,14 +146,12 @@ test('Pairing a phone: the code on Settings › Phones signs it in after one tap
                   }
                 }
                 case 'plugin:http|fetch_read_body': {
-                  // The plugin's body stream: chunks end in 0, the end is [1].
-                  const channel = args?.streamChannel as {
-                    onmessage: (chunk: Uint8Array) => void
-                  }
-                  const body = bodies.get(args?.rid as number) ?? []
-                  channel.onmessage(Uint8Array.from([...body, 0]))
-                  channel.onmessage(Uint8Array.from([1]))
-                  return null
+                  // As the plugin's Rust side answers: one chunk per call,
+                  // ending in 0, then [1] once the body is read.
+                  const rid = args?.rid as number
+                  const body = bodies.get(rid)
+                  bodies.delete(rid)
+                  return body ? Uint8Array.from([...body, 0]).buffer : [1]
                 }
                 default:
                   return null
@@ -164,9 +162,8 @@ test('Pairing a phone: the code on Settings › Phones signs it in after one tap
       }, link)
 
       await app.goto('/')
-      // Its first screen: connect to a church computer, then scan.
+      // Its first screen: connecting opens the camera on the code at once.
       await app.getByTestId('phone-start-connect').click()
-      await app.getByTestId('scan-pairing-code').click()
       // Saved, the app reloads onto the computer: read across the reload.
       await expect
         .poll(() =>

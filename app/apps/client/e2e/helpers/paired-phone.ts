@@ -73,8 +73,11 @@ export async function openPhoneApp(
           JSON.stringify(pairing.pairing),
         )
       }
-      const requests = new Map<number, { url: string; init: RequestInit }>()
-      const bodies = new Map<number, Uint8Array>()
+      const requests = new Map<
+        number,
+        { url: string; init: RequestInit; abort: AbortController }
+      >()
+      const bodies = new Map<number, Uint8Array | null>()
       let nextRid = 1
       const callbacks = new Map<number, (payload: unknown) => void>()
       let nextCallback = 1
@@ -136,15 +139,22 @@ export async function openPhoneApp(
                     : [name, value]
                 },
               )
+              const abort = new AbortController()
               requests.set(rid, {
                 url: config.url,
                 init: {
                   method: config.method,
                   headers,
                   body: config.data ? new Uint8Array(config.data) : undefined,
+                  signal: abort.signal,
                 },
+                abort,
               })
               return rid
+            }
+            if (command === 'plugin:http|fetch_cancel') {
+              requests.get(args?.rid as number)?.abort.abort()
+              return null
             }
             if (command === 'plugin:http|fetch_send') {
               const request = requests.get(args?.rid as number)
@@ -163,13 +173,16 @@ export async function openPhoneApp(
               }
             }
             if (command === 'plugin:http|fetch_read_body') {
-              // The plugin's body stream: chunks end in 0, the end is [1].
-              const channel = args?.streamChannel as {
-                onmessage: (chunk: Uint8Array) => void
-              }
-              const body = bodies.get(args?.rid as number) ?? new Uint8Array()
-              channel.onmessage(Uint8Array.from([...body, 0]))
-              channel.onmessage(Uint8Array.from([1]))
+              // As tauri-plugin-http's Rust side answers (2.5.5 on): one
+              // chunk per call, ending in 0, then [1] once the body is read.
+              // Never through a channel: a JS side expecting one hangs.
+              const rid = args?.rid as number
+              const body = bodies.get(rid)
+              bodies.set(rid, null)
+              return body ? Uint8Array.from([...body, 0]).buffer : [1]
+            }
+            if (command === 'plugin:http|fetch_cancel_body') {
+              bodies.delete(args?.rid as number)
               return null
             }
             return null

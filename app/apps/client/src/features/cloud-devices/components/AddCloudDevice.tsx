@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useRemoteAccess } from '~/features/remote-access'
+import {
+  RemoteAccessTurnsOnNote,
+  useRemoteAccessForLinks,
+} from '~/features/remote-access'
 import { AddUserButton, LinkQRCode, useUsers } from '~/features/users'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
@@ -21,14 +24,15 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const { data: users = [] } = useUsers()
-  const { remoteAccess } = useRemoteAccess()
+  const remoteAccess = useRemoteAccessForLinks()
   const accounts = users.filter((user) => user.isActive)
   const [userId, setUserId] = useState<number | null>(null)
   const [name, setName] = useState('')
   const account = accounts.find((user) => user.id === userId) ?? accounts[0]
 
-  const create = () => {
+  const create = async () => {
     if (!account) return
+    await remoteAccess.turnOnIfOff()
     add.mutate(
       { userId: account.id, name: name.trim() || account.name },
       {
@@ -94,17 +98,10 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
           onChange={(event) => setName(event.target.value)}
         />
       </div>
-      {remoteAccess?.enabled === false && (
-        <p
-          data-testid="cloud-device-remote-off"
-          className="text-sm text-fg-hint"
-        >
-          {t('sections.cloudDevices.remoteOff')}
-        </p>
-      )}
+      {remoteAccess.isOff && <RemoteAccessTurnsOnNote />}
       <Button
-        onClick={create}
-        disabled={!account || add.isPending}
+        onClick={() => void create()}
+        disabled={!account || add.isPending || remoteAccess.isTurningOn}
         data-testid="cloud-device-create"
       >
         {add.isPending
