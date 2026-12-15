@@ -34,13 +34,12 @@ export function DiscoveryHeader({
   const { t, i18n } = useTranslation('songDiscovery')
   const { t: tSidebar } = useTranslation('sidebar')
 
-  const description = isChecking
+  const checkState = isChecking
     ? t('source.checkingAll')
-    : checkedAt
-      ? t('source.lastChecked', {
-          when: formatRelativeTime(checkedAt, i18n.language),
-        })
-      : t('page.description')
+    : checkedAt &&
+      t('source.lastChecked', {
+        when: formatRelativeTime(checkedAt, i18n.language),
+      })
 
   return (
     <PageHeader
@@ -54,7 +53,16 @@ export function DiscoveryHeader({
         )
       }
       title={t('page.title')}
-      description={description}
+      meta={
+        checkState && (
+          <span
+            data-testid="discovery-check-state"
+            className="text-sm text-fg-hint"
+          >
+            {checkState}
+          </span>
+        )
+      }
       actions={
         <>
           <Button

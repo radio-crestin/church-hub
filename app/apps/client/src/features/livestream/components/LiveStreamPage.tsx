@@ -19,7 +19,7 @@ export function LiveStreamPage() {
   const showScenes = config?.source !== 'camera'
 
   return (
-    <div className="flex flex-col gap-4 h-full lg:overflow-hidden overflow-auto scrollbar-thin">
+    <div className="flex flex-col gap-4 h-full lg:overflow-hidden">
       <PageHeader
         title={t('title')}
         actions={

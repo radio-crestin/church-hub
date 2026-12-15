@@ -129,7 +129,6 @@ export function GalleryPage() {
     <Page testId="gallery-page">
       <PageHeader
         title={t('title')}
-        description={t('description')}
         actions={
           canEdit && (
             <GalleryUploadButton

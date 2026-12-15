@@ -1,6 +1,5 @@
 {
   "title": "Gallery",
-  "description": "Find all your uploaded images and videos here.",
   "usageNote": "Double-click a file to show it on screen. You can also use it as a background in Settings › Screens or in the song editor.",
   "filters": {
     "label": "Filter by type",

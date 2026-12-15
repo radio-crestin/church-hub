@@ -505,7 +505,6 @@
     },
     "page": {
       "title": "Teme",
-      "description": "Temele stabilesc culorile, fonturile, fundalurile, pozițiile și tranzițiile slide-urilor. Alege câte o temă pentru fiecare ecran și prezentare.",
       "new": "Creează o temă",
       "newName": "Temă nouă",
       "empty": "Încă nu există teme."

@@ -15,8 +15,6 @@ interface PageHeaderProps {
   back?: ReactNode
   /** Small facts after the title: a song's category, times shown, key. */
   meta?: ReactNode
-  /** A line under the title, for what the title alone can't say. */
-  description?: string
   /**
    * Buttons on the right, after the app's own controls (PageHeaderExtras: the
    * music playing): in-service actions, the ⋯ menu, then the primary.
@@ -29,15 +27,11 @@ interface PageHeaderProps {
  * way back, the title and its facts on the left, the actions on the right
  * (on a phone, under them when they don't fit beside). Below a large screen it
  * stays at the top while the page scrolls under it, covering the scrolling
- * area's top padding too, so stuck or not it sits at the same height.
+ * area's top padding too, so stuck or not it sits at the same height. Its
+ * title row is one height everywhere, and on a phone every control in it takes
+ * taps 44px around it (`.page-header` in styles.css).
  */
-export function PageHeader({
-  title,
-  back,
-  meta,
-  description,
-  actions,
-}: PageHeaderProps) {
+export function PageHeader({ title, back, meta, actions }: PageHeaderProps) {
   const ref = useStuckHeaderHeight<HTMLElement>()
   const shell = useContext(PageShellContext)
   usePageHeaderMount(shell)
@@ -45,11 +39,11 @@ export function PageHeader({
     <header
       ref={ref}
       data-testid="page-header"
-      className="flex shrink-0 flex-col gap-1 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mt-3 max-lg:bg-app max-lg:pt-3"
+      className="page-header flex shrink-0 flex-col max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mt-3 max-lg:bg-app max-lg:pt-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap">
         <div className="flex min-w-0 max-w-full flex-auto flex-col gap-1 md:flex-row md:items-center md:gap-3 lg:gap-4">
-          <div className="flex min-h-10 min-w-0 items-center gap-2 lg:gap-4">
+          <div className="flex h-11 min-w-0 items-center gap-2 md:h-10 lg:gap-4">
             <PhoneMenuButton />
             {back ?? shell?.back}
             <h1
@@ -73,7 +67,6 @@ export function PageHeader({
           {actions}
         </div>
       </div>
-      {description && <p className="text-sm text-fg-hint">{description}</p>}
     </header>
   )
 }

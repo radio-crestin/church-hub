@@ -1453,7 +1453,6 @@
     },
     "screens": {
       "title": "Screens",
-      "description": "Each screen is a window you can show on the projector, a stage screen, or the livestream. Choose a screen to set how it looks and where it appears.",
       "addScreen": "Add screen",
       "noScreens": "Add a screen to show slides here.",
       "status": {
@@ -1959,22 +1958,18 @@
   },
   "developerPages": {
     "overview": {
-      "description": "Find the cause of app problems and connect other apps.",
       "debugging": "Debug mode and the logs folder",
       "api": "API docs and the system token",
       "database": "Search index, import, export, and reset settings"
     },
     "debugging": {
-      "title": "Debugging",
-      "description": "See what the app is doing to find the cause of a problem."
+      "title": "Debugging"
     },
     "api": {
-      "title": "API",
-      "description": "Connect other apps to Church Hub."
+      "title": "API"
     },
     "database": {
-      "title": "Database",
-      "description": "Manage the search index, import or export the database on this computer, and reset app settings."
+      "title": "Database"
     }
   },
   "aiProvider": {
