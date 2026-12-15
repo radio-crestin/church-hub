@@ -4,6 +4,7 @@ import { proposalsChanged } from './proposalsChanged'
 import { resolveProposalTarget } from './resolveProposalTarget'
 import { PROPOSAL_NOTE_MAX, type ProposalRecord } from './types'
 import { upsertProposal } from './upsertProposal'
+import { upsertProposalCard } from '../chat'
 
 export interface CreateProposalInput {
   target: unknown
@@ -13,7 +14,8 @@ export interface CreateProposalInput {
 
 /**
  * Sends a song, a slide or a passage to the control room, waiting for the
- * operator; at most 10 a person in 10 minutes.
+ * operator, with its card in the chat's first room; at most 10 a person in
+ * 10 minutes.
  * @throws ProposalError 400/404 for the target or note, 429 past the cap
  */
 export function createProposal(input: CreateProposalInput): ProposalRecord {
@@ -34,6 +36,7 @@ export function createProposal(input: CreateProposalInput): ProposalRecord {
     decidedBy: null,
   }
   upsertProposal(proposal)
+  upsertProposalCard(proposal)
   proposalLimiter.record(key)
   proposalsChanged()
   return proposal

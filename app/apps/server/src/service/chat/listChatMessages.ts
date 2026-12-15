@@ -14,7 +14,11 @@ interface ChatMessageRow {
   guest: number
   text: string
   created_at: number
+  proposal_id: string | null
 }
+
+/** Who reads: a guest never sees the proposals' cards. */
+export type ChatAudience = 'team' | 'guest'
 
 /**
  * A room's messages of the last 30 days after `afterId` (all when 0),
@@ -23,26 +27,44 @@ interface ChatMessageRow {
 export function listChatMessages(
   roomId: number,
   afterId = 0,
+  audience: ChatAudience = 'team',
   now = Date.now(),
 ): ChatMessagePage {
   const db = getRawDatabase()
   const since = now - CHAT_RETENTION_MS
+  const cards = audience === 'guest' ? 'AND proposal_id IS NULL' : ''
   const rows = db
     .query<ChatMessageRow, [number, number, number, number]>(
       `SELECT * FROM (
-         SELECT id, room_id, sender_id, sender_name, guest, text, created_at
+         SELECT id, room_id, sender_id, sender_name, guest, text, created_at,
+                proposal_id
            FROM chat_messages
-          WHERE room_id = ? AND id > ? AND created_at >= ?
+          WHERE room_id = ? AND id > ? AND created_at >= ? ${cards}
           ORDER BY id DESC LIMIT ?
        ) ORDER BY id`,
     )
     .all(roomId, afterId, since, CHAT_LIST_LIMIT)
   const oldest = db
     .query<{ id: number | null }, [number, number]>(
-      'SELECT MIN(id) AS id FROM chat_messages WHERE room_id = ? AND created_at >= ?',
+      `SELECT MIN(id) AS id FROM chat_messages
+        WHERE room_id = ? AND created_at >= ? ${cards}`,
     )
     .get(roomId, since)
   return { data: rows.map(toChatMessage), oldestId: oldest?.id ?? null }
+}
+
+/** The proposals a room's cards show (of the last 30 days), each once. */
+export function listChatProposalIds(
+  roomId: number,
+  now = Date.now(),
+): string[] {
+  return getRawDatabase()
+    .query<{ proposal_id: string }, [number, number]>(
+      `SELECT DISTINCT proposal_id FROM chat_messages
+        WHERE room_id = ? AND created_at >= ? AND proposal_id IS NOT NULL`,
+    )
+    .all(roomId, now - CHAT_RETENTION_MS)
+    .map((row) => row.proposal_id)
 }
 
 function toChatMessage(row: ChatMessageRow): ChatMessage {
@@ -54,5 +76,6 @@ function toChatMessage(row: ChatMessageRow): ChatMessage {
     guest: row.guest === 1,
     text: row.text,
     createdAt: row.created_at,
+    proposalId: row.proposal_id,
   }
 }

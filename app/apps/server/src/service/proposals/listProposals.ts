@@ -18,7 +18,10 @@ interface ProposalRow {
 const COLUMNS = `id, target, title, detail, note, user_id, user_name, state,
   created_at, decided_at, decided_by`
 
-/** This service day's proposals, newest first: everyone's, or one person's. */
+/**
+ * This service day's proposals, newest first: everyone's, or one person's;
+ * never the withdrawn ones.
+ */
 export function listProposals(
   proposedBy: number | null,
   now = Date.now(),
@@ -28,14 +31,16 @@ export function listProposals(
     proposedBy === null
       ? getRawDatabase()
           .query<ProposalRow, [number]>(
-            `SELECT ${COLUMNS} FROM proposals WHERE created_at >= ?
+            `SELECT ${COLUMNS} FROM proposals
+             WHERE created_at >= ? AND state != 'withdrawn'
              ORDER BY created_at DESC`,
           )
           .all(since)
       : getRawDatabase()
           .query<ProposalRow, [number, number]>(
             `SELECT ${COLUMNS} FROM proposals
-             WHERE created_at >= ? AND user_id = ? ORDER BY created_at DESC`,
+             WHERE created_at >= ? AND user_id = ? AND state != 'withdrawn'
+             ORDER BY created_at DESC`,
           )
           .all(since, proposedBy)
   return rows.map(toRecord)
@@ -52,6 +57,22 @@ export function findProposal(
     )
     .get(id, now - PROPOSAL_LIFETIME_MS)
   return row ? toRecord(row) : null
+}
+
+/** The proposals of these ids still in their service day, withdrawn too. */
+export function findProposals(
+  ids: readonly string[],
+  now = Date.now(),
+): ProposalRecord[] {
+  if (ids.length === 0) return []
+  const marks = ids.map(() => '?').join(', ')
+  return getRawDatabase()
+    .query<ProposalRow, (string | number)[]>(
+      `SELECT ${COLUMNS} FROM proposals
+       WHERE id IN (${marks}) AND created_at >= ?`,
+    )
+    .all(...ids, now - PROPOSAL_LIFETIME_MS)
+    .map(toRecord)
 }
 
 function toRecord(row: ProposalRow): ProposalRecord {
