@@ -36,7 +36,9 @@ export function ChatMessageRow({
       data-testid="chat-message"
       data-mine={isMine}
       data-guest={message.guest}
-      className={`flex flex-col gap-1 ${isMine ? 'items-end' : 'items-start'}`}
+      className={`flex flex-col gap-1 ${isMine ? 'items-end' : 'items-start'} ${
+        showSender ? 'pt-2' : ''
+      }`}
     >
       {showSender && (
         <span className="flex items-center gap-1.5 text-xs text-fg-hint">
@@ -56,6 +58,7 @@ export function ChatMessageRow({
         renderCard(message)
       ) : (
         <p
+          title={time}
           className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm text-fg-body ${
             isMine ? 'bg-selected' : 'bg-field'
           }`}

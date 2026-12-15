@@ -1,9 +1,12 @@
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { CountBadge } from '~/ui/badge'
+import { SegmentedTabs } from '~/ui/tabs'
 import { type ChatRoomAction, ChatRoomMenu } from './ChatRoomMenu'
-import { ChatRoomSelect } from './ChatRoomSelect'
 import { ChatNotifyButton } from '../notify/components/ChatNotifyButton'
+import { ChatNotifyModal } from '../notify/components/ChatNotifyModal'
 import type { ChatRoom } from '../types'
 
 interface ChatRoomBarProps {
@@ -17,9 +20,15 @@ interface ChatRoomBarProps {
   } | null
 }
 
+const ICON_BUTTON =
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+
 /**
- * Over the conversation: the open room's name on a wide screen (the list
- * beside it switches), a list to switch on a phone; the room's actions.
+ * Over the conversation: the rooms as tabs, each with what is unread (they
+ * scroll sideways when they don't fit, the open one in view), then this
+ * device's notifications and, for who manages the chat, a new room and the
+ * open room's actions. On a phone those three fold into the ⋯ menu, so the
+ * rooms keep the width.
  */
 export function ChatRoomBar({
   room,
@@ -28,36 +37,66 @@ export function ChatRoomBar({
   manage,
 }: ChatRoomBarProps) {
   const { t } = useTranslation('chat')
+  const [notifyOpen, setNotifyOpen] = useState(false)
+  const tabs = rooms.map((each) => ({
+    id: String(each.id),
+    title: each.name,
+    badge: (
+      <CountBadge
+        count={each.unread}
+        label={t('rooms.unread', { count: each.unread })}
+        testId="chat-room-unread"
+      />
+    ),
+  }))
   return (
-    <div className="flex items-center gap-2 border-b border-line pb-3">
-      <h2
-        data-testid="chat-room-title"
-        className="min-w-0 flex-1 truncate text-sm font-semibold text-fg max-lg:hidden"
-      >
-        {room.name}
-      </h2>
-      <div className="flex min-w-0 flex-1 lg:hidden">
-        <ChatRoomSelect rooms={rooms} currentId={room.id} onSelect={onSelect} />
+    <div className="flex items-center gap-1 border-b border-line pb-3">
+      <div className="min-w-0 flex-1">
+        <SegmentedTabs
+          tabs={tabs}
+          activeId={String(room.id)}
+          onChange={(id) => onSelect(Number(id))}
+          testIdPrefix="chat-room-tab"
+          label={t('rooms.label')}
+          fit
+        />
       </div>
-      <ChatNotifyButton />
+      <div
+        className={`items-center gap-1 ${manage ? 'hidden lg:flex' : 'flex'}`}
+      >
+        <ChatNotifyButton />
+        {manage && (
+          <>
+            <button
+              type="button"
+              onClick={manage.onNew}
+              aria-label={t('rooms.new')}
+              title={t('rooms.new')}
+              data-testid="chat-room-new"
+              className={ICON_BUTTON}
+            >
+              <Plus size={16} strokeWidth={1.5} />
+            </button>
+            <ChatRoomMenu
+              onAction={manage.onAction}
+              canDelete={rooms.length > 1}
+              testId="chat-room-menu"
+            />
+          </>
+        )}
+      </div>
       {manage && (
-        <>
-          <button
-            type="button"
-            onClick={manage.onNew}
-            aria-label={t('rooms.new')}
-            title={t('rooms.new')}
-            data-testid="chat-room-new-compact"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:hidden"
-          >
-            <Plus size={18} strokeWidth={1.5} />
-          </button>
+        <div className="lg:hidden">
           <ChatRoomMenu
             onAction={manage.onAction}
             canDelete={rooms.length > 1}
+            onNew={manage.onNew}
+            onNotify={() => setNotifyOpen(true)}
+            testId="chat-room-menu-compact"
           />
-        </>
+        </div>
       )}
+      {notifyOpen && <ChatNotifyModal onClose={() => setNotifyOpen(false)} />}
     </div>
   )
 }

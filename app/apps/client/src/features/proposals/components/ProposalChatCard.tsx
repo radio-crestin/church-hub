@@ -39,19 +39,26 @@ export function ProposalChatCard({
       data-state={state}
       className="flex w-full max-w-sm flex-col gap-2 rounded-lg border border-line bg-panel px-3 py-2.5"
     >
-      <p className="flex items-center gap-1.5 text-xs font-medium text-fg-label">
-        <Inbox size={14} strokeWidth={1.5} aria-hidden />
-        {t('card.label')}
-      </p>
-      {shown ? (
-        <ProposalSummary
-          proposal={shown}
-          showProposer={false}
-          showTime={false}
+      <div className="flex items-start gap-2">
+        <Inbox
+          size={16}
+          strokeWidth={1.5}
+          aria-hidden
+          className="mt-0.5 shrink-0 text-fg-label"
         />
-      ) : (
-        <p className="truncate text-sm font-medium text-fg">{title}</p>
-      )}
+        <span className="sr-only">{t('card.label')}</span>
+        {shown ? (
+          <ProposalSummary
+            proposal={shown}
+            showProposer={false}
+            showTime={false}
+          />
+        ) : (
+          <p className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
+            {title}
+          </p>
+        )}
+      </div>
       {canAnswer && live?.state === 'waiting' ? (
         <ProposalAnswerButtons proposal={live} />
       ) : (
