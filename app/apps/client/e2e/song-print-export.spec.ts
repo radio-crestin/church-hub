@@ -47,79 +47,80 @@ test.describe('Song print export', () => {
     }
   }
 
-  const downloadFrom = async (page: Page, itemTestId: string) => {
+  const fromMenu = (page: Page, itemTestId: string) =>
+    download(page, () => selectAction(page, 'song-actions-menu', itemTestId))
+
+  test('exports the song as PDF, Word and OpenSong, in the browser and the desktop app', async ({
+    page,
+  }) => {
     await openSong(page)
-    return download(page, () =>
-      selectAction(page, 'song-actions-menu', itemTestId),
-    )
-  }
 
-  test('exports the song as a PDF', async ({ page }) => {
-    const { filename, bytes } = await downloadFrom(page, 'song-export-pdf')
-
-    expect(filename).toMatch(/\.pdf$/)
-    expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
-    // A4 is 595 x 842 points
-    expect(bytes.toString('latin1')).toMatch(
-      /MediaBox\s*\[\s*0\s+0\s+595\.\d+\s+841\.\d+/,
-    )
-
-    const { totalPages, text } = await extractText(new Uint8Array(bytes), {
-      mergePages: true,
+    await test.step('PDF', async () => {
+      const { filename, bytes } = await fromMenu(page, 'song-export-pdf')
+      expect(filename).toMatch(/\.pdf$/)
+      expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
+      // A4 is 595 x 842 points
+      expect(bytes.toString('latin1')).toMatch(
+        /MediaBox\s*\[\s*0\s+0\s+595\.\d+\s+841\.\d+/,
+      )
+      const { totalPages, text } = await extractText(new Uint8Array(bytes), {
+        mergePages: true,
+      })
+      expect(totalPages).toBeGreaterThan(0)
+      for (const part of [
+        'Măreț ești, Doamne',
+        'V1',
+        'Prima strofă',
+        'ăîșț ĂÎȘȚÂ',
+        'Aleluia, Aleluia',
+      ]) {
+        expect(text).toContain(part)
+      }
     })
-    expect(totalPages).toBeGreaterThan(0)
-    expect(text).toContain('Măreț ești, Doamne')
-    expect(text).toContain('V1')
-    expect(text).toContain('Prima strofă')
-    expect(text).toContain('ăîșț ĂÎȘȚÂ')
-    expect(text).toContain('Aleluia, Aleluia')
-  })
 
-  test('exports the song as a Word document', async ({ page }) => {
-    const { filename, bytes } = await downloadFrom(page, 'song-export-docx')
+    await test.step('Word', async () => {
+      const { filename, bytes } = await fromMenu(page, 'song-export-docx')
+      expect(filename).toMatch(/\.docx$/)
+      const { default: JSZip } = await import('jszip')
+      const zip = await JSZip.loadAsync(bytes)
+      const xml = await zip.file('word/document.xml')?.async('string')
+      for (const part of [
+        'Măreț ești, Doamne',
+        'V1',
+        'Prima strofă',
+        'ăîșț ĂÎȘȚÂ',
+        'Aleluia, Aleluia',
+      ]) {
+        expect(xml).toContain(part)
+      }
+    })
 
-    expect(filename).toMatch(/\.docx$/)
-    expect(bytes.subarray(0, 2).toString()).toBe('PK')
+    await test.step('OpenSong', async () => {
+      await selectAction(page, 'song-actions-menu', 'song-save-to-file')
+      const { filename, bytes } = await download(page, () =>
+        page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Export' })
+          .click(),
+      )
+      expect(filename).toMatch(/\.opensong$/)
+      const xml = bytes.toString('utf8')
+      expect(xml).toContain('<song>')
+      expect(xml).toContain('Măreț ești, Doamne')
+      expect(xml).toContain('ăîșț ĂÎȘȚÂ')
+    })
 
-    const { default: JSZip } = await import('jszip')
-    const zip = await JSZip.loadAsync(bytes)
-    const xml = await zip.file('word/document.xml')?.async('string')
-    expect(xml).toContain('Măreț ești, Doamne')
-    expect(xml).toContain('V1')
-    expect(xml).toContain('Prima strofă')
-    expect(xml).toContain('ăîșț ĂÎȘȚÂ')
-    expect(xml).toContain('Aleluia, Aleluia')
-  })
-
-  test('saves the song as an OpenSong file', async ({ page }) => {
-    await openSong(page)
-    await selectAction(page, 'song-actions-menu', 'song-save-to-file')
-    const { filename, bytes } = await download(page, () =>
-      page.getByRole('dialog').getByRole('button', { name: 'Export' }).click(),
-    )
-
-    expect(filename).toMatch(/\.opensong$/)
-    const xml = bytes.toString('utf8')
-    expect(xml).toContain('<song>')
-    expect(xml).toContain('Măreț ești, Doamne')
-    expect(xml).toContain('ăîșț ĂÎȘȚÂ')
-  })
-
-  test.describe('in the desktop app', () => {
-    test('hands the PDF to the shell, which asks where to save it', async ({
-      page,
-    }) => {
-      await fakeDesktopShell(page, {
+    await test.step('the desktop app hands the PDF to the shell, which asks where to save it', async () => {
+      const desktop = await page.context().newPage()
+      await fakeDesktopShell(desktop, {
         answers: { save_file_with_dialog: '/Users/test/Măreț.pdf' },
       })
-      await openSong(page)
-      await selectAction(page, 'song-actions-menu', 'song-export-pdf')
-      // The desktop app starts in Romanian.
+      await openSong(desktop)
+      await selectAction(desktop, 'song-actions-menu', 'song-export-pdf')
       await expect(
-        page.getByText(/Song saved to file|Cântare salvată în fișier/),
+        desktop.getByText(/Song saved to file|Cântare salvată în fișier/),
       ).toBeVisible()
-
-      const calls = await shellCalls(page)
+      const calls = await shellCalls(desktop)
       const save = calls.find((c) => c.command === 'save_file_with_dialog')
       const request = JSON.parse(
         decodeURIComponent(save?.headers?.['x-save-file'] ?? '{}'),
@@ -135,20 +136,21 @@ test.describe('Song print export', () => {
       const commands = calls.map((c) => c.command)
       expect(commands).not.toContain('plugin:dialog|save')
       expect(commands).not.toContain('plugin:fs|write_file')
+      await desktop.close()
     })
 
-    test('says plainly when the save is refused', async ({ page }) => {
-      // A window the shell doesn't let save refuses the command outright.
-      await fakeDesktopShell(page, { refuse: ['save_file_with_dialog'] })
-      await openSong(page)
-      await selectAction(page, 'song-actions-menu', 'song-export-pdf')
-
+    await test.step('a save the shell refuses says so plainly', async () => {
+      const desktop = await page.context().newPage()
+      await fakeDesktopShell(desktop, { refuse: ['save_file_with_dialog'] })
+      await openSong(desktop)
+      await selectAction(desktop, 'song-actions-menu', 'song-export-pdf')
       await expect(
-        page.getByText(
+        desktop.getByText(
           /Couldn't save the song to a file|Cântarea nu s-a putut salva în fișier/,
         ),
       ).toBeVisible()
-      await expect(page.getByText(/not allowed/)).toHaveCount(0)
+      await expect(desktop.getByText(/not allowed/)).toHaveCount(0)
+      await desktop.close()
     })
   })
 })

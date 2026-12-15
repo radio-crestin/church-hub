@@ -48,57 +48,64 @@ test.describe('Song library export', () => {
     return dialog
   }
 
-  test('downloads every song in a ZIP in the browser', async ({ page }) => {
-    const dialog = await openExport(page)
-    await dialog.getByRole('button', { name: /ZIP/ }).click()
-    const download = page.waitForEvent('download')
-    await dialog.getByRole('button', { name: exportButton }).click()
-    const file = await download
-
-    expect(file.suggestedFilename()).toMatch(/^songs-export-.*\.zip$/)
-    const { default: JSZip } = await import('jszip')
-    const zip = await JSZip.loadAsync(
-      await (await import('node:fs/promises')).readFile(await file.path()),
-    )
-    const xml = await zip.file(`${category}/${title}.opensong`)?.async('string')
-    expect(xml).toContain('ăîșț')
-  })
-
-  test('has the desktop shell write the songs into a folder', async ({
+  test('exports the songs: a ZIP in the browser, a folder the desktop shell writes', async ({
     page,
   }) => {
-    await fakeDesktopShell(page, {
-      answers: { save_files_to_folder_with_dialog: '/Users/test/Cântări' },
-    })
-    const dialog = await openExport(page)
-    await dialog.getByRole('button', { name: /^Folder/ }).click()
-    await dialog.getByRole('button', { name: exportButton }).click()
-    const command = 'save_files_to_folder_with_dialog'
-    await expect
-      .poll(async () => (await shellCalls(page)).map((c) => c.command))
-      .toContain(command)
+    await test.step('downloads every song in a ZIP in the browser', async () => {
+      const dialog = await openExport(page)
+      await dialog.getByRole('button', { name: /ZIP/ }).click()
+      const download = page.waitForEvent('download')
+      await dialog.getByRole('button', { name: exportButton }).click()
+      const file = await download
 
-    const calls = await shellCalls(page)
-    const save = calls.find((c) => c.command === command)
-    // [u32 list length][list JSON][each file's bytes]
-    const body = Buffer.from(Object.values(save?.args ?? {}) as number[])
-    const listLength = body.readUInt32BE(0)
-    const list = JSON.parse(body.subarray(4, 4 + listLength).toString()) as {
-      path: string
-      size: number
-    }[]
-    const index = list.findIndex(
-      (f) => f.path === `${category}/${title}.opensong`,
-    )
-    expect(index).toBeGreaterThanOrEqual(0)
-    const start =
-      4 + listLength + list.slice(0, index).reduce((sum, f) => sum + f.size, 0)
-    const xml = body.subarray(start, start + list[index].size).toString()
-    expect(xml).toContain('ăîșț')
-    expect(
-      calls
-        .map((c) => c.command)
-        .filter((c) => /^plugin:(dialog|fs)\|/.test(c)),
-    ).toEqual([])
+      expect(file.suggestedFilename()).toMatch(/^songs-export-.*\.zip$/)
+      const { default: JSZip } = await import('jszip')
+      const zip = await JSZip.loadAsync(
+        await (await import('node:fs/promises')).readFile(await file.path()),
+      )
+      const xml = await zip
+        .file(`${category}/${title}.opensong`)
+        ?.async('string')
+      expect(xml).toContain('ăîșț')
+    })
+
+    await test.step('has the desktop shell write the songs into a folder', async () => {
+      const desktop = await page.context().newPage()
+      await fakeDesktopShell(desktop, {
+        answers: { save_files_to_folder_with_dialog: '/Users/test/Cântări' },
+      })
+      const dialog = await openExport(desktop)
+      await dialog.getByRole('button', { name: /^Folder/ }).click()
+      await dialog.getByRole('button', { name: exportButton }).click()
+      const command = 'save_files_to_folder_with_dialog'
+      await expect
+        .poll(async () => (await shellCalls(desktop)).map((c) => c.command))
+        .toContain(command)
+
+      const calls = await shellCalls(desktop)
+      const save = calls.find((c) => c.command === command)
+      // [u32 list length][list JSON][each file's bytes]
+      const body = Buffer.from(Object.values(save?.args ?? {}) as number[])
+      const listLength = body.readUInt32BE(0)
+      const list = JSON.parse(body.subarray(4, 4 + listLength).toString()) as {
+        path: string
+        size: number
+      }[]
+      const index = list.findIndex(
+        (f) => f.path === `${category}/${title}.opensong`,
+      )
+      expect(index).toBeGreaterThanOrEqual(0)
+      const start =
+        4 +
+        listLength +
+        list.slice(0, index).reduce((sum, f) => sum + f.size, 0)
+      const xml = body.subarray(start, start + list[index].size).toString()
+      expect(xml).toContain('ăîșț')
+      expect(
+        calls
+          .map((c) => c.command)
+          .filter((c) => /^plugin:(dialog|fs)\|/.test(c)),
+      ).toEqual([])
+    })
   })
 })
