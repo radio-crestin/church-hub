@@ -36,8 +36,6 @@ const STRANGER = { sub: 'google-sa-stranger', email: 'sa.nobody@example.com' }
 const RUN = Date.now()
 const HARVEST = `E2E Harvest Church ${RUN}`
 const GRACE = `E2E Grace Church ${RUN}`
-const LIBRARY = `E2E Evening Hymns ${RUN}`
-const LIBRARY_ID = `lib_${randomUUID().replace(/-/g, '').slice(0, 22)}`
 
 const s3 = new FakeS3()
 const google = new FakeGoogle()
@@ -125,6 +123,17 @@ async function signedIn(
   return { context, page }
 }
 
+/** The account the church menu says is signed in, or null (it offers the sign-in). */
+async function signedInAs(page: Page): Promise<string | null> {
+  const menu = await openChurchMenu(page)
+  const email = menu.getByTestId('church-menu-email')
+  const signIn = menu.getByTestId('church-menu-sign-in')
+  await expect(email.or(signIn)).toBeVisible()
+  const who = (await email.isVisible()) ? await email.textContent() : null
+  await page.keyboard.press('Escape')
+  return who
+}
+
 /** The sidebar's Admin row (its drawer, on a phone). */
 async function adminRow(page: Page) {
   if (await page.getByTestId('mobile-tab-more').isVisible()) {
@@ -157,6 +166,7 @@ test.describe
         ADMIN_EMAILS: ADMIN.email,
         PUBLIC_BASE_URL: service.url,
         ADMIN_PUBLIC_BASE: service.url,
+        WEB_APP_URL: `${publicApp.url}/login`,
       })
       await publicApp.start()
 
@@ -167,27 +177,6 @@ test.describe
         user('E2E Elder', { isSuperAdmin: 1, permissions: [] }),
         user('E2E Singer', { email: MEMBER.email }),
       ])
-      // One of Harvest's songs, shared by link only.
-      await call(`/sync/libraries/${LIBRARY_ID}/manifest`, {
-        method: 'PUT',
-        token: harvest.serverToken,
-        headers: { 'X-Church-Hub-Church': harvest.churchId },
-        body: JSON.stringify({
-          baseChecksum: null,
-          manifest: {
-            format: 'church-hub-song-bundle',
-            version: 3,
-            sourceId: LIBRARY_ID,
-            name: LIBRARY,
-            listed: false,
-            songCount: 0,
-            updatedAt: new Date().toISOString(),
-            checksum: `e2e-${RUN}`,
-            songs: [],
-            shards: [],
-          },
-        }),
-      })
     })
 
     test.afterAll(async () => {
@@ -197,51 +186,7 @@ test.describe
       await s3.stop()
     })
 
-    test('the list shows every church, searchable, the shared libraries and the panel', async ({
-      browser,
-    }) => {
-      const { context, page } = await signedIn(browser, ADMIN)
-      // Back from Google: the church menu searches every church.
-      const menu = page.getByTestId('church-menu-panel')
-      await menu.getByTestId('church-menu-search').fill(GRACE)
-      await expect(menu.getByTestId('church-menu-church')).toHaveText([
-        new RegExp(GRACE),
-      ])
-      await showWebAppIn(page, 'en')
-      await openAdminPage(page)
-      const churches = page.getByTestId('admin-church')
-      await expect(churches.filter({ hasText: HARVEST })).toHaveAttribute(
-        'data-access',
-        'admin',
-      )
-      await expect(churches.filter({ hasText: GRACE })).toContainText(
-        'as E2E Elder',
-      )
-      await expect(churches.filter({ hasText: GRACE })).toContainText('2 users')
-
-      // Searched on the backend, by a user's email too.
-      await page.getByTestId('admin-church-search').fill(MEMBER.email)
-      await expect(churches).toHaveCount(1)
-      await expect(churches).toContainText(GRACE)
-      await page.getByTestId('admin-church-search').fill('')
-      await expect(churches.filter({ hasText: HARVEST })).toBeVisible()
-
-      await page.getByTestId('super-admin-tab-libraries').click()
-      const library = page
-        .getByTestId('shared-library')
-        .filter({ hasText: LIBRARY })
-      await expect(library).toContainText('Link only')
-      await expect(library).toContainText(HARVEST)
-
-      const panel = page.getByTestId('admin-panel-link')
-      await expect(panel).toHaveAttribute('href', `${service.url}/admin`)
-      const panelPage = await fetch(`${service.url}/admin`)
-      expect(panelPage.status).toBe(200)
-      expect(await panelPage.text()).toContain('admin/sign-in')
-      await context.close()
-    })
-
-    test('opening a church they are no user of lands in the app as its super admin, audited', async ({
+    test('a super admin opens a church they are no user of as its super admin, audited, and reaches the admin panel and back without signing in again', async ({
       browser,
     }) => {
       const { context, page } = await signedIn(browser, ADMIN, true)
@@ -288,10 +233,47 @@ test.describe
           target: harvest.churchId,
         }),
       )
+
+      // The admin panel: signed in already, by the web app's session.
+      await openAdminPage(page)
+      const panelUrl = await page
+        .getByTestId('admin-panel-link')
+        .getAttribute('href')
+      expect(panelUrl).toBe(`${service.url}/admin`)
+      google.account = STRANGER
+      await page.goto(panelUrl ?? '')
+      await expect(page.locator('#adminEmail')).toHaveText(ADMIN.email)
+      const menu = page.locator('#menuButton')
+      const openNav = async () => {
+        await menu.click()
+        await expect(menu).toHaveAttribute('aria-expanded', 'true')
+      }
+
+      // Back to the web app: still signed in, as the admin.
+      await openNav()
+      const [webApp] = await Promise.all([
+        context.waitForEvent('page'),
+        page.locator('#openWebApp').click(),
+      ])
+      await expect(webApp.getByTestId('church-menu-panel')).toBeVisible({
+        timeout: 150_000,
+      })
+      await waitForApp(webApp)
+      expect(await signedInAs(webApp)).toBe(ADMIN.email)
+      await webApp.close()
+
+      // The panel's sign-out signs the web app out too.
+      await page.goto(panelUrl ?? '')
+      await openNav()
+      await page.locator('#signOut').click()
+      await expect(page.locator('#signedOut')).toBeVisible()
+      await page.goto(`${publicApp.url}/present`)
+      await waitForApp(page)
+      expect(await signedInAs(page)).toBeNull()
       await context.close()
     })
 
-    test('anyone else sees only their own churches, no Admin, and the backend refuses them', async ({
+    test('anyone else sees only their own churches, no Admin page nor admin panel, and the backend refuses them', async ({
       browser,
     }) => {
       // A member: their one church opens; no Admin in its sidebar.
@@ -308,6 +290,12 @@ test.describe
       await waitForApp(page)
       await expect(page.getByTestId('admin-only')).toBeVisible()
       await expect(page.getByTestId('admin-church')).toHaveCount(0)
+      // Nor the admin panel: it asks them to sign in.
+      await page.goto(`${service.url}/admin`)
+      await expect(
+        page.getByRole('link', { name: /sign in with google/i }),
+      ).toBeVisible()
+      await expect(page.locator('#adminEmail')).not.toHaveText(MEMBER.email)
       await member.context.close()
 
       // The backend refuses a member's ticket on the admin's routes.

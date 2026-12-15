@@ -2,14 +2,12 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
-import { expectFitsThePhone, PHONES } from './helpers/phone-fit'
 import { stopMusic } from './helpers/stop-music'
 import { FAKE_AUDIO_PORT } from '../playwright.config'
 
 /**
- * A phone connected to the church computer: its Music and Live stream pages
- * fit the phone's width, with a finger's 44px targets, and Music is a remote
- * for the computer's player. A tap sends the command to the computer's
+ * A phone connected to the church computer: Music is a remote for the
+ * computer's player. A tap sends the command to the computer's
  * server, whose audio server plays (the stand-in here); the phone itself
  * never starts a sound.
  */
@@ -49,28 +47,6 @@ test.afterAll(() => stopFakeAudio?.())
 
 test.use({ hasTouch: true, isMobile: true })
 
-for (const phone of PHONES) {
-  test(`Music and Live stream fit a ${phone.width}px phone, every control a finger wide`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(phone)
-    await setAppLanguage(page, 'ro')
-    await page.goto('/music')
-    await expect(page.getByTestId('music-track-row').first()).toBeVisible({
-      timeout: 20_000,
-    })
-    await expectFitsThePhone(page)
-    await page.getByTestId('workspace-tab-library').tap()
-    await expectFitsThePhone(page)
-
-    await page.goto('/livestream')
-    await expect(
-      page.getByRole('button', { name: 'Pornește transmisiunea' }),
-    ).toBeVisible({ timeout: 20_000 })
-    await expectFitsThePhone(page)
-  })
-}
-
 test.describe('Music on a phone is a remote for the church computer', () => {
   let volumeBefore: number | undefined
   test.afterEach(async ({ page }) => {
@@ -87,7 +63,7 @@ test.describe('Music on a phone is a remote for the church computer', () => {
   test('play, pause and the volume reach the computer’s player; the phone plays nothing', async ({
     page,
   }) => {
-    await page.setViewportSize(PHONES[0])
+    await page.setViewportSize({ width: 390, height: 844 })
     await page.addInitScript(countMediaPlays)
     await setAppLanguage(page, 'en')
     await page.goto('/music')

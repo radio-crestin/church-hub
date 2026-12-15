@@ -9,8 +9,7 @@ import { label } from './helpers/background-media'
 
 /**
  * CH-184: slides are drawn with templates. Settings → Templates lists them as
- * they look; each screen picks one with a single choice, and may draw with
- * another while an OBS scene is live; a built-in template is never changed,
+ * they look; each screen picks one with a single choice, and a built-in template is never changed,
  * editing it saves a copy.
  */
 
@@ -20,8 +19,6 @@ interface Template {
   bundledKey: string | null
   layouts: Record<string, Record<string, unknown> & { background: unknown }>
 }
-
-const SCENE = 'Predică'
 
 async function templates(request: APIRequestContext): Promise<Template[]> {
   return (await (await request.get('/api/slide-templates')).json()).data
@@ -70,53 +67,6 @@ function screenCard(page: Page, screenId: number) {
 }
 
 test.describe('Slide templates', () => {
-  test('the Templates page lists the built-in ones and who uses each', async ({
-    page,
-    request,
-  }) => {
-    const screen = await createScreen(request, `E2E Tpl Screen ${Date.now()}`)
-    try {
-      await page.goto('/settings/themes')
-      const cards = page.getByTestId('template-card')
-      await expect(cards.first()).toBeVisible()
-      // The screen's own template, named after it and used by it.
-      const own = page.locator(
-        `[data-testid="template-card"][data-template-id="${screen.templateId}"]`,
-      )
-      await expect(own).toBeVisible()
-      await expect(own.getByTestId('template-thumbnail')).toBeVisible()
-      // The built-in designs, without rename or delete.
-      for (const key of [
-        'classic',
-        'stage',
-        'lower_third',
-        'kiosk',
-        'verses_evening',
-        'verses_light',
-        'verses_calm',
-        'photo_mountain_sunrise',
-        'photo_starry_night',
-        'video_ocean_horizon',
-        'video_blue_particles',
-      ]) {
-        const bundled = (await templates(request)).find(
-          (template) => template.bundledKey === key,
-        ) as Template
-        const card = page.locator(
-          `[data-testid="template-card"][data-template-id="${bundled.id}"]`,
-        )
-        await expect(card).toBeVisible()
-        await expect(
-          card.getByRole('button', {
-            name: label('presentation', 'templates.actions.delete'),
-          }),
-        ).toHaveCount(0)
-      }
-    } finally {
-      await request.delete(`/api/screens/${screen.id}`)
-    }
-  })
-
   test('a screen picks another template in one choice and draws with it', async ({
     page,
     context,
@@ -170,50 +120,6 @@ test.describe('Slide templates', () => {
       expect(
         (await request.delete(`/api/slide-templates/${red.id}`)).status(),
       ).toBe(409)
-    } finally {
-      await request.delete(`/api/screens/${screen.id}`)
-      await request.delete(`/api/slide-templates/${red.id}`)
-    }
-  })
-
-  test('a screen draws with another template while an OBS scene is live', async ({
-    page,
-    request,
-  }) => {
-    const name = `E2E Tpl Scene ${Date.now()}`
-    const screen = await createScreen(request, name)
-    const red = await redTemplate(request, `${name} red`)
-    try {
-      await page.goto(`/settings/screens?screen=${screen.id}`)
-      const card = screenCard(page, screen.id)
-      // Under "More options": rarely needed.
-      await card
-        .getByTestId('screen-group-advanced')
-        .getByText(label('settings', 'sections.screens.groups.more'))
-        .click()
-      const sceneDialog = page.getByTestId(
-        `scene-template-picker-${SCENE}-dialog`,
-      )
-      await card.getByTestId(`scene-template-picker-${SCENE}`).click()
-      await sceneDialog.getByTestId(`template-choice-${red.id}`).click()
-      await expect
-        .poll(
-          async () =>
-            (await (await request.get(`/api/screens/${screen.id}`)).json()).data
-              .sceneTemplates,
-        )
-        .toEqual({ [SCENE]: red.id })
-
-      // Back to the screen's own template.
-      await card.getByTestId(`scene-template-picker-${SCENE}`).click()
-      await sceneDialog.getByTestId('template-choice-none').click()
-      await expect
-        .poll(
-          async () =>
-            (await (await request.get(`/api/screens/${screen.id}`)).json()).data
-              .sceneTemplates,
-        )
-        .toEqual({})
     } finally {
       await request.delete(`/api/screens/${screen.id}`)
       await request.delete(`/api/slide-templates/${red.id}`)

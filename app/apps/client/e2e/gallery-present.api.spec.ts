@@ -21,7 +21,7 @@ test.describe('Gallery present API', () => {
     await deleteUploadedMedia(request)
   })
 
-  test('presents an image, which Next leaves up and clear-temporary takes off', async ({
+  test('presents an image (Next leaves it up, clear-temporary takes it off) and a video once; refuses a bad id, the wrong kind and a missing file', async ({
     request,
   }) => {
     const image = await uploadMedia(request, PNG, 'image/png', 'api.png')
@@ -54,14 +54,13 @@ test.describe('Gallery present API', () => {
       isHidden: true,
       temporaryContent: null,
     })
-  })
 
-  test('presents a video, once', async ({ request }) => {
-    const res = await request.post('/api/presentation/temporary-video', {
+    // A video plays once.
+    const video = await request.post('/api/presentation/temporary-video', {
       data: { mediaId: BUILT_IN_VIDEO.id },
     })
-    expect(res.status()).toBe(200)
-    const { temporaryContent } = (await res.json()).data
+    expect(video.status()).toBe(200)
+    const { temporaryContent } = (await video.json()).data
     expect(temporaryContent).toMatchObject({
       type: 'video',
       data: {
@@ -71,12 +70,9 @@ test.describe('Gallery present API', () => {
     })
     expect(temporaryContent.data.loop).toBeUndefined()
     expect(temporaryContent.data.scheduleId).toBeUndefined()
-  })
+    await request.post('/api/presentation/clear-temporary')
 
-  test('refuses a bad id, the wrong kind and a missing file', async ({
-    request,
-  }) => {
-    const image = await uploadMedia(request, PNG, 'image/png', 'kind.png')
+    // A bad id, the wrong kind and a missing file are refused.
     const before = (await (await request.get('/api/presentation/state')).json())
       .data.updatedAt
 
@@ -88,18 +84,17 @@ test.describe('Gallery present API', () => {
       ['/api/presentation/temporary-image', MISSING_IMAGE, 404],
     ]
     for (const [path, mediaId, status] of refusals) {
-      const res = await request.post(path, { data: { mediaId } })
-      expect(res.status(), `${path} ${mediaId}`).toBe(status)
-      expect((await res.json()).error).toEqual(expect.any(String))
+      const refused = await request.post(path, { data: { mediaId } })
+      expect(refused.status(), `${path} ${mediaId}`).toBe(status)
+      expect((await refused.json()).error).toEqual(expect.any(String))
     }
 
     // Nothing reached the screens.
     const after = (await (await request.get('/api/presentation/state')).json())
       .data.updatedAt
     expect(after).toBe(before)
-  })
 
-  test('both are in the OpenAPI spec', async ({ request }) => {
+    // Both are in the OpenAPI spec.
     const spec = await (await request.get('/api/openapi.json')).json()
     for (const path of [
       '/api/presentation/temporary-image',

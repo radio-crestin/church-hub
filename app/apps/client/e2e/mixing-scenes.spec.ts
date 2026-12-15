@@ -6,16 +6,14 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { openSelect, selectOption } from './helpers/select-option'
 
 /**
  * The Mixer tab edits one mix at a time against the demo mixer: the default
- * mix, a scene's or a song's. The selector opens on the scene on air and
- * says where an edit goes; an edit in a scene is saved at once as an
+ * mix, a scene's or a song's. An edit in a scene is saved at once as an
  * override, marked on its strip and listed under "N changes", each with
- * Revert; the default mix stays as it was; settings beyond the fader and
- * mute reach the console; routing, preamp gain and 48 V go to the console
- * at once, confirmed, and stay out of every mix.
+ * Revert; the default mix stays as it was. (Settings beyond the fader, and
+ * the confirmed setup writes kept out of every mix, are in
+ * mixing-settings.api.spec.ts and mixing-setting-access.api.spec.ts.)
  */
 
 type Request = APIRequestContext
@@ -68,12 +66,6 @@ async function switchScene(request: Request, sceneName: string) {
   expect(res.ok()).toBe(true)
 }
 
-async function consoleSetting(request: Request, prefix: string, param: string) {
-  const res = await request.get(`/api/mixing/settings?prefix=${prefix}`)
-  const list = (await res.json()).data as { param: string; value: unknown }[]
-  return list.find((setting) => setting.param === param)?.value
-}
-
 const openMixer = (page: Page, layer?: string) =>
   page.goto(
     `/mixing?tab=mixer${layer ? `&layer=${encodeURIComponent(layer)}` : ''}`,
@@ -115,64 +107,6 @@ test.describe('Mixing: the Mixer edits one mix', () => {
     await request.put('/api/mixing/following', { data: { following: true } })
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
-  })
-
-  test('the selector opens on the scene on air, never follows by itself, and says where changes go', async ({
-    page,
-    request,
-  }) => {
-    await switchScene(request, SERMON)
-    await openMixer(page)
-    const selector = page.getByTestId('mixing-scene-selector')
-    const context = page.getByTestId('mixing-scene-context')
-    await expect(selector).toHaveAttribute('data-value', `scene:${SERMON}`)
-    await expect(selector.getByRole('img', { name: 'On air' })).toBeVisible()
-    await expect(context).toHaveAttribute('data-context', 'onAir')
-    await expect(context).toContainText('Changes affect the console now.')
-    await expect(page.getByTestId('mixing-console-name')).toHaveText(
-      'Demo mixer (X32)',
-    )
-
-    // Default mix, the scenes (the one on air ringed) and the songs.
-    const list = await openSelect(selector)
-    const option = (param: string) =>
-      list.locator(`[role="option"][data-value="${param}"]`)
-    await expect(list.getByRole('group', { name: 'Scenes' })).toContainText(
-      SERMON,
-    )
-    await expect(
-      option(`scene:${SERMON}`).getByRole('img', { name: 'On air' }),
-    ).toBeVisible()
-    await expect(
-      option(`scene:${BREAK}`).getByRole('img', { name: 'On air' }),
-    ).toHaveCount(0)
-    await expect(
-      list.getByRole('group', { name: 'Songs' }).getByRole('option').last(),
-    ).toHaveText('Choose a song…')
-    await option('default').click()
-    await expect(page).toHaveURL(/layer=default/)
-    await expect(context).toHaveAttribute('data-context', 'default')
-    await expect(context).toContainText(
-      'Changes apply wherever no scene or song overrides them.',
-    )
-
-    // Another scene going on air leaves the choice where it is.
-    await switchScene(request, BREAK)
-    await expect(
-      page.getByTestId('mixing-scene-selector').getByRole('img'),
-    ).toHaveCount(0)
-    await expect(selector).toHaveAttribute('data-value', 'default')
-
-    await selectOption(selector, `scene:${SERMON}`)
-    await expect(context).toHaveAttribute('data-context', 'sceneLater')
-    await expect(context).toContainText(`Saved for when ${SERMON} is on air.`)
-
-    // Pausing the following says so, and resuming goes back.
-    await page.getByTestId('mixing-follow-toggle').click()
-    await expect(context).toHaveAttribute('data-context', 'paused')
-    await expect(context).toContainText('Following is paused.')
-    await page.getByTestId('mixing-follow-toggle').click()
-    await expect(context).toHaveAttribute('data-context', 'sceneLater')
   })
 
   test('an edit in a scene becomes a marked override, reverts, and leaves the default mix alone', async ({
@@ -264,79 +198,5 @@ test.describe('Mixing: the Mixer edits one mix', () => {
 
     // The default mix kept its own values all along.
     expect(await defaultValues(request)).toEqual(DEFAULT_VALUES)
-  })
-
-  test('settings beyond the fader reach the demo mixer, and 48 V asks first and stays out of the mix', async ({
-    page,
-    request,
-  }) => {
-    await switchScene(request, SERMON)
-    await openMixer(page)
-    await expect(page.getByTestId('mixing-scene-selector')).toHaveAttribute(
-      'data-value',
-      `scene:${SERMON}`,
-    )
-    const eqWas = await consoleSetting(request, 'ch/13', 'eq/on')
-    const phantomWas = await consoleSetting(
-      request,
-      'headamp/000',
-      'headamp/000/phantom',
-    )
-    try {
-      await page.getByTestId(`mixing-strip-${DRUMS}-open`).click()
-      await page.getByTestId('mixing-section-eq-toggle').click()
-      await page.getByTestId('mixing-setting-ch-13-eq-on-control').click()
-      await expect
-        .poll(() => consoleSetting(request, 'ch/13', 'eq/on'))
-        .toBe(eqWas === 'ON' ? 'OFF' : 'ON')
-      await page.getByTestId('mixing-setting-ch-13-eq-1-g-control').fill('4')
-      await expect
-        .poll(() => consoleSetting(request, 'ch/13', 'eq/1/g'))
-        .toBeCloseTo(4, 0)
-      await expect(
-        page.getByTestId('mixing-setting-ch-13-eq-1-g-changed'),
-      ).toBeVisible()
-      await expect(page.getByTestId('mixing-section-eq')).toContainText(
-        '2 changed',
-      )
-      await expect
-        .poll(async () =>
-          (await sceneValues(request)).map((value) => value.param).sort(),
-        )
-        .toEqual(['eq/1/g', 'eq/on'])
-      await page.getByTestId('mixing-inspector-close').click()
-
-      // 48 V: the console at once, after a confirmation, in no mix.
-      await page.getByTestId('mixing-console-open').click()
-      await page.getByTestId('mixing-section-preamps-toggle').click()
-      await page
-        .getByTestId('mixing-setting-headamp-000-phantom-control')
-        .click()
-      const confirm = page.getByTestId('mixing-confirm-write')
-      await expect(confirm).toBeVisible()
-      await confirm.getByRole('button', { name: 'Change' }).click()
-      await expect
-        .poll(() =>
-          consoleSetting(request, 'headamp/000', 'headamp/000/phantom'),
-        )
-        .toBe(phantomWas === 'ON' ? 'OFF' : 'ON')
-      expect(
-        (await sceneValues(request)).map((value) => value.param).sort(),
-      ).toEqual(['eq/1/g', 'eq/on'])
-    } finally {
-      await request.post('/api/mixing/apply', {
-        data: {
-          confirm: true,
-          changes: [
-            { target: drums, param: 'eq/on', value: eqWas },
-            {
-              target: { kind: 'console' },
-              param: 'headamp/000/phantom',
-              value: phantomWas,
-            },
-          ],
-        },
-      })
-    }
   })
 })

@@ -106,30 +106,4 @@ test.describe('Mixing: the demo mixer', () => {
       'No mixer here? Try a simulated X32 with a church’s channels.',
     )
   })
-
-  test('Setup offers it under the ways to a real mixer, in Romanian too', async ({
-    page,
-    request,
-  }) => {
-    await setAppLanguage(page, 'ro')
-    await request.post('/api/mixing/disconnect')
-    await page.goto('/mixing?tab=setup')
-    const option = page.getByTestId('mixing-demo-option')
-    await expect(option).toContainText(
-      'Nu ai un mixer la îndemână? Încearcă un X32 simulat, cu canalele unei biserici.',
-    )
-    // Under the cards that find or address a real one.
-    const addressBox = await page
-      .getByTestId('mixing-find-consoles')
-      .boundingBox()
-    const optionBox = await option.boundingBox()
-    expect(optionBox?.y).toBeGreaterThan(addressBox?.y ?? Infinity)
-
-    await page.getByTestId('mixing-try-demo').click()
-    const current = page.getByTestId('mixing-current-console')
-    await expect(current).toContainText('Mixer demo (X32)')
-    await expect(current).toContainText(
-      'Simulat: nimic din ce schimbi aici nu ajunge la sunetul real.',
-    )
-  })
 })

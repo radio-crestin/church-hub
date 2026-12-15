@@ -78,102 +78,102 @@ async function cleanup(
 }
 
 test.describe('Bookmark reordering', () => {
-  test('reordering keeps every bookmarked song in the list', async ({
+  test('reordering keeps every bookmarked song, and Ramase reorders without moving the sung ones', async ({
     page,
     request,
   }) => {
-    const uniq = Date.now()
-    const songs = [
-      await createSong(request, `E2E Reorder A ${uniq}`),
-      await createSong(request, `E2E Reorder B ${uniq}`),
-      await createSong(request, `E2E Reorder C ${uniq}`),
-    ]
-    const songIds = songs.map((song) => song.id)
+    await test.step('reordering keeps every bookmarked song in the list', async () => {
+      const uniq = Date.now()
+      const songs = [
+        await createSong(request, `E2E Reorder A ${uniq}`),
+        await createSong(request, `E2E Reorder B ${uniq}`),
+        await createSong(request, `E2E Reorder C ${uniq}`),
+      ]
+      const songIds = songs.map((song) => song.id)
 
-    try {
-      for (const song of songs) {
-        await request.post('/api/song-bookmarks', { data: { songId: song.id } })
+      try {
+        for (const song of songs) {
+          await request.post('/api/song-bookmarks', {
+            data: { songId: song.id },
+          })
+        }
+
+        await page.setViewportSize({ width: 1400, height: 900 })
+        await page.goto(`/songs/${songs[0].id}`)
+        await page.waitForLoadState('networkidle')
+
+        const mine = page
+          .getByTestId('bookmark-item')
+          .filter({ hasText: `${uniq}` })
+        await expect(mine).toHaveCount(3, { timeout: 10000 })
+
+        await dragRowBelow(page, mine.nth(0), mine.nth(1))
+
+        // All three survive the reorder — in the list and in the cache the
+        // bookmark icon reads from.
+        await expect(mine).toHaveCount(3)
+        // The order changed and nothing was lost. Which slot the row lands in
+        // depends on where the operator drops it; what matters here is that the
+        // other bookmarks did not disappear along the way.
+        await expect
+          .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
+          .not.toEqual(songIds)
+        expect(await orderOfMine(request, songIds)).toHaveLength(3)
+        // The bookmark toggle beside the page menu still reads as marked.
+        await expect(page.getByTestId('song-bookmark-toggle')).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        )
+      } finally {
+        await cleanup(request, songs)
       }
+    })
+    await test.step('the Ramase tab can be reordered without moving the sung songs', async () => {
+      const uniq = Date.now()
+      const songs = [
+        await createSong(request, `E2E Pending A ${uniq}`),
+        await createSong(request, `E2E Sung B ${uniq}`),
+        await createSong(request, `E2E Pending C ${uniq}`),
+      ]
+      const songIds = songs.map((song) => song.id)
 
-      await page.setViewportSize({ width: 1400, height: 900 })
-      await page.goto(`/songs/${songs[0].id}`)
-      await page.waitForLoadState('networkidle')
-
-      const mine = page
-        .getByTestId('bookmark-item')
-        .filter({ hasText: `${uniq}` })
-      await expect(mine).toHaveCount(3, { timeout: 10000 })
-
-      await dragRowBelow(page, mine.nth(0), mine.nth(1))
-
-      // All three survive the reorder — in the list and in the cache the
-      // bookmark icon reads from.
-      await expect(mine).toHaveCount(3)
-      // The order changed and nothing was lost. Which slot the row lands in
-      // depends on where the operator drops it; what matters here is that the
-      // other bookmarks did not disappear along the way.
-      await expect
-        .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
-        .not.toEqual(songIds)
-      expect(await orderOfMine(request, songIds)).toHaveLength(3)
-      // The bookmark toggle beside the page menu still reads as marked.
-      await expect(page.getByTestId('song-bookmark-toggle')).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      )
-    } finally {
-      await cleanup(request, songs)
-    }
-  })
-
-  test('the Ramase tab can be reordered without moving the sung songs', async ({
-    page,
-    request,
-  }) => {
-    const uniq = Date.now()
-    const songs = [
-      await createSong(request, `E2E Pending A ${uniq}`),
-      await createSong(request, `E2E Sung B ${uniq}`),
-      await createSong(request, `E2E Pending C ${uniq}`),
-    ]
-    const songIds = songs.map((song) => song.id)
-
-    try {
-      const created: number[] = []
-      for (const song of songs) {
-        const response = await request.post('/api/song-bookmarks', {
-          data: { songId: song.id },
+      try {
+        const created: number[] = []
+        for (const song of songs) {
+          const response = await request.post('/api/song-bookmarks', {
+            data: { songId: song.id },
+          })
+          created.push((await response.json()).data.id)
+        }
+        // The middle bookmark is sung, so "Ramase" shows the outer two.
+        await request.put(`/api/song-bookmarks/${created[1]}/sung`, {
+          data: { isSung: true },
         })
-        created.push((await response.json()).data.id)
+
+        await page.setViewportSize({ width: 1400, height: 900 })
+        await page.goto(`/songs/${songs[0].id}`)
+        await page.waitForLoadState('networkidle')
+
+        await expect
+          .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
+          .toEqual(songIds)
+
+        await page.getByTestId('bookmark-filter-pending').click()
+        const mine = page
+          .getByTestId('bookmark-item')
+          .filter({ hasText: `${uniq}` })
+        await expect(mine).toHaveCount(2, { timeout: 10000 })
+
+        // Dragging works in a filtered tab — the grip used to be dropped there.
+        await dragRowBelow(page, mine.nth(0), mine.nth(1))
+
+        // The two pending songs swapped; the sung one kept its middle slot.
+        await expect
+          .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
+          .toEqual([songIds[2], songIds[1], songIds[0]])
+      } finally {
+        await cleanup(request, songs)
       }
-      // The middle bookmark is sung, so "Ramase" shows the outer two.
-      await request.put(`/api/song-bookmarks/${created[1]}/sung`, {
-        data: { isSung: true },
-      })
-
-      await page.setViewportSize({ width: 1400, height: 900 })
-      await page.goto(`/songs/${songs[0].id}`)
-      await page.waitForLoadState('networkidle')
-
-      await expect
-        .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
-        .toEqual(songIds)
-
-      await page.getByTestId('bookmark-filter-pending').click()
-      const mine = page
-        .getByTestId('bookmark-item')
-        .filter({ hasText: `${uniq}` })
-      await expect(mine).toHaveCount(2, { timeout: 10000 })
-
-      // Dragging works in a filtered tab — the grip used to be dropped there.
-      await dragRowBelow(page, mine.nth(0), mine.nth(1))
-
-      // The two pending songs swapped; the sung one kept its middle slot.
-      await expect
-        .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
-        .toEqual([songIds[2], songIds[1], songIds[0]])
-    } finally {
-      await cleanup(request, songs)
-    }
+    })
   })
 })

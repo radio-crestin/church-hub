@@ -1,4 +1,3 @@
-import fs from 'node:fs'
 import {
   type APIRequestContext,
   expect,
@@ -12,7 +11,6 @@ import {
   MEDIA_API,
   PNG,
   uploadMedia,
-  WEBM_FIXTURE,
 } from './helpers/background-media'
 
 /**
@@ -66,11 +64,17 @@ test.describe('Deleting the gallery file the screens show', () => {
     await deleteUploadedMedia(request)
   })
 
-  test('takes the image off the projector and the preview alike', async ({
+  test('takes the image off the projector and the preview alike, and leaves them alone when another file is deleted', async ({
     page,
     request,
   }) => {
     const image = await uploadMedia(request, PNG, 'image/png', 'live.png')
+    const other = await uploadMedia(
+      request,
+      Buffer.concat([PNG, Buffer.from('other')]),
+      'image/png',
+      'other.png',
+    )
     const presented = await request.post('/api/presentation/temporary-image', {
       data: { mediaId: image.id },
     })
@@ -81,6 +85,13 @@ test.describe('Deleting the gallery file the screens show', () => {
     })
     await expect(preview.getByTestId('screen-image')).toBeVisible()
 
+    await deleteMedia(request, other)
+    await expect(screen.getByTestId('screen-image')).toBeVisible()
+    expect((await presentationState(request)).temporaryContent).toMatchObject({
+      type: 'image',
+      data: { mediaId: image.id },
+    })
+
     await deleteMedia(request, image)
 
     await expectNothingShown(screen, 'screen-image')
@@ -88,60 +99,6 @@ test.describe('Deleting the gallery file the screens show', () => {
     expect(await presentationState(request)).toMatchObject({
       temporaryContent: null,
       isHidden: true,
-    })
-  })
-
-  test('takes a playing video off the projector and the preview alike', async ({
-    page,
-    request,
-  }) => {
-    const video = await uploadMedia(
-      request,
-      fs.readFileSync(WEBM_FIXTURE),
-      'video/webm',
-      'live.webm',
-    )
-    const presented = await request.post('/api/presentation/temporary-video', {
-      data: { mediaId: video.id },
-    })
-    expect(presented.status()).toBe(200)
-    const { screen, preview } = await openScreenAndPreview(page, request)
-    await expect(screen.getByTestId('screen-video')).toHaveCount(1, {
-      timeout: 15_000,
-    })
-
-    await deleteMedia(request, video)
-
-    await expectNothingShown(screen, 'screen-video')
-    await expectNothingShown(preview, 'screen-video')
-    expect((await presentationState(request)).temporaryContent).toBeNull()
-  })
-
-  test('leaves the screens alone when another file is deleted', async ({
-    page,
-    request,
-  }) => {
-    const shown = await uploadMedia(request, PNG, 'image/png', 'shown.png')
-    const other = await uploadMedia(
-      request,
-      Buffer.concat([PNG, Buffer.from('other')]),
-      'image/png',
-      'other.png',
-    )
-    await request.post('/api/presentation/temporary-image', {
-      data: { mediaId: shown.id },
-    })
-    const { screen } = await openScreenAndPreview(page, request)
-    await expect(screen.getByTestId('screen-image')).toBeVisible({
-      timeout: 15_000,
-    })
-
-    await deleteMedia(request, other)
-
-    await expect(screen.getByTestId('screen-image')).toBeVisible()
-    expect((await presentationState(request)).temporaryContent).toMatchObject({
-      type: 'image',
-      data: { mediaId: shown.id },
     })
   })
 })

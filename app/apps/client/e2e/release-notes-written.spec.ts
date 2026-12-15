@@ -11,8 +11,8 @@ import { renderWrittenNotes } from '../src/features/release-notes/service/writte
  * T-044: the agent cutting a release writes its notes in plain English and
  * Romanian (written-notes.json); release.sh refuses a version without them.
  * generate-changelog.ts puts them in the CHANGELOG.md section the release CI
- * copies into the GitHub release, and the app shows them in Settings > About
- * and on the updates page (GitHub stood in by a route).
+ * copies into the GitHub release, and the app shows them on the updates page
+ * (GitHub stood in by a route), which offers only newer versions.
  */
 
 const REPO_DIR = fileURLToPath(new URL('../../../..', import.meta.url))
@@ -57,8 +57,15 @@ async function routeGithub(page: Page, version: string) {
   )
 }
 
-test('release.sh refuses to bump a version whose notes are not written', async () => {
-  test.skip(process.platform === 'win32', 'release.sh runs on macOS and Linux')
+test('release.sh refuses a version whose notes are not written; the updates page shows a new version with them, never a pre-release of the running one', async ({
+  page,
+}) => {
+  // release.sh runs on macOS and Linux.
+  if (process.platform !== 'win32') await releaseShRefusesUnwrittenNotes()
+  await updatesPageShowsWrittenNotes(page)
+})
+
+async function releaseShRefusesUnwrittenNotes() {
   // Before any change: the check comes first, then lists the commits to write from.
   const result = await run(
     'bash',
@@ -83,7 +90,7 @@ test('release.sh refuses to bump a version whose notes are not written', async (
   expect(result.stderr).toContain(
     git(['log', '--no-merges', '--format=- %s', `${lastTag}..HEAD`]),
   )
-})
+}
 
 function git(args: string[]): string {
   return execFileSync('git', args, {
@@ -93,33 +100,23 @@ function git(args: string[]): string {
   }).trim()
 }
 
-test('Settings > About shows the written notes in the app language, not the commits', async ({
-  page,
-}) => {
-  await setAppLanguage(page, 'ro')
-  // A version no release will ever bundle: bundled notes win over GitHub's
-  // for the versions they cover, so the current version would not do.
-  await routeGithub(page, UNRELEASED_VERSION)
-  await page.goto('/settings/about')
-
-  const section = page.getByTestId('release-notes-section')
-  await expect(section).toBeVisible({ timeout: 10000 })
-  await expect(section).toContainText(WRITTEN.ro.features[0])
-  await expect(section).toContainText(WRITTEN.ro.bugFixes[0])
-  await expect(section).not.toContainText(WRITTEN.en.features[0])
-  await expect(section).toContainText(/Funcții \(1\)/)
-
+async function updatesPageShowsWrittenNotes(page: Page) {
   await setAppLanguage(page, 'en')
+  // The comparator is semver: a beta of the current version is older than
+  // the current version, however the naive digit-by-digit reading saw it.
+  await page.goto('/settings/updates')
+  const currentVersion = await page.evaluate(() => window.__appVersion)
+  await routeGithub(page, `${currentVersion}-beta.2`)
   await page.reload()
-  await expect(section).toContainText(WRITTEN.en.bugFixes[0], {
-    timeout: 10000,
-  })
-})
+  const updates = page.getByTestId('update-panel')
+  await expect(updates).toBeVisible({ timeout: 10000 })
+  const check = updates.getByTestId('update-check-now')
+  await check.click()
+  await expect(check).toBeEnabled({ timeout: 15000 })
+  await expect(updates.getByTestId('update-new-version')).toHaveCount(0)
+  await expect(updates.getByTestId('update-available')).toHaveCount(0)
+  await page.unroute('https://api.github.com/**')
 
-test('the updates page shows a new version with its written notes', async ({
-  page,
-}) => {
-  await setAppLanguage(page, 'en')
   await routeGithub(page, UNRELEASED_VERSION)
   await page.goto('/settings/updates')
   const panel = page.getByTestId('update-panel')
@@ -135,21 +132,4 @@ test('the updates page shows a new version with its written notes', async ({
   // The commit list stays on GitHub.
   await expect(card).not.toContainText('T-158')
   await expect(card).not.toContainText('church-hub-notes')
-})
-
-test('"Show all" on Settings > About expands the whole version history', async ({
-  page,
-}) => {
-  await setAppLanguage(page, 'en')
-  await page.goto('/settings/about')
-  const section = page.getByTestId('release-notes-section')
-  const versions = section.getByText(/^v0\.1\./)
-  await expect(versions.first()).toBeVisible()
-  const before = await versions.count()
-
-  await section.getByRole('button', { name: /show all/i }).click()
-  await expect(
-    section.getByRole('button', { name: /show less/i }),
-  ).toBeVisible()
-  expect(await versions.count()).toBeGreaterThan(before)
-})
+}

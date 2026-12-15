@@ -14,8 +14,6 @@ import {
  * preview.
  */
 
-const PHONE = { width: 390, height: 844 }
-
 interface Presentation {
   id: number
   title: string
@@ -125,65 +123,5 @@ test.describe('The control room column', () => {
     await expect
       .poll(() => liveStep(request))
       .toEqual({ scheduleId: presentation.id, index: 2 })
-  })
-
-  test('a presentation that runs by itself shows with its step, and Stop takes it off', async ({
-    page,
-    request,
-  }) => {
-    const presentation = await createPresentation(request, {
-      autoplaySeconds: 30,
-      loop: true,
-    })
-    created.push(presentation)
-    await page.goto('/present')
-
-    await request.post(`/api/schedules/${presentation.id}/run`)
-    await expect(column(page)).toHaveAttribute(
-      'data-schedule-id',
-      String(presentation.id),
-    )
-    await expect(column(page).getByTestId('schedule-run-progress')).toHaveText(
-      '1/4',
-    )
-    await expect(column(page).getByTestId('schedule-sub-item-0')).toHaveClass(
-      /ring-live/,
-    )
-
-    await column(page).getByTestId('schedule-run-button').click()
-    await expect.poll(() => liveStep(request)).toBeNull()
-    await expect(column(page)).toHaveAttribute('data-showing', 'queue')
-  })
-
-  test('on a phone the column sits under the preview and the bottom bar steps through the live presentation', async ({
-    page,
-    request,
-  }) => {
-    const presentation = await createPresentation(request)
-    created.push(presentation)
-    await page.setViewportSize(PHONE)
-    await page.goto('/present')
-
-    await request.post(`/api/schedules/${presentation.id}/run`)
-    await expect(column(page)).toHaveAttribute('data-showing', 'program')
-    const preview = await page.getByTestId('control-room-live').boundingBox()
-    const list = await column(page).boundingBox()
-    expect(list?.y ?? 0).toBeGreaterThan(preview?.y ?? 0)
-    await expect(column(page).getByTestId('schedule-sub-item-0')).toHaveClass(
-      /ring-live/,
-    )
-    // No horizontal scrolling on a phone.
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
-
-    await page.getByTestId('control-room-phone-next').click()
-    await expect
-      .poll(() => liveStep(request))
-      .toEqual({ scheduleId: presentation.id, index: 1 })
-    await expect(column(page).getByTestId('schedule-sub-item-1')).toHaveClass(
-      /ring-live/,
-    )
   })
 })

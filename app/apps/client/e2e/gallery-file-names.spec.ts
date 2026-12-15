@@ -26,7 +26,7 @@ async function openGallery(page: Page) {
   await expect(page.getByTestId('gallery-page')).toBeVisible()
 }
 
-test('an upload keeps its name, after a reload and on another device', async ({
+test('an upload keeps its name, after a reload and on another device; a name loses its folders and control characters', async ({
   page,
   browser,
   request,
@@ -60,11 +60,9 @@ test('an upload keeps its name, after a reload and on another device', async ({
   } finally {
     await request.delete(`${MEDIA_API}/${id}`)
   }
-})
 
-test('a name loses its folders and control characters; a file without one shows none', async ({
-  request,
-}) => {
+  // A name loses its folders and control characters; a file without one
+  // shows none.
   const jpeg = readFileSync(JPEG_FIXTURE)
   const named = await uploadMedia(
     request,

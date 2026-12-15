@@ -101,12 +101,6 @@ function animatedGif(width: number, height: number, frames: number): Buffer {
  */
 export const HEAVY_GIF = animatedGif(1500, 1500, 15)
 
-/** A short, small animation: uploads without a warning. */
-export const LIGHT_GIF = animatedGif(20, 20, 3)
-
-/** A single-frame GIF: never warned about, whatever its size. */
-export const STATIC_GIF = animatedGif(1500, 1500, 1)
-
 /** Matches a line of the heavy GIF warning: "384 B · 15 frames". */
 export function heavyGifDetails(gif: Buffer, frames: number): RegExp {
   return message(
@@ -257,16 +251,6 @@ export function message(
     },
   )
   return new RegExp(`^(${texts.join('|')})$`)
-}
-
-/** The label of a background type in one language (for interpolation). */
-export function backgroundTypeLabel(
-  type: BackgroundType,
-  language: Language,
-): string {
-  return translations('presentation', `screens.background.types.${type}`)[
-    language
-  ]
 }
 
 /** Sets the same background on the three configs a screen draws songs with. */

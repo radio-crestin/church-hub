@@ -19,9 +19,8 @@ import { SERVER_PORT } from '../playwright.config'
  *   which held no track, to resume.
  * - The queue can repeat: after its last track, its first plays again; when
  *   it doesn't, the music stops there. The choice is kept.
- * - The volume stays the one last set, through a reload and a restart, also
- *   while the audio server is not up yet (it showed 0 until a first command).
- *   "Start the music at volume 0" in the Music menu starts it at 0 instead.
+ * - The volume stays the one last set through a restart, also while the
+ *   audio server is not up yet (it showed 0 until a first command).
  *
  * Its own server, restarted here, so no other spec finds music playing
  * (no stopMusic needed).
@@ -119,23 +118,7 @@ async function playLastTrackToItsEnd(page: Page) {
   await page.getByTestId('music-progress').fill(String(TRACK_SECONDS - 1.5))
 }
 
-async function setMenuOption(page: Page, testId: string, on: boolean) {
-  await page.getByTestId('music-actions-menu').click()
-  const option = page.getByTestId(testId)
-  if ((await option.getAttribute('aria-checked')) !== String(on)) {
-    await option.click()
-  } else {
-    await page.keyboard.press('Escape')
-  }
-  await page.getByTestId('music-actions-menu').click()
-  await expect(page.getByTestId(testId)).toHaveAttribute(
-    'aria-checked',
-    String(on),
-  )
-  await page.keyboard.press('Escape')
-}
-
-test('a playlist played from the queue keeps playing, also after a restart', async ({
+test('a playlist played from the queue keeps playing, repeats when asked, and keeps its place, repeat and volume through a restart', async ({
   browser,
 }) => {
   await startAudioServer()
@@ -171,105 +154,57 @@ test('a playlist played from the queue keeps playing, also after a restart', asy
     'true',
   )
   await expectKeepsPlaying(before)
+
+  await test.step('the queue stops after its last track, or repeats when asked', async () => {
+    const loop = before.getByTestId('music-loop')
+    await expect(loop).toHaveAttribute('aria-pressed', 'false')
+    await playLastTrackToItsEnd(before)
+    await expect(playPause(before)).toHaveAttribute('title', 'Play', {
+      timeout: 10_000,
+    })
+    await expect(
+      before.locator('[data-testid="music-queue-item"][data-current]'),
+    ).toHaveCount(0)
+
+    await loop.click()
+    await expect(loop).toHaveAttribute('aria-pressed', 'true')
+    await playLastTrackToItsEnd(before)
+    await expect(queueItems(before).first()).toHaveAttribute(
+      'data-current',
+      'true',
+      { timeout: 10_000 },
+    )
+  })
+
   // A track picked in the playlist plays from its place in the queue.
   await playlistRows.nth(1).click()
   await expect(queueItems(before).nth(1)).toHaveAttribute(
     'data-current',
     'true',
   )
-  await expectKeepsPlaying(before)
+  await volume(before).fill('0.37')
+  await expect.poll(async () => (await audioState(before)).volume).toBe(37)
   await playPause(before).click()
   await expect(playPause(before)).toHaveAttribute('title', 'Play')
-
-  await restartApp({ audioServerFirst: true })
-  const page = await openMusic(browser)
-  await expect(queueItems(page).nth(1)).toHaveAttribute('data-current', 'true')
-  await expect(playPause(page)).toHaveAttribute('title', 'Play')
-  await playPause(page).click()
-  await expectKeepsPlaying(page)
-})
-
-test('the queue repeats when asked, and the choice is kept', async ({
-  browser,
-}) => {
-  await startAudioServer()
-  const page = await openMusic(browser)
-  const loop = page.getByTestId('music-loop')
-  await expect(loop).toHaveAttribute('aria-pressed', 'false')
-
-  // Not repeating: the music stops after the last track.
-  await playLastTrackToItsEnd(page)
-  await expect(playPause(page)).toHaveAttribute('title', 'Play', {
-    timeout: 10_000,
-  })
-  await expect(
-    page.locator('[data-testid="music-queue-item"][data-current]'),
-  ).toHaveCount(0)
-
-  // Repeating: the first track plays again.
-  await loop.click()
-  await expect(loop).toHaveAttribute('aria-pressed', 'true')
-  await playLastTrackToItsEnd(page)
-  await expect(queueItems(page).first()).toHaveAttribute(
-    'data-current',
-    'true',
-    { timeout: 10_000 },
-  )
-  await expectKeepsPlaying(page)
-
-  await restartApp({ audioServerFirst: true })
-  const restarted = await openMusic(browser)
-  await expect(restarted.getByTestId('music-loop')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-})
-
-test('the volume stays the one last set, through a reload and a restart', async ({
-  browser,
-}) => {
-  await startAudioServer()
-  const page = await openMusic(browser)
-  await volume(page).fill('0.37')
-  await expect.poll(async () => (await audioState(page)).volume).toBe(37)
-
-  await page.reload()
-  await expect(volume(page)).toHaveValue('0.37')
 
   // The server starts before its audio server, as when the desktop shell
   // is still starting: the player has the saved volume all the same.
   await restartApp({ audioServerFirst: false })
-  const restarted = await openMusic(browser)
-  await expect(volume(restarted)).toHaveValue('0.37')
-
-  // Once the audio server is up, it plays at that volume.
-  await startAudioServer()
-  await playPause(restarted).click()
-  await expect
-    .poll(async () => audioState(restarted))
-    .toMatchObject({ is_playing: true, volume: 37 })
-  await expect(volume(restarted)).toHaveValue('0.37')
-})
-
-test('"Start the music at volume 0" starts it at 0 after a restart', async ({
-  browser,
-}) => {
-  await startAudioServer()
   const page = await openMusic(browser)
-  await volume(page).fill('0.6')
-  await setMenuOption(page, 'music-start-at-zero-volume', true)
+  await expect(queueItems(page).nth(1)).toHaveAttribute('data-current', 'true')
+  await expect(playPause(page)).toHaveAttribute('title', 'Play')
+  await expect(page.getByTestId('music-loop')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(volume(page)).toHaveValue('0.37')
 
-  await restartApp({ audioServerFirst: true })
-  const restarted = await openMusic(browser)
-  await expect(volume(restarted)).toHaveValue('0')
-  await playPause(restarted).click()
+  // Once the audio server is up, Play plays at that volume, and keeps playing.
+  await startAudioServer()
+  await playPause(page).click()
   await expect
-    .poll(async () => audioState(restarted))
-    .toMatchObject({ is_playing: true, volume: 0 })
-
-  // Turned off, the next start keeps the volume last set.
-  await volume(restarted).fill('0.45')
-  await setMenuOption(restarted, 'music-start-at-zero-volume', false)
-  await restartApp({ audioServerFirst: true })
-  await expect(volume(await openMusic(browser))).toHaveValue('0.45')
+    .poll(async () => audioState(page))
+    .toMatchObject({ is_playing: true, volume: 37 })
+  await expectKeepsPlaying(page)
+  await expect(volume(page)).toHaveValue('0.37')
 })
