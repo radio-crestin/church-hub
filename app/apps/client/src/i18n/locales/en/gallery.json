@@ -1,6 +1,7 @@
 {
   "title": "Gallery",
   "usageNote": "Double-click a file to show it on screen. You can also use it as a background in Settings › Screens or in the song editor.",
+  "usageNoteTouch": "Tap a file to see it, then Show to put it on screen. You can also use it as a background in Settings › Screens or in the song editor.",
   "filters": {
     "label": "Filter by type",
     "all": "All",

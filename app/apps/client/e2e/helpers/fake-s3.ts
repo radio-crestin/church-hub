@@ -52,6 +52,12 @@ export class FakeS3 {
   private held: (() => void)[] = []
   /** Paths answered only after this many ms, like a slow server. */
   readonly delays = new Map<string, number>()
+  /**
+   * Unsigned GETs of the paths it matches answered from a copy this many ms
+   * old at most, like the CDN in front of production's bucket (s-maxage=5).
+   */
+  edgeCache: { match: RegExp; ms: number } | null = null
+  private readonly edgeCopies = new Map<string, { body: Buffer; at: number }>()
   /** Reads of every path under a prefix answered only after this many ms. */
   readonly readDelays = new Map<string, number>()
   /** Every request answered this much later, like a remote store (production's: ~150 ms). */
@@ -296,7 +302,7 @@ export class FakeS3 {
       return
     }
     const answer = () => {
-      const body = this.objects.get(path)
+      const body = this.readThroughEdge(path, signed, req.method)
       if (!body) {
         res.writeHead(404).end()
         return
@@ -353,6 +359,22 @@ export class FakeS3 {
       return
     }
     answerLater()
+  }
+
+  /** The object, or for a reader the edge's copy of it (edgeCache). */
+  private readThroughEdge(
+    path: string,
+    signed: boolean,
+    method: string | undefined,
+  ): Buffer | undefined {
+    const current = this.objects.get(path)
+    if (signed || method !== 'GET' || !this.edgeCache?.match.test(path)) {
+      return current
+    }
+    const copy = this.edgeCopies.get(path)
+    if (copy && Date.now() - copy.at < this.edgeCache.ms) return copy.body
+    if (current) this.edgeCopies.set(path, { body: current, at: Date.now() })
+    return current
   }
 
   /**

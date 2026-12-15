@@ -4,6 +4,7 @@ import { Button } from '~/ui/button'
 import type { MixChange, MixState } from '../../types'
 import { isUndoable } from '../../utils/isUndoable'
 import { mixValueText } from '../../utils/mixValueText'
+import { settingLabel } from '../../utils/settingLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface ChangeRowProps {
@@ -27,7 +28,10 @@ export function ChangeRow({ change, mix, canUndo, onUndo }: ChangeRowProps) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-fg">
           {targetLabel(target, mix, t)}
-          <span className="text-fg-hint"> · {t(`changes.param.${param}`)}</span>
+          <span className="text-fg-hint">
+            {' · '}
+            {settingLabel(change.change, undefined, t)}
+          </span>
         </p>
         <p className="text-xs tabular-nums text-fg-label">
           {mixValueText(param, change.before, t)} →{' '}

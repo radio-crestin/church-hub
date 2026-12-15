@@ -148,7 +148,8 @@ export function GalleryPage() {
           />
           <p className="flex items-start gap-1.5 text-xs text-fg-hint">
             <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {t('usageNote')}
+            <span className="touch:hidden">{t('usageNote')}</span>
+            <span className="hidden touch:inline">{t('usageNoteTouch')}</span>
           </p>
         </div>
 

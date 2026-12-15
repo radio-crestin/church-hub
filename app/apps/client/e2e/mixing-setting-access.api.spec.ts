@@ -49,6 +49,15 @@ async function eqValue(request: Request) {
   return list.find((one) => one.param === 'eq/1/g')?.value
 }
 
+async function defaultMix(request: Request) {
+  const res = await request.get('/api/mixing/mixes')
+  const mixes = (await res.json()).data as {
+    scope: string
+    values: { param: string }[]
+  }[]
+  return mixes.find((mix) => mix.scope === 'default')
+}
+
 /** A request as the account that may only mix. */
 function asMixer(
   baseURL: string,
@@ -185,6 +194,36 @@ test.describe('Mixing setting access', () => {
         )
       ).status,
     ).toBe(403)
+  })
+
+  test('nor by capturing the default mix', async ({ request, baseURL }) => {
+    const base = baseURL as string
+    const capture = (body: unknown) =>
+      asMixer(base, 'POST', '/api/mixing/mixes/default/capture', body)
+    const saved = (await defaultMix(request))?.values
+    const withName = await request.put('/api/mixing/mixes/default', {
+      data: { values: [eq(-2), CHANNEL_NAME] },
+    })
+    expect(withName.status(), await withName.text()).toBe(200)
+    try {
+      // Leaving the setup value out would drop it; naming it would capture it.
+      expect((await capture({ params: [eq(-2)] })).status).toBe(403)
+      expect((await capture({ params: [CHANNEL_NAME] })).status).toBe(403)
+      expect((await capture({ params: [eq(-2), CHANNEL_NAME] })).status).toBe(
+        403,
+      )
+      expect((await capture({})).status).toBe(403)
+      const kept = (await defaultMix(request))?.values ?? []
+      expect(kept.map((value) => value.param)).toContain('config/name')
+    } finally {
+      if (saved?.length) {
+        await request.put('/api/mixing/mixes/default', {
+          data: { values: saved },
+        })
+      } else {
+        await request.delete('/api/mixing/mixes/default')
+      }
+    }
   })
 
   test('routing, preamp gain and 48 V need a confirmation and stay out of mixes', async ({

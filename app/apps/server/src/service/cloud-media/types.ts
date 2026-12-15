@@ -5,6 +5,8 @@ export interface CloudMediaEntry {
   type: string
   /** Unix seconds; absent on files listed before it was kept. */
   createdAt?: number
+  /** The name it was uploaded with; absent on older files. */
+  name?: string
 }
 
 /** The church's uploaded media (churchhub-backend's media/index.json). */

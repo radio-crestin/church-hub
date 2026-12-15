@@ -1,21 +1,27 @@
+import { isMobile, isTauri } from '~/config'
+import { downloadInBrowser } from './downloadInBrowser'
+import { saveWithDesktopDialog } from './saveWithDesktopDialog'
+import { saveWithPhoneDialog } from './saveWithPhoneDialog'
+import { shareFileOnPhone } from './shareFileOnPhone'
+
 interface SaveFileOptions {
   content: string | Uint8Array
   defaultFilename: string
-  /** Label shown for the file type in the desktop save dialog. */
+  /** Label shown for the file type in the native save dialog. */
   filterName: string
-  /** Extensions offered by the desktop save dialog. */
+  /** Extensions offered by the native save dialog. */
   extensions: string[]
-  /** MIME type of the browser download. */
+  /** MIME type of the download or the shared file. */
   mimeType: string
 }
 
 /**
- * Hands a file to the user.
+ * Hands a file to the user: the share sheet in the phone app (its own save
+ * dialog where the webview can't share files), the native save dialog in the
+ * desktop app (the shell writes the file), a download in the browser.
  *
- * In the desktop app this opens Tauri's native save dialog; in the browser it
- * falls back to a blob download carrying the suggested filename.
- *
- * Returns false when the desktop dialog was dismissed without picking a path.
+ * Returns where the file went (its path in the apps, its name in the
+ * browser), or null when the user dismissed the dialog or the share sheet.
  */
 export async function saveFile({
   content,
@@ -23,34 +29,18 @@ export async function saveFile({
   filterName,
   extensions,
   mimeType,
-}: SaveFileOptions): Promise<boolean> {
-  const isTauri =
-    typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+}: SaveFileOptions): Promise<string | null> {
+  const bytes =
+    typeof content === 'string' ? new TextEncoder().encode(content) : content
+  const file = new File([bytes.slice()], defaultFilename, { type: mimeType })
 
-  if (isTauri) {
-    const { save } = await import('@tauri-apps/plugin-dialog')
-    const { writeFile, writeTextFile } = await import('@tauri-apps/plugin-fs')
-
-    const savePath = await save({
-      defaultPath: defaultFilename,
-      filters: [{ name: filterName, extensions }],
-    })
-
-    if (!savePath) return false
-
-    if (typeof content === 'string') await writeTextFile(savePath, content)
-    else await writeFile(savePath, content)
-    return true
+  const dialog = { bytes, defaultFilename, filterName, extensions }
+  if (isMobile()) {
+    const shared = await shareFileOnPhone(file)
+    if (shared !== 'unavailable') return shared === 'shared' ? file.name : null
+    return saveWithPhoneDialog(dialog)
   }
-
-  const blob = new Blob([content as BlobPart], { type: mimeType })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = defaultFilename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
-  return true
+  if (isTauri()) return saveWithDesktopDialog(dialog)
+  downloadInBrowser(file, defaultFilename)
+  return defaultFilename
 }

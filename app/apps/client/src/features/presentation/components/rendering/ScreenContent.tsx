@@ -655,9 +655,14 @@ export function ScreenContent({
     const getContentText = () => {
       if (nextSlideData?.verseteTineriSummary) {
         const { entries, hasMore } = nextSlideData.verseteTineriSummary
-        // Show person names with reference in parentheses
+        // Show person names with reference in parentheses; a reading
+        // nobody is named for shows its reference alone.
         const text = entries
-          .map((entry) => `${entry.personName} (${entry.reference})`)
+          .map((entry) =>
+            entry.personName
+              ? `${entry.personName} (${entry.reference})`
+              : entry.reference,
+          )
           .join(', ')
         return hasMore ? `${text}, ...` : text
       }

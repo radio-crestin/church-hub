@@ -20,7 +20,7 @@ export function SyncUpdateBadge({ changeKind }: SyncUpdateBadgeProps) {
     <span
       title={t(isConflict ? 'sync.conflictTooltip' : 'sync.updatedTooltip')}
       className={`inline-flex items-center gap-1 text-xs font-medium ${
-        isConflict ? 'text-amber-700 dark:text-amber-400' : 'text-fg-hint'
+        isConflict ? 'text-warning' : 'text-fg-hint'
       }`}
     >
       {isConflict ? (

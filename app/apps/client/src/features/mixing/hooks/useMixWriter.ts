@@ -8,8 +8,9 @@ import { MIX_STATE_QUERY_KEY } from '../constants'
 import { applyMixValues } from '../service/applyMixValues'
 import type { MixState, MixValue } from '../types'
 import { applyToMixState } from '../utils/applyToMixState'
-import { createMixWriter } from '../utils/createMixWriter'
+import { createLatestWriter } from '../utils/createLatestWriter'
 import { mixingErrorKey } from '../utils/mixingErrorKey'
+import { mixValueKey } from '../utils/mixValueKey'
 
 const logger = createLogger('app:mixing')
 
@@ -25,7 +26,8 @@ export function useMixWriter() {
 
   const write = useMemo(
     () =>
-      createMixWriter(
+      createLatestWriter<MixValue>(
+        mixValueKey,
         (value) => applyMixValues([value]),
         (error) => {
           logger.warn('Mix write refused', { error: String(error) })

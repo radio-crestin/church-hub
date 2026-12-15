@@ -64,26 +64,30 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       <div
         className={`flex items-center ${showValue ? 'gap-3' : ''} ${className}`}
       >
-        <input
-          ref={ref}
-          type="range"
-          data-testid={testId}
-          aria-label={label}
-          aria-valuetext={ariaValueText}
-          value={value[0]}
-          onChange={(e) => {
-            // The user's moves are input events; the change event that ends a
-            // drag can carry the value shown after the commit, not the user's.
-            if (e.nativeEvent.type === 'input')
-              change(parseFloat(e.target.value))
-          }}
-          onPointerDown={startDrag}
-          min={min}
-          max={max}
-          step={step}
-          disabled={disabled}
-          className="w-full h-1.5 bg-field rounded-lg appearance-none cursor-pointer accent-primary disabled:opacity-50 disabled:cursor-not-allowed"
-        />
+        {/* The track is drawn behind the input, which is a finger tall on
+            a touch screen so a tap beside the thin track still moves it. */}
+        <div className="relative flex w-full items-center touch:h-11 before:absolute before:inset-x-0 before:top-1/2 before:h-1.5 before:-translate-y-1/2 before:rounded-lg before:bg-field">
+          <input
+            ref={ref}
+            type="range"
+            data-testid={testId}
+            aria-label={label}
+            aria-valuetext={ariaValueText}
+            value={value[0]}
+            onChange={(e) => {
+              // The user's moves are input events; the change event that ends a
+              // drag can carry the value shown after the commit, not the user's.
+              if (e.nativeEvent.type === 'input')
+                change(parseFloat(e.target.value))
+            }}
+            onPointerDown={startDrag}
+            min={min}
+            max={max}
+            step={step}
+            disabled={disabled}
+            className="relative w-full h-1.5 touch:h-11 bg-transparent rounded-lg appearance-none cursor-pointer accent-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          />
+        </div>
         {showValue && (
           <span className="text-xs tabular-nums text-fg-hint w-12 text-right">
             {formatValue ? formatValue(value[0]) : Math.round(value[0])}

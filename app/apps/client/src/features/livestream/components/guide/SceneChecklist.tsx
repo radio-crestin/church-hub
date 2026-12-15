@@ -46,9 +46,7 @@ export function SceneChecklist({
           {isOBSConnected && (
             <span
               className={`inline-flex items-center gap-1.5 text-xs ${
-                scene.isCustom
-                  ? 'text-amber-700 dark:text-amber-400'
-                  : 'text-fg-hint'
+                scene.isCustom ? 'text-warning' : 'text-fg-hint'
               }`}
             >
               {!scene.isCustom && (

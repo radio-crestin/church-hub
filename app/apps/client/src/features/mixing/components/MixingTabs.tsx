@@ -9,7 +9,7 @@ interface MixingTabsProps {
   onChange: (tab: MixingTab) => void
 }
 
-/** Service, Mixer, Mixes, Setup: the arrow keys move between them. */
+/** Service, Mixer, Setup: the arrow keys move between them. */
 export function MixingTabs({ value, onChange }: MixingTabsProps) {
   const { t } = useTranslation('mixing')
 
@@ -43,7 +43,7 @@ export function MixingTabs({ value, onChange }: MixingTabsProps) {
           tabIndex={tab === value ? 0 : -1}
           data-testid={`mixing-tab-${tab}`}
           onClick={() => onChange(tab)}
-          className={`h-8 rounded-md px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
+          className={`h-8 touch:h-11 rounded-md px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
             tab === value
               ? 'bg-selected text-fg'
               : 'text-fg-label hover:text-fg'

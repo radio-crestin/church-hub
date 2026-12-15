@@ -152,6 +152,7 @@
     "reorderFailed": "Couldn't reorder the slides. Try again.",
     "categoryCreated": "Category created",
     "savedToFile": "Song saved to file",
+    "saveToFileFailed": "Couldn't save the song to a file. Try again.",
     "presentationCountReset": "Display count reset to zero",
     "titleRequired": "Enter a title."
   },

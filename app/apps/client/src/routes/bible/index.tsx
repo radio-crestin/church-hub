@@ -432,12 +432,12 @@ function BiblePage() {
     presentationState?.temporaryContent?.type === 'bible'
       ? presentationState.temporaryContent.data.translationId
       : undefined
-  // The topic passage the verse on screen was presented from: the verse
-  // stepped to next keeps it, and so its template.
-  const shownTopic =
-    presentationState?.temporaryContent?.type === 'bible'
-      ? presentationState.temporaryContent.data.topic
-      : undefined
+  // The verse on screen was presented from a topic: Next and Previous walk
+  // the topic's passages (the server's navigation), not the chapter.
+  const isTopicVerseLive =
+    !presentationState?.isHidden &&
+    presentationState?.temporaryContent?.type === 'bible' &&
+    presentationState.temporaryContent.data.topic !== undefined
   const { data: temporaryBooks = [] } = useBooks(temporaryBibleTranslationId)
 
   // Extract primitive values from temporary content to avoid object reference comparisons
@@ -1106,19 +1106,19 @@ function BiblePage() {
    * cursor there or already past it, so it is never taken for a move.
    */
   const presentCursorVerse = useCallback(
-    async (verse: BibleVerse, verseIndex: number, topic?: TopicVerseSource) => {
+    async (verse: BibleVerse, verseIndex: number) => {
       if (!canPresent) return
-      await sendOwn(() => presentVerseToScreen(verse, verseIndex, topic))
+      await sendOwn(() => presentVerseToScreen(verse, verseIndex))
     },
     [canPresent, sendOwn, presentVerseToScreen],
   )
 
   /**
-   * Steps the screen to the next or previous chapter, once the verses the page
-   * already sent have landed: sent earlier, the step could reach the server
-   * before the verse it steps from.
+   * Steps what is on the screen (into the next chapter, or through a topic),
+   * once the verses the page already sent have landed: sent earlier, the step
+   * could reach the server before the verse it steps from.
    */
-  const stepChapter = useCallback(
+  const stepOnScreen = useCallback(
     async (direction: 'next' | 'prev') => {
       await untilLanded()
       await navigateTemporary.mutateAsync({ direction })
@@ -1156,10 +1156,10 @@ function BiblePage() {
         if (clampedIndex !== presentedIndex) {
           navigation.presentVerse(clampedIndex)
         }
-        presentCursorVerse(verse, clampedIndex, shownTopic)
+        presentCursorVerse(verse, clampedIndex)
       }
     }
-  }, [navigation, verses, presentCursorVerse, shownTopic])
+  }, [navigation, verses, presentCursorVerse])
 
   /** The header's way to the verse on the screen; the page follows it from there. */
   const handleOpenVerseOnScreen = useCallback(() => {
@@ -1212,8 +1212,8 @@ function BiblePage() {
   )
 
   // A verse presented from a topic, drawn with the topic's template: the page
-  // follows the screen to its chapter (the server sync), so the next verse
-  // continues the passage.
+  // follows the screen to its chapter (the server sync), and Next walks on
+  // through the topic's passages.
   const handlePresentTopicVerse = useCallback(
     async (verse: BibleVerse, topic: TopicVerseSource) => {
       if (!canPresent) return
@@ -1271,6 +1271,12 @@ function BiblePage() {
     // Active navigation clears browse mode so sync works for chapter transitions
     isBrowsingRef.current = false
 
+    // A topic's verse is on screen — step through the topic's passages.
+    if (isTopicVerseLive) {
+      await stepOnScreen('next')
+      return
+    }
+
     const { presentedIndex, searchedIndex } = navigation.state
     const currentIndex = presentedIndex ?? searchedIndex ?? -1
     const nextIndex = currentIndex + 1
@@ -1279,7 +1285,7 @@ function BiblePage() {
     if (nextIndex >= verses.length) {
       // If presenting, navigate to next chapter
       if (presentedIndex !== null) {
-        await stepChapter('next')
+        await stepOnScreen('next')
       }
       return
     }
@@ -1289,7 +1295,7 @@ function BiblePage() {
       const verse = verses[nextIndex]
       if (verse) {
         navigation.presentVerse(nextIndex)
-        await presentCursorVerse(verse, nextIndex, shownTopic)
+        await presentCursorVerse(verse, nextIndex)
       }
     } else {
       // Just move selection (not presenting)
@@ -1302,9 +1308,9 @@ function BiblePage() {
     navigation,
     verses,
     presentCursorVerse,
-    stepChapter,
+    stepOnScreen,
     navigateTemporary,
-    shownTopic,
+    isTopicVerseLive,
   ])
 
   const handlePreviousVerse = useCallback(async () => {
@@ -1324,6 +1330,12 @@ function BiblePage() {
     // Active navigation clears browse mode so sync works for chapter transitions
     isBrowsingRef.current = false
 
+    // A topic's verse is on screen — step through the topic's passages.
+    if (isTopicVerseLive) {
+      await stepOnScreen('prev')
+      return
+    }
+
     const { presentedIndex, searchedIndex } = navigation.state
     const currentIndex = presentedIndex ?? searchedIndex ?? 0
     const prevIndex = currentIndex - 1
@@ -1332,7 +1344,7 @@ function BiblePage() {
     if (prevIndex < 0) {
       // If presenting, navigate to previous chapter
       if (presentedIndex !== null) {
-        await stepChapter('prev')
+        await stepOnScreen('prev')
       }
       return
     }
@@ -1342,7 +1354,7 @@ function BiblePage() {
       const verse = verses[prevIndex]
       if (verse) {
         navigation.presentVerse(prevIndex)
-        await presentCursorVerse(verse, prevIndex, shownTopic)
+        await presentCursorVerse(verse, prevIndex)
       }
     } else {
       // Just move selection (not presenting)
@@ -1355,9 +1367,9 @@ function BiblePage() {
     navigation,
     verses,
     presentCursorVerse,
-    stepChapter,
+    stepOnScreen,
     navigateTemporary,
-    shownTopic,
+    isTopicVerseLive,
   ])
 
   // Handle hide presentation (Escape) - clears slide but keeps selection

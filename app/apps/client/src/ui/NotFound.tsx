@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-export default function NotFound({ children }: { children?: any }) {
+/** An address with no page: says so, with a way back and a way on. */
+export default function NotFound() {
   const { t } = useTranslation('common')
 
   return (
-    <div className="space-y-2 p-2">
+    <div data-testid="page-not-found" className="space-y-2 p-2">
       <div className="text-sm text-fg-label">
-        {children || <p>{t('errors.pageNotFound')}</p>}
+        <p>{t('errors.pageNotFound')}</p>
       </div>
       <p className="flex items-center gap-2 flex-wrap">
         <button
@@ -18,7 +19,7 @@ export default function NotFound({ children }: { children?: any }) {
         </button>
         <Link
           to="/present"
-          className="inline-flex h-8 items-center px-3 bg-primary hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors"
+          className="inline-flex h-8 items-center px-3 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-medium transition-colors"
         >
           {t('buttons.startOver')}
         </Link>

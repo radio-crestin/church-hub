@@ -25,7 +25,7 @@ export function PhoneMenuButton() {
       aria-label={t('actions.openMenu')}
       aria-expanded={menu.isOpen}
       data-testid="phone-menu-button"
-      className="md:hidden -ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="md:hidden -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <Menu size={20} strokeWidth={1.5} />
     </button>

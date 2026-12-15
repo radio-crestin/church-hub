@@ -153,6 +153,7 @@
     "reorderFailed": "Nu s-a putut schimba ordinea slide-urilor. Încearcă din nou.",
     "categoryCreated": "Categorie creată",
     "savedToFile": "Cântare salvată în fișier",
+    "saveToFileFailed": "Cântarea nu s-a putut salva în fișier. Încearcă din nou.",
     "presentationCountReset": "Numărul de afișări a fost resetat",
     "titleRequired": "Scrie un titlu."
   },

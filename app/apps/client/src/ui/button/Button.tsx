@@ -18,11 +18,12 @@ const variantStyles: Record<ButtonVariant, string> = {
     'bg-transparent text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover',
 }
 
+/** On a touch screen every button is at least a finger's 44px. */
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-sm',
-  md: 'h-9 px-3.5 text-sm',
+  sm: 'h-8 px-3 text-sm touch:min-h-11',
+  md: 'h-9 px-3.5 text-sm touch:min-h-11',
   lg: 'h-11 px-5 text-sm',
-  icon: 'h-8 w-8',
+  icon: 'h-8 w-8 touch:min-h-11 touch:min-w-11',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

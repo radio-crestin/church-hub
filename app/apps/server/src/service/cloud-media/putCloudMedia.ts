@@ -12,6 +12,8 @@ export interface CloudMediaFile {
   type: string
   /** The church PC's own id; other devices' files get one from the service. */
   id?: string
+  /** The name it was uploaded with, listed with it. */
+  name?: string
 }
 
 /**
