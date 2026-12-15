@@ -120,7 +120,7 @@ export function SidebarItemCard({
       {/* Drag Handle */}
       <button
         type="button"
-        className="p-1 touch:p-2.5 text-fg-hint hover:text-fg-label cursor-grab active:cursor-grabbing"
+        className="p-1 touch:p-3.5 touch-none text-fg-hint hover:text-fg-label cursor-grab active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >

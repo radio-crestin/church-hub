@@ -294,7 +294,7 @@ export function AddScheduleItemModal({
             onClick={() => onOpenChange(true)}
             data-testid="schedule-add-item"
             aria-label={t('addMenu.button')}
-            className="flex items-center p-2 text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors"
+            className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors"
           >
             <Plus size={16} strokeWidth={1.5} />
           </button>

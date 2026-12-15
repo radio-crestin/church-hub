@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isServiceUnreachable } from '~/features/backend-status/utils/isServiceUnreachable'
+import { Switch } from '~/ui/switch/Switch'
 import { useToast } from '~/ui/toast'
 import { SyncChangesList } from './SyncChangesList'
 import { SyncPendingList } from './SyncPendingList'
@@ -71,7 +72,7 @@ export function SyncSettingsSection() {
       <div className="rounded-xl border border-line p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h4 className="text-sm font-medium text-fg">
+            <h4 id="sync-toggle-title" className="text-sm font-medium text-fg">
               {t('sections.sync.toggle.title')}
             </h4>
             <p className="mt-0.5 text-xs text-fg-hint">
@@ -83,21 +84,12 @@ export function SyncSettingsSection() {
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={handleToggle}
+          <Switch
+            checked={enabled}
+            onCheckedChange={handleToggle}
             disabled={!connected || isUpdating}
-            aria-label={t('sections.sync.toggle.title')}
-            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-              enabled ? 'bg-primary' : 'bg-line-strong'
-            } ${!connected || isUpdating ? 'cursor-not-allowed opacity-50' : ''}`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-panel shadow ring-0 transition duration-200 ease-in-out ${
-                enabled ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
+            aria-labelledby="sync-toggle-title"
+          />
         </div>
 
         {/* Poll interval */}

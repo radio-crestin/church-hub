@@ -255,7 +255,7 @@ export function BackupManager() {
               <button
                 type="button"
                 onClick={handleShowLink}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-xs text-fg-label hover:text-fg"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1 touch:min-h-11 text-xs text-fg-label hover:text-fg"
                 title={t('sections.backup.copyLinkHint')}
               >
                 <Copy strokeWidth={1.75} className="h-3.5 w-3.5" />

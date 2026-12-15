@@ -190,7 +190,7 @@ export function Combobox({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
         data-testid={testId}
-        className="w-full h-9 flex items-center justify-between gap-2 px-3 bg-field rounded-[10px] text-left text-sm text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="w-full h-9 touch:h-11 flex items-center justify-between gap-2 px-3 bg-field rounded-[10px] text-left text-sm text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       >
         <span
           className={`truncate min-w-0 ${selectedOption ? '' : 'text-fg-hint'}`}
@@ -235,7 +235,7 @@ export function Combobox({
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={t('picker.search')}
-                  className={`w-full h-8 pl-2.5 bg-field rounded-lg text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
+                  className={`w-full h-8 touch:h-11 pl-2.5 bg-field rounded-lg text-base md:text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
                     search ? 'pr-7' : 'pr-2'
                   }`}
                 />
@@ -256,7 +256,7 @@ export function Combobox({
                   type="button"
                   onClick={handleCreateNew}
                   disabled={isCreating}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm text-fg hover:bg-hover disabled:opacity-50"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 touch:min-h-11 rounded-lg text-sm text-fg hover:bg-hover disabled:opacity-50"
                 >
                   <Plus strokeWidth={1.5} className="w-4 h-4 text-fg-label" />
                   {t('picker.createOption', {
@@ -285,7 +285,7 @@ export function Combobox({
                     <button
                       type="button"
                       onClick={() => handleSelect(option)}
-                      className="flex-1 text-left min-w-0"
+                      className="flex-1 text-left min-w-0 touch:min-h-11"
                     >
                       <span className="block truncate">{option.label}</span>
                       {(option.description || option.details) && (
@@ -322,7 +322,7 @@ export function Combobox({
                         <button
                           type="button"
                           onClick={(e) => handleDelete(e, option.value)}
-                          className="p-1 rounded-md opacity-0 group-hover:opacity-100 hover:bg-hover text-fg-hint hover:text-red-600 dark:hover:text-red-400 transition-opacity"
+                          className="flex items-center justify-center p-1 touch:min-h-11 touch:min-w-11 rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100 hover:bg-hover text-fg-hint hover:text-red-600 dark:hover:text-red-400 transition-opacity"
                           title={t('buttons.delete')}
                         >
                           <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />

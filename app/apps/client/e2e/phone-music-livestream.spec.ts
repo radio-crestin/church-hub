@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
+import { expectFitsThePhone, PHONES } from './helpers/phone-fit'
 import { stopMusic } from './helpers/stop-music'
 import { FAKE_AUDIO_PORT } from '../playwright.config'
 
@@ -12,11 +13,6 @@ import { FAKE_AUDIO_PORT } from '../playwright.config'
  * server, whose audio server plays (the stand-in here); the phone itself
  * never starts a sound.
  */
-
-const PHONES = [
-  { width: 390, height: 844 },
-  { width: 360, height: 800 },
-]
 
 interface AudioState {
   is_playing: boolean
@@ -43,48 +39,6 @@ async function audioState(page: Page): Promise<AudioState> {
     `http://127.0.0.1:${FAKE_AUDIO_PORT}/state`,
   )
   return (await response.json()) as AudioState
-}
-
-/**
- * What sticks out past the phone's width, and the controls on screen under
- * 44px (the closed ☰ menu is off it).
- */
-function phoneProblems() {
-  const tooSmall: string[] = []
-  for (const control of document.querySelectorAll<HTMLElement>(
-    'button, a[href], [role="button"], [role="tab"], [role="switch"], [role="slider"], input[type="range"]',
-  )) {
-    const box = control.getBoundingClientRect()
-    const shown =
-      box.width > 0 &&
-      box.height > 0 &&
-      box.bottom > 0 &&
-      box.top < window.innerHeight &&
-      box.right > 0 &&
-      box.left < window.innerWidth &&
-      getComputedStyle(control).visibility !== 'hidden'
-    if (shown && (box.width < 43.5 || box.height < 43.5)) {
-      const name =
-        control.dataset.testid ??
-        control.getAttribute('aria-label') ??
-        control.textContent?.trim().slice(0, 30)
-      tooSmall.push(
-        `${name} ${Math.round(box.width)}x${Math.round(box.height)}`,
-      )
-    }
-  }
-  return {
-    overflow: document.documentElement.scrollWidth - window.innerWidth,
-    tooSmall,
-  }
-}
-
-async function expectFitsThePhone(page: Page) {
-  const problems = await page.evaluate(phoneProblems)
-  expect(problems.overflow, 'nothing sticks out sideways').toBeLessThanOrEqual(
-    0,
-  )
-  expect(problems.tooSmall, 'every control is a finger wide').toEqual([])
 }
 
 let stopFakeAudio: (() => void) | undefined
