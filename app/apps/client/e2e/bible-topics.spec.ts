@@ -131,10 +131,9 @@ test.describe('Bible topics', () => {
     )
   })
 
-  test('a verse presented from a topic is on the screen, and Next presents the following one', async ({
-    page,
-    request,
-  }) => {
+  test('a verse presented from a topic is on the screen, and Next presents the following one', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     const panel = await openTopicsPanel(page)
     await panel.getByTestId('bible-topic-gods-love').click()
     const passages = panel.getByTestId('bible-topic-passage')

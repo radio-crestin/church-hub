@@ -35,7 +35,7 @@ test.describe('Multi-Screen', () => {
     await request.delete(`/api/songs/${songId}`)
   })
 
-  test('every projector shows the live song', async ({
+  test('every projector shows the live song', { tag: '@smoke' }, async ({
     page,
     context,
     request,
