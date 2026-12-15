@@ -5,6 +5,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { openSelect } from './helpers/select-option'
+
 /**
  * Programs are made right in the Programe panel next to Marcaje (T-088): the
  * green + beside the program picker, or a new name typed in the picker.
@@ -109,10 +111,9 @@ test.describe('make a program in the Programe panel', () => {
     const title = `E2E Typed ${Date.now()}`
     await openSongPageWithPanel(page, songId)
 
-    await panel(page).getByTestId('schedule-picker').click()
-    const dropdown = page.getByTestId('schedule-picker-dropdown')
-    await dropdown.getByRole('textbox').fill(title)
-    await dropdown.getByRole('button', { name: new RegExp(title) }).click()
+    const list = await openSelect(panel(page).getByTestId('schedule-picker'))
+    await page.getByTestId('schedule-picker-search').fill(title)
+    await list.getByRole('option', { name: new RegExp(title) }).click()
 
     await expect(panel(page).getByTestId('schedule-picker')).toContainText(
       title,

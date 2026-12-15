@@ -1,6 +1,5 @@
 {
   "page": {
-    "description": "Webhooks notify other systems about live events. Each sends the events you choose in POST requests and signs them if you add a signing secret.",
     "add": "Add webhook",
     "empty": "Add a webhook to tell the church’s website or another system what’s live.",
     "loadFailed": "Couldn't load the webhooks.",
@@ -42,7 +41,6 @@
   },
   "form": {
     "newTitle": "New webhook",
-    "description": "Choose the events to send and where to send them.",
     "notFound": "This webhook no longer exists.",
     "destination": {
       "title": "Destination"

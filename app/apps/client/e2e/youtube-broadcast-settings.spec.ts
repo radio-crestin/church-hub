@@ -13,6 +13,7 @@ import {
   type MockYouTubeApi,
   startMockYouTubeApi,
 } from './helpers/mock-youtube-api'
+import { selectOption } from './helpers/select-option'
 import { answeredNo } from './helpers/usage-data'
 
 /**
@@ -116,8 +117,14 @@ test('the YouTube settings start from the latest stream and are all sent', async
   await expect(page.getByTestId('youtube-title')).toHaveValue(
     'Serviciu divin 16.11.2025',
   )
-  await expect(page.getByTestId('youtube-privacy')).toHaveValue('public')
-  await expect(page.getByTestId('youtube-latency')).toHaveValue('low')
+  await expect(page.getByTestId('youtube-privacy')).toHaveAttribute(
+    'data-value',
+    'public',
+  )
+  await expect(page.getByTestId('youtube-latency')).toHaveAttribute(
+    'data-value',
+    'low',
+  )
   await expect(page.getByTestId('youtube-tags')).toHaveValue(
     'biserica, predica',
   )
@@ -136,7 +143,7 @@ test('the YouTube settings start from the latest stream and are all sent', async
   )
 
   // The operator changes a few settings, then saves.
-  await page.getByTestId('youtube-latency').selectOption('ultraLow')
+  await selectOption(page.getByTestId('youtube-latency'), 'ultraLow')
   await page.getByTestId('youtube-auto-stop').click()
   await page.getByTestId('youtube-tags').fill('biserica, predica, live')
   await page.getByTestId('youtube-tags').blur()
@@ -210,7 +217,10 @@ test('another past stream as the template, and DVR when turned on', async () => 
   await expect(page.getByTestId('youtube-title')).toHaveValue(
     'Rugăciune 12 noiembrie 2025',
   )
-  await expect(page.getByTestId('youtube-privacy')).toHaveValue('unlisted')
+  await expect(page.getByTestId('youtube-privacy')).toHaveAttribute(
+    'data-value',
+    'unlisted',
+  )
   await page.getByTestId('youtube-dvr').click()
   await page.getByTestId('youtube-made-for-kids').click()
   await page.getByTestId('youtube-settings-save').click()

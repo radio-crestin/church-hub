@@ -213,8 +213,7 @@
   },
   "scenes": {
     "onAir": "On air",
-    "selectorLabel": "Mix to edit: {{name}}",
-    "selectorTitle": "Mixes",
+    "selectorLabel": "Mix to edit",
     "groups": {
       "default": "Default mix",
       "scenes": "Scenes",

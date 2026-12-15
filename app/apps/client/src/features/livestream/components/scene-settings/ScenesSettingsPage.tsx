@@ -71,7 +71,6 @@ export function ScenesSettingsPage() {
   return (
     <SettingsSubpage
       title={t('scenes.title')}
-      description={t('scenes.subtitle')}
       testId="scenes-settings-page"
       actions={
         <Button

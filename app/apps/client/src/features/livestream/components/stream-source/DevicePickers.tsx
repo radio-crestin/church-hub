@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import type { CameraSettings, CaptureDevice, CaptureDevices } from '../../types'
 import { SettingField } from '../settings-page/SettingField'
 import { SettingFieldRow } from '../settings-page/SettingFieldRow'
@@ -29,7 +29,7 @@ export function DevicePickers({
     <SettingFieldRow>
       <SettingField label={t('sourceSettings.camera.video')}>
         {(id) => (
-          <NativeSelect
+          <Select
             id={id}
             testId="camera-video-device"
             disabled={locked}
@@ -49,7 +49,7 @@ export function DevicePickers({
       </SettingField>
       <SettingField label={t('sourceSettings.camera.audio')}>
         {(id) => (
-          <NativeSelect
+          <Select
             id={id}
             testId="camera-audio-device"
             disabled={locked}

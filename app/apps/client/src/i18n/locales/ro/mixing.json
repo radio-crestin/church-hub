@@ -217,8 +217,7 @@
   },
   "scenes": {
     "onAir": "În emisie",
-    "selectorLabel": "Mixajul editat: {{name}}",
-    "selectorTitle": "Mixaje",
+    "selectorLabel": "Mixajul editat",
     "groups": {
       "default": "Mixaj implicit",
       "scenes": "Scene",

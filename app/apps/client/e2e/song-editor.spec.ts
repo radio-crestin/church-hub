@@ -6,6 +6,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectOption } from './helpers/select-option'
+
 /**
  * The one song editor (T-201). Edit is the last button of the song page's top
  * bar and opens the PowerPoint-style slide editor right there; "Text" turns
@@ -204,7 +206,7 @@ test.describe('Song editor', () => {
       // Shown in the app's language (La minor is "Lam" in Romanian).
       await expect(page.getByTestId('slide-chord')).toHaveText([/^(Am|Lam)$/])
 
-      await page.getByTestId('slide-label-select').selectOption('C1')
+      await selectOption(page.getByTestId('slide-label-select'), 'C1')
       await save(page)
 
       const [slide] = await storedSlides(request, song.id)

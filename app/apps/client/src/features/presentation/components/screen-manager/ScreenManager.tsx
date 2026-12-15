@@ -8,8 +8,8 @@ import { ShareDialog } from '~/features/shared-links'
 import { useSlideTemplate } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { templateDisplayName } from '~/features/slide-templates/utils/templateDisplayName'
 import { Button } from '~/ui/button/Button'
-import { Combobox } from '~/ui/combobox/Combobox'
 import { PageHeader } from '~/ui/page'
+import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast/useToast'
 import { ScreenCard } from './ScreenCard'
 import { ScreenExportModal } from './ScreenExportModal'
@@ -35,7 +35,7 @@ import {
 import { resolvePreviewScreen } from '../../utils/resolvePreviewScreen'
 import { ScreenEditor } from '../screen-editor'
 
-export interface ScreenManagerProps {
+interface ScreenManagerProps {
   /** The screen whose settings show; the first one when not given. */
   selectedId?: number
   onSelect: (screenId: number) => void
@@ -224,10 +224,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={t('settings:sections.screens.title')}
-        description={t('settings:sections.screens.description')}
         actions={
           <Button
             onClick={handleAddNew}
@@ -312,7 +311,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
                 <label className="block text-sm font-medium text-fg-label mb-1">
                   {t('presentation:screens.screenType')}
                 </label>
-                <Combobox
+                <Select
                   value={newScreenType}
                   onChange={(value) => setNewScreenType(value as ScreenType)}
                   options={screenTypeOptions}

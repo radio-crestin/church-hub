@@ -94,9 +94,11 @@ test.describe('Songs on a phone', () => {
     })
     await page.goto('/songs?fromSong=true')
     await expect(page.getByTestId('mobile-tab-schedules')).toBeVisible()
+    // The labels only: an unread dot spills out of its icon on purpose.
     for (const label of await page
       .getByTestId('mobile-tab-bar')
       .locator('span')
+      .filter({ hasText: /\S/ })
       .all()) {
       const clipped = await label.evaluate(
         (el) => el.scrollWidth > el.clientWidth,

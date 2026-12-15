@@ -72,7 +72,7 @@ export function StreamControls() {
       disabled={isButtonDisabled}
       className={`inline-flex h-8 touch:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-white transition-colors ${
         hasConnection
-          ? 'bg-primary hover:bg-indigo-700 disabled:cursor-not-allowed'
+          ? 'bg-primary hover:bg-primary/90 disabled:cursor-not-allowed'
           : 'bg-primary opacity-50 cursor-not-allowed'
       }`}
     >

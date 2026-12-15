@@ -12,7 +12,6 @@ export function LivestreamSettingsOverview() {
   return (
     <SettingsOverview
       itemId="livestream"
-      description={t('settingsPages.overview.description')}
       actions={
         <>
           <LivestreamGuideButton />

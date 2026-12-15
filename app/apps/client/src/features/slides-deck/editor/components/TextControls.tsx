@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 
 import { FONT_FAMILY_OPTIONS } from '~/features/presentation/utils/fontFamilyOptions'
 import { getFontFamilyStack } from '~/features/presentation/utils/getFontFamilyStack'
+import { Select } from '~/ui/select'
 import { ColorField } from './ColorField'
 import { NumberField } from './NumberField'
 import { PanelField } from './PanelField'
@@ -103,19 +104,16 @@ export function TextControls({ element, editor, update }: TextControlsProps) {
       {text && (
         <>
           <PanelField label={t('deckEditor.design.font')}>
-            <select
-              data-testid="deck-editor-font"
+            <Select
+              size="sm"
+              testId="deck-editor-font"
               value={shown.fontFamily ?? ''}
-              onChange={(e) => setFont(e.target.value)}
-              className="h-8 w-full rounded-[10px] border-0 bg-field px-2 text-base md:text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
-            >
-              <option value="">{t('deckEditor.design.themeFont')}</option>
-              {fonts.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+              onChange={setFont}
+              options={[
+                { value: '', label: t('deckEditor.design.themeFont') },
+                ...fonts,
+              ]}
+            />
           </PanelField>
           <div className="grid grid-cols-2 gap-2">
             <NumberField

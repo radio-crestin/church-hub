@@ -51,10 +51,6 @@ export function ScreenEditor({
   const { send } = useWebSocket()
   const lastEmitRef = useRef<number>(0)
   const savingRef = useRef(false)
-  // Portal container for dropdowns - use state to trigger re-render when set
-  const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(
-    null,
-  )
   // The right pane: the whole theme's design, or the chosen slide's own.
   const [pane, setPane] = useState<'design' | 'slide'>('slide')
 
@@ -237,7 +233,7 @@ export function ScreenEditor({
     <div className="flex flex-col h-full bg-app">
       {/* Toolbar: name and save on the first row of a phone, the slide
           type picker under them; one row from sm up */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-line bg-panel">
+      <div className="touch-targets flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-line bg-panel">
         <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
           <BackButton
             destination={backTo}
@@ -363,7 +359,6 @@ export function ScreenEditor({
             <DesignPanel
               screen={state.screen}
               onChange={actions.updateScreen}
-              portalContainer={portalContainer}
             />
           ) : (
             <ScreenEditorSidebar
@@ -382,16 +377,10 @@ export function ScreenEditor({
               onUpdateNextSlideConfig={actions.updateNextSlideConfig}
               onUpdateGlobalSettings={actions.updateGlobalSettings}
               onUpdateScreenDimensions={actions.updateScreenDimensions}
-              portalContainer={portalContainer}
             />
           )}
         </div>
       </div>
-      {/* Portal container for dropdowns - rendered last to be on top */}
-      <div
-        ref={setPortalContainer}
-        className="fixed inset-0 z-[9999] pointer-events-none [&>*]:pointer-events-auto"
-      />
     </div>
   )
 }

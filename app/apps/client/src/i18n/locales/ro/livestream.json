@@ -92,7 +92,6 @@
   },
   "scenes": {
     "title": "Scene",
-    "subtitle": "Scenele din OBS, în ordinea în care apar pe pagina Transmisiune live.",
     "noScenes": "Nu ai încă scene în OBS. Urmează ghidul de configurare ca să creezi una.",
     "settings": "Setările scenei",
     "sceneSettings": "Setările scenei",
@@ -250,7 +249,6 @@
       "hls": "HLS și S3"
     },
     "overview": {
-      "description": "Configurează sursa transmisiunii live, canalul YouTube, OBS și scenele.",
       "source": "Alege cum transmiți din OBS, direct pe YouTube sau prin Church Hub. Poți folosi și o cameră.",
       "youtube": "Alege canalul, șablonul și detaliile fiecărei transmisiuni noi.",
       "obs": "Configurează legătura cu OBS Studio și parola.",
@@ -260,7 +258,6 @@
   },
   "youtubeSettings": {
     "title": "Setări YouTube",
-    "subtitle": "Aceste setări se aplică fiecărei transmisiuni noi.",
     "loading": "Se încarcă…",
     "save": "Salvează",
     "saved": "Setări YouTube salvate",
@@ -348,7 +345,6 @@
   },
   "obsSettings": {
     "title": "Setări OBS",
-    "subtitle": "Conectează OBS Studio ca să pornești transmisiunea și să schimbi scenele din Church Hub.",
     "connection": {
       "title": "Conexiune",
       "description": "Church Hub controlează OBS prin serverul WebSocket din OBS.",
@@ -366,7 +362,6 @@
   },
   "sourceSettings": {
     "title": "Sursa transmisiunii",
-    "subtitle": "Alege de unde vin imaginea și sunetul. Când transmisiunea trece prin Church Hub, ajunge și pe web (HLS).",
     "source": {
       "title": "Sursa",
       "description": "Alege o sursă.",
@@ -460,12 +455,10 @@
     "stopped": "Oprită: {{error}}"
   },
   "sceneSettingsPage": {
-    "subtitle": "Alege ce activează scena și ce scurtături folosești. Sunetul pentru fiecare scenă se alege în Mixaj.",
     "notFound": "Scena nu mai există."
   },
   "hls": {
     "title": "HLS și S3",
-    "subtitle": "Fiecare transmisiune ajunge și în bucketul tău S3 în format HLS. Încărcarea include subtitrări din textul de pe ecran și un jurnal cu tot ce s-a afișat.",
     "hlsLabel": "HLS",
     "storage": {
       "title": "Bucket",

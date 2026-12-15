@@ -18,7 +18,6 @@ export function DatabaseSettingsPage() {
   return (
     <SettingsSubpage
       title={t('developerPages.database.title')}
-      description={t('developerPages.database.description')}
       testId="developer-settings-database"
     >
       {/* After importing a database from another computer: what to set up again. */}

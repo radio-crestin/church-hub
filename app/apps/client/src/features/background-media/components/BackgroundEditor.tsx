@@ -5,9 +5,9 @@ import type {
   ScreenBackgroundConfig,
   ScreenBackgroundType,
 } from '~/features/presentation/types'
-import { Combobox } from '~/ui/combobox/Combobox'
 import { Input } from '~/ui/input/Input'
 import { Label } from '~/ui/label/Label'
+import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider/Slider'
 import { useToast } from '~/ui/toast'
 import { BackgroundMediaPicker } from './BackgroundMediaPicker'
@@ -42,7 +42,6 @@ interface BackgroundEditorProps {
    * background (`null`) so the screen's own one applies.
    */
   allowInherit?: boolean
-  portalContainer?: HTMLElement | null
   /** Shown above the controls */
   hint?: ReactNode
 }
@@ -55,7 +54,6 @@ export function BackgroundEditor({
   value,
   onChange,
   allowInherit = false,
-  portalContainer,
   hint,
 }: BackgroundEditorProps) {
   const { t } = useTranslation('presentation')
@@ -113,13 +111,11 @@ export function BackgroundEditor({
 
       <div>
         <Label className={LABEL_CLASS}>{t('screens.background.type')}</Label>
-        <Combobox
+        <Select
           value={selectedType}
           onChange={handleTypeChange}
           options={typeOptions}
-          allowClear={false}
           className="w-full"
-          portalContainer={portalContainer}
           testId="background-type-select"
         />
       </div>

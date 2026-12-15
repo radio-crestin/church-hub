@@ -14,6 +14,7 @@ import {
   MEDIA_API,
   uploadMedia,
 } from './helpers/background-media'
+import { selectOption } from './helpers/select-option'
 
 /**
  * The Slides item's editor (T-183): a PowerPoint-like page with the slides on
@@ -268,7 +269,10 @@ test.describe('Slides editor', () => {
     await page.getByTestId('deck-editor-add-animation').click()
     await expect(page.getByTestId('deck-editor-animation')).toHaveCount(1)
     await page.getByTestId('deck-editor-tab-transition').click()
-    await page.getByTestId('deck-editor-transition-effect').selectOption('push')
+    await selectOption(
+      page.getByTestId('deck-editor-transition-effect'),
+      'push',
+    )
     await expectSaved(page)
 
     // The new slide dragged before the first one, then that undone.
@@ -507,10 +511,10 @@ test.describe('Slides editor', () => {
     await title.click()
     await page.getByTestId('deck-editor-tab-animations').click()
     await page.getByTestId('deck-editor-add-animation').click()
-    await page.getByTestId('deck-editor-animation-effect').selectOption('fly')
+    await selectOption(page.getByTestId('deck-editor-animation-effect'), 'fly')
     await expect(
       page.getByTestId('deck-editor-animation-direction'),
-    ).toHaveValue('down')
+    ).toHaveAttribute('data-value', 'down')
     await expect
       .poll(
         async () =>

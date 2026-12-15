@@ -2,7 +2,7 @@ import { Loader2, Music2, Power, RefreshCw, Usb } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Combobox } from '~/ui/combobox'
+import { Select } from '~/ui/select'
 import { useMIDI } from '../context'
 
 export function MIDIDeviceSelector() {
@@ -142,7 +142,7 @@ export function MIDIDeviceSelector() {
                 defaultValue: 'Input Device',
               })}
             </label>
-            <Combobox
+            <Select
               options={inputDeviceOptions}
               value={midi.selectedInputName}
               onChange={(value) =>
@@ -151,7 +151,7 @@ export function MIDIDeviceSelector() {
               placeholder={t('sections.shortcuts.midi.selectDevice', {
                 defaultValue: 'Select device...',
               })}
-              allowClear
+              onClear={() => midi.selectInputDevice(null)}
             />
             {midi.inputDevices.length === 0 && (
               <p className="text-xs text-fg-hint">
@@ -170,7 +170,7 @@ export function MIDIDeviceSelector() {
                 defaultValue: 'Output Device (LEDs)',
               })}
             </label>
-            <Combobox
+            <Select
               options={outputDeviceOptions}
               value={midi.selectedOutputName}
               onChange={(value) =>
@@ -179,7 +179,7 @@ export function MIDIDeviceSelector() {
               placeholder={t('sections.shortcuts.midi.selectDevice', {
                 defaultValue: 'Select device...',
               })}
-              allowClear
+              onClear={() => midi.selectOutputDevice(null)}
             />
             {midi.outputDevices.length === 0 && (
               <p className="text-xs text-fg-hint">
@@ -248,7 +248,7 @@ export function MIDIDeviceSelector() {
           <button
             type="button"
             onClick={() => midi.requestAccess()}
-            className="h-8 touch:h-11 px-3 text-sm font-medium text-white bg-primary hover:bg-indigo-700 rounded-lg transition-colors"
+            className="h-8 touch:h-11 px-3 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors"
           >
             {t('sections.shortcuts.midi.requestPermission', {
               defaultValue: 'Grant MIDI Access',

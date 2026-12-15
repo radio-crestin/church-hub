@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useScreens } from '~/features/presentation'
 import { Button } from '~/ui/button'
-import { Combobox } from '~/ui/combobox'
+import { Select } from '~/ui/select'
 import { Switch } from '~/ui/switch/Switch'
 import { useToast } from '~/ui/toast/useToast'
 import { KioskScreenDimOverlay } from './KioskScreenDimOverlay'
@@ -21,13 +21,7 @@ import {
 import type { KioskStartupPage } from '../types'
 import { KIOSK_ROUTE_OPTIONS } from '../types'
 
-interface KioskSettingsSectionProps {
-  portalContainer?: HTMLElement | null
-}
-
-export function KioskSettingsSection({
-  portalContainer,
-}: KioskSettingsSectionProps) {
+export function KioskSettingsSection() {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const [showDebugOverlay, setShowDebugOverlay] = useState(false)
@@ -125,13 +119,11 @@ export function KioskSettingsSection({
             {t('sections.kiosk.startupPage.label')}
           </label>
         </div>
-        <Combobox
+        <Select
           options={startupOptions}
           value={currentStartupValue}
           onChange={handleStartupPageChange}
           disabled={!settings?.enabled || updateSettings.isPending}
-          allowClear={false}
-          portalContainer={portalContainer}
         />
         <p className="text-fg-hint text-xs">
           {t('sections.kiosk.startupPage.description')}

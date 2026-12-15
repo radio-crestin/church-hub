@@ -10,7 +10,6 @@ export function ShareSongsSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsGroups.share.title')}
-      description={t('settingsGroups.share.description')}
       testId="songs-settings-share-songs"
     >
       <ShareSongsSettings />
