@@ -290,8 +290,27 @@ function BiblePage() {
   // The verses this page sent, so their late echoes never move its cursor back
   const { sendOwn, judge: judgeServerState, untilLanded } = useOwnVerseSends()
 
-  // Initialize navigation with primary translation
-  const navigation = useBibleNavigation(primaryTranslation?.id)
+  // The chapter the address names, from the page's first frame
+  const urlChapterTarget =
+    urlBookId && urlBookName && urlChapter !== undefined
+      ? {
+          bookId: urlBookId,
+          bookName: urlBookName,
+          chapter: urlChapter,
+          // A verse only selected (a search result) is placed once the
+          // verses are in (see the fix effect below), since verse - 1 isn't
+          // its index when a chapter's verses skip numbers.
+          verseIndex:
+            urlSelectOnly !== true && urlVerse !== undefined
+              ? urlVerse - 1
+              : undefined,
+          selectOnly: urlSelectOnly === true,
+        }
+      : undefined
+  const navigation = useBibleNavigation(
+    primaryTranslation?.id,
+    urlChapterTarget,
+  )
 
   // Sync URL params to navigation state (enables browser back/forward)
   // Only run when URL params change (not on navigation state changes)
@@ -330,28 +349,14 @@ function BiblePage() {
     } else if (urlSearchQuery) {
       // Search query with book/chapter - just update search query
       navigation.setSearchQuery(urlSearchQuery)
-    } else if (urlBookId && urlBookName && urlChapter !== undefined) {
+    } else if (urlChapterTarget) {
       // Book + chapter in URL - verses level
       // When select=true (from search result click), only select the verse without presenting
       // Set browse mode to prevent server sync from overriding user's selection
       if (urlSelectOnly === true) {
         isBrowsingRef.current = true
       }
-      // When selectOnly is true (from search results), don't set verseIndex here
-      // The verse index will be computed from urlVerse after verses load (see fix effect below)
-      // This avoids the bug where verse-1 doesn't equal array index for non-sequential verses
-      navigation.navigateToChapter({
-        bookId: urlBookId,
-        bookName: urlBookName,
-        chapter: urlChapter,
-        verseIndex:
-          urlSelectOnly === true
-            ? undefined
-            : urlVerse !== undefined
-              ? urlVerse - 1
-              : undefined,
-        selectOnly: urlSelectOnly === true,
-      })
+      navigation.navigateToChapter(urlChapterTarget)
     } else if (!urlBookId && urlBookName && urlChapter !== undefined) {
       // Book name + chapter in URL but no book ID - look up book ID from name
       const book = primaryBooks.find((b) => b.bookName === urlBookName)
