@@ -1,7 +1,7 @@
 {
   "title": "Biblia",
   "search": {
-    "placeholder": "Caută versete: „Gen 1:1” sau „La început”",
+    "placeholder": "Caută „Gen 1:1” sau cuvinte",
     "hint": "Scrie o referință ca „Gen 1:1” sau câteva cuvinte dintr-un verset.",
     "noResults": "Niciun verset găsit",
     "searching": "Se caută…",
@@ -14,7 +14,7 @@
     "fullTextSearchTooltip": "Caută în textul versetelor"
   },
   "navigation": {
-    "back": "Înapoi",
+    "search": "Căutare",
     "oldTestament": "Vechiul Testament",
     "newTestament": "Noul Testament",
     "noBooks": "Nicio carte disponibilă",

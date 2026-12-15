@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
-import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { useIsPhone } from '~/hooks/useIsPhone'
 
 const PANEL_MIN_WIDTH = 320
 const PANEL_GAP = 8
@@ -53,7 +53,7 @@ export function ChurchMenuSurface({
   onClose,
   children,
 }: ChurchMenuSurfaceProps) {
-  const isPhone = !useMediaQuery('(min-width: 768px)')
+  const isPhone = useIsPhone()
   const [place, setPlace] = useState<Place | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 

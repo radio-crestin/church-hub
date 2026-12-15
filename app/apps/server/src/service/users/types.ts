@@ -26,6 +26,8 @@ export type Permission =
   // Control Room
   | 'control_room.view'
   | 'control_room.control'
+  /** Propose a song, a slide or a passage to who presents (service/proposals). */
+  | 'control_room.propose'
   // Programs/Schedules
   | 'programs.view'
   | 'programs.create'
@@ -58,6 +60,8 @@ export type Permission =
   // Application Logs (view the local log files / clear them)
   | 'logs.view'
   | 'logs.clear'
+  // Messages: the chat between the worship team and the control room
+  | 'chat.use'
   // Mixing (the sound console): read it, change its sound, choose which one
   | 'mixing.view'
   | 'mixing.control'
@@ -88,6 +92,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   // Control Room
   'control_room.view',
   'control_room.control',
+  'control_room.propose',
   // Programs
   'programs.view',
   'programs.create',
@@ -120,6 +125,8 @@ export const ALL_PERMISSIONS: Permission[] = [
   // Application Logs
   'logs.view',
   'logs.clear',
+  // Messages
+  'chat.use',
   // Mixing
   'mixing.view',
   'mixing.control',
@@ -138,7 +145,11 @@ export const PERMISSION_GROUPS = {
     'songs.add_to_queue',
     'songs.present_now',
   ] as Permission[],
-  control_room: ['control_room.view', 'control_room.control'] as Permission[],
+  control_room: [
+    'control_room.view',
+    'control_room.control',
+    'control_room.propose',
+  ] as Permission[],
   programs: [
     'programs.view',
     'programs.create',
@@ -168,6 +179,7 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
+  chat: ['chat.use'] as Permission[],
   mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
 } as const
 

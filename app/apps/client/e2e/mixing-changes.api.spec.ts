@@ -1,5 +1,5 @@
 import { dirname, join } from 'node:path'
-import { MockDriver, setWorkdir } from '@church-hub/mixer-osc'
+import { fileSceneStores, MockDriver } from '@church-hub/mixer-osc'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { rawRequest } from './helpers/raw-request'
@@ -84,11 +84,12 @@ async function lockKeys(request: APIRequestContext): Promise<string[]> {
   return ((await res.json()).data as { key: string }[]).map((l) => l.key)
 }
 
-/** Someone moving a fader on the console: another app writing the practice mixer. */
+/** Someone moving a fader on the console: another app writing the demo mixer's scene. */
 async function moveOnConsole(address: string, value: number): Promise<void> {
-  setWorkdir(join(dirname(TEST_DB_PATH), 'mixing'))
-  const desk = new MockDriver()
-  await desk.connect({ ip: 'practice', port: 0 })
+  const desk = new MockDriver(
+    fileSceneStores(join(dirname(TEST_DB_PATH), 'mixing', 'mock')),
+  )
+  await desk.connect({ ip: 'demo', port: 0 })
   await desk.setParameter(address, value)
   await desk.disconnect()
 }

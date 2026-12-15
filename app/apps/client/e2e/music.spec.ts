@@ -7,6 +7,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
+import { stopMusic } from './helpers/stop-music'
 
 /**
  * The Music page, laid out like the Songs page: the library's views on the
@@ -23,6 +24,8 @@ test.beforeAll(async () => {
   stopFakeAudio = await startFakeAudioServer()
 })
 test.afterAll(() => stopFakeAudio?.())
+// The next spec on this server starts with no music playing.
+test.afterEach(({ page }) => stopMusic(page))
 
 const AMAZING = 'Amazing Grace'
 const NEARER = 'Nearer, My God, to Thee'

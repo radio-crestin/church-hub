@@ -8,20 +8,22 @@ import {
   hasChurchPc,
   RemoteControlNotice,
 } from '~/features/app-runtime'
+import { isSimulatedInDemo } from '~/features/demo'
 import { pcOnlyPageAt } from '../utils/pcOnlyPages'
 
 /**
  * A page that runs on the church computer (Live Stream, Music, …). The web
  * app connected to the computer shows it with a line saying the computer
  * does the work; with no computer behind the app (the web app's computer
- * off, a guest on the web or a phone), what the page needs instead.
+ * off, a guest on the web or a phone), what the page needs instead. The
+ * landing's demo runs some itself (Mixing, on the demo mixer).
  */
 export function PcOnlyPageGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation('common')
   const { pathname } = useLocation()
   const pageId = pcOnlyPageAt(pathname)
 
-  if (!pageId) return <>{children}</>
+  if (!pageId || isSimulatedInDemo(pageId)) return <>{children}</>
   if (!hasChurchPc()) {
     return <ChurchPcPageState reason={t(`churchPc.reasons.${pageId}`)} />
   }

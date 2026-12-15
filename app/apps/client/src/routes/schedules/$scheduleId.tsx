@@ -14,6 +14,7 @@ import {
   useLocalId,
 } from '~/features/shared-links'
 import { useMarkEntitySeen } from '~/features/sync'
+import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 
 /**
  * Search params for deep-linking to specific schedule items
@@ -49,7 +50,13 @@ function ScheduleEditorPage() {
   const navigate = useNavigate()
   const { scheduleId } = Route.useParams()
   const local = useLocalId('schedules', scheduleId)
-  if (scheduleId === 'new') return <ScheduleRoutePage numericId={null} />
+  if (scheduleId === 'new') {
+    return (
+      <PagePermissionGuard permission="programs.create">
+        <ScheduleRoutePage numericId={null} />
+      </PagePermissionGuard>
+    )
+  }
   return (
     <LinkedItemGate
       kind="schedules"

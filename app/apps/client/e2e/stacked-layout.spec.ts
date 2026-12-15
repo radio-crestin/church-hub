@@ -160,6 +160,10 @@ for (const viewport of VIEWPORTS) {
       page,
       request,
     }) => {
+      test.skip(
+        viewport.width < 768,
+        'a phone shows the slides alone (mobile-song-page.spec.ts)',
+      )
       const fixture: Fixture = {}
       try {
         await createFixture(request, fixture)
@@ -202,6 +206,10 @@ for (const viewport of VIEWPORTS) {
       page,
       request,
     }) => {
+      test.skip(
+        viewport.width < 768,
+        'a phone shows the slides alone (mobile-song-page.spec.ts)',
+      )
       const fixture: Fixture = {}
       try {
         await createFixture(request, fixture)
@@ -261,7 +269,11 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       await page.goto('/bible')
-      await expectUnclippedStack(page, ['control', 'navigation'])
+      // A phone has no preview, only the tabs (mobile-bible.spec.ts).
+      await expectUnclippedStack(
+        page,
+        viewport.width < 768 ? ['navigation'] : ['control', 'navigation'],
+      )
     })
 
     test('the program page stacks its panels at their full height', async ({
@@ -276,11 +288,14 @@ for (const viewport of VIEWPORTS) {
           timeout: 15000,
         })
 
-        // The preview is pinned above the program; previous and next sit at
-        // the bottom of the screen.
+        // On a tablet the preview is pinned above the program (a phone has
+        // none: mobile-programs.spec); previous and next sit at the bottom.
         await expectReachable(page, 'schedule-phone-prev')
         await expectReachable(page, 'schedule-phone-next')
-        await expectUnclippedStack(page, ['preview', 'items'])
+        await expectUnclippedStack(
+          page,
+          viewport.width < 768 ? ['items'] : ['preview', 'items'],
+        )
       } finally {
         await removeFixture(request, fixture)
       }

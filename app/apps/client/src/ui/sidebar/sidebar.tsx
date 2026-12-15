@@ -1,19 +1,24 @@
 import { useLocation } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Monitor, Settings, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { SidebarAccountRow } from './sidebar-account-row'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
+import { useDrawerFocus } from './useDrawerFocus'
+import { useDrawerSwipe } from './useDrawerSwipe'
 import { useSidebarPageMenu } from './useSidebarPageMenu'
 import { InstallAppItem } from '../../features/app-install/components/InstallAppItem'
 import { BackendStatusIndicator } from '../../features/backend-status'
+import { useChatUnreadBadge } from '../../features/chat'
 import { useKioskSettings } from '../../features/kiosk'
+import { SidebarMusic } from '../../features/music'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
 import {
@@ -58,8 +63,12 @@ export function Sidebar({
   // Get keyboard shortcuts for sidebar items from sidebar config
   const sidebarShortcuts = useSidebarItemShortcuts()
 
-  // What each page counts in its title ("(3) WhatsApp"), for its badge
-  const unreadCounts = usePageUnreadCounts()
+  // What each page counts in its title ("(3) WhatsApp"), for its badge,
+  // and the messages from the worship team or the control room
+  const unreadCounts: Record<string, string | undefined> = {
+    ...usePageUnreadCounts(),
+    chat: useChatUnreadBadge(),
+  }
 
   // Map route paths to their configured shortcuts
   const routeShortcuts = useMemo(() => {
@@ -145,24 +154,46 @@ export function Sidebar({
     }
   }, [isMobileMenuOpen])
 
+  // On a phone the menu is a drawer: a swipe from the left edge pulls it
+  // open, a swipe back pushes it closed, and it holds the keyboard while open.
+  const isPhone = useIsPhone()
+  const drawerRef = useRef<HTMLElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const drawer = {
+    drawerRef,
+    isOpen: isMobileMenuOpen,
+    setOpen: setIsMobileMenuOpen,
+    enabled: isPhone,
+  }
+  useDrawerSwipe({ ...drawer, overlayRef })
+  useDrawerFocus(drawer)
+
   return (
     <>
-      {/* Mobile Overlay */}
-      {isMobileMenuOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
-      )}
+      {/* The phone's overlay: always there, faded in with the drawer (a
+          swipe fades it with the finger), tappable only while open. */}
+      <div
+        ref={overlayRef}
+        aria-hidden="true"
+        data-testid="sidebar-overlay"
+        className={`md:hidden fixed inset-0 z-40 bg-black/50 transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+          isMobileMenuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+        onClick={() => setIsMobileMenuOpen(false)}
+      />
 
       {/* Sidebar - Desktop always visible, Mobile slide-in */}
       <aside
+        ref={drawerRef}
         data-testid="main-sidebar"
         data-collapsed={isCollapsed}
+        data-open={isMobileMenuOpen}
+        // Closed on a phone, the drawer is off screen: out of the tab order too.
+        inert={isPhone && !isMobileMenuOpen}
         className={`
           fixed md:relative z-50 md:z-auto
           flex flex-col h-full bg-panel border-r border-line
-          transition-all duration-300 ease-in-out
+          transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none
           w-72 top-0 left-0
           safe-area-top safe-area-left safe-area-bottom
           ${isCollapsed ? 'md:w-20' : 'md:w-fit md:min-w-56 md:max-w-72'}
@@ -264,6 +295,8 @@ export function Sidebar({
             {/* Divider */}
             <div className="my-1.5 border-t border-line" />
 
+            {/* The music on the church computer, while a track is loaded */}
+            <SidebarMusic isCollapsed={isCollapsed} />
             {/* Only while the backend doesn't answer: changes not synced */}
             <BackendStatusIndicator isCollapsed={isCollapsed} />
             {/* Only while the database still fills in (a browser's first sync) */}

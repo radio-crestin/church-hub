@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { startFakeAudioServer } from './helpers/fake-audio'
+import { stopMusic } from './helpers/stop-music'
 import roSidebar from '../src/i18n/locales/ro/sidebar.json' with {
   type: 'json',
 }
@@ -125,6 +126,8 @@ test.describe('Settings and Music on a phone', () => {
       stopFakeAudio = await startFakeAudioServer()
     })
     test.afterAll(() => stopFakeAudio?.())
+    // The next spec on this server starts with no music playing.
+    test.afterEach(({ page }) => stopMusic(page))
 
     test('Music keeps the player on top of Piese, Bibliotecă and Coadă', async ({
       page,

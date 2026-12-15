@@ -1,4 +1,4 @@
-import type { MixTarget, MixValue } from '../types'
+import type { MixParamValue, MixTarget, MixValue } from '../types'
 
 /**
  * Who writes through applyTracked: a person in Church Hub (`operator`), the
@@ -47,8 +47,8 @@ export interface MixChange {
   source: ChangeSource
   reason: string | null
   change: MixValue
-  before: boolean | number | null
-  after: boolean | number | null
+  before: MixParamValue | null
+  after: MixParamValue | null
   status: 'applied' | 'skipped'
   skipReason: SkipReason | null
   /** The change this one undid. */

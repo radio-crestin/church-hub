@@ -16,8 +16,6 @@ export interface BibleNavigationState {
   /** The verse found by search navigation (indigo highlight) */
   searchedIndex: number | null
   searchQuery: string
-  /** Stores the search query when navigating from search results (for going back) */
-  previousSearchQuery: string | null
   level: BibleNavigationLevel
 }
 
@@ -54,7 +52,6 @@ export interface UseBibleNavigationReturn {
   previousVerse: () => void
   /** Clears the presentation */
   clearPresentation: () => void
-  goBack: () => void
   setSearchQuery: (query: string) => void
   clearSearch: () => void
   reset: () => void
@@ -70,7 +67,6 @@ const initialState: BibleNavigationState = {
   presentedIndex: null,
   searchedIndex: null,
   searchQuery: '',
-  previousSearchQuery: null,
   level: 'books',
 }
 
@@ -103,7 +99,6 @@ export function useBibleNavigation(
       ...initialState,
       translationId: initialTranslationId,
       searchQuery: prev.searchQuery,
-      previousSearchQuery: prev.previousSearchQuery,
     }))
   }, [initialTranslationId])
 
@@ -127,8 +122,6 @@ export function useBibleNavigation(
         searchedIndex: null,
         level: 'chapters',
         searchQuery: clearSearch ? '' : prev.searchQuery,
-        // Save previous search query when coming from search (for going back)
-        previousSearchQuery: !clearSearch ? prev.searchQuery : null,
       }))
     },
     [],
@@ -197,45 +190,6 @@ export function useBibleNavigation(
     }))
   }, [])
 
-  const goBack = useCallback(() => {
-    logger.debug('Go back in Bible navigation')
-    setState((prev) => {
-      // If we came from search, go back to search (restore search query)
-      if (prev.previousSearchQuery) {
-        return {
-          ...prev,
-          searchQuery: prev.previousSearchQuery,
-          previousSearchQuery: null,
-          searchedIndex: null,
-          presentedIndex: null,
-          // Clear navigation to show search results
-          bookId: undefined,
-          bookName: undefined,
-          chapter: undefined,
-          level: 'books',
-        }
-      }
-      if (prev.level === 'verses') {
-        return {
-          ...prev,
-          chapter: undefined,
-          presentedIndex: null,
-          searchedIndex: null,
-          level: 'chapters',
-        }
-      }
-      if (prev.level === 'chapters') {
-        return {
-          ...prev,
-          bookId: undefined,
-          bookName: undefined,
-          level: 'books',
-        }
-      }
-      return prev
-    })
-  }, [])
-
   const setSearchQuery = useCallback((query: string) => {
     setState((prev) => ({
       ...prev,
@@ -270,7 +224,6 @@ export function useBibleNavigation(
       presentedIndex: params.verseIndex,
       searchedIndex: null,
       searchQuery: '',
-      previousSearchQuery: null,
       level: 'verses',
     })
   }, [])
@@ -300,9 +253,6 @@ export function useBibleNavigation(
       searchedIndex:
         selectOnly || isSearchNavigation ? (params.verseIndex ?? null) : null,
       searchQuery: selectOnly ? '' : isSearchNavigation ? prev.searchQuery : '',
-      // Save previous search query when coming from search (for going back)
-      previousSearchQuery:
-        selectOnly || isSearchNavigation ? prev.searchQuery : null,
       level: 'verses',
     }))
   }, [])
@@ -317,7 +267,6 @@ export function useBibleNavigation(
     nextVerse,
     previousVerse,
     clearPresentation,
-    goBack,
     setSearchQuery,
     clearSearch,
     reset,

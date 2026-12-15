@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import {
-  Bookmark,
   CalendarPlus,
   Compass,
   Download,
@@ -33,6 +32,7 @@ import {
   usePresentationState,
   usePresentTemporarySong,
 } from '~/features/presentation'
+import { ProposalsButton, ProposeButton } from '~/features/proposals'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   AddSongToScheduleModal,
@@ -101,13 +101,16 @@ import {
   useEditLayoutAction,
   Workspace,
 } from '~/features/workspace'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
-import { BackButton } from '~/ui/button'
+import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
+import { DetailPageHeader } from '~/ui/page'
+import { SegmentedTabs } from '~/ui/tabs'
 import { useToast } from '~/ui/toast'
 
 interface SongSearchParams {
@@ -267,9 +270,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const { t } = useTranslation('songs')
   const { t: tSchedules } = useTranslation('schedules')
   const { t: tSidebar } = useTranslation('sidebar')
+  const { t: tProposals } = useTranslation('proposals')
   const navigate = useNavigate()
   const { hasPermission } = usePermissions()
   const canEditSong = hasPermission('songs.edit')
+  const canSetKey = hasPermission('song_key.edit')
+  const canAddToProgram = hasPermission('programs.edit')
+  const canPresent = hasPermission('control_room.control')
   const [editorLayout, setEditorLayout] = useSongEditorLayout()
   useDefaultLayoutMigration('song-detail', PREVIOUS_CLASSIC_WORKSPACE_LAYOUT)
   // Dedicated song-versions perms — split so an admin can grant view +
@@ -364,11 +371,19 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const [showExportFormatModal, setShowExportFormatModal] = useState(false)
   const [showResetCountConfirm, setShowResetCountConfirm] = useState(false)
   const isLargeScreen = useIsLargeScreen()
+  // A phone shows the slides alone, between the header and the controls: no
+  // preview, so nothing is asked about the screens and no slide is staged.
+  const isPhone = useIsPhone()
+  // A phone's two views of the song, the lyrics first: a song opened from its
+  // versions shows its own lyrics.
+  const [phoneView, setPhoneView] = useState('slides')
+  useEffect(() => setPhoneView('slides'), [numericId])
   const [selectedSlideIndex, setSelectedSlideIndex] = useState(0)
   // Preview mode (persisted globally): when ON, clicking a verse stages it in
   // the local stage instead of projecting. `stagedSlideIndex` is the slide
-  // staged (indigo) but not yet projected.
-  const { previewMode, togglePreviewMode } = usePreviewMode()
+  // staged (indigo) but not yet projected. Off on a phone, with no stage.
+  const { previewMode: previewModeChoice, togglePreviewMode } = usePreviewMode()
+  const previewMode = previewModeChoice && !isPhone
   const [stagedSlideIndex, setStagedSlideIndex] = useState<number | null>(null)
   // Right-column panel state. Persisted per device so the operator's last
   // choice (which sections are expanded) carries over to the next song they
@@ -399,6 +414,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   )
   const hasMediaPreviewBackground = useHasMediaPreviewBackground(
     song?.background ?? null,
+    !isPhone,
   )
   const hidePreviewBackground =
     hideBackgroundChoice && hasMediaPreviewBackground
@@ -491,6 +507,14 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   // different song is live (or nothing is), a click only stages locally.
   const isThisSongLive =
     presentedSlideIndex !== null && !(presentationState?.isHidden ?? true)
+  // Something else on the screens: previous and next move that instead.
+  const isOtherLive =
+    !isThisSongLive &&
+    !!presentationState?.temporaryContent &&
+    !presentationState.isHidden
+  // A phone has no preview of its own: while anything is live, a small
+  // picture of it sits in the bottom bar, and only then is the bar there.
+  const showsLiveBar = isPhone && (isThisSongLive || isOtherLive)
 
   // Default the staged slide whenever Preview mode turns on (or the song
   // changes while it's on) so the small stage immediately shows text: the live
@@ -510,10 +534,12 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
    * Projects one slide of this song. While the selected program is on the
    * projector and holds this song, the slide goes up *as a step of that
    * program*, so the program keeps its place and next carries on into whatever
-   * follows the song. Otherwise the song goes up on its own.
+   * follows the song. Otherwise the song goes up on its own. Nothing for
+   * who may not present: their clicks only read the slides.
    */
   const presentSlide = useCallback(
     async (index: number) => {
+      if (!canPresent) return
       const programItem = liveProgramItemForSong(scheduleNav, numericId)
       if (programItem) {
         await scheduleNav.presentSongSlide(programItem, index)
@@ -524,7 +550,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         slideIndex: index,
       })
     },
-    [scheduleNav, numericId, presentTemporarySong],
+    [canPresent, scheduleNav, numericId, presentTemporarySong],
   )
 
   const handleSlideClick = useCallback(
@@ -740,7 +766,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     onPreviousSlide: handlePrevSlide,
     onHidePresentation: handleHidePresentation,
     enabled:
-      classicKeyboard && (presentedSlideIndex !== null || isScheduleLive),
+      canPresent &&
+      classicKeyboard &&
+      (presentedSlideIndex !== null || isScheduleLive),
   })
 
   // Keyboard navigation for slide selection when nothing is presented
@@ -877,7 +905,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       liveProgramItem.songId === numericId
     )
 
-  const isPowerpointLayout = editorLayout === 'powerpoint' && canEditSong
+  const isPowerpointLayout =
+    editorLayout === 'powerpoint' && canEditSong && !isPhone
 
   // Marcaje / Programe / Versiuni: side panels on a computer, tabs under the
   // verses on a phone, where each is always open (the tab is the toggle). An
@@ -959,6 +988,48 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     },
   ]
 
+  // The slides fill their slot and scroll inside it, following what is live,
+  // on a computer and on a phone; on a tablet they grow and the page scrolls.
+  const slidesFillSlot = isLargeScreen || isPhone
+  const slidesPanel: WorkspacePanel = {
+    id: 'slides',
+    title: isLargeScreen ? t('preview.slides') : t('layout.versesTab'),
+    render: () => (
+      <div
+        className={`overflow-hidden rounded-xl border border-line bg-panel ${
+          slidesFillSlot ? 'relative h-full' : ''
+        }`}
+      >
+        <div className={`p-3 ${slidesFillSlot ? 'absolute inset-0' : ''}`}>
+          {showsLiveProgramItem ? (
+            <ScheduleLiveItemPanel nav={scheduleNav} />
+          ) : (
+            <SongSlidesPanel
+              song={song}
+              presentedSlideIndex={isThisSongLive ? presentedSlideIndex : null}
+              selectedSlideIndex={selectedSlideIndex}
+              isLoading={isLoading}
+              onSlideClick={handleSlideClick}
+              previewMode={previewMode}
+              stagedSlideIndex={stagedSlideIndex}
+              onPresentSlide={handleSlideProject}
+            />
+          )}
+        </div>
+      </div>
+    ),
+  }
+
+  // A phone shows the lyrics, and the song's versions as a second tab.
+  const phoneViews = [
+    slidesPanel,
+    ...sidePanels.filter(
+      (panel) => panel.id === 'versions' && panel.available !== false,
+    ),
+  ]
+  const activePhoneView =
+    phoneViews.find((panel) => panel.id === phoneView) ?? slidesPanel
+
   // The control panel comes first in this list only because that is the order
   // panels stack in on a phone; on desktop the workspace layout decides.
   const workspacePanels: WorkspacePanel[] = isPowerpointLayout
@@ -1011,46 +1082,19 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 testId="song-phone-stage"
                 isLive={isThisSongLive}
                 headerActions={
-                  <PreviewModeToggle
-                    previewMode={previewMode}
-                    onTogglePreviewMode={togglePreviewMode}
-                  />
+                  canPresent && (
+                    <PreviewModeToggle
+                      previewMode={previewMode}
+                      onTogglePreviewMode={togglePreviewMode}
+                    />
+                  )
                 }
                 previewContent={stagedPreviewContent}
                 hideBackground={hidePreviewBackground}
               />
             ),
         },
-        {
-          id: 'slides',
-          title: isLargeScreen ? t('preview.slides') : t('layout.versesTab'),
-          render: () => (
-            <div
-              className={`overflow-hidden rounded-xl border border-line bg-panel ${
-                isLargeScreen ? 'relative h-full' : ''
-              }`}
-            >
-              <div className={`p-3 ${isLargeScreen ? 'absolute inset-0' : ''}`}>
-                {showsLiveProgramItem ? (
-                  <ScheduleLiveItemPanel nav={scheduleNav} />
-                ) : (
-                  <SongSlidesPanel
-                    song={song}
-                    presentedSlideIndex={
-                      isThisSongLive ? presentedSlideIndex : null
-                    }
-                    selectedSlideIndex={selectedSlideIndex}
-                    isLoading={isLoading}
-                    onSlideClick={handleSlideClick}
-                    previewMode={previewMode}
-                    stagedSlideIndex={stagedSlideIndex}
-                    onPresentSlide={handleSlideProject}
-                  />
-                )}
-              </div>
-            </div>
-          ),
-        },
+        slidesPanel,
         ...sidePanels,
       ]
 
@@ -1135,148 +1179,182 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     ...(isLargeScreen ? [editLayoutAction] : []),
   ]
 
+  const hasSongFacts =
+    !!song.category?.name || (song.presentationCount ?? 0) > 0 || !!song.keyLine
+
   return (
-    <div className="flex flex-col h-full lg:overflow-hidden">
-      {/* Header - Back button, title, and action buttons */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3 lg:mb-4 flex-shrink-0">
-        <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-3 lg:gap-4 min-w-0 flex-1">
-          <div className="flex items-center gap-2 lg:gap-4 min-w-0">
-            <BackButton
-              destination={tSidebar('navigation.songs')}
-              onClick={handleGoBack}
-              escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
-              testId="song-back"
-            />
-            <h1 className="text-base font-semibold text-fg truncate">
-              {song.title}
-            </h1>
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap pl-1 md:pl-0">
-            {song.category?.name && (
-              <button
-                type="button"
-                onClick={handleOpenCategoryDialog}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors hover:bg-hover text-fg-hint"
-                title={t('categoryDialog.title')}
-              >
-                <Tag className="w-3 h-3" />
-                {song.category.name}
-              </button>
-            )}
-            {song.presentationCount !== undefined &&
-              song.presentationCount > 0 && (
+    <div
+      // A phone's page fits the screen: the header stays, the slides scroll.
+      // Clipped, not hidden: a hidden overflow would be what the header sticks
+      // to, and it would sit lower than on the Bible.
+      data-fits-page={isPhone || undefined}
+      className="flex flex-col h-full max-md:overflow-clip lg:overflow-hidden"
+    >
+      <DetailPageHeader
+        back={
+          <BackButton
+            destination={tSidebar('navigation.songs')}
+            onClick={handleGoBack}
+            escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
+            testId="song-back"
+          />
+        }
+        title={song.title}
+        meta={
+          hasSongFacts && (
+            <>
+              {song.category?.name && (
                 <button
                   type="button"
-                  onClick={() => setShowResetCountConfirm(true)}
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors hover:bg-hover text-fg-hint tabular-nums"
-                  title={t('resetCountDialog.title')}
+                  onClick={handleOpenCategoryDialog}
+                  disabled={!canEditSong}
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint"
+                  title={canEditSong ? t('categoryDialog.title') : undefined}
                 >
-                  <Eye className="w-3 h-3" />
-                  {song.presentationCount}
+                  <Tag className="w-3 h-3" />
+                  {song.category.name}
                 </button>
               )}
-            {song.keyLine && (
+              {song.presentationCount !== undefined &&
+                song.presentationCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowResetCountConfirm(true)}
+                    disabled={!canEditSong}
+                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint tabular-nums"
+                    title={
+                      canEditSong ? t('resetCountDialog.title') : undefined
+                    }
+                  >
+                    <Eye className="w-3 h-3" />
+                    {song.presentationCount}
+                  </button>
+                )}
+              {song.keyLine && (
+                <button
+                  type="button"
+                  onClick={handleOpenKeyLineDialog}
+                  disabled={!canSetKey}
+                  data-testid="song-key-button"
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover font-medium text-key"
+                  title={canSetKey ? t('actions.setKeyLine') : undefined}
+                >
+                  <Music2 className="w-3 h-3" />
+                  {song.keyLine}
+                </button>
+              )}
+            </>
+          )
+        }
+        // The in-service actions, then the menu — see actionMenuItems.
+        actions={
+          <>
+            {otherSongOnScreen && (
+              <OpenOnScreenButton
+                itemLabel={otherSongOnScreen.title}
+                onOpen={() => handleScheduleSongClick(otherSongOnScreen.songId)}
+                testId="song-open-on-screen"
+              />
+            )}
+            <ProposalsButton />
+            <HeaderBookmarkButton
+              isBookmarked={isBookmarked}
+              onToggle={handleToggleBookmark}
+              label={isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
+              testId="song-bookmark-toggle"
+            />
+            {canAddToProgram && (
+              <button
+                type="button"
+                onClick={() => setShowAddToScheduleModal(true)}
+                aria-label={t('actions.addToSchedule')}
+                title={t('actions.addToSchedule')}
+                data-testid="song-add-to-schedule"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
+              >
+                <CalendarPlus size={16} strokeWidth={1.5} />
+              </button>
+            )}
+            {canSetKey && (
               <button
                 type="button"
                 onClick={handleOpenKeyLineDialog}
-                data-testid="song-key-button"
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors hover:bg-hover font-medium text-key"
+                aria-label={t('actions.setKeyLine')}
                 title={t('actions.setKeyLine')}
+                data-testid="song-set-key-line"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
               >
-                <Music2 className="w-3 h-3" />
-                {song.keyLine}
+                <Music size={16} strokeWidth={1.5} />
               </button>
             )}
-          </div>
-        </div>
-        {/* The in-service actions, then the menu — see actionMenuItems. */}
-        <div className="flex items-center gap-2 sm:justify-end shrink-0">
-          {otherSongOnScreen && (
-            <OpenOnScreenButton
-              itemLabel={otherSongOnScreen.title}
-              onOpen={() => handleScheduleSongClick(otherSongOnScreen.songId)}
-              testId="song-open-on-screen"
+            <ActionMenu
+              items={actionMenuItems}
+              label={t('actionsMenu.trigger')}
+              testId="song-actions-menu"
             />
-          )}
-          <button
-            type="button"
-            onClick={handleToggleBookmark}
-            aria-pressed={isBookmarked}
-            aria-label={
-              isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')
-            }
-            title={isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
-            data-testid="song-bookmark-toggle"
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-              isBookmarked ? 'text-bookmark' : 'text-fg-label hover:text-fg'
-            }`}
-          >
-            {isBookmarked ? (
-              <Bookmark size={16} strokeWidth={1.5} fill="currentColor" />
-            ) : (
-              <Bookmark size={16} strokeWidth={1.5} />
+            <ProposeButton
+              title={tProposals('proposeSong')}
+              request={{
+                target: { kind: 'song', songId: song.id, slideIndex: null },
+                label: song.title,
+              }}
+            />
+            {/* Last in the bar: opens the song editor on its slides. */}
+            {canEditSong && (
+              <button
+                type="button"
+                onClick={handleEdit}
+                data-testid="song-edit"
+                title={t('actionsMenu.editDescription')}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                <Pencil size={16} strokeWidth={1.5} />
+                {t('preview.edit')}
+              </button>
             )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowAddToScheduleModal(true)}
-            aria-label={t('actions.addToSchedule')}
-            title={t('actions.addToSchedule')}
-            data-testid="song-add-to-schedule"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
-          >
-            <CalendarPlus size={16} strokeWidth={1.5} />
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenKeyLineDialog}
-            aria-label={t('actions.setKeyLine')}
-            title={t('actions.setKeyLine')}
-            data-testid="song-set-key-line"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
-          >
-            <Music size={16} strokeWidth={1.5} />
-          </button>
-          <ActionMenu
-            items={actionMenuItems}
-            label={t('actionsMenu.trigger')}
-            testId="song-actions-menu"
-          />
-          {/* Last in the bar: opens the song editor on its slides. */}
-          {canEditSong && (
-            <button
-              type="button"
-              onClick={handleEdit}
-              data-testid="song-edit"
-              title={t('actionsMenu.editDescription')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <Pencil size={16} strokeWidth={1.5} />
-              {t('preview.edit')}
-            </button>
-          )}
-        </div>
-      </div>
-
-      <Workspace
-        id={isPowerpointLayout ? 'song-detail-powerpoint' : 'song-detail'}
-        panels={workspacePanels}
-        defaultLayout={
-          isPowerpointLayout
-            ? POWERPOINT_WORKSPACE_LAYOUT
-            : CLASSIC_WORKSPACE_LAYOUT
+          </>
         }
-        defaultColumnSizes={
-          isPowerpointLayout ? ['74%', '26%'] : ['30%', '40%', '30%']
-        }
-        previewPanelId="control"
-        stacked={!isLargeScreen}
-        stackedAsTabs
-        className="flex-1 lg:min-h-0"
       />
 
+      {isPhone ? (
+        <div className="flex flex-1 min-h-0 flex-col gap-2">
+          {phoneViews.length > 1 && (
+            <SegmentedTabs
+              tabs={phoneViews}
+              activeId={activePhoneView.id}
+              onChange={setPhoneView}
+              testIdPrefix="song-phone-tab"
+            />
+          )}
+          <div
+            role={phoneViews.length > 1 ? 'tabpanel' : undefined}
+            data-testid={`song-phone-${activePhoneView.id}`}
+            className="flex-1 min-h-0 overflow-y-auto"
+          >
+            {activePhoneView.render()}
+          </div>
+        </div>
+      ) : (
+        <Workspace
+          id={isPowerpointLayout ? 'song-detail-powerpoint' : 'song-detail'}
+          panels={workspacePanels}
+          defaultLayout={
+            isPowerpointLayout
+              ? POWERPOINT_WORKSPACE_LAYOUT
+              : CLASSIC_WORKSPACE_LAYOUT
+          }
+          defaultColumnSizes={
+            isPowerpointLayout ? ['74%', '26%'] : ['30%', '40%', '30%']
+          }
+          previewPanelId="control"
+          stacked={!isLargeScreen}
+          stackedAsTabs
+          className="flex-1 lg:min-h-0"
+        />
+      )}
+
       {/* The PowerPoint stage has its own previous / next. */}
-      {!isLargeScreen && !isPowerpointLayout && (
+      {!isLargeScreen && !isPowerpointLayout && (!isPhone || showsLiveBar) && (
         <PhoneSlideControls
           testId="song-phone"
           onPrev={handlePrevSlide}
@@ -1284,9 +1362,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           canPrev={canNavigatePrev}
           canNext={canNavigateNext}
           isNavigating={navigateTemporary.isPending}
-          isLive={isThisSongLive}
+          // With something else live, hide takes that off the screens.
+          isLive={isThisSongLive || isOtherLive}
           onHide={handleHidePresentation}
           isHiding={clearTemporary.isPending}
+          keepsTabBar
+          showsLive={showsLiveBar}
+          movesLive={isOtherLive}
           project={
             previewMode &&
             stagedSlideIndex !== null &&

@@ -6,10 +6,9 @@ import {
 } from '@playwright/test'
 
 /**
- * The songs pages on a phone (CH-045): a tab bar at the bottom, the song's
- * preview pinned on top while the verses scroll under it, previous / hide /
- * next under the thumb, Marcaje / Programe / Versiuni as tabs, and what is
- * live reachable from any page.
+ * The songs pages on a phone (CH-045): a tab bar at the bottom, Marcaje and
+ * Programe as tabs on the list, and what is live reachable from any page. A
+ * song's own page on a phone: mobile-song-page.spec.ts.
  */
 
 const PHONE = { width: 390, height: 844 }
@@ -139,7 +138,7 @@ test.describe('Songs on a phone', () => {
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
   })
 
-  test('Marcaje, Programe and Versiuni are tabs on the song page', async ({
+  test('Marcaje and Programe are tabs on the songs list', async ({
     page,
     request,
   }) => {
@@ -148,25 +147,13 @@ test.describe('Songs on a phone', () => {
     })
     const bookmarkId = (await marked.json()).data.id as number
     await onPhone(page)
-    await page.goto(`/songs/${songId}`)
-    await expect(page.getByTestId('workspace-panel-slides')).toBeVisible()
-
-    await page.getByTestId('workspace-tab-bookmarks').click()
-    const bookmarks = page.getByTestId('workspace-panel-bookmarks')
-    await expect(bookmarks.getByText(title)).toBeVisible()
-    await expect(page.getByTestId('workspace-panel-slides')).toBeHidden()
-
-    await page.getByTestId('workspace-tab-schedules').click()
-    await expect(page.getByTestId('workspace-panel-schedules')).toBeVisible()
-    await page.getByTestId('workspace-tab-versions').click()
-    await expect(page.getByTestId('workspace-panel-versions')).toBeVisible()
-
-    // The songs list has Marcaje and Programe as tabs too.
     await page.goto('/songs?fromSong=true')
     await page.getByTestId('workspace-tab-bookmarks').click()
     await expect(
       page.getByTestId('workspace-panel-bookmarks').getByText(title),
     ).toBeVisible()
+    await page.getByTestId('workspace-tab-schedules').click()
+    await expect(page.getByTestId('workspace-panel-schedules')).toBeVisible()
     await request.delete(`/api/song-bookmarks/${bookmarkId}`)
   })
 

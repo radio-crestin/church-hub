@@ -30,7 +30,7 @@ import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
-import { PermissionGate } from '~/ui/PermissionGate'
+import { PermissionGate, useHasPermission } from '~/ui/PermissionGate'
 import { Page, PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 
@@ -84,6 +84,7 @@ export const Route = createFileRoute('/songs/')({
 })
 
 function SongsPage() {
+  const canAddToProgram = useHasPermission('programs.edit')
   const { t } = useTranslation('songs')
   const { t: tCommon } = useTranslation('common')
   const { t: tSchedules } = useTranslation('schedules')
@@ -359,7 +360,9 @@ function SongsPage() {
           urlPath={urlPath ?? undefined}
           onAISearchSaved={handleAISearchSaved}
           showRowActions
-          onAddSongToSchedule={handleAddSongToSchedule}
+          onAddSongToSchedule={
+            canAddToProgram ? handleAddSongToSchedule : undefined
+          }
           songMenuItems={songMenuItems}
         />
       ),

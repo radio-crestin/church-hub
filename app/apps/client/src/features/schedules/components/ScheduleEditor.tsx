@@ -141,7 +141,7 @@ export function ScheduleEditor({
           />
         </div>
 
-        <p className="text-xs text-fg-hint">
+        <p className="text-xs text-fg-hint touch:hidden">
           {t('editor.hint', 'Press Ctrl+Enter to save')}
         </p>
       </div>
