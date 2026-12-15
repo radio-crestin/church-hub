@@ -21,5 +21,90 @@
   "panel": {
     "unread_one": "{{count}} new message",
     "unread_other": "{{count}} new messages"
+  },
+  "rooms": {
+    "label": "Rooms",
+    "select": "Room",
+    "new": "New room",
+    "create": "Create room",
+    "renameTitle": "Rename room",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. Youth",
+    "actions": "Room actions",
+    "rename": "Rename",
+    "share": "Share with a guest",
+    "clear": "Clear messages",
+    "delete": "Delete room",
+    "lastRoom": "The last room can’t be deleted.",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages",
+    "withUnread": "{{name}} ({{count}})",
+    "clearConfirm": {
+      "title": "Clear the messages in “{{name}}”?",
+      "message": "Every message in this room is deleted for everyone. The room stays."
+    },
+    "deleteConfirm": {
+      "title": "Delete “{{name}}”?",
+      "message": "The room, its messages and its guest links are deleted for everyone."
+    },
+    "errors": {
+      "save": "Couldn’t save the room. Try again.",
+      "clear": "Couldn’t clear the messages. Try again.",
+      "delete": "Couldn’t delete the room. Try again."
+    }
+  },
+  "link": {
+    "title": "Share “{{name}}” with a guest",
+    "description": "Anyone with this link can read and write in this room only, without an account, for 30 days. You can revoke it at any time.",
+    "create": "Create link",
+    "making": "Creating link…",
+    "error": "Couldn’t create the link. Try again.",
+    "way": "Opens",
+    "internet": "Over the internet",
+    "network": "On the church network ({{address}})",
+    "internetOff": "Turn on “Access from anywhere” in Settings › Phones to share this room over the internet.",
+    "unreachable": "This computer can’t be reached from another device. Connect it to a network first.",
+    "qrAlt": "QR code for the guest link",
+    "urlLabel": "Guest link",
+    "copy": "Copy",
+    "copied": "Link copied",
+    "copyError": "Couldn’t copy the link.",
+    "shownOnce": "Copy it now: the link is shown only once.",
+    "active": "Links in use",
+    "none": "No links yet.",
+    "period": "Made {{made}} · ends {{ends}}",
+    "revoke": "Revoke",
+    "revoked": "Link revoked. Its guests can no longer write here.",
+    "revokeError": "Couldn’t revoke the link. Try again."
+  },
+  "guest": {
+    "badge": "Guest",
+    "joinTitle": "Join “{{room}}”",
+    "joinHint": "Choose the name others will see. You can read and write in this room only.",
+    "nameLabel": "Your name",
+    "join": "Join",
+    "writingAs": "As {{name}}",
+    "changeName": "Change name",
+    "reaching": "Connecting to the church…",
+    "refusedTitle": "This link no longer works.",
+    "refusedHint": "It was revoked or it expired. Ask for a new one.",
+    "unreachableTitle": "The church computer can’t be reached.",
+    "unreachableHint": "It may be turned off. Try again later.",
+    "retry": "Try again"
+  },
+  "notify": {
+    "settingsTitle": "Notifications",
+    "enabled": "Notify me of new messages",
+    "enabledHint": "On this device. Never for your own messages, nor for the room you’re reading.",
+    "sound": "Play a sound",
+    "soundHint": "The system’s notification sound, with each notification.",
+    "systemAsk": "Allow notifications to hear of new messages while you work in another app.",
+    "systemAllow": "Allow notifications",
+    "systemDenied": "Notifications are blocked in this browser’s settings. New messages still show in the app while it’s open.",
+    "systemUnsupported": "The app tells you of new messages while it’s open.",
+    "title": "New message in {{room}}",
+    "body": "{{sender}}: {{text}}",
+    "fromGuest": "{{sender}} (guest)",
+    "open": "Open"
   }
 }

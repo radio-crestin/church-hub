@@ -58,6 +58,7 @@ export type BuiltInPermission =
   | 'logs.clear'
   // Messages: the chat between the worship team and the control room
   | 'chat.use'
+  | 'chat.manage'
   // Mixing (the sound console): open it and change its sound; choose which one
   | 'mixing.use'
   | 'mixing.setup'
@@ -146,6 +147,7 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   'logs.clear',
   // Messages
   'chat.use',
+  'chat.manage',
   // Mixing
   'mixing.use',
   'mixing.setup',
@@ -218,7 +220,7 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
-  chat: ['chat.use'] as Permission[],
+  chat: ['chat.use', 'chat.manage'] as Permission[],
   mixing: ['mixing.use', 'mixing.setup'] as Permission[],
   music: ['music.use'] as Permission[],
   livestream: ['livestream.use'] as Permission[],

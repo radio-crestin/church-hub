@@ -1,0 +1,102 @@
+import { CHAT_RETENTION_MS, type ChatRoom } from './types'
+import { getRawDatabase } from '../../db'
+
+/** Without a read mark yet (a new device), only this recent counts as unread. */
+const FRESH_MS = 12 * 60 * 60 * 1000
+/** The newest message's text, as far as a room list or a notification shows it. */
+const PREVIEW_LENGTH = 120
+
+interface ChatRoomRow {
+  id: number
+  name: string
+  created_at: number
+  last_id: number | null
+  last_sender_id: number | null
+  last_sender_name: string | null
+  last_guest: number | null
+  last_text: string | null
+  last_created_at: number | null
+}
+
+/** Who reads the list: their own messages are never unread to them. */
+export interface ChatReader {
+  /** Null: this computer's own app. */
+  userId: number | null
+  /** The last message read in each room on this device, by room id. */
+  marks: ReadonlyMap<number, number>
+}
+
+const toRoom = (row: ChatRoomRow): Omit<ChatRoom, 'unread'> => ({
+  id: row.id,
+  name: row.name,
+  createdAt: row.created_at,
+  last:
+    row.last_id === null || row.last_created_at === null
+      ? null
+      : {
+          id: row.last_id,
+          senderId: row.last_sender_id,
+          senderName: row.last_sender_name ?? '',
+          guest: row.last_guest === 1,
+          text: (row.last_text ?? '').slice(0, PREVIEW_LENGTH),
+          createdAt: row.last_created_at,
+        },
+})
+
+/**
+ * Every room, oldest first, each with its newest message and how many
+ * messages from others the reader hasn't read: after their mark, or, with
+ * no mark, from the last 12 hours.
+ */
+export function listChatRooms(
+  reader: ChatReader = { userId: null, marks: new Map() },
+  now = Date.now(),
+): ChatRoom[] {
+  const db = getRawDatabase()
+  const rows = db
+    .query<ChatRoomRow, []>(
+      `SELECT r.id, r.name, r.created_at,
+              m.id AS last_id, m.sender_id AS last_sender_id,
+              m.sender_name AS last_sender_name, m.guest AS last_guest,
+              m.text AS last_text, m.created_at AS last_created_at
+         FROM chat_rooms r
+         LEFT JOIN chat_messages m ON m.id =
+           (SELECT MAX(id) FROM chat_messages WHERE room_id = r.id)
+        ORDER BY r.id`,
+    )
+    .all()
+  const countUnread = db.query<
+    { n: number },
+    [number, number, number | null, number, number]
+  >(
+    `SELECT COUNT(*) AS n FROM chat_messages
+      WHERE room_id = ? AND created_at >= ?
+        AND (guest = 1 OR sender_id IS NOT ?)
+        AND id > ? AND created_at > ?`,
+  )
+  return rows.map((row) => {
+    const mark = reader.marks.get(row.id)
+    const unread =
+      row.last_id === null
+        ? 0
+        : (countUnread.get(
+            row.id,
+            now - CHAT_RETENTION_MS,
+            reader.userId,
+            mark ?? 0,
+            mark === undefined ? now - FRESH_MS : 0,
+          )?.n ?? 0)
+    return { ...toRoom(row), unread }
+  })
+}
+
+/** The room with that id (its name), or null. */
+export function findChatRoom(id: number): { id: number; name: string } | null {
+  return (
+    getRawDatabase()
+      .query<{ id: number; name: string }, [number]>(
+        'SELECT id, name FROM chat_rooms WHERE id = ?',
+      )
+      .get(id) ?? null
+  )
+}

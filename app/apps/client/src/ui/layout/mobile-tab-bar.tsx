@@ -2,13 +2,17 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useChatUnreadBadge } from '~/features/chat'
+import { useChatUnreadCount } from '~/features/chat'
 import { useSidebarConfig } from '~/features/sidebar-config'
+import { CountBadge } from '~/ui/badge'
 import { useSidebarItemClick } from '../sidebar/use-sidebar-item-click'
 import { useSidebarMenuItems } from '../sidebar/use-sidebar-menu-items'
 
-/** The pages that get a tab, in tab order; the rest are under "More". */
-const TAB_ITEM_IDS = ['songs', 'bible', 'schedules', 'present']
+/**
+ * The pages that get a tab, in tab order; the rest are under "More".
+ * Messages has one, with its unread count: a singer reads it mid-service.
+ */
+const TAB_ITEM_IDS = ['songs', 'bible', 'chat', 'present']
 
 /** A tab's label where the sidebar's is too long for a fifth of a phone. */
 const SHORT_LABEL_KEYS: Record<string, string> = {
@@ -35,13 +39,16 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
   // until then the bar stays empty, so "More" never shows alone, full
   // width, and then shrinks as the other tabs arrive.
   const { isLoading: pagesLoading } = useSidebarConfig()
-  // New messages wait under "More" (the Messages page is there).
-  const hasUnreadMessages = useChatUnreadBadge() !== undefined
+  const unreadMessages = useChatUnreadCount()
 
   const tabs = TAB_ITEM_IDS.flatMap((id) => {
     const item = menuItems.find((menuItem) => menuItem.id === id)
     return item ? [item] : []
   })
+
+  // Messages without a tab of its own (hidden from the sidebar) wait under More.
+  const moreUnread =
+    unreadMessages > 0 && !tabs.some((item) => item.id === 'chat')
 
   const tabClass = (isActive: boolean) =>
     `flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors ${
@@ -68,7 +75,18 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
               onClick={(e) => handleItemClick(item.to, e)}
               className={tabClass(isActive)}
             >
-              <Icon size={20} strokeWidth={1.5} />
+              <span className="relative">
+                <Icon size={20} strokeWidth={1.5} />
+                {item.id === 'chat' && (
+                  <CountBadge
+                    count={unreadMessages}
+                    label={t('unread.count', { count: unreadMessages })}
+                    size="small"
+                    testId="mobile-tab-chat-unread"
+                    className="absolute -top-1.5 -right-2.5"
+                  />
+                )}
+              </span>
               <span className="truncate max-w-full">
                 {SHORT_LABEL_KEYS[item.id]
                   ? t(SHORT_LABEL_KEYS[item.id])
@@ -82,12 +100,12 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
           type="button"
           data-testid="mobile-tab-more"
           onClick={onOpenMore}
-          aria-label={hasUnreadMessages ? t('tabs.moreUnread') : undefined}
+          aria-label={moreUnread ? t('tabs.moreUnread') : undefined}
           className={tabClass(false)}
         >
           <span className="relative">
             <Menu size={20} strokeWidth={1.5} />
-            {hasUnreadMessages && (
+            {moreUnread && (
               <span
                 aria-hidden
                 data-testid="mobile-tab-more-unread"
