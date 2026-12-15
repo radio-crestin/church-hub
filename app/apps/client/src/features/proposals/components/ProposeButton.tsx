@@ -9,11 +9,14 @@ import { useProposalRole } from '../hooks/useProposalRole'
 import { openProposeDialog } from '../store/proposeRequest'
 import type { ProposeRequest } from '../types'
 
-const BUTTON_CLASS = `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 ${PHONE_PRIMARY_ACTION}`
+// The proposer's main action, as big as a thumb wants it on every screen.
+const BUTTON_CLASS = `inline-flex h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${PHONE_PRIMARY_ACTION}`
 
 /**
- * "Propose" in a page's header, for who may propose but not present: the
- * song, or the verse in focus (disabled while none is).
+ * "Propose" in a page's header, for who may propose but not present: their
+ * main action, a big primary button (filling the actions row on a phone) for
+ * the song, or the verse in focus (disabled while none is). Who presents
+ * never sees it.
  */
 export function ProposeButton({
   request,
@@ -34,7 +37,7 @@ export function ProposeButton({
       className={BUTTON_CLASS}
       data-testid="propose-button"
     >
-      <Send size={16} strokeWidth={1.5} className="shrink-0" />
+      <Send size={18} strokeWidth={1.5} className="shrink-0" />
       <span className={PHONE_PRIMARY_LABEL}>{t('propose')}</span>
     </button>
   )
