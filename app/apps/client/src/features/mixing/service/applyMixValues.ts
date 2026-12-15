@@ -1,7 +1,7 @@
 import { mixingRequest } from './mixingRequest'
 import type { MixValue } from '../types'
 
-/** Writes the values to the console in order (needs mixing.control; `confirmed` for routing, preamp gain and 48 V). */
+/** Writes the values to the console in order (needs mixing.use; `confirmed` for routing, preamp gain and 48 V). */
 export function applyMixValues(
   changes: MixValue[],
   confirmed = false,

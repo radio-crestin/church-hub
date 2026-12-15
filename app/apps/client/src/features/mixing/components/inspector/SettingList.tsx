@@ -77,7 +77,7 @@ export function SettingList({
                   hint={
                     isDirect
                       ? t('inspector.direct')
-                      : mayEdit(setting, rights) || !rights.canControl
+                      : mayEdit(setting, rights)
                         ? undefined
                         : t('inspector.needsSetup')
                   }

@@ -1,3 +1,4 @@
+import { READ_LIVESTREAM } from './livestream-permissions'
 import { holdsPermission } from '../middleware/permissions'
 import {
   type CheckPermission,
@@ -36,17 +37,17 @@ const BASE = '/api/livestream/source'
 /**
  * Livestream › Stream source: where the stream's video comes from (OBS
  * straight to YouTube, OBS through Church Hub, or a camera). Reading needs
- * `settings.view` (the device list and the encoder probe too), changing
- * `settings.edit`.
+ * the Livestream page or the settings (READ_LIVESTREAM; the device list and
+ * the encoder probe too), changing `settings.edit`.
  */
 export const STREAM_SOURCE_PERMISSIONS: RoutePermission[] = [
-  { method: 'GET', path: `${BASE}/config`, permission: 'settings.view' },
+  { method: 'GET', path: `${BASE}/config`, permission: READ_LIVESTREAM },
   { method: 'PUT', path: `${BASE}/config`, permission: 'settings.edit' },
   { method: 'POST', path: `${BASE}/ingest-key`, permission: 'settings.edit' },
-  { method: 'GET', path: `${BASE}/devices`, permission: 'settings.view' },
-  { method: 'GET', path: `${BASE}/encoder`, permission: 'settings.view' },
-  { method: 'GET', path: `${BASE}/status`, permission: 'settings.view' },
-  { method: 'GET', path: `${BASE}/obs`, permission: 'settings.view' },
+  { method: 'GET', path: `${BASE}/devices`, permission: READ_LIVESTREAM },
+  { method: 'GET', path: `${BASE}/encoder`, permission: READ_LIVESTREAM },
+  { method: 'GET', path: `${BASE}/status`, permission: READ_LIVESTREAM },
+  { method: 'GET', path: `${BASE}/obs`, permission: READ_LIVESTREAM },
   {
     method: 'POST',
     path: `${BASE}/obs/use-church-hub`,

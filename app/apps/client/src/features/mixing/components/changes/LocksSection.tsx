@@ -11,11 +11,10 @@ import { targetLabel } from '../../utils/targetLabel'
 interface LocksSectionProps {
   locks: MixLock[]
   mix: MixState | undefined
-  canResume: boolean
 }
 
 /** What the operator holds by hand: automation leaves it alone until Resume. */
-export function LocksSection({ locks, mix, canResume }: LocksSectionProps) {
+export function LocksSection({ locks, mix }: LocksSectionProps) {
   const { t, i18n } = useTranslation('mixing')
   const resume = useResumeMixLocks()
   if (locks.length === 0) return null
@@ -34,7 +33,7 @@ export function LocksSection({ locks, mix, canResume }: LocksSectionProps) {
         >
           {t('changes.locks.title', { count: locks.length })}
         </h3>
-        {canResume && locks.length > 1 && (
+        {locks.length > 1 && (
           <Button
             variant="ghost"
             size="sm"
@@ -67,17 +66,15 @@ export function LocksSection({ locks, mix, canResume }: LocksSectionProps) {
                 </span>
               </span>
             </p>
-            {canResume && (
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={resume.isPending}
-                onClick={() => resume.mutate([lock.key])}
-                data-testid={`mixing-lock-${lock.key}-resume`}
-              >
-                {t('changes.locks.resume')}
-              </Button>
-            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={resume.isPending}
+              onClick={() => resume.mutate([lock.key])}
+              data-testid={`mixing-lock-${lock.key}-resume`}
+            >
+              {t('changes.locks.resume')}
+            </Button>
           </li>
         ))}
       </ul>

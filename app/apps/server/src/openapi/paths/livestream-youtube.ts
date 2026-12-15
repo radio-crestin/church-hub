@@ -1,13 +1,15 @@
 /**
- * The YouTube side of the livestream: the settings every new broadcast is
- * created with, the broadcast itself, and what the settings page reads from
- * YouTube (past broadcasts as templates, video categories).
+ * The YouTube side of the livestream: the channel's connection, the settings
+ * every new broadcast is created with, the broadcast itself, what the
+ * settings page reads from YouTube (stream keys, playlists, past broadcasts
+ * as templates, video categories) and the text announcing a broadcast.
  */
 const security = [{ bearerAuth: [] }, { cookieAuth: [] }]
 const tags = ['Livestream']
 
 const errors = {
   '401': { $ref: '#/components/responses/Unauthorized' },
+  '403': { $ref: '#/components/responses/Forbidden' },
   '500': { description: 'YouTube answered with an error, or is not connected' },
 }
 
@@ -66,6 +68,33 @@ const config = {
   },
 }
 
+const READ = 'Needs `livestream.use` or `settings.view`.'
+const RUN = 'Needs `livestream.use` or `control_room.control`.'
+const EDIT = 'Requires `settings.edit`.'
+
+const authStatus = {
+  type: 'object',
+  properties: {
+    isAuthenticated: { type: 'boolean' },
+    channelId: { type: 'string' },
+    channelName: { type: 'string' },
+    expiresAt: {
+      type: 'integer',
+      description: 'Access-token expiry (ms epoch)',
+    },
+    requiresReauth: {
+      type: 'boolean',
+      description: 'The sign-in no longer works: sign in again',
+    },
+    error: { type: 'string' },
+  },
+}
+
+const success = json(
+  { type: 'object', properties: { success: { type: 'boolean' } } },
+  'Done',
+)
+
 const broadcast = {
   type: 'object',
   properties: {
@@ -84,7 +113,7 @@ export const livestreamYouTubePaths = {
       security,
       summary: 'Start a YouTube sign-in',
       description:
-        'The page to open, on Church Hub’s backend (it holds the Google client), and the state the sign-in must bring its tokens back with (single use, valid 10 minutes). `redirect` (the desktop app, the default): the state rides in the returnUrl to the app’s /auth/youtube/callback page. `postMessage` (a browser popup): the backend posts the tokens to the opener, which stores them with the state.',
+        'The page to open, on Church Hub’s backend (it holds the Google client), and the state the sign-in must bring its tokens back with (single use, valid 10 minutes). `redirect` (the desktop app, the default): the state rides in the returnUrl to the app’s /auth/youtube/callback page. `postMessage` (a browser popup): the backend posts the tokens to the opener, which stores them with the state. Requires `settings.edit`.',
       requestBody: {
         content: {
           'application/json': {
@@ -114,6 +143,7 @@ export const livestreamYouTubePaths = {
         ),
         '400': { description: 'mode is not redirect or postMessage' },
         '401': errors['401'],
+        '403': errors['403'],
       },
     },
   },
@@ -123,7 +153,7 @@ export const livestreamYouTubePaths = {
       security,
       summary: 'Store the tokens a YouTube sign-in brought back',
       description:
-        'Connects the YouTube channel, only with a state from POST /api/livestream/youtube/sign-in (used up here), so a link carrying tokens of someone else’s choosing can’t connect another channel.',
+        'Connects the YouTube channel, only with a state from POST /api/livestream/youtube/sign-in (used up here), so a link carrying tokens of someone else’s choosing can’t connect another channel. Needs `settings.view`: the state is what allows it, so the app’s callback page works without the editor’s session.',
       requestBody: {
         required: true,
         content: {
@@ -147,12 +177,12 @@ export const livestreamYouTubePaths = {
         },
       },
       responses: {
-        '200': json({ type: 'object' }, 'The YouTube connection status'),
+        '201': json(authStatus, 'The YouTube connection status'),
         '400': {
           description:
             '`unknown_sign_in` (no state, or one this server did not issue or already used), or missing token fields',
         },
-        '401': errors['401'],
+        ...errors,
       },
     },
   },
@@ -160,13 +190,14 @@ export const livestreamYouTubePaths = {
     get: {
       tags,
       summary: 'The settings new broadcasts are created with',
+      description: READ,
       security,
       responses: { '200': json(config, 'The settings'), ...errors },
     },
     put: {
       tags,
       summary: 'Change the broadcast settings',
-      description: 'Only the given settings change; `null` clears one.',
+      description: `Only the given settings change; \`null\` clears one. ${EDIT}`,
       security,
       requestBody: {
         required: true,
@@ -188,7 +219,7 @@ export const livestreamYouTubePaths = {
       tags,
       summary: 'Create a broadcast with the saved settings',
       description:
-        'liveBroadcasts.insert (title, description, privacy, made for kids, latency, DVR, auto-start/stop), bound to the stream key; then the category and tags (videos.update), the thumbnail (thumbnails.set) and the playlist. A failed category, thumbnail or playlist step is logged and skipped.',
+        'liveBroadcasts.insert (title, description, privacy, made for kids, latency, DVR, auto-start/stop), bound to the stream key; then the category and tags (videos.update), the thumbnail (thumbnails.set) and the playlist. A failed category, thumbnail or playlist step is logged and skipped. Needs `livestream.use` or `control_room.control`.',
       security,
       responses: { '201': json(broadcast, 'The broadcast'), ...errors },
     },
@@ -197,6 +228,7 @@ export const livestreamYouTubePaths = {
     get: {
       tags,
       summary: 'The channel’s last 10 past broadcasts, newest first',
+      description: READ,
       security,
       responses: {
         '200': json(
@@ -225,7 +257,7 @@ export const livestreamYouTubePaths = {
       tags,
       summary: 'A past broadcast’s settings, to start new ones from',
       description:
-        'Title, description, privacy, stream key, latency, auto-start/stop, category, tags, made for kids and thumbnail. DVR is not taken: it stays the operator’s choice.',
+        'Title, description, privacy, stream key, latency, auto-start/stop, category, tags, made for kids and thumbnail. DVR is not taken: it stays the operator’s choice. Needs `livestream.use` or `settings.view`.',
       security,
       parameters: [
         { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
@@ -240,6 +272,7 @@ export const livestreamYouTubePaths = {
     get: {
       tags,
       summary: 'The categories a broadcast’s video can be given',
+      description: READ,
       security,
       parameters: [
         {
@@ -261,6 +294,156 @@ export const livestreamYouTubePaths = {
           'The categories',
         ),
         ...errors,
+      },
+    },
+  },
+  '/api/livestream/youtube/status': {
+    get: {
+      tags,
+      summary: 'Whether a YouTube channel is connected',
+      description: READ,
+      security,
+      responses: { '200': json(authStatus, 'The connection'), ...errors },
+    },
+  },
+  '/api/livestream/youtube/logout': {
+    delete: {
+      tags,
+      summary: 'Disconnect the YouTube channel',
+      description: `Forgets its tokens; every page hears \`youtube_auth_status\`. ${EDIT}`,
+      security,
+      responses: { '200': success, ...errors },
+    },
+  },
+  '/api/livestream/youtube/broadcast/active': {
+    get: {
+      tags,
+      summary: 'The broadcast live now',
+      description: `This session’s broadcast first, else any active one on the channel; null when none or not connected. ${READ}`,
+      security,
+      responses: {
+        '200': json({ ...broadcast, nullable: true }, 'The broadcast, or null'),
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/youtube/broadcast/{id}/end': {
+    put: {
+      tags,
+      summary: 'End a broadcast',
+      description: `Moves it to complete on YouTube; every page hears the stream is off. ${RUN}`,
+      security,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: { '200': success, ...errors },
+    },
+  },
+  '/api/livestream/youtube/streams': {
+    get: {
+      tags,
+      summary: 'The channel’s stream keys',
+      description: `Its liveStreams, which a broadcast is bound to. ${READ}`,
+      security,
+      responses: {
+        '200': json(
+          {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { id: { type: 'string' }, name: { type: 'string' } },
+            },
+          },
+          'The stream keys',
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/youtube/broadcasts/upcoming': {
+    get: {
+      tags,
+      summary: 'The channel’s scheduled broadcasts',
+      description: READ,
+      security,
+      responses: {
+        '200': json(
+          {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                broadcastId: { type: 'string' },
+                title: { type: 'string' },
+                scheduledStartTime: { type: 'string', format: 'date-time' },
+                privacyStatus: privacy,
+                url: { type: 'string' },
+              },
+            },
+          },
+          'The scheduled broadcasts',
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/youtube/playlists': {
+    get: {
+      tags,
+      summary: 'The channel’s playlists (up to 50)',
+      description: READ,
+      security,
+      responses: {
+        '200': json(
+          {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                title: { type: 'string' },
+                description: { type: 'string' },
+                itemCount: { type: 'integer' },
+                thumbnailUrl: { type: 'string' },
+              },
+            },
+          },
+          'The playlists',
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/api/livestream/message': {
+    get: {
+      tags,
+      summary: 'The text announcing a broadcast',
+      description: `The day (Sunday split into morning and evening) and date in Romanian, then the broadcast’s link when given, e.g. to post in a group chat. ${READ}`,
+      security,
+      parameters: [
+        {
+          name: 'broadcastUrl',
+          in: 'query',
+          description: 'Added on a second line',
+          schema: { type: 'string' },
+        },
+      ],
+      responses: {
+        '200': json(
+          {
+            type: 'object',
+            properties: {
+              message: {
+                type: 'string',
+                example:
+                  'Duminica dimineata 16.11.2025\nhttps://youtu.be/abc123',
+              },
+            },
+          },
+          'The text',
+        ),
+        '401': errors['401'],
+        '403': errors['403'],
       },
     },
   },

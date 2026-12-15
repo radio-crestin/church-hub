@@ -372,7 +372,10 @@
         "song_key": "Song keys",
         "logs": "Logs",
         "chat": "Messages",
-        "mixing": "Mixing"
+        "mixing": "Mixing",
+        "music": "Music",
+        "livestream": "Livestream",
+        "live_translation": "Live translation"
       },
       "permissionLabels": {
         "songs.view": "View songs",
@@ -419,9 +422,11 @@
         "logs.view": "View app logs",
         "logs.clear": "Clear app logs",
         "chat.use": "Read and send messages",
-        "mixing.view": "View the mixer",
-        "mixing.control": "Change the sound on the mixer",
-        "mixing.setup": "Choose and connect the mixer"
+        "mixing.use": "Open the mixer and change its sound",
+        "mixing.setup": "Choose and connect the mixer",
+        "music.use": "Play the church computer’s music: play, pause, volume, playlists",
+        "livestream.use": "Run the livestream: start, stop, scenes",
+        "live_translation.use": "Start and stop the live translation"
       },
       "actions": {
         "edit": "Edit",
