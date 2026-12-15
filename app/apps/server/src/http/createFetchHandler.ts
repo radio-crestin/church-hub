@@ -362,6 +362,7 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
+import { socketTokens } from '../websocket/socketAuth'
 
 /**
  * Sent as `ticket` in a successful login answer: phone apps released before
@@ -478,7 +479,11 @@ export function createFetchHandler(): (
     // WebSocket upgrade for /ws endpoint
     if (url.pathname === '/ws') {
       const success = server.upgrade(req, {
-        data: { clientId: '', local: isLocalhost(req) },
+        data: {
+          clientId: '',
+          local: isLocalhost(req),
+          tokens: socketTokens(req, url),
+        },
       })
 
       if (success) {

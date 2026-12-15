@@ -332,14 +332,14 @@ test.describe('Mixing: changes, undo and the operator', () => {
     expect(tooSoon.skipped[0]?.skipReason).toBe('rate_limited')
   })
 
-  test('undoing and resuming need mixing.control', async ({
+  test('reading, undoing and resuming need mixing.use', async ({
     request,
     baseURL,
   }) => {
     const created = await request.post('/api/users', {
       data: {
-        name: `E2E mixing viewer ${Date.now()}`,
-        permissions: ['mixing.view'],
+        name: `E2E mixing setup only ${Date.now()}`,
+        permissions: ['mixing.setup'],
       },
     })
     expect(created.ok()).toBe(true)
@@ -355,8 +355,8 @@ test.describe('Mixing: changes, undo and the operator', () => {
           },
           body: body === undefined ? undefined : JSON.stringify(body),
         })
-      expect((await call('GET', '/api/mixing/changes')).status).toBe(200)
-      expect((await call('GET', '/api/mixing/locks')).status).toBe(200)
+      expect((await call('GET', '/api/mixing/changes')).status).toBe(403)
+      expect((await call('GET', '/api/mixing/locks')).status).toBe(403)
       expect(
         (await call('POST', `/api/mixing/changes/${latest?.id}/undo`)).status,
       ).toBe(403)

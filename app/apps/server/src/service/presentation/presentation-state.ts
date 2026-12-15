@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 
 import { clearSlideHighlights, parseSlideHighlights } from './highlights'
 import { presentedSongSlides } from './presentedSongSlides'
+import { secondaryVerseFields } from './secondaryVerseFields'
 import { getShareQr } from './shareQr'
 import { stepScheduleItemIndex } from './step-schedule-item-index'
 import { stepTopicVerse } from './stepTopicVerse'
@@ -722,6 +723,11 @@ function navigateChapterVerse(
         reference,
         text: newVerse.text,
         currentVerseIndex: newIndex,
+        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
+          bookCode: data.bookCode,
+          chapter: data.chapter,
+          verse: newVerse.verse,
+        }),
       },
     }
 
@@ -891,9 +897,11 @@ function navigateToChapterFirstVerse(
         bookName,
         chapter,
         currentVerseIndex: 0,
-        secondaryText: undefined,
-        secondaryBookName: undefined,
-        secondaryTranslationAbbreviation: undefined,
+        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
+          bookCode,
+          chapter,
+          verse: verse.verse,
+        }),
       },
     },
   })
@@ -939,9 +947,11 @@ function navigateToChapterLastVerse(
         bookName,
         chapter,
         currentVerseIndex: verses.length - 1,
-        secondaryText: undefined,
-        secondaryBookName: undefined,
-        secondaryTranslationAbbreviation: undefined,
+        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
+          bookCode,
+          chapter,
+          verse: lastVerse.verse,
+        }),
       },
     },
   })

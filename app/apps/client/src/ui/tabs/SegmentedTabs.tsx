@@ -11,7 +11,11 @@ interface SegmentedTabsProps {
   testIdPrefix: string
 }
 
-/** Tabs side by side in one grey track, the open one raised: a phone's panel switch. */
+/**
+ * Tabs side by side in one grey track, the open one raised: a phone's panel
+ * switch. Each tab takes the width its name needs plus an equal share of the
+ * rest, so long names ("Prezentări") stay whole next to short ones.
+ */
 export function SegmentedTabs({
   tabs,
   activeId,
@@ -28,7 +32,7 @@ export function SegmentedTabs({
           aria-selected={tab.id === activeId}
           data-testid={`${testIdPrefix}-${tab.id}`}
           onClick={() => onChange(tab.id)}
-          className={`flex-1 min-w-0 truncate px-2 py-2 touch:min-h-11 rounded-md text-sm font-medium transition-colors ${
+          className={`flex-auto min-w-0 truncate px-1.5 py-2 touch:min-h-11 rounded-md text-sm font-medium transition-colors ${
             tab.id === activeId
               ? 'bg-selected text-fg'
               : 'text-fg-label hover:text-fg'

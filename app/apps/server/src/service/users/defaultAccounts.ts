@@ -27,8 +27,10 @@ export const PUBLIC_ACCOUNT: DefaultAccount = {
  * (not delete); the screens, to
  * follow them (the live preview, the control room, any screen opened full
  * screen on their own device); the chat with the control room, and
- * proposing a song or a verse to it. A permission added here later also
- * goes in ADDED_PERMISSIONS (db/migrations/grant-default-account-permissions).
+ * proposing a song or a verse to it; the music, the livestream, the live
+ * translation and the mixing of the church's computer. A permission added
+ * here later also goes in ADDED_PERMISSIONS
+ * (db/migrations/grant-default-account-permissions).
  */
 export const WORSHIP_TEAM_ACCOUNT: DefaultAccount = {
   key: 'worship_team',
@@ -43,6 +45,10 @@ export const WORSHIP_TEAM_ACCOUNT: DefaultAccount = {
     'displays.view',
     'chat.use',
     'control_room.propose',
+    'music.use',
+    'livestream.use',
+    'live_translation.use',
+    'mixing.use',
   ],
 }
 

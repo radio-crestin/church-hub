@@ -56,10 +56,13 @@ const ALL_PERMISSIONS = [
   'logs.clear',
   // Messages — the chat between the worship team and the control room.
   'chat.use',
-  // Mixing — read the sound console, change its sound, choose which one.
-  'mixing.view',
-  'mixing.control',
+  // Mixing — open the sound console and change its sound; choose which one.
+  'mixing.use',
   'mixing.setup',
+  // Pages with one permission each: opening the page and using its controls.
+  'music.use',
+  'livestream.use',
+  'live_translation.use',
 ]
 
 const ROLE_TEMPLATES: Record<string, string[]> = {
@@ -82,6 +85,8 @@ const ROLE_TEMPLATES: Record<string, string[]> = {
     'programs.import_to_queue',
     'displays.view',
     'chat.use',
+    'music.use',
+    'livestream.use',
   ],
   viewer: [
     'control_room.view',

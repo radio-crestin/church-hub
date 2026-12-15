@@ -67,7 +67,7 @@ export function ChangesInspector({
       {editor.values.length === 0 && (
         <p className="py-3 text-sm text-fg-hint">{t(`scenes.${kind}Empty`)}</p>
       )}
-      {editor.isDefault && rights.canControl && (
+      {editor.isDefault && (
         <div className="pt-1">
           <Button
             variant="secondary"
