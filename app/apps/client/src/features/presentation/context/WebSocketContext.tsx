@@ -15,6 +15,11 @@ import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBacken
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
+import {
+  applyLivestreamMessage,
+  isLivestreamMessage,
+} from '~/features/livestream/socket/applyLivestreamMessage'
+import type { LivestreamMessage } from '~/features/livestream/socket/types'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import {
@@ -249,6 +254,7 @@ type MessageData =
   | { type: 'translation_audio_output'; payload: Record<string, unknown> }
   | LoginPairingRequestMessage
   | { type: 'login_pairing_closed'; payload: { id: string } }
+  | LivestreamMessage
   | { type: 'pong' }
 
 // The phone app uses Tauri's WebSocket plugin, unless its WebRTC tunnel is
@@ -575,6 +581,9 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
             }),
           )
         }
+
+        // OBS, YouTube and the stream (features/livestream).
+        if (isLivestreamMessage(data)) applyLivestreamMessage(queryClient, data)
 
         // Handle live translation messages
         if (
