@@ -22,7 +22,7 @@
     "announcement": "Anunț",
     "announcementDescription": "Adaugă un slide cu un anunț.",
     "verseteTineri": "Versete biblice",
-    "verseteTineriDescription": "Adaugă versete biblice și numele celor care le citesc.",
+    "verseteTineriDescription": "Adaugă versete biblice și, dacă vrei, cine le citește.",
     "scene": "Scenă OBS",
     "sceneDescription": "Alege scena OBS la care vrei să treci.",
     "music": "Muzică",
@@ -126,6 +126,10 @@
       "live_translation": "Traducerea live se face pe calculatorul bisericii. De aici o pornești și o oprești.",
       "chat": "Mesajele sunt păstrate pe calculatorul bisericii.",
       "mixing": "Mixerul e conectat la calculatorul bisericii. Îl controlezi de aici."
+    },
+    "demo": {
+      "music": "În demo nu se aude nimic. Pe calculatorul bisericii, muzica se aude în boxele lui.",
+      "livestream": "În demo, OBS și YouTube sunt simulate. Schimbă scenele sau pornește transmisiunea: nu se transmite nimic."
     }
   },
   "s3Storage": {

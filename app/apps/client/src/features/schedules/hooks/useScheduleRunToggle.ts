@@ -4,6 +4,7 @@ import { usePermissions } from '~/provider/permissions-provider'
 import { useToast } from '~/ui/toast'
 import { createLogger } from '~/utils/logger'
 import { useRunSchedule } from './useRunSchedule'
+import { useSchedule } from './useSchedule'
 import { useScheduleAutomation } from './useScheduleAutomation'
 
 const logger = createLogger('schedules:run')
@@ -18,6 +19,8 @@ export function useScheduleRunToggle(scheduleId: number) {
   const { hasPermission } = usePermissions()
   const { data: automation } = useScheduleAutomation()
   const { run, stop } = useRunSchedule()
+  const { data: schedule } = useSchedule(scheduleId)
+  const isEmpty = schedule?.items.length === 0
 
   const isRunning = !!(
     automation?.running && automation.scheduleId === scheduleId
@@ -28,6 +31,12 @@ export function useScheduleRunToggle(scheduleId: number) {
       : null
 
   const toggle = async () => {
+    // An empty presentation has nothing to start: say what it needs instead
+    // of an error the operator can't fix by trying again.
+    if (!isRunning && isEmpty) {
+      showToast(t('automation.runEmpty'), 'info')
+      return
+    }
     try {
       if (isRunning) await stop.mutateAsync()
       else await run.mutateAsync(scheduleId)

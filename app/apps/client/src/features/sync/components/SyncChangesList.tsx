@@ -8,6 +8,7 @@ import { useMarkSyncUpdatesSeen } from '../hooks/useMarkSyncUpdatesSeen'
 import { useSyncRecentUpdates } from '../hooks/useSyncRecentUpdates'
 import type { SyncUpdate } from '../service'
 import { formatRelativeTime } from '../utils/formatRelativeTime'
+import { syncedTitle } from '../utils/syncedTitle'
 
 /** Newest-first history entries shown before the list is cut off. */
 const MAX_DISPLAYED_UPDATES = 20
@@ -89,7 +90,7 @@ export function SyncChangesList() {
                     update.seen ? 'text-fg-body' : 'font-medium text-fg'
                   }`}
                 >
-                  {update.title}
+                  {syncedTitle(update.entityType, update.title, t)}
                 </span>
                 {update.changeKind === 'rejected' && update.detail && (
                   <span className="flex-shrink-0 text-xs text-fg-hint">

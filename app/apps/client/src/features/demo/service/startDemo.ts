@@ -1,3 +1,4 @@
+import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import { shareServer } from '~/features/browser-server'
 import {
   setLoadingError,
@@ -12,7 +13,7 @@ import {
   announceDemoStarted,
   isFramedDemo,
 } from './demoMessages'
-import { openDemoAt } from './demoRoute'
+import { openDemoStartPage } from './demoRoute'
 import { demoTabSharing } from './demoTabSharing'
 import { openDemoServer } from './openDemoServer'
 import { seedDemo } from './seedDemo'
@@ -33,7 +34,10 @@ export async function startDemo(): Promise<void> {
   updateLoadingMessage(startupText('starting'))
   try {
     const server = await openDemoServer(demoTabSharing())
-    openDemoAt(`/songs/${await seedDemo(readDemoOptions())}`)
+    // No church computer behind it: its pages say what needs one, but
+    // music and the live stream, which it plays on stand-ins.
+    setAppRuntime('demo')
+    openDemoStartPage(await seedDemo(readDemoOptions()))
     announceDemoStarted()
     shareServer(server)
     await import('~/router')

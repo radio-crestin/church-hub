@@ -13,8 +13,8 @@ import { label } from './helpers/background-media'
  * shows when nothing is live (T-159). On the Adunare PC the clock was
  * missing on the projector because "close the window when nothing is shown"
  * was on, and nothing on the page said so. The page is a tab per screen, and
- * the chosen screen shows its look, what it shows when nothing is live and
- * where it appears; the rest waits under "More options" (CH-184). Each test
+ * the chosen screen shows what it shows when nothing is live (first, see
+ * screen-idle-settings-first.spec.ts), its look and where it appears; the rest waits under "More options" (CH-184). Each test
  * makes its own screen.
  */
 

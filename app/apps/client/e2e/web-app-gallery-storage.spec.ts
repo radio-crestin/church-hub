@@ -222,6 +222,8 @@ test.describe
       expect(s3.contentType.get(stored)).toBe('image/jpeg')
       expect(s3.contentDisposition.get(stored)).toBe('attachment')
       expect(mediaIndex()?.media[webmId]).toBeUndefined()
+      // Its name goes with it, for every device's gallery.
+      expect(mediaIndex()?.media[jpegId]).toMatchObject({ name: 'a.jpg' })
 
       const users = (await (await api.get('/api/auth/local-users')).json())
         .data as { id: number; isSuperAdmin: boolean }[]
@@ -251,6 +253,7 @@ test.describe
 
       const item = galleryItem(page, jpegId)
       await expect(item).toBeVisible({ timeout: 60_000 })
+      await expect(item.getByTestId('gallery-item-name')).toHaveText('a.jpg')
       // The file only the PC keeps isn't in the church's gallery.
       await expect(galleryItem(page, webmId)).toHaveCount(0)
       // Read from the bucket by the page's own server, handed to the page
@@ -327,6 +330,10 @@ test.describe
       expect(s3.objects.get(object)?.equals(KEPT_PNG)).toBe(true)
       expect(s3.contentType.get(object)).toBe('image/png')
       await expect(galleryItem(page, keptId)).toBeVisible()
+      expect(mediaIndex()?.media[keptId]).toMatchObject({ name: 'kept.png' })
+      await expect(
+        galleryItem(page, keptId).getByTestId('gallery-item-name'),
+      ).toHaveText('kept.png')
 
       const presented = await pageApi(
         page,
@@ -432,9 +439,13 @@ test.describe
       await syncPcUntil(api, () => existsSync(pcCopy(keptId)))
       // The built-in video deleted from the web app: gone here too.
       await syncPcUntil(api, () => !existsSync(pcCopy(BUILT_IN_VIDEO.id)))
-      const listed = (
-        (await (await api.get(MEDIA_API)).json()).data as BackgroundMedia[]
-      ).map((item) => item.id)
+      const pcGallery = (await (await api.get(MEDIA_API)).json())
+        .data as BackgroundMedia[]
+      // The web app's upload keeps its name on the PC too.
+      expect(pcGallery.find((item) => item.id === keptId)?.name).toBe(
+        'kept.png',
+      )
+      const listed = pcGallery.map((item) => item.id)
       expect(listed).toEqual(expect.arrayContaining([jpegId, webmId, keptId]))
       // Deleted from the web app: gone here too.
       expect(listed.filter((id) => id.endsWith('.png'))).toEqual([keptId])

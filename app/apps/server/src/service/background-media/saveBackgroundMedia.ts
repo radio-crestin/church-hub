@@ -10,8 +10,10 @@ import {
   matchesMediaSignature,
 } from './matchesMediaSignature'
 import { readFileStart } from './readFileStart'
+import { sanitizeMediaName } from './sanitizeMediaName'
 import { toBackgroundMedia } from './toBackgroundMedia'
 import type { BackgroundMedia, SaveBackgroundMediaInput } from './types'
+import { upsertMediaName } from './upsertMediaName'
 import { writeLimitedStreamToFile } from './writeLimitedStreamToFile'
 import { createLogger } from '../../utils/logger'
 
@@ -76,7 +78,12 @@ export async function saveBackgroundMedia(
   const finalPath = join(dir, id)
   await rename(tempPath, finalPath)
   const { mtimeMs } = await stat(finalPath)
+  const originalName = sanitizeMediaName(input.originalName)
+  if (originalName) upsertMediaName(id, originalName)
 
   logger.info(`Saved background ${type.kind} ${id} (${size} bytes, ${name})`)
-  return toBackgroundMedia(id, size, mtimeMs)
+  return {
+    ...toBackgroundMedia(id, size, mtimeMs),
+    ...(originalName && { name: originalName }),
+  }
 }

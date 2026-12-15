@@ -131,6 +131,59 @@ test.describe('Login from the LAN', () => {
     }
   })
 
+  test('switching to a passwordless account from the account menu asks for the code the desktop app shows', async ({
+    browser,
+    page: desktop,
+    request,
+  }) => {
+    const users = (
+      (await (await request.get('/api/auth/local-users')).json()) as {
+        data: LocalUser[]
+      }
+    ).data
+    const superAdmin = users.find((u) => u.isSuperAdmin) as LocalUser
+    const name = `LAN switcher ${Date.now()}`
+    const created = await request.post('/api/users', {
+      data: {
+        name,
+        permissions: ['songs.view', 'control_room.view'],
+        password: PASSWORD,
+      },
+    })
+    const userId = (await created.json()).data.user.id as number
+
+    await setAppLanguage(desktop, 'en')
+    await desktop.goto('/')
+    await expect(desktop.getByRole('heading', { name: 'Welcome' })).toBeHidden()
+
+    const remote = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    const page = await remote.newPage()
+    try {
+      await openLoginFromLan(page)
+      await page.getByRole('button', { name: new RegExp(name) }).click()
+      await page.locator('#login-password').fill(PASSWORD)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expectSignedInOnPresent(page, name)
+
+      await page.getByRole('button', { name: 'Account' }).click()
+      const menu = page.getByRole('menu')
+      await menu.getByRole('button', { name: superAdmin.name }).click()
+      await expect(menu).toContainText('Look for a 6-digit code')
+      const shown = desktop.getByTestId('login-pairing-code')
+      await expect(shown).toHaveText(/^\d{6}$/)
+      await menu
+        .getByTestId('account-menu-secret')
+        .fill((await shown.textContent()) as string)
+      await menu.getByRole('button', { name: 'Sign in' }).click()
+      await expectSignedInOnPresent(page, superAdmin.name)
+    } finally {
+      await remote.close()
+      await request.delete(`/api/users/${userId}`)
+    }
+  })
+
   test('ten wrong passwords from another device make the account wait; the desktop never waits', async ({
     browser,
     request,

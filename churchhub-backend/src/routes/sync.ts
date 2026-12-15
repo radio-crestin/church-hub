@@ -219,7 +219,7 @@ sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
   const store = createSyncStore(c.env)
   const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
-  const state = await revokeDevice(store, who.churchId, c.req.param('deviceId'))
+  const { state } = await revokeDevice(store, who.churchId, c.req.param('deviceId'))
   return c.json({ revoked: true, ...readLocation(store, state) })
 })
 

@@ -71,7 +71,6 @@ export function ScenesSettingsPage() {
   return (
     <SettingsSubpage
       title={t('scenes.title')}
-      description={t('scenes.subtitle')}
       testId="scenes-settings-page"
       actions={
         <Button
@@ -139,7 +138,7 @@ export function ScenesSettingsPage() {
                   setShowAddForm(false)
                   setNewSceneName('')
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
+                className="flex h-9 touch:h-11 touch:w-11 w-9 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
               >
                 <X size={16} strokeWidth={1.5} />
               </button>

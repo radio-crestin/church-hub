@@ -32,7 +32,7 @@ export function SegmentedTabs({
           aria-selected={tab.id === activeId}
           data-testid={`${testIdPrefix}-${tab.id}`}
           onClick={() => onChange(tab.id)}
-          className={`flex flex-1 min-w-0 items-center justify-center gap-1.5 px-2 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`flex flex-1 min-w-0 items-center justify-center gap-1.5 px-2 py-2 touch:min-h-11 rounded-md text-sm font-medium transition-colors ${
             tab.id === activeId
               ? 'bg-selected text-fg'
               : 'text-fg-label hover:text-fg'

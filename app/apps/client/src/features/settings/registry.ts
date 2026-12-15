@@ -579,6 +579,15 @@ export function findParentPage(
   return subpage ?? { to: item.to, labelKey: `settings:${item.labelKey}` }
 }
 
+/** The `namespace:key` i18n key of the settings page `pathname` is, if any. */
+export function settingsPageLabelKey(pathname: string): string | undefined {
+  const item = findItemForPath(pathname)
+  if (!item) return undefined
+  return (
+    findSubpageForPath(item, pathname)?.labelKey ?? `settings:${item.labelKey}`
+  )
+}
+
 /** Look up a single item by id (used by the per-route guard). */
 export function findItemById(id: string): SettingsNavItemDef | undefined {
   for (const group of SETTINGS_GROUPS) {

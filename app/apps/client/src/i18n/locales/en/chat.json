@@ -1,6 +1,5 @@
 {
   "title": "Messages",
-  "description": "Between the worship team and the control room.",
   "empty": {
     "title": "No messages yet.",
     "hint": "Write to the control room or the worship team. Messages are kept for 30 days."

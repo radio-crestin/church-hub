@@ -85,6 +85,61 @@ test.describe('Songs on a phone', () => {
     await expect(tabs).toBeHidden()
   })
 
+  test('every tab shows its whole name, "Presentations" too', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await page.addInitScript(() => {
+      window.localStorage.setItem('church-hub-language', 'en')
+    })
+    await page.goto('/songs?fromSong=true')
+    await expect(page.getByTestId('mobile-tab-schedules')).toBeVisible()
+    // The labels only: an unread dot spills out of its icon on purpose.
+    for (const label of await page
+      .getByTestId('mobile-tab-bar')
+      .locator('span')
+      .filter({ hasText: /\S/ })
+      .all()) {
+      const clipped = await label.evaluate(
+        (el) => el.scrollWidth > el.clientWidth,
+      )
+      expect(clipped, await label.innerText()).toBe(false)
+    }
+  })
+
+  test('the preview stays in view while a lower verse is shown', async ({
+    page,
+    request,
+  }) => {
+    await onPhone(page)
+    await page.goto(`/songs/${songId}`)
+    const stage = page.getByTestId('song-phone-stage')
+    await expect(stage).toBeVisible()
+    // The song page has its own controls in place of the tab bar.
+    await expect(page.getByTestId('song-phone-controls')).toBeInViewport()
+    await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
+
+    const lastVerse = page.getByText('Strofa 4 rândul unu')
+    await lastVerse.scrollIntoViewIfNeeded()
+    await lastVerse.click()
+    await expect.poll(() => presentedSlideIndex(request)).toBe(3)
+
+    // Scrolled down to verse 4, the preview is still on screen, shrunk.
+    await expect(page.getByTestId('workspace-pinned')).toHaveAttribute(
+      'data-stuck',
+      'true',
+    )
+    await expect(stage).toBeInViewport()
+    await expect(stage).toContainText('Strofa 4 rândul unu')
+
+    await page.getByTestId('song-phone-prev').click()
+    await expect.poll(() => presentedSlideIndex(request)).toBe(2)
+    await page.getByTestId('song-phone-next').click()
+    await expect.poll(() => presentedSlideIndex(request)).toBe(3)
+    await page.getByTestId('song-phone-hide').click()
+    await expect.poll(() => presentedSlideIndex(request)).toBeNull()
+  })
+
   test('Marcaje and Programe are tabs on the songs list', async ({
     page,
     request,

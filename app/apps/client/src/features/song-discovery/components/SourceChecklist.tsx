@@ -61,7 +61,7 @@ export function SourceChecklist({
       return (
         <AlertTriangle
           aria-label={t('error.failed')}
-          className="h-4 w-4 text-amber-500"
+          className="h-4 w-4 text-warning"
         />
       )
     }

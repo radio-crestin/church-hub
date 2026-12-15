@@ -1,6 +1,15 @@
 import { AwsClient } from 'aws4fetch'
 import type { BackupBucketSettings } from '../backupSettings'
+import { completeMultipartOnce } from './completeMultipartOnce'
+import { CONDITION_FAILED, putConditionally } from '../../utils/putConditionally'
 import { putIfMatch } from '../../utils/putIfMatch'
+import { StoreRequestError } from '../../utils/StoreRequestError'
+import {
+  LONG_CALL_MS,
+  putDeadlineMs,
+  SHORT_CALL_MS,
+  storeSignal,
+} from '../../utils/storeDeadline'
 import { trimTrailingSlashes } from '../../utils/trimTrailingSlashes'
 
 /** How long a presigned upload-part or download URL works. */
@@ -68,8 +77,6 @@ export interface BackupBucket {
   presignGet(key: string): Promise<string>
 }
 
-const CONDITION_FAILED = new Set([409, 412])
-
 function decodeXml(text: string): string {
   return text
     .replace(/&lt;/g, '<')
@@ -91,20 +98,32 @@ const tag = (xml: string, name: string) =>
   xml.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1]
 
 /**
+ * The status an error in a 200 completion answer stands for: S3 sends
+ * InternalError and the like that way when completing fails late (the
+ * outcome is unknown); NoSuchUpload means the upload is gone.
+ */
+function lateErrorStatus(code: string): number {
+  if (code === 'NoSuchUpload') return 404
+  return /^(InternalError|SlowDown|ServiceUnavailable)$/.test(code) ? 503 : 400
+}
+
+/**
  * The private bucket the encrypted backups live in, on any S3-compatible
  * store with multipart uploads and conditional writes (R2, AWS S3, MinIO),
  * path-style and signed with SigV4. Errors carry only the operation, the
  * status and S3's error code: never an object key.
  */
 export function createBackupBucket(settings: BackupBucketSettings): BackupBucket {
-  const client = new AwsClient({
+  const credentials = {
     accessKeyId: settings.accessKeyId,
     secretAccessKey: settings.secretAccessKey,
     service: 's3',
     region: settings.region,
-    // A few quick retries on 5xx, not aws4fetch's default ten with backoff.
-    retries: 3,
-  })
+  }
+  // A few quick retries on 5xx, not aws4fetch's default ten with backoff.
+  const client = new AwsClient({ ...credentials, retries: 3 })
+  // Conditional writes: one request per try, never resent by the client.
+  const onceClient = new AwsClient({ ...credentials, retries: 0 })
   const urlOf = (endpoint: string, key = '') => {
     const base = `${trimTrailingSlashes(endpoint)}/${settings.bucket}`
     return key ? `${base}/${key.split('/').map(encodeURIComponent).join('/')}` : base
@@ -117,19 +136,27 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     return url.toString()
   }
 
+  /** One call, within its deadline; `once`: sent once, whatever the answer. */
   const send = async (
     operation: string,
     url: string,
     init: RequestInit,
-    allowed: (status: number) => boolean = () => false
+    {
+      allowed = () => false,
+      timeoutMs = SHORT_CALL_MS,
+      once = false,
+    }: { allowed?: (status: number) => boolean; timeoutMs?: number; once?: boolean } = {}
   ): Promise<Response> => {
-    const response = await client.fetch(url, init)
+    const response = await (once ? onceClient : client).fetch(url, {
+      ...init,
+      signal: storeSignal(timeoutMs),
+    })
     if (response.ok || response.status === 404 || allowed(response.status)) {
       return response
     }
     const body = await response.text().catch(() => '')
     const code = body.match(/<Code>([A-Za-z0-9.]{1,64})<\/Code>/)?.[1] ?? 'unknown'
-    throw new Error(`S3 ${operation} failed: ${response.status} ${code}`)
+    throw new StoreRequestError(operation, response.status, code)
   }
 
   const presign = async (
@@ -159,47 +186,70 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     return response.status === 404 ? null : (response.headers.get('ETag') ?? '')
   }
 
+  const sizeOf = async (key: string): Promise<number | null> => {
+    const response = await send('HeadObject', objectUrl(key), { method: 'HEAD' })
+    if (response.status === 404) return null
+    return Number(response.headers.get('Content-Length') ?? 0)
+  }
+
+  const getObject = async (key: string) => {
+    const response = await send(
+      'GetObject',
+      objectUrl(key),
+      { method: 'GET' },
+      { timeoutMs: LONG_CALL_MS }
+    )
+    if (response.status === 404) return null
+    return {
+      text: await response.text(),
+      etag: response.headers.get('ETag') ?? '',
+    }
+  }
+
   return {
-    async get(key) {
-      const response = await send('GetObject', objectUrl(key), { method: 'GET' })
-      if (response.status === 404) return null
-      return {
-        text: await response.text(),
-        etag: response.headers.get('ETag') ?? '',
-      }
-    },
+    get: getObject,
     async put(key, body, condition) {
+      const bytes = new TextEncoder().encode(body)
       const write = (header: Record<string, string>) =>
         send(
           'PutObject',
           objectUrl(key),
           {
             method: 'PUT',
-            body,
+            body: bytes,
             headers: { 'Content-Type': 'application/json', ...header },
           },
-          (status) => CONDITION_FAILED.has(status)
+          {
+            allowed: (status) => CONDITION_FAILED.has(status),
+            timeoutMs: putDeadlineMs(bytes.byteLength),
+            once: true,
+          }
         )
-      const response =
-        'ifMatch' in condition
-          ? await putIfMatch(
-              urlOf(settings.endpoint),
-              condition.ifMatch,
-              (ifMatch) => write({ 'If-Match': ifMatch }),
-              () => headEtag(key)
-            )
-          : await write({ 'If-None-Match': condition.ifNoneMatch })
+      const ifMatch = 'ifMatch' in condition ? condition.ifMatch : null
+      const response = await putConditionally({
+        body: bytes,
+        expected: ifMatch,
+        attempt: () =>
+          ifMatch
+            ? putIfMatch(
+                urlOf(settings.endpoint),
+                ifMatch,
+                (etag) => write({ 'If-Match': etag }),
+                () => headEtag(key)
+              )
+            : write({ 'If-None-Match': '*' }),
+        current: async () => {
+          const found = await getObject(key)
+          return found && { bytes: new TextEncoder().encode(found.text), etag: found.etag }
+        },
+      })
       if (CONDITION_FAILED.has(response.status)) {
         await response.body?.cancel()
         return null
       }
       return response.headers.get('ETag') ?? ''
     },
-    async size(key) {
-      const response = await send('HeadObject', objectUrl(key), { method: 'HEAD' })
-      if (response.status === 404) return null
-      return Number(response.headers.get('Content-Length') ?? 0)
-    },
+    size: sizeOf,
     async list(prefix, limit) {
       const objects: StoredObject[] = []
       let token: string | undefined
@@ -229,6 +279,8 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
     async delete(key) {
       await send('DeleteObject', objectUrl(key), { method: 'DELETE' })
     },
+    // Resent by the client after a lost answer, a creation only leaves an
+    // empty upload behind, which maintenance aborts (abortStaleUploads).
     async createMultipartUpload(key) {
       const response = await send(
         'CreateMultipartUpload',
@@ -298,18 +350,27 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
             `<Part><PartNumber>${part.partNumber}</PartNumber><ETag>${escapeXml(part.etag)}</ETag></Part>`
         )
         .join('')}</CompleteMultipartUpload>`
-      const response = await send(
-        'CompleteMultipartUpload',
-        objectUrl(key, { uploadId }),
-        { method: 'POST', body, headers: { 'Content-Type': 'application/xml' } }
-      )
-      // S3 can answer 200 with an <Error> body when completing fails late.
-      const xml = await response.text()
-      if (response.status === 404 || /<Error>/.test(xml)) {
-        const code = tag(xml, 'Code') ?? 'NoSuchUpload'
-        throw new Error(`S3 CompleteMultipartUpload failed: ${code}`)
-      }
+      await completeMultipartOnce({
+        expectedSize: parts.reduce((sum, part) => sum + part.size, 0),
+        size: () => sizeOf(key),
+        attempt: async () => {
+          const response = await send(
+            'CompleteMultipartUpload',
+            objectUrl(key, { uploadId }),
+            { method: 'POST', body, headers: { 'Content-Type': 'application/xml' } },
+            { timeoutMs: LONG_CALL_MS, once: true }
+          )
+          // S3 can answer 200 with an <Error> body when completing fails late.
+          const xml = await response.text()
+          if (response.status === 404 || /<Error>/.test(xml)) {
+            const code = tag(xml, 'Code') ?? 'NoSuchUpload'
+            const status = response.status === 404 ? 404 : lateErrorStatus(code)
+            throw new StoreRequestError('CompleteMultipartUpload', status, code)
+          }
+        },
+      })
     },
+    // A resent abort finds the upload gone (404), which send accepts.
     async abortMultipartUpload(key, uploadId) {
       await send('AbortMultipartUpload', objectUrl(key, { uploadId }), {
         method: 'DELETE',

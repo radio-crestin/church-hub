@@ -368,21 +368,22 @@ export function EditAsTextModal({
           const invalidEntries: string[] = []
 
           for (const entryText of entries) {
-            // Parse format: "PersonName - Reference"
-            const vtMatch = entryText.match(/^(.+?)\s*[-–—]\s*(.+)$/)
-
-            if (!vtMatch) {
+            // "PersonName - Reference", or a reference alone ("Ioan
+            // 3:16-18" has a dash of its own, so it is tried first).
+            const alone = parsePassageRange({ input: entryText, books })
+            const vtMatch =
+              alone.status === 'valid'
+                ? null
+                : entryText.match(/^(.+?)\s*[-–—]\s*(.+)$/)
+            if (alone.status !== 'valid' && !vtMatch) {
               invalidEntries.push(entryText)
               continue
             }
 
-            const personName = vtMatch[1].trim()
-            const reference = vtMatch[2].trim()
-
-            const parsed = parsePassageRange({
-              input: reference,
-              books,
-            })
+            const personName = vtMatch ? vtMatch[1].trim() : ''
+            const parsed = vtMatch
+              ? parsePassageRange({ input: vtMatch[2].trim(), books })
+              : alone
 
             if (parsed.status === 'valid') {
               vtEntries.push({
@@ -628,20 +629,20 @@ export function EditAsTextModal({
               )}
 
               {!plainView && validationErrors.length > 0 && (
-                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3 space-y-2">
-                  <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium">
+                <div className="bg-warning-tint border border-warning/40 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center gap-2 text-warning font-medium">
                     <AlertCircle className="w-4 h-4" strokeWidth={1.5} />
                     <span>{t('editAsText.validationErrors')}</span>
                   </div>
-                  <div className="text-sm text-amber-600 dark:text-amber-300 space-y-1">
+                  <div className="text-sm text-fg-body space-y-1">
                     {validationErrors.map((error, idx) => (
                       <div key={`${error.lineNumber}-${idx}`}>
                         {t('editAsText.lineError', {
                           line: error.lineNumber,
                           message: error.message,
                         })}{' '}
-                        <span className="font-mono text-amber-800 dark:text-amber-200">
-                          "{error.content}"
+                        <span className="font-mono text-fg">
+                          {t('editAsText.quotedLine', { text: error.content })}
                         </span>
                       </div>
                     ))}

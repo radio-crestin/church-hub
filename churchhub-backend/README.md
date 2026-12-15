@@ -24,7 +24,7 @@ This worker provides a stateless OAuth flow using:
 | `/auth/drive/callback` | GET | Handles Google callback, returns tokens (+ account email) |
 | `/auth/drive/refresh` | POST | Refreshes a Drive access token |
 | `/health` | GET | Health check endpoint |
-| `/health/ready` | GET | Readiness: 503 `{status:"starting"}` while the Node runtime's startup sync probe is pending, else 200 with `sync`: `enabled`, `disabled` (the probe failed; /sync answers 503) or `off`. Always ready on the Worker. Use it for readiness/startup probes and `/health` for liveness |
+| `/health/ready` | GET | Readiness: 503 `{status:"starting"}` while the Node runtime's startup sync probe is pending (at most about 2 min: each probe has a 20 s deadline, retried after 2, 10 and 30 s), else 200 with `sync`: `enabled`, `disabled` (every startup probe failed; /sync answers 503 and the probe runs again every 5 min until one passes) or `off`. Always ready on the Worker. Use it for readiness/startup probes and `/health` for liveness |
 | `/sync/*` | GET, POST, PUT, DELETE | Cloud sync service (see below); documented at `/sync/openapi.json`, rendered at `/sync/docs` |
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |

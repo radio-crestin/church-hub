@@ -9,6 +9,7 @@ import './shims/globals'
 import { answerDurably } from './answerDurably'
 import { bootBrowserServer, prefetchChurchStart } from './bootBrowserServer'
 import { DatabaseHeldError, releaseStorage, type Storage } from './database'
+import { startDemoStandIns } from './demo/startDemoStandIns'
 import { fillLibrary, stopFillingLibrary } from './fillLibrary'
 import { forgetChurchFiles } from './forgetChurchFiles'
 import { needsChurchPc, needsChurchPcInDemo } from './pcOnlyRoutes'
@@ -76,6 +77,7 @@ async function start(message: StartMessage): Promise<void> {
       createFetchHandler(),
       (answer) => answerDurably(booted.storage, answer),
       isDemo ? needsChurchPcInDemo : needsChurchPc,
+      isDemo ? startDemoStandIns() : undefined,
     )
     session = createTunnelSession(post, target)
     post({
