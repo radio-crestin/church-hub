@@ -55,9 +55,9 @@ test.describe('Songs on a phone', () => {
     await request.delete(`/api/songs/${songId}`).catch(() => {})
   })
 
-  test('the tab bar leads to every page, and only on a phone', async ({
-    page,
-  }) => {
+  test('the tab bar leads to every page, and only on a phone', {
+    tag: '@smoke',
+  }, async ({ page }) => {
     await onPhone(page)
     await page.goto('/songs?fromSong=true')
     const tabs = page.getByTestId('mobile-tab-bar')

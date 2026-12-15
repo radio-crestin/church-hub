@@ -18,6 +18,7 @@
     "preview": "vite preview",
     "size:public": "bun scripts/check-public-bundle-size.ts",
     "test:e2e": "npx playwright test",
+    "test:smoke": "bun scripts/test-smoke.ts",
     "test:e2e:ui": "npx playwright test --ui",
     "test:e2e:headed": "npx playwright test --headed"
   },
