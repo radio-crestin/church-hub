@@ -1811,6 +1811,7 @@ function BiblePage() {
             )
           }
           title={bibleLocationName(currentLocation, locationNames)}
+          actionsBelowOnPhone
           // In the song page's order: what is on screen, proposals, the
           // bookmark, the ⋯ menu, then proposing a change.
           actions={

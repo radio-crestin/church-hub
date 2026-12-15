@@ -189,6 +189,35 @@ test.describe('A permission per page', () => {
     await user.context().close()
   })
 
+  test("Livestream's warm-up skips the setup the user can't read", async ({
+    browser,
+    page,
+    request,
+  }) => {
+    const user = await pageAs(browser, page, request, [
+      'songs.view',
+      'livestream.use',
+    ])
+    // The broadcast and OBS's scenes are refused without settings.view.
+    const refusedReads: string[] = []
+    user.on('request', (sent) => {
+      if (
+        /\/api\/livestream\/(obs\/scenes|youtube\/broadcast)/.test(sent.url())
+      )
+        refusedReads.push(sent.url())
+    })
+    // The idle warm-up, then the page's own loader.
+    const warmed = user.waitForRequest(/\/api\/livestream\/source\/config/)
+    await user.goto('/songs')
+    await warmed
+    await user.goto('/livestream')
+    await expect(
+      user.getByRole('heading', { name: 'Livestream', exact: true }),
+    ).toBeVisible()
+    expect(refusedReads).toEqual([])
+    await user.context().close()
+  })
+
   test("a screen of this computer, with no session, still shows what's live", async ({
     browser,
     request,
