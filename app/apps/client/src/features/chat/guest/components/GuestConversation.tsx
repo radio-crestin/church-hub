@@ -5,6 +5,7 @@ import { GuestNotice } from './GuestNotice'
 import { ChatConversationView } from '../../components/ChatConversationView'
 import type { ChatMessage } from '../../types'
 import { useGuestChat } from '../hooks/useGuestChat'
+import { useGuestUnreadTitle } from '../hooks/useGuestUnreadTitle'
 import type { GuestChatServer } from '../service/guestChatApi'
 
 interface GuestConversationProps {
@@ -27,6 +28,7 @@ export function GuestConversation({
     (message: ChatMessage) => message.guest && message.senderName === name,
     [name],
   )
+  useGuestUnreadTitle(chat.messages, isMine, roomName)
   if (chat.refused) return <GuestNotice kind="refused" />
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 p-3">
@@ -43,7 +45,7 @@ export function GuestConversation({
         <button
           type="button"
           onClick={onChangeName}
-          className="shrink-0 rounded text-sm text-fg-label underline underline-offset-2 hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="shrink-0 rounded text-sm text-fg-label underline underline-offset-2 hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus max-md:min-h-11"
         >
           {t('guest.changeName')}
         </button>

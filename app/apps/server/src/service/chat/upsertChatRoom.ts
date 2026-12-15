@@ -1,4 +1,4 @@
-import { findChatRoom } from './listChatRooms'
+import { listChatRooms } from './listChatRooms'
 import type { ChatRoom } from './types'
 import { getRawDatabase } from '../../db'
 
@@ -12,11 +12,14 @@ export function upsertChatRoom(room: {
     const { lastInsertRowid } = db
       .query('INSERT INTO chat_rooms (name, created_at) VALUES (?, ?)')
       .run(room.name, Date.now())
-    return findChatRoom(Number(lastInsertRowid))
+    return roomOf(Number(lastInsertRowid))
   }
   db.query('UPDATE chat_rooms SET name = ? WHERE id = ?').run(
     room.name,
     room.id,
   )
-  return findChatRoom(room.id)
+  return roomOf(room.id)
 }
+
+const roomOf = (id: number) =>
+  listChatRooms().find((room) => room.id === id) ?? null

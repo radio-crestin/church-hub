@@ -25,13 +25,17 @@ export interface ChatRoom {
   id: number
   name: string
   createdAt: number
-  /** Its newest message, for the unread marks; null when it has none. */
+  /** Its newest message (its text cut short); null when it has none. */
   last: {
     id: number
     senderId: number | null
+    senderName: string
     guest: boolean
+    text: string
     createdAt: number
   } | null
+  /** Messages from others not read yet on this device. */
+  unread: number
 }
 
 /** A secret link to one room, for someone without an account. */

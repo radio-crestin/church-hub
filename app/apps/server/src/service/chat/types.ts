@@ -29,13 +29,17 @@ export interface ChatRoom {
   name: string
   /** Unix time, ms. */
   createdAt: number
-  /** The room's newest message, for the unread marks; null when it has none. */
+  /** The room's newest message (its text cut short); null when it has none. */
   last: {
     id: number
     senderId: number | null
+    senderName: string
     guest: boolean
+    text: string
     createdAt: number
   } | null
+  /** Messages from others the reader hasn't read yet (see listChatRooms). */
+  unread: number
 }
 
 /** A secret link to one room, for someone without an account. */

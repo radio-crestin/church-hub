@@ -1,4 +1,10 @@
-import { readAfterId, readChatName, readChatText, readJson } from './chat-body'
+import {
+  readAfterId,
+  readChatName,
+  readChatText,
+  readJson,
+  readMarks,
+} from './chat-body'
 import { CHAT_PERMISSIONS } from './chat-permissions'
 import {
   type CheckPermission,
@@ -36,7 +42,7 @@ const LINK_PATH = /^\/api\/chat\/links\/([\w-]+)$/
  * The church's chat rooms (`chat.use` to read and write, `chat.manage` for
  * the rest; guests have routes/chat-guest.ts):
  *
- * - GET    /api/chat/rooms                       every room, with its newest message
+ * - GET    /api/chat/rooms?read=<room>:<id>,…    every room: its newest message, what is unread
  * - POST   /api/chat/rooms { name }              a new room
  * - PATCH  /api/chat/rooms/:id { name }          renames it
  * - DELETE /api/chat/rooms/:id                   deletes it, its messages and links
@@ -68,7 +74,13 @@ export async function handleChatRoutes(
   if (refused) return handleCors(req, refused)
 
   if (url.pathname === '/api/chat/rooms') {
-    if (req.method === 'GET') return respond(200, { data: listChatRooms() })
+    if (req.method === 'GET') {
+      const marks = readMarks(url)
+      if (!marks)
+        return respond(400, { error: 'read must be room:message pairs' })
+      const reader = { userId: context?.userId ?? null, marks }
+      return respond(200, { data: listChatRooms(reader) })
+    }
     return createRoom(await readJson(req), respond)
   }
   const linkId = url.pathname.match(LINK_PATH)?.[1]

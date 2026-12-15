@@ -88,13 +88,20 @@ const room = {
       type: 'object',
       nullable: true,
       description:
-        'The room’s newest message, for unread marks; null when empty',
+        'The room’s newest message (its text cut to 120 characters), for notifications; null when empty',
       properties: {
         id: { type: 'integer' },
         senderId: { type: 'integer', nullable: true },
+        senderName: { type: 'string' },
         guest: { type: 'boolean' },
+        text: { type: 'string' },
         createdAt: { type: 'integer' },
       },
+    },
+    unread: {
+      type: 'integer',
+      description:
+        'Messages from others after the reader’s mark in `read` (with no mark: from the last 12 hours)',
     },
   },
 }
@@ -159,10 +166,21 @@ export const chatPaths = {
       tags,
       summary: 'List the rooms',
       description:
-        'Every room, oldest first, each with its newest message. Every user with `chat.use` sees all of them. When anything in the chat changes, pages receive `chat_changed` over the WebSocket (nothing in it) and ask again. Needs `chat.use`.',
+        'Every room, oldest first, each with its newest message and how many messages from others the reader hasn’t read on this device. Every user with `chat.use` sees all of them. When anything in the chat changes, pages receive `chat_changed` over the WebSocket (nothing in it) and ask again. Needs `chat.use`.',
       security,
+      parameters: [
+        {
+          name: 'read',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', example: '1:40,3:12' },
+          description:
+            'The last message read in each room on this device, as `<room id>:<message id>` pairs (at most 200)',
+        },
+      ],
       responses: {
         '200': data('The rooms', { type: 'array', items: room }),
+        '400': { description: '`read` is not room:message pairs' },
         ...refused('chat.use'),
       },
     },

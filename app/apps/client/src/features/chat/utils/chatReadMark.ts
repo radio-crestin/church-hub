@@ -30,6 +30,16 @@ export function writeChatMark(
   changed()
 }
 
+/** Every room's mark of a user, as the rooms list asks (`<room>:<message>,…`). */
+export function readChatMarks(userKey: string): string {
+  const prefix = keyFor(userKey, 0).slice(0, -1)
+  return Object.keys(localStorage)
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => `${key.slice(prefix.length)}:${localStorage.getItem(key)}`)
+    .filter((pair) => /^\d+:\d+$/.test(pair))
+    .join(',')
+}
+
 /** The marks' version, for useSyncExternalStore. */
 export const chatMarksVersion = () => version
 

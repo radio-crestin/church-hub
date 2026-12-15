@@ -2,7 +2,6 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { NativeSelect } from '~/ui/select'
-import { useRoomHasUnread } from '../hooks/useChatUnreadCount'
 import type { ChatRoom } from '../types'
 
 interface ChatRoomSelectProps {
@@ -19,12 +18,11 @@ export function ChatRoomSelect({
 }: ChatRoomSelectProps) {
   const { t } = useTranslation('chat')
   const id = useId()
-  const hasUnread = useRoomHasUnread()
   const options = rooms.map((room) => ({
     value: String(room.id),
     label:
-      room.id !== currentId && hasUnread(room)
-        ? t('rooms.withUnread', { name: room.name })
+      room.unread > 0
+        ? t('rooms.withUnread', { name: room.name, count: room.unread })
         : room.name,
   }))
   return (

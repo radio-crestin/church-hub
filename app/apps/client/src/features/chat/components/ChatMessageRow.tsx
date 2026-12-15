@@ -21,7 +21,7 @@ export function ChatMessageRow({
     hour: 'numeric',
     minute: '2-digit',
   }).format(message.createdAt)
-  const guest = message.guest ? ` · ${t('guest.badge')}` : ''
+  const guest = message.guest && !isMine ? ` · ${t('guest.badge')}` : ''
   return (
     <li
       data-testid="chat-message"
@@ -32,7 +32,7 @@ export function ChatMessageRow({
       {showSender && (
         <span className="flex items-center gap-1.5 text-xs text-fg-hint">
           <span className="font-medium text-fg-label">{sender}</span>
-          {message.guest && (
+          {message.guest && !isMine && (
             <span
               data-testid="chat-guest-badge"
               className="rounded border border-line px-1 leading-4 text-fg-label"

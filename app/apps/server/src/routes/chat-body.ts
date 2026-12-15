@@ -31,6 +31,24 @@ export function readAfterId(url: URL): number | null {
   return AFTER_ID.test(after) ? Number(after) : null
 }
 
+const MARKS = /^(?:\d{1,15}:\d{1,15})(?:,\d{1,15}:\d{1,15}){0,199}$/
+
+/**
+ * The `read` query parameter: the last message read in each room on the
+ * device (`<room>:<message>,…`, none when left out), or null when malformed.
+ */
+export function readMarks(url: URL): Map<number, number> | null {
+  const read = url.searchParams.get('read') ?? ''
+  if (!read) return new Map()
+  if (!MARKS.test(read)) return null
+  return new Map(
+    read.split(',').map((pair) => {
+      const [room, message] = pair.split(':')
+      return [Number(room), Number(message)] as const
+    }),
+  )
+}
+
 /** A JSON body, or null when there is none or it isn't JSON. */
 export const readJson = (req: Request): Promise<unknown> =>
   req.json().catch(() => null)

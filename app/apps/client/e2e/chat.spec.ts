@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { markAllChatRead } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
 import { rawRequest } from './helpers/raw-request'
 import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
@@ -15,7 +16,7 @@ import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAcco
  * Messages: a singer of the worship team writes to the control room; the
  * operator sees it unread in the sidebar and under the Control Room's queue
  * and answers from there; the singer reads the answer, on a phone
- * too, where "More" carries the unread dot. Someone without `chat.use` has
+ * too, where the Messages tab carries the unread count. Someone without `chat.use` has
  * no Messages page.
  */
 
@@ -50,27 +51,12 @@ async function signIn(
   return page
 }
 
-/**
- * Opens Messages and waits until they count as read: the suite's server
- * keeps the messages other specs sent. The list shows first, and its read
- * mark is saved just after (an effect, in localStorage): leaving before
- * that leaves them unread.
- */
+/** Opens Messages with every room read on this device. */
 async function readAll(page: Page, base = '') {
   await page.goto(`${base}/chat`)
-  const last = page.getByTestId('chat-message').last()
-  const empty = page.getByText(/^(No messages yet\.|Niciun mesaj încă\.)$/)
-  await expect(last.or(empty)).toBeVisible()
-  if ((await last.count()) === 0) return
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        Object.keys(localStorage).some((key) =>
-          key.startsWith('church-hub:chat-read:'),
-        ),
-      ),
-    )
-    .toBe(true)
+  await expect(page.getByTestId('chat-conversation')).toBeVisible()
+  await markAllChatRead(page)
+  await expect(page.getByTestId('chat-conversation')).toBeVisible()
 }
 
 test.afterAll(async ({ request }) => {
@@ -130,7 +116,7 @@ test('the worship team writes, the operator answers from the Control Room', asyn
   }
 })
 
-test('on a phone, a new message puts a dot on More and a badge on Messages', async ({
+test('on a phone, a new message puts a badge on the Messages tab', async ({
   browser,
   request,
   baseURL,
@@ -143,29 +129,32 @@ test('on a phone, a new message puts a dot on More and a badge on Messages', asy
   try {
     await readAll(phone, lanBaseUrl())
     await phone.goto(`${lanBaseUrl()}/songs`)
-    await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
+    await expect(phone.getByTestId('mobile-tab-chat')).toBeVisible()
+    await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveCount(0)
 
     const rooms = (await (await request.get('/api/chat/rooms')).json()).data
-    const sent = await rawRequest(
-      baseURL as string,
-      `/api/chat/rooms/${rooms[0].id}/messages`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-User-Auth': operator.token,
+    for (const text of ['Start in 2 minutes', 'Verse 2 first']) {
+      const sent = await rawRequest(
+        baseURL as string,
+        `/api/chat/rooms/${rooms[0].id}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-User-Auth': operator.token,
+          },
+          body: JSON.stringify({ text: `${text} ${Date.now()}` }),
         },
-        body: JSON.stringify({ text: `Start in 2 minutes ${Date.now()}` }),
-      },
-    )
-    expect(sent.status).toBe(201)
+      )
+      expect(sent.status).toBe(201)
+    }
 
-    await expect(phone.getByTestId('mobile-tab-more-unread')).toBeVisible()
-    await phone.getByTestId('mobile-tab-more').click()
-    await expect(phone.getByTestId('sidebar-unread-chat')).toHaveText('1')
-    await phone.getByTestId('sidebar-link-chat').click()
-    await expect(phone.getByTestId('chat-conversation')).toBeVisible()
+    await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveText('2')
+    // Messages has its tab: nothing waits under More.
     await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
+    await phone.getByTestId('mobile-tab-chat').click()
+    await expect(phone.getByTestId('chat-conversation')).toBeVisible()
+    await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveCount(0)
   } finally {
     await phone.context().close()
   }

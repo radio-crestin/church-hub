@@ -6,7 +6,11 @@ export { deleteChatRoomMessages } from './deleteChatRoomMessages'
 export { deleteOldChatMessages } from './deleteOldChatMessages'
 export { findChatLink, listChatLinks } from './listChatLinks'
 export { listChatMessages } from './listChatMessages'
-export { findChatRoom, listChatRooms } from './listChatRooms'
+export {
+  type ChatReader,
+  findChatRoom,
+  listChatRooms,
+} from './listChatRooms'
 export { startChatCleanup } from './startChatCleanup'
 export {
   CHAT_LINK_TTL_MS,

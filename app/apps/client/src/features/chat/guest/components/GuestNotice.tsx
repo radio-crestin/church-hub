@@ -10,7 +10,9 @@ export function GuestNotice({ kind }: { kind: 'refused' | 'unreachable' }) {
       data-testid={`chat-guest-${kind}`}
       className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center"
     >
-      <p className="text-base font-medium text-fg">{t(`guest.${kind}Title`)}</p>
+      <h1 className="text-base font-medium text-fg">
+        {t(`guest.${kind}Title`)}
+      </h1>
       <p className="text-sm text-fg-label">{t(`guest.${kind}Hint`)}</p>
       {kind === 'unreachable' && (
         <Button

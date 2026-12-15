@@ -159,7 +159,9 @@ export function SidebarItem({
     <>
       <span className="relative flex flex-shrink-0">
         {renderIcon()}
-        {unreadCount && isCollapsed && <UnreadDot pageId={pageId} />}
+        {unreadCount && isCollapsed && (
+          <UnreadDot pageId={pageId} count={unreadCount} />
+        )}
       </span>
       {/* Mobile: always show label, Desktop: respect isCollapsed */}
       <span className="text-sm font-medium md:hidden">{label}</span>

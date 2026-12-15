@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect } from '@playwright/test'
+import { type APIRequestContext, expect, type Page } from '@playwright/test'
 
 import { rawRequest } from './raw-request'
 
@@ -101,4 +101,31 @@ export async function addChatUser(
   const { data } = await res.json()
   created.push(data.user.id)
   return { id: data.user.id as number, name, token: data.token as string }
+}
+
+/**
+ * Marks every room read on this page's device, as having opened each: the
+ * suite's server keeps the messages other specs sent (from the last 12
+ * hours, they count as unread on a new device). The page must be signed in.
+ */
+export async function markAllChatRead(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const me = (await (await fetch('/api/auth/me')).json()).data as {
+      id: number
+    }
+    const rooms = (await (await fetch('/api/chat/rooms')).json()).data as {
+      id: number
+      last: { id: number } | null
+    }[]
+    const userKey = String(me.id)
+    for (const room of rooms) {
+      if (room.last) {
+        localStorage.setItem(
+          `church-hub:chat-read:${userKey}:${room.id}`,
+          String(room.last.id),
+        )
+      }
+    }
+  })
+  await page.reload()
 }

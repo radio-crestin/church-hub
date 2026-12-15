@@ -37,8 +37,9 @@
     "clear": "Clear messages",
     "delete": "Delete room",
     "lastRoom": "The last room can’t be deleted.",
-    "unread": "New messages",
-    "withUnread": "{{name}} • new",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages",
+    "withUnread": "{{name}} ({{count}})",
     "clearConfirm": {
       "title": "Clear the messages in “{{name}}”?",
       "message": "Every message in this room is deleted for everyone. The room stays."
@@ -91,5 +92,20 @@
     "unreachableTitle": "The church computer can’t be reached.",
     "unreachableHint": "It may be turned off. Try again later.",
     "retry": "Try again"
+  },
+  "notify": {
+    "settingsTitle": "Notifications",
+    "enabled": "Notify me of new messages",
+    "enabledHint": "On this device. Never for your own messages, nor for the room you’re reading.",
+    "sound": "Play a sound",
+    "soundHint": "The system’s notification sound, with each notification.",
+    "systemAsk": "Allow notifications to hear of new messages while you work in another app.",
+    "systemAllow": "Allow notifications",
+    "systemDenied": "Notifications are blocked in this browser’s settings. New messages still show in the app while it’s open.",
+    "systemUnsupported": "The app tells you of new messages while it’s open.",
+    "title": "New message in {{room}}",
+    "body": "{{sender}}: {{text}}",
+    "fromGuest": "{{sender}} (guest)",
+    "open": "Open"
   }
 }

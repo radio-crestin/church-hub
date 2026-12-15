@@ -44,6 +44,8 @@ export function GuestChatPage({ server }: { server: GuestChatServer }) {
   return (
     <main
       data-testid="chat-guest-page"
+      // The loading page stays over it until the room is known.
+      data-app-pending={room.kind === 'loading' || undefined}
       className="flex h-dvh flex-col bg-app text-fg"
     >
       {room.kind === 'loading' ? null : room.kind !== 'open' ? (

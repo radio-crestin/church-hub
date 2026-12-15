@@ -1,8 +1,8 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { CountBadge } from '~/ui/badge'
 import { Button } from '~/ui/button'
-import { useRoomHasUnread } from '../hooks/useChatUnreadCount'
 import type { ChatRoom } from '../types'
 
 interface ChatRoomListProps {
@@ -13,7 +13,7 @@ interface ChatRoomListProps {
   onNew?: () => void
 }
 
-/** The rooms beside the conversation, on a wide screen; a dot marks what is new. */
+/** The rooms beside the conversation, on a wide screen, each with what is unread. */
 export function ChatRoomList({
   rooms,
   currentId,
@@ -21,7 +21,6 @@ export function ChatRoomList({
   onNew,
 }: ChatRoomListProps) {
   const { t } = useTranslation('chat')
-  const hasUnread = useRoomHasUnread()
   return (
     <nav
       aria-label={t('rooms.label')}
@@ -31,7 +30,6 @@ export function ChatRoomList({
       <ul className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
         {rooms.map((room) => {
           const current = room.id === currentId
-          const unread = !current && hasUnread(room)
           return (
             <li key={room.id}>
               <button
@@ -47,14 +45,11 @@ export function ChatRoomList({
                 }`}
               >
                 <span className="min-w-0 flex-1 truncate">{room.name}</span>
-                {unread && (
-                  <span
-                    data-testid="chat-room-unread"
-                    className="h-2 w-2 shrink-0 rounded-full bg-primary"
-                  >
-                    <span className="sr-only">{t('rooms.unread')}</span>
-                  </span>
-                )}
+                <CountBadge
+                  count={room.unread}
+                  label={t('rooms.unread', { count: room.unread })}
+                  testId="chat-room-unread"
+                />
               </button>
             </li>
           )

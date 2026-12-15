@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { type ChatRoomAction, ChatRoomMenu } from './ChatRoomMenu'
 import { ChatRoomSelect } from './ChatRoomSelect'
+import { ChatNotifyButton } from '../notify/components/ChatNotifyButton'
 import type { ChatRoom } from '../types'
 
 interface ChatRoomBarProps {
@@ -38,6 +39,7 @@ export function ChatRoomBar({
       <div className="flex min-w-0 flex-1 lg:hidden">
         <ChatRoomSelect rooms={rooms} currentId={room.id} onSelect={onSelect} />
       </div>
+      <ChatNotifyButton />
       {manage && (
         <>
           <button

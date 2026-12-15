@@ -60,6 +60,7 @@ export function ChatRoomNameModal({
             maxLength={CHAT_NAME_MAX_LENGTH}
             placeholder={t('rooms.namePlaceholder')}
             data-testid="chat-room-name-input"
+            className="max-md:h-11"
           />
         </label>
         <div className="flex justify-end gap-2">

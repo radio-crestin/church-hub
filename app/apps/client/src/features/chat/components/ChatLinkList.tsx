@@ -46,6 +46,7 @@ export function ChatLinkList({
                 disabled={isRevoking}
                 onClick={() => onRevoke(link.id)}
                 data-testid="chat-link-revoke"
+                className="max-md:h-11"
               >
                 {t('link.revoke')}
               </Button>

@@ -381,3 +381,79 @@ test('deleting a room revokes its guest links', async ({ request }) => {
   )
   expect((await asGuest(token, 'GET', '/api/chat/guest/room')).status).toBe(401)
 })
+
+test('the rooms list counts what the reader hasn’t read, never their own', async ({
+  request,
+  baseURL,
+}) => {
+  const base = baseURL as string
+  const room = await ownRoom(request, 'E2E Unread count')
+  const reader = await addChatUser(request, ['chat.use'], createdUsers)
+  const writer = await addChatUser(request, ['chat.use'], createdUsers)
+  const sent = []
+  for (const text of ['One', 'Two', 'Three']) {
+    const res = await sendMessage(base, writer.token, room.id, text)
+    sent.push(JSON.parse(res.body).data as ChatMessage)
+  }
+  await sendMessage(base, reader.token, room.id, 'Mine')
+  await asGuest(
+    (
+      await makeLink(
+        base,
+        (
+          await addChatUser(request, ['chat.use', 'chat.manage'], createdUsers)
+        ).token,
+        room.id,
+      )
+    ).token,
+    'POST',
+    '/api/chat/guest/messages',
+    { name: 'Ana', text: 'From a guest' },
+  )
+
+  const listed = async (read?: string) => {
+    const query = read === undefined ? '' : `?read=${encodeURIComponent(read)}`
+    const res = await chatCall(
+      base,
+      reader.token,
+      'GET',
+      `/api/chat/rooms${query}`,
+    )
+    expect(res.status).toBe(200)
+    const rooms = JSON.parse(res.body).data as (ChatRoom & {
+      unread: number
+      last: { text: string; senderName: string; guest: boolean }
+    })[]
+    return rooms.find((r) => r.id === room.id)
+  }
+  // No mark on a new device: the last 12 hours, the writer's 3 and the guest's.
+  const fresh = await listed()
+  expect(fresh?.unread).toBe(4)
+  expect(fresh?.last).toMatchObject({
+    text: 'From a guest',
+    senderName: 'Ana',
+    guest: true,
+  })
+  expect((await listed(`${room.id}:${sent[0].id}`))?.unread).toBe(3)
+  expect((await listed(`${room.id}:${sent[2].id}`))?.unread).toBe(1)
+  // The writer's own three never count for them.
+  const writerView = await chatCall(
+    base,
+    writer.token,
+    'GET',
+    `/api/chat/rooms?read=${room.id}:0`,
+  )
+  const forWriter = (
+    JSON.parse(writerView.body).data as (ChatRoom & { unread: number })[]
+  ).find((r) => r.id === room.id)
+  expect(forWriter?.unread).toBe(2)
+  for (const bad of ['x', '1:', '1:2,', `${room.id}:a`]) {
+    const res = await chatCall(
+      base,
+      reader.token,
+      'GET',
+      `/api/chat/rooms?read=${encodeURIComponent(bad)}`,
+    )
+    expect(res.status, bad).toBe(400)
+  }
+})
