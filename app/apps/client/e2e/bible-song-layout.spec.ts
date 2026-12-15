@@ -14,8 +14,9 @@ import {
  */
 
 const SIZES = [
-  { name: 'computer', width: 1440, height: 900 },
-  { name: 'phone', width: 390, height: 844 },
+  { name: 'computer', width: 1440, height: 900, phone: false },
+  { name: '390 px phone', width: 390, height: 844, phone: true },
+  { name: '360 px phone', width: 360, height: 800, phone: true },
 ]
 
 async function inRomanian(page: Page) {
@@ -104,7 +105,7 @@ test.describe('The Bible keeps the song page layout', () => {
         ).toBeLessThanOrEqual(1)
         await expect(title(page)).toHaveText('Geneza 1')
 
-        if (size.name === 'phone') {
+        if (size.phone) {
           // The menu first, then the way back, as on the song page.
           const menu = await boxOf(page, 'phone-menu-button')
           expect(menu.x).toBeLessThan(bibleBack.x)
