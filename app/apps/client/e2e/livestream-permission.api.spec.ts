@@ -72,7 +72,7 @@ test.describe('Livestream needs its own permission', () => {
     for (const id of createdUsers) await request.delete(`/api/users/${id}`)
   })
 
-  test('livestream.use and the control room switch the scene', async ({
+  test('livestream.use and the control room switch the scene; settings.view no longer does', async ({
     request,
     baseURL,
   }) => {
@@ -112,13 +112,12 @@ test.describe('Livestream needs its own permission', () => {
       },
     )
     expect(setup.status).toBe(403)
-  })
 
-  test('settings.view no longer switches it', async ({ request, baseURL }) => {
+    // settings.view no longer switches it.
     const settings = await tokenFor(request, ['settings.view'])
     const before = obs.currentScene()
     const res = await asUser(
-      baseURL as string,
+      base,
       settings,
       'POST',
       '/api/livestream/obs/scene/E2E%20Settings',

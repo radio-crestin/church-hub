@@ -22,8 +22,6 @@ export interface MockObs {
   streamService: () => StreamService
   /** The operator changes OBS's Settings › Stream by hand. */
   setStreamService: (service: StreamService) => void
-  /** Plays another OBS version (GetVersion). */
-  setObsVersion: (version: string) => void
 }
 
 export interface StreamService {
@@ -68,7 +66,7 @@ export async function startMockObs({
   let streamService: StreamService = structuredClone(OBS_YOUTUBE_SERVICE)
   let recording = false
   let scene = 'Live'
-  let obsVersion = '31.0.2'
+  const obsVersion = '31.0.2'
   const server = new WebSocketServer({
     host: '127.0.0.1',
     port: 0,
@@ -178,9 +176,6 @@ export async function startMockObs({
     streamService: () => structuredClone(streamService),
     setStreamService: (service) => {
       streamService = structuredClone(service)
-    },
-    setObsVersion: (version) => {
-      obsVersion = version
     },
     setRecording: (active) => {
       recording = active

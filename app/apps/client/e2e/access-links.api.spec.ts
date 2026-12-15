@@ -62,118 +62,115 @@ const tokenOf = (link: AccessLink) =>
   decodeURIComponent(new URL(link.url).pathname.split('/').pop() ?? '')
 
 test.describe('Access links on the church network', () => {
-  test('sign in as the user until deleted, each link alone, the user’s own token untouched', async ({
+  test('an access link signs in as its user until deleted; unknown users, bad bodies and cloud links off the cloud are refused; only who manages the users makes, lists and deletes them', async ({
     request,
     baseURL,
   }) => {
-    const base = baseURL as string
-    const name = `E2E Access ${Date.now()}`
-    const user = await addUser(request, name, ['songs.view'])
-    try {
-      const phone = await makeNetworkLink(request, user.id, 'Phone')
-      const laptop = await makeNetworkLink(request, user.id, 'Laptop')
-      expect(phone).toMatchObject({
-        kind: 'network',
-        userId: user.id,
-        userName: name,
-        name: 'Phone',
-        lastSeenAt: null,
-      })
-      expect(phone.url).toMatch(/^http:\/\/[^/]+\/api\/auth\/user\/acc_/)
-      expect(tokenOf(phone)).not.toBe(tokenOf(laptop))
+    await test.step('sign in as the user until deleted, each link alone, the user’s own token untouched', async () => {
+      const base = baseURL as string
+      const name = `E2E Access ${Date.now()}`
+      const user = await addUser(request, name, ['songs.view'])
+      try {
+        const phone = await makeNetworkLink(request, user.id, 'Phone')
+        const laptop = await makeNetworkLink(request, user.id, 'Laptop')
+        expect(phone).toMatchObject({
+          kind: 'network',
+          userId: user.id,
+          userName: name,
+          name: 'Phone',
+          lastSeenAt: null,
+        })
+        expect(phone.url).toMatch(/^http:\/\/[^/]+\/api\/auth\/user\/acc_/)
+        expect(tokenOf(phone)).not.toBe(tokenOf(laptop))
 
-      // Listed newest first, the address built afresh, the token in it.
-      const listed = await listLinks(request)
-      const ours = listed.filter((link) => link.userId === user.id)
-      expect(ours.map((link) => link.id)).toEqual([laptop.id, phone.id])
-      expect(ours[1]?.url).toBe(phone.url)
+        // Listed newest first, the address built afresh, the token in it.
+        const listed = await listLinks(request)
+        const ours = listed.filter((link) => link.userId === user.id)
+        expect(ours.map((link) => link.id)).toEqual([laptop.id, phone.id])
+        expect(ours[1]?.url).toBe(phone.url)
 
-      // Opened by the user: signed in, the cookie carrying the link's token.
-      const opened = await rawRequest(base, new URL(phone.url).pathname, {
-        headers: { 'Sec-Fetch-Site': 'none', 'Sec-Fetch-Mode': 'navigate' },
-      })
-      expect(opened.status).toBe(302)
-      expect([opened.headers['set-cookie']].flat().join('\n')).toContain(
-        `user_auth=${tokenOf(phone)}`,
-      )
-      expect(await whoIs(base, tokenOf(phone))).toBe(name)
-      expect(await whoIs(base, tokenOf(laptop))).toBe(name)
+        // Opened by the user: signed in, the cookie carrying the link's token.
+        const opened = await rawRequest(base, new URL(phone.url).pathname, {
+          headers: { 'Sec-Fetch-Site': 'none', 'Sec-Fetch-Mode': 'navigate' },
+        })
+        expect(opened.status).toBe(302)
+        expect([opened.headers['set-cookie']].flat().join('\n')).toContain(
+          `user_auth=${tokenOf(phone)}`,
+        )
+        expect(await whoIs(base, tokenOf(phone))).toBe(name)
+        expect(await whoIs(base, tokenOf(laptop))).toBe(name)
 
-      // Deleting one signs out only it; the other and the user's token stay.
-      const deleted = await request.delete(`/api/access-links/${phone.id}`)
-      expect((await deleted.json()).data).toEqual({ deleted: true })
-      expect(await whoIs(base, tokenOf(phone))).toBeUndefined()
-      expect(await whoIs(base, tokenOf(laptop))).toBe(name)
-      expect(await whoIs(base, user.token)).toBe(name)
-      const gone = await rawRequest(base, new URL(phone.url).pathname)
-      expect(gone.status).toBe(401)
+        // Deleting one signs out only it; the other and the user's token stay.
+        const deleted = await request.delete(`/api/access-links/${phone.id}`)
+        expect((await deleted.json()).data).toEqual({ deleted: true })
+        expect(await whoIs(base, tokenOf(phone))).toBeUndefined()
+        expect(await whoIs(base, tokenOf(laptop))).toBe(name)
+        expect(await whoIs(base, user.token)).toBe(name)
+        const gone = await rawRequest(base, new URL(phone.url).pathname)
+        expect(gone.status).toBe(401)
+        expect(
+          (await listLinks(request)).some((link) => link.id === phone.id),
+        ).toBe(false)
+        expect(
+          (await request.delete(`/api/access-links/${phone.id}`)).status(),
+        ).toBe(404)
+
+        // A deactivated user's links sign in no one.
+        await request.put(`/api/users/${user.id}`, {
+          data: { isActive: false },
+        })
+        expect(await whoIs(base, tokenOf(laptop))).toBeUndefined()
+      } finally {
+        await request.delete(`/api/users/${user.id}`)
+      }
+      // A removed user's links are gone from the list.
       expect(
-        (await listLinks(request)).some((link) => link.id === phone.id),
+        (await listLinks(request)).some((link) => link.userId === user.id),
       ).toBe(false)
-      expect(
-        (await request.delete(`/api/access-links/${phone.id}`)).status(),
-      ).toBe(404)
-
-      // A deactivated user's links sign in no one.
-      await request.put(`/api/users/${user.id}`, { data: { isActive: false } })
-      expect(await whoIs(base, tokenOf(laptop))).toBeUndefined()
-    } finally {
-      await request.delete(`/api/users/${user.id}`)
-    }
-    // A removed user's links are gone from the list.
-    expect(
-      (await listLinks(request)).some((link) => link.userId === user.id),
-    ).toBe(false)
-  })
-
-  test('refuses an unknown user, a bad body, and a cloud link while the church is off the cloud', async ({
-    request,
-  }) => {
-    const unknown = await request.post('/api/access-links', {
-      data: { userId: 999_999, networkOnly: true },
     })
-    expect(unknown.status()).toBe(404)
-    const bad = await request.post('/api/access-links', {
-      data: { userId: 'me' },
+    await test.step('refuses an unknown user, a bad body, and a cloud link while the church is off the cloud', async () => {
+      const unknown = await request.post('/api/access-links', {
+        data: { userId: 999_999, networkOnly: true },
+      })
+      expect(unknown.status()).toBe(404)
+      const bad = await request.post('/api/access-links', {
+        data: { userId: 'me' },
+      })
+      expect(bad.status()).toBe(400)
+
+      const user = await addUser(request, `E2E No Cloud ${Date.now()}`, [
+        'songs.view',
+      ])
+      try {
+        const cloud = await request.post('/api/access-links', {
+          data: { userId: user.id },
+        })
+        expect(cloud.status()).toBe(409)
+        expect((await cloud.json()).code).toBe('not_connected')
+      } finally {
+        await request.delete(`/api/users/${user.id}`)
+      }
     })
-    expect(bad.status()).toBe(400)
-
-    const user = await addUser(request, `E2E No Cloud ${Date.now()}`, [
-      'songs.view',
-    ])
-    try {
-      const cloud = await request.post('/api/access-links', {
-        data: { userId: user.id },
-      })
-      expect(cloud.status()).toBe(409)
-      expect((await cloud.json()).code).toBe('not_connected')
-    } finally {
-      await request.delete(`/api/users/${user.id}`)
-    }
-  })
-
-  test('only who manages the users makes, lists and deletes them', async ({
-    request,
-    baseURL,
-  }) => {
-    const base = baseURL as string
-    const viewer = await addUser(request, `E2E Viewer ${Date.now()}`, [
-      'users.view',
-      'displays.edit',
-    ])
-    try {
-      const headers = { 'X-User-Auth': viewer.token }
-      const listed = await rawRequest(base, '/api/access-links', { headers })
-      expect(listed.status).toBe(403)
-      const made = await rawRequest(base, '/api/access-links', {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: viewer.id, networkOnly: true }),
-      })
-      expect(made.status).toBe(403)
-    } finally {
-      await request.delete(`/api/users/${viewer.id}`)
-    }
+    await test.step('only who manages the users makes, lists and deletes them', async () => {
+      const base = baseURL as string
+      const viewer = await addUser(request, `E2E Viewer ${Date.now()}`, [
+        'users.view',
+        'displays.edit',
+      ])
+      try {
+        const headers = { 'X-User-Auth': viewer.token }
+        const listed = await rawRequest(base, '/api/access-links', { headers })
+        expect(listed.status).toBe(403)
+        const made = await rawRequest(base, '/api/access-links', {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: viewer.id, networkOnly: true }),
+        })
+        expect(made.status).toBe(403)
+      } finally {
+        await request.delete(`/api/users/${viewer.id}`)
+      }
+    })
   })
 })
 

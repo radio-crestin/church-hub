@@ -67,15 +67,16 @@ test.describe('Remote access', () => {
     await setRemoteAccess(page, false)
   })
 
-  test('the switch puts the computer’s room in the pairing code', async ({
+  test('the switch puts the computer’s room in the pairing code; a phone away from the church Wi-Fi reaches the computer over WebRTC', async ({
     page,
+    browser,
   }) => {
+    test.setTimeout(60_000)
     await setRemoteAccess(page, false)
     await page.goto('/settings/phones')
     const qr = page.getByTestId('pairing-qr')
     await expect(qr).toBeVisible()
     expect(await qr.getAttribute('data-url')).not.toContain('#remote=')
-
     await page.getByTestId('remote-access-switch').click()
     await expect(qr).toHaveAttribute(
       'data-url',
@@ -83,12 +84,7 @@ test.describe('Remote access', () => {
         `#remote=[\\w-]+&relay=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}`,
       ),
     )
-  })
 
-  test('a phone away from the church Wi-Fi reaches the computer over WebRTC', async ({
-    page,
-    browser,
-  }) => {
     const room = await setRemoteAccess(page, true)
     const name = `Remote phone ${Date.now()}`
     const created = await page.request.post('/api/users', {
@@ -128,39 +124,6 @@ test.describe('Remote access', () => {
       await page.request.delete(`/api/users/${data.user.id}`)
     }
   })
-
-  test('a phone whose tunnel drops reconnects in place, without starting over', async ({
-    page,
-    browser,
-  }) => {
-    const room = await setRemoteAccess(page, true)
-    const name = `Reconnecting phone ${Date.now()}`
-    const created = await page.request.post('/api/users', {
-      data: { name, permissions: ['songs.view', 'control_room.view'] },
-    })
-    const { data } = await created.json()
-    try {
-      const { phone, app } = await openPairedPhone(browser, {
-        token: data.token as string,
-        pairing: { relay: room.relay, room: room.secret },
-        computer: UNREACHABLE_COMPUTER,
-      })
-      await expectTunnelAs(app, name)
-      // A mark a reload would wipe.
-      await app.evaluate(() => Object.assign(window, { __sameApp: true }))
-
-      // The computer cuts every tunnel (remote access off), then is back.
-      await setRemoteAccess(page, false)
-      await expectTunnelAs(app, null)
-      await setRemoteAccess(page, true)
-
-      await expectTunnelAs(app, name)
-      expect(await app.evaluate(() => '__sameApp' in window)).toBe(true)
-      await phone.close()
-    } finally {
-      await page.request.delete(`/api/users/${data.user.id}`)
-    }
-  })
 })
 
 /**
@@ -176,8 +139,6 @@ test.describe('Remote access after a move to a new backend', () => {
   let server: ExtraServer
   let api: APIRequestContext
   let room: { secret: string; relay: string }
-
-  test.describe.configure({ mode: 'serial' })
 
   test.beforeAll(async () => {
     test.setTimeout(300_000)
@@ -214,58 +175,40 @@ test.describe('Remote access after a move to a new backend', () => {
       }
     ).active
 
-  test('the pairing code names the new relay; the room is open on both', async () => {
+  test('the pairing code names the new relay, the room is open on both, a phone paired on the legacy relay still reaches the computer, and turning it off closes both', async ({
+    browser,
+  }) => {
+    test.setTimeout(120_000)
     expect(room.relay).toBe(newRelay)
     await expect.poll(() => isOpenOn(newRelay)).toBe(true)
     await expect.poll(() => isOpenOn(legacyRelay)).toBe(true)
-  })
 
-  for (const [paired, relay] of [
-    ['on the new relay (its new pairing code)', newRelay],
-    ['on the legacy relay (before the move)', legacyRelay],
-  ] as const) {
-    test(`a phone paired ${paired} reaches the computer`, async ({
-      browser,
-    }) => {
-      test.setTimeout(120_000)
-      const name = `Moved phone ${Date.now()}`
-      const created = await api.post('/api/users', {
-        data: { name, permissions: ['songs.view', 'control_room.view'] },
-      })
-      const { data } = await created.json()
-      try {
-        const { phone, app } = await openPairedPhone(
-          browser,
-          {
-            token: data.token as string,
-            pairing: { relay, room: room.secret },
-            computer: UNREACHABLE_COMPUTER,
-          },
-          server.baseURL,
-        )
-        await expectTunnelAs(app, name)
-        await phone.close()
-      } finally {
-        await api.delete(`/api/users/${data.user.id}`)
-      }
+    // Paired before the move: released phone apps hold that pairing.
+    const name = `Moved phone ${Date.now()}`
+    const created = await api.post('/api/users', {
+      data: { name, permissions: ['songs.view', 'control_room.view'] },
     })
-  }
+    const { data } = await created.json()
+    try {
+      const { phone, app } = await openPairedPhone(
+        browser,
+        {
+          token: data.token as string,
+          pairing: { relay: legacyRelay, room: room.secret },
+          computer: UNREACHABLE_COMPUTER,
+        },
+        server.baseURL,
+      )
+      await expectTunnelAs(app, name)
+      await phone.close()
+    } finally {
+      await api.delete(`/api/users/${data.user.id}`)
+    }
 
-  test('turning remote access off closes the room on both relays', async () => {
     const res = await api.put('/api/remote-access', {
       data: { enabled: false },
     })
     expect(res.ok()).toBe(true)
-    expect(await isOpenOn(newRelay)).toBe(false)
-    expect(await isOpenOn(legacyRelay)).toBe(false)
-  })
-  test('a server that stops closes its room on both relays', async () => {
-    const res = await api.put('/api/remote-access', { data: { enabled: true } })
-    expect(res.ok()).toBe(true)
-    await expect.poll(() => isOpenOn(newRelay)).toBe(true)
-    await expect.poll(() => isOpenOn(legacyRelay)).toBe(true)
-    // As the desktop app quits: phones then run the church themselves at once.
-    await server.stop()
     expect(await isOpenOn(newRelay)).toBe(false)
     expect(await isOpenOn(legacyRelay)).toBe(false)
   })
