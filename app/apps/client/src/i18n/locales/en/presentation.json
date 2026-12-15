@@ -153,6 +153,7 @@
       "duration": "Duration",
       "delay": "Delay",
       "easing": "Animation speed",
+      "followsLyrics": "Comes and goes with the lyrics, in the same transitions.",
       "types": {
         "none": "None",
         "fade": "Fade",

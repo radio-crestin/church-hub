@@ -21,6 +21,7 @@ import {
   clampBoundsToScreen,
   getBackgroundCSS,
 } from './utils/styleUtils'
+import { withLyricsTransitions } from './utils/withLyricsTransitions'
 import type {
   BibleContentConfig,
   ClockOverride,
@@ -410,13 +411,16 @@ export function ScreenContent({
   // That way it takes the same slide-change path as the lyrics: the old key
   // fades out with the old verse and the new one fades in with the new verse.
   // Mounting it only when a key exists made it pop in at once and cut off the
-  // moment the slide changed, out of step with the lyrics.
+  // moment the slide changed, out of step with the lyrics. It plays the
+  // lyrics' transitions too (withLyricsTransitions), so it also leaves with
+  // them when the song is hidden.
   const renderSongElement = (
     name: 'songKey' | 'amen' | 'songTitle',
-    element: ReferenceTextConfig | undefined,
+    layoutElement: ReferenceTextConfig | undefined,
     elementContentKey: string,
     content = contentData?.[name] ?? '',
   ) => {
+    const element = withLyricsTransitions(layoutElement, config)
     if (!element || element.hidden) return null
 
     const bounds = calculatePixelBounds(
