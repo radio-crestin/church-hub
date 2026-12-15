@@ -16,8 +16,9 @@ import { appBaseOf } from './helpers/web-sign-in'
 /**
  * On the web app the theme is the device's own, for any account: a new
  * device follows its light or dark appearance until someone picks one, and
- * the pick stays after a reload. A member without settings access may
- * change it too (in the church menu), and the church's theme never moves.
+ * the pick stays after a reload. A member without settings access changes
+ * it in the church menu; someone who may only view the settings changes it
+ * in Settings › Appearance. The church's theme never moves.
  */
 
 const s3 = new FakeS3()
@@ -87,22 +88,43 @@ test.describe
   .serial('The web app’s theme, per device', () => {
     test.setTimeout(180_000)
 
-    let userId = 0
-    let joinUrl = ''
+    const userIds: number[] = []
+    let memberJoinUrl = ''
+    let viewerJoinUrl = ''
 
-    async function memberPhone(
-      browser: Browser,
-      colorScheme: 'light' | 'dark',
+    /** A new account with its phone's join link. */
+    async function accountWithPhone(
+      request: APIRequestContext,
+      role: string,
+      permissions: string[],
     ) {
-      const phone = await browser.newContext({
-        ...devices['Pixel 7'],
-        colorScheme,
+      const user = await request.post('/api/users', {
+        data: { name: `E2E theme ${role} ${Date.now()}`, permissions },
       })
+      const userId = (await user.json()).data.user.id as number
+      userIds.push(userId)
+      const minted = await request.post('/api/sync/cloud/devices', {
+        data: { userId, name: `E2E theme ${role} phone` },
+      })
+      expect(minted.status()).toBe(201)
+      return (await minted.json()).data.joinUrl as string
+    }
+
+    async function openPhone(
+      browser: Browser,
+      joinUrl: string,
+      colorScheme: 'light' | 'dark',
+      device = devices['Pixel 7'],
+    ) {
+      const phone = await browser.newContext({ ...device, colorScheme })
       const page = await phone.newPage()
       await page.goto(joinUrl)
       await waitForApp(page)
       return { phone, page }
     }
+
+    const memberPhone = (browser: Browser, colorScheme: 'light' | 'dark') =>
+      openPhone(browser, memberJoinUrl, colorScheme)
 
     test.beforeAll(async ({ request }) => {
       // The public app's build and the PC's first upload of its library.
@@ -115,18 +137,12 @@ test.describe
       })
       expect(connected.status()).toBe(200)
       // A member who may see the songs, and nothing of the settings.
-      const user = await request.post('/api/users', {
-        data: {
-          name: `E2E theme member ${Date.now()}`,
-          permissions: ['songs.view'],
-        },
-      })
-      userId = (await user.json()).data.user.id
-      const minted = await request.post('/api/sync/cloud/devices', {
-        data: { userId, name: 'E2E theme phone' },
-      })
-      expect(minted.status()).toBe(201)
-      joinUrl = (await minted.json()).data.joinUrl
+      memberJoinUrl = await accountWithPhone(request, 'member', ['songs.view'])
+      // Someone who may view the settings but change none of the church's.
+      viewerJoinUrl = await accountWithPhone(request, 'viewer', [
+        'songs.view',
+        'settings.view',
+      ])
       await publishAll(request)
     })
 
@@ -134,7 +150,9 @@ test.describe
       test.setTimeout(120_000)
       try {
         expect((await request.delete('/api/sync/cloud')).ok()).toBe(true)
-        if (userId) await request.delete(`/api/users/${userId}`)
+        for (const userId of userIds) {
+          await request.delete(`/api/users/${userId}`)
+        }
       } finally {
         await publicApp.stop()
         await service.dispose()
@@ -166,6 +184,32 @@ test.describe
       }
     })
 
+    test('on a computer, the church menu offers the theme, System at first', async ({
+      browser,
+    }) => {
+      const { phone: computer, page } = await openPhone(
+        browser,
+        memberJoinUrl,
+        'light',
+        devices['Desktop Chrome'],
+      )
+      try {
+        await page.getByTestId('church-menu').click()
+        const picker = page.getByTestId('device-theme')
+        await expect(picker).toBeVisible()
+        await expect(picker).toHaveValue('system')
+        expect(
+          await picker
+            .locator('option')
+            .evaluateAll((options) =>
+              options.map((option) => (option as HTMLOptionElement).value),
+            ),
+        ).toEqual(expect.arrayContaining(['system', 'light', 'dark']))
+      } finally {
+        await computer.close()
+      }
+    })
+
     test('a member picks light or dark, and it stays after a reload', async ({
       browser,
       request,
@@ -192,12 +236,12 @@ test.describe
       expect(await churchTheme(request)).toBe(before)
     })
 
-    test('Settings › Appearance starts on System and changes the theme for good', async ({
+    test('who may only view the settings changes the theme in Settings › Appearance, from System', async ({
       browser,
       request,
     }) => {
       const before = await churchTheme(request)
-      const { phone, page } = await memberPhone(browser, 'light')
+      const { phone, page } = await openPhone(browser, viewerJoinUrl, 'light')
       try {
         await page.goto(
           `${publicApp.url}${appBaseOf(page)}/settings/appearance`,
