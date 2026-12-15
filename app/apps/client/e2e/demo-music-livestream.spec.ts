@@ -10,6 +10,8 @@ import { waitForApp } from './helpers/web-app'
  * stand-in audio server, so play, pause, next and the volume change the
  * player's state as on the PC; the live stream's scenes switch and a stream
  * starts and stops, with nothing sent anywhere. Nothing plays on the phone.
+ * A guest with no church computer and no demo gets a short message instead
+ * of controls that do nothing.
  */
 
 const publicApp = new PublicAppServer()
@@ -109,11 +111,21 @@ test.describe
         'Ein feste Burg',
       )
 
-      // The volume set stays where the player puts it back.
+      // The volume set is the player's: a page opened again reads it back.
       const volume = page.getByRole('slider', { name: 'Volume' })
       await volume.fill('0.3')
       await page.waitForTimeout(1500)
       await expect(volume).toHaveValue('0.3')
+      await page.getByTestId('mobile-tab-songs').tap()
+      // Elsewhere, the music playing sits in the phone's bottom bar.
+      await expect(page.getByTestId('music-bar')).toBeVisible()
+      await openPage(page, 'music')
+      await expect(page.getByRole('slider', { name: 'Volume' })).toHaveValue(
+        '0.3',
+      )
+      await expect(page.getByTestId('music-now-playing')).toContainText(
+        'Ein feste Burg',
+      )
 
       // Nothing played on the phone itself.
       expect(
@@ -151,6 +163,29 @@ test.describe
       await expect(
         page.getByRole('button', { name: 'Start livestream' }),
       ).toBeVisible()
+      await context.close()
+    })
+
+    test('a guest with no church computer reads why, with no music controls', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: PHONE,
+        hasTouch: true,
+        isMobile: true,
+      })
+      const page = await context.newPage()
+      await page.goto(`${publicApp.url}/music`)
+      await waitForApp(page)
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-app-runtime',
+        'guest',
+      )
+      await expect(page.getByTestId('church-pc-page-state')).toBeVisible()
+      await expect(page.getByTestId('music-play-pause')).toHaveCount(0)
+      await page.getByTestId('mobile-tab-more').click()
+      await expect(page.getByTestId('sidebar-link-music')).toBeVisible()
+      await expect(page.getByTestId('sidebar-music')).toHaveCount(0)
       await context.close()
     })
   })
