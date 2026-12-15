@@ -10,8 +10,9 @@ import {
  * with the live one marked, and the tab bar under them, always. No big
  * preview: while anything is live, a low bar docked above the tab bar holds a
  * small picture of it, its kind's icon and hide / previous / next as icons, on the song, the
- * songs list and the Bible, whichever tab is open. Its versions are a second tab beside the lyrics. A computer keeps its
- * preview. The phone's menu opens from the button at the left of every top
+ * songs list and the Bible, whichever tab is open. The header's actions
+ * are big enough for a thumb, and the versions open from its ⋯ menu in a
+ * sheet. A computer keeps its preview. The phone's menu opens from the button at the left of every top
  * bar, or with a swipe from the left edge.
  */
 
@@ -88,7 +89,29 @@ test.describe('A song on a phone', () => {
         'aria-current',
         'page',
       )
-      // Nothing else: no preview, no tabs of side panels.
+      // The header's actions are a row of 48px targets under the title, Edit
+      // taking the rest with its word where it fits.
+      for (const id of [
+        'song-bookmark-toggle',
+        'song-add-to-schedule',
+        'song-set-key-line',
+        'song-actions-menu',
+        'song-edit',
+      ]) {
+        const box = await page.getByTestId(id).boundingBox()
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(48)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(48)
+        expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(
+          phone.width,
+        )
+      }
+      await expect(page.getByTestId('song-edit')).toHaveAccessibleName(
+        /Editează|Edit/,
+      )
+      // Nothing else: no preview, no tabs of side panels, no versions tab.
+      await expect(
+        page.locator('[data-testid^="song-phone-tab-"]'),
+      ).toHaveCount(0)
       await expect(page.getByTestId('live-preview')).toHaveCount(0)
       await expect(page.getByTestId('song-phone-stage')).toHaveCount(0)
       await expect(page.getByTestId('workspace-pinned')).toHaveCount(0)
@@ -191,4 +214,26 @@ test.describe('A song on a phone', () => {
       await expect(page.getByTestId('song-phone-controls')).toHaveCount(0)
     })
   }
+
+  test('the versions open from the ⋯ menu in a sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await page.goto(`/songs/${songId}`)
+    await expect(page.getByTestId('song-slide-0')).toBeVisible({
+      timeout: 15000,
+    })
+    const sheet = page.getByTestId('song-versions-sheet')
+    await expect(sheet).toBeHidden()
+
+    await page.getByTestId('song-actions-menu').click()
+    await page.getByTestId('song-versions').click()
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByText(/Versiuni|Versions/).first()).toBeVisible()
+    // It sits at the bottom of the screen, over the page.
+    const box = await sheet.boundingBox()
+    expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(780)
+
+    await sheet.getByTestId('versions-close').click()
+    await expect(sheet).toBeHidden()
+    await expect(page.getByTestId('song-slide-0')).toBeVisible()
+  })
 })
