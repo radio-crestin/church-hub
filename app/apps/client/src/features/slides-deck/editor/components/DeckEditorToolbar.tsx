@@ -125,7 +125,7 @@ export function DeckEditorToolbar({
       <span
         data-testid="deck-editor-status"
         data-status={status}
-        className={`ml-auto text-xs ${status === 'error' ? 'text-red-600 dark:text-red-400' : 'text-fg-hint'}`}
+        className={`ml-auto text-xs ${status === 'error' ? 'text-warning' : 'text-fg-hint'}`}
       >
         {t(`deckEditor.status.${status}`)}
       </span>
