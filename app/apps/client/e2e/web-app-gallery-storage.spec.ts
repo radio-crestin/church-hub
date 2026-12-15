@@ -242,7 +242,7 @@ test.describe
       await pc.stop()
     })
 
-    test('with the PC off, the web app shows the PC’s upload from the bucket', async ({
+    test('with the PC off, the web app shows the PC’s upload from the bucket, never its path; it uploads to the bucket, presents and deletes', async ({
       browser,
     }) => {
       phone = await browser.newContext({ ...devices['Pixel 7'] })
@@ -266,100 +266,104 @@ test.describe
         )
         .toBeGreaterThan(0)
       expect(await page.content()).not.toContain(churchSecretPath())
-    })
-
-    test('the web app ships the built-in video, and deleting it is remembered', async () => {
-      const builtIn = (await listOnPhone(page)).find(
-        (item) => item.id === BUILT_IN_VIDEO.id,
-      )
-      expect(builtIn?.cloud).toBe('built_in')
-      const served = await page.evaluate(
-        async ({ url }) => {
-          const response = await fetch(url, {
-            headers: { Range: 'bytes=0-15' },
-          })
-          return {
-            status: response.status,
-            type: response.headers.get('content-type'),
-          }
-        },
-        { url: `${WEB_APP_API}${MEDIA_API}/${BUILT_IN_VIDEO.id}` },
-      )
-      expect([200, 206]).toContain(served.status)
-      expect(served.type).toBe('video/mp4')
-      expect(s3.requests.some((line) => line.includes(BUILT_IN_HASH))).toBe(
-        false,
-      )
-
-      const deleted = await pageApi(
-        page,
-        'DELETE',
-        `${MEDIA_API}/${BUILT_IN_VIDEO.id}`,
-      )
-      expect(deleted.status, JSON.stringify(deleted.json)).toBeLessThan(300)
-      expect(mediaIndex()?.deleted[BUILT_IN_VIDEO.id]).toBeDefined()
-      await expect
-        .poll(async () =>
-          (await listOnPhone(page)).some(
-            (item) => item.id === BUILT_IN_VIDEO.id,
-          ),
+      await test.step('the web app ships the built-in video, and deleting it is remembered', async () => {
+        const builtIn = (await listOnPhone(page)).find(
+          (item) => item.id === BUILT_IN_VIDEO.id,
         )
-        .toBe(false)
+        expect(builtIn?.cloud).toBe('built_in')
+        const served = await page.evaluate(
+          async ({ url }) => {
+            const response = await fetch(url, {
+              headers: { Range: 'bytes=0-15' },
+            })
+            return {
+              status: response.status,
+              type: response.headers.get('content-type'),
+            }
+          },
+          { url: `${WEB_APP_API}${MEDIA_API}/${BUILT_IN_VIDEO.id}` },
+        )
+        expect([200, 206]).toContain(served.status)
+        expect(served.type).toBe('video/mp4')
+        expect(s3.requests.some((line) => line.includes(BUILT_IN_HASH))).toBe(
+          false,
+        )
+
+        const deleted = await pageApi(
+          page,
+          'DELETE',
+          `${MEDIA_API}/${BUILT_IN_VIDEO.id}`,
+        )
+        expect(deleted.status, JSON.stringify(deleted.json)).toBeLessThan(300)
+        expect(mediaIndex()?.deleted[BUILT_IN_VIDEO.id]).toBeDefined()
+        await expect
+          .poll(async () =>
+            (await listOnPhone(page)).some(
+              (item) => item.id === BUILT_IN_VIDEO.id,
+            ),
+          )
+          .toBe(false)
+      })
+      await test.step('the web app uploads to the bucket, presents and deletes', async () => {
+        await pick(page, 'kept.png', 'image/png', KEPT_PNG)
+        await expect
+          .poll(async () => (await listOnPhone(page)).length, {
+            timeout: 60_000,
+          })
+          .toBe(2)
+        await pick(page, 'deleted.png', 'image/png', DELETED_PNG)
+        await expect
+          .poll(async () => (await listOnPhone(page)).length, {
+            timeout: 60_000,
+          })
+          .toBe(3)
+
+        const index = mediaIndex()
+        const idOf = (bytes: Buffer) =>
+          Object.keys(index?.media ?? {}).find(
+            (id) => index?.media[id].hash === sha256(bytes),
+          ) ?? ''
+        keptId = idOf(KEPT_PNG)
+        const deletedId = idOf(DELETED_PNG)
+        expect(keptId).toMatch(/\.png$/)
+        // Straight from the page to the bucket, signed for that one file.
+        const object = `${churchPath()}/media/${sha256(KEPT_PNG)}`
+        expect(s3.objects.get(object)?.equals(KEPT_PNG)).toBe(true)
+        expect(s3.contentType.get(object)).toBe('image/png')
+        await expect(galleryItem(page, keptId)).toBeVisible()
+        expect(mediaIndex()?.media[keptId]).toMatchObject({ name: 'kept.png' })
+        await expect(
+          galleryItem(page, keptId).getByTestId('gallery-item-name'),
+        ).toHaveText('kept.png')
+
+        const presented = await pageApi(
+          page,
+          'POST',
+          '/api/presentation/temporary-image',
+          { mediaId: keptId },
+        )
+        expect(presented.status, JSON.stringify(presented.json)).toBe(200)
+
+        await galleryItem(page, deletedId)
+          .getByTestId('gallery-item-delete')
+          .click()
+        const dialog = page.locator('dialog[open]')
+        await expect(dialog.getByRole('heading')).toHaveText(
+          label('gallery', 'delete.confirmTitle'),
+        )
+        await dialog.getByRole('button').last().click()
+        await expect(galleryItem(page, deletedId)).toHaveCount(0, {
+          timeout: 30_000,
+        })
+        expect(mediaIndex()?.deleted[deletedId]).toMatchObject({
+          hash: sha256(DELETED_PNG),
+        })
+      })
     })
 
-    test('with the PC off, the web app uploads to the bucket, presents and deletes', async () => {
-      await pick(page, 'kept.png', 'image/png', KEPT_PNG)
-      await expect
-        .poll(async () => (await listOnPhone(page)).length, { timeout: 60_000 })
-        .toBe(2)
-      await pick(page, 'deleted.png', 'image/png', DELETED_PNG)
-      await expect
-        .poll(async () => (await listOnPhone(page)).length, { timeout: 60_000 })
-        .toBe(3)
-
-      const index = mediaIndex()
-      const idOf = (bytes: Buffer) =>
-        Object.keys(index?.media ?? {}).find(
-          (id) => index?.media[id].hash === sha256(bytes),
-        ) ?? ''
-      keptId = idOf(KEPT_PNG)
-      const deletedId = idOf(DELETED_PNG)
-      expect(keptId).toMatch(/\.png$/)
-      // Straight from the page to the bucket, signed for that one file.
-      const object = `${churchPath()}/media/${sha256(KEPT_PNG)}`
-      expect(s3.objects.get(object)?.equals(KEPT_PNG)).toBe(true)
-      expect(s3.contentType.get(object)).toBe('image/png')
-      await expect(galleryItem(page, keptId)).toBeVisible()
-      expect(mediaIndex()?.media[keptId]).toMatchObject({ name: 'kept.png' })
-      await expect(
-        galleryItem(page, keptId).getByTestId('gallery-item-name'),
-      ).toHaveText('kept.png')
-
-      const presented = await pageApi(
-        page,
-        'POST',
-        '/api/presentation/temporary-image',
-        { mediaId: keptId },
-      )
-      expect(presented.status, JSON.stringify(presented.json)).toBe(200)
-
-      await galleryItem(page, deletedId)
-        .getByTestId('gallery-item-delete')
-        .click()
-      const dialog = page.locator('dialog[open]')
-      await expect(dialog.getByRole('heading')).toHaveText(
-        label('gallery', 'delete.confirmTitle'),
-      )
-      await dialog.getByRole('button').last().click()
-      await expect(galleryItem(page, deletedId)).toHaveCount(0, {
-        timeout: 30_000,
-      })
-      expect(mediaIndex()?.deleted[deletedId]).toMatchObject({
-        hash: sha256(DELETED_PNG),
-      })
-    })
-
-    test('a file too large or not what it claims is refused with a clear message', async () => {
+    test('a file too large or not what it claims is refused; another church can neither write to this church’s media nor list the bucket', async ({
+      request,
+    }) => {
       await pick(page, 'loop.webm', 'video/webm', readFileSync(WEBM_FIXTURE))
       await expect(
         page.getByText(
@@ -384,43 +388,42 @@ test.describe
         s3.objects.has(`${churchPath()}/media/${sha256(notAnImage)}`),
       ).toBe(false)
       expect((await listOnPhone(page)).length).toBe(2)
-    })
-
-    test('another church can neither write to this church’s media nor list the bucket', async ({
-      request,
-    }) => {
-      const churchId = churchPath().match(/churches\/([^/]+)-[^/-]+$/)?.[1]
-      expect(churchId).toBeTruthy()
-      const other = await request.post(`${service.url}/sync/churches`, {
-        data: { name: 'Another church' },
-      })
-      expect(other.status()).toBe(201)
-      const { serverToken } = await other.json()
-      const write = await request.post(
-        `${service.url}/sync/churches/${churchId}/media/items`,
-        {
-          headers: { Authorization: `Bearer ${serverToken}` },
-          data: {
-            hash: sha256(KEPT_PNG),
-            size: KEPT_PNG.length,
-            type: 'image/png',
+      await test.step('another church can neither write to this church’s media nor list the bucket', async () => {
+        const churchId = churchPath().match(/churches\/([^/]+)-[^/-]+$/)?.[1]
+        expect(churchId).toBeTruthy()
+        const other = await request.post(`${service.url}/sync/churches`, {
+          data: { name: 'Another church' },
+        })
+        expect(other.status()).toBe(201)
+        const { serverToken } = await other.json()
+        const write = await request.post(
+          `${service.url}/sync/churches/${churchId}/media/items`,
+          {
+            headers: { Authorization: `Bearer ${serverToken}` },
+            data: {
+              hash: sha256(KEPT_PNG),
+              size: KEPT_PNG.length,
+              type: 'image/png',
+            },
           },
-        },
-      )
-      expect(write.status()).toBe(401)
-      const remove = await request.delete(
-        `${service.url}/sync/churches/${churchId}/media/items/${keptId}`,
-        { headers: { Authorization: `Bearer ${serverToken}` } },
-      )
-      expect(remove.status()).toBe(401)
-      const listing = await request.get(
-        `${s3.endpoint}/${SYNC_BUCKET}?list-type=2&prefix=churches/`,
-      )
-      expect(listing.status()).toBe(403)
-      expect(mediaIndex()?.media[keptId]).toBeDefined()
+        )
+        expect(write.status()).toBe(401)
+        const remove = await request.delete(
+          `${service.url}/sync/churches/${churchId}/media/items/${keptId}`,
+          { headers: { Authorization: `Bearer ${serverToken}` } },
+        )
+        expect(remove.status()).toBe(401)
+        const listing = await request.get(
+          `${s3.endpoint}/${SYNC_BUCKET}?list-type=2&prefix=churches/`,
+        )
+        expect(listing.status()).toBe(403)
+        expect(mediaIndex()?.media[keptId]).toBeDefined()
+      })
     })
 
-    test('the PC, back on, copies down the web app’s upload and presents it offline', async () => {
+    test('the PC, back on, copies down the web app’s upload and presents it offline; a shared screen’s viewer gets it through the relay, never the church’s path', async ({
+      browser,
+    }) => {
       await pc.start(pcEnv())
       const api = await pc.adminRequest()
       // Before the PC has its copy, it passes the bucket's on: no redirect,
@@ -469,69 +472,67 @@ test.describe
         await api.post('/api/presentation/stop')
         await api.dispose()
       }
-    })
-
-    test('a shared screen’s viewer gets the gallery file through the relay, never the church’s path', async ({
-      browser,
-    }) => {
-      // The PC is still on from the test before.
-      const api = await pc.adminRequest()
-      try {
-        const screens = (await (await api.get('/api/screens')).json()).data as {
-          id: number
-        }[]
-        const shown = await api.post('/api/presentation/temporary-image', {
-          data: { mediaId: keptId },
-        })
-        expect(shown.status()).toBe(200)
-        const shared = await api.post('/api/shared-screens', {
-          data: {
-            screenId: screens[0].id,
-            expiresInHours: 1,
-            followHidden: true,
-          },
-        })
-        expect(shared.status()).toBe(201)
-        // Through the relay only (no direct link to the PC).
-        const url = ((await shared.json()).data.url as string).replace(
-          /&p=[^&]*/,
-          '',
-        )
-
-        const viewer = await (await browser.newContext()).newPage()
-        const answers: { url: string; text: string }[] = []
-        viewer.on('response', async (response) => {
-          const text = await response.text().catch(() => '')
-          answers.push({
-            url: response.url(),
-            text: `${JSON.stringify(response.headers())} ${text}`,
+      await test.step('a shared screen’s viewer gets the gallery file through the relay, never the church’s path', async () => {
+        // The PC is still on from the test before.
+        const api = await pc.adminRequest()
+        try {
+          const screens = (await (await api.get('/api/screens')).json())
+            .data as {
+            id: number
+          }[]
+          const shown = await api.post('/api/presentation/temporary-image', {
+            data: { mediaId: keptId },
           })
-        })
-        const relayed = viewer.waitForResponse(
-          (response) =>
-            response.url().includes(`/media/${sha256(KEPT_PNG)}`) &&
-            response.status() === 200,
-          { timeout: 60_000 },
-        )
-        await viewer.goto(url)
-        expect((await relayed).url()).toMatch(
-          new RegExp(
-            `^${SIGNALING_RELAY_URL}/shared-screens/[^/]+/media/${sha256(KEPT_PNG)}$`,
-          ),
-        )
-        await viewer.waitForTimeout(1000)
-        const secret = churchSecretPath()
-        expect(
-          answers.filter((answer) => answer.text.includes(secret)),
-        ).toEqual([])
-        expect(answers.some((answer) => answer.url.includes(s3.endpoint))).toBe(
-          false,
-        )
-        expect(await viewer.content()).not.toContain(secret)
-        await viewer.context().close()
-      } finally {
-        await api.post('/api/presentation/stop')
-        await api.dispose()
-      }
+          expect(shown.status()).toBe(200)
+          const shared = await api.post('/api/shared-screens', {
+            data: {
+              screenId: screens[0].id,
+              expiresInHours: 1,
+              followHidden: true,
+            },
+          })
+          expect(shared.status()).toBe(201)
+          // Through the relay only (no direct link to the PC).
+          const url = ((await shared.json()).data.url as string).replace(
+            /&p=[^&]*/,
+            '',
+          )
+
+          const viewer = await (await browser.newContext()).newPage()
+          const answers: { url: string; text: string }[] = []
+          viewer.on('response', async (response) => {
+            const text = await response.text().catch(() => '')
+            answers.push({
+              url: response.url(),
+              text: `${JSON.stringify(response.headers())} ${text}`,
+            })
+          })
+          const relayed = viewer.waitForResponse(
+            (response) =>
+              response.url().includes(`/media/${sha256(KEPT_PNG)}`) &&
+              response.status() === 200,
+            { timeout: 60_000 },
+          )
+          await viewer.goto(url)
+          expect((await relayed).url()).toMatch(
+            new RegExp(
+              `^${SIGNALING_RELAY_URL}/shared-screens/[^/]+/media/${sha256(KEPT_PNG)}$`,
+            ),
+          )
+          await viewer.waitForTimeout(1000)
+          const secret = churchSecretPath()
+          expect(
+            answers.filter((answer) => answer.text.includes(secret)),
+          ).toEqual([])
+          expect(
+            answers.some((answer) => answer.url.includes(s3.endpoint)),
+          ).toBe(false)
+          expect(await viewer.content()).not.toContain(secret)
+          await viewer.context().close()
+        } finally {
+          await api.post('/api/presentation/stop')
+          await api.dispose()
+        }
+      })
     })
   })

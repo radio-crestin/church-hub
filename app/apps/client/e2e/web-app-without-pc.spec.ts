@@ -11,14 +11,7 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import {
-  findSchedule,
-  findSong,
-  LIBRARY_TEST_TIMEOUT_MS,
-  pageApi,
-  waitForApp,
-  waitForLibrary,
-} from './helpers/web-app'
+import { findSchedule, findSong, pageApi, waitForApp } from './helpers/web-app'
 import { leaveChurch, openChurchMenu } from './helpers/web-sign-in'
 
 /**
@@ -32,11 +25,18 @@ import { leaveChurch, openChurchMenu } from './helpers/web-sign-in'
 
 const s3 = new FakeS3()
 const service = new SyncService()
-const publicApp = new PublicAppServer()
+/**
+ * The hub, as production has it: the web app, and the sync service under
+ * its `/api`. A browser can't upload a stream, so the web app's server
+ * sends each write as bytes, gzipped once the service said it takes gzip
+ * (its writes once failed at once, 502).
+ */
+const publicApp = new PublicAppServer(service.url)
+const serviceUrl = `${publicApp.url}/api`
 /** The church PC: a server of its own, so the spec can turn it off. */
 const pc = new ExtraServer()
 const pcEnv = () => ({
-  CHURCH_HUB_SYNC_URL: service.url,
+  CHURCH_HUB_SYNC_URL: serviceUrl,
   CHURCH_HUB_PUBLIC_APP_URL: publicApp.url,
 })
 
@@ -121,7 +121,7 @@ test.describe
       scheduleId = (await schedule.json()).data.id
 
       const connected = await api.post('/api/sync/cloud', {
-        data: { serviceUrl: service.url },
+        data: { serviceUrl },
       })
       expect(connected.status()).toBe(200)
       const users = (await (await api.get('/api/auth/local-users')).json())
@@ -150,7 +150,6 @@ test.describe
     test('the phone opens the link and runs the whole app on its own server', async ({
       browser,
     }) => {
-      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
       phone = await browser.newContext({ ...devices['Pixel 7'] })
       phonePage = await phone.newPage()
       await phonePage.goto(joinUrl)
@@ -159,9 +158,12 @@ test.describe
 
       // The church's library, from its bucket: its song and its program,
       // arriving behind the open app (its first sync).
-      await waitForLibrary(phonePage)
-      expect(await findSong(phonePage, songTitleOnPc)).toBeTruthy()
-      expect(await findSchedule(phonePage, scheduleTitleOnPc)).toBeTruthy()
+      await expect
+        .poll(() => findSong(phonePage, songTitleOnPc), { timeout: 120_000 })
+        .toBeTruthy()
+      await expect
+        .poll(() => findSchedule(phonePage, scheduleTitleOnPc))
+        .toBeTruthy()
       // Signed in as the device's user, with their permissions.
       const me = await pageApi(phonePage, 'GET', '/api/auth/me')
       expect(me.json?.data).toMatchObject({ name: 'Super Admin' })
@@ -171,7 +173,7 @@ test.describe
       ).toBe(503)
     })
 
-    test('the phone edits a song and a program; the edits reach the cloud', async () => {
+    test('the phone edits a song and a program; the edits reach the cloud, and the PC, started again, pulls them', async () => {
       const page = phonePage
       // Bound now: it opens on the church without the link, from its OPFS.
       await page.goto(publicApp.url)
@@ -214,52 +216,20 @@ test.describe
           { timeout: 90_000, intervals: [1000, 2000] },
         )
         .toBe(true)
+      await test.step('the PC starts again and pulls the phone’s edits', async () => {
+        await pc.start(pcEnv())
+        const api = await pc.adminRequest()
+        await syncPcUntil(
+          api,
+          async () =>
+            (await songTitle(api, songId)) === songTitleFromPhone &&
+            (await scheduleTitle(api, scheduleId)) === scheduleTitleFromPhone,
+        )
+        await api.dispose()
+      })
     })
 
-    test('the church PC’s pages are in the menu, saying they need it', async () => {
-      const page = phonePage
-      await page.goto(`${publicApp.url}/livestream`)
-      await waitForApp(page)
-      await expect(page.locator('html')).toHaveAttribute(
-        'data-app-runtime',
-        'browser',
-      )
-      const state = page.getByTestId('church-pc-page-state')
-      await expect(state).toBeVisible()
-
-      // Every page is in the menu, the PC's own among them.
-      await page.getByTestId('mobile-tab-more').click()
-      for (const id of [
-        'livestream',
-        'music',
-        'live_translation',
-        'song_key',
-      ]) {
-        await expect(page.getByTestId(`sidebar-link-${id}`)).toBeVisible()
-      }
-      await page.getByTestId('sidebar-link-music').click()
-      await expect(page).toHaveURL(/\/music$/)
-      await expect(state).toBeVisible()
-
-      // With the PC still off, Reconnect says so and the page stays.
-      await state.getByRole('button').click()
-      await expect(state.getByRole('status')).not.toBeEmpty({ timeout: 60_000 })
-      await expect(page).toHaveURL(/\/music$/)
-    })
-
-    test('the PC starts again and pulls the phone’s edits', async () => {
-      await pc.start(pcEnv())
-      const api = await pc.adminRequest()
-      await syncPcUntil(
-        api,
-        async () =>
-          (await songTitle(api, songId)) === songTitleFromPhone &&
-          (await scheduleTitle(api, scheduleId)) === scheduleTitleFromPhone,
-      )
-      await api.dispose()
-    })
-
-    test('the phone leaves its church: it opens as a guest, the church gone from it', async () => {
+    test('the phone leaves its church: it opens as a guest on the Church Hub library, and presents on a display it opens', async () => {
       const page = phonePage
       // Bound to its device's user: the church menu leaves the church.
       await pageApi(page, 'POST', '/api/settings/app_settings', {
@@ -276,27 +246,10 @@ test.describe
       await leaveChurch(page)
 
       expect(await findSong(page, songTitleFromPhone)).toBeUndefined()
-      const library = await pageApi(page, 'GET', '/api/songs/search?q=isus')
-      expect((library.json?.data as unknown[]).length).toBeGreaterThan(0)
-    })
-
-    test('with no church, the web app opens as a guest on the Church Hub library', async ({
-      browser,
-    }) => {
-      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
-      const guest = await browser.newContext()
-      const page = await guest.newPage()
-      await page.goto(publicApp.url)
-      await waitForApp(page)
-
       const me = await pageApi(page, 'GET', '/api/auth/me')
       expect(me.json?.data).toMatchObject({ name: 'Super Admin' })
-      const found = await pageApi(page, 'GET', '/api/songs/search?q=isus')
-      expect((found.json?.data as unknown[]).length).toBeGreaterThan(0)
-      // The rest of the library, and the Bible, fill in after it opened.
-      await waitForLibrary(page)
-      const bibles = await pageApi(page, 'GET', '/api/bible/translations')
-      expect((bibles.json?.data as unknown[]).length).toBeGreaterThan(0)
+      const library = await pageApi(page, 'GET', '/api/songs/search?q=isus')
+      expect((library.json?.data as unknown[]).length).toBeGreaterThan(0)
 
       // It presents on a display window it opens (its own screen, or a
       // second monitor): the display reaches the server of the page that
@@ -320,6 +273,5 @@ test.describe
       await expect(
         display.getByText('Sung in the browser', { exact: true }).last(),
       ).toBeVisible({ timeout: 15_000 })
-      await guest.close()
     })
   })

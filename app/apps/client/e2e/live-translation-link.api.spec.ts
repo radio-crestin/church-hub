@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test'
  */
 const HOSTED_ROOM = /^h1[A-Za-z0-9_-]{43}$/
 
-test('the listener link carries a hosted room, renewed on reset', async ({
+test('the listener link and the pairing code carry a hosted room, never its host key; a reset renews it', async ({
   request,
 }) => {
   const read = async () =>
@@ -22,11 +22,7 @@ test('the listener link carries a hosted room, renewed on reset', async ({
   expect(secret).toMatch(HOSTED_ROOM)
   expect(secret).not.toBe(before)
   expect(await read()).toBe(secret)
-})
 
-test('the pairing code carries a hosted room and no host key', async ({
-  request,
-}) => {
   const res = await request.get('/api/remote-access')
   const { data } = await res.json()
   expect(data.secret).toMatch(HOSTED_ROOM)
