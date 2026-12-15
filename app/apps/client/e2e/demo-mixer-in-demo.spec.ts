@@ -58,9 +58,6 @@ test.describe
         .getByTestId('sidebar-link-mixing')
         .click()
       await expect(page.getByTestId('mixing-page')).toBeVisible()
-      const bar = page.getByTestId('mixing-state-bar')
-      await expect(bar).toHaveAttribute('data-state', 'connected')
-      await expect(bar).toContainText('Demo mixer (X32)')
       await expect(page.getByTestId(`mixing-strip-${SINGER}`)).toContainText(
         'Voce 1',
       )
@@ -82,6 +79,12 @@ test.describe
 
       await page.getByTestId(`mixing-strip-${SINGER}-mute`).click()
       await expect.poll(async () => (await strip()).on).toBe(!before.on)
+
+      // The Mixer names the mixer its changes reach.
+      await page.getByTestId('mixing-tab-mixer').click()
+      await expect(page.getByTestId('mixing-console-name')).toHaveText(
+        'Demo mixer (X32)',
+      )
       await context.close()
     })
   })
