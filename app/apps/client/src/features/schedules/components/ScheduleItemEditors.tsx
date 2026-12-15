@@ -209,7 +209,12 @@ export const ScheduleItemEditors = forwardRef<
               }
             : undefined
         }
-        onSaved={() => onChanged?.()}
+        onSaved={() => {
+          // Done: the slide is in, so the add menu stays closed.
+          setShowSlideModal(false)
+          setEditingSlideItem(null)
+          onChanged?.()
+        }}
       />
 
       <BiblePassagePickerModal

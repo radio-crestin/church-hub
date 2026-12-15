@@ -186,10 +186,11 @@ export default defineConfig({
     // slide transitions, whose frame rate WebKit must hold on the projector,
     // and Mixing's setup layout, where WebKit drew an unstyled <select> short,
     // and the app's one Select, whose list and phone sheet it must draw too.
+    // The song export makes its PDF in the page, so it runs there too.
     {
       name: 'webkit',
       testMatch:
-        /(live-preview-aspect|preview-matches-projection|stacked-layout|slide-line-morph|mixing-setup-layout|\/select)\.spec\.ts/,
+        /(live-preview-aspect|preview-matches-projection|stacked-layout|slide-line-morph|song-print-export|mixing-setup-layout|\/select)\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         storageState: SERVER.webkitStorageState,

@@ -49,11 +49,11 @@ export function AboutSection() {
 
           {/* Dev instance note / Latest Version / Update Available */}
           {isDevInstance ? (
-            <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
-              <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+            <div className="p-4 bg-warning-tint border border-warning/40 rounded-xl">
+              <p className="text-sm font-medium text-warning">
                 {t('sections.about.devInstance')}
               </p>
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+              <p className="text-xs text-fg-body mt-1">
                 {t('sections.about.devInstanceDescription')}
               </p>
             </div>

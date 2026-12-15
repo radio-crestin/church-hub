@@ -51,8 +51,8 @@ export function MIDIDeviceSelector() {
 
   if (!midi.isSupported) {
     return (
-      <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
-        <p className="text-sm text-amber-700 dark:text-amber-300">
+      <div className="p-4 bg-warning-tint border border-warning/40 rounded-xl">
+        <p className="text-sm text-warning">
           {t('sections.shortcuts.midi.notSupported', {
             defaultValue:
               'Web MIDI API is not supported in this browser. MIDI controller features are unavailable.',
@@ -200,9 +200,9 @@ export function MIDIDeviceSelector() {
                   <Loader2
                     size={12}
                     strokeWidth={2}
-                    className="text-amber-600 dark:text-amber-400 animate-spin"
+                    className="text-warning animate-spin"
                   />
-                  <span className="text-xs text-amber-600 dark:text-amber-400">
+                  <span className="text-xs text-warning">
                     {t('sections.shortcuts.midi.reconnecting', {
                       defaultValue: 'Reconnecting to {{device}}...',
                       device:
@@ -219,7 +219,7 @@ export function MIDIDeviceSelector() {
                     className={`w-1.5 h-1.5 rounded-full ${
                       midi.selectedInputName && midi.selectedOutputName
                         ? 'bg-ok'
-                        : 'bg-amber-500'
+                        : 'bg-warning'
                     }`}
                   />
                   <span className="text-xs text-fg-hint">

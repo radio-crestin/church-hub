@@ -286,7 +286,7 @@ export function ScreenEditor({
           {state.isDirty && (
             <span
               data-testid="screen-editor-unsaved"
-              className="hidden md:inline text-xs text-amber-600 dark:text-amber-400 whitespace-nowrap"
+              className="hidden md:inline text-xs text-warning whitespace-nowrap"
             >
               {t('screens.editor.unsavedChanges')}
             </span>

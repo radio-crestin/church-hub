@@ -80,7 +80,7 @@ export function SongDetailsSection({
   idPrefix = '',
   portalContainer,
 }: SongDetailsSectionProps) {
-  const { t } = useTranslation(['songs'])
+  const { t, i18n } = useTranslation(['songs'])
   const [showDetails, setShowDetails] = useState(false)
 
   const handleMetadataFieldChange = (
@@ -427,7 +427,9 @@ export function SongDetailsSection({
                       type="text"
                       value={
                         lastManualEdit
-                          ? new Date(lastManualEdit).toLocaleString()
+                          ? new Date(lastManualEdit).toLocaleString(
+                              i18n.language,
+                            )
                           : t('metadata.neverEdited')
                       }
                       readOnly
