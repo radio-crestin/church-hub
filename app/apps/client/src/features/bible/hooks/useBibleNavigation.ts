@@ -85,22 +85,20 @@ export function useBibleNavigation(
   // Track the translation ID that was used to initialize/reset the navigation
   const activeTranslationIdRef = useRef<number | undefined>(undefined)
 
-  // Reset navigation when the primary translation changes
-  // This ensures the navigation always shows content for the selected translation
+  // Back to the books when the primary translation changes, so the page shows
+  // the selected translation's books. The first translation known (it loads
+  // after the page on a reload) keeps the place the URL opened.
   useEffect(() => {
-    // Skip if no translation ID yet (query still loading)
-    if (initialTranslationId === undefined) {
-      return
-    }
-
-    // Skip if we're already using this translation
-    if (activeTranslationIdRef.current === initialTranslationId) {
-      return
-    }
-
-    // Translation changed (or first time we have a valid ID) - reset to books view
-    // Preserve search query so URL-based search isn't cleared
+    if (initialTranslationId === undefined) return
+    const previousTranslationId = activeTranslationIdRef.current
+    if (previousTranslationId === initialTranslationId) return
     activeTranslationIdRef.current = initialTranslationId
+
+    if (previousTranslationId === undefined) {
+      setState((prev) => ({ ...prev, translationId: initialTranslationId }))
+      return
+    }
+    // The search query stays, so a URL's search isn't cleared
     setState((prev) => ({
       ...initialState,
       translationId: initialTranslationId,
