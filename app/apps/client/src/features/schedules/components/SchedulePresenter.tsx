@@ -52,7 +52,7 @@ import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePermissions } from '~/provider/permissions-provider'
-import { BackButton } from '~/ui/button'
+import { BackButton, Button } from '~/ui/button'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
@@ -1346,19 +1346,17 @@ export function SchedulePresenter({
             {t('modal.deleteMessage')}
           </p>
           <div className="flex justify-end gap-3">
-            <button
-              type="button"
+            <Button
               onClick={() => setShowDeleteConfirm(false)}
-              className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium text-fg bg-field hover:bg-hover rounded-lg transition-colors"
+              variant="secondary"
             >
               <X size={16} strokeWidth={1.5} />
               {tCommon('buttons.cancel')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="danger"
               onClick={handleDelete}
               disabled={deleteSchedule.isPending}
-              className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
             >
               {deleteSchedule.isPending ? (
                 <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
@@ -1366,7 +1364,7 @@ export function SchedulePresenter({
                 <Trash2 size={16} strokeWidth={1.5} />
               )}
               {t('actions.delete')}
-            </button>
+            </Button>
           </div>
         </div>
       </dialog>
@@ -1406,30 +1404,24 @@ export function SchedulePresenter({
             </div>
           )}
           <div className="flex justify-end gap-3 mt-6">
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 setShowImportConfirmModal(false)
                 setImportData(null)
               }}
-              className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium text-fg bg-field hover:bg-hover rounded-lg transition-colors"
+              variant="secondary"
             >
               <X size={16} strokeWidth={1.5} />
               {tCommon('buttons.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={handleImportConfirm}
-              disabled={isImporting}
-              className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
-            >
+            </Button>
+            <Button onClick={handleImportConfirm} disabled={isImporting}>
               {isImporting ? (
                 <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
               ) : (
                 <Upload size={16} strokeWidth={1.5} />
               )}
               {t('import.confirm')}
-            </button>
+            </Button>
           </div>
         </div>
       </dialog>
