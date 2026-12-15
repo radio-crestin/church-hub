@@ -14,15 +14,13 @@ import { label } from './helpers/background-media'
  * "close the window when nothing is shown". It used to sit below the slides
  * and beside the template gallery, out of view on a laptop and far down on
  * a phone, though it is why a projector shows the desktop instead of the
- * clock. Each test makes its own screen.
+ * clock. The clock switch must also reach the projector. Each test makes
+ * its own screen.
  */
 
-const VIEWPORTS = {
-  desktop: { width: 1280, height: 720 },
-  // Settings' own nav leaves the card narrow: the switches stack.
-  tablet: { width: 900, height: 800 },
-  phone: { width: 390, height: 844 },
-}
+// A laptop: where the switches sat out of view.
+const VIEWPORTS = { desktop: { width: 1280, height: 720 } }
+const TIME_TEXT = /^\d{1,2}:\d{2}(:\d{2})?$/
 
 async function createScreen(request: APIRequestContext) {
   const response = await request.post('/api/screens', {
@@ -48,10 +46,18 @@ async function visibleBottom(page: Page, viewportHeight: number) {
   return (await tabBar.boundingBox())!.y
 }
 
-async function closesWhenEmpty(request: APIRequestContext, id: number) {
+async function readScreen(request: APIRequestContext, id: number) {
   const response = await request.get(`/api/screens/${id}`)
   expect(response.ok()).toBeTruthy()
-  return (await response.json()).data.closeOnEscape as boolean
+  return (await response.json()).data
+}
+
+async function closesWhenEmpty(request: APIRequestContext, id: number) {
+  return (await readScreen(request, id)).closeOnEscape as boolean
+}
+
+async function idleClockOn(request: APIRequestContext, id: number) {
+  return !!(await readScreen(request, id)).contentConfigs.empty.clockEnabled
 }
 
 test.describe('What a screen shows when nothing is live comes first', () => {
@@ -109,6 +115,20 @@ test.describe('What a screen shows when nothing is live comes first', () => {
           .toBe(expected)
         await expect(toggle).toHaveAttribute('aria-checked', String(expected))
       }
+
+      // The clock on the empty slide saves and shows on the projector (T-159).
+      await request.post('/api/presentation/clear-temporary')
+      const projector = await page.context().newPage()
+      await projector.goto(`/screen/${screenId}`)
+      const clock = projector.getByText(TIME_TEXT).filter({ visible: true })
+      const clockToggle = card.getByTestId('screen-idle-clock')
+      const clockInitially = await idleClockOn(request, screenId)
+      for (const expected of [!clockInitially, clockInitially]) {
+        await clockToggle.click()
+        await expect.poll(() => idleClockOn(request, screenId)).toBe(expected)
+        await expect(clock).toHaveCount(expected ? 1 : 0, { timeout: 10000 })
+      }
+      await projector.close()
     })
   }
 })

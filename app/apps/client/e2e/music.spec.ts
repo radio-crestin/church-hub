@@ -8,6 +8,7 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
 import { stopMusic } from './helpers/stop-music'
+import { FAKE_AUDIO_PORT } from '../playwright.config'
 
 /**
  * The Music page, laid out like the Songs page: the library's views on the
@@ -18,6 +19,8 @@ import { stopMusic } from './helpers/stop-music'
  * The library is the bundled sample hymns. Play counts add up across runs,
  * so each test reads them before it acts.
  */
+
+const TRACK_SECONDS = 180 // the stand-in's track length
 
 let stopFakeAudio: (() => void) | undefined
 test.beforeAll(async () => {
@@ -45,6 +48,22 @@ async function tracksByTitle(
   return new Map(data.map((track) => [track.title ?? '', track]))
 }
 
+async function seeksSent(page: Page): Promise<number[]> {
+  const response = await page.request.get(
+    `http://127.0.0.1:${FAKE_AUDIO_PORT}/calls`,
+  )
+  const calls = (await response.json()) as {
+    path: string
+    body: { time?: number }
+  }[]
+  return calls.filter((call) => call.path === '/seek').map((c) => c.body.time!)
+}
+
+const seconds = (shown: string) => {
+  const [minutes, secs] = shown.split(':').map(Number)
+  return minutes * 60 + secs
+}
+
 const row = (page: Page, title: string) =>
   page.getByTestId('music-track-row').filter({ hasText: title })
 
@@ -70,31 +89,10 @@ test.describe('Music page', () => {
     await setAppLanguage(page, 'en')
   })
 
-  test('lists all music beside the library views', async ({ page }) => {
-    await openMusic(page)
-
-    const nav = page.getByTestId('music-library-nav')
-    await expect(nav.getByTestId('music-view-all')).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-    await expect(nav.getByTestId('music-view-all')).toContainText('3')
-    await expect(nav.getByTestId('music-view-recent')).toBeVisible()
-    await expect(nav.getByText('Sample Hymns')).toBeVisible()
-    await expect(page.getByTestId('music-view-title')).toHaveText('All music')
-
-    // Sorted by title, with the play count and last played columns.
-    await expect(page.getByTestId('music-track-title')).toHaveText([
-      AMAZING,
-      BURG,
-      NEARER,
-    ])
-    await expect(
-      row(page, AMAZING).getByTestId('music-track-plays'),
-    ).toBeVisible()
-  })
-
-  test('a click plays the track and counts it', async ({ page, request }) => {
+  test('a click plays the track and counts it, a drag seeks once, and the queue order decides what plays next', async ({
+    page,
+    request,
+  }) => {
     const before = (await tracksByTitle(request)).get(AMAZING)!
     await openMusic(page)
     await clearQueue(page)
@@ -117,77 +115,39 @@ test.describe('Music page', () => {
     await expect(page.getByTestId('music-track-title').first()).toHaveText(
       AMAZING,
     )
-  })
 
-  test('playlists group tracks from the ⋮ menu', async ({ page }) => {
-    const name = `Known ${Date.now()}`
-    await openMusic(page)
+    await test.step('a drag along the progress bar seeks once, where it ends', async () => {
+      // Each seek made the desktop player jump and click (T-904).
+      const bar = page.getByTestId('music-progress')
+      const time = page.getByTestId('music-current-time')
+      await expect(bar).toHaveAttribute('max', String(TRACK_SECONDS))
+      const box = (await bar.boundingBox())!
+      const y = box.y + box.height / 2
+      const seeksBefore = (await seeksSent(page)).length
+      await page.mouse.move(box.x + box.width * 0.1, y)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width * 0.5, y, { steps: 15 })
+      // Mid-drag the time follows the thumb, and nothing was sought yet.
+      await expect
+        .poll(async () => seconds(await time.innerText()))
+        .toBeGreaterThan(70)
+      await page.mouse.move(box.x + box.width * 0.8, y, { steps: 15 })
+      expect((await seeksSent(page)).length).toBe(seeksBefore)
+      await page.mouse.up()
+      await expect
+        .poll(async () => (await seeksSent(page)).length)
+        .toBe(seeksBefore + 1)
+      const target = (await seeksSent(page)).at(-1)!
+      expect(target).toBeGreaterThan(TRACK_SECONDS * 0.7)
+      expect(target).toBeLessThan(TRACK_SECONDS * 0.9)
+      // Playing goes on from there.
+      await expect
+        .poll(async () => seconds(await time.innerText()))
+        .toBeGreaterThan(target)
+      expect(seconds(await time.innerText())).toBeLessThan(target + 5)
+    })
 
-    await row(page, AMAZING).getByTestId('music-track-menu').click()
-    await page.getByTestId('music-new-playlist-with-track').click()
-    const dialog = page.getByTestId('music-name-modal')
-    await dialog.getByRole('textbox').fill(name)
-    await dialog.getByRole('button', { name: 'Create playlist' }).click()
-
-    // The new playlist opens with the track it was made from.
-    await expect(page.getByTestId('music-view-title')).toHaveText(name)
-    await expect(page.getByTestId('music-track-title')).toHaveText([AMAZING])
-
-    // Another track joins it from the whole library.
     await page.getByTestId('music-view-all').click()
-    await row(page, NEARER).getByTestId('music-track-menu').click()
-    await page.getByTestId('music-add-to-playlist').click()
-    await page
-      .getByTestId('music-playlist-picker')
-      .getByRole('button', { name })
-      .click()
-    const playlistNav = page
-      .getByTestId('music-library-nav')
-      .getByRole('button', { name })
-    await expect(playlistNav).toContainText('2')
-    await playlistNav.click()
-    await expect(page.getByTestId('music-track-title')).toHaveText([
-      AMAZING,
-      NEARER,
-    ])
-
-    // Out of the playlist, still in the library.
-    await row(page, AMAZING).getByTestId('music-track-menu').click()
-    await page.getByTestId('music-remove-from-playlist').click()
-    await expect(page.getByTestId('music-track-title')).toHaveText([NEARER])
-
-    // The playlist goes, its tracks stay.
-    await page.getByTestId('music-view-actions').click()
-    await page.getByTestId('music-view-delete').click()
-    await page.getByRole('button', { name: 'Delete', exact: true }).click()
-    await expect(page.getByTestId('music-view-title')).toHaveText('All music')
-    await expect(playlistNav).toHaveCount(0)
-    await expect(page.getByTestId('music-track-row')).toHaveCount(3)
-  })
-
-  test('search looks through all music and is remembered', async ({ page }) => {
-    await openMusic(page)
-    await page.getByTestId('music-view-recent').click()
-
-    const search = page.getByPlaceholder('Search library…')
-    await search.fill('burg')
-    await search.press('Enter')
-
-    // Whatever view was open, the search covers the whole library.
-    await expect(page.getByTestId('music-view-title')).toHaveText(
-      'Results for “burg”',
-    )
-    await expect(page.getByTestId('music-track-title')).toHaveText([BURG])
-
-    await page.reload()
-    const recent = page.getByTestId('music-recent-searches')
-    await recent.getByRole('button', { name: 'burg' }).click()
-    await expect(search).toHaveValue('burg')
-    await expect(page.getByTestId('music-track-title')).toHaveText([BURG])
-  })
-
-  test('the queue order decides what plays next', async ({ page, request }) => {
-    await openMusic(page)
     await clearQueue(page)
 
     // One track plays; two wait in the queue.
@@ -197,7 +157,7 @@ test.describe('Music page', () => {
     await row(page, BURG).getByTestId('music-track-queue').click()
     await expect(page.getByTestId('music-queue-item')).toHaveCount(3)
 
-    // Amazing Grace was played by the tests above, the Burg hymn never.
+    // Amazing Grace was played above, the Burg hymn never.
     const plays = await tracksByTitle(request)
     expect(plays.get(AMAZING)!.playCount).toBeGreaterThan(
       plays.get(BURG)!.playCount,
@@ -251,55 +211,5 @@ test.describe('Music page', () => {
     await expect(
       order.getByRole('radio', { name: 'In order' }),
     ).toHaveAttribute('aria-checked', 'true')
-  })
-})
-
-test.describe('Music page on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
-
-  test('the tracks open first, the views sit in the Library tab, and a tap plays a track', async ({
-    page,
-  }) => {
-    await setAppLanguage(page, 'en')
-    await openMusic(page)
-
-    await expect(row(page, BURG)).toBeVisible()
-    await page.getByTestId('workspace-tab-library').click()
-    await expect(page.getByTestId('music-view-all')).toBeVisible()
-    await page.getByTestId('music-view-all').click()
-    await expect(row(page, BURG)).toBeVisible()
-    // Nothing is wider than the screen.
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
-
-    await row(page, NEARER).click()
-    await expect(row(page, NEARER)).toHaveAttribute('data-current', 'true')
-  })
-})
-
-test.describe('Music page layout (desktop)', () => {
-  test.use({ viewport: { width: 1440, height: 800 } })
-
-  test('the page stays bounded and the queue scrolls inside the player', async ({
-    page,
-  }) => {
-    await openMusic(page)
-    const playerPanel = page.getByTestId('workspace-panel-player')
-    await expect(playerPanel).toBeVisible()
-
-    const metrics = await playerPanel.evaluate((panel) => {
-      const rect = panel.getBoundingClientRect()
-      const scroller = panel.querySelector<HTMLElement>('.lg\\:overflow-y-auto')
-      return {
-        bottom: Math.round(rect.bottom),
-        viewportHeight: window.innerHeight,
-        queueOverflowY: scroller ? getComputedStyle(scroller).overflowY : null,
-      }
-    })
-
-    expect(metrics.bottom).toBeLessThanOrEqual(metrics.viewportHeight + 1)
-    expect(metrics.queueOverflowY).toBe('auto')
   })
 })

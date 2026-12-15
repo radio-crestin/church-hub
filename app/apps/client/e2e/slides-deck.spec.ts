@@ -268,210 +268,150 @@ test.describe('Slides items', () => {
     await request.post('/api/presentation/clear-temporary')
   })
 
-  test('a deck is checked and its text sanitized when saved', async ({
+  test('a deck is checked and its text sanitized when saved; Down plays each click and brings each slide in, on the preview and a screen alike; Up shows the step before', async ({
     request,
+    page,
   }) => {
-    const id = await createPresentation(request)
+    await test.step('a deck is checked and its text sanitized when saved', async () => {
+      const id = await createPresentation(request)
 
-    const bad = await request.post(`/api/schedules/${id}/items`, {
-      data: { slides: { slides: [{ id: 's', kind: 'nope', elements: [] }] } },
-    })
-    expect(bad.status()).toBe(400)
-    expect((await bad.json()).error).toContain('slides[0].kind')
+      const bad = await request.post(`/api/schedules/${id}/items`, {
+        data: { slides: { slides: [{ id: 's', kind: 'nope', elements: [] }] } },
+      })
+      expect(bad.status()).toBe(400)
+      expect((await bad.json()).error).toContain('slides[0].kind')
 
-    const outside = await request.post(`/api/schedules/${id}/items`, {
-      data: {
+      const outside = await request.post(`/api/schedules/${id}/items`, {
+        data: {
+          slides: {
+            slides: [
+              {
+                id: 's',
+                kind: 'picture',
+                elements: [
+                  {
+                    id: 'p',
+                    type: 'image',
+                    mediaId: '../secret.jpg',
+                    x: 0,
+                    y: 0,
+                    w: 1,
+                    h: 1,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      })
+      expect(outside.status()).toBe(400)
+
+      const item = await addItem(request, id, {
         slides: {
           slides: [
             {
               id: 's',
-              kind: 'picture',
+              kind: 'title',
               elements: [
                 {
-                  id: 'p',
-                  type: 'image',
-                  mediaId: '../secret.jpg',
+                  id: 't',
+                  type: 'text',
                   x: 0,
                   y: 0,
-                  w: 1,
-                  h: 1,
+                  w: 100,
+                  h: 100,
+                  html: '<p style="color: red; position: fixed" onclick="x()">Hi<script>alert(1)</script><img src=x onerror=y()></p>',
                 },
               ],
             },
           ],
         },
-      },
-    })
-    expect(outside.status()).toBe(400)
+      })
+      expect(item.itemType).toBe('slides')
+      expect(item.itemConfig.width).toBe(1920)
+      expect(item.itemConfig.height).toBe(1080)
+      const [slide] = item.itemConfig.slides
+      expect((slide!.elements[0] as { html: string }).html).toBe(
+        '<p style="color: red">Hi</p>',
+      )
 
-    const item = await addItem(request, id, {
-      slides: {
-        slides: [
-          {
-            id: 's',
-            kind: 'title',
-            elements: [
-              {
-                id: 't',
-                type: 'text',
-                x: 0,
-                y: 0,
-                w: 100,
-                h: 100,
-                html: '<p style="color: red; position: fixed" onclick="x()">Hi<script>alert(1)</script><img src=x onerror=y()></p>',
-              },
-            ],
-          },
-        ],
-      },
-    })
-    expect(item.itemType).toBe('slides')
-    expect(item.itemConfig.width).toBe(1920)
-    expect(item.itemConfig.height).toBe(1080)
-    const [slide] = item.itemConfig.slides
-    expect((slide!.elements[0] as { html: string }).html).toBe(
-      '<p style="color: red">Hi</p>',
-    )
-
-    // Its settings change the same way as any item's.
-    const put = await request.put(
-      `/api/schedules/${id}/items/${item.id}/config`,
-      {
-        data: {
-          itemConfig: {
-            slides: [
-              { id: 'a', kind: 'blank', elements: [] },
-              { id: 'b', kind: 'blank', elements: [] },
-            ],
+      // Its settings change the same way as any item's.
+      const put = await request.put(
+        `/api/schedules/${id}/items/${item.id}/config`,
+        {
+          data: {
+            itemConfig: {
+              slides: [
+                { id: 'a', kind: 'blank', elements: [] },
+                { id: 'b', kind: 'blank', elements: [] },
+              ],
+            },
           },
         },
-      },
-    )
-    expect(put.ok()).toBeTruthy()
-    expect((await put.json()).data.itemConfig.slides).toHaveLength(2)
-    const wrong = await request.put(
-      `/api/schedules/${id}/items/${item.id}/config`,
-      { data: { itemConfig: { slides: [{ id: 'a', kind: 'blank' }] } } },
-    )
-    expect(wrong.status()).toBe(400)
-  })
-
-  test('Down plays each click and brings each slide in; Up shows the step before', async ({
-    page,
-    request,
-  }) => {
-    const id = await createPresentation(request)
-    const item = await addItem(request, id, { slides: deck(media!) })
-    await addItem(request, id, {
-      slideType: 'announcement',
-      slideContent: '<p>După diapozitive</p>',
+      )
+      expect(put.ok()).toBeTruthy()
+      expect((await put.json()).data.itemConfig.slides).toHaveLength(2)
+      const wrong = await request.put(
+        `/api/schedules/${id}/items/${item.id}/config`,
+        { data: { itemConfig: { slides: [{ id: 'a', kind: 'blank' }] } } },
+      )
+      expect(wrong.status()).toBe(400)
     })
-
-    await page.goto(`/schedules/${id}`)
-    const row = page
-      .getByTestId('schedule-item')
-      .filter({ hasText: 'Titlu Bine ați venit' })
-    await row.getByText('Titlu Bine ați venit').first().click()
-    // Its slides, one row each.
-    await expect(page.getByTestId('schedule-sub-item-0')).toContainText('1')
-    await expect(page.getByTestId('schedule-sub-item-2')).toContainText('2')
-
-    const preview = page.getByTestId('live-preview')
-
-    // Slide 1 comes in: what waits for a click is hidden.
-    await press(page, 'ArrowDown')
-    await expect.poll(() => liveStep(request)).toBe('deck 0.0 @0')
-    expect((await liveContent(request)).data).toMatchObject({
-      itemId: item.id,
-      slideCount: 2,
-    })
-    await expectShown(preview, 'e-static', true)
-    await expectShown(preview, 'e-title', false)
-    await expectShown(preview, 'e-picture', false)
-    await expectTitlePlaced(preview)
-
-    // The click: the title fades in, the picture flies in with it.
-    await press(page, 'ArrowDown')
-    await expect.poll(() => liveStep(request)).toBe('deck 0.1 @1')
-    await expect
-      .poll(async () => (await shownStyle(preview, 'e-title')).running, {
-        timeout: EFFECT_MS,
-        intervals: [50],
-      })
-      .toBeGreaterThan(0)
-    await expectShown(preview, 'e-title', true)
-    await expectShown(preview, 'e-picture', true)
-
-    // Slide 2 pushes slide 1 out, its video playing.
-    await press(page, 'ArrowDown')
-    await expect.poll(() => liveStep(request)).toBe('deck 1.0 @2')
-    const video = preview.getByTestId('deck-video')
-    await expect(video).toBeVisible()
-    await expect(video).toHaveAttribute('src', new RegExp(media!.video))
-    await expect(preview.getByTestId('deck-slide')).toHaveAttribute(
-      'data-slide-index',
-      '1',
-    )
-
-    // Up: slide 1 as its click left it, nothing playing.
-    await press(page, 'ArrowUp')
-    await expect.poll(() => liveStep(request)).toBe('deck 0.1 @1')
-    await expect(preview.getByTestId('deck-slide')).toHaveAttribute(
-      'data-slide-index',
-      '0',
-    )
-    expect(await watchShown(preview, 'e-title')).toEqual({
-      animated: false,
-      hidden: false,
-    })
-    await expectShown(preview, 'e-picture', true)
-
-    await press(page, 'ArrowUp')
-    await expect.poll(() => liveStep(request)).toBe('deck 0.0 @0')
-    await expectShown(preview, 'e-title', false)
-
-    // Down to the end of the deck, then into the next item.
-    await press(page, 'ArrowDown')
-    await expect.poll(() => liveStep(request)).toBe('deck 0.1 @1')
-    await press(page, 'ArrowDown')
-    await expect.poll(() => liveStep(request)).toBe('deck 1.0 @2')
-    await press(page, 'ArrowDown')
-    await expect.poll(() => liveStep(request)).toBe('announcement @3')
-
-    // A slide's row puts it up as it comes in.
-    await row.getByText('Titlu Bine ați venit').first().click()
-    await page.getByTestId('schedule-sub-item-2').click()
-    await expect.poll(() => liveStep(request)).toBe('deck 1.0 @2')
-  })
-
-  test('a screen draws the deck as the preview does', async ({
-    page,
-    request,
-  }) => {
-    const created = await request.post('/api/screens', {
-      data: { name: `E2E Slides screen ${Date.now()}`, type: 'primary' },
-    })
-    expect(created.ok()).toBeTruthy()
-    const screenId = (await created.json()).data.id as number
-    try {
+    await test.step('Down plays each click and brings each slide in, on the preview and a screen alike; Up shows the step before', async () => {
       const id = await createPresentation(request)
-      await addItem(request, id, { slides: deck(media!) })
-      await page.goto(`/screen/${screenId}`)
-      await expect(page.getByTestId('screen-renderer-root')).toBeVisible()
+      const item = await addItem(request, id, { slides: deck(media!) })
+      await addItem(request, id, {
+        slideType: 'announcement',
+        slideContent: '<p>După diapozitive</p>',
+      })
 
-      const present = (step: number) =>
-        request.post(`/api/schedules/${id}/steps/${step}/present`)
-      expect((await present(0)).ok()).toBeTruthy()
-      const screen = page.getByTestId('screen-renderer-root')
+      await page.goto(`/schedules/${id}`)
+      const row = page
+        .getByTestId('schedule-item')
+        .filter({ hasText: 'Titlu Bine ați venit' })
+      await row.getByText('Titlu Bine ați venit').first().click()
+      // Its slides, one row each.
+      await expect(page.getByTestId('schedule-sub-item-0')).toContainText('1')
+      await expect(page.getByTestId('schedule-sub-item-2')).toContainText('2')
+
+      const preview = page.getByTestId('live-preview')
+      // A screen draws the deck as the preview does.
+      const { data: screens } = await (await request.get('/api/screens')).json()
+      const projection = await page.context().newPage()
+      await projection.goto(`/screen/${screens[0].id}`)
+      const screen = projection.getByTestId('screen-renderer-root')
+      await expect(screen).toBeVisible()
+      await page.bringToFront()
+
+      // Slide 1 comes in: what waits for a click is hidden.
+      await press(page, 'ArrowDown')
+      await expect.poll(() => liveStep(request)).toBe('deck 0.0 @0')
+      expect((await liveContent(request)).data).toMatchObject({
+        itemId: item.id,
+        slideCount: 2,
+      })
+      await expectShown(preview, 'e-static', true)
+      await expectShown(preview, 'e-title', false)
+      await expectShown(preview, 'e-picture', false)
+      await expectTitlePlaced(preview)
       await expect(screen.getByTestId('deck-slide')).toHaveAttribute(
         'data-build-index',
         '0',
       )
       await expectShown(screen, 'e-static', true)
       await expectShown(screen, 'e-title', false)
-      await expectTitlePlaced(screen)
 
-      expect((await present(1)).ok()).toBeTruthy()
+      // The click: the title fades in, the picture flies in with it.
+      await press(page, 'ArrowDown')
+      await expect.poll(() => liveStep(request)).toBe('deck 0.1 @1')
+      await expect
+        .poll(async () => (await shownStyle(preview, 'e-title')).running, {
+          timeout: EFFECT_MS,
+          intervals: [50],
+        })
+        .toBeGreaterThan(0)
+      await expectShown(preview, 'e-title', true)
+      await expectShown(preview, 'e-picture', true)
       await expect(screen.getByTestId('deck-slide')).toHaveAttribute(
         'data-build-index',
         '1',
@@ -479,8 +419,47 @@ test.describe('Slides items', () => {
       await expectShown(screen, 'e-title', true)
       await expectShown(screen, 'e-picture', true)
       await expectTitlePlaced(screen)
-    } finally {
-      await request.delete(`/api/screens/${screenId}`)
-    }
+
+      // Slide 2 pushes slide 1 out, its video playing.
+      await press(page, 'ArrowDown')
+      await expect.poll(() => liveStep(request)).toBe('deck 1.0 @2')
+      const video = preview.getByTestId('deck-video')
+      await expect(video).toBeVisible()
+      await expect(video).toHaveAttribute('src', new RegExp(media!.video))
+      await expect(preview.getByTestId('deck-slide')).toHaveAttribute(
+        'data-slide-index',
+        '1',
+      )
+
+      // Up: slide 1 as its click left it, nothing playing.
+      await press(page, 'ArrowUp')
+      await expect.poll(() => liveStep(request)).toBe('deck 0.1 @1')
+      await expect(preview.getByTestId('deck-slide')).toHaveAttribute(
+        'data-slide-index',
+        '0',
+      )
+      expect(await watchShown(preview, 'e-title')).toEqual({
+        animated: false,
+        hidden: false,
+      })
+      await expectShown(preview, 'e-picture', true)
+
+      await press(page, 'ArrowUp')
+      await expect.poll(() => liveStep(request)).toBe('deck 0.0 @0')
+      await expectShown(preview, 'e-title', false)
+
+      // Down to the end of the deck, then into the next item.
+      await press(page, 'ArrowDown')
+      await expect.poll(() => liveStep(request)).toBe('deck 0.1 @1')
+      await press(page, 'ArrowDown')
+      await expect.poll(() => liveStep(request)).toBe('deck 1.0 @2')
+      await press(page, 'ArrowDown')
+      await expect.poll(() => liveStep(request)).toBe('announcement @3')
+
+      // A slide's row puts it up as it comes in.
+      await row.getByText('Titlu Bine ați venit').first().click()
+      await page.getByTestId('schedule-sub-item-2').click()
+      await expect.poll(() => liveStep(request)).toBe('deck 1.0 @2')
+    })
   })
 })
