@@ -15,7 +15,7 @@ export function SceneCard({ scene, onSwitch }: SceneCardProps) {
     <button
       type="button"
       aria-pressed={scene.isCurrent}
-      className={`relative w-full cursor-pointer rounded-lg p-4 text-left transition-colors ${
+      className={`relative w-full cursor-pointer rounded-lg p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
         scene.isCurrent
           ? 'bg-live-tint ring-1 ring-inset ring-live'
           : 'bg-field hover:bg-hover'
