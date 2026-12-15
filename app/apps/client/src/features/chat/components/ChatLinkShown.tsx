@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useQRCode } from '~/features/users/hooks'
 import { Button } from '~/ui/button'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast'
 import { createLogger } from '~/utils/logger'
 import type { GuestLinkUrl } from '../utils/guestLinkUrls'
@@ -53,7 +53,7 @@ export function ChatLinkShown({ urls }: { urls: GuestLinkUrl[] }) {
           <label htmlFor={id} className="text-sm text-fg-label">
             {t('link.way')}
           </label>
-          <NativeSelect
+          <Select
             id={id}
             value={way}
             onChange={setWay}

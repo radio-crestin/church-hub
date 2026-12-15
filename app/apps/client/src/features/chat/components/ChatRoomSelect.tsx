@@ -1,7 +1,6 @@
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import type { ChatRoom } from '../types'
 
 interface ChatRoomSelectProps {
@@ -17,9 +16,8 @@ export function ChatRoomSelect({
   onSelect,
 }: ChatRoomSelectProps) {
   const { t } = useTranslation('chat')
-  const id = useId()
   const options = rooms.map((room) => ({
-    value: String(room.id),
+    value: room.id,
     label:
       room.unread > 0
         ? t('rooms.withUnread', { name: room.name, count: room.unread })
@@ -27,14 +25,11 @@ export function ChatRoomSelect({
   }))
   return (
     <div className="min-w-0 flex-1">
-      <label htmlFor={id} className="sr-only">
-        {t('rooms.select')}
-      </label>
-      <NativeSelect
-        id={id}
-        value={String(currentId)}
+      <Select
+        value={currentId}
         options={options}
-        onChange={(value) => onSelect(Number(value))}
+        onChange={onSelect}
+        aria-label={t('rooms.select')}
         testId="chat-room-select"
       />
     </div>

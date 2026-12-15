@@ -14,6 +14,7 @@ import {
   deleteRooms,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
+import { selectOption } from './helpers/select-option'
 import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
@@ -256,16 +257,14 @@ test('on a phone, the rooms are a compact list; a room is made from beside it', 
   await page.setViewportSize(PHONE)
   await page.goto('/chat')
   await expect(page.getByTestId('chat-room-list')).toBeHidden()
-  await page.getByTestId('chat-room-select').selectOption(String(room.id))
+  await selectOption(page.getByTestId('chat-room-select'), String(room.id))
   await expect(message(page, text)).toBeVisible()
 
   const name = `E2E Phone new ${Date.now()}`
   await page.getByTestId('chat-room-new-compact').click()
   await page.getByTestId('chat-room-name-input').fill(name)
   await page.getByTestId('chat-room-name-save').click()
-  await expect(
-    page.getByTestId('chat-room-select').locator('option:checked'),
-  ).toHaveText(name)
+  await expect(page.getByTestId('chat-room-select')).toContainText(name)
   const made = (await (await request.get('/api/chat/rooms')).json()).data.find(
     (candidate: ChatRoom) => candidate.name === name,
   )
