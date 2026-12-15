@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { lanBaseUrl } from './helpers/lan-address'
+import { selectOption } from './helpers/select-option'
 
 /**
  * A member's phone (Worship team, joined on the church Wi-Fi) asks only for
@@ -83,8 +84,8 @@ test('a Worship team phone asks for nothing it may not read, and keeps its own l
     }
 
     await openAccountMenu(page)
-    await page.getByTestId('device-language').selectOption(language)
-    await page.getByTestId('device-theme').selectOption(theme)
+    await selectOption(page.getByTestId('device-language'), language)
+    await selectOption(page.getByTestId('device-theme'), theme)
     await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
     await expect(page.getByTestId('mobile-tab-songs')).toHaveText(
       SONGS[language],
@@ -97,8 +98,14 @@ test('a Worship team phone asks for nothing it may not read, and keeps its own l
       SONGS[language],
     )
     await openAccountMenu(page)
-    await expect(page.getByTestId('device-language')).toHaveValue(language)
-    await expect(page.getByTestId('device-theme')).toHaveValue(theme)
+    await expect(page.getByTestId('device-language')).toHaveAttribute(
+      'data-value',
+      language,
+    )
+    await expect(page.getByTestId('device-theme')).toHaveAttribute(
+      'data-value',
+      theme,
+    )
     await page.waitForLoadState('networkidle')
 
     expect(refused).toEqual([])

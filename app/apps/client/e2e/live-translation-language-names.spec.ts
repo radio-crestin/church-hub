@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { escapeRegExp } from './helpers/escape-reg-exp'
 
 /**
  * Live translation names every language in the app's language: in Romanian,
@@ -123,13 +124,13 @@ for (const language of ['ro', 'en'] as const) {
       .first()
       .click()
     const dialog = page.getByRole('dialog')
-    await expect(
-      dialog.getByRole('button', { name: names.source, exact: true }),
-    ).toBeVisible()
+    const field = (name: string) =>
+      dialog
+        .getByRole('combobox')
+        .filter({ hasText: new RegExp(`^${escapeRegExp(name)}$`) })
+    await expect(field(names.source)).toBeVisible()
     for (const name of names.targets) {
-      await expect(
-        dialog.getByRole('button', { name, exact: true }),
-      ).toBeVisible()
+      await expect(field(name)).toBeVisible()
     }
   })
 

@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { selectOption } from './helpers/select-option'
 
 /**
  * The Worship team proposes, the control room answers. On a phone, a
@@ -130,7 +131,7 @@ test('a slide and a passage proposed from a phone; the operator presents one and
     await expect(verse).toBeVisible({ timeout: 15000 })
     await verse.click({ button: 'right' })
     await page.getByTestId('menu-propose').click()
-    await page.getByTestId('propose-until-verse').selectOption('3')
+    await selectOption(page.getByTestId('propose-until-verse'), '3')
     await expect(page.getByTestId('propose-dialog')).toContainText('1:1-3')
     await sendProposal(page)
 

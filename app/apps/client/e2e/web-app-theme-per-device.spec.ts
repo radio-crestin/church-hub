@@ -9,6 +9,7 @@ import {
 
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
+import { openSelect, selectOption } from './helpers/select-option'
 import { SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
 import { appBaseOf } from './helpers/web-sign-in'
@@ -47,12 +48,6 @@ async function churchTheme(request: APIRequestContext) {
 
 const html = (page: Page) => page.locator('html')
 
-/** The theme picker's labels, in either language the device may show. */
-const THEME_LABEL = {
-  system: /System default|Ca în sistem/,
-  dark: /^(Dark|Întunecată)$/,
-} as const
-
 type PaintedWindow = Window & { paintedThemes?: string[] }
 
 /** Records each theme the page shows, from its first frame (an init script). */
@@ -80,7 +75,7 @@ const paintedThemes = (page: Page) =>
 async function pickTheme(page: Page, theme: 'light' | 'dark') {
   await page.getByTestId('mobile-tab-more').click()
   await page.getByTestId('church-menu').click()
-  await page.getByTestId('device-theme').selectOption(theme)
+  await selectOption(page.getByTestId('device-theme'), theme)
   await expect(html(page)).toHaveClass(new RegExp(`\\b${theme}\\b`))
 }
 
@@ -197,13 +192,12 @@ test.describe
         await page.getByTestId('church-menu').click()
         const picker = page.getByTestId('device-theme')
         await expect(picker).toBeVisible()
-        await expect(picker).toHaveValue('system')
+        await expect(picker).toHaveAttribute('data-value', 'system')
+        const options = (await openSelect(picker)).getByRole('option')
         expect(
-          await picker
-            .locator('option')
-            .evaluateAll((options) =>
-              options.map((option) => (option as HTMLOptionElement).value),
-            ),
+          await options.evaluateAll((rows) =>
+            rows.map((row) => row.getAttribute('data-value')),
+          ),
         ).toEqual(expect.arrayContaining(['system', 'light', 'dark']))
       } finally {
         await computer.close()
@@ -247,21 +241,17 @@ test.describe
           `${publicApp.url}${appBaseOf(page)}/settings/appearance`,
         )
         await waitForApp(page)
-        const picker = page.getByTestId('theme-preference')
+        const picker = page.getByTestId('appearance-theme')
         await expect(picker).toBeEnabled()
-        await expect(picker).toHaveText(THEME_LABEL.system)
+        await expect(picker).toHaveAttribute('data-value', 'system')
         await expect(html(page)).toHaveClass(/\blight\b/)
 
-        await picker.click()
-        await page
-          .locator('[data-testid="theme-preference-option"][data-value="dark"]')
-          .getByRole('button')
-          .click()
+        await selectOption(picker, 'dark')
         await expect(html(page)).toHaveClass(/\bdark\b/)
 
         await page.reload()
         await waitForApp(page)
-        await expect(picker).toHaveText(THEME_LABEL.dark)
+        await expect(picker).toHaveAttribute('data-value', 'dark')
         await expect(html(page)).toHaveClass(/\bdark\b/)
       } finally {
         await phone.close()

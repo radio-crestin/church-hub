@@ -6,7 +6,7 @@ import { useTheme } from '~/provider/theme-provider'
 import { ownsChurchAppearance } from '~/service/device-preferences'
 import type { LanguagePreference } from '~/service/locale'
 import type { ThemePreference } from '~/service/theme'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 
 /**
  * The language and theme of this device, in the account menu of someone
@@ -32,9 +32,10 @@ export function DeviceAppearanceChoices() {
         <span className="block text-xs font-medium text-fg-hint">
           {t('sections.language.title')}
         </span>
-        <NativeSelect<LanguagePreference>
+        <Select<LanguagePreference>
           id="device-language"
           testId="device-language"
+          size="sm"
           value={language}
           onChange={setLanguagePreference}
           options={[
@@ -48,9 +49,10 @@ export function DeviceAppearanceChoices() {
         <span className="block text-xs font-medium text-fg-hint">
           {t('sections.theme.title')}
         </span>
-        <NativeSelect<ThemePreference>
+        <Select<ThemePreference>
           id="device-theme"
           testId="device-theme"
+          size="sm"
           value={theme}
           onChange={setThemePreference}
           options={[

@@ -3,6 +3,7 @@ import JSZip from 'jszip'
 
 import { dropFile } from './helpers/drop-file'
 import { FakeS3 } from './helpers/fake-s3'
+import { selectOption } from './helpers/select-option'
 import {
   clearNotifications,
   deleteCategoriesNamed,
@@ -168,9 +169,9 @@ test.describe('Song sources', () => {
       expect(JSON.stringify(storage)).not.toContain('e2e-secret')
     }).toPass()
 
-    await page
-      .locator('#song-source-publish-category')
-      .selectOption({ label: categoryName })
+    await selectOption(page.locator('#song-source-publish-category'), {
+      label: categoryName,
+    })
     await page.getByRole('button', { name: /^(Share|Distribuie)$/ }).click()
     const row = page
       .getByTestId('song-source-publication')

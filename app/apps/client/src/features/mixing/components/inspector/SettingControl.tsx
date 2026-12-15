@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '~/ui/input'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider'
 import { Switch } from '~/ui/switch/Switch'
 import { BitmapChoice } from './BitmapChoice'
@@ -79,9 +79,9 @@ export function SettingControl(props: SettingControlProps) {
         />
       ) : (
         <div className="w-40">
-          <NativeSelect
-            id={testId}
+          <Select
             testId={testId}
+            aria-labelledby={`${testId}-label`}
             value={String(value)}
             disabled={disabled}
             options={type.values.map((choice) => ({

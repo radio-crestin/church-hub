@@ -7,7 +7,7 @@ import { useI18n } from '~/provider/i18n-provider'
 import { useTheme } from '~/provider/theme-provider'
 import type { LanguagePreference } from '~/service/locale'
 import type { ThemePreference } from '~/service/theme'
-import { Combobox } from '~/ui/combobox'
+import { Select } from '~/ui/select'
 
 export const Route = createFileRoute('/settings/appearance')({
   component: AppearanceSettings,
@@ -47,16 +47,20 @@ function AppearanceSettings() {
       <div className="mb-6 space-y-2">
         <div className="flex items-center gap-2">
           <Languages strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
-          <label className="text-sm font-medium text-fg">
+          <label
+            htmlFor="appearance-language"
+            className="text-sm font-medium text-fg"
+          >
             {t('sections.language.title')}
           </label>
         </div>
-        <Combobox
+        <Select
+          id="appearance-language"
+          testId="appearance-language"
           options={languageOptions}
           value={languagePreference}
-          onChange={(val) => setLanguagePreference(val as LanguagePreference)}
+          onChange={setLanguagePreference}
           disabled={isLanguageLoading}
-          allowClear={false}
         />
         <p className="text-xs text-fg-label">
           {t('sections.language.description')}
@@ -67,17 +71,20 @@ function AppearanceSettings() {
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <Palette strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
-          <label className="text-sm font-medium text-fg">
+          <label
+            htmlFor="appearance-theme"
+            className="text-sm font-medium text-fg"
+          >
             {t('sections.theme.title')}
           </label>
         </div>
-        <Combobox
+        <Select
+          id="appearance-theme"
+          testId="appearance-theme"
           options={themeOptions}
           value={themePreference}
-          onChange={(val) => setThemePreference(val as ThemePreference)}
+          onChange={setThemePreference}
           disabled={isThemeLoading}
-          allowClear={false}
-          testId="theme-preference"
         />
         <p className="text-xs text-fg-label">
           {t('sections.theme.description')}

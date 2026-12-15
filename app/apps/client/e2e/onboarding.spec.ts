@@ -285,9 +285,9 @@ test.describe('first-run onboarding', () => {
     await expect(
       onboarding.getByRole('button', { name: SIGN_IN }),
     ).toBeDisabled()
-    await expect(onboarding.getByTestId('church-profile-country')).toHaveValue(
-      'RO',
-    )
+    await expect(
+      onboarding.getByTestId('church-profile-country'),
+    ).toHaveAttribute('data-value', 'RO')
     await nameChurch(onboarding)
 
     const popup = page.waitForEvent('popup')
