@@ -408,7 +408,8 @@
     "exportDocxDescription": "Get an editable A4 Word document with the title and lyrics.",
     "hideBackgroundDescription": "Use a black background in preview. Screens keep their background.",
     "toggleLayoutDescription": "Switch between the panel and PowerPoint layouts.",
-    "editDescription": "Open the editor to change lyrics and slides"
+    "editDescription": "Open the editor to change lyrics and slides",
+    "versionsDescription": "Other versions of this song, and suggested matches."
   },
   "selection": {
     "categories": "Whole categories",
