@@ -59,14 +59,17 @@ export function PhoneLiveBar({
   const { t } = useTranslation(['bible', 'songs'])
   const { data: state } = usePresentationState()
   const content = state && !state.isHidden ? state.temporaryContent : null
+  // A waiting verse's Show takes the row's free room, its word shown while it
+  // fits; otherwise the free room is left before the controls.
+  const showsWaiting = !!controls?.visibility.project
 
   return (
     <div
       data-testid={containerTestId}
-      className="flex items-center gap-2 px-3 py-1 bg-panel border-t border-line"
+      className="flex items-center gap-1.5 px-3 py-1 bg-panel border-t border-line"
     >
       {showsThumbnail && content && <LiveThumbnailButton testId={testId} />}
-      <div className="flex min-w-0 flex-1">
+      <div className={`flex min-w-0 ${showsWaiting ? '' : 'flex-1'}`}>
         {content && (
           <ContentTypeButton
             temporaryContent={content}
@@ -76,7 +79,9 @@ export function PhoneLiveBar({
         )}
       </div>
       {controls && (
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div
+          className={`flex min-w-0 items-center gap-1.5 ${showsWaiting ? 'flex-1' : 'shrink-0'}`}
+        >
           <VisibilityButton testId={testId} visibility={controls.visibility} />
           <button
             type="button"
@@ -122,15 +127,15 @@ function VisibilityButton({
         onClick={project.onClick}
         disabled={project.isPending}
         data-testid={`${testId}-project`}
-        className={`${PRIMARY} h-11 min-w-11 gap-1.5 px-3 text-sm font-medium max-[374px]:px-0`}
+        className={`${PRIMARY} @container h-11 min-w-11 flex-1 gap-1.5 px-3 text-sm font-medium`}
       >
         {project.isPending ? (
           <Loader2 size={18} strokeWidth={1.5} className="animate-spin" />
         ) : (
           <MonitorUp size={18} strokeWidth={1.5} />
         )}
-        {/* A narrow phone keeps the word for screen readers only. */}
-        <span className="max-[374px]:sr-only">
+        {/* Spoken only while the button is too narrow for icon and word. */}
+        <span className="@max-[5.5rem]:sr-only">
           {t('songs:preview.project')}
         </span>
       </button>

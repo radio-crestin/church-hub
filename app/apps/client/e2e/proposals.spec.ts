@@ -310,3 +310,41 @@ test('Propuneri is a section, not a header button, and not in the control room',
     await context.close()
   }
 })
+
+test('Propose is the proposer’s big main action; the operator never sees it', async ({
+  browser,
+  page: operator,
+}) => {
+  // On a phone it fills the header's actions row, 48 px tall.
+  const { context, page } = await worshipPhone(browser)
+  try {
+    await page.goto(`/songs/${songId}`)
+    const propose = page.getByTestId('propose-button')
+    await expect(propose).toBeVisible({ timeout: 15000 })
+    await expect(propose).toHaveText('Propose')
+    const box = await propose.boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(48)
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(160)
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360)
+    await propose.click()
+    await expect(page.getByTestId('propose-dialog')).toContainText(songTitle)
+    await sendProposal(page)
+
+    // On a computer, a big primary button by the title.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/songs/${songId}`)
+    await expect(propose).toBeVisible({ timeout: 15000 })
+    const wide = await propose.boundingBox()
+    expect(wide?.height ?? 0).toBeGreaterThanOrEqual(48)
+    await expect(propose).toHaveText('Propose')
+  } finally {
+    await context.close()
+  }
+
+  // The operator keeps today’s header, with no Propose in it.
+  await operator.goto(`/songs/${songId}`)
+  await expect(operator.getByTestId('song-edit')).toBeVisible({
+    timeout: 15000,
+  })
+  await expect(operator.getByTestId('propose-button')).toHaveCount(0)
+})
