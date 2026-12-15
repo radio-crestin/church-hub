@@ -7,14 +7,15 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { queueSongs, setQueue } from './helpers/queue'
 import { selectOption } from './helpers/select-option'
 
 /**
  * The Worship team proposes, the control room answers. On a phone, a
  * worship-team account proposes a song's slide (its menu, with a note) and a
  * Bible passage (a verse's menu, up to a later verse); the operator's
- * Propuneri section (beside Marcaje on the Bible page, under the queue in the
- * control room) shows how many wait; the operator presents the slide (it goes
+ * Propuneri section (beside Marcaje on the Bible and Songs pages; never in
+ * the control room) shows how many wait; the operator presents the slide (it goes
  * live) and dismisses the passage; the proposer sees both answers in their
  * own Propuneri tab, and withdraws a proposal of the song while it waits.
  */
@@ -148,8 +149,8 @@ test('a slide and a passage proposed from a phone; the operator presents one and
     await expect(biblePanel.getByTestId('proposals-count')).toHaveText('2')
     await expect(biblePanel.getByTestId('incoming-proposal')).toHaveCount(2)
 
-    // The control room: the same two, under the queue.
-    await operator.goto('/present')
+    // The songs page: the same two, beside Marcaje.
+    await operator.goto('/songs')
     await expect(operator.getByTestId('proposals-count')).toHaveText('2')
     const incoming = operator
       .getByTestId('proposals-panel')
@@ -205,32 +206,6 @@ test('a proposal still waiting can be withdrawn', async ({ browser }) => {
   }
 })
 
-/** The queue's id and its songs, in their order. */
-async function queueSongs(request: APIRequestContext) {
-  const queue = (await (await request.get('/api/schedules/queue')).json()).data
-  const { data } = await (
-    await request.get(`/api/schedules/${queue.id}`)
-  ).json()
-  return {
-    id: queue.id as number,
-    songIds: (data.items as { songId: number | null }[]).map((i) => i.songId),
-  }
-}
-
-async function setQueue(request: APIRequestContext, songIds: number[]) {
-  const { id } = await queueSongs(request)
-  await request.put(`/api/schedules/${id}/items/replace`, {
-    data: { items: [] },
-  })
-  for (const songId of songIds) {
-    const added = await request.post(`/api/schedules/${id}/items`, {
-      data: { songId },
-    })
-    expect(added.ok()).toBe(true)
-  }
-  return id
-}
-
 test('added to the queue, a proposal lands right after the live step', async ({
   browser,
   page: operator,
@@ -265,7 +240,7 @@ test('added to the queue, a proposal lands right after the live step', async ({
     expect(sent.status()).toBe(201)
 
     await setAppLanguage(operator, 'en')
-    await operator.goto('/present')
+    await operator.goto('/songs')
     const row = operator
       .getByTestId('incoming-proposal')
       .filter({ hasText: songTitle })
@@ -290,16 +265,20 @@ test('added to the queue, a proposal lands right after the live step', async ({
   }
 })
 
-test('Propuneri is a section, not a header button', async ({
+test('Propuneri is a section, not a header button, and not in the control room', async ({
   browser,
   page: operator,
 }) => {
   await setAppLanguage(operator, 'en')
-  for (const path of [`/songs/${songId}`, '/bible', '/songs', '/present']) {
+  for (const path of [`/songs/${songId}`, '/bible', '/songs']) {
     await operator.goto(path)
     await expect(operator.getByTestId('proposals-panel')).toBeVisible()
     await expect(operator.getByTestId('proposals-button')).toHaveCount(0)
   }
+  // The control room keeps only its queue: proposals come in Messages.
+  await operator.goto('/present')
+  await expect(operator.getByTestId('control-room-queue')).toBeVisible()
+  await expect(operator.getByTestId('proposals-panel')).toHaveCount(0)
 
   // Folded like Marcaje, it keeps its header and how many wait.
   await operator.goto('/bible')

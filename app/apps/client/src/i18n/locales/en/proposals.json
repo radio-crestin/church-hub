@@ -21,13 +21,18 @@
     "expand": "Expand",
     "collapse": "Collapse"
   },
+  "card": {
+    "label": "Proposal"
+  },
   "waitingCount_one": "{{count}} waiting",
   "waitingCount_other": "{{count}} waiting",
   "state": {
     "waiting": "Waiting",
     "presented": "Shown on screen",
     "queued": "Added for later",
-    "dismissed": "Dismissed"
+    "dismissed": "Dismissed",
+    "withdrawn": "Withdrawn",
+    "expired": "Expired"
   },
   "actions": {
     "presentNow": "Present now",

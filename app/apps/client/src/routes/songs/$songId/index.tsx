@@ -135,7 +135,7 @@ const CLASSIC_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['slides'] },
     { id: 'col-2', panelIds: ['control', 'versions'] },
-    { id: 'col-3', panelIds: ['bookmarks', 'schedules', PROPOSALS_PANEL_ID] },
+    { id: 'col-3', panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules'] },
   ],
 }
 
@@ -158,7 +158,7 @@ const POWERPOINT_WORKSPACE_LAYOUT: WorkspaceLayout = {
     { id: 'col-1', panelIds: ['stage'] },
     {
       id: 'col-2',
-      panelIds: ['bookmarks', 'schedules', 'versions', PROPOSALS_PANEL_ID],
+      panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules', 'versions'],
     },
   ],
 }
@@ -919,7 +919,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const isPowerpointLayout =
     editorLayout === 'powerpoint' && canEditSong && !isPhone
 
-  // Marcaje / Programe / Versiuni / Propuneri: side panels on a computer,
+  // Marcaje / Propuneri / Programe / Versiuni: side panels on a computer,
   // tabs under the verses on a tablet, where each is always open (the tab is
   // the toggle). An unavailable panel keeps its stored slot for when it
   // returns.
@@ -942,6 +942,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         />
       ),
     },
+    proposalsPanel,
     {
       id: 'schedules',
       title: tSchedules('panel.title'),
@@ -998,7 +999,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         />
       ),
     },
-    proposalsPanel,
   ]
 
   // The slides fill their slot and scroll inside it, following what is live,

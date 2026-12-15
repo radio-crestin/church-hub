@@ -39,14 +39,15 @@ import { Page, PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 
 /**
- * The songs page opens as the list beside the Marcaje / Programe stack. From
+ * The songs page opens as the list beside the Marcaje / Propuneri / Programe
+ * stack. From
  * there the operator can drag either panel anywhere — under the list, into its
  * own column, or above the other.
  */
 const SONGS_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['list'] },
-    { id: 'col-2', panelIds: ['bookmarks', 'schedules', PROPOSALS_PANEL_ID] },
+    { id: 'col-2', panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules'] },
   ],
 }
 
@@ -346,8 +347,9 @@ function SongsPage() {
   const songOnScreen = getSongOnScreen(presentationState)
   const proposalsPanel = useProposalsWorkspacePanel('songs-list', isLargeScreen)
 
-  // Marcaje, Programe and Propuneri sit beside the list on a computer; on a
-  // phone each is a tab next to it, always open (the tab is the toggle).
+  // Marcaje, Propuneri and Programe sit beside the list on a computer; on a
+  // phone each is a tab next to it, in that order, always open (the tab is
+  // the toggle).
   const workspacePanels: WorkspacePanel[] = [
     {
       id: 'list',
@@ -389,6 +391,7 @@ function SongsPage() {
         />
       ),
     },
+    proposalsPanel,
     {
       id: 'schedules',
       title: tSchedules('panel.title'),
@@ -412,7 +415,6 @@ function SongsPage() {
         />
       ),
     },
-    proposalsPanel,
   ]
 
   const editLayoutAction = useEditLayoutAction('songs-list')

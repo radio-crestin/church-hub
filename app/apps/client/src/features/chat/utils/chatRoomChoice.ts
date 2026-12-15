@@ -1,6 +1,6 @@
 /**
  * The room this device last opened (localStorage), shared by the Messages
- * page and the control room's panel.
+ * page and the notifications that open a room.
  */
 const KEY = 'church-hub:chat-room'
 const listeners = new Set<() => void>()

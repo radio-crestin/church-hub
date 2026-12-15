@@ -18,10 +18,6 @@
     "tooFast": "Too many messages at once. Wait a moment.",
     "failed": "Couldn’t send the message. Try again."
   },
-  "panel": {
-    "unread_one": "{{count}} new message",
-    "unread_other": "{{count}} new messages"
-  },
   "rooms": {
     "label": "Rooms",
     "select": "Room",
@@ -104,6 +100,7 @@
     "systemUnsupported": "The app tells you of new messages while it’s open.",
     "title": "New message in {{room}}",
     "body": "{{sender}}: {{text}}",
+    "proposal": "{{sender}} proposes “{{title}}”",
     "fromGuest": "{{sender}} (guest)",
     "open": "Open"
   }

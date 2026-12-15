@@ -4,8 +4,9 @@ import type { WorkspaceLayout } from '../types'
  * Brings a stored arrangement in line with the panels a page can offer.
  *
  * Only *additions* are reconciled: a panel the stored layout has never seen
- * joins the column that already holds its default neighbours, so a newly-added
- * panel lands next to the ones it belongs with instead of at the far edge.
+ * joins the column that already holds its default neighbours, right after the
+ * one it follows by default, so a newly-added panel lands next to the ones it
+ * belongs with instead of at the far edge.
  *
  * Panels that are merely unavailable right now — a permission not granted, a
  * panel that only exists on desktop — are deliberately left in place. They are
@@ -57,7 +58,8 @@ export function reconcileWorkspaceLayout(
       ) ?? columns[columns.length - 1]
 
     if (target) {
-      target.panelIds.push(panelId)
+      const at = insertionIndex(target.panelIds, fallbackColumn, panelId)
+      target.panelIds.splice(at, 0, panelId)
     } else {
       columns.push({ id: `col-${columns.length + 1}`, panelIds: [panelId] })
     }
@@ -65,4 +67,18 @@ export function reconcileWorkspaceLayout(
   }
 
   return { columns }
+}
+
+/** After the panel it follows in its default column, else at the end. */
+function insertionIndex(
+  column: readonly string[],
+  fallbackColumn: { panelIds: readonly string[] } | undefined,
+  panelId: string,
+): number {
+  const defaults = fallbackColumn?.panelIds ?? []
+  const before = defaults
+    .slice(0, Math.max(0, defaults.indexOf(panelId)))
+    .reverse()
+    .find((id) => column.includes(id))
+  return before === undefined ? column.length : column.indexOf(before) + 1
 }
