@@ -5,6 +5,7 @@ import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
 import { addChatMessages } from './add-chat-messages'
+import { addChatRooms } from './add-chat-rooms'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addLastPresentedAt } from './add-last-presented-at'
@@ -646,6 +647,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The chat between the worship team and the control room, kept 30 days.
   runStep('add_chat_messages', 'Running add chat messages migration', () =>
     addChatMessages(rawDb),
+  )
+  // Its rooms (the messages so far go to "General") and their guest links.
+  runStep('add_chat_rooms', 'Running add chat rooms migration', () =>
+    addChatRooms(rawDb),
   )
 
   // What the worship team proposes to the control room, kept a service day.

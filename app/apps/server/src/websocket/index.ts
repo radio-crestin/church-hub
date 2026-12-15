@@ -1493,15 +1493,16 @@ export function broadcastTranslationAudioOutput(
 setOnSongPresentedCallback(broadcastSongUpdated)
 
 /**
- * A message was sent in the chat (service/chat). The messages stay behind
- * /api/chat (chat.use): a page that may read them asks there again.
+ * The chat changed (service/chat): a message, a room made, renamed, cleared
+ * or deleted. The rooms and messages stay behind /api/chat (chat.use): a
+ * page that may read them asks there again. Guests ask on their own.
  */
 export type ChatChangedMessage = {
   type: 'chat_changed'
   payload: { updatedAt: number }
 }
 
-/** Tells every page the chat has a new message; see ChatChangedMessage. */
+/** Tells every page the chat changed; see ChatChangedMessage. */
 export function broadcastChatChanged() {
   const message = JSON.stringify({
     type: 'chat_changed',

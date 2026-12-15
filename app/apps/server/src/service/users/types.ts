@@ -62,6 +62,7 @@ export type Permission =
   | 'logs.clear'
   // Messages: the chat between the worship team and the control room
   | 'chat.use'
+  | 'chat.manage'
   // Mixing (the sound console): read it, change its sound, choose which one
   | 'mixing.view'
   | 'mixing.control'
@@ -127,6 +128,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   'logs.clear',
   // Messages
   'chat.use',
+  'chat.manage',
   // Mixing
   'mixing.view',
   'mixing.control',

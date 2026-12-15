@@ -30,6 +30,7 @@ import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRout
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
 import { handleBibleTopicRoutes } from '../routes/bible-topics'
 import { handleChatRoutes } from '../routes/chat'
+import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
@@ -516,6 +517,11 @@ export function createFetchHandler(): (
     if (req.method === 'GET' && url.pathname === '/api/auth/local-users') {
       return handleCors(req, await handleLocalUsers(req))
     }
+
+    // A chat room's guest, signed in with its secret link alone (before
+    // the auth below, which refuses that link's token everywhere else)
+    const chatGuest = await handleChatGuestRoutes(req, url, handleCors)
+    if (chatGuest) return chatGuest
 
     // POST /api/screen-links/sign-in - a direct screen link's device (T-214)
     if (req.method === 'POST' && url.pathname === '/api/screen-links/sign-in') {

@@ -421,6 +421,7 @@
         "logs.view": "Vizualizarea jurnalelor aplicației",
         "logs.clear": "Ștergerea jurnalelor aplicației",
         "chat.use": "Citirea și trimiterea mesajelor",
+        "chat.manage": "Administrează mesajele",
         "mixing.view": "Vizualizarea mixerului",
         "mixing.control": "Modificarea sunetului din mixer",
         "mixing.setup": "Alegerea și conectarea mixerului"
