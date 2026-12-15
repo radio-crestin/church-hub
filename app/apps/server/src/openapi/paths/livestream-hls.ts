@@ -95,7 +95,7 @@ export const livestreamHlsPaths = {
       tags,
       summary: 'Get the HLS & S3 settings',
       description:
-        'Null until saved. The secret key is never returned. Requires `settings.view`.',
+        'Null until saved. The secret key is never returned. Requires `livestream.use` or `settings.view`.',
       security,
       responses: {
         '200': {
@@ -168,7 +168,7 @@ export const livestreamHlsPaths = {
       tags,
       summary: "The latest livestream's HLS upload",
       description:
-        'Its folder, HLS URL, segments up and waiting, and the last error. The `hls_status` WebSocket message sends it on each change. Requires `settings.view`.',
+        'Its folder, HLS URL, segments up and waiting, and the last error. The `hls_status` WebSocket message sends it on each change. Requires `livestream.use` or `settings.view`.',
       security,
       responses: {
         '200': { description: 'The upload', content: dataOf(hlsStatus) },

@@ -76,7 +76,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "The mixer's connection",
       description:
-        'Which console this computer uses and whether it answers. When it changes, pages receive `mixing_changed` (`what: status`) over the WebSocket and read it again. Needs `mixing.view`.',
+        'Which console this computer uses and whether it answers. When it changes, pages receive `mixing_changed` (`what: status`) over the WebSocket and read it again. Needs `mixing.use`.',
       security,
       responses: {
         '200': {
@@ -91,7 +91,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "The console's strips",
       description:
-        "Every input channel, mix bus and the main mix: name, colour, mute and fader, as the console last reported them. The console's own changes (on the desk, in X32-Edit or X Air Edit) are followed through /xremote; when a strip changes, pages receive `mixing_changed` (`what: strips`) over the WebSocket and read it again. Needs `mixing.view`.",
+        "Every input channel, mix bus and the main mix: name, colour, mute and fader, as the console last reported them. The console's own changes (on the desk, in X32-Edit or X Air Edit) are followed through /xremote; when a strip changes, pages receive `mixing_changed` (`what: strips`) over the WebSocket and read it again. Needs `mixing.use`.",
       security,
       responses: {
         '200': {
@@ -122,7 +122,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: 'Settings of a part of the console',
       description:
-        "Every setting under a path of the connected console, with what it is (its description, type, range and unit, from the console's parameter table), the mix parameter that sets it (`target` and `param`, as POST /api/mixing/apply and the mixes take it) and the value the console has now. Needs `mixing.view`.",
+        "Every setting under a path of the connected console, with what it is (its description, type, range and unit, from the console's parameter table), the mix parameter that sets it (`target` and `param`, as POST /api/mixing/apply and the mixes take it) and the value the console has now. Needs `mixing.use`.",
       security,
       parameters: [
         {
@@ -163,7 +163,7 @@ export const mixingPaths = {
                       type: 'string',
                       enum: ['mix', 'setup', 'confirm'],
                       description:
-                        "Who may set it: `mix` with `mixing.control` (fader, mute, pan, EQ, dynamics, gate, sends, insert switch, DCAs, mute groups); `setup` with `mixing.setup` (the rest of the console); `confirm` with `mixing.setup` and `confirm: true` each time (routing, outputs, a strip's source, preamp gain, 48 V), never kept in a mix.",
+                        "Who may set it: `mix` with `mixing.use` (fader, mute, pan, EQ, dynamics, gate, sends, insert switch, DCAs, mute groups); `setup` with `mixing.setup` (the rest of the console); `confirm` with `mixing.setup` and `confirm: true` each time (routing, outputs, a strip's source, preamp gain, 48 V), never kept in a mix.",
                     },
                   },
                 },
@@ -184,7 +184,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: 'Change the mix',
       description:
-        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first: a channel or bus the console lacks, a fader out of range, or a value of the wrong kind (a number setting takes only a finite number, held to its range; text only a text or choice setting) refuses the request (400) and writes nothing. There is no raw OSC. Needs `mixing.control`; a setting outside the mix families (`access` in GET /api/mixing/settings) also `mixing.setup`, and routing, outputs, preamp gain and 48 V also `confirm: true`.",
+        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first: a channel or bus the console lacks, a fader out of range, or a value of the wrong kind (a number setting takes only a finite number, held to its range; text only a text or choice setting) refuses the request (400) and writes nothing. There is no raw OSC. Needs `mixing.use`; a setting outside the mix families (`access` in GET /api/mixing/settings) also `mixing.setup`, and routing, outputs, preamp gain and 48 V also `confirm: true`.",
       security,
       requestBody: {
         required: true,

@@ -7,7 +7,7 @@ import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
  * applies, an OBS scene's override applies while the scene is on air and
  * goes back when it leaves, a song's override applies on top of the scene
  * while the song is on screen, nothing is applied while paused, and only
- * `mixing.control` may change a mix or pause.
+ * `mixing.use` may change a mix or pause.
  */
 
 type Request = APIRequestContext
@@ -386,7 +386,7 @@ test.describe('Mixing follows the service', () => {
     expect((await removeMix(request, sceneMix('E2E none'))).status()).toBe(404)
   })
 
-  test('reading needs mixing.view; changing or pausing needs mixing.control', async ({
+  test('reading, changing and pausing need mixing.use', async ({
     request,
     baseURL,
   }) => {
@@ -401,22 +401,23 @@ test.describe('Mixing follows the service', () => {
         headers: { 'X-User-Auth': token, 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
       })
-    const viewer = await tokenFor(request, ['mixing.view'])
-    const controller = await tokenFor(request, ['mixing.control'])
-    const none = await tokenFor(request, ['control_room.view'])
+    const controller = await tokenFor(request, ['mixing.use'])
+    const none = await tokenFor(request, ['mixing.setup'])
 
-    expect((await call(viewer, 'GET', '/api/mixing/mixes')).status).toBe(200)
-    expect((await call(viewer, 'GET', '/api/mixing/following')).status).toBe(
+    expect((await call(controller, 'GET', '/api/mixing/mixes')).status).toBe(
       200,
     )
+    expect(
+      (await call(controller, 'GET', '/api/mixing/following')).status,
+    ).toBe(200)
     expect((await call(none, 'GET', '/api/mixing/following')).status).toBe(403)
     const values = { values: [level(20, -5)] }
     expect(
-      (await call(viewer, 'PUT', '/api/mixing/mixes/default', values)).status,
+      (await call(none, 'PUT', '/api/mixing/mixes/default', values)).status,
     ).toBe(403)
     expect(
       (
-        await call(viewer, 'PUT', '/api/mixing/following', {
+        await call(none, 'PUT', '/api/mixing/following', {
           following: false,
         })
       ).status,

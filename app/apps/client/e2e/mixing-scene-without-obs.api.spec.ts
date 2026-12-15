@@ -145,7 +145,8 @@ test.describe('Mixing scenes without OBS', () => {
     const user = await request.post('/api/users', {
       data: {
         name: `E2E scenes only ${STAMP}`,
-        permissions: ['settings.view', 'settings.edit', 'mixing.view'],
+        // The scenes' settings, not Mixing.
+        permissions: ['settings.view', 'settings.edit'],
       },
     })
     expect(user.ok()).toBe(true)
@@ -157,7 +158,7 @@ test.describe('Mixing scenes without OBS', () => {
       })
     try {
       const mixes = async () =>
-        (await (await as('GET', '/api/mixing/mixes')).json()).data as {
+        (await (await request.get('/api/mixing/mixes')).json()).data as {
           key: string
           orphaned: boolean
         }[]

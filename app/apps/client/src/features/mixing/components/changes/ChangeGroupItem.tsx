@@ -16,11 +16,10 @@ const CONSOLE_RUN_SHOWN = 3
 interface ChangeGroupItemProps {
   group: ChangeGroup
   mix: MixState | undefined
-  canUndo: boolean
 }
 
 /** Changes made together: who and when, what for, each change, and Undo all when there are several. */
-export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
+export function ChangeGroupItem({ group, mix }: ChangeGroupItemProps) {
   const { t, i18n } = useTranslation('mixing')
   const undo = useUndoMixChange()
   const [isExpanded, setIsExpanded] = useState(false)
@@ -47,7 +46,7 @@ export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
           {sourceLabel(first, t)}
           {first.reason && ` · ${first.reason}`}
         </p>
-        {canUndo && undoable > 1 && !group.isConsoleRun && (
+        {undoable > 1 && !group.isConsoleRun && (
           <Button
             variant="ghost"
             size="sm"
@@ -65,7 +64,7 @@ export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
             key={change.id}
             change={change}
             mix={mix}
-            canUndo={canUndo && !undo.isPending}
+            canUndo={!undo.isPending}
             onUndo={() => undo.mutate({ target: { changeId: change.id } })}
           />
         ))}

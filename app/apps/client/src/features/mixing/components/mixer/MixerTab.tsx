@@ -61,7 +61,7 @@ interface LayerDeskProps {
 
 function LayerDesk({ mix, layer, onLayerChange }: LayerDeskProps) {
   const { t } = useTranslation('mixing')
-  const { status, canControl, canSetup } = useMixingConsole()
+  const { status, canSetup } = useMixingConsole()
   const isPhone = !useMediaQuery('(min-width: 640px)')
   const editor = useLayerEditor(layer)
   const layerName =
@@ -69,7 +69,7 @@ function LayerDesk({ mix, layer, onLayerChange }: LayerDeskProps) {
       ?.label ?? ''
   const [view, setView] = useState<StripView>('channels')
   const [inspected, setInspected] = useState<Inspected>(null)
-  const rights: EditRights = { canControl, canSetup }
+  const rights: EditRights = { canSetup }
   const consoleKind = status?.console?.kind ?? 'x32'
   const close = useCallback(() => setInspected(null), [])
   const openStrip = useCallback(
@@ -100,7 +100,6 @@ function LayerDesk({ mix, layer, onLayerChange }: LayerDeskProps) {
       strip={one}
       editor={editor}
       layerName={layerName}
-      disabled={!canControl}
       isWide={isPhone}
       onOpen={openStrip}
     />
@@ -124,11 +123,7 @@ function LayerDesk({ mix, layer, onLayerChange }: LayerDeskProps) {
             onOpen={() => setInspected({ kind: 'changes' })}
           />
         </div>
-        <SceneContext
-          layer={layer}
-          layerName={layerName}
-          canControl={canControl}
-        />
+        <SceneContext layer={layer} layerName={layerName} />
       </div>
       <StripViewSwitch
         value={shownView}
