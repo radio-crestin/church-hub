@@ -104,87 +104,144 @@ async function myProposals(page: Page) {
   return page.getByTestId('proposals-panel')
 }
 
-test('a slide and a passage proposed from a phone; the operator presents one and dismisses the other', async ({
+test('a slide and a passage proposed from a phone are presented or dismissed, withdrawn while waiting, or queued after the live step', async ({
   browser,
   page: operator,
   request,
 }) => {
-  const { context, page } = await worshipPhone(browser)
-  try {
-    // A song's slide, from its menu (a long press on a phone).
-    await page.goto(`/songs/${songId}`)
-    await page.getByTestId('song-slide-1').click({ button: 'right' })
-    await page.getByTestId('menu-propose').click()
-    await expect(page.getByTestId('propose-dialog')).toContainText(
-      `${songTitle} · slide 2`,
-    )
-    await sendProposal(page, 'For after the sermon')
+  await test.step('a slide and a passage proposed from a phone; the operator presents one and dismisses the other', async () => {
+    const { context, page } = await worshipPhone(browser)
+    try {
+      // A song's slide, from its menu (a long press on a phone).
+      await page.goto(`/songs/${songId}`)
+      await page.getByTestId('song-slide-1').click({ button: 'right' })
+      await page.getByTestId('menu-propose').click()
+      await expect(page.getByTestId('propose-dialog')).toContainText(
+        `${songTitle} · slide 2`,
+      )
+      await sendProposal(page, 'For after the sermon')
 
-    // A passage, from a verse's menu, up to verse 3.
-    await page.goto('/bible')
-    await page
-      .getByRole('button', { name: 'Geneza', exact: true })
-      .first()
-      .click()
-    await page.getByRole('button', { name: '1', exact: true }).first().click()
-    const verse = page.locator('button[data-verse="1"]').first()
-    await expect(verse).toBeVisible({ timeout: 15000 })
-    await verse.click({ button: 'right' })
-    await page.getByTestId('menu-propose').click()
-    await selectOption(page.getByTestId('propose-until-verse'), '3')
-    await expect(page.getByTestId('propose-dialog')).toContainText('1:1-3')
-    await sendProposal(page)
+      // A passage, from a verse's menu, up to verse 3.
+      await page.goto('/bible')
+      await page
+        .getByRole('button', { name: 'Geneza', exact: true })
+        .first()
+        .click()
+      await page.getByRole('button', { name: '1', exact: true }).first().click()
+      const verse = page.locator('button[data-verse="1"]').first()
+      await expect(verse).toBeVisible({ timeout: 15000 })
+      await verse.click({ button: 'right' })
+      await page.getByTestId('menu-propose').click()
+      await selectOption(page.getByTestId('propose-until-verse'), '3')
+      await expect(page.getByTestId('propose-dialog')).toContainText('1:1-3')
+      await sendProposal(page)
 
-    // The control room: two wait.
-    await setAppLanguage(operator, 'en')
-    await operator.goto('/present')
-    await expect(operator.getByTestId('proposals-count')).toHaveText('2')
-    await operator.getByTestId('proposals-button').click()
-    const incoming = operator.getByTestId('incoming-proposal')
-    await expect(incoming).toHaveCount(2)
-    const slideRow = incoming.filter({ hasText: songTitle })
-    await expect(slideRow).toContainText('For after the sermon')
-    await expect(slideRow).toContainText('Line to propose')
-    await slideRow.getByTestId('proposal-present').click()
-    await expect.poll(() => liveSong(request)).toEqual({ songId, slide: 1 })
-    await expect(slideRow).toHaveCount(0)
-    await incoming
-      .filter({ hasText: '1:1-3' })
-      .getByTestId('proposal-dismiss')
-      .click()
-    await expect(incoming).toHaveCount(0)
-    await expect(operator.getByTestId('proposals-count')).toBeHidden()
+      // The control room: two wait.
+      await setAppLanguage(operator, 'en')
+      await operator.goto('/present')
+      await expect(operator.getByTestId('proposals-count')).toHaveText('2')
+      await operator.getByTestId('proposals-button').click()
+      const incoming = operator.getByTestId('incoming-proposal')
+      await expect(incoming).toHaveCount(2)
+      const slideRow = incoming.filter({ hasText: songTitle })
+      await expect(slideRow).toContainText('For after the sermon')
+      await expect(slideRow).toContainText('Line to propose')
+      await slideRow.getByTestId('proposal-present').click()
+      await expect.poll(() => liveSong(request)).toEqual({ songId, slide: 1 })
+      await expect(slideRow).toHaveCount(0)
+      await incoming
+        .filter({ hasText: '1:1-3' })
+        .getByTestId('proposal-dismiss')
+        .click()
+      await expect(incoming).toHaveCount(0)
+      await expect(operator.getByTestId('proposals-count')).toBeHidden()
 
-    // The proposer sees both answers, live.
-    const panel = await myProposals(page)
-    await expect(
-      panel.getByTestId('my-proposal').filter({ hasText: songTitle }),
-    ).toHaveAttribute('data-state', 'presented')
-    await expect(
-      panel.getByTestId('my-proposal').filter({ hasText: '1:1-3' }),
-    ).toHaveAttribute('data-state', 'dismissed')
-  } finally {
-    await context.close()
-  }
-})
+      // The proposer sees both answers, live.
+      const panel = await myProposals(page)
+      await expect(
+        panel.getByTestId('my-proposal').filter({ hasText: songTitle }),
+      ).toHaveAttribute('data-state', 'presented')
+      await expect(
+        panel.getByTestId('my-proposal').filter({ hasText: '1:1-3' }),
+      ).toHaveAttribute('data-state', 'dismissed')
+    } finally {
+      await context.close()
+    }
+  })
+  await test.step('a proposal still waiting can be withdrawn', async () => {
+    const { context, page } = await worshipPhone(browser)
+    try {
+      await page.goto(`/songs/${songId}`)
+      await page.getByTestId('propose-button').click()
+      await sendProposal(page)
 
-test('a proposal still waiting can be withdrawn', async ({ browser }) => {
-  const { context, page } = await worshipPhone(browser)
-  try {
-    await page.goto(`/songs/${songId}`)
-    await page.getByTestId('propose-button').click()
-    await sendProposal(page)
+      const panel = await myProposals(page)
+      const waiting = panel.locator(
+        '[data-testid="my-proposal"][data-state="waiting"]',
+      )
+      await expect(waiting).toHaveCount(1)
+      await waiting.getByTestId('proposal-withdraw').click()
+      await expect(waiting).toHaveCount(0)
+    } finally {
+      await context.close()
+    }
+  })
+  await test.step('added to the queue, a proposal lands right after the live step', async () => {
+    const around: number[] = []
+    for (const name of ['before', 'after']) {
+      const song = await request.post('/api/songs', {
+        data: {
+          title: `E2E Queue ${name} ${Date.now()}`,
+          slides: [{ content: `<p>${name}</p>`, sortOrder: 0 }],
+        },
+      })
+      around.push((await song.json()).data.id)
+    }
+    const { context, page } = await worshipPhone(browser)
+    try {
+      // The queue runs: its first song is on the screens.
+      const queueId = await setQueue(request, around)
+      const live = await request.post('/api/presentation/temporary-song', {
+        data: {
+          songId: around[0],
+          slideIndex: 0,
+          scheduleId: queueId,
+          scheduleItemIndex: 0,
+        },
+      })
+      expect(live.ok()).toBe(true)
+      const sent = await context.request.post('/api/proposals', {
+        data: { target: { kind: 'song', songId } },
+      })
+      expect(sent.status()).toBe(201)
 
-    const panel = await myProposals(page)
-    const waiting = panel.locator(
-      '[data-testid="my-proposal"][data-state="waiting"]',
-    )
-    await expect(waiting).toHaveCount(1)
-    await waiting.getByTestId('proposal-withdraw').click()
-    await expect(waiting).toHaveCount(0)
-  } finally {
-    await context.close()
-  }
+      await setAppLanguage(operator, 'en')
+      await operator.goto('/present')
+      await operator.getByTestId('proposals-button').click()
+      const row = operator
+        .getByTestId('incoming-proposal')
+        .filter({ hasText: songTitle })
+      await expect(row.getByTestId('proposal-queue')).toHaveText(
+        'Add to the queue',
+      )
+      await row.getByTestId('proposal-queue').click()
+      await expect(row).toHaveCount(0)
+      await expect
+        .poll(async () => (await queueSongs(request)).songIds)
+        .toEqual([around[0], songId, around[1]])
+
+      // The proposer sees it was added for later.
+      await page.goto(`/songs/${songId}`)
+      const panel = await myProposals(page)
+      await expect(
+        panel.locator('[data-testid="my-proposal"][data-state="queued"]'),
+      ).toContainText('Added for later')
+    } finally {
+      await context.close()
+      await setQueue(request, [])
+      for (const id of around) await request.delete(`/api/songs/${id}`)
+    }
+  })
 })
 
 /** The queue's id and its songs, in their order. */
@@ -212,64 +269,3 @@ async function setQueue(request: APIRequestContext, songIds: number[]) {
   }
   return id
 }
-
-test('added to the queue, a proposal lands right after the live step', async ({
-  browser,
-  page: operator,
-  request,
-}) => {
-  const around: number[] = []
-  for (const name of ['before', 'after']) {
-    const song = await request.post('/api/songs', {
-      data: {
-        title: `E2E Queue ${name} ${Date.now()}`,
-        slides: [{ content: `<p>${name}</p>`, sortOrder: 0 }],
-      },
-    })
-    around.push((await song.json()).data.id)
-  }
-  const { context, page } = await worshipPhone(browser)
-  try {
-    // The queue runs: its first song is on the screens.
-    const queueId = await setQueue(request, around)
-    const live = await request.post('/api/presentation/temporary-song', {
-      data: {
-        songId: around[0],
-        slideIndex: 0,
-        scheduleId: queueId,
-        scheduleItemIndex: 0,
-      },
-    })
-    expect(live.ok()).toBe(true)
-    const sent = await context.request.post('/api/proposals', {
-      data: { target: { kind: 'song', songId } },
-    })
-    expect(sent.status()).toBe(201)
-
-    await setAppLanguage(operator, 'en')
-    await operator.goto('/present')
-    await operator.getByTestId('proposals-button').click()
-    const row = operator
-      .getByTestId('incoming-proposal')
-      .filter({ hasText: songTitle })
-    await expect(row.getByTestId('proposal-queue')).toHaveText(
-      'Add to the queue',
-    )
-    await row.getByTestId('proposal-queue').click()
-    await expect(row).toHaveCount(0)
-    await expect
-      .poll(async () => (await queueSongs(request)).songIds)
-      .toEqual([around[0], songId, around[1]])
-
-    // The proposer sees it was added for later.
-    await page.goto(`/songs/${songId}`)
-    const panel = await myProposals(page)
-    await expect(
-      panel.locator('[data-testid="my-proposal"][data-state="queued"]'),
-    ).toContainText('Added for later')
-  } finally {
-    await context.close()
-    await setQueue(request, [])
-    for (const id of around) await request.delete(`/api/songs/${id}`)
-  }
-})

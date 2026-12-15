@@ -111,39 +111,38 @@ test.describe('A server step with a second translation', () => {
     await request.post('/api/presentation/clear-temporary')
   })
 
-  test('the second translation shows the new verse within the chapter', async ({
+  test('the second translation follows a server step within and across chapters', async ({
     request,
   }) => {
-    const romanian = await translationWithJohn(request, 'ro')
-    const english = await translationWithJohn(request, 'en')
-    const [ro3, en3] = [await romanian.chapter(3), await english.chapter(3)]
-    await present(request, romanian, english, 3, 16)
+    await test.step('the second translation shows the new verse within the chapter', async () => {
+      const romanian = await translationWithJohn(request, 'ro')
+      const english = await translationWithJohn(request, 'en')
+      const [ro3, en3] = [await romanian.chapter(3), await english.chapter(3)]
+      await present(request, romanian, english, 3, 16)
 
-    expect(await step(request, 'next')).toEqual({
-      text: ro3.get(17)!.text,
-      secondaryText: en3.get(17)!.text,
+      expect(await step(request, 'next')).toEqual({
+        text: ro3.get(17)!.text,
+        secondaryText: en3.get(17)!.text,
+      })
+      expect(await step(request, 'prev')).toEqual({
+        text: ro3.get(16)!.text,
+        secondaryText: en3.get(16)!.text,
+      })
     })
-    expect(await step(request, 'prev')).toEqual({
-      text: ro3.get(16)!.text,
-      secondaryText: en3.get(16)!.text,
-    })
-  })
+    await test.step('the second translation follows into the next and previous chapter', async () => {
+      const romanian = await translationWithJohn(request, 'ro')
+      const english = await translationWithJohn(request, 'en')
+      const lastOfThree = Math.max(...(await romanian.chapter(3)).keys())
+      await present(request, romanian, english, 3, lastOfThree)
 
-  test('the second translation follows into the next and previous chapter', async ({
-    request,
-  }) => {
-    const romanian = await translationWithJohn(request, 'ro')
-    const english = await translationWithJohn(request, 'en')
-    const lastOfThree = Math.max(...(await romanian.chapter(3)).keys())
-    await present(request, romanian, english, 3, lastOfThree)
-
-    expect(await step(request, 'next')).toEqual({
-      text: (await romanian.chapter(4)).get(1)!.text,
-      secondaryText: (await english.chapter(4)).get(1)!.text,
-    })
-    expect(await step(request, 'prev')).toEqual({
-      text: (await romanian.chapter(3)).get(lastOfThree)!.text,
-      secondaryText: (await english.chapter(3)).get(lastOfThree)!.text,
+      expect(await step(request, 'next')).toEqual({
+        text: (await romanian.chapter(4)).get(1)!.text,
+        secondaryText: (await english.chapter(4)).get(1)!.text,
+      })
+      expect(await step(request, 'prev')).toEqual({
+        text: (await romanian.chapter(3)).get(lastOfThree)!.text,
+        secondaryText: (await english.chapter(3)).get(lastOfThree)!.text,
+      })
     })
   })
 })

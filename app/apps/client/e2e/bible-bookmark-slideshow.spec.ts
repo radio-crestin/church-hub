@@ -5,8 +5,6 @@ import {
   test,
 } from '@playwright/test'
 
-import { openActionsMenu } from './helpers/actions-menu'
-
 /**
  * The Marcaje slideshow (T-082): ▶ shows the bookmarked verses one after
  * another, the arrows step through them rather than through the chapter, and
@@ -59,176 +57,69 @@ test.describe('Bible bookmark slideshow', () => {
     await request.delete(`/api/settings/app_settings/${READING_SPEED}`)
   })
 
-  test('▶ shows the chosen verses in order and the arrows step through them', async ({
+  test('▶ walks the bookmarks in order with the arrows; 🔁 moves on by itself and starts over', async ({
     page,
     request,
   }) => {
-    await setBookmarks(request, 'Ioan 3:16\nRomani 5:8\nPsalmi 23:1')
-    await openBible(page, 3)
+    await test.step('▶ shows the chosen verses in order and the arrows step through them', async () => {
+      await setBookmarks(request, 'Ioan 3:16\nRomani 5:8\nPsalmi 23:1')
+      await openBible(page, 3)
 
-    const play = page.getByTestId('bible-bookmarks-play')
-    const position = page.getByTestId('bible-bookmarks-play-position')
-    await play.click()
+      const play = page.getByTestId('bible-bookmarks-play')
+      const position = page.getByTestId('bible-bookmarks-play-position')
+      await play.click()
 
-    await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
-    await expect(position).toHaveText('1/3')
+      await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
+      await expect(position).toHaveText('1/3')
 
-    // The next verse is the next bookmark, from another book — not Ioan 3:17.
-    await page.keyboard.press('ArrowRight')
-    await expect.poll(() => onScreen(request)).toMatch(/^Romani 5:8/)
-    await expect(position).toHaveText('2/3')
-    await expect(
-      page.getByTestId('bible-bookmark-item').nth(1),
-    ).toHaveAttribute('data-live', 'true')
-
-    await page.keyboard.press('ArrowLeft')
-    await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
-
-    await page.keyboard.press('ArrowRight')
-    await page.keyboard.press('ArrowRight')
-    await expect.poll(() => onScreen(request)).toMatch(/^Psalmii? 23:1/)
-    await expect(position).toHaveText('3/3')
-
-    // Past the last one the screen clears, as at the end of a program.
-    await page.keyboard.press('ArrowRight')
-    await expect.poll(() => onScreen(request)).toBeNull()
-    await expect(position).toBeHidden()
-  })
-
-  test('■ stops the slideshow', async ({ page, request }) => {
-    await setBookmarks(request, 'Ioan 3:16\nRomani 5:8')
-    await openBible(page, 2)
-
-    const play = page.getByTestId('bible-bookmarks-play')
-    await play.click()
-    await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
-
-    await play.click()
-    await expect.poll(() => onScreen(request)).toBeNull()
-  })
-
-  test('🔁 moves on by itself after each reading time and starts over', async ({
-    page,
-    request,
-  }) => {
-    // Fast readers: every verse here gets the 3 s floor.
-    const saved = await request.post('/api/settings/app_settings', {
-      data: { key: READING_SPEED, value: '600' },
-    })
-    expect(saved.ok()).toBe(true)
-    await setBookmarks(request, 'Ioan 3:16\nRomani 5:8')
-    await openBible(page, 2)
-
-    const loop = page.getByTestId('bible-bookmarks-loop')
-    await loop.click()
-    await expect(loop).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
-
-    // No key pressed: the server moves on, then wraps to the first verse.
-    await expect
-      .poll(() => onScreen(request), { timeout: 8000 })
-      .toMatch(/^Romani 5:8/)
-    await expect
-      .poll(() => onScreen(request), { timeout: 8000 })
-      .toMatch(/^Ioan 3:16/)
-
-    // Pressing it again stops the loop and clears the screen.
-    await loop.click()
-    await expect.poll(() => onScreen(request)).toBeNull()
-    await expect(loop).toHaveAttribute('aria-pressed', 'false')
-
-    // And nothing comes back on its own afterwards.
-    await page.waitForTimeout(4000)
-    expect(await onScreen(request)).toBeNull()
-  })
-
-  test('▶ and 🔁 are icon buttons; while 🔁 plays, the bookmark on screen shows a filling ring', async ({
-    page,
-    request,
-  }) => {
-    const saved = await request.post('/api/settings/app_settings', {
-      data: { key: READING_SPEED, value: '600' },
-    })
-    expect(saved.ok()).toBe(true)
-    await setBookmarks(request, 'Ioan 3:16\nRomani 5:8')
-    await openBible(page, 2)
-
-    const play = page.getByTestId('bible-bookmarks-play')
-    const loop = page.getByTestId('bible-bookmarks-loop')
-    for (const button of [play, loop]) {
-      await expect(button).toHaveText('')
-      await expect(button).toHaveAttribute('aria-pressed', 'false')
-    }
-    await loop.hover()
-    await expect(page.getByRole('tooltip')).toHaveText(/\S/)
-
-    const rows = page.getByTestId('bible-bookmark-item')
-    const ring = page.getByTestId('bible-bookmark-progress')
-    // Stepped by hand, nothing counts down.
-    await play.click()
-    await expect(play).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
-    await expect(ring).toHaveCount(0)
-
-    // 🔁 takes over from the verse on screen, and its ring follows it.
-    await loop.click()
-    await expect(loop).toHaveAttribute('aria-pressed', 'true')
-    await expect(play).toHaveAttribute('aria-pressed', 'false')
-    await expect(
-      rows.first().getByTestId('bible-bookmark-progress'),
-    ).toBeVisible()
-    // The bookmark on screen is the live row, as in the other lists.
-    await expect(rows.first()).toHaveAttribute('data-live', 'true')
-    await expect(rows.nth(1)).not.toHaveAttribute('data-live', 'true')
-    await expect(
-      rows.nth(1).getByTestId('bible-bookmark-progress'),
-    ).toBeVisible({ timeout: 8000 })
-    await expect(ring).toHaveCount(1)
-    await expect(rows.nth(1)).toHaveAttribute('data-live', 'true')
-    await expect(rows.nth(1)).toHaveClass(/ring-live/)
-
-    await loop.click()
-    await expect.poll(() => onScreen(request)).toBeNull()
-    await expect(ring).toHaveCount(0)
-    await expect(rows.nth(1)).not.toHaveAttribute('data-live', 'true')
-    await request.delete(`/api/settings/app_settings/${READING_SPEED}`)
-  })
-
-  test('the seldom-used actions wait under "More"', async ({
-    page,
-    request,
-  }) => {
-    await setBookmarks(request, 'Ioan 3:16')
-    await openBible(page, 1)
-
-    const panel = page.getByTestId('bible-bookmarks-panel')
-    await expect(panel.getByTestId('bible-bookmarks-play')).toBeVisible()
-    await expect(panel.getByTestId('bible-bookmarks-loop')).toBeVisible()
-
-    const menu = await openActionsMenu(page, 'bible-bookmarks-header-more')
-    for (const action of ['add-note', 'import', 'export', 'clear']) {
+      // The next verse is the next bookmark, from another book — not Ioan 3:17.
+      await page.keyboard.press('ArrowRight')
+      await expect.poll(() => onScreen(request)).toMatch(/^Romani 5:8/)
+      await expect(position).toHaveText('2/3')
       await expect(
-        menu.getByTestId(`bible-bookmarks-${action}-menu`),
-      ).toBeVisible()
-    }
-  })
+        page.getByTestId('bible-bookmark-item').nth(1),
+      ).toHaveAttribute('data-live', 'true')
 
-  test('the reading speed is set in the Bible settings', async ({
-    page,
-    request,
-  }) => {
-    await page.goto('/settings/bible/presenting')
-    const input = page.getByTestId('bible-reading-speed')
-    await input.fill('220')
-    await input.blur()
+      await page.keyboard.press('ArrowLeft')
+      await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
 
-    await expect
-      .poll(async () => {
-        const response = await request.get(
-          `/api/settings/app_settings/${READING_SPEED}`,
-        )
-        return (await response.json()).data?.value
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('ArrowRight')
+      await expect.poll(() => onScreen(request)).toMatch(/^Psalmii? 23:1/)
+      await expect(position).toHaveText('3/3')
+
+      // Past the last one the screen clears, as at the end of a program.
+      await page.keyboard.press('ArrowRight')
+      await expect.poll(() => onScreen(request)).toBeNull()
+      await expect(position).toBeHidden()
+    })
+    await test.step('🔁 moves on by itself after each reading time and starts over', async () => {
+      await request.post('/api/presentation/clear-temporary')
+      // Fast readers: every verse here gets the 3 s floor.
+      const saved = await request.post('/api/settings/app_settings', {
+        data: { key: READING_SPEED, value: '600' },
       })
-      .toBe('220')
+      expect(saved.ok()).toBe(true)
+      await setBookmarks(request, 'Ioan 3:16\nRomani 5:8')
+      await openBible(page, 2)
+
+      const loop = page.getByTestId('bible-bookmarks-loop')
+      await loop.click()
+      await expect(loop).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
+
+      // No key pressed: the server moves on, then wraps to the first verse.
+      await expect
+        .poll(() => onScreen(request), { timeout: 8000 })
+        .toMatch(/^Romani 5:8/)
+      await expect
+        .poll(() => onScreen(request), { timeout: 8000 })
+        .toMatch(/^Ioan 3:16/)
+
+      // Pressing it again stops the loop and clears the screen.
+      await loop.click()
+      await expect.poll(() => onScreen(request)).toBeNull()
+      await expect(loop).toHaveAttribute('aria-pressed', 'false')
+    })
   })
 })

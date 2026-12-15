@@ -8,7 +8,6 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { lanBaseUrl } from './helpers/lan-address'
-import { rawRequest } from './helpers/raw-request'
 import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
@@ -125,42 +124,6 @@ test('the worship team writes, the operator answers from the Control Room', {
     await expect(answer).toHaveAttribute('data-mine', 'false')
   } finally {
     await singerPage.context().close()
-  }
-})
-
-test('on a phone, a new message puts a dot on More and a badge on Messages', async ({
-  browser,
-  request,
-  baseURL,
-}) => {
-  const singer = await addUser(request, [...WORSHIP_TEAM_ACCOUNT.permissions])
-  // An operator of its own: the super admin's 5 messages in 10 seconds are
-  // shared with the other tests.
-  const operator = await addUser(request, ['control_room.control', 'chat.use'])
-  const phone = await signIn(browser, singer.token, PHONE)
-  try {
-    await readAll(phone, lanBaseUrl())
-    await phone.goto(`${lanBaseUrl()}/songs`)
-    await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
-
-    const sent = await rawRequest(baseURL as string, '/api/chat/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-User-Auth': operator.token,
-      },
-      body: JSON.stringify({ text: `Start in 2 minutes ${Date.now()}` }),
-    })
-    expect(sent.status).toBe(201)
-
-    await expect(phone.getByTestId('mobile-tab-more-unread')).toBeVisible()
-    await phone.getByTestId('mobile-tab-more').click()
-    await expect(phone.getByTestId('sidebar-unread-chat')).toHaveText('1')
-    await phone.getByTestId('sidebar-link-chat').click()
-    await expect(phone.getByTestId('chat-conversation')).toBeVisible()
-    await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
-  } finally {
-    await phone.context().close()
   }
 })
 

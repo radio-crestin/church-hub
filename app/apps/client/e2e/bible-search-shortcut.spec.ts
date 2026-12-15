@@ -61,51 +61,47 @@ test.describe('Bible search shortcut', () => {
     await page.request.post('/api/presentation/clear-temporary').catch(() => {})
   })
 
-  test('selects the previous reference when the search box already has focus', async ({
+  test('the search shortcut focuses the search, from the verse list and from another page', async ({
     page,
     request,
   }) => {
-    const shortcut = await bibleShortcut(request)
-    await page.goto('/bible')
-    await searchAndShow(page, 'Ioan 3:16')
-    await expect(searchBox(page)).toBeFocused()
+    await test.step('selects the previous reference when the search box already has focus', async () => {
+      const shortcut = await bibleShortcut(request)
+      await page.goto('/bible')
+      await searchAndShow(page, 'Ioan 3:16')
+      await expect(searchBox(page)).toBeFocused()
 
-    await page.keyboard.press(shortcut)
-    await expectSearchFocusedAndSelected(page, 'Ioan 3:16')
+      await page.keyboard.press(shortcut)
+      await expectSearchFocusedAndSelected(page, 'Ioan 3:16')
 
-    await page.keyboard.type('Gen 1:1')
-    await expect(searchBox(page)).toHaveValue('Gen 1:1')
-  })
+      await page.keyboard.type('Gen 1:1')
+      await expect(searchBox(page)).toHaveValue('Gen 1:1')
+    })
+    await test.step('moves the focus back to the search box from the verse list', async () => {
+      await page.request.post('/api/presentation/clear-temporary')
+      const shortcut = await bibleShortcut(request)
+      await page.goto('/bible')
+      await searchAndShow(page, 'Ioan 3:16')
 
-  test('moves the focus back to the search box from the verse list', async ({
-    page,
-    request,
-  }) => {
-    const shortcut = await bibleShortcut(request)
-    await page.goto('/bible')
-    await searchAndShow(page, 'Ioan 3:16')
+      await page
+        .getByTestId('bible-verses-scroll')
+        .locator('[data-verse="17"]')
+        .last()
+        .click()
+      await expect(searchBox(page)).not.toBeFocused()
 
-    await page
-      .getByTestId('bible-verses-scroll')
-      .locator('[data-verse="17"]')
-      .last()
-      .click()
-    await expect(searchBox(page)).not.toBeFocused()
+      await page.keyboard.press(shortcut)
+      await expectSearchFocusedAndSelected(page, 'Ioan 3:16')
+    })
+    await test.step('opens the Bible with its search focused from another page', async () => {
+      await page.request.post('/api/presentation/clear-temporary')
+      const shortcut = await bibleShortcut(request)
+      await page.goto('/settings')
+      await page.waitForLoadState('networkidle')
 
-    await page.keyboard.press(shortcut)
-    await expectSearchFocusedAndSelected(page, 'Ioan 3:16')
-  })
-
-  test('opens the Bible with its search focused from another page', async ({
-    page,
-    request,
-  }) => {
-    const shortcut = await bibleShortcut(request)
-    await page.goto('/settings')
-    await page.waitForLoadState('networkidle')
-
-    await page.keyboard.press(shortcut)
-    await expect(page).toHaveURL(/\/bible/)
-    await expect(searchBox(page)).toBeFocused()
+      await page.keyboard.press(shortcut)
+      await expect(page).toHaveURL(/\/bible/)
+      await expect(searchBox(page)).toBeFocused()
+    })
   })
 })

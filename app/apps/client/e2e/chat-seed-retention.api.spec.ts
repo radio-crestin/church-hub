@@ -69,53 +69,57 @@ test.afterAll(async () => {
   await pc.dispose()
 })
 
-test('an install from before the chat gives it to Worship team and the presenters, once', async () => {
-  expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
-  const presenter = await addUser(['control_room.view', 'control_room.control'])
-  const viewer = await addUser(['control_room.view', 'songs.view'])
+test('an old install gets the chat once, and messages older than 30 days go at start', async ({}) => {
+  await test.step('an install from before the chat gives it to Worship team and the presenters, once', async () => {
+    expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
+    const presenter = await addUser([
+      'control_room.view',
+      'control_room.control',
+    ])
+    const viewer = await addUser(['control_room.view', 'songs.view'])
 
-  // The database as a version without the chat left it.
-  // (No edit of its own: the sync triggers stay quiet.)
-  await restartPc((db) => {
-    db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
-    db.prepare(
-      "DELETE FROM user_permissions WHERE permission = 'chat.use'",
-    ).run()
-    for (const item of CHAT_ITEMS)
-      db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(item)
-    db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
-  })
-  expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
-  expect(await permissionsOf(presenter)).toContain('chat.use')
-  expect(await permissionsOf(viewer)).not.toContain('chat.use')
+    // The database as a version without the chat left it.
+    // (No edit of its own: the sync triggers stay quiet.)
+    await restartPc((db) => {
+      db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
+      db.prepare(
+        "DELETE FROM user_permissions WHERE permission = 'chat.use'",
+      ).run()
+      for (const item of CHAT_ITEMS)
+        db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(item)
+      db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
+    })
+    expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
+    expect(await permissionsOf(presenter)).toContain('chat.use')
+    expect(await permissionsOf(viewer)).not.toContain('chat.use')
 
-  // The church takes it away again: the next start leaves it so.
-  await restartPc((db) =>
-    db
-      .prepare("DELETE FROM user_permissions WHERE permission = 'chat.use'")
-      .run(),
-  )
-  expect(await permissionsOf(worshipTeamId())).not.toContain('chat.use')
-  expect(await permissionsOf(presenter)).not.toContain('chat.use')
-})
-
-test('messages older than 30 days are deleted at start', async () => {
-  const now = Date.now()
-  await restartPc((db) => {
-    const insert = db.prepare(
-      `INSERT INTO chat_messages (sender_id, sender_name, text, created_at)
-       VALUES (NULL, '', ?, ?)`,
+    // The church takes it away again: the next start leaves it so.
+    await restartPc((db) =>
+      db
+        .prepare("DELETE FROM user_permissions WHERE permission = 'chat.use'")
+        .run(),
     )
-    insert.run('From last month', now - 31 * DAY_MS)
-    insert.run('From yesterday', now - DAY_MS)
+    expect(await permissionsOf(worshipTeamId())).not.toContain('chat.use')
+    expect(await permissionsOf(presenter)).not.toContain('chat.use')
   })
-  const kept = withDatabase(pc.databasePath, (db) =>
-    db.prepare('SELECT text FROM chat_messages ORDER BY id').all(),
-  )
-  expect(kept).toEqual([{ text: 'From yesterday' }])
+  await test.step('messages older than 30 days are deleted at start', async () => {
+    const now = Date.now()
+    await restartPc((db) => {
+      const insert = db.prepare(
+        `INSERT INTO chat_messages (sender_id, sender_name, text, created_at)
+         VALUES (NULL, '', ?, ?)`,
+      )
+      insert.run('From last month', now - 31 * DAY_MS)
+      insert.run('From yesterday', now - DAY_MS)
+    })
+    const kept = withDatabase(pc.databasePath, (db) =>
+      db.prepare('SELECT text FROM chat_messages ORDER BY id').all(),
+    )
+    expect(kept).toEqual([{ text: 'From yesterday' }])
 
-  const listed = (await (await api.get('/api/chat/messages')).json()).data
-  expect(listed.map((m: { text: string }) => m.text)).toEqual([
-    'From yesterday',
-  ])
+    const listed = (await (await api.get('/api/chat/messages')).json()).data
+    expect(listed.map((m: { text: string }) => m.text)).toEqual([
+      'From yesterday',
+    ])
+  })
 })

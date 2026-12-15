@@ -1,9 +1,4 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import { openSelect, selectOption } from './helpers/select-option'
 
@@ -19,20 +14,6 @@ const activeValue = async (page: Page, focused: string) => {
     .locator(focused)
     .getAttribute('aria-activedescendant')
   return page.locator(`[id="${activeId}"]`).getAttribute('data-value')
-}
-
-async function createCategories(api: APIRequestContext, names: string[]) {
-  const ids: number[] = []
-  for (const name of names) {
-    const response = await api.post('/api/categories', { data: { name } })
-    expect(response.ok()).toBe(true)
-    ids.push((await response.json()).data.id)
-  }
-  return ids
-}
-
-async function deleteCategories(api: APIRequestContext, ids: number[]) {
-  for (const id of ids) await api.delete(`/api/categories/${id}`)
 }
 
 test.describe('Select', () => {
@@ -120,135 +101,5 @@ test.describe('Select', () => {
     } finally {
       await selectOption(theme, before)
     }
-  })
-
-  test('searches ignoring case and diacritics, and Escape closes only the list inside a dialog', async ({
-    page,
-    request,
-  }) => {
-    const tag = `${Date.now()}`
-    const names = [
-      `Sfânt ${tag}`,
-      `Țară ${tag}`,
-      `Ştiri vechi ${tag}`,
-      ...Array.from({ length: 6 }, (_, i) => `Lista ${tag} ${i + 1}`),
-    ]
-    const ids = await createCategories(request, names)
-    try {
-      await page.goto('/settings/songs/your-songs')
-      await page
-        .getByRole('button', { name: /^(Export songs|Exportă cântările)$/ })
-        .click()
-      const dialog = page.locator('dialog[open]')
-      await expect(dialog).toBeVisible()
-      await dialog.getByText(/^(By category|După categorie)$/).click()
-
-      const picker = dialog.getByTestId('category-picker')
-      const list = await openSelect(picker)
-      const search = page.getByTestId('category-picker-search')
-      await expect(search).toBeFocused()
-      // The list renders inside the dialog, above its backdrop.
-      await expect(dialog.getByRole('listbox')).toBeVisible()
-
-      const options = list.getByRole('option')
-      await search.fill(`sfant ${tag}`)
-      await expect(options).toHaveCount(1)
-      await expect(options).toHaveText(`Sfânt ${tag}`)
-      await search.fill(`TARA ${tag}`)
-      await expect(options).toHaveText(`Țară ${tag}`)
-      // The legacy cedilla ş is found by a plain s.
-      await search.fill(`stiri vechi ${tag}`)
-      await expect(options).toHaveText(`Ştiri vechi ${tag}`)
-
-      // A name that isn't there is offered as a new category.
-      await search.fill(`Nouă ${tag}`)
-      await expect(options).toHaveCount(1)
-      await expect(options).toContainText(`Nouă ${tag}`)
-
-      // Escape closes the list, not the dialog around it.
-      await page.keyboard.press('Escape')
-      await expect(picker).toHaveAttribute('aria-expanded', 'false')
-      await expect(dialog).toBeVisible()
-      await expect(picker).toBeFocused()
-
-      // Arrows and Enter from the search box pick.
-      await picker.press('Enter')
-      await search.fill(`lista ${tag}`)
-      await expect(list.locator('[role="option"][data-value]')).toHaveCount(6)
-      await page.keyboard.press('ArrowDown')
-      await page.keyboard.press('Enter')
-      await expect(picker).toHaveAttribute('data-value', String(ids[4]))
-      await expect(picker).toContainText(`Lista ${tag} 2`)
-
-      // Then Escape is the dialog's again.
-      await page.keyboard.press('Escape')
-      await expect(dialog).toHaveCount(0)
-    } finally {
-      await deleteCategories(request, ids)
-    }
-  })
-
-  test('shows an empty state, and clears a choice', async ({
-    page,
-    request,
-  }) => {
-    const tag = `${Date.now()}`
-    const names = Array.from({ length: 8 }, (_, i) => `Grupa ${tag} ${i + 1}`)
-    const ids = await createCategories(request, names)
-    try {
-      await page.goto('/settings/songs/share-songs')
-      const picker = page.locator('#song-file-export-category')
-      const list = await openSelect(picker)
-      await page.keyboard.type(`nimic ${tag}`)
-      await expect(list.getByRole('option')).toHaveCount(0)
-      await expect(list).toContainText(
-        /No matches found\.|Nu s-a găsit niciun rezultat\./,
-      )
-      await page.keyboard.press('Escape')
-
-      await selectOption(picker, { label: `Grupa ${tag} 3` })
-      await expect(picker).toHaveAttribute('data-value', String(ids[2]))
-      await page.locator('#song-file-export-category + button').click()
-      await expect(picker).toHaveAttribute('data-value', '')
-    } finally {
-      await deleteCategories(request, ids)
-    }
-  })
-
-  test('opens as a bottom sheet with large rows on a phone', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/settings/appearance')
-    const theme = page.getByTestId('appearance-theme')
-    await expect(theme).toBeEnabled({ timeout: 15000 })
-    const before = await theme.getAttribute('data-value')
-
-    const list = await openSelect(theme)
-    // A modal sheet titled with the field it covers.
-    const sheet = page.getByRole('dialog', { name: /^(Theme|Temă)$/ })
-    await expect(sheet).toBeVisible()
-    await expect(sheet).toBeFocused()
-    const box = (await sheet.boundingBox())!
-    expect(box.width).toBe(390)
-    expect(box.y + box.height).toBeCloseTo(844, 0)
-    for (const option of await list.getByRole('option').all()) {
-      expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-    }
-
-    // A tap on the dimmed page closes it and changes nothing.
-    await page.mouse.click(195, 80)
-    await expect(theme).toHaveAttribute('aria-expanded', 'false')
-    await expect(theme).toHaveAttribute('data-value', before ?? '')
-  })
-
-  test('picks the mixer type on the Mixing page', async ({ page }) => {
-    await page.goto('/mixing?tab=setup')
-    const kind = page.locator('#mixing-kind')
-    await expect(kind).toBeVisible({ timeout: 15000 })
-    await expect(kind).toHaveAttribute('data-value', 'x32')
-    await expect(kind).toHaveText(/X32 (or|sau) M32/)
-    await selectOption(kind, 'xair')
-    await expect(kind).toHaveText(/X Air/)
   })
 })

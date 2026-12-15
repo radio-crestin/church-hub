@@ -52,64 +52,62 @@ test.afterAll(async ({ request }) => {
   for (const id of createdUsers) await request.delete(`/api/users/${id}`)
 })
 
-test('a message is sent with its sender, listed after the last one a page has', async ({
+test('a message is sent with its sender, checked, and rate limited', async ({
   request,
   baseURL,
 }) => {
-  const base = baseURL as string
-  const singer = await addUser(request, ['songs.view', 'chat.use'])
-  const before = (await list(base, singer.token)).at(-1)?.id ?? 0
+  await test.step('a message is sent with its sender, listed after the last one a page has', async () => {
+    const base = baseURL as string
+    const singer = await addUser(request, ['songs.view', 'chat.use'])
+    const before = (await list(base, singer.token)).at(-1)?.id ?? 0
 
-  const sent = await send(base, singer.token, '  Can we sing verse 3 twice?  ')
-  expect(sent.status).toBe(201)
-  const message = (JSON.parse(sent.body) as { data: ChatMessage }).data
-  expect(message).toMatchObject({
-    senderId: singer.id,
-    senderName: singer.name,
-    text: 'Can we sing verse 3 twice?',
-  })
-
-  expect(await list(base, singer.token, before)).toEqual([message])
-  expect(await list(base, singer.token, message.id)).toEqual([])
-  expect((await list(base, singer.token)).at(-1)).toEqual(message)
-
-  // HTML is kept as the text it is; the page shows it as text.
-  const html = await send(base, singer.token, '<img src=x onerror=alert(1)>')
-  expect(JSON.parse(html.body).data.text).toBe('<img src=x onerror=alert(1)>')
-
-  const badAfter = await rawRequest(base, '/api/chat/messages?after=x', {
-    headers: { 'X-User-Auth': singer.token },
-  })
-  expect(badAfter.status).toBe(400)
-})
-
-test('a message is 1 to 500 characters of text', async ({
-  request,
-  baseURL,
-}) => {
-  const base = baseURL as string
-  const singer = await addUser(request, ['chat.use'])
-  for (const text of ['', '   ', 42, null, 'x'.repeat(501)]) {
-    expect((await send(base, singer.token, text)).status, String(text)).toBe(
-      400,
+    const sent = await send(
+      base,
+      singer.token,
+      '  Can we sing verse 3 twice?  ',
     )
-  }
-  expect((await send(base, singer.token, 'x'.repeat(500))).status).toBe(201)
-})
+    expect(sent.status).toBe(201)
+    const message = (JSON.parse(sent.body) as { data: ChatMessage }).data
+    expect(message).toMatchObject({
+      senderId: singer.id,
+      senderName: singer.name,
+      text: 'Can we sing verse 3 twice?',
+    })
 
-test('at most 5 messages in 10 seconds per user', async ({
-  request,
-  baseURL,
-}) => {
-  const base = baseURL as string
-  const singer = await addUser(request, ['chat.use'])
-  const other = await addUser(request, ['chat.use'])
-  for (let n = 1; n <= 5; n++) {
-    expect((await send(base, singer.token, `Message ${n}`)).status).toBe(201)
-  }
-  const refused = await send(base, singer.token, 'Message 6')
-  expect(refused.status).toBe(429)
-  expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0)
-  // Someone else still writes.
-  expect((await send(base, other.token, 'Ok')).status).toBe(201)
+    expect(await list(base, singer.token, before)).toEqual([message])
+    expect(await list(base, singer.token, message.id)).toEqual([])
+    expect((await list(base, singer.token)).at(-1)).toEqual(message)
+
+    // HTML is kept as the text it is; the page shows it as text.
+    const html = await send(base, singer.token, '<img src=x onerror=alert(1)>')
+    expect(JSON.parse(html.body).data.text).toBe('<img src=x onerror=alert(1)>')
+
+    const badAfter = await rawRequest(base, '/api/chat/messages?after=x', {
+      headers: { 'X-User-Auth': singer.token },
+    })
+    expect(badAfter.status).toBe(400)
+  })
+  await test.step('a message is 1 to 500 characters of text', async () => {
+    const base = baseURL as string
+    const singer = await addUser(request, ['chat.use'])
+    for (const text of ['', '   ', 42, null, 'x'.repeat(501)]) {
+      expect((await send(base, singer.token, text)).status, String(text)).toBe(
+        400,
+      )
+    }
+    expect((await send(base, singer.token, 'x'.repeat(500))).status).toBe(201)
+  })
+  await test.step('at most 5 messages in 10 seconds per user', async () => {
+    const base = baseURL as string
+    const singer = await addUser(request, ['chat.use'])
+    const other = await addUser(request, ['chat.use'])
+    for (let n = 1; n <= 5; n++) {
+      expect((await send(base, singer.token, `Message ${n}`)).status).toBe(201)
+    }
+    const refused = await send(base, singer.token, 'Message 6')
+    expect(refused.status).toBe(429)
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0)
+    // Someone else still writes.
+    expect((await send(base, other.token, 'Ok')).status).toBe(201)
+  })
 })
