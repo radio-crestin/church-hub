@@ -15,7 +15,6 @@ export function SettingsPageShell() {
   const { t } = useTranslation('settings')
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const parentPage = findParentPage(pathname)
   const [headerCount, setHeaderCount] = useState(0)
 
   const onHeaderMount = useCallback(() => {
@@ -23,22 +22,28 @@ export function SettingsPageShell() {
     return () => setHeaderCount((count) => count - 1)
   }, [])
 
-  const back = parentPage ? (
-    <BackButton
-      destination={t(parentPage.labelKey)}
-      onClick={() => navigate({ to: parentPage.to })}
-      testId="settings-back"
-    />
-  ) : (
+  const back = useMemo(() => {
+    const parentPage = findParentPage(pathname)
+    if (parentPage) {
+      return (
+        <BackButton
+          destination={t(parentPage.labelKey)}
+          onClick={() => navigate({ to: parentPage.to })}
+          testId="settings-back"
+        />
+      )
+    }
     // On a computer the categories stay beside the page: no way back needed.
-    <span className="contents md:hidden">
-      <BackButton
-        destination={t('title')}
-        onClick={() => navigate({ to: '/settings' })}
-        testId="settings-back"
-      />
-    </span>
-  )
+    return (
+      <span className="contents md:hidden">
+        <BackButton
+          destination={t('title')}
+          onClick={() => navigate({ to: '/settings' })}
+          testId="settings-back"
+        />
+      </span>
+    )
+  }, [pathname, t, navigate])
   const shell = useMemo(() => ({ back, onHeaderMount }), [back, onHeaderMount])
   const labelKey = settingsPageLabelKey(pathname)
 

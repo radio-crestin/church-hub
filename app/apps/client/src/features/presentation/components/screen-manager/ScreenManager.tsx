@@ -35,7 +35,7 @@ import {
 import { resolvePreviewScreen } from '../../utils/resolvePreviewScreen'
 import { ScreenEditor } from '../screen-editor'
 
-export interface ScreenManagerProps {
+interface ScreenManagerProps {
   /** The screen whose settings show; the first one when not given. */
   selectedId?: number
   onSelect: (screenId: number) => void

@@ -205,7 +205,7 @@ export function UpdatePanel() {
                   onClick={() => void install()}
                   disabled={isInstalling}
                   data-testid="update-install"
-                  className="inline-flex h-9 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+                  className="inline-flex h-9 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
                 >
                   {isInstalling ? (
                     <Loader2 size={16} className="animate-spin" />
@@ -229,7 +229,7 @@ export function UpdatePanel() {
                   onClick={() => void startDownload()}
                   disabled={isDownloading}
                   data-testid="update-download"
-                  className="inline-flex h-9 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+                  className="inline-flex h-9 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
                 >
                   {isDownloading ? (
                     <Loader2 size={16} className="animate-spin" />
