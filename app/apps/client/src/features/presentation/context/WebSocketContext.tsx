@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react'
 
-import { getApiUrl, getWsUrl, isMobile } from '~/config'
+import { isMobile } from '~/config'
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
@@ -23,7 +23,8 @@ import {
 import type { ChordMapping, SlideStyleOverride } from '~/features/songs/types'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
 import { refreshConsent } from '~/posthog'
-import { signedSocketUrl, withoutToken } from '~/service/api-url'
+import { withoutToken } from '~/service/api-url'
+import { buildWsUrl } from '~/service/api-url/buildWsUrl'
 import { createLogger } from '~/utils/logger'
 import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
@@ -606,18 +607,12 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
-    // Get WebSocket URL
-    let wsUrl = getWsUrl()
+    const wsUrl = buildWsUrl()
     if (!wsUrl) {
-      const apiUrl = getApiUrl()
-      if (!apiUrl) {
-        setStatus('error')
-        setDebugInfo((prev) => ({ ...prev, status: 'error' }))
-        return
-      }
-      wsUrl = apiUrl.replace(/^http/, 'ws')
+      setStatus('error')
+      setDebugInfo((prev) => ({ ...prev, status: 'error' }))
+      return
     }
-    wsUrl = signedSocketUrl(wsUrl)
 
     setStatus('connecting')
     setDebugInfo((prev) => ({
@@ -784,18 +779,12 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
 
     isConnectingRef.current = true
 
-    // Get WebSocket URL
-    let wsUrl = getWsUrl()
+    const wsUrl = buildWsUrl()
     if (!wsUrl) {
-      const apiUrl = getApiUrl()
-      if (!apiUrl) {
-        setStatus('error')
-        isConnectingRef.current = false
-        return
-      }
-      wsUrl = apiUrl.replace(/^http/, 'ws')
+      setStatus('error')
+      isConnectingRef.current = false
+      return
     }
-    wsUrl = signedSocketUrl(wsUrl)
 
     setStatus('connecting')
     setDebugInfo((prev) => ({
