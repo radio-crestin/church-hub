@@ -1,4 +1,4 @@
-import { hasChurchPc } from '~/features/app-runtime'
+import { hasPcMedia } from '~/features/app-runtime'
 import { cacheQuery } from '~/features/navigation/service/cacheQuery'
 import { warmFirstScreen } from '~/features/navigation/service/warmFirstScreen'
 import { hlsConfigQuery } from '../hls/hooks/useHlsConfig'
@@ -12,11 +12,12 @@ import { youTubeAuthQuery } from '../hooks/useYouTubeAuth'
 
 /**
  * Live Stream's first screen: the stream source and its state, the
- * broadcast, OBS and its scenes, YouTube and HLS. All the church computer's: with none
- * behind the app the page says so instead (PcOnlyPageGate).
+ * broadcast, OBS and its scenes, YouTube and HLS. All the church computer's
+ * (or the demo's stand-ins): with neither, the page says so instead
+ * (PcOnlyPageGate).
  */
 export function warmLivestreamPage(): Promise<void> {
-  if (!hasChurchPc()) return Promise.resolve()
+  if (!hasPcMedia()) return Promise.resolve()
   return warmFirstScreen([
     cacheQuery(streamSourceConfigQuery()),
     cacheQuery(streamEngineStatusQuery()),
