@@ -1432,7 +1432,7 @@ export function SchedulePresenter({
               type="button"
               onClick={handleImportConfirm}
               disabled={isImporting}
-              className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               {isImporting ? (
                 <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />

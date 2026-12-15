@@ -248,7 +248,7 @@ export function MIDIDeviceSelector() {
           <button
             type="button"
             onClick={() => midi.requestAccess()}
-            className="h-8 touch:h-11 px-3 text-sm font-medium text-white bg-primary hover:bg-indigo-700 rounded-lg transition-colors"
+            className="h-8 touch:h-11 px-3 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors"
           >
             {t('sections.shortcuts.midi.requestPermission', {
               defaultValue: 'Grant MIDI Access',

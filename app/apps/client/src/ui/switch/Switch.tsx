@@ -39,8 +39,8 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
           relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent
           touch:before:absolute touch:before:-inset-y-2.5 touch:before:-inset-x-0.5 touch:before:content-['']
           transition-colors duration-200 ease-in-out
-          focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-900
-          ${checked ? 'bg-primary' : 'bg-gray-300 dark:bg-gray-700'}
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-panel
+          ${checked ? 'bg-primary' : 'bg-line-strong'}
           ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
           ${className}
         `}
