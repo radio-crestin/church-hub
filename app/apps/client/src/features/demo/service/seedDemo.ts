@@ -1,5 +1,6 @@
 import { connectDemoMixer } from './connectDemoMixer'
 import { demoApi } from './demoApi'
+import { seedDemoPlaylist } from './seedDemoPlaylist'
 import { DEMO_KEYS, DEMO_SONGS } from '../demoSongs'
 import type { DemoOptions } from '../utils/readDemoOptions'
 
@@ -27,9 +28,9 @@ async function tidySong(id: number, keyLine: string): Promise<void> {
 /**
  * Sets the demo's fresh server up as the landing page shows it: past the
  * first-run onboarding, in the visitor's language and theme, its songs
- * keyed and bookmarked, the demo mixer connected (Mixing works at once),
- * the first slide of the first ("Cât de mare ești Isus") live. Returns that
- * song's id, the page the demo opens on.
+ * keyed and bookmarked, a playlist of its music, the demo mixer connected
+ * (Mixing works at once), the first slide of the first ("Cât de mare ești
+ * Isus") live. Returns that song's id, the page the demo opens on.
  */
 export async function seedDemo(options: DemoOptions): Promise<number> {
   const settings = {
@@ -42,6 +43,7 @@ export async function seedDemo(options: DemoOptions): Promise<number> {
     ...Object.entries(settings).map(([key, value]) =>
       demoApi('/api/settings/app_settings', { key, value }),
     ),
+    seedDemoPlaylist(options),
     connectDemoMixer(),
   ])
   await Promise.all(

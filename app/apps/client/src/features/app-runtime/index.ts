@@ -4,5 +4,7 @@ export {
   type AppRuntime,
   getAppRuntime,
   hasChurchPc,
+  hasPcMedia,
+  isGuestRuntime,
   setAppRuntime,
 } from './service/appRuntime'

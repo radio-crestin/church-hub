@@ -814,7 +814,7 @@ export function SchedulePresenter({
                 }
                 setAllExpanded((prev) => !prev)
               }}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
+              className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
               title={
                 allExpanded ? t('actions.collapseAll') : t('actions.expandAll')
               }
@@ -832,7 +832,7 @@ export function SchedulePresenter({
                   type="button"
                   onClick={() => setShowEditAsText(true)}
                   data-testid="schedule-edit-as-text"
-                  className="flex h-8 items-center gap-2 rounded-lg bg-field px-2 text-sm font-medium text-fg transition-colors hover:bg-hover sm:px-3"
+                  className="flex h-8 touch:h-11 touch:min-w-11 justify-center items-center gap-2 rounded-lg bg-field px-2 text-sm font-medium text-fg transition-colors hover:bg-hover sm:px-3"
                 >
                   <FileText size={16} strokeWidth={1.5} />
                   <span className="hidden sm:inline">
@@ -1108,7 +1108,7 @@ export function SchedulePresenter({
                     })}
                     title={t('actions.rename')}
                     data-testid="schedule-title-edit"
-                    className="flex max-w-full items-center gap-2 rounded-lg text-left hover:text-fg transition-colors"
+                    className="flex max-w-full touch:min-h-11 items-center gap-2 rounded-lg text-left hover:text-fg transition-colors"
                   >
                     <span className="truncate">{schedule.title}</span>
                     <Pencil

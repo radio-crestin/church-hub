@@ -67,7 +67,7 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
           aria-expanded={advanced}
           onClick={() => setAdvanced(!advanced)}
           data-testid="access-link-advanced"
-          className="-mx-1 flex h-8 items-center gap-1.5 self-start rounded-lg px-1 text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
+          className="-mx-1 flex h-8 touch:h-11 items-center gap-1.5 self-start rounded-lg px-1 text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
         >
           <ChevronRight
             size={14}
