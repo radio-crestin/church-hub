@@ -35,7 +35,7 @@ import {
 import { resolvePreviewScreen } from '../../utils/resolvePreviewScreen'
 import { ScreenEditor } from '../screen-editor'
 
-export interface ScreenManagerProps {
+interface ScreenManagerProps {
   /** The screen whose settings show; the first one when not given. */
   selectedId?: number
   onSelect: (screenId: number) => void
@@ -224,10 +224,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={t('settings:sections.screens.title')}
-        description={t('settings:sections.screens.description')}
         actions={
           <Button
             onClick={handleAddNew}

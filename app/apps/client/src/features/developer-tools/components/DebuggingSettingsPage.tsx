@@ -12,7 +12,6 @@ export function DebuggingSettingsPage() {
   return (
     <SettingsSubpage
       title={t('developerPages.debugging.title')}
-      description={t('developerPages.debugging.description')}
       testId="developer-settings-debugging"
     >
       <SettingsSection>

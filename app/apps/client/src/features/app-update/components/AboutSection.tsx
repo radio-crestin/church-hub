@@ -77,7 +77,7 @@ export function AboutSection() {
                 <Link
                   to="/settings/updates"
                   data-testid="about-open-updates"
-                  className="flex h-9 touch:h-11 items-center gap-2 px-3.5 bg-primary hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
+                  className="flex h-9 touch:h-11 items-center gap-2 px-3.5 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
                 >
                   <Download size={16} strokeWidth={1.5} />
                   {t('sections.about.openUpdates')}

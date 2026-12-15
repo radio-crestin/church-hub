@@ -233,7 +233,7 @@ export function ScreenEditor({
     <div className="flex flex-col h-full bg-app">
       {/* Toolbar: name and save on the first row of a phone, the slide
           type picker under them; one row from sm up */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-line bg-panel">
+      <div className="touch-targets flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-line bg-panel">
         <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
           <BackButton
             destination={backTo}

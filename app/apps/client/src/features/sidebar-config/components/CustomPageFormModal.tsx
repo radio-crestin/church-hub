@@ -384,7 +384,7 @@ export function CustomPageFormModal({
           </button>
           <button
             type="submit"
-            className="h-9 touch:h-11 px-3.5 text-sm bg-primary hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors"
+            className="h-9 touch:h-11 px-3.5 text-sm bg-primary hover:bg-primary/90 text-white rounded-lg font-medium transition-colors"
           >
             {isEditing
               ? t('sections.sidebar.modals.edit.submit')
