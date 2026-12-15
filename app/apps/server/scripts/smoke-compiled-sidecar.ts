@@ -104,19 +104,24 @@ const RUNTIME_BACKEND_URL = 'https://backend-runtime.smoke.invalid'
 
 const output = { stdout: '', stderr: '' }
 
+/** A failed check, already printed: main stops the sidecar, then the run exits 1. */
+class SmokeFailure extends Error {}
+
 function fail(message: string): never {
   process.stderr.write(
     `✗ ${message}\n--- stdout ---\n${output.stdout.slice(-4000)}\n--- stderr ---\n${output.stderr.slice(-4000)}\n`,
   )
-  process.exit(1)
+  throw new SmokeFailure(message)
 }
 
 async function check(name: string, run: () => unknown | Promise<unknown>) {
+  let outcome: unknown
   try {
-    if ((await run()) === false) fail(name)
+    outcome = await run()
   } catch (error) {
     fail(`${name}: ${error instanceof Error ? error.message : error}`)
   }
+  if (outcome === false) fail(name)
   process.stdout.write(`✓ ${name}\n`)
 }
 
@@ -430,7 +435,9 @@ async function main() {
     await check(
       'Mixing (the vendored console core) loads and answers',
       async () => {
-        const res = await fetch(`${BASE_URL}/api/mixing/status`)
+        const res = await fetch(`${BASE_URL}/api/mixing/status`, {
+          headers: { cookie: await adminCookie() },
+        })
         const { data } = (await res.json()) as { data: { state: string } }
         return res.status === 200 && data.state === 'disconnected'
       },
@@ -595,4 +602,9 @@ async function main() {
   }
 }
 
-await main()
+try {
+  await main()
+} catch (error) {
+  if (!(error instanceof SmokeFailure)) throw error
+  process.exit(1)
+}
