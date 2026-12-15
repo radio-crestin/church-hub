@@ -11,7 +11,6 @@ export function BiblePresentingSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsPages.presenting.title')}
-      description={t('settingsPages.presenting.description')}
       testId="bible-settings-presenting"
     >
       <SettingsSection>

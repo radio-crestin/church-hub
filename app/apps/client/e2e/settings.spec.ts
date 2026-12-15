@@ -40,7 +40,9 @@ test.describe('Settings Page', () => {
     await page.goto('/settings')
     await page.waitForLoadState('networkidle')
     // The category sidebar renders the "Settings" title.
-    await expect(page.locator('h1')).toBeVisible({ timeout: 10000 })
+    await expect(
+      page.getByRole('heading', { name: /^(settings|setări)$/i }),
+    ).toBeVisible({ timeout: 10000 })
     // On desktop the bare /settings redirects to the first accessible category.
     await expect(page).toHaveURL(/\/settings\/[a-z]+/, { timeout: 10000 })
   })

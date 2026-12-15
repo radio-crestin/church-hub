@@ -1,12 +1,12 @@
-import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
+import { useLocation } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BackButton } from '~/ui/button'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
+import { PageHeader } from '~/ui/page'
+import { SettingsPageShell } from './SettingsPageShell'
 import { SettingsSidebar } from './SettingsSidebar'
 import { setLastSettingsSection } from '../lastSection'
-import { findParentPage } from '../registry'
 
 /**
  * The settings page shell: a left category accordion + a content pane (Outlet)
@@ -18,9 +18,7 @@ import { findParentPage } from '../registry'
 export function SettingsLayout() {
   const { t } = useTranslation('settings')
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const isIndex = pathname === '/settings' || pathname === '/settings/'
-  const parentPage = findParentPage(pathname)
 
   // Remember the section the operator has open so re-entering Settings (after
   // visiting another sidebar page) reopens it instead of the first section.
@@ -30,17 +28,21 @@ export function SettingsLayout() {
 
   return (
     <PagePermissionGuard permission="settings.view">
-      <div className="flex min-h-full flex-col overflow-hidden md:h-[calc(100dvh_-_3rem)] md:flex-row md:rounded-xl md:border md:border-line md:bg-panel">
+      <div className="flex min-h-full flex-col md:h-[calc(100dvh_-_3rem)] md:overflow-hidden md:flex-row md:rounded-xl md:border md:border-line md:bg-panel">
         {/* Category rail */}
         <aside
           className={`${
             isIndex ? 'flex' : 'hidden'
           } min-h-0 w-full shrink-0 flex-col md:flex md:border-line md:bg-panel md:w-56 md:border-r lg:w-60`}
         >
-          <div className="shrink-0 pb-3 md:px-4 md:pt-4">
-            <h1 className="text-base font-semibold text-fg">{t('title')}</h1>
+          {/* On a phone the categories are the page: the app's top bar. */}
+          <div className="contents md:hidden">
+            <PageHeader title={t('title')} />
           </div>
-          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto pb-4 md:px-3">
+          <div className="hidden shrink-0 md:block md:px-4 md:pt-4 md:pb-3">
+            <h2 className="text-base font-semibold text-fg">{t('title')}</h2>
+          </div>
+          <div className="scrollbar-thin min-h-0 flex-1 pt-4 pb-4 md:overflow-y-auto md:px-3 md:pt-0">
             <SettingsSidebar />
           </div>
         </aside>
@@ -51,33 +53,12 @@ export function SettingsLayout() {
             isIndex ? 'hidden' : 'flex'
           } min-h-0 min-w-0 flex-1 flex-col md:flex md:bg-app`}
         >
-          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+          <div className="scrollbar-thin min-h-0 flex-1 md:overflow-y-auto">
             <div
-              className="flex min-h-full w-full flex-col md:p-6"
+              className="flex min-h-full w-full flex-col gap-4 md:p-6"
               data-testid="settings-panel"
             >
-              {parentPage ? (
-                <div className="mb-4">
-                  <BackButton
-                    destination={t(parentPage.labelKey)}
-                    onClick={() => navigate({ to: parentPage.to })}
-                    testId="settings-back"
-                    className="-ml-2"
-                  />
-                </div>
-              ) : (
-                !isIndex && (
-                  <div className="mb-4 md:hidden">
-                    <BackButton
-                      destination={t('title')}
-                      onClick={() => navigate({ to: '/settings' })}
-                      testId="settings-back"
-                      className="-ml-2"
-                    />
-                  </div>
-                )
-              )}
-              <Outlet />
+              <SettingsPageShell />
             </div>
           </div>
         </section>

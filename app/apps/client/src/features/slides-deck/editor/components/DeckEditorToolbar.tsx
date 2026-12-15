@@ -53,7 +53,7 @@ export function DeckEditorToolbar({
   const { t } = useTranslation('schedules')
   const none = !selected
   return (
-    <header className="flex flex-wrap items-center gap-1 border-b border-line bg-panel px-2 py-1.5">
+    <header className="touch-targets flex flex-wrap items-center gap-1 border-b border-line bg-panel px-2 py-1.5">
       <BackButton
         destination={backTo}
         onClick={onBack}
