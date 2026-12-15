@@ -78,6 +78,11 @@ const OTHER_PAGES: PageCheck[] = [
     content: '[data-testid="live-translation-listener-link"]',
   },
   {
+    id: 'chat',
+    url: /\/chat/,
+    content: '[data-testid="chat-message"], [data-testid="chat-empty"]',
+  },
+  {
     id: 'mixing',
     url: /\/mixing/,
     content: '[data-testid="mixing-open-setup"], [data-testid^="mixing-strip"]',
