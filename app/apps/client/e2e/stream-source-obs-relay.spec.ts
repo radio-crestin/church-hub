@@ -268,8 +268,9 @@ test('a start is refused while OBS sends elsewhere, and an OBS older than 28 is 
   await test.step('OBS → Church Hub while OBS still streams to YouTube', async () => {
     await useSource({ source: 'obs-relay', ingestPort })
     expect(await startRefusal()).toBe('obs-not-on-church-hub')
-    const status = (await (await api.get('/api/livestream/source/status')).json())
-      .data
+    const status = (
+      await (await api.get('/api/livestream/source/status')).json()
+    ).data
     expect(status).toMatchObject({ running: false })
     expect(push).toBeNull()
   })
@@ -290,7 +291,9 @@ test('a start is refused while OBS sends elsewhere, and an OBS older than 28 is 
       const setup = (await (await api.get('/api/livestream/source/obs')).json())
         .data
       expect(setup).toMatchObject({ obsVersion: '27.2.4', obsTooOld: true })
-      const refused = await api.post('/api/livestream/source/obs/use-church-hub')
+      const refused = await api.post(
+        '/api/livestream/source/obs/use-church-hub',
+      )
       expect(refused.status()).toBe(409)
       expect(obs.streamService()).toEqual(OBS_YOUTUBE_SERVICE)
     } finally {
