@@ -11,8 +11,8 @@ const ICON_BUTTON = 'h-7 w-7 shrink-0 text-fg max-md:h-9 max-md:w-9'
 
 /**
  * The track loaded on the church computer, playing or paused, as the
- * sidebar's own section: its title (a link to Music), then play or pause,
- * stop and the volume. The controls keep their row and size whatever the
+ * sidebar's own section, with no heading: the track's title (a link to
+ * Music), then play or pause, stop and the volume. The controls keep their row and size whatever the
  * title; where the section is too narrow for both on one row, the title
  * goes above them (a container query, so a narrow sidebar does it too).
  * Collapsed to icons, play or pause (named after the track) and the volume.
@@ -32,11 +32,6 @@ export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
       data-testid="sidebar-music-section"
       className="@container shrink-0 border-t border-line p-2"
     >
-      <h2
-        className={`px-3 pt-1 pb-1 text-[13px] font-medium text-fg md:px-2.5 ${hiddenWhenCollapsed}`}
-      >
-        {t('title')}
-      </h2>
       <div
         role="group"
         aria-label={t('player.nowPlaying')}

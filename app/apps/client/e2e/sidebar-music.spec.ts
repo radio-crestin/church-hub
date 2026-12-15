@@ -47,6 +47,10 @@ test.describe('The music row in the sidebar on a computer', () => {
       AMAZING,
     )
     await expect(toggle).toHaveAccessibleName(`Pause ${AMAZING}`)
+    // The section shows the track, with no "Music" heading above it.
+    await expect(
+      page.getByTestId('sidebar-music-section').getByRole('heading'),
+    ).toHaveCount(0)
 
     // Paused from the sidebar, the Music page follows; the row stays.
     await toggle.click()
