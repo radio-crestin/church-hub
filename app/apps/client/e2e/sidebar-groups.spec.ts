@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { selectOption } from './helpers/select-option'
+
 /**
  * The sidebar groups its pages under Live / Library / Tools (În desfășurare /
  * Resurse / Instrumente), and Settings > Sidebar moves a page to another
@@ -18,8 +20,8 @@ async function moveMusicTo(page: Page, groupId: 'library' | 'tools') {
   await page.goto('/settings/sidebar')
   const select = page.getByTestId('sidebar-item-group-music')
   await expect(select).toBeVisible({ timeout: 15000 })
-  await select.selectOption(groupId)
-  await expect(select).toHaveValue(groupId)
+  await selectOption(select, groupId)
+  await expect(select).toHaveAttribute('data-value', groupId)
 }
 
 test.describe('Sidebar groups', () => {

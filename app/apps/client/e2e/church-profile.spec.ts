@@ -121,7 +121,10 @@ test.describe
       await expect(form).toBeVisible(SLOW)
       // Cloud sync works meanwhile: the prompt blocks nothing.
       await expect(page.getByTestId('cloud-owner-email')).toBeVisible()
-      await expect(form.getByTestId('church-profile-country')).toHaveValue('RO')
+      await expect(form.getByTestId('church-profile-country')).toHaveAttribute(
+        'data-value',
+        'RO',
+      )
       await expect(form.getByTestId('church-profile-save')).toBeDisabled()
       await form.getByTestId('church-profile-name').fill('Biserica Betel')
       await form.getByTestId('church-profile-city').fill('Oradea')

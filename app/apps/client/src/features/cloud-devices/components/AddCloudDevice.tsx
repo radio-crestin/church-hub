@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useRemoteAccess } from '~/features/remote-access'
 import { AddUserButton, LinkQRCode, useUsers } from '~/features/users'
 import { Button } from '~/ui/button'
-import { Combobox } from '~/ui/combobox'
 import { Input } from '~/ui/input'
+import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast'
 import type { useCloudDevices } from '../hooks/useCloudDevices'
 
@@ -63,7 +63,7 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
         </label>
         <div className="flex gap-2">
           <div className="min-w-0 flex-1">
-            <Combobox
+            <Select
               testId="cloud-device-account"
               options={accounts.map((user) => ({
                 value: user.id,
@@ -71,7 +71,6 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
               }))}
               value={account?.id ?? null}
               onChange={(value) => setUserId(Number(value))}
-              allowClear={false}
             />
           </div>
           <AddUserButton

@@ -1,13 +1,13 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Combobox, type ComboboxOption } from '~/ui/combobox'
+import { Select, type SelectOption } from '~/ui/select'
 import { useToast } from '~/ui/toast'
 import { Tooltip } from '~/ui/tooltip/Tooltip'
 import { useUpsertSchedule } from '../hooks'
 
 interface SchedulePanelPickerProps {
-  options: ComboboxOption[]
+  options: SelectOption<number>[]
   value: number | null
   onChange: (scheduleId: number | null) => void
   /** Opens the "new program" dialog; absent without permission to create. */
@@ -28,28 +28,25 @@ export function SchedulePanelPicker({
   const { showToast } = useToast()
   const upsertSchedule = useUpsertSchedule()
 
-  async function createNamed(title: string): Promise<ComboboxOption | null> {
+  async function createNamed(title: string) {
     const result = await upsertSchedule.mutateAsync({ title })
     if (!result.success || !result.data) {
       showToast(t('messages.error'), 'error')
       return null
     }
     showToast(t('messages.saved'), 'success')
-    return { value: result.data.id, label: result.data.title }
+    return result.data.id
   }
 
   return (
     <div className="flex items-center gap-2">
-      <Combobox
+      <Select
         options={options}
         value={value}
-        onChange={(next) =>
-          onChange(typeof next === 'number' ? next : Number(next) || null)
-        }
-        onCreateNew={onNewProgram ? createNamed : undefined}
-        createNewLabel={t('panel.createNamed')}
+        onChange={onChange}
+        onCreate={onNewProgram ? createNamed : undefined}
+        createLabel={t('panel.createNamed')}
         placeholder={t('panel.selectSchedule')}
-        allowClear={false}
         className="min-w-0 flex-1"
         testId="schedule-picker"
       />
