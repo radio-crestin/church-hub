@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, type Page } from '@playwright/test'
 
+import { escapeRegExp } from './escape-reg-exp'
 import { rawRequest } from './raw-request'
 
 /** A chat message as the API answers it. */
@@ -11,6 +12,8 @@ export interface ChatMessage {
   guest: boolean
   text: string
   createdAt: number
+  /** Set: a proposal's card. */
+  proposalId: string | null
 }
 
 export interface ChatRoom {
@@ -72,6 +75,7 @@ export async function listMessages(
   return JSON.parse(res.body) as {
     data: ChatMessage[]
     oldestId: number | null
+    proposals?: { id: string; state: string }[]
   }
 }
 
@@ -128,4 +132,19 @@ export async function markAllChatRead(page: Page): Promise<void> {
     }
   })
   await page.reload()
+}
+
+/**
+ * A room's tab on the Messages page, by its name: the name, then maybe its
+ * unread count (read out, then shown), never a longer name it starts.
+ */
+export function roomTab(page: Page, name: string) {
+  return page
+    .getByRole('tab')
+    .filter({ hasText: new RegExp(`^${escapeRegExp(name)}(\\d|$)`) })
+}
+
+/** Messages has this room open: its tab is the selected one. */
+export async function expectRoomOpen(page: Page, name: string) {
+  await expect(roomTab(page, name)).toHaveAttribute('aria-selected', 'true')
 }

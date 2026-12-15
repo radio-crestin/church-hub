@@ -1,3 +1,4 @@
+import { SHOWN_TO_READER } from './shownToReader'
 import { CHAT_RETENTION_MS, type ChatRoom } from './types'
 import { getRawDatabase } from '../../db'
 
@@ -16,6 +17,7 @@ interface ChatRoomRow {
   last_guest: number | null
   last_text: string | null
   last_created_at: number | null
+  last_proposal_id: string | null
 }
 
 /** Who reads the list: their own messages are never unread to them. */
@@ -24,6 +26,8 @@ export interface ChatReader {
   userId: number | null
   /** The last message read in each room on this device, by room id. */
   marks: ReadonlyMap<number, number>
+  /** The proposals whose cards the reader may see; the others never count. */
+  shownCards: readonly string[]
 }
 
 const toRoom = (row: ChatRoomRow): Omit<ChatRoom, 'unread'> => ({
@@ -40,39 +44,44 @@ const toRoom = (row: ChatRoomRow): Omit<ChatRoom, 'unread'> => ({
           guest: row.last_guest === 1,
           text: (row.last_text ?? '').slice(0, PREVIEW_LENGTH),
           createdAt: row.last_created_at,
+          proposalId: row.last_proposal_id,
         },
 })
 
 /**
  * Every room, oldest first, each with its newest message and how many
  * messages from others the reader hasn't read: after their mark, or, with
- * no mark, from the last 12 hours.
+ * no mark, from the last 12 hours. A card the reader may not see is not
+ * there for them.
  */
 export function listChatRooms(
-  reader: ChatReader = { userId: null, marks: new Map() },
+  reader: ChatReader = { userId: null, marks: new Map(), shownCards: [] },
   now = Date.now(),
 ): ChatRoom[] {
   const db = getRawDatabase()
+  const cards = JSON.stringify(reader.shownCards)
   const rows = db
-    .query<ChatRoomRow, []>(
+    .query<ChatRoomRow, [string]>(
       `SELECT r.id, r.name, r.created_at,
               m.id AS last_id, m.sender_id AS last_sender_id,
               m.sender_name AS last_sender_name, m.guest AS last_guest,
-              m.text AS last_text, m.created_at AS last_created_at
+              m.text AS last_text, m.created_at AS last_created_at,
+              m.proposal_id AS last_proposal_id
          FROM chat_rooms r
          LEFT JOIN chat_messages m ON m.id =
-           (SELECT MAX(id) FROM chat_messages WHERE room_id = r.id)
+           (SELECT MAX(id) FROM chat_messages
+             WHERE room_id = r.id AND ${SHOWN_TO_READER})
         ORDER BY r.id`,
     )
-    .all()
+    .all(cards)
   const countUnread = db.query<
     { n: number },
-    [number, number, number | null, number, number]
+    [number, number, number | null, number, number, string]
   >(
     `SELECT COUNT(*) AS n FROM chat_messages
       WHERE room_id = ? AND created_at >= ?
         AND (guest = 1 OR sender_id IS NOT ?)
-        AND id > ? AND created_at > ?`,
+        AND id > ? AND created_at > ? AND ${SHOWN_TO_READER}`,
   )
   return rows.map((row) => {
     const mark = reader.marks.get(row.id)
@@ -85,6 +94,7 @@ export function listChatRooms(
             reader.userId,
             mark ?? 0,
             mark === undefined ? now - FRESH_MS : 0,
+            cards,
           )?.n ?? 0)
     return { ...toRoom(row), unread }
   })

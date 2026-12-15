@@ -21,6 +21,9 @@
     "expand": "Extinde",
     "collapse": "Restrânge"
   },
+  "card": {
+    "label": "Propunere"
+  },
   "waitingCount_one": "{{count}} în așteptare",
   "waitingCount_few": "{{count}} în așteptare",
   "waitingCount_other": "{{count}} în așteptare",
@@ -28,7 +31,8 @@
     "waiting": "În așteptare",
     "presented": "Afișată pe ecran",
     "queued": "Adăugată pentru mai târziu",
-    "dismissed": "Respinsă"
+    "dismissed": "Respinsă",
+    "withdrawn": "Retrasă"
   },
   "actions": {
     "presentNow": "Afișează acum",

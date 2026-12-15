@@ -153,6 +153,7 @@
       "duration": "Duration",
       "delay": "Delay",
       "easing": "Animation speed",
+      "leavesWithLyrics": "Leaves with the lyrics, at the same moment.",
       "types": {
         "none": "None",
         "fade": "Fade",

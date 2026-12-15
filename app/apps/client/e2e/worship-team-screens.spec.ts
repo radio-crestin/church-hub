@@ -185,10 +185,11 @@ test.describe('The worship team follows the screens', () => {
         ]) {
           await page.goto(path)
           if (profile === PHONE && path !== '/present') {
-            await expect(page.getByTestId('mobile-live-strip')).toContainText(
-              `E2E Worship song ${uniq}`,
-              { timeout: 15_000 },
-            )
+            await expect(
+              page.getByTestId('mobile-live-strip-content'),
+            ).toHaveAccessibleName(`E2E Worship song ${uniq}`, {
+              timeout: 15_000,
+            })
           } else {
             await expect(
               page.locator('[data-testid="live-preview"]:visible').first(),

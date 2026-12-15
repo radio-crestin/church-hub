@@ -166,10 +166,18 @@ test.describe('Songs on a phone', () => {
     await page.goto('/schedules')
     const strip = page.getByTestId('mobile-live-strip')
     await expect(strip).toBeInViewport()
-    await expect(strip.getByText(title)).toBeVisible()
+    // What is live is only its kind's icon, its title spoken and a tooltip.
+    const content = page.getByTestId('mobile-live-strip-content')
+    await expect(content).toHaveAccessibleName(title)
+    await expect(content).toHaveAttribute('title', title)
+    expect(await content.innerText()).toBe('')
 
     await page.getByTestId('mobile-live-strip-next').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(1)
+    // The icon opens the song, as its title did.
+    await content.click()
+    await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
+    await page.goBack()
     await page.getByTestId('mobile-live-strip-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
     await expect(strip).toBeHidden()

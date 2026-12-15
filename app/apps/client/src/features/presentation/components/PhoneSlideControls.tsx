@@ -3,7 +3,7 @@ import { PhoneLiveBar } from './PhoneLiveBar'
 import { useCanPresent } from '../hooks/useCanPresent'
 import { useMoveWhatIsLive } from '../hooks/useMoveWhatIsLive'
 
-/** The middle button's other job, in place of hiding what is live. */
+/** The hide button's other job, in place of hiding what is live. */
 interface PhoneSlideAction {
   onClick: () => void
   isPending: boolean
@@ -17,11 +17,11 @@ interface PhoneSlideControlsProps {
   canPrev: boolean
   canNext: boolean
   isNavigating: boolean
-  /** What this page shows is on the screens: the middle button hides it. */
+  /** What this page shows is on the screens: the hide button hides it. */
   isLive: boolean
   onHide: () => void
   isHiding: boolean
-  /** A staged slide (the song's Preview mode) waits: the middle button shows it. */
+  /** A staged slide (the song's Preview mode) waits: the hide button shows it. */
   project?: PhoneSlideAction
   /** The page is one the tab bar leads to: the tab bar stays under the bar. */
   keepsTabBar?: boolean
@@ -38,7 +38,7 @@ interface PhoneSlideControlsProps {
 }
 
 /**
- * A page's own previous, hide (or show what waits) and next at the bottom of
+ * A page's own hide (or show what waits), previous and next at the bottom of
  * a phone screen, in the shared live row (PhoneLiveBar), after a small
  * picture of what is live when the page asks for it. None for who may not
  * present: the live strip shows what is up for them.
@@ -75,7 +75,7 @@ export function PhoneSlideControls({
           next: movesLive
             ? { go: live.goNext, can: true, busy: live.isMoving }
             : { go: onNext, can: canNext, busy: isNavigating },
-          middle: {
+          visibility: {
             hide: { onClick: onHide, can: isLive, busy: isHiding },
             project,
           },

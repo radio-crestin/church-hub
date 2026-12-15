@@ -1,12 +1,16 @@
+export { canSeeProposal, type ProposalViewer } from './canSeeProposal'
 export { createProposal } from './createProposal'
 export { decideProposal } from './decideProposal'
-export { findProposal, listProposals } from './listProposals'
+export { listProposalCards } from './listProposalCards'
+export { findProposal, findProposals, listProposals } from './listProposals'
 export { ProposalError } from './ProposalError'
+export { ANSWER, PROPOSE, VIEW } from './proposalPermissions'
 export { startProposalCleanup } from './startProposalCleanup'
 export {
   PROPOSAL_NOTE_MAX,
   PROPOSAL_OUTCOMES,
   type Proposal,
+  type ProposalCard,
   type ProposalOutcome,
   type ProposalState,
   type ProposalTarget,

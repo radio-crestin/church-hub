@@ -53,6 +53,9 @@ const ALWAYS_ANIMATED = new Set([
   'personLabel',
 ])
 
+/** A song's key, Amin and title leave with the lyrics (withLyricsExit). */
+const LEAVES_WITH_LYRICS = new Set(['songKey', 'amen', 'songTitle'])
+
 interface ElementSettingsProps {
   screen: ScreenWithConfigs
   config: ContentTypeConfig
@@ -269,8 +272,14 @@ export function ElementSettings({
         >
           <AnimationControls
             config={elementConfig}
+            entriesOnly={LEAVES_WITH_LYRICS.has(element.type)}
             onChange={(key, animation) => update({ [key]: animation })}
           />
+          {LEAVES_WITH_LYRICS.has(element.type) && (
+            <p className="mt-3 text-xs text-fg-hint">
+              {t('screens.animation.leavesWithLyrics')}
+            </p>
+          )}
         </SettingsSection>
       )}
 

@@ -99,7 +99,7 @@ import { useToast } from '~/ui/toast'
 
 /**
  * The Bible page opens as navigation | control panel | the Istoric / Marcaje /
- * Teme / Programe stack. Everything after that is the operator's to rearrange.
+ * Propuneri / Teme / Programe stack. Everything after that is the operator's to rearrange.
  */
 const BIBLE_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
@@ -110,9 +110,9 @@ const BIBLE_WORKSPACE_LAYOUT: WorkspaceLayout = {
       panelIds: [
         'history',
         'bookmarks',
+        PROPOSALS_PANEL_ID,
         'topics',
         'programs',
-        PROPOSALS_PANEL_ID,
       ],
     },
   ],
@@ -1710,6 +1710,7 @@ function BiblePage() {
         />
       ),
     },
+    proposalsPanel,
     {
       id: 'topics',
       title: t('topics.title'),
@@ -1765,7 +1766,6 @@ function BiblePage() {
         />
       ),
     },
-    proposalsPanel,
   ]
 
   const editLayoutAction = useEditLayoutAction('bible')

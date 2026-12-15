@@ -108,6 +108,60 @@ test.describe('The Bible on a phone', () => {
     await expect(page).toHaveURL(/\/present/)
   })
 
+  for (const width of [390, 360]) {
+    test(`at ${width} px, a waiting verse's Show fits the bar beside what is live`, async ({
+      page,
+      request,
+    }) => {
+      await onPhone(page)
+      await page.setViewportSize({ width, height: 800 })
+      await openGenesisOne(page)
+      await verses(page).getByText('La început, Dumnezeu').click()
+      await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
+
+      // Verse 3 picked from a search waits, while 1:1 stays live.
+      const url = new URL(page.url())
+      url.searchParams.set('verse', '3')
+      url.searchParams.set('select', 'true')
+      await page.goto(url.toString())
+      const show = page.getByTestId('bible-phone-project')
+      await expect(show).toBeVisible({ timeout: 15000 })
+      await expect(show).toHaveAccessibleName(/Afișează/)
+      await expect(page.getByTestId('bible-phone-live-thumbnail')).toBeVisible()
+
+      // Every target fits the screen, in order, none under 44 px.
+      let right = 0
+      for (const id of [
+        'live-thumbnail',
+        'content',
+        'project',
+        'prev',
+        'next',
+      ]) {
+        const box = await page.getByTestId(`bible-phone-${id}`).boundingBox()
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.x ?? 0, id).toBeGreaterThanOrEqual(right)
+        right = (box?.x ?? 0) + (box?.width ?? 0)
+      }
+      expect(right).toBeLessThanOrEqual(width)
+      // Its word shows only where it fits whole, inside the padding; it
+      // shows at 390 px, and gives way to the icon alone at 360 px.
+      const word = show.locator('span')
+      const wordBox = await word.boundingBox()
+      const showBox = await show.boundingBox()
+      if (width >= 390) expect(wordBox?.width ?? 0).toBeGreaterThan(20)
+      if ((wordBox?.width ?? 0) > 1) {
+        expect((wordBox?.x ?? 0) + (wordBox?.width ?? 0)).toBeLessThanOrEqual(
+          (showBox?.x ?? 0) + (showBox?.width ?? 0) - 12,
+        )
+      }
+
+      await show.click()
+      await expect.poll(() => presentedReference(request)).toBe('Geneza 1:3')
+    })
+  }
+
   test.describe('on a touch screen', () => {
     test.use({ viewport: PHONE, hasTouch: true, isMobile: true })
   })

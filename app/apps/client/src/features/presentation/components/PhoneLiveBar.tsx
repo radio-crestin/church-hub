@@ -18,8 +18,8 @@ export interface PhoneLiveStep {
   busy: boolean
 }
 
-/** The middle button: hide what is live, or show what waits (`project`). */
-export interface PhoneLiveMiddle {
+/** The button before previous: hide what is live, or show what waits (`project`). */
+export interface PhoneLiveVisibility {
   hide: { onClick: () => void; can: boolean; busy: boolean }
   project?: { onClick: () => void; isPending: boolean }
 }
@@ -30,22 +30,25 @@ interface PhoneLiveBarProps {
   testId: string
   /** The small picture of what is live, opening the control room. */
   showsThumbnail: boolean
-  /** Previous / hide / next; none for who may not present. */
+  /** Hide, previous and next; none for who may not present. */
   controls?: {
     prev: PhoneLiveStep
     next: PhoneLiveStep
-    middle: PhoneLiveMiddle
+    visibility: PhoneLiveVisibility
   }
 }
 
-const ICON_BUTTON =
-  'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+const TARGET =
+  'flex shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+const SECONDARY = `${TARGET} bg-field text-fg active:bg-hover`
+const PRIMARY = `${TARGET} bg-primary text-white active:bg-primary/90`
 
 /**
  * What is live at the bottom of a phone, in one low row: a small picture of
- * it (a tap opens the control room) and its name (a tap opens it), then
- * previous, hide and next as icons under the thumb. The same row on every
- * page, its own controls or the live strip.
+ * it (a tap opens the control room) and its kind's icon (a tap opens it,
+ * its name spoken and shown as a tooltip), then hide, previous and next
+ * under the thumb, next the biggest. The same row on every page, its own
+ * controls or the live strip.
  */
 export function PhoneLiveBar({
   containerTestId,
@@ -56,41 +59,51 @@ export function PhoneLiveBar({
   const { t } = useTranslation(['bible', 'songs'])
   const { data: state } = usePresentationState()
   const content = state && !state.isHidden ? state.temporaryContent : null
+  // A waiting verse's Show takes the row's free room, its word shown while it
+  // fits; otherwise the free room is left before the controls.
+  const showsWaiting = !!controls?.visibility.project
 
   return (
     <div
       data-testid={containerTestId}
-      className="flex items-center gap-2 px-3 py-1.5 bg-panel border-t border-line"
+      className="flex items-center gap-1.5 px-3 py-1 bg-panel border-t border-line"
     >
       {showsThumbnail && content && <LiveThumbnailButton testId={testId} />}
-      {/* Its name, where a phone has room for more than a word of it. */}
-      <div className="flex min-w-0 flex-1 max-[374px]:invisible">
-        {content && <ContentTypeButton temporaryContent={content} />}
+      <div className={`flex min-w-0 ${showsWaiting ? '' : 'flex-1'}`}>
+        {content && (
+          <ContentTypeButton
+            temporaryContent={content}
+            iconOnly
+            testId={`${testId}-content`}
+          />
+        )}
       </div>
       {controls && (
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div
+          className={`flex min-w-0 items-center gap-1.5 ${showsWaiting ? 'flex-1' : 'shrink-0'}`}
+        >
+          <VisibilityButton testId={testId} visibility={controls.visibility} />
           <button
             type="button"
             onClick={() => !controls.prev.busy && controls.prev.go()}
-            disabled={!controls.prev.can || controls.middle.hide.busy}
+            disabled={!controls.prev.can || controls.visibility.hide.busy}
             aria-label={t('controls.prev')}
             title={t('controls.prev')}
             data-testid={`${testId}-prev`}
-            className={`${ICON_BUTTON} bg-field text-fg active:bg-hover`}
+            className={`${SECONDARY} h-12 w-12`}
           >
-            <ChevronLeft size={22} strokeWidth={1.75} />
+            <ChevronLeft size={24} strokeWidth={1.75} />
           </button>
-          <MiddleButton testId={testId} middle={controls.middle} />
           <button
             type="button"
             onClick={() => !controls.next.busy && controls.next.go()}
-            disabled={!controls.next.can || controls.middle.hide.busy}
+            disabled={!controls.next.can || controls.visibility.hide.busy}
             aria-label={t('controls.next')}
             title={t('controls.next')}
             data-testid={`${testId}-next`}
-            className={`${ICON_BUTTON} w-14 bg-primary text-white active:bg-indigo-700`}
+            className={`${PRIMARY} h-13 w-14`}
           >
-            <ChevronRight size={22} strokeWidth={1.75} />
+            <ChevronRight size={26} strokeWidth={2} />
           </button>
         </div>
       )}
@@ -98,15 +111,15 @@ export function PhoneLiveBar({
   )
 }
 
-function MiddleButton({
+function VisibilityButton({
   testId,
-  middle,
+  visibility,
 }: {
   testId: string
-  middle: PhoneLiveMiddle
+  visibility: PhoneLiveVisibility
 }) {
   const { t } = useTranslation(['bible', 'songs'])
-  const { hide, project } = middle
+  const { hide, project } = visibility
   if (project) {
     return (
       <button
@@ -114,14 +127,17 @@ function MiddleButton({
         onClick={project.onClick}
         disabled={project.isPending}
         data-testid={`${testId}-project`}
-        className={`${ICON_BUTTON} w-auto gap-1.5 px-3 bg-primary text-white text-sm font-medium active:bg-indigo-700`}
+        className={`${PRIMARY} @container h-11 min-w-11 flex-1 gap-1.5 px-3 text-sm font-medium`}
       >
         {project.isPending ? (
           <Loader2 size={18} strokeWidth={1.5} className="animate-spin" />
         ) : (
           <MonitorUp size={18} strokeWidth={1.5} />
         )}
-        {t('songs:preview.project')}
+        {/* Spoken only while the button is too narrow for icon and word. */}
+        <span className="@max-[5.5rem]:sr-only">
+          {t('songs:preview.project')}
+        </span>
       </button>
     )
   }
@@ -133,7 +149,7 @@ function MiddleButton({
       aria-label={t('controls.hide')}
       title={t('controls.hide')}
       data-testid={`${testId}-hide`}
-      className={`${ICON_BUTTON} bg-field text-fg active:bg-hover`}
+      className={`${SECONDARY} h-11 w-11`}
     >
       {hide.busy ? (
         <Loader2 size={20} strokeWidth={1.5} className="animate-spin" />

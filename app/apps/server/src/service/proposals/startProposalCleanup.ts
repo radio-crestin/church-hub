@@ -1,4 +1,4 @@
-import { deleteExpiredProposals } from './deleteProposals'
+import { deleteExpiredProposals } from './deleteExpiredProposals'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('proposals')

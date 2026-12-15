@@ -3,8 +3,15 @@
  * - presented: the operator put it on the screens.
  * - queued: the operator added it to the program the control room runs.
  * - dismissed: the operator passed on it.
+ * - withdrawn: its proposer took it back while it waited (only its chat
+ *   card still shows it).
  */
-export type ProposalState = 'waiting' | 'presented' | 'queued' | 'dismissed'
+export type ProposalState =
+  | 'waiting'
+  | 'presented'
+  | 'queued'
+  | 'dismissed'
+  | 'withdrawn'
 
 /** How the operator took a proposal up. */
 export type ProposalOutcome = 'presented' | 'queued'
@@ -62,6 +69,9 @@ export interface ProposalRecord {
   /** The operator who answered it. */
   decidedBy: string | null
 }
+
+/** What a chat card shows of a proposal (its sender is the proposer). */
+export type ProposalCard = Omit<ProposalRecord, 'proposedBy' | 'decidedAt'>
 
 /** A proposal as the API gives it: a passage's verses with it. */
 export interface Proposal extends ProposalRecord {

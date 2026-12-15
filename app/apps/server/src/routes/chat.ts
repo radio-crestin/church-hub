@@ -6,6 +6,7 @@ import {
   readMarks,
 } from './chat-body'
 import { CHAT_PERMISSIONS } from './chat-permissions'
+import { proposalViewer } from './proposalViewer'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -19,11 +20,13 @@ import {
   findChatRoom,
   listChatLinks,
   listChatMessages,
+  listChatProposalIds,
   listChatRooms,
   takeChatSendSlot,
   upsertChatMessage,
   upsertChatRoom,
 } from '../service/chat'
+import { listProposalCards, type ProposalCard } from '../service/proposals'
 import { describeScreenLinkEndpoints } from '../service/screen-links'
 import { getUserById } from '../service/users'
 import { broadcastChatChanged } from '../websocket'
@@ -46,7 +49,11 @@ const LINK_PATH = /^\/api\/chat\/links\/([\w-]+)$/
  * - POST   /api/chat/rooms { name }              a new room
  * - PATCH  /api/chat/rooms/:id { name }          renames it
  * - DELETE /api/chat/rooms/:id                   deletes it, its messages and links
- * - GET    /api/chat/rooms/:id/messages?after=   its messages after that one
+ * - GET    /api/chat/rooms/:id/messages?after=   its messages after that one, and
+ *                                               the state of every proposal its cards show
+ *
+ * A proposal's card (and its text) reaches only who may see the proposal,
+ * as GET /api/proposals decides: who answers sees all, who proposes their own.
  * - POST   /api/chat/rooms/:id/messages { text } sends one
  * - DELETE /api/chat/rooms/:id/messages          clears it for everyone
  * - GET    /api/chat/rooms/:id/links             its guest links that stand
@@ -78,7 +85,8 @@ export async function handleChatRoutes(
       const marks = readMarks(url)
       if (!marks)
         return respond(400, { error: 'read must be room:message pairs' })
-      const reader = { userId: context?.userId ?? null, marks }
+      const shownCards = cardsFor(context).map((card) => card.id)
+      const reader = { userId: context?.userId ?? null, marks, shownCards }
       return respond(200, { data: listChatRooms(reader) })
     }
     return createRoom(await readJson(req), respond)
@@ -97,6 +105,15 @@ export async function handleChatRoutes(
   if (req.method === 'PATCH')
     return renameRoom(room.id, await readJson(req), respond)
   return deleteRoom(room.id, respond)
+}
+
+/** The proposals' cards this caller may see: of one room, or of all. */
+function cardsFor(
+  context: RequestContext | null,
+  roomId: number | null = null,
+): ProposalCard[] {
+  if (!context) return []
+  return listProposalCards(listChatProposalIds(roomId), proposalViewer(context))
 }
 
 function createRoom(body: unknown, respond: Respond): Response {
@@ -134,7 +151,12 @@ async function handleMessages(
     const after = readAfterId(url)
     if (after === null)
       return respond(400, { error: 'after must be a message id' })
-    return respond(200, listChatMessages(roomId, after))
+    const proposals = cardsFor(context, roomId)
+    const shown = proposals.map((card) => card.id)
+    return respond(200, {
+      ...listChatMessages(roomId, after, shown),
+      proposals,
+    })
   }
   if (req.method === 'DELETE') {
     const cleared = deleteChatRoomMessages(roomId)

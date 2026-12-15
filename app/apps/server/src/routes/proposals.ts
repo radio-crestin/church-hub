@@ -1,13 +1,17 @@
-import { requirePermission } from '../middleware/permissions'
+import { proposalViewer } from './proposalViewer'
 import type { RequestContext } from '../middleware/types'
 import {
+  ANSWER,
+  canSeeProposal,
   createProposal,
   decideProposal,
   findProposal,
   listProposals,
   PROPOSAL_OUTCOMES,
+  PROPOSE,
   ProposalError,
   type ProposalOutcome,
+  VIEW,
   withdrawProposal,
   withVerses,
 } from '../service/proposals'
@@ -16,10 +20,6 @@ import { getUserById } from '../service/users/users'
 type HandleCors = (req: Request, res: Response) => Response
 type Respond = (status: number, payload: unknown) => Response
 
-const PROPOSE = 'control_room.propose'
-const ANSWER = 'control_room.control'
-/** What a proposal shows needs the same permission as the library it is from. */
-const VIEW = { song: 'songs.view', bible: 'bible.view' } as const
 type TargetKind = keyof typeof VIEW
 const isTargetKind = (kind: unknown): kind is TargetKind =>
   kind === 'song' || kind === 'bible'
@@ -79,19 +79,18 @@ async function route(
   context: RequestContext,
   respond: Respond,
 ): Promise<Response | null> {
-  const may = (permission: typeof PROPOSE | typeof ANSWER) =>
-    requirePermission(permission)(context) === null
+  const viewer = proposalViewer(context)
+  const may = viewer.can
   const forbidden = (permission: string) =>
     respond(403, {
       error: 'Forbidden',
       message: `Missing permission: ${permission}`,
     })
-  const sees = (kind: TargetKind) =>
-    requirePermission(VIEW[kind])(context) === null
+  const sees = (kind: TargetKind) => may(VIEW[kind])
   const proposer = may(PROPOSE) ? context.userId : undefined
   const list = (proposedBy: number | null) =>
     listProposals(proposedBy)
-      .filter((proposal) => sees(proposal.target.kind))
+      .filter((proposal) => canSeeProposal(proposal, viewer))
       .map(withVerses)
 
   if (pathname === '/api/proposals' && req.method === 'GET') {

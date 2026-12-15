@@ -28,7 +28,8 @@ const forGuest = (message: ChatMessage): ChatMessage => ({
  * refused alike (401).
  *
  * - GET  /api/chat/guest/room                    the room and when the link ends
- * - GET  /api/chat/guest/messages?after=<id>     its messages after that one
+ * - GET  /api/chat/guest/messages?after=<id>     its messages after that one,
+ *                                                 never a proposal's card
  * - POST /api/chat/guest/messages { name, text } writes as a guest
  */
 export async function handleChatGuestRoutes(
@@ -56,7 +57,7 @@ export async function handleChatGuestRoutes(
     const after = readAfterId(url)
     if (after === null)
       return respond(400, { error: 'after must be a message id' })
-    const page = listChatMessages(room.id, after)
+    const page = listChatMessages(room.id, after, [])
     return respond(200, { ...page, data: page.data.map(forGuest) })
   }
   if (route === 'POST messages') return postAsGuest(req, link, respond)

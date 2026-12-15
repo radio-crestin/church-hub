@@ -19,11 +19,16 @@ interface PageHeaderProps {
   actions?: ReactNode
   /**
    * On a phone, the actions on their own line under the title however few
-   * they are: for the song and the Bible, whose actions come and go as they
-   * are used, so their content starts at one height and never jumps.
+   * they are, each at least 48px with a 20px icon, easy to hit with a thumb:
+   * for the song and the Bible, whose actions come and go as they are used,
+   * so their content starts at one height and never jumps.
    */
   actionsBelowOnPhone?: boolean
 }
+
+/** The row a phone gives the actions under the title, and their size. */
+const PHONE_ACTION_ROW =
+  'max-sm:w-full max-sm:justify-end max-sm:gap-1.5 max-sm:[&_button]:min-h-12 max-sm:[&_button]:min-w-12 max-sm:[&_button_svg]:size-5'
 
 /**
  * Every page's top bar, the same on all of them: the phone's menu button, the
@@ -73,7 +78,7 @@ export function PageHeader({
         </div>
         <div
           data-testid="page-header-actions"
-          className="ml-auto flex shrink-0 flex-wrap items-center gap-2 empty:hidden"
+          className={`ml-auto flex shrink-0 flex-wrap items-center gap-2 empty:hidden ${actionsBelowOnPhone ? PHONE_ACTION_ROW : ''}`}
         >
           {actions}
         </div>

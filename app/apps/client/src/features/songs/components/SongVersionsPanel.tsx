@@ -345,6 +345,8 @@ interface SongVersionsPanelProps {
   attentionBadge?: string | null
   /** Opens the other songs on the same theme (a button next to the CTA). */
   onShowSameTheme?: () => void
+  /** Closes the sheet it sits in (a phone's): a close button ends the header. */
+  onClose?: () => void
 }
 
 /**
@@ -370,8 +372,9 @@ export function SongVersionsPanel({
   onToggleCollapse,
   attentionBadge,
   onShowSameTheme,
+  onClose,
 }: SongVersionsPanelProps) {
-  const { t } = useTranslation('songs')
+  const { t } = useTranslation(['songs', 'common'])
   const { data: group, isLoading } = useSongGroup(songId)
   const setPrimary = useSetPrimarySong()
   const unlink = useUnlinkSong()
@@ -458,6 +461,18 @@ export function SongVersionsPanel({
             >
               <Plus size={14} strokeWidth={1.75} />
               {t('versions.addButton')}
+            </button>
+          ) : null}
+          {onClose ? (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('common:buttons.close')}
+              title={t('common:buttons.close')}
+              data-testid="versions-close"
+              className="-mr-1 inline-flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
+            >
+              <X size={16} strokeWidth={1.5} />
             </button>
           ) : null}
         </div>

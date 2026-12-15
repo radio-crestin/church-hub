@@ -153,6 +153,7 @@
       "duration": "Durată",
       "delay": "Întârziere",
       "easing": "Viteza animației",
+      "leavesWithLyrics": "Dispare odată cu versurile.",
       "types": {
         "none": "Fără",
         "fade": "Estompare",

@@ -410,7 +410,8 @@
     "exportDocxDescription": "Obții un document Word A4 editabil, cu titlul și versurile.",
     "hideBackgroundDescription": "Folosește un fundal negru în previzualizare. Ecranele își păstrează fundalul.",
     "toggleLayoutDescription": "Treci de la aspectul cu panou la cel PowerPoint sau invers.",
-    "editDescription": "Deschide editorul ca să schimbi versurile și slide-urile"
+    "editDescription": "Deschide editorul ca să schimbi versurile și slide-urile",
+    "versionsDescription": "Celelalte variante și cântările care par aceleași."
   },
   "selection": {
     "categories": "Categorii întregi",

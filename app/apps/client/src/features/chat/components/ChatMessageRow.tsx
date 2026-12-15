@@ -1,19 +1,28 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ChatMessage } from '../types'
+
+/** Draws a proposal's card; the team's chat has one, a guest's never. */
+export type RenderChatCard = (message: ChatMessage) => ReactNode
 
 interface ChatMessageRowProps {
   message: ChatMessage
   isMine: boolean
   /** Who and when; left out when it goes on from the same sender's message. */
   showSender: boolean
+  renderCard?: RenderChatCard
 }
 
-/** One message: who sent it and when, then its text (plain, never HTML). */
+/**
+ * One message: who sent it and when, then its text (plain, never HTML), or
+ * the card of the proposal it is.
+ */
 export function ChatMessageRow({
   message,
   isMine,
   showSender,
+  renderCard,
 }: ChatMessageRowProps) {
   const { t, i18n } = useTranslation('chat')
   const sender = isMine ? t('you') : message.senderName || t('controlRoom')
@@ -27,7 +36,9 @@ export function ChatMessageRow({
       data-testid="chat-message"
       data-mine={isMine}
       data-guest={message.guest}
-      className={`flex flex-col gap-1 ${isMine ? 'items-end' : 'items-start'}`}
+      className={`flex flex-col gap-1 ${isMine ? 'items-end' : 'items-start'} ${
+        showSender ? 'pt-2' : ''
+      }`}
     >
       {showSender && (
         <span className="flex items-center gap-1.5 text-xs text-fg-hint">
@@ -43,13 +54,18 @@ export function ChatMessageRow({
           <span className="tabular-nums">· {time}</span>
         </span>
       )}
-      <p
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm text-fg-body ${
-          isMine ? 'bg-selected' : 'bg-field'
-        }`}
-      >
-        {message.text}
-      </p>
+      {message.proposalId && renderCard ? (
+        renderCard(message)
+      ) : (
+        <p
+          title={time}
+          className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm text-fg-body ${
+            isMine ? 'bg-selected' : 'bg-field'
+          }`}
+        >
+          {message.text}
+        </p>
+      )}
       {!showSender && (
         <span className="sr-only">{`${sender}${guest}, ${time}`}</span>
       )}

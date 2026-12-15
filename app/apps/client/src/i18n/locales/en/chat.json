@@ -18,13 +18,8 @@
     "tooFast": "Too many messages at once. Wait a moment.",
     "failed": "Couldn’t send the message. Try again."
   },
-  "panel": {
-    "unread_one": "{{count}} new message",
-    "unread_other": "{{count}} new messages"
-  },
   "rooms": {
     "label": "Rooms",
-    "select": "Room",
     "new": "New room",
     "create": "Create room",
     "renameTitle": "Rename room",
@@ -38,7 +33,6 @@
     "lastRoom": "The last room can’t be deleted.",
     "unread_one": "{{count}} unread message",
     "unread_other": "{{count}} unread messages",
-    "withUnread": "{{name}} ({{count}})",
     "clearConfirm": {
       "title": "Clear the messages in “{{name}}”?",
       "message": "Every message in this room is deleted for everyone. The room stays."
@@ -104,6 +98,7 @@
     "systemUnsupported": "The app tells you of new messages while it’s open.",
     "title": "New message in {{room}}",
     "body": "{{sender}}: {{text}}",
+    "proposal": "{{sender}} proposes “{{title}}”",
     "fromGuest": "{{sender}} (guest)",
     "open": "Open"
   }

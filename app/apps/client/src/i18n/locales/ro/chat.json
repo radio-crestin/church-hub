@@ -18,14 +18,8 @@
     "tooFast": "Prea multe mesaje deodată. Așteaptă puțin.",
     "failed": "Mesajul nu s-a trimis. Încearcă din nou."
   },
-  "panel": {
-    "unread_one": "{{count}} mesaj nou",
-    "unread_few": "{{count}} mesaje noi",
-    "unread_other": "{{count}} de mesaje noi"
-  },
   "rooms": {
     "label": "Camere",
-    "select": "Camera",
     "new": "Cameră nouă",
     "create": "Creează camera",
     "renameTitle": "Redenumește camera",
@@ -40,7 +34,6 @@
     "unread_one": "{{count}} mesaj necitit",
     "unread_few": "{{count}} mesaje necitite",
     "unread_other": "{{count}} de mesaje necitite",
-    "withUnread": "{{name}} ({{count}})",
     "clearConfirm": {
       "title": "Ștergi mesajele din „{{name}}”?",
       "message": "Toate mesajele din această cameră se șterg pentru toți. Camera rămâne."
@@ -106,6 +99,7 @@
     "systemUnsupported": "Aplicația te anunță de mesajele noi cât timp e deschisă.",
     "title": "Mesaj nou în {{room}}",
     "body": "{{sender}}: {{text}}",
+    "proposal": "{{sender}} propune „{{title}}”",
     "fromGuest": "{{sender}} (invitat)",
     "open": "Deschide"
   }

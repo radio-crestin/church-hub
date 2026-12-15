@@ -7,6 +7,7 @@ import {
   Eye,
   FileText,
   ImageOff,
+  Layers,
   Loader2,
   Music,
   Music2,
@@ -78,6 +79,7 @@ import {
   SongSlidesPanel,
   SongStageBoard,
   SongVersionsPanel,
+  SongVersionsSheet,
 } from '~/features/songs/components'
 import type { SongEditorMode } from '~/features/songs/components/song-editor/SongEditorModeSwitch'
 import {
@@ -114,7 +116,10 @@ import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { PageHeader } from '~/ui/page'
-import { SegmentedTabs } from '~/ui/tabs'
+import {
+  PHONE_PRIMARY_ACTION,
+  PHONE_PRIMARY_LABEL,
+} from '~/ui/page/phonePrimaryAction'
 import { useToast } from '~/ui/toast'
 
 interface SongSearchParams {
@@ -135,7 +140,7 @@ const CLASSIC_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['slides'] },
     { id: 'col-2', panelIds: ['control', 'versions'] },
-    { id: 'col-3', panelIds: ['bookmarks', 'schedules', PROPOSALS_PANEL_ID] },
+    { id: 'col-3', panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules'] },
   ],
 }
 
@@ -158,7 +163,7 @@ const POWERPOINT_WORKSPACE_LAYOUT: WorkspaceLayout = {
     { id: 'col-1', panelIds: ['stage'] },
     {
       id: 'col-2',
-      panelIds: ['bookmarks', 'schedules', 'versions', PROPOSALS_PANEL_ID],
+      panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules', 'versions'],
     },
   ],
 }
@@ -385,10 +390,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   // A phone shows the slides alone, between the header and the controls: no
   // preview, so nothing is asked about the screens and no slide is staged.
   const isPhone = useIsPhone()
-  // A phone's two views of the song, the lyrics first: a song opened from its
-  // versions shows its own lyrics.
-  const [phoneView, setPhoneView] = useState('slides')
-  useEffect(() => setPhoneView('slides'), [numericId])
+  // A phone opens the song's versions from its ⋯ menu, in a sheet; a song
+  // opened from them shows its own lyrics.
+  const [phoneVersionsOpen, setPhoneVersionsOpen] = useState(false)
+  useEffect(() => setPhoneVersionsOpen(false), [numericId])
   const [selectedSlideIndex, setSelectedSlideIndex] = useState(0)
   // Preview mode (persisted globally): when ON, clicking a verse stages it in
   // the local stage instead of projecting. `stagedSlideIndex` is the slide
@@ -919,7 +924,34 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const isPowerpointLayout =
     editorLayout === 'powerpoint' && canEditSong && !isPhone
 
-  // Marcaje / Programe / Versiuni / Propuneri: side panels on a computer,
+  // On a computer the right column's accordion section; on a phone the sheet
+  // the ⋯ menu opens, which `onClose` closes.
+  const renderVersionsPanel = (onClose?: () => void) => (
+    <SongVersionsPanel
+      songId={song.id}
+      songTitle={song.title}
+      currentSong={{
+        hymnNumber: song.hymnNumber,
+        author: song.author,
+        keyLine: song.keyLine,
+        categoryName: song.category?.name ?? null,
+      }}
+      canAdd={canAddSongVersion}
+      canEdit={canEditSongVersion}
+      canDelete={canDeleteSongVersion}
+      isCollapsed={isLargeScreen && !versionsOpen}
+      onToggleCollapse={
+        isLargeScreen ? () => setVersionsOpen(!versionsOpen) : undefined
+      }
+      onShowSameTheme={() => setShowSameThemeModal(true)}
+      onClose={onClose}
+      attentionBadge={
+        undismissedSuggestionCount > 0 ? `+${undismissedSuggestionCount}` : null
+      }
+    />
+  )
+
+  // Marcaje / Propuneri / Programe / Versiuni: side panels on a computer,
   // tabs under the verses on a tablet, where each is always open (the tab is
   // the toggle). An unavailable panel keeps its stored slot for when it
   // returns.
@@ -942,6 +974,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         />
       ),
     },
+    proposalsPanel,
     {
       id: 'schedules',
       title: tSchedules('panel.title'),
@@ -972,33 +1005,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       title: isLargeScreen ? t('versions.title') : t('layout.versionsTab'),
       available: canViewSongVersions,
       collapsed: !versionsOpen,
-      render: () => (
-        <SongVersionsPanel
-          songId={song.id}
-          songTitle={song.title}
-          currentSong={{
-            hymnNumber: song.hymnNumber,
-            author: song.author,
-            keyLine: song.keyLine,
-            categoryName: song.category?.name ?? null,
-          }}
-          canAdd={canAddSongVersion}
-          canEdit={canEditSongVersion}
-          canDelete={canDeleteSongVersion}
-          isCollapsed={isLargeScreen && !versionsOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setVersionsOpen(!versionsOpen) : undefined
-          }
-          onShowSameTheme={() => setShowSameThemeModal(true)}
-          attentionBadge={
-            undismissedSuggestionCount > 0
-              ? `+${undismissedSuggestionCount}`
-              : null
-          }
-        />
-      ),
+      render: () => renderVersionsPanel(),
     },
-    proposalsPanel,
   ]
 
   // The slides fill their slot and scroll inside it, following what is live,
@@ -1032,16 +1040,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       </div>
     ),
   }
-
-  // A phone shows the lyrics, and the song's versions as a second tab.
-  const phoneViews = [
-    slidesPanel,
-    ...sidePanels.filter(
-      (panel) => panel.id === 'versions' && panel.available !== false,
-    ),
-  ]
-  const activePhoneView =
-    phoneViews.find((panel) => panel.id === phoneView) ?? slidesPanel
 
   // The control panel comes first in this list only because that is the order
   // panels stack in on a phone; on desktop the workspace layout decides.
@@ -1119,6 +1117,22 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
    * instead.
    */
   const actionMenuItems: ActionMenuItem[] = [
+    // A phone has no right column: the versions open from here, in a sheet.
+    ...(isPhone && canViewSongVersions
+      ? [
+          {
+            id: 'versions',
+            label:
+              undismissedSuggestionCount > 0
+                ? `${t('versions.title')} +${undismissedSuggestionCount}`
+                : t('versions.title'),
+            description: t('actionsMenu.versionsDescription'),
+            icon: <Layers size={16} strokeWidth={1.5} />,
+            onSelect: () => setPhoneVersionsOpen(true),
+            testId: 'song-versions',
+          },
+        ]
+      : []),
     {
       id: 'save-to-file',
       label: t('actions.saveToFile'),
@@ -1319,10 +1333,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 onClick={handleEdit}
                 data-testid="song-edit"
                 title={t('actionsMenu.editDescription')}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className={`inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${PHONE_PRIMARY_ACTION}`}
               >
-                <Pencil size={16} strokeWidth={1.5} />
-                {t('preview.edit')}
+                <Pencil size={16} strokeWidth={1.5} className="shrink-0" />
+                <span className={PHONE_PRIMARY_LABEL}>{t('preview.edit')}</span>
               </button>
             )}
           </>
@@ -1330,22 +1344,11 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       />
 
       {isPhone ? (
-        <div className="flex flex-1 min-h-0 flex-col gap-2">
-          {phoneViews.length > 1 && (
-            <SegmentedTabs
-              tabs={phoneViews}
-              activeId={activePhoneView.id}
-              onChange={setPhoneView}
-              testIdPrefix="song-phone-tab"
-            />
-          )}
-          <div
-            role={phoneViews.length > 1 ? 'tabpanel' : undefined}
-            data-testid={`song-phone-${activePhoneView.id}`}
-            className="flex-1 min-h-0 overflow-y-auto"
-          >
-            {activePhoneView.render()}
-          </div>
+        <div
+          data-testid="song-phone-slides"
+          className="flex-1 min-h-0 overflow-y-auto"
+        >
+          {slidesPanel.render()}
         </div>
       ) : (
         <Workspace
@@ -1413,6 +1416,15 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         onConfirm={handleExportFormatConfirm}
         onCancel={() => setShowExportFormatModal(false)}
       />
+
+      {isPhone && (
+        <SongVersionsSheet
+          isOpen={phoneVersionsOpen}
+          onClose={() => setPhoneVersionsOpen(false)}
+        >
+          {renderVersionsPanel(() => setPhoneVersionsOpen(false))}
+        </SongVersionsSheet>
+      )}
 
       <SameThemeModal
         isOpen={showSameThemeModal}
