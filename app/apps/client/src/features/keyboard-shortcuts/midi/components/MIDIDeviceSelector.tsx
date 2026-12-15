@@ -125,7 +125,7 @@ export function MIDIDeviceSelector() {
             <button
               type="button"
               onClick={handleRefresh}
-              className="flex items-center gap-1.5 h-7 px-2 rounded-lg text-xs text-fg-label hover:bg-hover hover:text-fg transition-colors"
+              className="flex items-center gap-1.5 h-7 touch:h-11 px-2 rounded-lg text-xs text-fg-label hover:bg-hover hover:text-fg transition-colors"
             >
               <RefreshCw size={12} strokeWidth={2} />
               {t('sections.shortcuts.midi.refresh', {
@@ -248,7 +248,7 @@ export function MIDIDeviceSelector() {
           <button
             type="button"
             onClick={() => midi.requestAccess()}
-            className="h-8 px-3 text-sm font-medium text-white bg-primary hover:bg-indigo-700 rounded-lg transition-colors"
+            className="h-8 touch:h-11 px-3 text-sm font-medium text-white bg-primary hover:bg-indigo-700 rounded-lg transition-colors"
           >
             {t('sections.shortcuts.midi.requestPermission', {
               defaultValue: 'Grant MIDI Access',

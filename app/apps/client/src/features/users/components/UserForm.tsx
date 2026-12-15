@@ -90,7 +90,7 @@ export function UserForm({
             onChange={(e) => setName(e.target.value)}
             placeholder={t('sections.users.userNamePlaceholder')}
             disabled={isLoading}
-            className="block w-full h-9 px-3 bg-field
+            className="block w-full h-9 touch:h-11 px-3 bg-field
             border-0 rounded-[10px] text-sm
             text-fg placeholder:text-fg-hint
             focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
@@ -115,7 +115,7 @@ export function UserForm({
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t('sections.users.emailPlaceholder')}
             disabled={isLoading}
-            className="block w-full h-9 px-3 bg-field
+            className="block w-full h-9 touch:h-11 px-3 bg-field
             border-0 rounded-[10px] text-base md:text-sm
             text-fg placeholder:text-fg-hint
             focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
@@ -151,7 +151,7 @@ export function UserForm({
                 }
                 disabled={isLoading || removePassword}
                 autoComplete="new-password"
-                className="block w-full h-9 pl-3 pr-11 bg-field
+                className="block w-full h-9 touch:h-11 pl-3 pr-11 bg-field
                 border-0 rounded-[10px] text-sm
                 text-fg placeholder:text-fg-hint
                 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
@@ -216,7 +216,7 @@ export function UserForm({
           type="button"
           onClick={onCancel}
           disabled={isLoading}
-          className="h-9 px-3.5 text-sm font-medium bg-field text-fg
+          className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-field text-fg
             hover:bg-hover rounded-lg
             transition-colors disabled:opacity-50"
         >
@@ -225,7 +225,7 @@ export function UserForm({
         <button
           type="submit"
           disabled={isLoading || !name.trim()}
-          className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg
+          className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg
             transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? (

@@ -150,7 +150,7 @@ export function BibleDownloadSection({
               type="button"
               onClick={handleDownload}
               disabled={!selectedBible || isLoading || isLoadingBibles}
-              className="flex items-center gap-2 h-9 px-3.5 bg-primary hover:bg-primary/90 disabled:bg-line-strong disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+              className="flex items-center gap-2 h-9 touch:h-11 px-3.5 bg-primary hover:bg-primary/90 disabled:bg-line-strong disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />

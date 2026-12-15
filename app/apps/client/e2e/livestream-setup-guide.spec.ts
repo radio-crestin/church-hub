@@ -63,7 +63,7 @@ test.describe('Livestream setup guide', () => {
 
     for (const name of DEFAULT_SCENES) {
       await expect(
-        page.getByRole('heading', { name, exact: true }),
+        page.getByTestId('livestream-scene').filter({ hasText: name }),
       ).toBeVisible()
     }
 
