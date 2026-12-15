@@ -13,7 +13,7 @@ import {
   announceDemoStarted,
   isFramedDemo,
 } from './demoMessages'
-import { openDemoAt } from './demoRoute'
+import { openDemoStartPage } from './demoRoute'
 import { demoTabSharing } from './demoTabSharing'
 import { openDemoServer } from './openDemoServer'
 import { seedDemo } from './seedDemo'
@@ -37,7 +37,7 @@ export async function startDemo(): Promise<void> {
     // No church computer behind it: its pages say what needs one, but
     // music and the live stream, which it plays on stand-ins.
     setAppRuntime('demo')
-    openDemoAt(`/songs/${await seedDemo(readDemoOptions())}`)
+    openDemoStartPage(await seedDemo(readDemoOptions()))
     announceDemoStarted()
     shareServer(server)
     await import('~/router')

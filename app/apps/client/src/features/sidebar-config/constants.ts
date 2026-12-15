@@ -252,7 +252,6 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     to: '/mixing',
     permission: 'mixing.view',
     pcOnly: true,
-    hiddenOnPhone: true,
   },
   kiosk: {
     id: 'kiosk',

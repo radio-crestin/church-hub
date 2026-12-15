@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 
 import { UserEmail } from './UserEmail'
 import type { UserWithPermissions } from '../types'
+import { matchingRoleTemplate } from '../utils/matchingRoleTemplate'
 
 interface UserCardProps {
   user: UserWithPermissions
@@ -32,15 +33,18 @@ export function UserCard({
   onRegenerateToken,
   onToggleActive,
 }: UserCardProps) {
-  const { t } = useTranslation(['settings', 'users'])
+  const { t, i18n } = useTranslation(['settings', 'users'])
   const [menuOpen, setMenuOpen] = useState(false)
 
   const formatDate = (timestamp: number | null) => {
     if (!timestamp) return t('sections.users.never')
-    return new Date(timestamp * 1000).toLocaleDateString()
+    return new Date(timestamp * 1000).toLocaleDateString(i18n.language)
   }
 
   const permissionCount = user.permissions.length
+  // A role the user was given, else the template their permissions match.
+  const role = user.roleName ?? matchingRoleTemplate(user.permissions)
+  const roleLabel = role && t(`sections.users.roles.${role}`, role)
 
   return (
     <div
@@ -104,9 +108,9 @@ export function UserCard({
           {user.email && (
             <UserEmail email={user.email} className="mt-0.5 text-sm" />
           )}
-          {user.roleName && (
-            <p className="mt-1 text-sm text-fg-label">
-              {t(`sections.users.roles.${user.roleName}`, user.roleName)}
+          {roleLabel && roleLabel !== user.name && (
+            <p className="mt-1 text-sm text-fg-label" data-testid="user-role">
+              {roleLabel}
             </p>
           )}
           <p className="text-sm text-fg-hint">

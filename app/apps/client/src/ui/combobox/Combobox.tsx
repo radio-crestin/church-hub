@@ -302,7 +302,7 @@ export function Combobox({
                                 detail.variant === 'success'
                                   ? 'text-ok'
                                   : detail.variant === 'warning'
-                                    ? 'text-amber-600 dark:text-amber-400'
+                                    ? 'text-warning'
                                     : detail.variant === 'error'
                                       ? 'text-red-600 dark:text-red-400'
                                       : 'text-fg-hint'

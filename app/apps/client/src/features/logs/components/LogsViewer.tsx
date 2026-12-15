@@ -22,7 +22,7 @@ const FILTER_LEVELS: FilterLevel[] = ['error', 'warn', 'info', 'debug']
 // Per-line text colour: errors red, warnings amber, info normal, debug muted.
 const LINE_COLOR: Record<LogLevel, string> = {
   error: 'text-red-600 dark:text-red-400',
-  warn: 'text-amber-600 dark:text-amber-400',
+  warn: 'text-warning',
   info: 'text-fg-body',
   debug: 'text-fg-hint',
   other: 'text-fg-label',
@@ -33,7 +33,7 @@ const CHIP_INACTIVE = 'text-fg-hint hover:bg-hover hover:text-fg'
 
 const DOT: Record<FilterLevel, string> = {
   error: 'bg-red-500',
-  warn: 'bg-amber-500',
+  warn: 'bg-warning',
   info: 'bg-fg-label',
   debug: 'bg-fg-hint',
 }

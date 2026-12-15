@@ -105,8 +105,10 @@ import {
   setBootReady,
   setBootStep,
 } from './utils/bootState'
+import { logToFile } from './utils/fileLogger'
 import { isPortFree } from './utils/isPortFree'
 import { getListenHost } from './utils/listenHost'
+import { setLogSink } from './utils/logger'
 import { getDatabasePath } from './utils/paths'
 import { registerStandInListener } from './utils/peerAddress'
 import { reportError } from './utils/reportError'
@@ -253,6 +255,9 @@ function killProcessOnPort(port: number): void {
 async function main() {
   // biome-ignore lint/suspicious/noConsole: Startup timing logs
   console.log('[startup] === Server Starting ===')
+  setLogSink((namespace, level, message) =>
+    logToFile(namespace, level === 'warning' ? 'warn' : 'error', message),
+  )
 
   // Before anything else: the boot server holds the port from the start, and
   // a first boot (or a failed one, which stays up) can last a long time. A

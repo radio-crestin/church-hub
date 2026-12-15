@@ -5,6 +5,7 @@ import { BackgroundMediaThumbnail } from '~/features/background-media/components
 import type { BackgroundMedia } from '~/features/background-media/service/types'
 import { GalleryKindBadge } from './GalleryKindBadge'
 import { GalleryMediaMeta } from './GalleryMediaMeta'
+import { GalleryMediaName } from './GalleryMediaName'
 import { GalleryPresentButton } from './GalleryPresentButton'
 import { useClickOrDoubleClick } from '../hooks/useClickOrDoubleClick'
 
@@ -78,7 +79,10 @@ export function GalleryItemCard({
         )}
       </div>
       <div className="flex min-h-10 items-center justify-between gap-2 py-1 pr-1 pl-2.5">
-        <GalleryMediaMeta media={media} className="text-fg-hint" />
+        <div className="min-w-0 flex-1">
+          <GalleryMediaName media={media} className="text-fg-body" />
+          <GalleryMediaMeta media={media} className="text-fg-hint" />
+        </div>
         {onPresent && (
           <GalleryPresentButton
             onPresent={onPresent}

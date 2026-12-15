@@ -58,10 +58,7 @@ export function DuplicateSongDialog({
       <div className="p-6 min-w-[400px] max-w-lg">
         <div className="flex items-center gap-3 mb-4">
           <div className="flex-shrink-0 flex items-center justify-center pt-0.5">
-            <AlertTriangle
-              className="w-5 h-5 text-amber-600 dark:text-amber-400"
-              strokeWidth={1.5}
-            />
+            <AlertTriangle className="w-5 h-5 text-warning" strokeWidth={1.5} />
           </div>
           <h2 className="text-base font-semibold text-fg">
             {t('duplicateDialog.title')}

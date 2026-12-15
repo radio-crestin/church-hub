@@ -148,6 +148,7 @@ export async function putMediaItem(
       size: file.size,
       type: file.type,
       createdAt: Math.floor(Date.now() / 1000),
+      ...(file.name && { name: file.name }),
     }
     const newId = file.id ?? `${crypto.randomUUID()}.${mediaType.extension}`
     latest.media[newId] = entry

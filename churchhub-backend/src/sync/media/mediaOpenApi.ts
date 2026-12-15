@@ -20,6 +20,7 @@ const listedMedia = {
     size: { type: 'integer' },
     type: { type: 'string' },
     createdAt: { type: 'integer', description: 'Unix seconds' },
+    name: { type: 'string', description: 'The name it was uploaded with ("Botez 2026.jpg"); absent on older files' },
   },
 }
 
@@ -60,6 +61,11 @@ export const mediaOpenApiPaths = {
                   enum: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'],
                 },
                 id: { type: 'string', description: 'The church server’s own id for the file (<uuid>.<ext>)' },
+                name: {
+                  type: 'string',
+                  description:
+                    'The file’s name on the device, listed with it when it is first listed: folders and control characters removed, at most 120 characters',
+                },
               },
             },
           },

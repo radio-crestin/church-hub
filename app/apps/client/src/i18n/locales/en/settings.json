@@ -452,7 +452,7 @@
           "userName": "User",
           "description": "Scan this QR code with the device you want to give access to.",
           "networkInterface": "Network connection",
-          "warning": "This access code appears only once. Save it if you need it.",
+          "private": "Anyone with this link signs in as this user. If it reaches the wrong person, choose “Reset access code” in the user’s menu.",
           "manualUrl": "Or open this link",
           "done": "Done"
         },
@@ -808,6 +808,7 @@
         "emptyUrl": "Enter a server address.",
         "invalidUrl": "Check the address or paste the full sign-in link from Church Hub.",
         "connectionFailed": "Couldn’t connect to the server. Check the address and try again.",
+        "notChurchHub": "That address isn’t a Church Hub computer. Check it, or scan the code on the church computer.",
         "testFirst": "Test the connection before saving.",
         "cameraDenied": "Church Hub needs the camera to scan the code. Allow it in the phone settings.",
         "scanFailed": "The code could not be read. Try again, or type the link below."
@@ -1440,6 +1441,12 @@
           "role": "Role",
           "user": "User"
         },
+        "settingName": {
+          "search_synonyms": "Search synonyms",
+          "sidebar_configuration": "Sidebar pages",
+          "bible_reading_speed": "Reading speed",
+          "screen_links": "Live screen links"
+        },
         "needs": "Requires {{permission}}",
         "needsSpecial": {
           "super_admin": "a super administrator",
@@ -1893,7 +1900,7 @@
       "addedOn": "added {{date}}",
       "revoke": "Remove access",
       "revoked": "Access removed",
-      "revokeFailed": "Couldn’t remove the device’s access ({{error}}).",
+      "revokeFailed": "Couldn’t remove the device’s access. Try again.",
       "revokeConfirm": {
         "title": "Remove this device’s access?",
         "message": "{{name}} will lose access to read or change church data. Other devices will keep working."

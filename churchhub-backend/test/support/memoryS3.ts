@@ -67,6 +67,11 @@ export class MemoryS3 {
   readonly requests: string[] = []
   /** Answer every request with this status (a failing store). */
   failWith: number | null = null
+  /**
+   * Once: the next request this matches (its "METHOD /bucket/key?query") is
+   * carried out, then answered 503, as a store that loses its answer.
+   */
+  loseAnswerTo: ((request: string) => boolean) | null = null
   /** Answer every request this late, as a remote store does (benchmarks). */
   latencyMs = 0
   /** Presigned requests refused (bad signature, other length, expired). */
@@ -79,6 +84,16 @@ export class MemoryS3 {
   }
 
   async handle(request: Request): Promise<Response> {
+    const response = await this.answer(request)
+    const lose = this.loseAnswerTo
+    if (lose && lose(this.requests.at(-1) ?? '')) {
+      this.loseAnswerTo = null
+      return new Response('<Error><Code>InternalError</Code></Error>', { status: 503 })
+    }
+    return response
+  }
+
+  private async answer(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const path = url.pathname
       .slice(1)

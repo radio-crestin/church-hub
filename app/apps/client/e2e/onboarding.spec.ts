@@ -215,6 +215,34 @@ test.describe('first-run onboarding', () => {
     )
     expect(overflows).toBe(true)
   })
+  test('the welcome step shows which language and theme are chosen', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    const onboarding = page.getByTestId('onboarding')
+    const chosen = onboarding.locator('button[aria-pressed="true"]').first()
+    const other = onboarding.locator('button[aria-pressed="false"]').first()
+    const colorOf = (button: Locator) =>
+      button.evaluate((el) => getComputedStyle(el).color)
+    expect(await colorOf(chosen)).not.toBe(await colorOf(other))
+  })
+
+  test('the sync step says why signing in waits: the church needs a name and a city', async ({
+    page,
+  }) => {
+    const onboarding = await openCloudStep(page)
+    const signIn = onboarding.getByRole('button', { name: SIGN_IN })
+    const hint = onboarding.getByTestId('onboarding-cloud-needs-name')
+    await expect(signIn).toBeDisabled()
+    await expect(hint).toBeVisible()
+
+    await onboarding.getByTestId('church-profile-name').fill(CHURCH.name)
+    await expect(hint).toBeVisible()
+    await onboarding.getByTestId('church-profile-city').fill(CHURCH.city)
+    await expect(hint).toHaveCount(0)
+    await expect(signIn).toBeEnabled()
+  })
+
   test('the sync step: using only this computer leaves cloud sync off', async ({
     page,
     request,

@@ -107,6 +107,17 @@ async function openPhoneApp(
 
 const firstScreen = (app: Page) => app.getByTestId('phone-start')
 
+/** The demo on Songs (openDemoStartPage): a phone's songs list, its first song live. */
+async function expectDemoOnSongs(app: Page) {
+  await expect(app.getByTestId('mobile-tab-songs')).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(
+    app.getByText(LIVE_SONG, { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible()
+}
+
 /** What the phone keeps for itself (the demo must leave it as it was). */
 const phoneStorage = (app: Page) =>
   app.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
@@ -277,10 +288,12 @@ test.describe('The phone app with no church computer', () => {
     )
 
     // A slide with that theme draws it in the control room's preview. A
-    // reload starts a fresh demo, so each part sets its slide up again.
+    // reload starts a fresh demo (on Songs), so each part opens the control
+    // room and sets its slide up again.
     const background = app
       .getByTestId('live-preview')
       .getByTestId('screen-background')
+    await app.getByTestId('mobile-tab-present').click()
     await showSunriseSlide(app, sunrise.id)
     await expect(background.getByTestId('screen-background-image')).toHaveCount(
       1,
@@ -291,6 +304,7 @@ test.describe('The phone app with no church computer', () => {
     online = false
     await app.reload()
     await waitForApp(app)
+    await app.getByTestId('mobile-tab-present').click()
     const askedBefore = asked.length
     await showSunriseSlide(app, sunrise.id)
     await expect(background.getByTestId('media-unavailable')).toBeVisible()
@@ -321,9 +335,9 @@ test.describe('The phone app with no church computer', () => {
     await expect(app.getByTestId('phone-demo-bar')).toContainText(
       'Changes won’t be saved.',
     )
-    // It opens on the control room, the landing page's first song live,
-    // all of them bookmarked, each in its key, as the web demo does.
-    await expect(app.getByText(LIVE_SONG, { exact: true })).toBeVisible()
+    // It opens on Songs, the landing page's first song live, all of them
+    // bookmarked, each in its key, as the web demo does.
+    await expectDemoOnSongs(app)
     const bookmarks = (await pageApi(app, 'GET', '/api/song-bookmarks')).json
       ?.data as { songTitle: string; songKeyLine: string }[]
     expect(
@@ -341,7 +355,7 @@ test.describe('The phone app with no church computer', () => {
       'page',
     )
     await app.goBack()
-    await expect(app.getByText(LIVE_SONG, { exact: true })).toBeVisible()
+    await expectDemoOnSongs(app)
     expect(new URL(app.url()).pathname).toBe('/demo')
     // Its songs read once, at the very address the public build publishes
     // them; no projector window (the desktop app's) opened beside it.
@@ -403,13 +417,58 @@ test.describe('The phone app with no church computer', () => {
     await app.getByTestId('phone-try-demo').click()
     await app.waitForURL(/\/demo\?lang=en&theme=dark$/)
     await waitForApp(app)
-    // The control room, the first song live: not the link's Bible page.
-    await expect(app.getByTestId('mobile-tab-bible')).not.toHaveAttribute(
+    // Songs, the first song live: not the link's Bible page.
+    await expectDemoOnSongs(app)
+    expect(new URL(app.url()).pathname).toBe('/demo')
+    await phone.close()
+  })
+
+  test('the demo opens on Songs whatever the phone would reopen, stays where it is taken, and opens on Songs each time it is tried', async ({
+    browser,
+  }) => {
+    const { phone, app } = await openPhoneApp(browser)
+    await routeRadioCrestinBibles(phone)
+    await expect(firstScreen(app)).toBeVisible()
+    // The phone's own: another page to reopen, a kiosk start page.
+    await app.evaluate(() => {
+      localStorage.setItem(
+        'church-hub-last-visited',
+        JSON.stringify({ bible: { translationId: 1, bookId: 43, chapter: 3 } }),
+      )
+      localStorage.setItem(
+        'church-hub-kiosk-settings',
+        JSON.stringify({
+          enabled: true,
+          startupPage: { type: 'route', path: '/bible' },
+        }),
+      )
+    })
+
+    await app.getByTestId('phone-try-demo').click()
+    await waitForApp(app)
+    await expectDemoOnSongs(app)
+
+    // Taken elsewhere, it stays there.
+    await app.getByTestId('mobile-tab-bible').click()
+    await expect(app.getByTestId('mobile-tab-bible')).toHaveAttribute(
       'aria-current',
       'page',
     )
-    await expect(app.getByText(LIVE_SONG, { exact: true })).toBeVisible()
-    expect(new URL(app.url()).pathname).toBe('/demo')
+    await app.waitForTimeout(2000)
+    await expect(app.getByTestId('mobile-tab-bible')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    // Left and tried again: Songs, not the page it was left on.
+    await app
+      .getByTestId('phone-demo-bar')
+      .getByRole('button', { name: 'Leave the demo' })
+      .click()
+    await expect(firstScreen(app)).toBeVisible()
+    await app.getByTestId('phone-try-demo').click()
+    await waitForApp(app)
+    await expectDemoOnSongs(app)
     await phone.close()
   })
 

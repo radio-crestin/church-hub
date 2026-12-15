@@ -1,3 +1,4 @@
+import { withDeletionsMadeHere } from './deletionsMadeHere'
 import type { CloudMediaIndex } from './types'
 import { createLogger } from '../../utils/logger'
 
@@ -11,14 +12,15 @@ let last: { readUrl: string; at: number; index: CloudMediaIndex } | null = null
 
 /**
  * The church's media index (`<readUrl>/media/index.json`), read again after
- * a few seconds or when `fresh`. Offline, the last one read, else none.
+ * a few seconds or when `fresh`, with the files this PC just deleted left
+ * out (withDeletionsMadeHere). Offline, the last one read, else none.
  */
 export async function readCloudMediaIndex(
   readUrl: string,
   { fresh = false }: { fresh?: boolean } = {},
 ): Promise<CloudMediaIndex> {
   if (!fresh && last?.readUrl === readUrl && Date.now() - last.at < FRESH_MS) {
-    return last.index
+    return withDeletionsMadeHere(last.index)
   }
   try {
     const response = await fetch(`${readUrl}/media/index.json`, {
@@ -46,5 +48,5 @@ export async function readCloudMediaIndex(
       last = { readUrl, at: Date.now(), index: { media: {}, deleted: {} } }
     }
   }
-  return last.index
+  return withDeletionsMadeHere(last.index)
 }

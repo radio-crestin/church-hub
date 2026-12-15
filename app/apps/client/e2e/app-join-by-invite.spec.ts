@@ -59,6 +59,35 @@ async function hubIsTheService(app: Page) {
   })
 }
 
+/**
+ * An invite as the computer hands it out without the church's address,
+ * the shape people paste from a chat:
+ * `/join#c=<church>-<read secret>&t=chs_…&p=<room>&s=<hub's API>`.
+ */
+async function longInvite(request: APIRequestContext, userId: number) {
+  const minted = await request.post('/api/sync/cloud/devices', {
+    data: { userId, name: 'E2E pasted invite' },
+  })
+  expect(minted.status()).toBe(201)
+  const { churchId, token } = (await minted.json()).data
+  const remoteAccess = await request.get('/api/remote-access')
+  const { secret } = (await remoteAccess.json()).data
+  const fragment = new URLSearchParams({
+    c: `${churchId}-${'x'.repeat(43)}`,
+    t: token,
+    p: secret,
+    s: `${HUB}/api`,
+  })
+  return `${HUB}/join#${fragment}`
+}
+
+/** A link pasted on the phone's Connect screen, then "Test connection". */
+async function pasteOnConnectScreen(app: Page, link: string) {
+  await app.getByTestId('phone-start-connect').click()
+  await app.locator('#api-url').fill(link)
+  await app.getByRole('button', { name: 'Test connection' }).click()
+}
+
 /** Who the app is signed in as on the computer it reaches. */
 function signedInAs(app: Page, computer: string) {
   return app
@@ -220,6 +249,70 @@ test.describe
 
       await tapAppLink(app, `${HUB}/join#c=not-a-church`)
       await expect(notice).toHaveAttribute('data-notice', 'joinFailed.invalid')
+      await phone.close()
+    })
+
+    test('an invite pasted on the Connect screen joins, with spaces, a line break and invisible characters around it', async ({
+      browser,
+      baseURL,
+      request,
+    }) => {
+      const pasted = await longInvite(request, invitee.id)
+      const { phone, app } = await openPhoneApp(browser, {}, baseURL)
+      await hubIsTheService(app)
+
+      await pasteOnConnectScreen(app, `\n  ${pasted}\u200B \n`)
+      await expect
+        .poll(() => signedInAs(app, 'http://church-pc.invalid'), {
+          timeout: 60_000,
+        })
+        .toBe(inviteeName)
+      expect(new URL(app.url()).hash).toBe('')
+      await expect(app.getByTestId('phone-start')).toBeHidden()
+      await phone.close()
+    })
+
+    test('an invite pasted on the Connect screen that no longer works says so', async ({
+      browser,
+      baseURL,
+    }) => {
+      const { phone, app } = await openPhoneApp(browser, {}, baseURL)
+      await hubIsTheService(app)
+      const slug = new URL(invite).pathname.split('/')[1]
+
+      await pasteOnConnectScreen(app, `${HUB}/${slug}/join#t=revoked-token`)
+      await expect(app.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'joinFailed.refused',
+      )
+      await phone.close()
+    })
+
+    test('a web page’s address never passes for a church computer', async ({
+      browser,
+      baseURL,
+    }) => {
+      const { phone, app } = await openPhoneApp(browser, {}, baseURL)
+      // The hub answers any page with the web app, `/join/ping` too.
+      await app.context().route(`${HUB}/join/ping`, (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: '<!doctype html><title>Church Hub</title>',
+        }),
+      )
+
+      await pasteOnConnectScreen(app, `${HUB}/join`)
+      await expect(
+        app.getByText('That address isn’t a Church Hub computer.', {
+          exact: false,
+        }),
+      ).toBeVisible()
+      await expect(
+        app.getByRole('button', { name: 'Save and continue' }),
+      ).toBeDisabled()
+      expect(
+        await app.evaluate(() => localStorage.getItem('church-hub-api-url')),
+      ).toBeNull()
       await phone.close()
     })
   })

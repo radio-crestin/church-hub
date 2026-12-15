@@ -20,6 +20,7 @@ import {
 } from '~/features/backend-status'
 import { NotSavedInCloudNote } from '~/features/secret-store'
 import { useToast } from '~/ui/toast'
+import { formatDateTime } from '~/utils/formatDateTime'
 import { BackupContentsModal } from './BackupContentsModal'
 import { useBackup } from '../hooks/useBackup'
 import type { BackupFile } from '../service'
@@ -32,18 +33,13 @@ function formatBytes(bytes: number): string {
   return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`
 }
 
-function formatDate(ms: number): string {
-  if (!ms) return '—'
-  return new Date(ms).toLocaleString()
-}
-
 const INTERVAL_OPTIONS = [6, 12, 24, 48, 168]
 
 const MIN_RETAINED_BACKUPS = 1
 const MAX_RETAINED_BACKUPS = 50
 
 export function BackupManager() {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
   const backup = useBackup()
   const [pendingRestore, setPendingRestore] = useState<BackupFile | null>(null)
@@ -398,7 +394,7 @@ export function BackupManager() {
                   </h4>
                   <p className="mt-0.5 text-xs text-fg-hint">
                     {t('sections.backup.now.lastBackup')}:{' '}
-                    {formatDate(backup.lastBackupAt ?? 0)}
+                    {formatDateTime(backup.lastBackupAt ?? 0, i18n.language)}
                   </p>
                   <button
                     type="button"
@@ -568,7 +564,7 @@ export function BackupManager() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm text-fg">
-                        {formatDate(file.createdAtMs)}
+                        {formatDateTime(file.createdAtMs, i18n.language)}
                       </p>
                       <p className="text-xs text-fg-hint">
                         {formatBytes(file.sizeBytes)}
@@ -655,7 +651,10 @@ export function BackupManager() {
                 </h3>
                 <p className="mt-2 text-sm text-fg-label">
                   {t('sections.backup.restoreModal.message', {
-                    date: formatDate(pendingRestore.createdAtMs),
+                    date: formatDateTime(
+                      pendingRestore.createdAtMs,
+                      i18n.language,
+                    ),
                   })}
                 </p>
                 <p className="mt-2 text-sm font-medium text-fg">
@@ -715,7 +714,10 @@ export function BackupManager() {
                 </h3>
                 <p className="mt-2 text-sm text-fg-label">
                   {t('sections.backup.deleteModal.message', {
-                    date: formatDate(pendingDelete.createdAtMs),
+                    date: formatDateTime(
+                      pendingDelete.createdAtMs,
+                      i18n.language,
+                    ),
                   })}
                 </p>
               </div>

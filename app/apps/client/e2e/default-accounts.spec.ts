@@ -247,6 +247,34 @@ test('a first start still opens straight as the admin, without the account picke
   }
 })
 
+async function chooseLanguage(language: 'en' | 'ro') {
+  const saved = await api.post('/api/settings/app_settings', {
+    data: { key: 'language', value: language },
+  })
+  expect(saved.ok()).toBe(true)
+}
+
+test('choosing the language at first start names them in it, unless the admin renamed one', async () => {
+  // The first-run setup asks for the language after the seed named them.
+  await chooseLanguage('en')
+  expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe(
+    en.defaultAccounts.worship_team,
+  )
+  expect(nameInDatabase(PUBLIC_ACCOUNT)).toBe(en.defaultAccounts.public)
+  await chooseLanguage('ro')
+  expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe(WORSHIP_TEAM_NAME)
+
+  // A name the admin chose is theirs, whatever the language.
+  const id = await userId(WORSHIP_TEAM_NAME)
+  const rename = (name: string) =>
+    api.put(`/api/users/${id}`, { data: { name } })
+  expect((await rename('Corul')).ok()).toBe(true)
+  await chooseLanguage('en')
+  expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe('Corul')
+  await chooseLanguage('ro')
+  expect((await rename(WORSHIP_TEAM_NAME)).ok()).toBe(true)
+})
+
 test('the seed runs once, and a deleted account stays deleted', async () => {
   await restartPc()
   for (const { name } of ACCOUNTS)

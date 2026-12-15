@@ -46,15 +46,52 @@ export interface MixState {
   main: MixStrip
 }
 
+/** `send`: a channel's send into a bus (X Air 7-10: an effect). `console`: a setting of the whole console. */
 export type MixTarget =
   | { kind: 'channel'; number: number }
   | { kind: 'bus'; number: number }
   | { kind: 'main' }
   | { kind: 'send'; channel: number; bus: number }
+  | { kind: 'console' }
+
+/** Any other setting: its path under the strip (`eq/1/g`), or from the root for the console (`dca/1/fader`). */
+export type MixSettingPath = `${string}/${string}`
+
+export type MixSettingValue = number | string
+
+export type MixParamValue = boolean | MixSettingValue
 
 export type MixValue =
   | { target: MixTarget; param: 'on'; value: boolean }
   | { target: MixTarget; param: 'level'; value: number }
+  | { target: MixTarget; param: MixSettingPath; value: MixSettingValue }
+
+export type MixParam = Pick<MixValue, 'target' | 'param'>
+
+/** How the console's parameter table describes a setting. */
+export type SettingType =
+  | { kind: 'string' }
+  | { kind: 'enum'; values: string[] }
+  | { kind: 'int'; min: number; max: number }
+  | { kind: 'linf'; min: number; max: number; step: number }
+  | { kind: 'logf'; min: number; max: number; steps: number }
+  | { kind: 'level'; minDb: number; maxDb: number }
+  | { kind: 'bitmap'; bits: number }
+
+/** A setting of the console as it has it now (GET /api/mixing/settings). */
+export interface ConsoleSetting {
+  target: MixTarget
+  param: MixValue['param']
+  address: string
+  description: string
+  type: SettingType
+  unit?: string
+  value: MixParamValue
+  /** Who may set it: `mix` (mixing.control), `setup` (mixing.setup), `confirm` (mixing.setup and a confirmation each time; never kept in a mix). */
+  access: SettingAccess
+}
+
+export type SettingAccess = 'mix' | 'setup' | 'confirm'
 
 /** A console that answered discovery. */
 export interface DiscoveredConsole {
@@ -66,7 +103,7 @@ export interface DiscoveredConsole {
   firmware?: string
 }
 
-export type MixingTab = 'service' | 'mixer' | 'mixes' | 'setup'
+export type MixingTab = 'service' | 'mixer' | 'setup'
 
 /** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'
@@ -86,8 +123,8 @@ export interface MixChange {
   reason: string | null
   change: MixValue
   /** Null when the console's value wasn't known: it can't be undone. */
-  before: boolean | number | null
-  after: boolean | number | null
+  before: MixParamValue | null
+  after: MixParamValue | null
   status: 'applied' | 'skipped'
   skipReason: SkipReason | null
   undoOf: number | null
@@ -114,7 +151,7 @@ export interface MixLock {
 export interface UndoRefusal {
   changeId: number
   reason: 'changed_since' | 'already_undone' | 'not_undoable'
-  current?: boolean | number
+  current?: MixParamValue
 }
 
 export interface UndoResult {

@@ -454,7 +454,7 @@
           "userName": "Utilizator",
           "description": "Scanează codul QR cu dispozitivul căruia vrei să îi dai acces.",
           "networkInterface": "Conexiune de rețea",
-          "warning": "Codul de acces apare o singură dată. Salvează-l dacă ai nevoie de el.",
+          "private": "Oricine are acest link intră în cont ca acest utilizator. Dacă ajunge la cine nu trebuie, alege „Schimbă codul de acces” din meniul utilizatorului.",
           "manualUrl": "Sau deschide acest link",
           "done": "Gata"
         },
@@ -814,6 +814,7 @@
         "emptyUrl": "Introdu adresa serverului.",
         "invalidUrl": "Verifică adresa sau lipește linkul complet de conectare din Church Hub.",
         "connectionFailed": "Nu s-a putut stabili conexiunea la server. Verifică adresa și încearcă din nou.",
+        "notChurchHub": "Adresa nu este a unui calculator cu Church Hub. Verifică adresa sau scanează codul de pe calculatorul bisericii.",
         "testFirst": "Testează conexiunea înainte să salvezi.",
         "cameraDenied": "Church Hub are nevoie de cameră ca să scaneze codul. Permite accesul din setările telefonului.",
         "scanFailed": "Codul nu a putut fi citit. Încearcă din nou sau scrie linkul mai jos."
@@ -1464,6 +1465,12 @@
           "role": "Rol",
           "user": "Utilizator"
         },
+        "settingName": {
+          "search_synonyms": "Sinonime pentru căutare",
+          "sidebar_configuration": "Paginile din bara laterală",
+          "bible_reading_speed": "Viteza de citire",
+          "screen_links": "Linkuri pentru ecrane live"
+        },
         "needs": "Necesită {{permission}}",
         "needsSpecial": {
           "super_admin": "un superadministrator",
@@ -1919,7 +1926,7 @@
       "addedOn": "adăugat pe {{date}}",
       "revoke": "Retrage accesul",
       "revoked": "Acces retras",
-      "revokeFailed": "Nu s-a putut retrage accesul dispozitivului ({{error}}).",
+      "revokeFailed": "Nu s-a putut retrage accesul dispozitivului. Încearcă din nou.",
       "revokeConfirm": {
         "title": "Retragi accesul acestui dispozitiv?",
         "message": "{{name}} nu va mai putea citi sau modifica datele bisericii. Celelalte dispozitive vor funcționa în continuare."
