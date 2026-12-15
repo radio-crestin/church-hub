@@ -10,6 +10,10 @@ import {
   OpenOnScreenButton,
   usePresentationState,
 } from '~/features/presentation'
+import {
+  PROPOSALS_PANEL_ID,
+  useProposalsWorkspacePanel,
+} from '~/features/proposals'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   AddSongToScheduleModal,
@@ -41,7 +45,7 @@ import { useToast } from '~/ui/toast'
 const SONGS_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['list'] },
-    { id: 'col-2', panelIds: ['bookmarks', 'schedules'] },
+    { id: 'col-2', panelIds: ['bookmarks', 'schedules', PROPOSALS_PANEL_ID] },
   ],
 }
 
@@ -338,9 +342,10 @@ function SongsPage() {
   )
 
   const songOnScreen = getSongOnScreen(presentationState)
+  const proposalsPanel = useProposalsWorkspacePanel('songs-list', isLargeScreen)
 
-  // Marcaje and Programe sit beside the list on a computer; on a phone each is
-  // a tab next to it, always open (the tab is the toggle).
+  // Marcaje, Programe and Propuneri sit beside the list on a computer; on a
+  // phone each is a tab next to it, always open (the tab is the toggle).
   const workspacePanels: WorkspacePanel[] = [
     {
       id: 'list',
@@ -405,6 +410,7 @@ function SongsPage() {
         />
       ),
     },
+    proposalsPanel,
   ]
 
   const editLayoutAction = useEditLayoutAction('songs-list')

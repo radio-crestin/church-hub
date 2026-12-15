@@ -63,8 +63,9 @@ import {
 } from '~/features/presentation/hooks/useSlideHighlights'
 import type { TopicVerseSource } from '~/features/presentation/types'
 import {
-  ProposalsButton,
+  PROPOSALS_PANEL_ID,
   ProposeButton,
+  useProposalsWorkspacePanel,
   verseProposeRequest,
 } from '~/features/proposals'
 import { useProposeMenuItem } from '~/features/proposals/hooks/useProposeMenuItem'
@@ -100,7 +101,16 @@ const BIBLE_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['navigation'] },
     { id: 'col-2', panelIds: ['control'] },
-    { id: 'col-3', panelIds: ['history', 'bookmarks', 'topics', 'programs'] },
+    {
+      id: 'col-3',
+      panelIds: [
+        'history',
+        'bookmarks',
+        'topics',
+        'programs',
+        PROPOSALS_PANEL_ID,
+      ],
+    },
   ],
 }
 
@@ -213,8 +223,9 @@ function BiblePage() {
   const setSlideHighlightsRef = useRef(setSlideHighlights)
   setSlideHighlightsRef.current = setSlideHighlights
 
-  // Istoric, Marcaje and Programe are independently collapsible; each
-  // remembers its state per device. Where they sit is the workspace's job.
+  // Istoric, Marcaje, Teme and Programe (and Propuneri, in its own hook) are
+  // independently collapsible; each remembers its state per device. Where
+  // they sit is the workspace's job.
   const [historyOpen, setHistoryOpen] = usePersistedBoolean(
     'bible:history-open',
     true,
@@ -232,6 +243,7 @@ function BiblePage() {
     false,
   )
   const [isLargeScreen, setIsLargeScreen] = useState(false)
+  const proposalsPanel = useProposalsWorkspacePanel('bible', isLargeScreen)
   // A phone shows no preview: what is live sits small in the bottom bar.
   const isPhone = useIsPhone()
   // On a phone the panels are tabs: picking a verse out of Istoric, Marcaje
@@ -1784,6 +1796,7 @@ function BiblePage() {
         />
       ),
     },
+    proposalsPanel,
   ]
 
   const editLayoutAction = useEditLayoutAction('bible')
@@ -1842,7 +1855,7 @@ function BiblePage() {
             )
           }
           title={bibleLocationName(currentLocation, locationNames)}
-          // In the song page's order: what is on screen, proposals, the
+          // In the song page's order: what is on screen, the
           // bookmark, the ⋯ menu, then proposing a change.
           actions={
             <>
@@ -1853,7 +1866,6 @@ function BiblePage() {
                   testId="bible-open-on-screen"
                 />
               )}
-              <ProposalsButton />
               <HeaderBookmarkButton
                 isBookmarked={isCurrentVerseBookmarked}
                 onToggle={handleToggleBookmark}

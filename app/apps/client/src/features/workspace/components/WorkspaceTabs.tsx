@@ -61,7 +61,11 @@ export function WorkspaceTabs({
         ))}
         {tabs.length > 1 && (
           <SegmentedTabs
-            tabs={tabs}
+            tabs={tabs.map(({ id, title, tabBadge }) => ({
+              id,
+              title,
+              badge: tabBadge,
+            }))}
             activeId={active?.id}
             onChange={setActiveId}
             testIdPrefix="workspace-tab"
