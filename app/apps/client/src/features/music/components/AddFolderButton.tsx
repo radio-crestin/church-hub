@@ -3,7 +3,8 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { isTauri } from '../../../utils/isTauri'
+import { isTauri } from '~/utils/isTauri'
+import { pickPath } from '~/utils/pickPath'
 import { useAddFolder } from '../hooks'
 
 export function AddFolderButton() {
@@ -18,15 +19,12 @@ export function AddFolderButton() {
 
     setIsSelecting(true)
     try {
-      const { open } = await import('@tauri-apps/plugin-dialog')
-
-      const selectedFolder = await open({
-        directory: true,
-        multiple: false,
+      const selectedFolder = await pickPath({
+        kind: 'folder',
         title: t('folders.addDescription'),
       })
 
-      if (typeof selectedFolder === 'string') {
+      if (selectedFolder) {
         await addFolder.mutateAsync({ path: selectedFolder })
       }
     } finally {

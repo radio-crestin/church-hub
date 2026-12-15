@@ -106,14 +106,14 @@ export function SongSlidesEditor({
             data-testid="slide-chords-toggle"
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
               chordsOpen
-                ? 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-200'
+                ? 'border-line-strong bg-selected text-fg'
                 : 'border-line bg-panel text-fg-label hover:bg-hover'
             }`}
           >
             <Music size={13} />
             {t('songEditor.chords.title')}
             {active?.chords?.length ? (
-              <span className="tabular-nums text-amber-600 dark:text-amber-400">
+              <span className="tabular-nums text-key">
                 {active.chords.length}
               </span>
             ) : null}
@@ -123,7 +123,7 @@ export function SongSlidesEditor({
       columnFooter={
         <>
           {chordsOpen && active && (
-            <div className="mt-2 max-h-56 shrink-0 overflow-y-auto rounded-lg border border-amber-200 bg-panel dark:border-amber-900/50">
+            <div className="mt-2 max-h-56 shrink-0 overflow-y-auto rounded-lg border border-line bg-panel">
               <SlideChordEditor
                 content={active.content}
                 chords={active.chords}

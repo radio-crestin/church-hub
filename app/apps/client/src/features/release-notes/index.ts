@@ -5,10 +5,12 @@ export {
 } from './components'
 export { RELEASE_NOTES_QUERY_KEY, useReleaseNotes } from './hooks'
 export {
+  backOffGithub,
   compareVersions,
   fetchGithubReleaseNotes,
   getBundledReleaseNotes,
   getReleaseNotes,
+  isGithubBackingOff,
   mergeReleaseNotes,
   parseReleaseBody,
 } from './service'

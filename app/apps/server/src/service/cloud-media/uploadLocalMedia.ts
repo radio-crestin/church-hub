@@ -32,6 +32,7 @@ export async function uploadLocalMedia(
     ),
     size: media.size,
     type: media.mimeType,
+    ...(media.name && { name: media.name }),
   }
   try {
     const first = await putCloudMedia(identity, file)

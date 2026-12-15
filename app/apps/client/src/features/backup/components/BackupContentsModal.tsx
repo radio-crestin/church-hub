@@ -39,7 +39,7 @@ export function BackupContentsModal({
   file,
   onClose,
 }: BackupContentsModalProps) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { data: contents, isLoading, error } = useBackupContents(file.id)
 
   return (
@@ -57,7 +57,7 @@ export function BackupContentsModal({
               {t('sections.backup.inspectModal.title')}
             </h3>
             <p className="mt-0.5 text-xs text-fg-hint">
-              {new Date(file.createdAtMs).toLocaleString()}
+              {new Date(file.createdAtMs).toLocaleString(i18n.language)}
               {file.appVersion ? ` · v${file.appVersion}` : ''}
             </p>
           </div>
@@ -173,7 +173,7 @@ export function BackupContentsModal({
                               <span className="text-xs text-fg-hint">
                                 {new Date(
                                   schedule.createdAtMs,
-                                ).toLocaleDateString()}
+                                ).toLocaleDateString(i18n.language)}
                               </span>
                             )}
                           </span>

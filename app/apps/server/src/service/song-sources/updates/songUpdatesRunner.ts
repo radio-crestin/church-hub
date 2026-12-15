@@ -1,5 +1,6 @@
 import { isOnline } from './isOnline'
 import { getAutoUpdateSongs } from './sourceUpdatesStore'
+import { isCompiledSidecar } from '../../../utils/isCompiledSidecar'
 import { createLogger } from '../../../utils/logger'
 import { clearSearchCache } from '../../songs'
 
@@ -42,8 +43,7 @@ function mergeRuns(a: RunOptions, b: RunOptions): RunOptions {
  * from source, it is the file next to this one.
  */
 function workerSpecifier(): string | URL {
-  const compiled = Bun.main.includes('$bunfs') || Bun.main.includes('~BUN')
-  return compiled
+  return isCompiledSidecar()
     ? './service/song-sources/updates/songUpdatesWorker.ts'
     : new URL('./songUpdatesWorker.ts', import.meta.url)
 }

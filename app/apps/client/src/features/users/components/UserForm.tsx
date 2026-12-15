@@ -6,7 +6,7 @@ import { isWebApp } from '~/config'
 import { hasChurchPc } from '~/features/app-runtime'
 import { UserPermissions } from './UserPermissions'
 import type { Permission, RoleTemplate, UserWithPermissions } from '../types'
-import { ROLE_TEMPLATES } from '../types'
+import { matchingRoleTemplate } from '../utils/matchingRoleTemplate'
 
 export interface UserFormData {
   name: string
@@ -46,19 +46,9 @@ export function UserForm({
   const [permissions, setPermissions] = useState<Permission[]>(
     user?.permissions ?? [],
   )
-  const [selectedRole, setSelectedRole] = useState<RoleTemplate | null>(() => {
-    // Try to detect if current permissions match a role template
-    if (!user?.permissions) return null
-    for (const [role, rolePerms] of Object.entries(ROLE_TEMPLATES)) {
-      if (
-        rolePerms.length === user.permissions.length &&
-        rolePerms.every((p) => user.permissions.includes(p))
-      ) {
-        return role as RoleTemplate
-      }
-    }
-    return null
-  })
+  const [selectedRole, setSelectedRole] = useState<RoleTemplate | null>(() =>
+    user?.permissions ? matchingRoleTemplate(user.permissions) : null,
+  )
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()

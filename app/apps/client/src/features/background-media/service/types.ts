@@ -11,6 +11,8 @@ export interface BackgroundMedia {
   /** Relative URL (`/api/media/backgrounds/<id>`); resolve with `resolveMediaUrl` */
   url: string
   createdAt: number
+  /** The name it was uploaded with ("Botez 2026.jpg"); none on older files. */
+  name?: string
   /**
    * Where the church keeps it, when it syncs: in its storage, waiting to be
    * uploaded from the church PC, shipped with every app (built in), or only

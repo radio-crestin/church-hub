@@ -12,7 +12,7 @@ import {
   announceDemoStarted,
   isFramedDemo,
 } from './demoMessages'
-import { openDemoAt } from './demoRoute'
+import { openDemoStartPage } from './demoRoute'
 import { demoTabSharing } from './demoTabSharing'
 import { openDemoServer } from './openDemoServer'
 import { seedDemo } from './seedDemo'
@@ -33,7 +33,7 @@ export async function startDemo(): Promise<void> {
   updateLoadingMessage(startupText('starting'))
   try {
     const server = await openDemoServer(demoTabSharing())
-    openDemoAt(`/songs/${await seedDemo(readDemoOptions())}`)
+    openDemoStartPage(await seedDemo(readDemoOptions()))
     announceDemoStarted()
     shareServer(server)
     await import('~/router')
