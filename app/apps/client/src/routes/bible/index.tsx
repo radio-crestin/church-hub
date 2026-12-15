@@ -122,8 +122,10 @@ interface BibleSearchParams {
 
 export const Route = createFileRoute('/bible/')({
   component: BiblePage,
-  // Opened without a verse: straight to the chapter last read.
-  beforeLoad: ({ search }) => {
+  // Opened from elsewhere without a verse: straight to the chapter last
+  // read. Inside the Bible a bare address is the books (Back walks up to it).
+  beforeLoad: ({ search, cause }) => {
+    if (cause === 'stay') return
     if (search.q || search.book || search.chapter !== undefined) return
     return bibleOpeningRedirect()
   },
