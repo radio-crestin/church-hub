@@ -14,13 +14,16 @@ function describeEtag(etag: string): string {
  * key with `If-None-Match: *` is written, the same again is refused (412),
  * a stale `If-Match` is refused, the current one is accepted. Uses one
  * object under `probe/`, deleted afterwards. Returns what went wrong, with
- * the store's status and error code (never the object's key).
+ * the store's status and error code (never the object's key). Every call
+ * ends when `signal` aborts; the client retries none of them, and its
+ * conditional writes follow putConditionally (read back, never resent blindly).
  */
 export async function probeConditionalWrites(
   env: Bindings,
-  bucketName: string
+  bucketName: string,
+  signal?: AbortSignal
 ): Promise<string[]> {
-  const bucket = createBucket(env, bucketName)
+  const bucket = createBucket(env, bucketName, { signal, retries: 0 })
   const key = `probe/conditional-writes-${crypto.randomUUID()}.txt`
   const failures: string[] = []
   let refusal = ''
