@@ -125,10 +125,9 @@ function itemRow(page: Page, title: string) {
 }
 
 test.describe('Down/Up walk a program from the item clicked in the list', () => {
-  test('Down goes through every slide, into the next items, to the end; Up comes back', async ({
-    page,
-    request,
-  }) => {
+  test('Down goes through every slide, into the next items, to the end; Up comes back', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     await request.post('/api/presentation/clear-temporary')
     const program = await createProgram(request)
     try {

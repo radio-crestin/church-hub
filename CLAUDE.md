@@ -45,7 +45,8 @@ Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like 
 - Tibi PC (`tibi-pc`) is the build and test machine, with a copy of Adunare PC's real data in `C:\Users\Tibi\church-hub-data\adunare\`. Adunare PC is the church's live machine: read from it only. How to load and refresh that copy, and what only Adunare can test: `docs/test-machine.md`.
 - Verify changes in a browser driven by Playwright, never by launching, building or clicking through the Tauri desktop app.
 - Every feature and bug fix gets an e2e spec in `app/apps/client/e2e/`; a passing spec is the acceptance signal. The e2e suite is the project's test suite: no new unit tests (the few kept guard what no e2e can reach and run before a release).
-- A task is accepted on the full suite, run locally: `CI=1 TEST_PORT=<port> bunx playwright test --retries=2`.
+- A task is accepted on fast checks: `bun run lint`, `tsc`, `TEST_PORT=<port> bun run test:smoke` in `app/apps/client` (the tests tagged `@smoke`: the app's main flows, on one worker, in under a minute) and the one or two specs that cover the change.
+- The full suite runs only on the release branch, before a release: `CI=1 TEST_PORT=<port> bunx playwright test --retries=2`.
   - It runs in parallel: each worker gets its own test server, database and six ports, counted up from `TEST_PORT`.
   - `E2E_WORKERS` sets the worker count; the default is half the CPUs, at most 4.
   - Specs that never open a page run in a browser-less project.

@@ -26,6 +26,7 @@ import {
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
+import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
@@ -60,6 +61,7 @@ interface SongsSearchParams {
 
 export const Route = createFileRoute('/songs/')({
   component: SongsPage,
+  loader: () => warmSongsPage(),
   validateSearch: (search: Record<string, unknown>): SongsSearchParams => ({
     q: typeof search.q === 'string' ? search.q : undefined,
     fromSong: search.fromSong === true || search.fromSong === 'true',

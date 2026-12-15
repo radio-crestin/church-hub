@@ -43,10 +43,9 @@ test.describe('Presentation Controls', () => {
     )
   })
 
-  test('Hide takes the live song off the projection', async ({
-    page,
-    request,
-  }) => {
+  test('Hide takes the live song off the projection', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     await request.post('/api/presentation/temporary-song', {
       data: { songId, slideIndex: 0 },
     })

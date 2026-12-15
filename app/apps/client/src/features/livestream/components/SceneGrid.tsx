@@ -14,7 +14,10 @@ export function SceneGrid() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div
+        aria-busy="true"
+        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+      >
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="h-24 rounded-lg bg-field" />
         ))}
@@ -23,7 +26,7 @@ export function SceneGrid() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="livestream-scenes">
       {/*<h2 className="text-lg font-semibold text-fg">*/}
       {/*  {t('scenes.title')}*/}
       {/*</h2>*/}

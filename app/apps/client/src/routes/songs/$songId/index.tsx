@@ -94,6 +94,7 @@ import {
   useSongSlideSelectionKeyboard,
   useUndismissedSuggestionCount,
 } from '~/features/songs/hooks'
+import { warmSongPage } from '~/features/songs/loaders/warmSongPage'
 import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
@@ -164,6 +165,11 @@ const POWERPOINT_WORKSPACE_LAYOUT: WorkspaceLayout = {
 
 export const Route = createFileRoute('/songs/$songId/')({
   component: SongPage,
+  // A song's link (uuid) is looked up by the page itself.
+  loader: ({ params }) => {
+    const songId = Number(params.songId)
+    if (songId > 0) return warmSongPage(songId)
+  },
   validateSearch: (search: Record<string, unknown>): SongSearchParams => ({
     q: typeof search.q === 'string' ? search.q : undefined,
     reset:
