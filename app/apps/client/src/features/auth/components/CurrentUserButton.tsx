@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { DeviceAppearanceChoices } from '~/features/device-appearance'
 import { NewUserDialog } from '~/features/users/components/NewUserDialog'
 import { UserEmail } from '~/features/users/components/UserEmail'
 import {
@@ -421,6 +422,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                 {t('settings:sections.users.addUser')}
               </button>
             )}
+            <DeviceAppearanceChoices />
             {(isApp || (accounts && accounts.length > 0)) && (
               <div className="-mx-1 my-1 h-px bg-line" />
             )}
