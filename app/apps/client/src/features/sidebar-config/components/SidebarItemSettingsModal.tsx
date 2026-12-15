@@ -850,7 +850,7 @@ export function SidebarItemSettingsModal({
             <button
               type="button"
               onClick={handleSave}
-              className="h-9 touch:h-11 px-3.5 text-sm bg-primary hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors"
+              className="h-9 touch:h-11 px-3.5 text-sm bg-primary hover:bg-primary/90 text-white rounded-lg font-medium transition-colors"
             >
               {t('common:buttons.save', { defaultValue: 'Save' })}
             </button>
