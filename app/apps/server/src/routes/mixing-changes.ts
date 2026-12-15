@@ -1,8 +1,13 @@
+import { isConfirmed, refuseSettings } from './mixing-setting-access'
+import type { CheckPermission } from '../middleware/route-permissions'
 import {
   applyTracked,
+  getAppliedGroup,
+  getChange,
   getPreacherChannel,
   listChanges,
   listLocks,
+  type MixChange,
   MixingInputError,
   parseMixValues,
   resumeLocks,
@@ -101,25 +106,59 @@ async function applyAsTest(req: Request, userId: number | null) {
   return Response.json({ data: result }, { status: result.failed ? 502 : 200 })
 }
 
+/** An undo writes back what the changes replaced: it needs what writing them needs. */
+async function answerUndo(
+  req: Request,
+  changes: MixChange[],
+  undo: (options: {
+    force: boolean
+    userId: number | null
+  }) => Promise<UndoResult | null>,
+  checkPermission: CheckPermission,
+  userId: number | null,
+): Promise<Response> {
+  const body = await readBody(req)
+  const refused = refuseSettings(
+    changes.map((one) => one.change),
+    checkPermission,
+    isConfirmed(body),
+  )
+  if (refused) return refused
+  return undoAnswer(await undo({ force: body.force === true, userId }))
+}
+
 /** /api/mixing changes, undo, the operator's locks and the safety limits. */
 export async function answerMixingChanges(
   req: Request,
   url: URL,
   userId: number | null,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
-  const options = async () => ({
-    force: (await readBody(req)).force === true,
-    userId,
-  })
   const undoOne = /^POST \/api\/mixing\/changes\/(\d+)\/undo$/.exec(route)
-  if (undoOne)
-    return undoAnswer(await undoChange(Number(undoOne[1]), await options()))
-  const undoSet = /^POST \/api\/mixing\/changes\/groups\/([\w-]+)\/undo$/.exec(
+  if (undoOne) {
+    const id = Number(undoOne[1])
+    const change = getChange(id)
+    return answerUndo(
+      req,
+      change ? [change] : [],
+      (options) => undoChange(id, options),
+      checkPermission,
+      userId,
+    )
+  }
+  const groupId = /^POST \/api\/mixing\/changes\/groups\/([\w-]+)\/undo$/.exec(
     route,
-  )
-  if (undoSet?.[1])
-    return undoAnswer(await undoGroup(undoSet[1], await options()))
+  )?.[1]
+  if (groupId) {
+    return answerUndo(
+      req,
+      getAppliedGroup(groupId),
+      (options) => undoGroup(groupId, options),
+      checkPermission,
+      userId,
+    )
+  }
   switch (route) {
     case 'GET /api/mixing/changes':
       return Response.json({ data: pageOf(url) })
