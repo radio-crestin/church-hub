@@ -9,13 +9,16 @@ import {
  * A song on a phone shows its slides alone: the header at the top, the slides
  * with the live one marked, and the tab bar under them, always. No big
  * preview: while anything is live, a low bar docked above the tab bar holds a
- * small picture of it and previous / hide / next as icons, on the song, the
+ * small picture of it, its kind's icon and hide / previous / next as icons, on the song, the
  * songs list and the Bible, whichever tab is open. Its versions are a second tab beside the lyrics. A computer keeps its
  * preview. The phone's menu opens from the button at the left of every top
  * bar, or with a swipe from the left edge.
  */
 
-const PHONES = [{ name: 'iPhone', width: 390, height: 844 }]
+const PHONES = [
+  { name: 'iPhone', width: 390, height: 844 },
+  { name: 'Android', width: 360, height: 780 },
+]
 
 const VERSE_COUNT = 12
 const VERSES = Array.from(
@@ -90,14 +93,39 @@ test.describe('A song on a phone', () => {
       await expect(page.getByTestId('song-phone-stage')).toHaveCount(0)
       await expect(page.getByTestId('workspace-pinned')).toHaveCount(0)
       // The collapsed preview sits in the bar: a small picture of what is
-      // live, then previous / hide / next as icons with spoken names only.
+      // live, its kind's icon (the title spoken and a tooltip), then hide,
+      // previous and next as icons with spoken names only, next the biggest.
       await expect(page.getByTestId('song-phone-live-thumbnail')).toBeVisible()
-      for (const id of ['song-phone-prev', 'song-phone-next']) {
+      const content = page.getByTestId('song-phone-content')
+      await expect(content).toHaveAccessibleName(/E2E Song on a phone/)
+      await expect(content).toHaveAttribute('title', /E2E Song on a phone/)
+      const order = ['content', 'hide', 'prev', 'next']
+      const boxes = []
+      for (const name of order) {
+        const id = `song-phone-${name}`
         expect(await visibleText(page, id)).toBe('')
         const box = await page.getByTestId(id).boundingBox()
         expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
         expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+          phone.width,
+        )
+        boxes.push(box)
       }
+      const [, hide, prev, next] = boxes
+      // In that order, previous and next side by side.
+      for (let i = 1; i < boxes.length; i++) {
+        expect(boxes[i]?.x ?? 0).toBeGreaterThan(boxes[i - 1]?.x ?? 0)
+      }
+      expect(
+        (next?.x ?? 0) - ((prev?.x ?? 0) + (prev?.width ?? 0)),
+      ).toBeLessThanOrEqual(8)
+      expect(prev?.height ?? 0).toBeGreaterThan(hide?.height ?? 0)
+      expect(next?.height ?? 0).toBeGreaterThan(prev?.height ?? 0)
+      expect(next?.height ?? 0).toBeGreaterThanOrEqual(52)
+      await expect(page.getByTestId('song-phone-hide')).toHaveAccessibleName(
+        /Ascunde|Hide/,
+      )
       await expect(page.getByTestId('song-phone-prev')).toHaveAccessibleName(
         /Anterior|Previous/,
       )
@@ -106,7 +134,7 @@ test.describe('A song on a phone', () => {
       )
       // One low row.
       const bar = await page.getByTestId('song-phone-controls').boundingBox()
-      expect(bar?.height ?? 0).toBeLessThanOrEqual(58)
+      expect(bar?.height ?? 0).toBeLessThanOrEqual(62)
       await expect(page.locator('[data-testid^="workspace-tab-"]')).toHaveCount(
         0,
       )
