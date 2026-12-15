@@ -99,128 +99,126 @@ test.describe('Mixing settings', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test("a strip's settings come with what sets them and the live value", async ({
+  test("a strip's settings come with their live values, a setting written reaches the console (a wrong one refused), and a scene's override reaches it on air", async ({
     request,
   }) => {
-    const list = await settings(request, ch)
-    const own = list.filter((one) => one.target.kind === 'channel')
-    const byParam = new Map(own.map((one) => [one.param, one]))
-    for (const param of [
-      'mix/pan',
-      'preamp/trim',
-      'preamp/hpf',
-      'eq/1/g',
-      'eq/4/f',
-      'gate/thr',
-      'dyn/ratio',
-      'delay/time',
-      'mix/05/pan',
-    ]) {
-      expect(byParam.get(param), param).toMatchObject({
-        target: { kind: 'channel', number: CHANNEL },
-        address: `/${ch}/${param}`,
+    await test.step("a strip's settings come with what sets them and the live value", async () => {
+      const list = await settings(request, ch)
+      const own = list.filter((one) => one.target.kind === 'channel')
+      const byParam = new Map(own.map((one) => [one.param, one]))
+      for (const param of [
+        'mix/pan',
+        'preamp/trim',
+        'preamp/hpf',
+        'eq/1/g',
+        'eq/4/f',
+        'gate/thr',
+        'dyn/ratio',
+        'delay/time',
+        'mix/05/pan',
+      ]) {
+        expect(byParam.get(param), param).toMatchObject({
+          target: { kind: 'channel', number: CHANNEL },
+          address: `/${ch}/${param}`,
+        })
+      }
+      // The mute and the fader keep their own names.
+      expect(byParam.get('on')).toMatchObject({ address: `/${ch}/mix/on` })
+      expect(byParam.get('level')).toMatchObject({
+        address: `/${ch}/mix/fader`,
       })
-    }
-    // The mute and the fader keep their own names.
-    expect(byParam.get('on')).toMatchObject({ address: `/${ch}/mix/on` })
-    expect(byParam.get('level')).toMatchObject({ address: `/${ch}/mix/fader` })
-    expect(typeof byParam.get('on')?.value).toBe('boolean')
-    expect(
-      list.find((one) => one.address === `/${ch}/mix/05/level`),
-    ).toMatchObject({
-      target: { kind: 'send', channel: CHANNEL, bus: 5 },
-      param: 'level',
-    })
+      expect(typeof byParam.get('on')?.value).toBe('boolean')
+      expect(
+        list.find((one) => one.address === `/${ch}/mix/05/level`),
+      ).toMatchObject({
+        target: { kind: 'send', channel: CHANNEL, bus: 5 },
+        param: 'level',
+      })
 
-    const dcas = await settings(request, 'dca/1')
-    expect(dcas.find((one) => one.param === 'dca/1/fader')).toMatchObject({
-      target: { kind: 'console' },
-    })
-  })
-
-  test('a setting written reaches the console; a wrong one is refused', async ({
-    request,
-  }) => {
-    const res = await apply(request, [
-      setting('eq/1/g', 4.5),
-      setting('mix/pan', -40),
-      setting('dyn/on', 'ON'),
-      { target: { kind: 'console' }, param: 'dca/1/fader', value: -6 },
-    ])
-    expect(res.status(), await res.text()).toBe(200)
-    expect(await valueOf(request, ch, `/${ch}/eq/1/g`)).toBeCloseTo(4.5, 1)
-    expect(await valueOf(request, ch, `/${ch}/mix/pan`)).toBeCloseTo(-40, 0)
-    expect(await valueOf(request, ch, `/${ch}/dyn/on`)).toBe('ON')
-    expect(await valueOf(request, 'dca/1', '/dca/1/fader')).toBeCloseTo(-6, 0)
-
-    // A bus's `mix/01` is its matrix send, and links pair channels.
-    const more = await apply(request, [
-      {
-        target: { kind: 'bus', number: 16 },
-        param: 'mix/01/level',
-        value: -20,
-      },
-      {
+      const dcas = await settings(request, 'dca/1')
+      expect(dcas.find((one) => one.param === 'dca/1/fader')).toMatchObject({
         target: { kind: 'console' },
-        param: 'config/chlink/29-30',
-        value: 'OFF',
-      },
-    ])
-    expect(more.status(), await more.text()).toBe(200)
-    expect(
-      await valueOf(request, 'bus/16', '/bus/16/mix/01/level'),
-    ).toBeCloseTo(-20, 0)
-
-    for (const wrong of [
-      setting('eq/1/g', '4'),
-      setting('eq/9/g', 1),
-      setting('mix/fader', -10),
-      setting('dyn/on', 'MAYBE'),
-      { target: { kind: 'console' }, param: `${ch}/mix/pan`, value: 0 },
-      { target: { kind: 'console' }, param: '-action/initall', value: 1 },
-    ]) {
-      const refused = await apply(request, [wrong])
-      expect(refused.status(), JSON.stringify(wrong)).toBe(400)
-    }
-  })
-
-  test("a scene's setting override reaches the console on air; the default mix stays as it was", async ({
-    request,
-  }) => {
-    await createScene(request, SCENE)
-    await createScene(request, OTHER)
-    await switchScene(request, OTHER)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
-    const saved = await request.put('/api/mixing/mixes/default', {
-      data: { values: [setting('eq/1/g', 2)] },
+      })
     })
-    expect(saved.status(), await saved.text()).toBe(200)
-    await expect
-      .poll(() => valueOf(request, ch, `/${ch}/eq/1/g`))
-      .toBeCloseTo(2, 1)
+    await test.step('a setting written reaches the console; a wrong one is refused', async () => {
+      const res = await apply(request, [
+        setting('eq/1/g', 4.5),
+        setting('mix/pan', -40),
+        setting('dyn/on', 'ON'),
+        { target: { kind: 'console' }, param: 'dca/1/fader', value: -6 },
+      ])
+      expect(res.status(), await res.text()).toBe(200)
+      expect(await valueOf(request, ch, `/${ch}/eq/1/g`)).toBeCloseTo(4.5, 1)
+      expect(await valueOf(request, ch, `/${ch}/mix/pan`)).toBeCloseTo(-40, 0)
+      expect(await valueOf(request, ch, `/${ch}/dyn/on`)).toBe('ON')
+      expect(await valueOf(request, 'dca/1', '/dca/1/fader')).toBeCloseTo(-6, 0)
 
-    const override = await request.patch(
-      `/api/mixing/mixes/scene/${encodeURIComponent(SCENE)}`,
-      { data: { set: [setting('eq/1/g', -3), setting('gate/on', 'ON')] } },
-    )
-    expect(override.status(), await override.text()).toBe(200)
-    // Not on air: saved only.
-    expect(await valueOf(request, ch, `/${ch}/eq/1/g`)).toBeCloseTo(2, 1)
+      // A bus's `mix/01` is its matrix send, and links pair channels.
+      const more = await apply(request, [
+        {
+          target: { kind: 'bus', number: 16 },
+          param: 'mix/01/level',
+          value: -20,
+        },
+        {
+          target: { kind: 'console' },
+          param: 'config/chlink/29-30',
+          value: 'OFF',
+        },
+      ])
+      expect(more.status(), await more.text()).toBe(200)
+      expect(
+        await valueOf(request, 'bus/16', '/bus/16/mix/01/level'),
+      ).toBeCloseTo(-20, 0)
 
-    await switchScene(request, SCENE)
-    await expect
-      .poll(() => valueOf(request, ch, `/${ch}/eq/1/g`))
-      .toBeCloseTo(-3, 1)
-    expect(await valueOf(request, ch, `/${ch}/gate/on`)).toBe('ON')
+      for (const wrong of [
+        setting('eq/1/g', '4'),
+        setting('eq/9/g', 1),
+        setting('mix/fader', -10),
+        setting('dyn/on', 'MAYBE'),
+        { target: { kind: 'console' }, param: `${ch}/mix/pan`, value: 0 },
+        { target: { kind: 'console' }, param: '-action/initall', value: 1 },
+      ]) {
+        const refused = await apply(request, [wrong])
+        expect(refused.status(), JSON.stringify(wrong)).toBe(400)
+      }
+    })
+    await test.step("a scene's setting override reaches the console on air; the default mix stays as it was", async () => {
+      await createScene(request, SCENE)
+      await createScene(request, OTHER)
+      await switchScene(request, OTHER)
+      await request.post('/api/mixing/locks/resume', { data: { all: true } })
+      const saved = await request.put('/api/mixing/mixes/default', {
+        data: { values: [setting('eq/1/g', 2)] },
+      })
+      expect(saved.status(), await saved.text()).toBe(200)
+      await expect
+        .poll(() => valueOf(request, ch, `/${ch}/eq/1/g`))
+        .toBeCloseTo(2, 1)
 
-    const mixes = (await (await request.get('/api/mixing/mixes')).json())
-      .data as { scope: string; values: unknown[] }[]
-    const defaultMix = mixes.find((mix) => mix.scope === 'default')
-    expect(defaultMix?.values).toEqual([setting('eq/1/g', 2)])
+      const override = await request.patch(
+        `/api/mixing/mixes/scene/${encodeURIComponent(SCENE)}`,
+        { data: { set: [setting('eq/1/g', -3), setting('gate/on', 'ON')] } },
+      )
+      expect(override.status(), await override.text()).toBe(200)
+      // Not on air: saved only.
+      expect(await valueOf(request, ch, `/${ch}/eq/1/g`)).toBeCloseTo(2, 1)
 
-    await switchScene(request, OTHER)
-    await expect
-      .poll(() => valueOf(request, ch, `/${ch}/eq/1/g`))
-      .toBeCloseTo(2, 1)
+      await switchScene(request, SCENE)
+      await expect
+        .poll(() => valueOf(request, ch, `/${ch}/eq/1/g`))
+        .toBeCloseTo(-3, 1)
+      expect(await valueOf(request, ch, `/${ch}/gate/on`)).toBe('ON')
+
+      const mixes = (await (await request.get('/api/mixing/mixes')).json())
+        .data as { scope: string; values: unknown[] }[]
+      const defaultMix = mixes.find((mix) => mix.scope === 'default')
+      expect(defaultMix?.values).toEqual([setting('eq/1/g', 2)])
+
+      await switchScene(request, OTHER)
+      await expect
+        .poll(() => valueOf(request, ch, `/${ch}/eq/1/g`))
+        .toBeCloseTo(2, 1)
+    })
   })
 })

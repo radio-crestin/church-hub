@@ -95,118 +95,115 @@ test.describe('Next and Previous through a Bible topic', () => {
     await request.post('/api/presentation/clear-temporary')
   })
 
-  test('the arrows walk every verse of a passage, then the next passage, and back', async ({
+  test("a topic's passages walk verse by verse with the arrows, the server's step and a phone's bar, and clear past the end", async ({
     page,
     request,
   }) => {
-    await page.goto('/bible')
-    const panel = await openLoveTopic(page)
-    const passages = panel.getByTestId('bible-topic-passage')
+    await test.step("the arrows walk a topic's passages verse by verse, back, and past its end the screen clears", async () => {
+      await test.step('the arrows walk every verse of a passage, then the next passage, and back', async () => {
+        await page.goto('/bible')
+        const panel = await openLoveTopic(page)
+        const passages = panel.getByTestId('bible-topic-passage')
 
-    await presentPassage(page, 0)
-    await expect
-      .poll(() => onScreen(request))
-      .toEqual({
-        verse: '13:4',
-        passage: '13:4-8',
+        await presentPassage(page, 0)
+        await expect
+          .poll(() => onScreen(request))
+          .toEqual({
+            verse: '13:4',
+            passage: '13:4-8',
+          })
+        // The page follows the screen to the verse's chapter, where its arrows work.
+        await expect(liveVerseRow(page)).toHaveText('4')
+
+        // Before the topic's first verse there is nothing: it stays (stepped
+        // back into the chapter, 13:3, the next step would land on 13:4).
+        await page.keyboard.press('ArrowLeft')
+        await page.keyboard.press('ArrowRight')
+        await expect.poll(() => verseOnScreen(request)).toBe('13:5')
+
+        for (const verse of FIRST_PASSAGES.slice(2)) {
+          await page.keyboard.press('ArrowRight')
+          await expect.poll(() => verseOnScreen(request)).toBe(verse)
+        }
+        // The stepped-to passage is the topic's (its template follows it), the
+        // topic list marks it and the Bible list follows the screen.
+        await expect
+          .poll(() => onScreen(request))
+          .toEqual({
+            verse: '5:14',
+            passage: '5:13-14',
+          })
+        await expect(passages.nth(3)).toHaveAttribute('data-active', 'true')
+        await expect(liveVerseRow(page)).toHaveText('14')
+        await expect(
+          page.locator('[data-testid="live-preview"]:visible').first(),
+        ).toContainText('5:14', { timeout: 15000 })
+
+        // Back across the boundaries: a passage's first verse goes to the
+        // previous passage's last.
+        for (const verse of [...FIRST_PASSAGES].reverse().slice(1, 5)) {
+          await page.keyboard.press('ArrowLeft')
+          await expect.poll(() => verseOnScreen(request)).toBe(verse)
+        }
+        await expect
+          .poll(() => onScreen(request))
+          .toEqual({
+            verse: '13:8',
+            passage: '13:4-8',
+          })
+        await expect(passages.first()).toHaveAttribute('data-active', 'true')
+        await expect(liveVerseRow(page)).toHaveText('8')
       })
-    // The page follows the screen to the verse's chapter, where its arrows work.
-    await expect(liveVerseRow(page)).toHaveText('4')
+      await test.step('past the topic’s last verse the screen clears', async () => {
+        await request.post('/api/presentation/clear-temporary')
+        await page.goto('/bible')
+        const panel = await openLoveTopic(page)
+        const passages = panel.getByTestId('bible-topic-passage')
+        const last = (await passages.count()) - 1
 
-    // Before the topic's first verse there is nothing: it stays (stepped
-    // back into the chapter, 13:3, the next step would land on 13:4).
-    await page.keyboard.press('ArrowLeft')
-    await page.keyboard.press('ArrowRight')
-    await expect.poll(() => verseOnScreen(request)).toBe('13:5')
+        await presentPassage(page, last)
+        await expect.poll(() => verseOnScreen(request)).toBe('4:7')
+        await expect(liveVerseRow(page)).toHaveText('7')
 
-    for (const verse of FIRST_PASSAGES.slice(2)) {
-      await page.keyboard.press('ArrowRight')
-      await expect.poll(() => verseOnScreen(request)).toBe(verse)
-    }
-    // The stepped-to passage is the topic's (its template follows it), the
-    // topic list marks it and the Bible list follows the screen.
-    await expect
-      .poll(() => onScreen(request))
-      .toEqual({
-        verse: '5:14',
-        passage: '5:13-14',
+        await page.keyboard.press('ArrowRight')
+        await expect.poll(() => onScreen(request)).toBeNull()
       })
-    await expect(passages.nth(3)).toHaveAttribute('data-active', 'true')
-    await expect(liveVerseRow(page)).toHaveText('14')
-    await expect(
-      page.locator('[data-testid="live-preview"]:visible').first(),
-    ).toContainText('5:14', { timeout: 15000 })
+    })
+    await test.step("the server's step and a phone's bottom bar walk the topic too", async () => {
+      await request.post('/api/presentation/clear-temporary')
+      await test.step('the control room, MIDI and remotes (the server’s step) follow the topic too', async () => {
+        await page.goto('/bible')
+        await openLoveTopic(page)
+        await presentPassage(page, 0)
+        await expect.poll(() => verseOnScreen(request)).toBe('13:4')
 
-    // Back across the boundaries: a passage's first verse goes to the
-    // previous passage's last.
-    for (const verse of [...FIRST_PASSAGES].reverse().slice(1, 5)) {
-      await page.keyboard.press('ArrowLeft')
-      await expect.poll(() => verseOnScreen(request)).toBe(verse)
-    }
-    await expect
-      .poll(() => onScreen(request))
-      .toEqual({
-        verse: '13:8',
-        passage: '13:4-8',
+        for (let step = 0; step < 5; step++) await navigate(request, 'next')
+        await expect
+          .poll(() => onScreen(request))
+          .toEqual({
+            verse: '16:14',
+            passage: '16:14-14',
+          })
+        await navigate(request, 'prev')
+        await expect.poll(() => verseOnScreen(request)).toBe('13:8')
       })
-    await expect(passages.first()).toHaveAttribute('data-active', 'true')
-    await expect(liveVerseRow(page)).toHaveText('8')
-  })
+      await test.step('on a phone, the bottom bar’s Next walks the topic the same way', async () => {
+        await request.post('/api/presentation/clear-temporary')
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto('/bible')
+        await page.getByTestId('workspace-tab-topics').click()
+        await openLoveTopic(page)
+        await presentPassage(page, 0)
+        await expect.poll(() => verseOnScreen(request)).toBe('13:4')
 
-  test('past the topic’s last verse the screen clears', async ({
-    page,
-    request,
-  }) => {
-    await page.goto('/bible')
-    const panel = await openLoveTopic(page)
-    const passages = panel.getByTestId('bible-topic-passage')
-    const last = (await passages.count()) - 1
-
-    await presentPassage(page, last)
-    await expect.poll(() => verseOnScreen(request)).toBe('4:7')
-    await expect(liveVerseRow(page)).toHaveText('7')
-
-    await page.keyboard.press('ArrowRight')
-    await expect.poll(() => onScreen(request)).toBeNull()
-  })
-
-  test('the control room, MIDI and remotes (the server’s step) follow the topic too', async ({
-    page,
-    request,
-  }) => {
-    await page.goto('/bible')
-    await openLoveTopic(page)
-    await presentPassage(page, 0)
-    await expect.poll(() => verseOnScreen(request)).toBe('13:4')
-
-    for (let step = 0; step < 5; step++) await navigate(request, 'next')
-    await expect
-      .poll(() => onScreen(request))
-      .toEqual({
-        verse: '16:14',
-        passage: '16:14-14',
+        const next = page.getByTestId('bible-phone-next')
+        for (const verse of FIRST_PASSAGES.slice(1, 7)) {
+          await next.click()
+          await expect.poll(() => verseOnScreen(request)).toBe(verse)
+        }
+        await page.getByTestId('bible-phone-prev').click()
+        await expect.poll(() => verseOnScreen(request)).toBe('16:14')
       })
-    await navigate(request, 'prev')
-    await expect.poll(() => verseOnScreen(request)).toBe('13:8')
-  })
-
-  test('on a phone, the bottom bar’s Next walks the topic the same way', async ({
-    page,
-    request,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/bible')
-    await page.getByTestId('workspace-tab-topics').click()
-    await openLoveTopic(page)
-    await presentPassage(page, 0)
-    await expect.poll(() => verseOnScreen(request)).toBe('13:4')
-
-    const next = page.getByTestId('bible-phone-next')
-    for (const verse of FIRST_PASSAGES.slice(1, 7)) {
-      await next.click()
-      await expect.poll(() => verseOnScreen(request)).toBe(verse)
-    }
-    await page.getByTestId('bible-phone-prev').click()
-    await expect.poll(() => verseOnScreen(request)).toBe('16:14')
+    })
   })
 })

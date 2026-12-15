@@ -127,103 +127,107 @@ test.describe
       await s3.stop()
     })
 
-    test('a device revoked while the library is still uploading is refused before the upload ends', async ({
-      request,
-    }) => {
-      const minted = await request.post('/api/sync/cloud/devices', {
-        data: { userId: earlyUserId, name: 'Early phone' },
-      })
-      expect(minted.status()).toBe(201)
-      const device = (await minted.json()).data as Device & { deviceId: string }
-
-      const revoked = await request.delete(
-        `/api/sync/cloud/devices/${device.deviceId}`,
-      )
-      expect(revoked.ok()).toBe(true)
-      expect((await askPath(churchId, device.token)).status).toBe(401)
-      // The server's writes go one at a time: the path move waited for the
-      // chunk in flight, not for the whole upload.
-      const status = await (await request.get('/api/sync/status')).json()
-      expect(status.data.pendingCount).toBeGreaterThan(0)
-    })
-
-    test('removing a user signs out their device, which never learns the new path', async ({
+    test('a revoked device, or a removed or deactivated user’s, is refused and never learns the new path; reactivating does not bring it back', async ({
       page,
       request,
     }) => {
-      const name = `E2E Removed ${Date.now()}`
-      const removed = await addUserWithDevice(request, name)
-      const stays = await addUserWithDevice(request, `E2E Stays ${Date.now()}`)
-      const before = await askPath(churchId, removed.device.token)
-      expect(before).toEqual({ status: 200, readUrl: removed.device.readUrl })
+      await test.step('a device revoked while the library is still uploading is refused before the upload ends', async () => {
+        const minted = await request.post('/api/sync/cloud/devices', {
+          data: { userId: earlyUserId, name: 'Early phone' },
+        })
+        expect(minted.status()).toBe(201)
+        const device = (await minted.json()).data as Device & {
+          deviceId: string
+        }
 
-      await setAppLanguage(page, 'en')
-      await openUserMenu(page, name)
-      await page.getByRole('button', { name: 'Delete', exact: true }).click()
-      const confirm = page.getByTestId('user-delete-confirm')
-      await expect(confirm.getByTestId('user-devices-signed-out')).toHaveText(
-        'This device will be signed out. Add it again to reconnect.',
-      )
-      await confirm.getByRole('button', { name: 'Delete', exact: true }).click()
-      await expect(
-        page.getByTestId('user-card').filter({ hasText: name }),
-      ).toHaveCount(0)
-
-      // Refused for reads and writes; the old path is gone. The server signs
-      // the device out after answering: the library may still be uploading.
-      await expectSignedOut(removed.device.token)
-      expect(await phoneWrite(churchId, removed.device.token)).toBe(401)
-      expect((await fetch(`${before.readUrl}/head.json`)).status).toBe(404)
-
-      // Everyone else, the PC included, reads from the new path.
-      const moved = await askPath(churchId, stays.device.token)
-      expect(moved.status).toBe(200)
-      expect(moved.readUrl).not.toBe(before.readUrl)
-      expect((await fetch(`${moved.readUrl}/head.json`)).status).toBe(200)
-      const another = await request.post('/api/sync/cloud/devices', {
-        data: { userId: stays.userId, name: 'Second phone' },
+        const revoked = await request.delete(
+          `/api/sync/cloud/devices/${device.deviceId}`,
+        )
+        expect(revoked.ok()).toBe(true)
+        expect((await askPath(churchId, device.token)).status).toBe(401)
+        // The server's writes go one at a time: the path move waited for the
+        // chunk in flight, not for the whole upload.
+        const status = await (await request.get('/api/sync/status')).json()
+        expect(status.data.pendingCount).toBeGreaterThan(0)
       })
-      expect((await another.json()).data.readUrl).toBe(moved.readUrl)
-    })
+      await test.step('removing a user signs out their device, which never learns the new path', async () => {
+        const name = `E2E Removed ${Date.now()}`
+        const removed = await addUserWithDevice(request, name)
+        const stays = await addUserWithDevice(
+          request,
+          `E2E Stays ${Date.now()}`,
+        )
+        const before = await askPath(churchId, removed.device.token)
+        expect(before).toEqual({ status: 200, readUrl: removed.device.readUrl })
 
-    test('deactivating a user asks first, signs out their device, and reactivating does not bring it back', async ({
-      page,
-      request,
-    }) => {
-      const name = `E2E Deactivated ${Date.now()}`
-      const { userId, device } = await addUserWithDevice(request, name)
+        await setAppLanguage(page, 'en')
+        await openUserMenu(page, name)
+        await page.getByRole('button', { name: 'Delete', exact: true }).click()
+        const confirm = page.getByTestId('user-delete-confirm')
+        await expect(confirm.getByTestId('user-devices-signed-out')).toHaveText(
+          'This device will be signed out. Add it again to reconnect.',
+        )
+        await confirm
+          .getByRole('button', { name: 'Delete', exact: true })
+          .click()
+        await expect(
+          page.getByTestId('user-card').filter({ hasText: name }),
+        ).toHaveCount(0)
 
-      await setAppLanguage(page, 'en')
-      const card = await openUserMenu(page, name)
-      await page
-        .getByRole('button', { name: 'Deactivate', exact: true })
-        .click()
-      const confirm = page.getByTestId('user-deactivate-confirm')
-      await expect(confirm).toContainText(
-        `“${name}” will no longer be able to sign in.`,
-      )
-      await expect(confirm.getByTestId('user-devices-signed-out')).toBeVisible()
-      await confirm
-        .getByRole('button', { name: 'Deactivate', exact: true })
-        .click()
-      await expect(card).toContainText('Inactive')
+        // Refused for reads and writes; the old path is gone. The server signs
+        // the device out after answering: the library may still be uploading.
+        await expectSignedOut(removed.device.token)
+        expect(await phoneWrite(churchId, removed.device.token)).toBe(401)
+        expect((await fetch(`${before.readUrl}/head.json`)).status).toBe(404)
 
-      await expectSignedOut(device.token)
-      expect(await phoneWrite(churchId, device.token)).toBe(401)
-
-      const reactivated = await request.put(`/api/users/${userId}`, {
-        data: { isActive: true },
+        // Everyone else, the PC included, reads from the new path.
+        const moved = await askPath(churchId, stays.device.token)
+        expect(moved.status).toBe(200)
+        expect(moved.readUrl).not.toBe(before.readUrl)
+        expect((await fetch(`${moved.readUrl}/head.json`)).status).toBe(200)
+        const another = await request.post('/api/sync/cloud/devices', {
+          data: { userId: stays.userId, name: 'Second phone' },
+        })
+        expect((await another.json()).data.readUrl).toBe(moved.readUrl)
       })
-      expect(reactivated.ok()).toBe(true)
-      await request.post('/api/sync/now')
-      expect((await askPath(churchId, device.token)).status).toBe(401)
+      await test.step('deactivating a user asks first, signs out their device, and reactivating does not bring it back', async () => {
+        const name = `E2E Deactivated ${Date.now()}`
+        const { userId, device } = await addUserWithDevice(request, name)
 
-      // With no device left, deactivating asks nothing more.
-      await openUserMenu(page, name)
-      await page
-        .getByRole('button', { name: 'Deactivate', exact: true })
-        .click()
-      await expect(page.getByTestId('user-deactivate-confirm')).toHaveCount(0)
-      await expect(card).toContainText('Inactive')
+        await setAppLanguage(page, 'en')
+        const card = await openUserMenu(page, name)
+        await page
+          .getByRole('button', { name: 'Deactivate', exact: true })
+          .click()
+        const confirm = page.getByTestId('user-deactivate-confirm')
+        await expect(confirm).toContainText(
+          `“${name}” will no longer be able to sign in.`,
+        )
+        await expect(
+          confirm.getByTestId('user-devices-signed-out'),
+        ).toBeVisible()
+        await confirm
+          .getByRole('button', { name: 'Deactivate', exact: true })
+          .click()
+        await expect(card).toContainText('Inactive')
+
+        await expectSignedOut(device.token)
+        expect(await phoneWrite(churchId, device.token)).toBe(401)
+
+        const reactivated = await request.put(`/api/users/${userId}`, {
+          data: { isActive: true },
+        })
+        expect(reactivated.ok()).toBe(true)
+        await request.post('/api/sync/now')
+        expect((await askPath(churchId, device.token)).status).toBe(401)
+
+        // With no device left, deactivating asks nothing more.
+        await openUserMenu(page, name)
+        await page
+          .getByRole('button', { name: 'Deactivate', exact: true })
+          .click()
+        await expect(page.getByTestId('user-deactivate-confirm')).toHaveCount(0)
+        await expect(card).toContainText('Inactive')
+      })
     })
   })

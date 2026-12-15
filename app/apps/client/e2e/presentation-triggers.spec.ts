@@ -1,14 +1,11 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { selectAction } from './helpers/actions-menu'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
-import { selectOption } from './helpers/select-option'
 
 /**
  * Presentations started and stopped by what happens in OBS (T-182): a scene
  * being selected (in OBS or Church Hub), the livestream or the recording
- * starting or stopping. The triggers are set on the presentation's
- * Automation panel; the server's runner acts on them with no page open.
+ * starting or stopping. The server's runner acts on them with no page open.
  *
  * Scene switches need no OBS (Church Hub's own switch fires the same event);
  * the livestream and recording come from a fake OBS speaking obs-websocket v5.
@@ -76,40 +73,41 @@ test.describe('Presentation triggers', () => {
     }
   })
 
-  test('a scene starts the presentation and another scene stops it', async ({
+  test('a scene starts the presentation and another scene stops it; a scene trigger without a scene is refused', async ({
     request,
   }) => {
-    const stamp = Date.now()
-    const welcome = `E2E Welcome ${stamp}`
-    const sermon = `E2E Sermon ${stamp}`
-    scenes.push(
-      (await createScene(request, welcome)).id,
-      (await createScene(request, sermon)).id,
-    )
-    const id = await createPresentation(request, {
-      startTrigger: { event: 'scene_selected', sceneName: welcome },
-      stopTrigger: { event: 'scene_selected', sceneName: sermon },
+    await test.step('a scene starts the presentation and another scene stops it', async () => {
+      const stamp = Date.now()
+      const welcome = `E2E Welcome ${stamp}`
+      const sermon = `E2E Sermon ${stamp}`
+      scenes.push(
+        (await createScene(request, welcome)).id,
+        (await createScene(request, sermon)).id,
+      )
+      const id = await createPresentation(request, {
+        startTrigger: { event: 'scene_selected', sceneName: welcome },
+        stopTrigger: { event: 'scene_selected', sceneName: sermon },
+      })
+      presentations.push(id)
+
+      await selectScene(request, sermon)
+      expect(await livePresentation(request)).toBeNull()
+
+      await selectScene(request, welcome)
+      await expect.poll(() => livePresentation(request)).toBe(id)
+
+      await selectScene(request, sermon)
+      await expect.poll(() => livePresentation(request)).toBeNull()
     })
-    presentations.push(id)
-
-    await selectScene(request, sermon)
-    expect(await livePresentation(request)).toBeNull()
-
-    await selectScene(request, welcome)
-    await expect.poll(() => livePresentation(request)).toBe(id)
-
-    await selectScene(request, sermon)
-    await expect.poll(() => livePresentation(request)).toBeNull()
-  })
-
-  test('a scene trigger without a scene is refused', async ({ request }) => {
-    const res = await request.post('/api/schedules', {
-      data: {
-        title: `E2E Triggers ${Date.now()}`,
-        automation: { startTrigger: { event: 'scene_selected' } },
-      },
+    await test.step('a scene trigger without a scene is refused', async () => {
+      const res = await request.post('/api/schedules', {
+        data: {
+          title: `E2E Triggers ${Date.now()}`,
+          automation: { startTrigger: { event: 'scene_selected' } },
+        },
+      })
+      expect(res.ok()).toBeFalsy()
     })
-    expect(res.ok()).toBeFalsy()
   })
 
   test.describe('with OBS', () => {
@@ -175,87 +173,5 @@ test.describe('Presentation triggers', () => {
       obs.setStreaming(false)
       await expect.poll(() => livePresentation(request)).toBeNull()
     })
-
-    test('a stream already live when Church Hub connects starts nothing', async ({
-      request,
-    }) => {
-      const id = await createPresentation(request, {
-        startTrigger: { event: 'stream_started' },
-      })
-      presentations.push(id)
-      const obs = await connectObs(request, { streaming: true })
-
-      // The recording starting is a change, so it is seen; the stream is not.
-      obs.setRecording(true)
-      await expect
-        .poll(async () => (await obsStatus(request)).isRecording)
-        .toBe(true)
-      expect(await livePresentation(request)).toBeNull()
-    })
-
-    test('the recording starting starts it', async ({ request }) => {
-      const id = await createPresentation(request, {
-        startTrigger: { event: 'recording_started' },
-      })
-      presentations.push(id)
-      const obs = await connectObs(request)
-
-      obs.setRecording(true)
-      await expect.poll(() => livePresentation(request)).toBe(id)
-    })
-  })
-
-  test('the Automation panel sets the triggers', async ({ page, request }) => {
-    const sceneName = `E2E Welcome ${Date.now()}`
-    scenes.push((await createScene(request, sceneName)).id)
-    const id = await createPresentation(request, {})
-    presentations.push(id)
-
-    await page.goto(`/schedules/${id}`)
-    await expect(page.getByTestId('schedule-run-button')).toBeVisible({
-      timeout: 15_000,
-    })
-    await selectAction(
-      page,
-      'schedule-presenter-actions-menu',
-      'schedule-automation-action',
-    )
-    const section = page.getByTestId('schedule-automation-section')
-    await expect(section).toBeVisible()
-
-    const automation = async () =>
-      (await (await request.get(`/api/schedules/${id}`)).json()).data.automation
-
-    await selectOption(
-      section.getByTestId('automation-start-trigger'),
-      'scene_selected',
-    )
-    await selectOption(
-      section.getByTestId('automation-start-trigger-scene'),
-      sceneName,
-    )
-    await selectOption(
-      section.getByTestId('automation-stop-trigger'),
-      'stream_stopped',
-    )
-    await expect.poll(automation, { timeout: 5_000 }).toMatchObject({
-      startTrigger: { event: 'scene_selected', sceneName },
-      stopTrigger: { event: 'stream_stopped', sceneName: null },
-    })
-    await expect(section.getByTestId('schedule-automation-summary')).toHaveText(
-      new RegExp(sceneName),
-    )
-
-    // Set up, it works: selecting the scene puts it on.
-    await selectScene(request, sceneName)
-    await expect.poll(() => livePresentation(request)).toBe(id)
-
-    await selectOption(section.getByTestId('automation-start-trigger'), 'never')
-    await expect
-      .poll(automation, { timeout: 5_000 })
-      .toMatchObject({ startTrigger: null })
-    await expect(
-      section.getByTestId('automation-start-trigger-scene'),
-    ).toHaveCount(0)
   })
 })

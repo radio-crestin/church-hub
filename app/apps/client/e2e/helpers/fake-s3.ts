@@ -22,9 +22,7 @@ const etagOf = (body: Buffer) =>
  * Like the church bucket's CORS rule, a page may PUT a presigned upload
  * (preflight answered); a sent sha256 checksum is checked (400 BadDigest),
  * each object keeps its Content-Type, GET answers a Range, and a PUT with
- * x-amz-copy-source copies. `writeStatus` takes the store down for writes,
- * `acceptedAccessKey` refuses writes signed with any other key; `writes`
- * keeps every stored PUT in order.
+ * x-amz-copy-source copies. `writes` keeps every stored PUT in order.
  */
 export class FakeS3 {
   readonly objects = new Map<string, Buffer>()
@@ -66,10 +64,6 @@ export class FakeS3 {
   readonly statuses = new Map<string, number>()
   /** Refuse PUT and DELETE unsigned (anonymous writes): no Authorization header, no presigned query. */
   signedWritesOnly = false
-  /** Every PUT and DELETE answered with this HTTP status: a store that is down. */
-  writeStatus: number | null = null
-  /** Writes signed with another access key id are refused (403), when set. */
-  acceptedAccessKey: string | null = null
   /** Every object a PUT stored, in order, with the body it stored then. */
   readonly writes: { path: string; body: Buffer }[] = []
   /** Multipart uploads in progress, by upload id: their key and parts. */
@@ -221,21 +215,6 @@ export class FakeS3 {
     if (write && this.signedWritesOnly && !signed) {
       res.writeHead(403).end()
       return
-    }
-    if (write && this.writeStatus) {
-      res.writeHead(this.writeStatus).end()
-      return
-    }
-    if (write && this.acceptedAccessKey) {
-      // Presigned (X-Amz-Credential) or signed (Authorization: …Credential=).
-      const credential =
-        search.get('X-Amz-Credential') ??
-        req.headers.authorization?.match(/Credential=([^,\s]+)/)?.[1] ??
-        ''
-      if (credential.split('/')[0] !== this.acceptedAccessKey) {
-        res.writeHead(403).end()
-        return
-      }
     }
     if (req.method === 'PUT') {
       const chunks: Buffer[] = []

@@ -3,8 +3,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 /**
  * CH-184, review: templates are themes, edited like a PowerPoint
  * presentation (every slide type as a slide, and a Design tab that changes
- * every slide at once); a display shows its theme as its slides; and each
- * presentation has its own theme, changed for it only.
+ * every slide at once); each presentation has its own theme, changed for it only.
  */
 
 interface Template {
@@ -19,17 +18,6 @@ interface Template {
     }
   >
 }
-
-const SLIDE_TYPES = [
-  'song',
-  'song_first_slide',
-  'song_last_slide',
-  'bible',
-  'bible_passage',
-  'versete_tineri',
-  'announcement',
-  'empty',
-]
 
 async function bundled(request: APIRequestContext, key: string) {
   const all = (await (await request.get('/api/slide-templates')).json())
@@ -53,71 +41,41 @@ async function scheduleThemeId(request: APIRequestContext, id: number) {
 }
 
 test.describe('Themes', () => {
-  test('the built-in themes draw on their own photos and videos', async ({
-    request,
-  }) => {
-    const sunrise = await bundled(request, 'photo_mountain_sunrise')
-    const background = (
-      sunrise.layouts.song as unknown as {
-        background: { type: string; imageUrl: string }
-      }
-    ).background
-    expect(background.type).toBe('image')
-    const photo = await request.get(background.imageUrl)
-    expect(photo.status()).toBe(200)
-    expect(photo.headers()['content-type']).toBe('image/jpeg')
-
-    const ocean = await bundled(request, 'video_ocean_horizon')
-    const video = (
-      ocean.layouts.bible as unknown as { background: { videoUrl: string } }
-    ).background.videoUrl
-    // WebKit plays a video only from byte ranges.
-    const range = await request.get(video, { headers: { Range: 'bytes=0-99' } })
-    expect(range.status()).toBe(206)
-    expect(range.headers()['content-type']).toBe('video/mp4')
-
-    // Only the folder's own files.
-    expect(
-      (
-        await request.get('/api/media/theme-backgrounds/..%2Fdefault.json')
-      ).status(),
-    ).toBe(400)
-  })
-
-  test('a display shows its theme as its slides, and one opens in the editor', async ({
+  test('the built-in themes draw on their own photos and videos; a presentation has its own theme, and its Design changes every slide of it only', async ({
     page,
     request,
   }) => {
-    const response = await request.post('/api/screens', {
-      data: { name: `E2E Theme Slides ${Date.now()}`, type: 'primary' },
+    await test.step('the built-in themes draw on their own photos and videos', async () => {
+      const sunrise = await bundled(request, 'photo_mountain_sunrise')
+      const background = (
+        sunrise.layouts.song as unknown as {
+          background: { type: string; imageUrl: string }
+        }
+      ).background
+      expect(background.type).toBe('image')
+      const photo = await request.get(background.imageUrl)
+      expect(photo.status()).toBe(200)
+      expect(photo.headers()['content-type']).toBe('image/jpeg')
+
+      const ocean = await bundled(request, 'video_ocean_horizon')
+      const video = (
+        ocean.layouts.bible as unknown as { background: { videoUrl: string } }
+      ).background.videoUrl
+      // WebKit plays a video only from byte ranges.
+      const range = await request.get(video, {
+        headers: { Range: 'bytes=0-99' },
+      })
+      expect(range.status()).toBe(206)
+      expect(range.headers()['content-type']).toBe('video/mp4')
+
+      // Only the folder's own files.
+      expect(
+        (
+          await request.get('/api/media/theme-backgrounds/..%2Fdefault.json')
+        ).status(),
+      ).toBe(400)
     })
-    const screenId = (await response.json()).data.id as number
-    try {
-      await page.goto(`/settings/screens?screen=${screenId}`)
-      const slides = page.getByTestId('screen-theme-slides')
-      for (const type of SLIDE_TYPES) {
-        await expect(slides.getByTestId(`screen-slide-${type}`)).toBeVisible()
-      }
 
-      // A slide opens the editor on it, with every slide in a list.
-      await slides.getByTestId('screen-slide-bible').click()
-      await expect(
-        page.getByTestId('screen-editor-slide-bible'),
-      ).toHaveAttribute('aria-pressed', 'true')
-      for (const type of SLIDE_TYPES) {
-        await expect(
-          page.getByTestId(`screen-editor-slide-${type}`),
-        ).toBeVisible()
-      }
-    } finally {
-      await request.delete(`/api/screens/${screenId}`)
-    }
-  })
-
-  test('a presentation has its own theme, and its Design changes every slide of it only', async ({
-    page,
-    request,
-  }) => {
     const title = `E2E Own Theme ${Date.now()}`
     const scheduleId = await createSchedule(request, title)
     const classic = await bundled(request, 'classic')

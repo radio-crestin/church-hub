@@ -201,133 +201,131 @@ test.afterAll(async () => {
   await s3.stop()
 })
 
-test('an Apple account deletes itself: confirmed with Apple, its grant revoked, its church kept', async () => {
-  const account = {
-    sub: `000123.delete.${RUN}`,
-    email: `delete.${RUN}@example.com`,
-  }
-  const ticket = appleTicket(account)
-  const name = `E2E Deleted Owner ${RUN}`
-  const church = await foundChurch(ticket, name)
-  const browser = await appleSession(account)
-  expect(await sessionStatus(browser)).toBe(200)
+test('an account is deleted only when the same account confirms it: Apple’s grant revoked, Google alike, one email one account, and by Apple’s notifications; every church keeps its data', async () => {
+  await test.step('an Apple account deletes itself: confirmed with Apple, its grant revoked, its church kept', async () => {
+    const account = {
+      sub: `000123.delete.${RUN}`,
+      email: `delete.${RUN}@example.com`,
+    }
+    const ticket = appleTicket(account)
+    const name = `E2E Deleted Owner ${RUN}`
+    const church = await foundChurch(ticket, name)
+    const browser = await appleSession(account)
+    expect(await sessionStatus(browser)).toBe(200)
 
-  const url = await startDeletion(ticket)
-  expect(url).toContain(`${service.url}/sync/auth/start?flow=`)
-  apple.account = account
-  const revokedBefore = apple.revoked.length
-  const answer = await confirmWithApple(url)
-  expect(answer.get('nonce')).toBe(NONCE)
-  expect(answer.get('deleted')).toBe('1')
-  expect(answer.get('appleRevoke')).toBeNull()
-  expect(answer.get('ticket')).toBeNull()
+    const url = await startDeletion(ticket)
+    expect(url).toContain(`${service.url}/sync/auth/start?flow=`)
+    apple.account = account
+    const revokedBefore = apple.revoked.length
+    const answer = await confirmWithApple(url)
+    expect(answer.get('nonce')).toBe(NONCE)
+    expect(answer.get('deleted')).toBe('1')
+    expect(answer.get('appleRevoke')).toBeNull()
+    expect(answer.get('ticket')).toBeNull()
 
-  // Apple's grant is revoked with the refresh token the confirming sign-in left.
-  expect(apple.revoked.slice(revokedBefore)).toEqual([
-    {
-      token: expect.stringMatching(/^apple-refresh-/),
-      hint: 'refresh_token',
-      clientId: APPLE_SERVICES_ID,
-    },
-  ])
-  // The account is gone: its sessions, its churches, the device it opened.
-  expect(await sessionStatus(browser)).toBe(401)
-  await browser.dispose()
-  expect(await churchesOf(appleTicket(account))).toEqual([])
-  expect(await deviceStatus(church.churchId, church.token)).toBe(401)
+    // Apple's grant is revoked with the refresh token the confirming sign-in left.
+    expect(apple.revoked.slice(revokedBefore)).toEqual([
+      {
+        token: expect.stringMatching(/^apple-refresh-/),
+        hint: 'refresh_token',
+        clientId: APPLE_SERVICES_ID,
+      },
+    ])
+    // The account is gone: its sessions, its churches, the device it opened.
+    expect(await sessionStatus(browser)).toBe(401)
+    await browser.dispose()
+    expect(await churchesOf(appleTicket(account))).toEqual([])
+    expect(await deviceStatus(church.churchId, church.token)).toBe(401)
 
-  // The church stays, ownerless, for a super admin to find.
-  const found = await churchesOf(await adminTicket(), name)
-  expect(found.map((one) => one.churchId)).toEqual([church.churchId])
-})
+    // The church stays, ownerless, for a super admin to find.
+    const found = await churchesOf(await adminTicket(), name)
+    expect(found.map((one) => one.churchId)).toEqual([church.churchId])
+  })
+  await test.step('only the same account confirms a deletion; another one changes nothing', async () => {
+    const account = {
+      sub: `000123.keep.${RUN}`,
+      email: `keep.${RUN}@example.com`,
+    }
+    const ticket = appleTicket(account)
+    const church = await foundChurch(ticket, `E2E Kept Owner ${RUN}`)
+    const url = await startDeletion(ticket)
+    apple.account = {
+      sub: `000123.someone.${RUN}`,
+      email: `someone.${RUN}@example.com`,
+    }
+    const revokedBefore = apple.revoked.length
 
-test('only the same account confirms a deletion; another one changes nothing', async () => {
-  const account = {
-    sub: `000123.keep.${RUN}`,
-    email: `keep.${RUN}@example.com`,
-  }
-  const ticket = appleTicket(account)
-  const church = await foundChurch(ticket, `E2E Kept Owner ${RUN}`)
-  const url = await startDeletion(ticket)
-  apple.account = {
-    sub: `000123.someone.${RUN}`,
-    email: `someone.${RUN}@example.com`,
-  }
-  const revokedBefore = apple.revoked.length
+    const answer = await confirmWithApple(url)
+    expect(answer.get('error')).toBe('wrong_account')
+    expect(answer.get('deleted')).toBeNull()
+    expect(apple.revoked.length).toBe(revokedBefore)
+    expect(await churchesOf(ticket)).toEqual([
+      expect.objectContaining({ churchId: church.churchId, isOwner: true }),
+    ])
+  })
+  await test.step('a Google account deletes itself the same way, with nothing to revoke', async () => {
+    const account = {
+      sub: `google-delete-${RUN}`,
+      email: `google.delete.${RUN}@example.com`,
+    }
+    const ticket = mintOwnerTicket(account)
+    await foundChurch(ticket, `E2E Google Owner ${RUN}`)
+    const url = await startDeletion(ticket)
+    google.account = account
+    const revokedBefore = apple.revoked.length
 
-  const answer = await confirmWithApple(url)
-  expect(answer.get('error')).toBe('wrong_account')
-  expect(answer.get('deleted')).toBeNull()
-  expect(apple.revoked.length).toBe(revokedBefore)
-  expect(await churchesOf(ticket)).toEqual([
-    expect.objectContaining({ churchId: church.churchId, isOwner: true }),
-  ])
-})
+    const answer = await confirmWithGoogle(url)
+    expect(answer.get('deleted')).toBe('1')
+    expect(apple.revoked.length).toBe(revokedBefore)
+    expect(await churchesOf(ticket)).toEqual([])
+  })
+  await test.step('one email is one account: deleting it through Apple ends its ownership through Google too', async () => {
+    const email = `both.${RUN}@example.com`
+    const viaGoogle = mintOwnerTicket({ sub: `google-both-${RUN}`, email })
+    await foundChurch(viaGoogle, `E2E Both Owner ${RUN}`)
+    const viaApple = { sub: `000123.both.${RUN}`, email }
+    const url = await startDeletion(appleTicket(viaApple))
+    apple.account = viaApple
 
-test('a Google account deletes itself the same way, with nothing to revoke', async () => {
-  const account = {
-    sub: `google-delete-${RUN}`,
-    email: `google.delete.${RUN}@example.com`,
-  }
-  const ticket = mintOwnerTicket(account)
-  await foundChurch(ticket, `E2E Google Owner ${RUN}`)
-  const url = await startDeletion(ticket)
-  google.account = account
-  const revokedBefore = apple.revoked.length
+    expect((await confirmWithApple(url)).get('deleted')).toBe('1')
+    expect(await churchesOf(viaGoogle)).toEqual([])
+  })
+  await test.step('Apple’s notifications: consent revoked signs the account out, a deleted Apple account is deleted', async () => {
+    const account = {
+      sub: `000123.notified.${RUN}`,
+      email: `notified.${RUN}@example.com`,
+    }
+    // A real Apple sign-in keeps the account's email for Apple's notifications.
+    apple.account = account
+    const ticket = (
+      await confirmWithApple(
+        `${service.url}/sync/owner/sign-in?${new URLSearchParams({ provider: 'apple', returnUrl: RETURN, nonce: NONCE })}`,
+      )
+    ).get('ticket') as string
+    const church = await foundChurch(ticket, `E2E Notified Owner ${RUN}`)
 
-  const answer = await confirmWithGoogle(url)
-  expect(answer.get('deleted')).toBe('1')
-  expect(apple.revoked.length).toBe(revokedBefore)
-  expect(await churchesOf(ticket)).toEqual([])
-})
+    // A forged notification is refused.
+    expect(
+      (await notify(apple.notification('account-delete', account.sub, true)))
+        .status,
+    ).toBe(400)
 
-test('one email is one account: deleting it through Apple ends its ownership through Google too', async () => {
-  const email = `both.${RUN}@example.com`
-  const viaGoogle = mintOwnerTicket({ sub: `google-both-${RUN}`, email })
-  await foundChurch(viaGoogle, `E2E Both Owner ${RUN}`)
-  const viaApple = { sub: `000123.both.${RUN}`, email }
-  const url = await startDeletion(appleTicket(viaApple))
-  apple.account = viaApple
+    const revoked = await appleSession(account)
+    expect(await sessionStatus(revoked)).toBe(200)
+    expect(
+      (await notify(apple.notification('consent-revoked', account.sub))).status,
+    ).toBe(200)
+    expect(await sessionStatus(revoked)).toBe(401)
+    expect(await churchesOf(appleTicket(account))).toHaveLength(1)
 
-  expect((await confirmWithApple(url)).get('deleted')).toBe('1')
-  expect(await churchesOf(viaGoogle)).toEqual([])
-})
-
-test('Apple’s notifications: consent revoked signs the account out, a deleted Apple account is deleted', async () => {
-  const account = {
-    sub: `000123.notified.${RUN}`,
-    email: `notified.${RUN}@example.com`,
-  }
-  // A real Apple sign-in keeps the account's email for Apple's notifications.
-  apple.account = account
-  const ticket = (
-    await confirmWithApple(
-      `${service.url}/sync/owner/sign-in?${new URLSearchParams({ provider: 'apple', returnUrl: RETURN, nonce: NONCE })}`,
-    )
-  ).get('ticket') as string
-  const church = await foundChurch(ticket, `E2E Notified Owner ${RUN}`)
-
-  // A forged notification is refused.
-  expect(
-    (await notify(apple.notification('account-delete', account.sub, true)))
-      .status,
-  ).toBe(400)
-
-  const revoked = await appleSession(account)
-  expect(await sessionStatus(revoked)).toBe(200)
-  expect(
-    (await notify(apple.notification('consent-revoked', account.sub))).status,
-  ).toBe(200)
-  expect(await sessionStatus(revoked)).toBe(401)
-  expect(await churchesOf(appleTicket(account))).toHaveLength(1)
-
-  const deleted = await appleSession(account)
-  expect(await sessionStatus(deleted)).toBe(200)
-  expect(
-    (await notify(apple.notification('account-delete', account.sub))).status,
-  ).toBe(200)
-  expect(await sessionStatus(deleted)).toBe(401)
-  await Promise.all([revoked.dispose(), deleted.dispose()])
-  expect(await churchesOf(appleTicket(account))).toEqual([])
-  expect(await deviceStatus(church.churchId, church.token)).toBe(401)
+    const deleted = await appleSession(account)
+    expect(await sessionStatus(deleted)).toBe(200)
+    expect(
+      (await notify(apple.notification('account-delete', account.sub))).status,
+    ).toBe(200)
+    expect(await sessionStatus(deleted)).toBe(401)
+    await Promise.all([revoked.dispose(), deleted.dispose()])
+    expect(await churchesOf(appleTicket(account))).toEqual([])
+    expect(await deviceStatus(church.churchId, church.token)).toBe(401)
+  })
 })

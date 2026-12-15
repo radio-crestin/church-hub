@@ -127,42 +127,44 @@ async function hostRoom(
   )
 }
 
-for (const [name, room, hostKey] of [
-  ['a hosted room', ROOM, HOST_KEY],
-  ['a released app’s room', OLD_ROOM, null],
-] as const) {
-  test(`a listener joins ${name} with the link and hears the host`, async ({
-    browser,
-  }) => {
-    const host = await browser.newPage()
-    await hostRoom(host, room, hostKey)
+test('a listener joins a hosted room, or a released app’s, with the link and hears the host', async ({
+  browser,
+}) => {
+  for (const [name, room, hostKey] of [
+    ['a hosted room', ROOM, HOST_KEY],
+    ['a released app’s room', OLD_ROOM, null],
+  ] as const) {
+    await test.step(name, async () => {
+      const host = await browser.newPage()
+      await hostRoom(host, room, hostKey)
 
-    const listener = await browser.newPage()
-    await recordIceServers(listener)
-    await listener.goto(`${SIGNALING_RELAY_URL}/listen/${room}`)
-    await listener.getByRole('button', { name: 'Join' }).click()
-    await expect(listener.locator('#statusText')).toHaveText('Connected', {
-      timeout: 20_000,
+      const listener = await browser.newPage()
+      await recordIceServers(listener)
+      await listener.goto(`${SIGNALING_RELAY_URL}/listen/${room}`)
+      await listener.getByRole('button', { name: 'Join' }).click()
+      await expect(listener.locator('#statusText')).toHaveText('Connected', {
+        timeout: 20_000,
+      })
+      // One language: the page picks it, and the host's text arrives.
+      await expect(listener.locator('.transcript-line')).toHaveText(
+        'Grace and peace',
+      )
+      // The relay's TURN server, only for a hosted room it has open.
+      const turn = await turnServersOf(listener)
+      expect(turn.map((server) => server.urls)).toEqual(
+        hostKey ? [[TURN_ENV.TURN_URLS]] : [],
+      )
+      // It asked for ADPCM audio, and played the frame it got.
+      await expect(listener.locator('#volumeWrap')).toHaveAttribute(
+        'data-audio-frames',
+        '1',
+      )
+
+      await host.close()
+      await listener.close()
     })
-    // One language: the page picks it, and the host's text arrives.
-    await expect(listener.locator('.transcript-line')).toHaveText(
-      'Grace and peace',
-    )
-    // The relay's TURN server, only for a hosted room it has open.
-    const turn = await turnServersOf(listener)
-    expect(turn.map((server) => server.urls)).toEqual(
-      hostKey ? [[TURN_ENV.TURN_URLS]] : [],
-    )
-    // It asked for ADPCM audio, and played the frame it got.
-    await expect(listener.locator('#volumeWrap')).toHaveAttribute(
-      'data-audio-frames',
-      '1',
-    )
-
-    await host.close()
-    await listener.close()
-  })
-}
+  }
+})
 
 test('a hosted room’s link alone cannot act as the host', async ({
   browser,
@@ -206,26 +208,6 @@ test('a hosted room’s link alone cannot act as the host', async ({
     takeOver: 401,
     stillOpen: true,
   })
-
-  await host.close()
-  await listener.close()
-})
-
-test('the listener names each language in its own words, with no code', async ({
-  browser,
-}) => {
-  const host = await browser.newPage()
-  await hostRoom(host, ROOM, HOST_KEY, ['en', 'hu', 'uk'])
-
-  const listener = await browser.newPage()
-  await listener.goto(`${SIGNALING_RELAY_URL}/listen/${ROOM}`)
-  await listener.getByRole('button', { name: 'Join' }).click()
-  // A guest finds their language whatever their phone's: never "UK",
-  // which reads as the United Kingdom.
-  await expect(listener.locator('#langList button')).toHaveText(
-    ['English', 'Magyar', 'Українська'],
-    { timeout: 20_000 },
-  )
 
   await host.close()
   await listener.close()

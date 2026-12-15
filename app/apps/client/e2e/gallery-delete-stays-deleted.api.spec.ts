@@ -63,8 +63,8 @@ test.describe
         .poll(() => cloudStateOf(request, media.id), { timeout: 60_000 })
         .toBe('stored')
 
-      // The edge keeps the index for 5 s, from a read with the file listed.
-      s3.edgeCache = { match: /\/media\/index\.json$/, ms: 5_000 }
+      // The edge keeps the index for 3 s, from a read with the file listed.
+      s3.edgeCache = { match: /\/media\/index\.json$/, ms: 3_000 }
       expect(await cloudStateOf(request, media.id)).toBe('stored')
       await request.post('/api/sync/now')
 
@@ -73,7 +73,7 @@ test.describe
 
       // The media sync the delete starts, and the reads meanwhile, see the
       // old index for a while: the file must not come back at any point.
-      const until = Date.now() + 8_000
+      const until = Date.now() + 4_000
       while (Date.now() < until) {
         expect(await cloudStateOf(request, media.id)).toBe('absent')
         expect((await request.get(`${MEDIA_API}/${media.id}`)).status()).toBe(

@@ -115,137 +115,235 @@ test.afterAll(async () => {
   await pc.dispose()
 })
 
-test('a new install has Public and Worship team, passwordless, named in its language', async () => {
-  for (const { account, name } of ACCOUNTS) {
-    const [user, ...others] = await usersNamed(name)
-    expect(others, name).toEqual([])
-    expect(user.isActive).toBe(true)
-    expect(user.isSuperAdmin).toBe(false)
-    expect(user.hasPassword).toBe(false)
-    expect(sorted(user.permissions)).toEqual(sorted(account.permissions))
-    // One sync identity on every install: a church's devices share it.
-    expect(nameInDatabase(account)).toBe(name)
-  }
-  const listed = (await (await api.get('/api/auth/local-users')).json())
-    .data as { name: string; isDefaultAccount: boolean }[]
-  expect(
-    sorted(
-      listed
-        .filter((entry) => entry.isDefaultAccount)
-        .map((entry) => entry.name),
-    ),
-  ).toEqual(sorted([PUBLIC_NAME, WORSHIP_TEAM_NAME]))
-})
-
-test('signed in as Public, the songs and the Bible open and everything else is refused', async ({
+test('Public and Worship team are passwordless, and each opens, sees and writes only its pages', async ({
   playwright,
-}) => {
-  const guest = await signedInAs(playwright, PUBLIC_NAME)
-  try {
-    const me = (await (await guest.get('/api/auth/me')).json()).data
-    expect(me.isApp).toBe(false)
-    expect(sorted(me.permissions)).toEqual(sorted(PUBLIC_ACCOUNT.permissions))
-
-    expect((await guest.get('/api/songs?limit=1')).status()).toBe(200)
-    expect((await guest.get('/api/bible/translations')).status()).toBe(200)
-    expect((await guest.get('/api/schedules')).status()).toBe(403)
-    expect((await guest.get('/api/users')).status()).toBe(403)
-    expect(
-      (await guest.get('/api/settings/app_settings/appearance')).status(),
-    ).toBe(403)
-    const edit = await guest.post('/api/songs', {
-      data: { title: `E2E Public may not add ${Date.now()}`, slides: [] },
-    })
-    expect(edit.status()).toBe(403)
-  } finally {
-    await guest.dispose()
-  }
-})
-
-test('signed in as Worship team, the presentations open too, and only they can be written', async ({
-  playwright,
-}) => {
-  const guest = await signedInAs(playwright, WORSHIP_TEAM_NAME)
-  try {
-    const me = (await (await guest.get('/api/auth/me')).json()).data
-    expect(me.isApp).toBe(false)
-    expect(sorted(me.permissions)).toEqual(
-      sorted(WORSHIP_TEAM_ACCOUNT.permissions),
-    )
-
-    expect((await guest.get('/api/schedules')).status()).toBe(200)
-    expect((await guest.get('/api/songs?limit=1')).status()).toBe(200)
-    expect((await guest.get('/api/bible/translations')).status()).toBe(200)
-    expect((await guest.get('/api/users')).status()).toBe(403)
-    expect(
-      (await guest.get('/api/settings/app_settings/appearance')).status(),
-    ).toBe(403)
-    // Presentations they make (worship-team-read-only.api.spec); songs not.
-    const song = await guest.post('/api/songs', {
-      data: { title: `E2E Worship team may not add ${Date.now()}`, slides: [] },
-    })
-    expect(song.status()).toBe(403)
-  } finally {
-    await guest.dispose()
-  }
-})
-
-test('each sees only its pages in the navigation', async ({ browser }) => {
-  const pages = [
-    {
-      name: PUBLIC_NAME,
-      shown: ['songs', 'bible'],
-      hidden: ['schedules', 'present', 'gallery'],
-    },
-    {
-      // The control room too, to follow the screens.
-      name: WORSHIP_TEAM_NAME,
-      shown: ['songs', 'bible', 'schedules', 'present'],
-      hidden: [],
-    },
-  ]
-  for (const { name, shown, hidden } of pages) {
-    const context = await freshContext(browser)
-    try {
-      const page = await context.newPage()
-      const login = await page.request.post('/api/auth/login', {
-        data: { userId: await userId(name) },
-      })
-      expect(login.ok()).toBe(true)
-      await page.goto('/songs')
-
-      for (const id of shown) {
-        await expect(page.getByTestId(`sidebar-link-${id}`), name).toBeVisible()
-      }
-      for (const id of [...hidden, 'settings']) {
-        await expect(page.getByTestId(`sidebar-link-${id}`), name).toHaveCount(
-          0,
-        )
-      }
-    } finally {
-      await context.close()
-    }
-  }
-})
-
-test('a first start still opens straight as the admin, without the account picker', async ({
   browser,
 }) => {
-  const context = await freshContext(browser)
-  try {
-    const page = await context.newPage()
-    await page.goto('/')
+  await test.step('a new install has Public and Worship team, passwordless, named in its language', async () => {
+    for (const { account, name } of ACCOUNTS) {
+      const [user, ...others] = await usersNamed(name)
+      expect(others, name).toEqual([])
+      expect(user.isActive).toBe(true)
+      expect(user.isSuperAdmin).toBe(false)
+      expect(user.hasPassword).toBe(false)
+      expect(sorted(user.permissions)).toEqual(sorted(account.permissions))
+      // One sync identity on every install: a church's devices share it.
+      expect(nameInDatabase(account)).toBe(name)
+    }
+    const listed = (await (await api.get('/api/auth/local-users')).json())
+      .data as { name: string; isDefaultAccount: boolean }[]
+    expect(
+      sorted(
+        listed
+          .filter((entry) => entry.isDefaultAccount)
+          .map((entry) => entry.name),
+      ),
+    ).toEqual(sorted([PUBLIC_NAME, WORSHIP_TEAM_NAME]))
+  })
+  await test.step('signed in as Public, the songs and the Bible open and everything else is refused', async () => {
+    const guest = await signedInAs(playwright, PUBLIC_NAME)
+    try {
+      const me = (await (await guest.get('/api/auth/me')).json()).data
+      expect(me.isApp).toBe(false)
+      expect(sorted(me.permissions)).toEqual(sorted(PUBLIC_ACCOUNT.permissions))
 
-    await expect(page.getByTestId('sidebar-link-present')).toBeVisible({
-      timeout: 30_000,
+      expect((await guest.get('/api/songs?limit=1')).status()).toBe(200)
+      expect((await guest.get('/api/bible/translations')).status()).toBe(200)
+      expect((await guest.get('/api/schedules')).status()).toBe(403)
+      expect((await guest.get('/api/users')).status()).toBe(403)
+      expect(
+        (await guest.get('/api/settings/app_settings/appearance')).status(),
+      ).toBe(403)
+      const edit = await guest.post('/api/songs', {
+        data: { title: `E2E Public may not add ${Date.now()}`, slides: [] },
+      })
+      expect(edit.status()).toBe(403)
+    } finally {
+      await guest.dispose()
+    }
+  })
+  await test.step('signed in as Worship team, the presentations open too, and only they can be written', async () => {
+    const guest = await signedInAs(playwright, WORSHIP_TEAM_NAME)
+    try {
+      const me = (await (await guest.get('/api/auth/me')).json()).data
+      expect(me.isApp).toBe(false)
+      expect(sorted(me.permissions)).toEqual(
+        sorted(WORSHIP_TEAM_ACCOUNT.permissions),
+      )
+
+      expect((await guest.get('/api/schedules')).status()).toBe(200)
+      expect((await guest.get('/api/songs?limit=1')).status()).toBe(200)
+      expect((await guest.get('/api/bible/translations')).status()).toBe(200)
+      expect((await guest.get('/api/users')).status()).toBe(403)
+      expect(
+        (await guest.get('/api/settings/app_settings/appearance')).status(),
+      ).toBe(403)
+      // Presentations they make (worship-team-read-only.api.spec); songs not.
+      const song = await guest.post('/api/songs', {
+        data: {
+          title: `E2E Worship team may not add ${Date.now()}`,
+          slides: [],
+        },
+      })
+      expect(song.status()).toBe(403)
+    } finally {
+      await guest.dispose()
+    }
+  })
+  await test.step('each sees only its pages in the navigation', async () => {
+    const pages = [
+      {
+        name: PUBLIC_NAME,
+        shown: ['songs', 'bible'],
+        hidden: ['schedules', 'present', 'gallery'],
+      },
+      {
+        // The control room too, to follow the screens.
+        name: WORSHIP_TEAM_NAME,
+        shown: ['songs', 'bible', 'schedules', 'present'],
+        hidden: [],
+      },
+    ]
+    for (const { name, shown, hidden } of pages) {
+      const context = await freshContext(browser)
+      try {
+        const page = await context.newPage()
+        const login = await page.request.post('/api/auth/login', {
+          data: { userId: await userId(name) },
+        })
+        expect(login.ok()).toBe(true)
+        await page.goto('/songs')
+
+        for (const id of shown) {
+          await expect(
+            page.getByTestId(`sidebar-link-${id}`),
+            name,
+          ).toBeVisible()
+        }
+        for (const id of [...hidden, 'settings']) {
+          await expect(
+            page.getByTestId(`sidebar-link-${id}`),
+            name,
+          ).toHaveCount(0)
+        }
+      } finally {
+        await context.close()
+      }
+    }
+  })
+})
+
+test('a first start opens as the admin and names the accounts; the seed runs once and updates bring what is missing once', async ({
+  browser,
+}) => {
+  await test.step('a first start opens as the admin and names the accounts in the chosen language', async () => {
+    await test.step('a first start still opens straight as the admin, without the account picker', async () => {
+      const context = await freshContext(browser)
+      try {
+        const page = await context.newPage()
+        await page.goto('/')
+
+        await expect(page.getByTestId('sidebar-link-present')).toBeVisible({
+          timeout: 30_000,
+        })
+        const me = await page.evaluate(() =>
+          fetch('/api/auth/me', { credentials: 'include' }).then((r) =>
+            r.json(),
+          ),
+        )
+        expect(me.data?.isApp).toBe(true)
+      } finally {
+        await context.close()
+      }
     })
-    const me = await page.evaluate(() =>
-      fetch('/api/auth/me', { credentials: 'include' }).then((r) => r.json()),
-    )
-    expect(me.data?.isApp).toBe(true)
-  } finally {
-    await context.close()
-  }
+    await test.step('choosing the language at first start names them in it, unless the admin renamed one', async () => {
+      // The first-run setup asks for the language after the seed named them.
+      await chooseLanguage('en')
+      expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe(
+        en.defaultAccounts.worship_team,
+      )
+      expect(nameInDatabase(PUBLIC_ACCOUNT)).toBe(en.defaultAccounts.public)
+      await chooseLanguage('ro')
+      expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe(WORSHIP_TEAM_NAME)
+
+      // A name the admin chose is theirs, whatever the language.
+      const id = await userId(WORSHIP_TEAM_NAME)
+      const rename = (name: string) =>
+        api.put(`/api/users/${id}`, { data: { name } })
+      expect((await rename('Corul')).ok()).toBe(true)
+      await chooseLanguage('en')
+      expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe('Corul')
+      await chooseLanguage('ro')
+      expect((await rename(WORSHIP_TEAM_NAME)).ok()).toBe(true)
+    })
+  })
+  await test.step('the seed runs once; a deleted account stays deleted; an update brings a missing account and the screens once', async () => {
+    await test.step('the seed runs once, and a deleted account stays deleted', async () => {
+      await restartPc()
+      for (const { name } of ACCOUNTS)
+        expect(await usersNamed(name)).toHaveLength(1)
+
+      for (const { name } of ACCOUNTS) {
+        expect(
+          (await api.delete(`/api/users/${await userId(name)}`)).ok(),
+        ).toBe(true)
+      }
+      await restartPc()
+      for (const { name } of ACCOUNTS)
+        expect(await usersNamed(name)).toEqual([])
+
+      // A database that never recorded the seeds (an older version's) but saw
+      // the accounts deleted: they are not made again either.
+      await restartPc((db) =>
+        db
+          .prepare("DELETE FROM seeded_defaults WHERE item LIKE 'user:%'")
+          .run(),
+      )
+      for (const { name } of ACCOUNTS)
+        expect(await usersNamed(name)).toEqual([])
+    })
+    await test.step('an update brings a missing account once, named in the app language of the day', async () => {
+      // The database as a version without Worship team left it, its app now
+      // in English.
+      await restartPc((db) => {
+        db.prepare(
+          "UPDATE app_settings SET value = 'en' WHERE key = 'language'",
+        ).run()
+        db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+          `user:${WORSHIP_TEAM_ACCOUNT.key}`,
+        )
+        db.prepare('DELETE FROM sync_tombstones WHERE entity_uuid = ?').run(
+          WORSHIP_TEAM_ACCOUNT.uuid,
+        )
+      })
+
+      const [user, ...others] = await usersNamed(
+        en.defaultAccounts.worship_team,
+      )
+      expect(others).toEqual([])
+      expect(sorted(user.permissions)).toEqual(
+        sorted(WORSHIP_TEAM_ACCOUNT.permissions),
+      )
+      expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe(
+        en.defaultAccounts.worship_team,
+      )
+      expect(await usersNamed(PUBLIC_NAME)).toEqual([])
+    })
+    await test.step('an update gives Worship team the screens once; one the church took away stays away', async () => {
+      // A version before the screens: the update grants them.
+      await restartPc((db) => takeScreens(db, { neverGranted: true }))
+      expect(sorted(await worshipTeamPermissions())).toEqual(
+        sorted(WORSHIP_TEAM_ACCOUNT.permissions),
+      )
+
+      // The church took them away afterwards: a restart doesn't bring them back.
+      await restartPc((db) => takeScreens(db))
+      const kept = await worshipTeamPermissions()
+      for (const permission of SCREEN_PERMISSIONS) {
+        expect(kept).not.toContain(permission)
+      }
+    })
+  })
 })
 
 async function chooseLanguage(language: 'en' | 'ro') {
@@ -254,74 +352,6 @@ async function chooseLanguage(language: 'en' | 'ro') {
   })
   expect(saved.ok()).toBe(true)
 }
-
-test('choosing the language at first start names them in it, unless the admin renamed one', async () => {
-  // The first-run setup asks for the language after the seed named them.
-  await chooseLanguage('en')
-  expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe(
-    en.defaultAccounts.worship_team,
-  )
-  expect(nameInDatabase(PUBLIC_ACCOUNT)).toBe(en.defaultAccounts.public)
-  await chooseLanguage('ro')
-  expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe(WORSHIP_TEAM_NAME)
-
-  // A name the admin chose is theirs, whatever the language.
-  const id = await userId(WORSHIP_TEAM_NAME)
-  const rename = (name: string) =>
-    api.put(`/api/users/${id}`, { data: { name } })
-  expect((await rename('Corul')).ok()).toBe(true)
-  await chooseLanguage('en')
-  expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe('Corul')
-  await chooseLanguage('ro')
-  expect((await rename(WORSHIP_TEAM_NAME)).ok()).toBe(true)
-})
-
-test('the seed runs once, and a deleted account stays deleted', async () => {
-  await restartPc()
-  for (const { name } of ACCOUNTS)
-    expect(await usersNamed(name)).toHaveLength(1)
-
-  for (const { name } of ACCOUNTS) {
-    expect((await api.delete(`/api/users/${await userId(name)}`)).ok()).toBe(
-      true,
-    )
-  }
-  await restartPc()
-  for (const { name } of ACCOUNTS) expect(await usersNamed(name)).toEqual([])
-
-  // A database that never recorded the seeds (an older version's) but saw
-  // the accounts deleted: they are not made again either.
-  await restartPc((db) =>
-    db.prepare("DELETE FROM seeded_defaults WHERE item LIKE 'user:%'").run(),
-  )
-  for (const { name } of ACCOUNTS) expect(await usersNamed(name)).toEqual([])
-})
-
-test('an update brings a missing account once, named in the app language of the day', async () => {
-  // The database as a version without Worship team left it, its app now
-  // in English.
-  await restartPc((db) => {
-    db.prepare(
-      "UPDATE app_settings SET value = 'en' WHERE key = 'language'",
-    ).run()
-    db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
-      `user:${WORSHIP_TEAM_ACCOUNT.key}`,
-    )
-    db.prepare('DELETE FROM sync_tombstones WHERE entity_uuid = ?').run(
-      WORSHIP_TEAM_ACCOUNT.uuid,
-    )
-  })
-
-  const [user, ...others] = await usersNamed(en.defaultAccounts.worship_team)
-  expect(others).toEqual([])
-  expect(sorted(user.permissions)).toEqual(
-    sorted(WORSHIP_TEAM_ACCOUNT.permissions),
-  )
-  expect(nameInDatabase(WORSHIP_TEAM_ACCOUNT)).toBe(
-    en.defaultAccounts.worship_team,
-  )
-  expect(await usersNamed(PUBLIC_NAME)).toEqual([])
-})
 
 /** The screens, which an update gave Worship team. */
 const SCREEN_PERMISSIONS = ['control_room.view', 'displays.view']
@@ -357,18 +387,3 @@ async function worshipTeamPermissions(): Promise<string[]> {
   const [user] = await usersNamed(en.defaultAccounts.worship_team)
   return user.permissions
 }
-
-test('an update gives Worship team the screens once; one the church took away stays away', async () => {
-  // A version before the screens: the update grants them.
-  await restartPc((db) => takeScreens(db, { neverGranted: true }))
-  expect(sorted(await worshipTeamPermissions())).toEqual(
-    sorted(WORSHIP_TEAM_ACCOUNT.permissions),
-  )
-
-  // The church took them away afterwards: a restart doesn't bring them back.
-  await restartPc((db) => takeScreens(db))
-  const kept = await worshipTeamPermissions()
-  for (const permission of SCREEN_PERMISSIONS) {
-    expect(kept).not.toContain(permission)
-  }
-})

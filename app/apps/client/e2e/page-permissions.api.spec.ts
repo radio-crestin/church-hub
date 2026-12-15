@@ -86,100 +86,91 @@ test.describe('Music commands check the account', () => {
     stopFakeAudio?.()
   })
 
-  test('refused without music.use, settings.view or not', async ({
+  test("music commands follow the account's permission", async ({
     request,
     baseURL,
   }) => {
-    const { token } = await createUser(request, ['settings.view'])
-    const lacking = await openSocket(baseURL as string, token)
-    const display = await openSocket(baseURL as string)
-    try {
-      const level = initialVolume === 23 ? 24 : 23
-      setVolume(lacking, level)
-      setVolume(display, level)
-      for (const socket of [lacking, display]) {
-        await expect.poll(() => refusals(socket).length).toBe(1)
-        expect(refusals(socket)[0]?.payload).toEqual({
-          command: 'music_volume',
-          permissions: ['music.use'],
-        })
+    await test.step('refused without music.use, settings.view or not', async () => {
+      const { token } = await createUser(request, ['settings.view'])
+      const lacking = await openSocket(baseURL as string, token)
+      const display = await openSocket(baseURL as string)
+      try {
+        const level = initialVolume === 23 ? 24 : 23
+        setVolume(lacking, level)
+        setVolume(display, level)
+        for (const socket of [lacking, display]) {
+          await expect.poll(() => refusals(socket).length).toBe(1)
+          expect(refusals(socket)[0]?.payload).toEqual({
+            command: 'music_volume',
+            permissions: ['music.use'],
+          })
+        }
+        // Nothing changed: a permitted command after them is the next state.
+        setVolume(restore, initialVolume)
+        await expect.poll(() => volumes(observer).at(-1)).toBe(initialVolume)
+        expect(volumes(observer)).not.toContain(level)
+      } finally {
+        lacking.close()
+        display.close()
       }
-      // Nothing changed: a permitted command after them is the next state.
-      setVolume(restore, initialVolume)
-      await expect.poll(() => volumes(observer).at(-1)).toBe(initialVolume)
-      expect(volumes(observer)).not.toContain(level)
-    } finally {
-      lacking.close()
-      display.close()
-    }
-  })
+    })
+    await test.step('a command no one may send is refused; ping is for anyone', async () => {
+      const display = await openSocket(baseURL as string)
+      try {
+        display.send({ type: 'ping' })
+        display.send({ type: 'made_up_command' })
+        await expect.poll(() => refusals(display).length).toBe(1)
+        expect(refusals(display)[0]?.payload).toEqual({
+          command: 'made_up_command',
+          permissions: [],
+        })
+        expect(display.messages.some(({ type }) => type === 'pong')).toBe(true)
+      } finally {
+        display.close()
+      }
+    })
+    await test.step('let through with music.use, until it is taken away', async () => {
+      const { id, token } = await createUser(request, ['music.use'])
+      const allowed = await openSocket(baseURL as string, token)
+      try {
+        const level = initialVolume === 31 ? 32 : 31
+        setVolume(allowed, level)
+        await expect.poll(() => volumes(observer).at(-1)).toBe(level)
+        expect(refusals(allowed)).toHaveLength(0)
 
-  test('a command no one may send is refused; ping is for anyone', async ({
-    baseURL,
-  }) => {
-    const display = await openSocket(baseURL as string)
-    try {
-      display.send({ type: 'ping' })
-      display.send({ type: 'made_up_command' })
-      await expect.poll(() => refusals(display).length).toBe(1)
-      expect(refusals(display)[0]?.payload).toEqual({
-        command: 'made_up_command',
-        permissions: [],
-      })
-      expect(display.messages.some(({ type }) => type === 'pong')).toBe(true)
-    } finally {
-      display.close()
-    }
-  })
-
-  test('let through with music.use, until it is taken away', async ({
-    request,
-    baseURL,
-  }) => {
-    const { id, token } = await createUser(request, ['music.use'])
-    const allowed = await openSocket(baseURL as string, token)
-    try {
-      const level = initialVolume === 31 ? 32 : 31
-      setVolume(allowed, level)
-      await expect.poll(() => volumes(observer).at(-1)).toBe(level)
-      expect(refusals(allowed)).toHaveLength(0)
-
-      const taken = await request.put(`/api/users/${id}/permissions`, {
-        data: { permissions: ['songs.view'] },
-      })
-      expect(taken.ok()).toBe(true)
-      // The socket's account is looked up again within two seconds.
-      await expect
-        .poll(
-          () => {
-            setVolume(allowed, initialVolume)
-            return refusals(allowed).length
-          },
-          { intervals: [1000], timeout: 10_000 },
-        )
-        .toBeGreaterThan(0)
-    } finally {
-      allowed.close()
-    }
-  })
-
-  test("the desktop app's own window, signed in with ?token=, plays", async ({
-    request,
-    baseURL,
-  }) => {
-    // The desktop app keeps no cookie on macOS: its socket carries the
-    // signed-in super admin's token instead.
-    const { cookies } = await request.storageState()
-    const token = cookies.find((cookie) => cookie.name === 'user_auth')?.value
-    expect(token).toBeTruthy()
-    const desktop = await openSocket(baseURL as string, token)
-    try {
-      const level = initialVolume === 37 ? 38 : 37
-      setVolume(desktop, level)
-      await expect.poll(() => volumes(observer).at(-1)).toBe(level)
-      expect(refusals(desktop)).toHaveLength(0)
-    } finally {
-      desktop.close()
-    }
+        const taken = await request.put(`/api/users/${id}/permissions`, {
+          data: { permissions: ['songs.view'] },
+        })
+        expect(taken.ok()).toBe(true)
+        // The socket's account is looked up again within two seconds.
+        await expect
+          .poll(
+            () => {
+              setVolume(allowed, initialVolume)
+              return refusals(allowed).length
+            },
+            { intervals: [1000], timeout: 10_000 },
+          )
+          .toBeGreaterThan(0)
+      } finally {
+        allowed.close()
+      }
+    })
+    await test.step("the desktop app's own window, signed in with ?token=, plays", async () => {
+      // The desktop app keeps no cookie on macOS: its socket carries the
+      // signed-in super admin's token instead.
+      const { cookies } = await request.storageState()
+      const token = cookies.find((cookie) => cookie.name === 'user_auth')?.value
+      expect(token).toBeTruthy()
+      const desktop = await openSocket(baseURL as string, token)
+      try {
+        const level = initialVolume === 37 ? 38 : 37
+        setVolume(desktop, level)
+        await expect.poll(() => volumes(observer).at(-1)).toBe(level)
+        expect(refusals(desktop)).toHaveLength(0)
+      } finally {
+        desktop.close()
+      }
+    })
   })
 })

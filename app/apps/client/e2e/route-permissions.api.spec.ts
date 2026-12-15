@@ -620,189 +620,197 @@ test.describe('Every route checks its permission', () => {
     for (const id of createdUsers) await request.delete(`/api/users/${id}`)
   })
 
-  for (const [group, routes] of Object.entries(GROUPS)) {
-    test(`${group}: refused without the permission`, async ({
-      request,
-      baseURL,
-    }) => {
-      const base = baseURL as string
-      const unrelated = await tokenFor(request, [UNRELATED])
-      for (const route of routes) {
-        // A device on the network with no session.
-        expect((await call(lanBaseUrl(), route)).status, label(route)).toBe(401)
-        // A signed-in user without the permission.
-        const lacking = await call(base, route, { 'X-User-Auth': unrelated })
-        expect(lacking.status, label(route)).toBe(403)
-        // This machine's windows without a session read, never change.
-        if (!isViewOnly(route.need)) {
-          const display = await call(base, route)
-          expect(display.status, label(route)).toBe(403)
-        }
-      }
-    })
-
-    test(`${group}: let through with the permission`, async ({
-      request,
-      baseURL,
-    }) => {
-      const base = baseURL as string
-      for (const route of routes.filter((r) => r.safe)) {
-        if (route.need === 'admin') {
-          const res = await request.fetch(route.path, { method: route.method })
-          expect([401, 403], label(route)).not.toContain(res.status())
-          continue
-        }
-        for (const need of [route.need].flat()) {
-          const token = await tokenFor(request, [need])
-          const res = await call(base, route, { 'X-User-Auth': token })
-          expect([401, 403], `${label(route)} with ${need}`).not.toContain(
-            res.status,
-          )
-        }
-        if (isViewOnly(route.need)) {
-          const display = await call(base, route)
-          expect([401, 403], `${label(route)} from a display`).not.toContain(
-            display.status,
-          )
-        }
-      }
-    })
-  }
-
-  test('sign-in returns arrive without a session, bound to their flow', async ({
-    baseURL,
-  }) => {
-    const base = baseURL as string
-    // The Google window on this PC has no session: the nonce decides.
-    for (const path of [
-      '/api/backup/cloud/callback?nonce=unknown&grant=x',
-      '/api/sync/cloud/owner/callback?nonce=unknown&ticket=x&expiresAt=1',
-    ]) {
-      const res = await rawRequest(base, path)
-      expect([401, 403], path).not.toContain(res.status)
-      expect(res.headers['set-cookie'], path).toBeUndefined()
-    }
-  })
-
-  test('secrets go only to those who may change the settings', async ({
+  test('every route is refused without its permission', async ({
     request,
     baseURL,
   }) => {
     const base = baseURL as string
-    const reader = await tokenFor(request, ['settings.view'])
-    const editor = await tokenFor(request, ['settings.view', 'settings.edit'])
-    const OBS_PASSWORD = 'e2e-obs-password'
-    const GEMINI_KEY = 'e2e-gemini-key'
-    const AI_KEY = 'e2e-ai-search-key'
+    const unrelated = await tokenFor(request, [UNRELATED])
+    for (const [group, routes] of Object.entries(GROUPS)) {
+      await test.step(group, async () => {
+        for (const route of routes) {
+          // A device on the network with no session.
+          expect((await call(lanBaseUrl(), route)).status, label(route)).toBe(
+            401,
+          )
+          // A signed-in user without the permission.
+          const lacking = await call(base, route, { 'X-User-Auth': unrelated })
+          expect(lacking.status, label(route)).toBe(403)
+          // This machine's windows without a session read, never change.
+          if (!isViewOnly(route.need)) {
+            const display = await call(base, route)
+            expect(display.status, label(route)).toBe(403)
+          }
+        }
+      })
+    }
+  })
 
-    const obsBefore = (
-      await (await request.get('/api/livestream/obs/config')).json()
-    ).data
-    const translationBefore = await (
-      await request.get('/api/live-translation/settings')
-    ).json()
-    const aiBefore = (
-      await (
-        await request.get('/api/settings/app_settings/songs_ai_search_config')
+  test('every route lets through who holds its permission', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    for (const [group, routes] of Object.entries(GROUPS)) {
+      await test.step(group, async () => {
+        for (const route of routes.filter((r) => r.safe)) {
+          if (route.need === 'admin') {
+            const res = await request.fetch(route.path, {
+              method: route.method,
+            })
+            expect([401, 403], label(route)).not.toContain(res.status())
+            continue
+          }
+          for (const need of [route.need].flat()) {
+            const token = await tokenFor(request, [need])
+            const res = await call(base, route, { 'X-User-Auth': token })
+            expect([401, 403], `${label(route)} with ${need}`).not.toContain(
+              res.status,
+            )
+          }
+          if (isViewOnly(route.need)) {
+            const display = await call(base, route)
+            expect([401, 403], `${label(route)} from a display`).not.toContain(
+              display.status,
+            )
+          }
+        }
+      })
+    }
+  })
+
+  test('sign-in returns are bound to their flow, secrets reach only editors, admin routes only admins', async ({
+    baseURL,
+    request,
+  }) => {
+    await test.step('sign-in returns arrive without a session, bound to their flow', async () => {
+      const base = baseURL as string
+      // The Google window on this PC has no session: the nonce decides.
+      for (const path of [
+        '/api/backup/cloud/callback?nonce=unknown&grant=x',
+        '/api/sync/cloud/owner/callback?nonce=unknown&ticket=x&expiresAt=1',
+      ]) {
+        const res = await rawRequest(base, path)
+        expect([401, 403], path).not.toContain(res.status)
+        expect(res.headers['set-cookie'], path).toBeUndefined()
+      }
+    })
+    await test.step('secrets go only to those who may change the settings', async () => {
+      const base = baseURL as string
+      const reader = await tokenFor(request, ['settings.view'])
+      const editor = await tokenFor(request, ['settings.view', 'settings.edit'])
+      const OBS_PASSWORD = 'e2e-obs-password'
+      const GEMINI_KEY = 'e2e-gemini-key'
+      const AI_KEY = 'e2e-ai-search-key'
+
+      const obsBefore = (
+        await (await request.get('/api/livestream/obs/config')).json()
+      ).data
+      const translationBefore = await (
+        await request.get('/api/live-translation/settings')
       ).json()
-    ).data
+      const aiBefore = (
+        await (
+          await request.get('/api/settings/app_settings/songs_ai_search_config')
+        ).json()
+      ).data
 
-    try {
-      await request.put('/api/livestream/obs/config', {
-        data: { password: OBS_PASSWORD },
-      })
-      await request.put('/api/live-translation/settings', {
-        data: { ...translationBefore, geminiApiKey: GEMINI_KEY },
-      })
-      await request.post('/api/settings/app_settings', {
-        data: {
-          key: 'songs_ai_search_config',
-          value: JSON.stringify({
-            enabled: true,
-            provider: 'openai',
-            model: 'm',
-            apiKey: AI_KEY,
-          }),
-        },
-      })
+      try {
+        await request.put('/api/livestream/obs/config', {
+          data: { password: OBS_PASSWORD },
+        })
+        await request.put('/api/live-translation/settings', {
+          data: { ...translationBefore, geminiApiKey: GEMINI_KEY },
+        })
+        await request.post('/api/settings/app_settings', {
+          data: {
+            key: 'songs_ai_search_config',
+            value: JSON.stringify({
+              enabled: true,
+              provider: 'openai',
+              model: 'm',
+              apiKey: AI_KEY,
+            }),
+          },
+        })
 
-      const reads: Array<[string, string, string]> = [
-        ['/api/livestream/obs/config', OBS_PASSWORD, 'passwordSet'],
-        ['/api/live-translation/settings', GEMINI_KEY, 'geminiKeySet'],
-        [
-          '/api/settings/app_settings/live_translation_settings',
-          GEMINI_KEY,
-          'geminiKeySet',
-        ],
-        [
-          '/api/settings/app_settings/songs_ai_search_config',
-          AI_KEY,
-          'apiKeySet',
-        ],
-        ['/api/settings/app_settings', GEMINI_KEY, 'geminiKeySet'],
-      ]
-      for (const [path, secret, flag] of reads) {
-        // Readers (and this machine's windows) learn only that it is set.
-        for (const headers of [{ 'X-User-Auth': reader }, {}] as Record<
-          string,
-          string
-        >[]) {
-          const res = await rawRequest(base, path, { headers })
-          expect(res.status, path).toBe(200)
-          expect(res.body, path).not.toContain(secret)
-          expect(res.body.replace(/\\"/g, '"'), path).toContain(
-            `"${flag}":true`,
+        const reads: Array<[string, string, string]> = [
+          ['/api/livestream/obs/config', OBS_PASSWORD, 'passwordSet'],
+          ['/api/live-translation/settings', GEMINI_KEY, 'geminiKeySet'],
+          [
+            '/api/settings/app_settings/live_translation_settings',
+            GEMINI_KEY,
+            'geminiKeySet',
+          ],
+          [
+            '/api/settings/app_settings/songs_ai_search_config',
+            AI_KEY,
+            'apiKeySet',
+          ],
+          ['/api/settings/app_settings', GEMINI_KEY, 'geminiKeySet'],
+        ]
+        for (const [path, secret, flag] of reads) {
+          // Readers (and this machine's windows) learn only that it is set.
+          for (const headers of [{ 'X-User-Auth': reader }, {}] as Record<
+            string,
+            string
+          >[]) {
+            const res = await rawRequest(base, path, { headers })
+            expect(res.status, path).toBe(200)
+            expect(res.body, path).not.toContain(secret)
+            expect(res.body.replace(/\\"/g, '"'), path).toContain(
+              `"${flag}":true`,
+            )
+          }
+          // Editors still get the field: the OBS password in full (they copy
+          // it into OBS), API keys masked (secrets at rest).
+          const edited = await rawRequest(base, path, {
+            headers: { 'X-User-Auth': editor },
+          })
+          const field =
+            flag === 'passwordSet'
+              ? 'password'
+              : flag.replace('KeySet', 'ApiKey').replace('apiApiKey', 'apiKey')
+          expect(edited.body.replace(/\\"/g, '"'), path).toContain(
+            `"${field}":"`,
+          )
+          expect(edited.body, path).not.toContain(`"${flag}"`)
+          if (flag === 'passwordSet')
+            expect(edited.body, path).toContain(secret)
+        }
+      } finally {
+        await request.put('/api/livestream/obs/config', {
+          data: { password: obsBefore.password ?? '' },
+        })
+        await request.put('/api/live-translation/settings', {
+          data: translationBefore,
+        })
+        if (aiBefore) {
+          await request.post('/api/settings/app_settings', {
+            data: { key: 'songs_ai_search_config', value: aiBefore.value },
+          })
+        } else {
+          await request.delete(
+            '/api/settings/app_settings/songs_ai_search_config',
           )
         }
-        // Editors still get the field: the OBS password in full (they copy
-        // it into OBS), API keys masked (secrets at rest).
-        const edited = await rawRequest(base, path, {
-          headers: { 'X-User-Auth': editor },
-        })
-        const field =
-          flag === 'passwordSet'
-            ? 'password'
-            : flag.replace('KeySet', 'ApiKey').replace('apiApiKey', 'apiKey')
-        expect(edited.body.replace(/\\"/g, '"'), path).toContain(`"${field}":"`)
-        expect(edited.body, path).not.toContain(`"${flag}"`)
-        if (flag === 'passwordSet') expect(edited.body, path).toContain(secret)
       }
-    } finally {
-      await request.put('/api/livestream/obs/config', {
-        data: { password: obsBefore.password ?? '' },
-      })
-      await request.put('/api/live-translation/settings', {
-        data: translationBefore,
-      })
-      if (aiBefore) {
-        await request.post('/api/settings/app_settings', {
-          data: { key: 'songs_ai_search_config', value: aiBefore.value },
-        })
-      } else {
-        await request.delete(
-          '/api/settings/app_settings/songs_ai_search_config',
-        )
+    })
+    await test.step('a non-admin user with every permission is refused admin routes', async () => {
+      const base = baseURL as string
+      const everything = [
+        'settings.view',
+        'settings.edit',
+        'users.view',
+        'users.edit',
+        'logs.view',
+        'control_room.control',
+      ]
+      const token = await tokenFor(request, everything)
+      for (const route of LOCAL_DATA.filter((r) => r.need === 'admin')) {
+        const res = await call(base, route, { 'X-User-Auth': token })
+        expect(res.status, label(route)).toBe(403)
       }
-    }
-  })
-
-  test('a non-admin user with every permission is refused admin routes', async ({
-    request,
-    baseURL,
-  }) => {
-    const base = baseURL as string
-    const everything = [
-      'settings.view',
-      'settings.edit',
-      'users.view',
-      'users.edit',
-      'logs.view',
-      'control_room.control',
-    ]
-    const token = await tokenFor(request, everything)
-    for (const route of LOCAL_DATA.filter((r) => r.need === 'admin')) {
-      const res = await call(base, route, { 'X-User-Auth': token })
-      expect(res.status, label(route)).toBe(403)
-    }
+    })
   })
 })

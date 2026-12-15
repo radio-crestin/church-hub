@@ -179,94 +179,95 @@ test.describe('Mixing follows the service', () => {
     for (const id of createdUsers) await request.delete(`/api/users/${id}`)
   })
 
-  test('the default mix applies at once', async ({ request }) => {
-    const saved = await saveMix(request, 'default', [
-      level(20, -5),
-      on(21, false),
-    ])
-    expect(saved).toMatchObject({
-      scope: 'default',
-      key: '',
-      affectsRoom: true,
-    })
-
-    await expectStrip(request, 20, { on: true, level: -5 })
-    await expectStrip(request, 21, { on: false, level: START.level })
-    const status = await following(request)
-    expect(status.state).toBe('following')
-    expect(status.activeLayers).toEqual([{ scope: 'default', key: '' }])
-    expect(status.effective).toHaveLength(2)
-
-    const mixes = (await (await request.get('/api/mixing/mixes')).json()).data
-    expect(mixes).toContainEqual(
-      expect.objectContaining({ scope: 'default', values: saved.values }),
-    )
-  })
-
-  test('an OBS scene override applies on air and goes back when the scene leaves', async ({
+  test('the default mix applies at once, a scene override while on air, a song override on top while on screen', async ({
     request,
   }) => {
-    await saveMix(request, 'default', [level(22, -5)])
-    await saveMix(request, sceneMix(SCENE), [level(22, -30), on(23, false)])
-    await expectStrip(request, 22, { on: true, level: -5 })
+    await test.step('the default mix applies at once', async () => {
+      const saved = await saveMix(request, 'default', [
+        level(20, -5),
+        on(21, false),
+      ])
+      expect(saved).toMatchObject({
+        scope: 'default',
+        key: '',
+        affectsRoom: true,
+      })
 
-    await selectScene(request, SCENE)
-    await expectStrip(request, 22, { on: true, level: -30 })
-    await expectStrip(request, 23, { on: false, level: START.level })
-    expect((await following(request)).activeLayers).toEqual([
-      { scope: 'default', key: '' },
-      { scope: 'scene', key: SCENE },
-    ])
-    // One logged group in Changes, as automation, undoable like any other.
-    const log = (await (await request.get('/api/mixing/changes')).json()).data
-    const sceneStep = log.changes.filter(
-      (c: { reason: string }) => c.reason === `OBS scene: ${SCENE}`,
-    )
-    expect(sceneStep).toHaveLength(2)
-    expect(sceneStep[0]).toMatchObject({ source: 'automation' })
-    expect(sceneStep[0].groupId).toBe(sceneStep[1].groupId)
+      await expectStrip(request, 20, { on: true, level: -5 })
+      await expectStrip(request, 21, { on: false, level: START.level })
+      const status = await following(request)
+      expect(status.state).toBe('following')
+      expect(status.activeLayers).toEqual([{ scope: 'default', key: '' }])
+      expect(status.effective).toHaveLength(2)
 
-    // Leaving: the default's value, and what only the scene set as it was.
-    await selectScene(request, OTHER_SCENE)
-    await expectStrip(request, 22, { on: true, level: -5 })
-    await expectStrip(request, 23, START)
-  })
-
-  test('a song override applies on top of the scene while the song is on screen', async ({
-    request,
-  }) => {
-    await saveMix(request, sceneMix(SCENE), [level(24, -20), on(25, false)])
-    await saveMix(request, `song/${songId}`, [level(24, 0), level(26, -15)])
-    await selectScene(request, SCENE)
-    await expectStrip(request, 24, { on: true, level: -20 })
-
-    const shown = await request.post('/api/presentation/temporary-song', {
-      data: { songId, slideIndex: 0 },
-    })
-    expect(shown.ok()).toBe(true)
-    await expectStrip(request, 24, { on: true, level: 0 })
-    await expectStrip(request, 25, { on: false, level: START.level })
-    await expectStrip(request, 26, { on: true, level: -15 })
-    const status = await following(request)
-    expect(status.moment).toEqual({ obsScene: SCENE, songId })
-    expect(status.activeLayers.map((l: { scope: string }) => l.scope)).toEqual([
-      'scene',
-      'song',
-    ])
-    expect(status.effective).toContainEqual({
-      value: level(24, 0),
-      scope: 'song',
-      key: String(songId),
+      const mixes = (await (await request.get('/api/mixing/mixes')).json()).data
+      expect(mixes).toContainEqual(
+        expect.objectContaining({ scope: 'default', values: saved.values }),
+      )
     })
 
-    // Off the screen: back to the scene's value, and what only the song set as it was.
-    await request.post('/api/presentation/stop')
-    await expectStrip(request, 24, { on: true, level: -20 })
-    await expectStrip(request, 26, START)
-    await expectStrip(request, 25, { on: false, level: START.level })
+    await test.step('an OBS scene override applies on air and goes back when the scene leaves', async () => {
+      await saveMix(request, 'default', [level(22, -5)])
+      await saveMix(request, sceneMix(SCENE), [level(22, -30), on(23, false)])
+      await expectStrip(request, 22, { on: true, level: -5 })
+
+      await selectScene(request, SCENE)
+      await expectStrip(request, 22, { on: true, level: -30 })
+      await expectStrip(request, 23, { on: false, level: START.level })
+      expect((await following(request)).activeLayers).toEqual([
+        { scope: 'default', key: '' },
+        { scope: 'scene', key: SCENE },
+      ])
+      // One logged group in Changes, as automation, undoable like any other.
+      const log = (await (await request.get('/api/mixing/changes')).json()).data
+      const sceneStep = log.changes.filter(
+        (c: { reason: string }) => c.reason === `OBS scene: ${SCENE}`,
+      )
+      expect(sceneStep).toHaveLength(2)
+      expect(sceneStep[0]).toMatchObject({ source: 'automation' })
+      expect(sceneStep[0].groupId).toBe(sceneStep[1].groupId)
+
+      // Leaving: the default's value, and what only the scene set as it was.
+      await selectScene(request, OTHER_SCENE)
+      await expectStrip(request, 22, { on: true, level: -5 })
+      await expectStrip(request, 23, START)
+    })
+
+    await test.step('a song override applies on top of the scene while the song is on screen', async () => {
+      // Only the scene and the song here: the default mix goes.
+      await removeMix(request, 'default')
+      await saveMix(request, sceneMix(SCENE), [level(24, -20), on(25, false)])
+      await saveMix(request, `song/${songId}`, [level(24, 0), level(26, -15)])
+      await selectScene(request, SCENE)
+      await expectStrip(request, 24, { on: true, level: -20 })
+
+      const shown = await request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
+      expect(shown.ok()).toBe(true)
+      await expectStrip(request, 24, { on: true, level: 0 })
+      await expectStrip(request, 25, { on: false, level: START.level })
+      await expectStrip(request, 26, { on: true, level: -15 })
+      const status = await following(request)
+      expect(status.moment).toEqual({ obsScene: SCENE, songId })
+      expect(
+        status.activeLayers.map((l: { scope: string }) => l.scope),
+      ).toEqual(['scene', 'song'])
+      expect(status.effective).toContainEqual({
+        value: level(24, 0),
+        scope: 'song',
+        key: String(songId),
+      })
+
+      // Off the screen: back to the scene's value, and what only the song set as it was.
+      await request.post('/api/presentation/stop')
+      await expectStrip(request, 24, { on: true, level: -20 })
+      await expectStrip(request, 26, START)
+      await expectStrip(request, 25, { on: false, level: START.level })
+    })
   })
 
-  test('paused, nothing is applied; following again catches up', async ({
+  test('paused, nothing is applied and following again catches up; a saved override passes the safety limits, but not the operator', async ({
     request,
   }) => {
     await selectScene(request, OTHER_SCENE)
@@ -289,11 +290,7 @@ test.describe('Mixing follows the service', () => {
     await request.put('/api/mixing/following', { data: { following: true } })
     await expectStrip(request, 27, { on: false, level: START.level })
     await expectStrip(request, 28, { on: true, level: -40 })
-  })
 
-  test('a saved override passes the safety limits, but not the operator', async ({
-    request,
-  }) => {
     // Channel 29 is the preacher's: automation never lowers it on its own.
     await request.put('/api/mixing/safety', { data: { preacherChannel: 29 } })
     try {
@@ -324,72 +321,79 @@ test.describe('Mixing follows the service', () => {
     }
   })
 
-  test('changes one setting of a mix at a time, keeping the rest', async ({
-    request,
-  }) => {
-    const patch = async (path: string, body: unknown) => {
-      const res = await request.patch(`/api/mixing/mixes/${path}`, {
-        data: body,
-      })
-      expect(res.status(), await res.text()).toBe(200)
-      return (await res.json()).data
-    }
-    // A new layer from one mute; then a fader beside it.
-    expect(await patch('default', { set: [on(21, false)] })).toMatchObject({
-      values: [on(21, false)],
-    })
-    const both = await patch('default', { set: [level(21, -20)] })
-    expect(both.values).toEqual([on(21, false), level(21, -20)])
-    await expectStrip(request, 21, { on: false, level: -20 })
-
-    // Dropping the mute keeps the fader.
-    const fader = await patch('default', {
-      remove: [{ target: channel(21), param: 'on' }],
-    })
-    expect(fader.values).toEqual([level(21, -20)])
-    // The last value gone, the layer goes too.
-    expect(
-      await patch('default', {
-        remove: [{ target: channel(21), param: 'level' }],
-      }),
-    ).toBeNull()
-    const mixes = (await (await request.get('/api/mixing/mixes')).json()).data
-    expect(
-      mixes.filter((m: { scope: string }) => m.scope === 'default'),
-    ).toEqual([])
-    expect(
-      (await request.patch('/api/mixing/mixes/default', { data: {} })).status(),
-    ).toBe(400)
-  })
-
-  test('saves the console as the default mix', async ({ request }) => {
-    const res = await request.post('/api/mixing/mixes/default/capture', {
-      data: { params: [level(20, 0), on(21, true)] },
-    })
-    expect(res.status()).toBe(200)
-    expect((await res.json()).data.values).toEqual([
-      level(20, START.level),
-      on(21, START.on),
-    ])
-  })
-
-  test('refuses a mix it cannot keep', async ({ request }) => {
-    const put = (path: string, values: unknown) =>
-      request.put(`/api/mixing/mixes/${path}`, { data: { values } })
-    expect((await put('default', [])).status()).toBe(400)
-    // Only a scene or a song has overrides.
-    expect((await put('content/song', [on(1, true)])).status()).toBe(404)
-    expect((await put('song/999999999', [on(1, true)])).status()).toBe(404)
-    expect(
-      (await put('default', [{ address: '/ch/01/mix/on', value: 0 }])).status(),
-    ).toBe(400)
-    expect((await removeMix(request, sceneMix('E2E none'))).status()).toBe(404)
-  })
-
-  test('reading, changing and pausing need mixing.use', async ({
+  test('a mix changes one setting at a time, saves the console, refuses what it cannot keep, and needs mixing.use', async ({
     request,
     baseURL,
   }) => {
+    await test.step('changes one setting of a mix at a time, keeping the rest', async () => {
+      const patch = async (path: string, body: unknown) => {
+        const res = await request.patch(`/api/mixing/mixes/${path}`, {
+          data: body,
+        })
+        expect(res.status(), await res.text()).toBe(200)
+        return (await res.json()).data
+      }
+      // A new layer from one mute; then a fader beside it.
+      expect(await patch('default', { set: [on(21, false)] })).toMatchObject({
+        values: [on(21, false)],
+      })
+      const both = await patch('default', { set: [level(21, -20)] })
+      expect(both.values).toEqual([on(21, false), level(21, -20)])
+      await expectStrip(request, 21, { on: false, level: -20 })
+
+      // Dropping the mute keeps the fader.
+      const fader = await patch('default', {
+        remove: [{ target: channel(21), param: 'on' }],
+      })
+      expect(fader.values).toEqual([level(21, -20)])
+      // The last value gone, the layer goes too.
+      expect(
+        await patch('default', {
+          remove: [{ target: channel(21), param: 'level' }],
+        }),
+      ).toBeNull()
+      const mixes = (await (await request.get('/api/mixing/mixes')).json()).data
+      expect(
+        mixes.filter((m: { scope: string }) => m.scope === 'default'),
+      ).toEqual([])
+      expect(
+        (
+          await request.patch('/api/mixing/mixes/default', { data: {} })
+        ).status(),
+      ).toBe(400)
+    })
+
+    await test.step('saves the console as the default mix', async () => {
+      await resetChannels(request)
+      const res = await request.post('/api/mixing/mixes/default/capture', {
+        data: { params: [level(20, 0), on(21, true)] },
+      })
+      expect(res.status()).toBe(200)
+      expect((await res.json()).data.values).toEqual([
+        level(20, START.level),
+        on(21, START.on),
+      ])
+      await removeMix(request, 'default')
+    })
+
+    await test.step('refuses a mix it cannot keep', async () => {
+      const put = (path: string, values: unknown) =>
+        request.put(`/api/mixing/mixes/${path}`, { data: { values } })
+      expect((await put('default', [])).status()).toBe(400)
+      // Only a scene or a song has overrides.
+      expect((await put('content/song', [on(1, true)])).status()).toBe(404)
+      expect((await put('song/999999999', [on(1, true)])).status()).toBe(404)
+      expect(
+        (
+          await put('default', [{ address: '/ch/01/mix/on', value: 0 }])
+        ).status(),
+      ).toBe(400)
+      expect((await removeMix(request, sceneMix('E2E none'))).status()).toBe(
+        404,
+      )
+    })
+
+    // Reading, changing and pausing need mixing.use.
     const call = (
       token: string,
       method: string,

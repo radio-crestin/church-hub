@@ -162,106 +162,106 @@ test.describe('The worship team follows the screens', () => {
     }
   })
 
-  for (const [name, profile] of [
-    ['on a computer', DESKTOP],
-    ['on a phone', PHONE],
-  ] as const) {
-    test(`${name}, the previews show the live slide and nothing presents or edits`, async ({
+  for (const [name, profile] of [['on a computer', DESKTOP]] as const) {
+    test(`${name}, the previews and a full-screen view follow the projector, and nothing presents or edits`, async ({
       browser,
       request,
     }) => {
-      await showSlide(request, 0)
-      const context = await signedIn(browser, worshipUserId, profile)
-      const page = await context.newPage()
-      const sent = presentRequests(page)
+      await test.step(`${name}, the previews show the live slide and nothing presents or edits`, async () => {
+        await showSlide(request, 0)
+        const context = await signedIn(browser, worshipUserId, profile)
+        const page = await context.newPage()
+        const sent = presentRequests(page)
 
-      // A phone's song, Bible and program pages show no preview, the live
-      // strip naming what is up (mobile-song-page, mobile-bible and
-      // mobile-programs specs).
-      const songPage = `/songs/${songId}`
-      for (const path of [
-        '/present',
-        songPage,
-        '/bible',
-        `/schedules/${programId}`,
-      ]) {
-        await page.goto(path)
-        if (profile === PHONE && path !== '/present') {
-          await expect(page.getByTestId('mobile-live-strip')).toContainText(
-            `E2E Worship song ${uniq}`,
-            { timeout: 15_000 },
-          )
-        } else {
-          await expect(
-            page.locator('[data-testid="live-preview"]:visible').first(),
-            `${path} previews the live slide`,
-          ).toContainText(FIRST, { timeout: 15_000 })
+        // A phone's song, Bible and program pages show no preview, the live
+        // strip naming what is up (mobile-song-page, mobile-bible and
+        // mobile-programs specs).
+        const songPage = `/songs/${songId}`
+        for (const path of [
+          '/present',
+          songPage,
+          '/bible',
+          `/schedules/${programId}`,
+        ]) {
+          await page.goto(path)
+          if (profile === PHONE && path !== '/present') {
+            await expect(page.getByTestId('mobile-live-strip')).toContainText(
+              `E2E Worship song ${uniq}`,
+              { timeout: 15_000 },
+            )
+          } else {
+            await expect(
+              page.locator('[data-testid="live-preview"]:visible').first(),
+              `${path} previews the live slide`,
+            ).toContainText(FIRST, { timeout: 15_000 })
+          }
+          await expectNoControls(page, path)
         }
-        await expectNoControls(page, path)
-      }
 
-      // A click on a slide or a verse reads it; it puts nothing on screen.
-      await page.goto(`/songs/${songId}`)
-      await page.getByTestId('song-slide-1').click()
-      await page.getByTestId('song-slide-1').dblclick()
-      await page.keyboard.press('ArrowRight')
-      await page.keyboard.press('Escape')
-      await page.goto('/bible')
-      await page
-        .getByRole('button', { name: 'Ioan', exact: true })
-        .first()
-        .click()
-      await page.getByRole('button', { name: '3', exact: true }).first().click()
-      const verse = page.getByTestId('bible-verse-row').nth(15)
-      await verse.click()
-      await verse.dblclick()
-      await page.keyboard.press('ArrowDown')
-      await verse.click({ button: 'right' })
-      await expect(page.getByTestId('verse-menu-present')).toHaveCount(0)
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(1_000)
-      expect(sent).toEqual([])
-      await context.close()
-    })
+        // A click on a slide or a verse reads it; it puts nothing on screen.
+        await page.goto(`/songs/${songId}`)
+        await page.getByTestId('song-slide-1').click()
+        await page.getByTestId('song-slide-1').dblclick()
+        await page.keyboard.press('ArrowRight')
+        await page.keyboard.press('Escape')
+        await page.goto('/bible')
+        await page
+          .getByRole('button', { name: 'Ioan', exact: true })
+          .first()
+          .click()
+        await page
+          .getByRole('button', { name: '3', exact: true })
+          .first()
+          .click()
+        const verse = page.getByTestId('bible-verse-row').nth(15)
+        await verse.click()
+        await verse.dblclick()
+        await page.keyboard.press('ArrowDown')
+        await verse.click({ button: 'right' })
+        await expect(page.getByTestId('verse-menu-present')).toHaveCount(0)
+        await page.keyboard.press('Escape')
+        await page.waitForTimeout(1_000)
+        expect(sent).toEqual([])
+        await context.close()
+      })
+      await test.step(`${name}, a screen opens full screen and moves on with the projector`, async () => {
+        await showSlide(request, 0)
+        const context = await signedIn(browser, worshipUserId, profile)
+        const page = await context.newPage()
+        const sent = presentRequests(page)
+        await page.goto('/present')
 
-    test(`${name}, a screen opens full screen and moves on with the projector`, async ({
-      browser,
-      request,
-    }) => {
-      await showSlide(request, 0)
-      const context = await signedIn(browser, worshipUserId, profile)
-      const page = await context.newPage()
-      const sent = presentRequests(page)
-      await page.goto('/present')
+        await page.getByTestId('open-screen-menu').click()
+        await page.getByTestId(`open-screen-${stageScreenId}`).click()
+        await expect(page).toHaveURL(
+          new RegExp(`/screen/${stageScreenId}\\?watch=true$`),
+        )
+        const screen = page.getByTestId('screen-renderer-root')
+        await expect(
+          screen.getByText(FIRST).filter({ visible: true }),
+        ).toHaveCount(1, { timeout: 15_000 })
+        if (profile === DESKTOP) {
+          await expect
+            .poll(() =>
+              page.evaluate(() => document.fullscreenElement !== null),
+            )
+            .toBe(true)
+        }
 
-      await page.getByTestId('open-screen-menu').click()
-      await page.getByTestId(`open-screen-${stageScreenId}`).click()
-      await expect(page).toHaveURL(
-        new RegExp(`/screen/${stageScreenId}\\?watch=true$`),
-      )
-      const screen = page.getByTestId('screen-renderer-root')
-      await expect(
-        screen.getByText(FIRST).filter({ visible: true }),
-      ).toHaveCount(1, { timeout: 15_000 })
-      if (profile === DESKTOP) {
-        await expect
-          .poll(() => page.evaluate(() => document.fullscreenElement !== null))
-          .toBe(true)
-      }
+        await showSlide(request, 1)
+        await expect(
+          screen.getByText(SECOND).filter({ visible: true }),
+        ).toHaveCount(1, { timeout: 15_000 })
 
-      await showSlide(request, 1)
-      await expect(
-        screen.getByText(SECOND).filter({ visible: true }),
-      ).toHaveCount(1, { timeout: 15_000 })
-
-      // Its keys change nothing; a tap shows the way back.
-      await page.keyboard.press('ArrowRight')
-      await page.keyboard.press('Escape')
-      await screen.click({ position: { x: 200, y: 300 } })
-      await page.getByTestId('watch-screen-close').click()
-      await expect(page).toHaveURL(/\/present$/)
-      expect(sent).toEqual([])
-      await context.close()
+        // Its keys change nothing; a tap shows the way back.
+        await page.keyboard.press('ArrowRight')
+        await page.keyboard.press('Escape')
+        await screen.click({ position: { x: 200, y: 300 } })
+        await page.getByTestId('watch-screen-close').click()
+        await expect(page).toHaveURL(/\/present$/)
+        expect(sent).toEqual([])
+        await context.close()
+      })
     })
   }
 

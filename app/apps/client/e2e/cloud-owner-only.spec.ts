@@ -93,120 +93,126 @@ test.describe
       await s3.stop()
     })
 
-    test('another user who manages users gets owner_only on every route that uses it, and is told why', async ({
+    test('the owner’s session acts only for the owner: another user who manages users gets owner_only, and with no owner signed in nothing acts as one', async ({
       browser,
       page,
       request,
     }) => {
-      // The owner signs in here and turns cloud sync on with their account.
-      google.account = OWNER
-      const started = await request.post('/api/sync/cloud/owner/sign-in', {
-        data: { intent: 'connect', serviceUrl: service.url },
-      })
-      expect(started.status()).toBe(200)
-      await followSignIn((await started.json()).data.authUrl)
-      await expect
-        .poll(async () => {
-          const status = (await (await request.get('/api/sync/status')).json())
-            .data
-          return status.cloud?.ownerEmail ?? null
-        }, SLOW)
-        .toBe(OWNER.email)
-      churchId = (await (await request.get('/api/sync/status')).json()).data
-        .cloud.churchId
-      expect(await ownerSession(request)).toMatchObject({
-        email: OWNER.email,
-        yours: true,
-      })
-
-      const manager = await signedInManager(browser, request)
-      managerId = manager.id
-      const api = manager.context.request
-      expect(await ownerSession(api)).toMatchObject({ yours: false })
-
-      const church = `/api/sync/cloud/owner/churches/${churchId}`
-      const calls: [string, () => Promise<APIResponse>][] = [
-        ['churches', () => api.get('/api/sync/cloud/owner/churches')],
-        [
-          'account-churches',
-          () => api.get('/api/sync/cloud/owner/account-churches'),
-        ],
-        ['reset', () => api.post('/api/sync/cloud/owner/reset')],
-        ['recover', () => api.post(`${church}/recover`)],
-        ['accept', () => api.post(`${church}/accept`)],
-        [
-          'transfer',
-          () =>
-            api.post(`${church}/transfer`, {
-              data: { email: 'someone.else@example.com' },
-            }),
-        ],
-        [
-          'profile',
-          () =>
-            api.put('/api/sync/cloud/profile', {
-              data: { name: `E2E Taken ${RUN}`, city: 'Arad', country: 'RO' },
-            }),
-        ],
-      ]
-      for (const [name, call] of calls) {
-        const answer = await call()
-        expect(answer.status(), name).toBe(403)
-        expect((await answer.json()).error, name).toBe('owner_only')
-      }
-
-      // Settings › Church Hub Cloud tells them why, without the owner's tools.
-      const managerPage = await manager.context.newPage()
-      await managerPage.goto('/settings/cloud')
-      await expect(
-        managerPage.getByTestId('cloud-owner-elsewhere'),
-      ).toBeVisible(SLOW)
-      await expect(managerPage.getByTestId('cloud-owner-tools')).toHaveCount(0)
-      await manager.context.close()
-
-      // The owner's own calls go on working, and their tools show.
-      expect(
-        (await request.get('/api/sync/cloud/owner/churches')).status(),
-      ).toBe(200)
-      await page.goto('/settings/cloud')
-      await expect(page.getByTestId('cloud-owner-tools')).toBeVisible(SLOW)
-      await expect(page.getByTestId('cloud-owner-elsewhere')).toHaveCount(0)
-    })
-
-    test('with no owner signed in, nothing acts as the owner, not even the computer’s own window', async ({
-      request,
-    }) => {
-      await request.post('/api/sync/cloud/owner/sign-out')
-      expect(await ownerSession(request)).toBeNull()
-      const church = `/api/sync/cloud/owner/churches/${churchId}`
-      for (const [name, answer] of [
-        ['churches', await request.get('/api/sync/cloud/owner/churches')],
-        ['reset', await request.post('/api/sync/cloud/owner/reset')],
-        ['recover', await request.post(`${church}/recover`)],
-        [
-          'profile',
-          await request.put('/api/sync/cloud/profile', {
-            data: { name: `E2E Untouched ${RUN}`, city: 'Arad', country: 'RO' },
-          }),
-        ],
-      ] as const) {
-        expect(answer.status(), name).toBe(403)
-        expect((await answer.json()).error, name).toBe('owner_only')
-      }
-      // Signing in again opens the owner's tools again.
-      google.account = OWNER
-      const started = await request.post('/api/sync/cloud/owner/sign-in', {
-        data: { intent: 'manage' },
-      })
-      expect(started.status()).toBe(200)
-      await followSignIn((await started.json()).data.authUrl)
-      await expect
-        .poll(() => ownerSession(request), SLOW)
-        .toMatchObject({
+      await test.step('another user who manages users gets owner_only on every route that uses it, and is told why', async () => {
+        // The owner signs in here and turns cloud sync on with their account.
+        google.account = OWNER
+        const started = await request.post('/api/sync/cloud/owner/sign-in', {
+          data: { intent: 'connect', serviceUrl: service.url },
+        })
+        expect(started.status()).toBe(200)
+        await followSignIn((await started.json()).data.authUrl)
+        await expect
+          .poll(async () => {
+            const status = (
+              await (await request.get('/api/sync/status')).json()
+            ).data
+            return status.cloud?.ownerEmail ?? null
+          }, SLOW)
+          .toBe(OWNER.email)
+        churchId = (await (await request.get('/api/sync/status')).json()).data
+          .cloud.churchId
+        expect(await ownerSession(request)).toMatchObject({
+          email: OWNER.email,
           yours: true,
         })
-      expect(
-        (await request.get('/api/sync/cloud/owner/churches')).status(),
-      ).toBe(200)
+
+        const manager = await signedInManager(browser, request)
+        managerId = manager.id
+        const api = manager.context.request
+        expect(await ownerSession(api)).toMatchObject({ yours: false })
+
+        const church = `/api/sync/cloud/owner/churches/${churchId}`
+        const calls: [string, () => Promise<APIResponse>][] = [
+          ['churches', () => api.get('/api/sync/cloud/owner/churches')],
+          [
+            'account-churches',
+            () => api.get('/api/sync/cloud/owner/account-churches'),
+          ],
+          ['reset', () => api.post('/api/sync/cloud/owner/reset')],
+          ['recover', () => api.post(`${church}/recover`)],
+          ['accept', () => api.post(`${church}/accept`)],
+          [
+            'transfer',
+            () =>
+              api.post(`${church}/transfer`, {
+                data: { email: 'someone.else@example.com' },
+              }),
+          ],
+          [
+            'profile',
+            () =>
+              api.put('/api/sync/cloud/profile', {
+                data: { name: `E2E Taken ${RUN}`, city: 'Arad', country: 'RO' },
+              }),
+          ],
+        ]
+        for (const [name, call] of calls) {
+          const answer = await call()
+          expect(answer.status(), name).toBe(403)
+          expect((await answer.json()).error, name).toBe('owner_only')
+        }
+
+        // Settings › Church Hub Cloud tells them why, without the owner's tools.
+        const managerPage = await manager.context.newPage()
+        await managerPage.goto('/settings/cloud')
+        await expect(
+          managerPage.getByTestId('cloud-owner-elsewhere'),
+        ).toBeVisible(SLOW)
+        await expect(managerPage.getByTestId('cloud-owner-tools')).toHaveCount(
+          0,
+        )
+        await manager.context.close()
+
+        // The owner's own calls go on working, and their tools show.
+        expect(
+          (await request.get('/api/sync/cloud/owner/churches')).status(),
+        ).toBe(200)
+        await page.goto('/settings/cloud')
+        await expect(page.getByTestId('cloud-owner-tools')).toBeVisible(SLOW)
+        await expect(page.getByTestId('cloud-owner-elsewhere')).toHaveCount(0)
+      })
+      await test.step('with no owner signed in, nothing acts as the owner, not even the computer’s own window', async () => {
+        await request.post('/api/sync/cloud/owner/sign-out')
+        expect(await ownerSession(request)).toBeNull()
+        const church = `/api/sync/cloud/owner/churches/${churchId}`
+        for (const [name, answer] of [
+          ['churches', await request.get('/api/sync/cloud/owner/churches')],
+          ['reset', await request.post('/api/sync/cloud/owner/reset')],
+          ['recover', await request.post(`${church}/recover`)],
+          [
+            'profile',
+            await request.put('/api/sync/cloud/profile', {
+              data: {
+                name: `E2E Untouched ${RUN}`,
+                city: 'Arad',
+                country: 'RO',
+              },
+            }),
+          ],
+        ] as const) {
+          expect(answer.status(), name).toBe(403)
+          expect((await answer.json()).error, name).toBe('owner_only')
+        }
+        // Signing in again opens the owner's tools again.
+        google.account = OWNER
+        const started = await request.post('/api/sync/cloud/owner/sign-in', {
+          data: { intent: 'manage' },
+        })
+        expect(started.status()).toBe(200)
+        await followSignIn((await started.json()).data.authUrl)
+        await expect
+          .poll(() => ownerSession(request), SLOW)
+          .toMatchObject({
+            yours: true,
+          })
+        expect(
+          (await request.get('/api/sync/cloud/owner/churches')).status(),
+        ).toBe(200)
+      })
     })
   })

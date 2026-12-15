@@ -112,121 +112,120 @@ test.describe('Mixing setting access', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('an account that may only mix sets the mix, not the setup', async ({
-    baseURL,
-  }) => {
-    const base = baseURL as string
-    const apply = (change: unknown) =>
-      asMixer(base, 'POST', '/api/mixing/apply', { changes: [change] })
-    expect((await apply(eq(2))).status).toBe(200)
-    expect(
-      (await apply({ target: consoleTarget, param: 'dca/1/on', value: 'ON' }))
-        .status,
-    ).toBe(200)
-    for (const change of [HEADAMP_GAIN, PHANTOM, ROUTING, CHANNEL_NAME]) {
-      const refused = await apply(change)
-      expect(refused.status, change.param).toBe(403)
-      // A confirmation doesn't stand in for the permission.
-      const confirmed = await asMixer(base, 'POST', '/api/mixing/apply', {
-        changes: [change],
-        confirm: true,
-      })
-      expect(confirmed.status, change.param).toBe(403)
-    }
-  })
-
-  test("nor through a scene's override or an undo", async ({
+  test('an account that may only mix sets the mix, never the setup: directly, through an override, an undo or capturing the default mix', async ({
     request,
     baseURL,
   }) => {
     const base = baseURL as string
-    const layer = `/api/mixing/mixes/scene/${encodeURIComponent(SCENE)}`
-    expect(
-      (await asMixer(base, 'PATCH', layer, { set: [eq(-2)] })).status,
-    ).toBe(200)
-    for (const change of [HEADAMP_GAIN, PHANTOM, ROUTING, CHANNEL_NAME]) {
-      const patched = await asMixer(base, 'PATCH', layer, { set: [change] })
-      expect(patched.status, change.param).toBe(403)
-      const saved = await asMixer(base, 'PUT', layer, {
-        values: [eq(-2), change],
-      })
-      expect(saved.status, change.param).toBe(403)
-    }
-
-    // A setup value someone with setup saved: only setup removes it.
-    const withName = await request.patch(layer, {
-      data: { set: [CHANNEL_NAME] },
-    })
-    expect(withName.status(), await withName.text()).toBe(200)
-    expect(
-      (await asMixer(base, 'PATCH', layer, { remove: [CHANNEL_NAME] })).status,
-    ).toBe(403)
-    expect(
-      (await asMixer(base, 'PUT', layer, { values: [eq(-2)] })).status,
-    ).toBe(403)
-    expect((await asMixer(base, 'DELETE', layer)).status).toBe(403)
-
-    // Undoing a setup change writes the setup back.
-    const renamed = await request.post('/api/mixing/apply', {
-      data: { changes: [{ ...CHANNEL_NAME, value: 'E2E renamed' }] },
-    })
-    expect(renamed.status(), await renamed.text()).toBe(200)
-    const changes = (await (await request.get('/api/mixing/changes')).json())
-      .data.changes as { id: number; groupId: string }[]
-    const [latest] = changes
-    expect(
-      (
-        await asMixer(
-          base,
-          'POST',
-          `/api/mixing/changes/${latest?.id}/undo`,
-          {},
-        )
-      ).status,
-    ).toBe(403)
-    expect(
-      (
-        await asMixer(
-          base,
-          'POST',
-          `/api/mixing/changes/groups/${latest?.groupId}/undo`,
-          {},
-        )
-      ).status,
-    ).toBe(403)
-  })
-
-  test('nor by capturing the default mix', async ({ request, baseURL }) => {
-    const base = baseURL as string
-    const capture = (body: unknown) =>
-      asMixer(base, 'POST', '/api/mixing/mixes/default/capture', body)
-    const saved = (await defaultMix(request))?.values
-    const withName = await request.put('/api/mixing/mixes/default', {
-      data: { values: [eq(-2), CHANNEL_NAME] },
-    })
-    expect(withName.status(), await withName.text()).toBe(200)
-    try {
-      // Leaving the setup value out would drop it; naming it would capture it.
-      expect((await capture({ params: [eq(-2)] })).status).toBe(403)
-      expect((await capture({ params: [CHANNEL_NAME] })).status).toBe(403)
-      expect((await capture({ params: [eq(-2), CHANNEL_NAME] })).status).toBe(
-        403,
-      )
-      expect((await capture({})).status).toBe(403)
-      const kept = (await defaultMix(request))?.values ?? []
-      expect(kept.map((value) => value.param)).toContain('config/name')
-    } finally {
-      if (saved?.length) {
-        await request.put('/api/mixing/mixes/default', {
-          data: { values: saved },
+    await test.step('directly', async () => {
+      const apply = (change: unknown) =>
+        asMixer(base, 'POST', '/api/mixing/apply', { changes: [change] })
+      expect((await apply(eq(2))).status).toBe(200)
+      expect(
+        (await apply({ target: consoleTarget, param: 'dca/1/on', value: 'ON' }))
+          .status,
+      ).toBe(200)
+      for (const change of [HEADAMP_GAIN, PHANTOM, ROUTING, CHANNEL_NAME]) {
+        const refused = await apply(change)
+        expect(refused.status, change.param).toBe(403)
+        // A confirmation doesn't stand in for the permission.
+        const confirmed = await asMixer(base, 'POST', '/api/mixing/apply', {
+          changes: [change],
+          confirm: true,
         })
-      } else {
-        await request.delete('/api/mixing/mixes/default')
+        expect(confirmed.status, change.param).toBe(403)
       }
-    }
+    })
+
+    await test.step("through a scene's override or an undo", async () => {
+      const layer = `/api/mixing/mixes/scene/${encodeURIComponent(SCENE)}`
+      expect(
+        (await asMixer(base, 'PATCH', layer, { set: [eq(-2)] })).status,
+      ).toBe(200)
+      for (const change of [HEADAMP_GAIN, PHANTOM, ROUTING, CHANNEL_NAME]) {
+        const patched = await asMixer(base, 'PATCH', layer, { set: [change] })
+        expect(patched.status, change.param).toBe(403)
+        const saved = await asMixer(base, 'PUT', layer, {
+          values: [eq(-2), change],
+        })
+        expect(saved.status, change.param).toBe(403)
+      }
+
+      // A setup value someone with setup saved: only setup removes it.
+      const withName = await request.patch(layer, {
+        data: { set: [CHANNEL_NAME] },
+      })
+      expect(withName.status(), await withName.text()).toBe(200)
+      expect(
+        (await asMixer(base, 'PATCH', layer, { remove: [CHANNEL_NAME] }))
+          .status,
+      ).toBe(403)
+      expect(
+        (await asMixer(base, 'PUT', layer, { values: [eq(-2)] })).status,
+      ).toBe(403)
+      expect((await asMixer(base, 'DELETE', layer)).status).toBe(403)
+
+      // Undoing a setup change writes the setup back.
+      const renamed = await request.post('/api/mixing/apply', {
+        data: { changes: [{ ...CHANNEL_NAME, value: 'E2E renamed' }] },
+      })
+      expect(renamed.status(), await renamed.text()).toBe(200)
+      const changes = (await (await request.get('/api/mixing/changes')).json())
+        .data.changes as { id: number; groupId: string }[]
+      const [latest] = changes
+      expect(
+        (
+          await asMixer(
+            base,
+            'POST',
+            `/api/mixing/changes/${latest?.id}/undo`,
+            {},
+          )
+        ).status,
+      ).toBe(403)
+      expect(
+        (
+          await asMixer(
+            base,
+            'POST',
+            `/api/mixing/changes/groups/${latest?.groupId}/undo`,
+            {},
+          )
+        ).status,
+      ).toBe(403)
+    })
+
+    await test.step('by capturing the default mix', async () => {
+      const capture = (body: unknown) =>
+        asMixer(base, 'POST', '/api/mixing/mixes/default/capture', body)
+      const saved = (await defaultMix(request))?.values
+      const withName = await request.put('/api/mixing/mixes/default', {
+        data: { values: [eq(-2), CHANNEL_NAME] },
+      })
+      expect(withName.status(), await withName.text()).toBe(200)
+      try {
+        // Leaving the setup value out would drop it; naming it would capture it.
+        expect((await capture({ params: [eq(-2)] })).status).toBe(403)
+        expect((await capture({ params: [CHANNEL_NAME] })).status).toBe(403)
+        expect((await capture({ params: [eq(-2), CHANNEL_NAME] })).status).toBe(
+          403,
+        )
+        expect((await capture({})).status).toBe(403)
+        const kept = (await defaultMix(request))?.values ?? []
+        expect(kept.map((value) => value.param)).toContain('config/name')
+      } finally {
+        if (saved?.length) {
+          await request.put('/api/mixing/mixes/default', {
+            data: { values: saved },
+          })
+        } else {
+          await request.delete('/api/mixing/mixes/default')
+        }
+      }
+    })
   })
 
-  test('routing, preamp gain and 48 V need a confirmation and stay out of mixes', async ({
+  test('routing, preamp gain and 48 V need a confirmation and stay out of mixes; a number takes only a finite number, held to its range', async ({
     request,
   }) => {
     for (const change of [HEADAMP_GAIN, PHANTOM, ROUTING]) {
@@ -245,11 +244,7 @@ test.describe('Mixing setting access', () => {
       )
       expect(kept.status(), change.param).toBe(400)
     }
-  })
 
-  test('a number setting takes only a finite number, held to its range', async ({
-    request,
-  }) => {
     const target = JSON.stringify(channel)
     for (const value of ['1e999', '-1e999', '"3"', 'null', 'true']) {
       const refused = await applyRaw(

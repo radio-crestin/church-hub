@@ -113,48 +113,50 @@ test.afterAll(async () => {
   await s3.stop()
 })
 
-test('a Church Hub Cloud backup holds no saved sign-in, key or password', async () => {
-  const started = await api.post('/api/backup/cloud/sign-in', { data: {} })
-  expect(started.status()).toBe(200)
-  await followSignIn((await started.json()).data.authUrl)
+test('no backup holds a saved sign-in, key or password; this computer still holds them, sealed', async () => {
+  await test.step('a Church Hub Cloud backup', async () => {
+    const started = await api.post('/api/backup/cloud/sign-in', { data: {} })
+    expect(started.status()).toBe(200)
+    await followSignIn((await started.json()).data.authUrl)
 
-  const backup = await api.post('/api/backup/cloud/backups', {
-    data: {},
-    ...SLOW,
+    const backup = await api.post('/api/backup/cloud/backups', {
+      data: {},
+      ...SLOW,
+    })
+    expect(backup.status()).toBe(200)
+
+    const uploaded = await uploadedCloudDatabase()
+    expect(uploaded.subarray(0, 15).toString()).toBe('SQLite format 3')
+    expect(secretsIn(uploaded)).toEqual([])
+    // The bucket's other objects (manifest, resource blobs) hold none either.
+    for (const [key, body] of s3.objects) {
+      expect({ key, found: secretsIn(body) }).toEqual({ key, found: [] })
+    }
   })
-  expect(backup.status()).toBe(200)
 
-  const uploaded = await uploadedCloudDatabase()
-  expect(uploaded.subarray(0, 15).toString()).toBe('SQLite format 3')
-  expect(secretsIn(uploaded)).toEqual([])
-  // The bucket's other objects (manifest, resource blobs) hold none either.
-  for (const [key, body] of s3.objects) {
-    expect({ key, found: secretsIn(body) }).toEqual({ key, found: [] })
-  }
-})
+  await test.step('a Google Drive backup', async () => {
+    const backup = await api.post('/api/backup/now', SLOW)
+    expect(backup.status()).toBe(200)
+    expect(drive.uploads).toHaveLength(1)
+    const [uploaded] = drive.uploads
+    expect(uploaded.includes(Buffer.from('SQLite format 3'))).toBe(true)
+    expect(secretsIn(uploaded)).toEqual([])
+  })
 
-test('a Google Drive backup holds no saved sign-in, key or password', async () => {
-  const backup = await api.post('/api/backup/now', SLOW)
-  expect(backup.status()).toBe(200)
-  expect(drive.uploads).toHaveLength(1)
-  const [uploaded] = drive.uploads
-  expect(uploaded.includes(Buffer.from('SQLite format 3'))).toBe(true)
-  expect(secretsIn(uploaded)).toEqual([])
-})
-
-test('the database on this computer still holds them, sealed', async () => {
-  const admin = withDatabase(
-    server.databasePath,
-    (db) =>
-      db
-        .prepare(
-          'SELECT token, token_hash AS hash FROM users WHERE is_super_admin = 1',
-        )
-        .get() as { token: string; hash: string },
-  )
-  expect(
-    openSealed(server.databasePath, admin.token, `users.token:${admin.hash}`),
-  ).toBe(SECRETS.adminToken)
+  await test.step('the database on this computer, sealed', async () => {
+    const admin = withDatabase(
+      server.databasePath,
+      (db) =>
+        db
+          .prepare(
+            'SELECT token, token_hash AS hash FROM users WHERE is_super_admin = 1',
+          )
+          .get() as { token: string; hash: string },
+    )
+    expect(
+      openSealed(server.databasePath, admin.token, `users.token:${admin.hash}`),
+    ).toBe(SECRETS.adminToken)
+  })
 })
 
 test('restoring a cloud backup keeps this computer signed in and lists what to set up again', async () => {
