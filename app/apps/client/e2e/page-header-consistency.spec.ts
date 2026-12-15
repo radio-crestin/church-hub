@@ -20,8 +20,13 @@ const SIZES = [
 ] as const
 type Size = (typeof SIZES)[number]['name']
 
+interface Ids {
+  song: number
+  schedule: number
+}
+
 interface PageCase {
-  path: string | ((songId: number) => string)
+  path: string | ((ids: Ids) => string)
   /** Settings pages put their bar in the settings pane on a computer. */
   group: 'app' | 'settings'
   /** Where the bar has a way back: on every size, or on a phone only. */
@@ -30,10 +35,16 @@ interface PageCase {
 
 const PAGES: PageCase[] = [
   { path: '/songs', group: 'app' },
-  { path: (songId) => `/songs/${songId}`, group: 'app', back: 'always' },
+  { path: ({ song }) => `/songs/${song}`, group: 'app', back: 'always' },
   { path: '/songs/discover', group: 'app', back: 'always' },
   { path: '/bible', group: 'app' },
   { path: '/schedules', group: 'app' },
+  {
+    path: ({ schedule }) => `/schedules/${schedule}`,
+    group: 'app',
+    back: 'always',
+  },
+  { path: '/schedules/new', group: 'app', back: 'always' },
   { path: '/present', group: 'app' },
   { path: '/music', group: 'app' },
   { path: '/mixing', group: 'app' },
@@ -50,8 +61,8 @@ const PAGES: PageCase[] = [
   { path: '/settings/livestream/obs', group: 'settings', back: 'always' },
 ]
 
-const pathOf = (page: PageCase, songId: number) =>
-  typeof page.path === 'string' ? page.path : page.path(songId)
+const pathOf = (page: PageCase, ids: Ids) =>
+  typeof page.path === 'string' ? page.path : page.path(ids)
 
 async function createSong(request: APIRequestContext) {
   const response = await request.post('/api/songs', {
@@ -61,6 +72,14 @@ async function createSong(request: APIRequestContext) {
     },
   })
   expect(response.status()).toBe(201)
+  return (await response.json()).data.id as number
+}
+
+async function createSchedule(request: APIRequestContext) {
+  const response = await request.post('/api/schedules', {
+    data: { title: `E2E Header ${Date.now()}` },
+  })
+  expect(response.ok()).toBe(true)
   return (await response.json()).data.id as number
 }
 
@@ -127,7 +146,8 @@ function measureHeader(page: Page): Promise<HeaderFacts> {
       headers: headers.length,
       title: {
         x: Math.round(titleBox.x),
-        y: Math.round(titleBox.y),
+        // Its middle: a rename control may make the title taller.
+        y: Math.round(titleBox.y + titleBox.height / 2),
         fontSize: style.fontSize,
         fontWeight: style.fontWeight,
       },
@@ -166,11 +186,14 @@ for (const size of SIZES) {
   }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width: size.width, height: size.height })
-    const songId = await createSong(request)
+    const ids = {
+      song: await createSong(request),
+      schedule: await createSchedule(request),
+    }
     const titleSpots = new Map<string, string>()
 
     for (const pageCase of PAGES) {
-      const path = pathOf(pageCase, songId)
+      const path = pathOf(pageCase, ids)
       await page.goto(path)
       const header = page.locator('main [data-testid="page-header"]:visible')
       await expect(header, path).toHaveCount(1)
@@ -216,6 +239,8 @@ for (const size of SIZES) {
         expect.soft(facts.smallTargets, `${path}: 44px taps`).toEqual([])
       }
     }
+    await request.delete(`/api/songs/${ids.song}`)
+    await request.delete(`/api/schedules/${ids.schedule}`)
   })
 }
 

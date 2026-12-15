@@ -1100,7 +1100,7 @@ export function SchedulePresenter({
               })}
               title={t('actions.rename')}
               data-testid="schedule-title-edit"
-              className="flex max-w-full items-center gap-2 rounded-lg text-left hover:text-fg transition-colors"
+              className="flex h-11 max-w-full items-center gap-2 rounded-lg text-left hover:text-fg transition-colors md:h-10"
             >
               <span className="truncate">{schedule.title}</span>
               <Pencil
