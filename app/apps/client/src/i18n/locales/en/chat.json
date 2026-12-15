@@ -20,7 +20,6 @@
   },
   "rooms": {
     "label": "Rooms",
-    "select": "Room",
     "new": "New room",
     "create": "Create room",
     "renameTitle": "Rename room",
@@ -34,7 +33,6 @@
     "lastRoom": "The last room can’t be deleted.",
     "unread_one": "{{count}} unread message",
     "unread_other": "{{count}} unread messages",
-    "withUnread": "{{name}} ({{count}})",
     "clearConfirm": {
       "title": "Clear the messages in “{{name}}”?",
       "message": "Every message in this room is deleted for everyone. The room stays."
