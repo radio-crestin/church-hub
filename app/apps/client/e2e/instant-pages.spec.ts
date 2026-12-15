@@ -350,12 +350,20 @@ test.describe('Main pages show their content in their first frame', () => {
     await startOn(page, { viewport: PHONE, theme: 'dark' })
     // A song's and a program's own phone bar stands in for the tabs: each
     // page is opened from the control room, back in the app's history.
-    for (const check of [songsCheck(), BIBLE, programsCheck()]) {
-      await expectWholeInFirstFrame(page, check, { linkPrefix: 'mobile-tab' })
+    const backToControlRoom = async () => {
       await page.goBack()
       await expect(page).toHaveURL(/\/present/)
       await expect(page.getByTestId('control-room-queue')).toBeVisible()
     }
+    const chat = OTHER_PAGES.find((check) => check.id === 'chat')!
+    for (const check of [songsCheck(), BIBLE, chat]) {
+      await expectWholeInFirstFrame(page, check, { linkPrefix: 'mobile-tab' })
+      await backToControlRoom()
+    }
+    // Programs is under More.
+    await page.getByTestId('mobile-tab-more').click()
+    await expectWholeInFirstFrame(page, programsCheck())
+    await backToControlRoom()
   })
 
   test('a slide live is in every preview from its first frame', async ({
