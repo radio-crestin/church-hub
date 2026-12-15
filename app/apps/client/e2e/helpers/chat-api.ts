@@ -11,6 +11,8 @@ export interface ChatMessage {
   guest: boolean
   text: string
   createdAt: number
+  /** Set: a proposal's card. */
+  proposalId: string | null
 }
 
 export interface ChatRoom {
@@ -72,6 +74,7 @@ export async function listMessages(
   return JSON.parse(res.body) as {
     data: ChatMessage[]
     oldestId: number | null
+    proposals?: { id: string; state: string }[]
   }
 }
 

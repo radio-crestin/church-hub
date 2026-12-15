@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ChatComposer } from './ChatComposer'
 import { ChatMessageList } from './ChatMessageList'
+import type { RenderChatCard } from './ChatMessageRow'
 import { ChatSendError } from '../service/sendChatMessage'
 import type { ChatMessage } from '../types'
 
@@ -26,6 +27,7 @@ interface ChatConversationViewProps {
    * newest message and keeps the composer in view.
    */
   variant?: ChatConversationVariant
+  renderCard?: RenderChatCard
 }
 
 /** The messages and the line to write one, for the team or a guest. */
@@ -36,6 +38,7 @@ export function ChatConversationView({
   send,
   isSending,
   variant = 'panel',
+  renderCard,
 }: ChatConversationViewProps) {
   const { t } = useTranslation('chat')
   const [error, setError] = useState<string | null>(null)
@@ -67,6 +70,7 @@ export function ChatConversationView({
           messages={messages}
           isMine={isMine}
           followNewest={variant === 'page'}
+          renderCard={renderCard}
         />
       )}
       <div className={COMPOSER_CLASS[variant]}>

@@ -16,6 +16,7 @@ interface ChatRoomRow {
   last_guest: number | null
   last_text: string | null
   last_created_at: number | null
+  last_proposal_id: string | null
 }
 
 /** Who reads the list: their own messages are never unread to them. */
@@ -40,6 +41,7 @@ const toRoom = (row: ChatRoomRow): Omit<ChatRoom, 'unread'> => ({
           guest: row.last_guest === 1,
           text: (row.last_text ?? '').slice(0, PREVIEW_LENGTH),
           createdAt: row.last_created_at,
+          proposalId: row.last_proposal_id,
         },
 })
 
@@ -58,7 +60,8 @@ export function listChatRooms(
       `SELECT r.id, r.name, r.created_at,
               m.id AS last_id, m.sender_id AS last_sender_id,
               m.sender_name AS last_sender_name, m.guest AS last_guest,
-              m.text AS last_text, m.created_at AS last_created_at
+              m.text AS last_text, m.created_at AS last_created_at,
+              m.proposal_id AS last_proposal_id
          FROM chat_rooms r
          LEFT JOIN chat_messages m ON m.id =
            (SELECT MAX(id) FROM chat_messages WHERE room_id = r.id)

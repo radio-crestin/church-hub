@@ -158,6 +158,7 @@ test('clearing empties that room alone, for everyone', async ({
   ).toEqual({
     data: [],
     oldestId: null,
+    proposals: [],
   })
   expect(
     (await listMessages(base, manager.token, kept.id)).data.map((m) => m.text),

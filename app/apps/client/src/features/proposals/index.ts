@@ -1,4 +1,4 @@
-export { ControlRoomProposals } from './components/ControlRoomProposals'
+export { ProposalChatCard } from './components/ProposalChatCard'
 export { ProposalsHost } from './components/ProposalsHost'
 export { ProposeButton } from './components/ProposeButton'
 export {

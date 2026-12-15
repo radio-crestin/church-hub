@@ -76,7 +76,8 @@ const target = {
   ],
 }
 
-const proposal = {
+/** A proposal as stored: what the chat's cards show of it. */
+export const proposalRecord = {
   type: 'object',
   properties: {
     id: { type: 'string' },
@@ -98,15 +99,25 @@ const proposal = {
     },
     state: {
       type: 'string',
-      enum: ['waiting', 'presented', 'queued', 'dismissed'],
+      enum: ['waiting', 'presented', 'queued', 'dismissed', 'withdrawn'],
+      description:
+        '`withdrawn` (taken back by its proposer) only on a chat card: the lists leave those out',
     },
     createdAt: { type: 'integer', description: 'Unix time, ms' },
     decidedAt: { type: 'integer', nullable: true },
     decidedBy: {
       type: 'string',
       nullable: true,
-      description: 'The operator who answered it',
+      description:
+        'The operator who answered it, or the proposer who withdrew it',
     },
+  },
+}
+
+const proposal = {
+  type: 'object',
+  properties: {
+    ...proposalRecord.properties,
     verses: {
       type: 'array',
       description: 'A passage’s verses, to present it; empty for a song',

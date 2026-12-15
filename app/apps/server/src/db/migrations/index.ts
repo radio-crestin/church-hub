@@ -5,6 +5,7 @@ import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
 import { addChatMessages } from './add-chat-messages'
+import { addChatProposalCards } from './add-chat-proposal-cards'
 import { addChatRooms } from './add-chat-rooms'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
@@ -666,6 +667,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // What the worship team proposes to the control room, kept a service day.
   runStep('add_proposals', 'Running add proposals migration', () =>
     addProposals(rawDb),
+  )
+  // Each proposal is also a card in the first chat room.
+  runStep('add_chat_proposal_cards', 'Adding proposal cards to the chat', () =>
+    addChatProposalCards(rawDb),
   )
 
   // The names gallery files were uploaded with.

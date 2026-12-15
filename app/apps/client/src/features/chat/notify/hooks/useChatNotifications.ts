@@ -45,7 +45,9 @@ export function useChatNotifications(): void {
       if (isMine(last) || isRoomOnScreen(room.id)) continue
       const sender = last.senderName || t('controlRoom')
       const from = last.guest ? t('notify.fromGuest', { sender }) : sender
-      const body = t('notify.body', { sender: from, text: last.text })
+      const body = last.proposalId
+        ? t('notify.proposal', { sender: from, title: last.text })
+        : t('notify.body', { sender: from, text: last.text })
       const shown =
         !isPageInView() &&
         showSystemNotification({

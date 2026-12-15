@@ -5,7 +5,11 @@ export { deleteChatRoom } from './deleteChatRoom'
 export { deleteChatRoomMessages } from './deleteChatRoomMessages'
 export { deleteOldChatMessages } from './deleteOldChatMessages'
 export { findChatLink, listChatLinks } from './listChatLinks'
-export { listChatMessages } from './listChatMessages'
+export {
+  type ChatAudience,
+  listChatMessages,
+  listChatProposalIds,
+} from './listChatMessages'
 export {
   type ChatReader,
   findChatRoom,
@@ -25,3 +29,4 @@ export {
 } from './types'
 export { type ChatMessageInput, upsertChatMessage } from './upsertChatMessage'
 export { upsertChatRoom } from './upsertChatRoom'
+export { upsertProposalCard } from './upsertProposalCard'

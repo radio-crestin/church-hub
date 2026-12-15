@@ -1,3 +1,5 @@
+import type { ProposalRecord } from '~/features/proposals/types'
+
 /** One message of a chat room (server: service/chat). */
 export interface ChatMessage {
   id: number
@@ -8,9 +10,17 @@ export interface ChatMessage {
   senderName: string
   /** Sent by someone without an account, through the room's secret link. */
   guest: boolean
+  /** A proposal's card: the proposal's title, as it was proposed. */
   text: string
   /** Unix time, ms. */
   createdAt: number
+  /** Set: the message is this proposal's card. */
+  proposalId: string | null
+  /**
+   * A card's proposal as last read (see mergeMessages); null once it is
+   * past its service day.
+   */
+  proposal?: ProposalRecord | null
 }
 
 /** A room's messages after an id, and the oldest one the room still keeps. */
@@ -18,6 +28,8 @@ export interface ChatMessagePage {
   data: ChatMessage[]
   /** Null: the room is empty. What a page holds from before it is gone. */
   oldestId: number | null
+  /** The state of every proposal the room's cards show (never a guest's). */
+  proposals?: ProposalRecord[]
 }
 
 /** A chat room: everyone who may chat sees all of them. */
@@ -33,6 +45,8 @@ export interface ChatRoom {
     guest: boolean
     text: string
     createdAt: number
+    /** Set: a proposal's card (`text` is its title). */
+    proposalId: string | null
   } | null
   /** Messages from others not read yet on this device. */
   unread: number

@@ -8,9 +8,12 @@ export interface ChatMessage {
   senderName: string
   /** Sent by someone without an account, through the room's secret link. */
   guest: boolean
+  /** A proposal's card: the proposal's title, as it was proposed. */
   text: string
   /** Unix time, ms. */
   createdAt: number
+  /** Set: the message is this proposal's card (see upsertProposalCard). */
+  proposalId: string | null
 }
 
 /** A room's messages after an id, and what is left of the room before them. */
@@ -37,6 +40,7 @@ export interface ChatRoom {
     guest: boolean
     text: string
     createdAt: number
+    proposalId: string | null
   } | null
   /** Messages from others the reader hasn't read yet (see listChatRooms). */
   unread: number
