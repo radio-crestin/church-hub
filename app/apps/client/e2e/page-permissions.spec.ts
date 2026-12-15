@@ -15,7 +15,8 @@ import { startFakeAudioServer } from './helpers/fake-audio'
  * open for settings.view, in the menu or by their address. Whoever may open
  * Music controls the church computer's music from the page's own socket,
  * signed in with the session cookie. Livestream's links to its setup show
- * only to whoever may open the settings.
+ * only to whoever may open the settings. A screen of this computer, with no
+ * session, still reads what it shows.
  *
  * The default `page` and `request` are the super admin's.
  */
@@ -186,5 +187,41 @@ test.describe('A permission per page', () => {
     // Its setup lives in the settings, which this user can't open.
     await expect(user.getByTestId('livestream-obs-settings')).toHaveCount(0)
     await user.context().close()
+  })
+
+  test("a screen of this computer, with no session, still shows what's live", async ({
+    browser,
+    request,
+  }) => {
+    const lyric = `E2E screen without a session ${Date.now()}`
+    const song = await request.post('/api/songs', {
+      data: { title: lyric, slides: [{ content: lyric, sortOrder: 0 }] },
+    })
+    expect(song.status()).toBe(201)
+    const songId = (await song.json()).data.id as number
+    const screen = await request.post('/api/screens', {
+      data: { name: `E2E no session ${Date.now()}`, type: 'primary' },
+    })
+    expect(screen.ok()).toBe(true)
+    const screenId = (await screen.json()).data.id as number
+    const projector = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    try {
+      const view = await projector.newPage()
+      await view.goto(`/screen/${screenId}`)
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId },
+      })
+      await expect(view.getByText(lyric).filter({ visible: true })).toHaveCount(
+        1,
+        { timeout: 10_000 },
+      )
+    } finally {
+      await projector.close()
+      await request.post('/api/presentation/clear-temporary')
+      await request.delete(`/api/screens/${screenId}`)
+      await request.delete(`/api/songs/${songId}`)
+    }
   })
 })
