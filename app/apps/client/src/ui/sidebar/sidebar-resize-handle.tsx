@@ -78,7 +78,10 @@ export function SidebarResizeHandle({
           : 0
     if (!step) return
     event.preventDefault()
-    const current = sidebarRef.current?.offsetWidth ?? SIDEBAR_MIN_WIDTH
+    // From the width set, not the one measured: the sidebar may still be
+    // animating towards it after the previous key.
+    const current =
+      width ?? sidebarRef.current?.offsetWidth ?? SIDEBAR_MIN_WIDTH
     if (isCollapsed) {
       if (step > 0) moveTo(SIDEBAR_MIN_WIDTH)
       return
