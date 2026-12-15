@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { hasPcMedia } from '~/features/app-runtime'
 import {
@@ -11,12 +16,14 @@ import type { StreamSourceConfig, StreamSourceConfigUpdate } from '../types'
 export const STREAM_SOURCE_KEY = ['livestream', 'source'] as const
 const CONFIG_KEY = [...STREAM_SOURCE_KEY, 'config'] as const
 
+export const streamSourceConfigQuery = () =>
+  queryOptions({ queryKey: CONFIG_KEY, queryFn: getStreamSourceConfig })
+
 /** The Stream source settings, saved one change at a time. */
 export function useStreamSourceConfig() {
   const queryClient = useQueryClient()
   const query = useQuery({
-    queryKey: CONFIG_KEY,
-    queryFn: getStreamSourceConfig,
+    ...streamSourceConfigQuery(),
     // The stream is the church PC's.
     enabled: hasPcMedia(),
   })

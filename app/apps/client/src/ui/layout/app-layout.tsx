@@ -2,6 +2,7 @@ import { useLocation, useSearch } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 
 import { MusicBar } from '~/features/music'
+import { useWarmPagesWhenIdle } from '~/features/navigation'
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
   LiveProgramContext,
@@ -52,6 +53,9 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   // Auto-clear highlights when slide changes (works globally)
   useAutoClearHighlights()
+
+  // Every sidebar page opens whole in its first frame.
+  useWarmPagesWhenIdle()
 
   // A page's menu button (PhoneMenuButton) opens the phone's menu drawer.
   const phoneMenu = useMemo(

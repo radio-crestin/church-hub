@@ -1,5 +1,6 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
+import { queryClient } from '~/provider/QueryClientProvider'
 import { useCanUseChat } from './useCanUseChat'
 import { CHAT_QUERY_KEY } from '../constants'
 import { fetchChatMessages } from '../service/fetchChatMessages'
@@ -13,10 +14,8 @@ const SAFETY_REFETCH_MS = 30_000
  * The chat's messages, oldest first. Each refetch (a `chat_changed` ping,
  * the window's focus) asks only for those after the last one here.
  */
-export function useChatMessages() {
-  const queryClient = useQueryClient()
-  const enabled = useCanUseChat()
-  return useQuery<ChatMessage[]>({
+export const chatMessagesQuery = () =>
+  queryOptions<ChatMessage[]>({
     queryKey: CHAT_QUERY_KEY,
     queryFn: async () => {
       const known =
@@ -24,7 +23,12 @@ export function useChatMessages() {
       const fresh = await fetchChatMessages(known.at(-1)?.id ?? 0)
       return mergeMessages(known, fresh)
     },
-    enabled,
+  })
+
+export function useChatMessages() {
+  return useQuery({
+    ...chatMessagesQuery(),
+    enabled: useCanUseChat(),
     refetchInterval: SAFETY_REFETCH_MS,
   })
 }

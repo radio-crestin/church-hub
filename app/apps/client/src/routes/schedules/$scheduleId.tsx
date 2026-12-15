@@ -7,6 +7,7 @@ import {
   SchedulePresenter,
 } from '~/features/schedules/components'
 import { useSchedule } from '~/features/schedules/hooks/useSchedule'
+import { warmProgramPage } from '~/features/schedules/loaders/warmProgramPage'
 import {
   LinkedItemGate,
   useAddressByUuid,
@@ -25,6 +26,11 @@ interface ScheduleSearchParams {
 
 export const Route = createFileRoute('/schedules/$scheduleId')({
   component: ScheduleEditorPage,
+  // A new program has nothing to load; a link (uuid) is looked up by the page.
+  loader: ({ params }) => {
+    const scheduleId = Number(params.scheduleId)
+    if (scheduleId > 0) return warmProgramPage(scheduleId)
+  },
   validateSearch: (search: Record<string, unknown>): ScheduleSearchParams => ({
     itemIndex:
       typeof search.itemIndex === 'number'

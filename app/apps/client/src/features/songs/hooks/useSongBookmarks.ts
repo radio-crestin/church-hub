@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { BOOKMARK_NOTES_QUERY_KEY } from './useBookmarkNotes'
 import {
@@ -12,11 +17,14 @@ import {
 
 export const SONG_BOOKMARKS_QUERY_KEY = ['song-bookmarks']
 
-export function useSongBookmarks() {
-  return useQuery<SongBookmark[]>({
+export const songBookmarksQuery = () =>
+  queryOptions<SongBookmark[]>({
     queryKey: SONG_BOOKMARKS_QUERY_KEY,
     queryFn: getBookmarks,
   })
+
+export function useSongBookmarks() {
+  return useQuery(songBookmarksQuery())
 }
 
 // Placeholder ids for rows added optimistically, before the server assigns a

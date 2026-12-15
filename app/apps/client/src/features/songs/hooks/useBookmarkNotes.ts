@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { SONG_BOOKMARKS_QUERY_KEY } from './useSongBookmarks'
 import {
@@ -15,11 +20,14 @@ import {
 
 export const BOOKMARK_NOTES_QUERY_KEY = ['bookmark-notes']
 
-export function useBookmarkNotes() {
-  return useQuery<BookmarkNote[]>({
+export const bookmarkNotesQuery = () =>
+  queryOptions<BookmarkNote[]>({
     queryKey: BOOKMARK_NOTES_QUERY_KEY,
     queryFn: getBookmarkNotes,
   })
+
+export function useBookmarkNotes() {
+  return useQuery(bookmarkNotesQuery())
 }
 
 export function useAddBookmarkNote() {

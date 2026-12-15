@@ -10,10 +10,12 @@ import {
   useQueueSchedule,
   useScheduleFlatNavigation,
 } from '~/features/schedules'
+import { warmControlRoomPage } from '~/features/schedules/loaders/warmControlRoomPage'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 
 export const Route = createFileRoute('/present/')({
   component: PresentPage,
+  loader: () => warmControlRoomPage(),
 })
 
 function PresentPage() {

@@ -5511,6 +5511,8 @@ export function createFetchHandler(): (
 
       // Remove from search index
       removeFromSearchIndex(id)
+      // Every app drops it from its lists and its cached song.
+      broadcastSongUpdated(id)
 
       return handleCors(
         req,
