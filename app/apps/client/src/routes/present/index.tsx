@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ControlRoomChat } from '~/features/chat'
 import { ControlRoom, usePresentationState } from '~/features/presentation'
-import { ProposalsButton } from '~/features/proposals'
+import { ControlRoomProposals } from '~/features/proposals'
 import {
   ControlRoomQueue,
   useLiveProgramNavigation,
@@ -38,11 +38,11 @@ function PresentPage() {
           playlist={
             <>
               <ControlRoomQueue />
+              <ControlRoomProposals />
               <ControlRoomChat />
             </>
           }
           playlistTitle={t('queue.title')}
-          headerActions={<ProposalsButton />}
         />
       </div>
     </PagePermissionGuard>

@@ -13,14 +13,16 @@
   "sent": "Sent to the control room",
   "tooMany": "Too many proposals. Try again in a few minutes.",
   "failed": "Couldn’t send the proposal",
-  "button": "Proposals",
-  "buttonWithCount": "Proposals, {{count}} waiting",
   "panel": {
     "title": "Proposals",
-    "mine": "Your proposals",
     "empty": "No proposals yet.",
-    "mineEmpty": "No proposals yet. Propose a song or a verse from its page."
+    "emptyHint": "Songs and verses the worship team proposes appear here.",
+    "mineEmptyHint": "Propose a song or a verse from its page.",
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
+  "waitingCount_one": "{{count}} waiting",
+  "waitingCount_other": "{{count}} waiting",
   "state": {
     "waiting": "Waiting",
     "presented": "Shown on screen",
