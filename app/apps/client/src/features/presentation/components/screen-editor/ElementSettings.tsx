@@ -45,10 +45,16 @@ const PREVIEW_TEXT_KEYS: Partial<
  * Elements whose transitions show even when none is saved: older configs
  * lack them, and the screen plays the factory ones.
  */
-const ALWAYS_ANIMATED = new Set(['referenceText', 'personLabel'])
+const ALWAYS_ANIMATED = new Set([
+  'referenceText',
+  'songKey',
+  'amen',
+  'songTitle',
+  'personLabel',
+])
 
-/** A song's key, Amin and title play the lyrics' transitions (withLyricsTransitions). */
-const FOLLOWS_LYRICS = new Set(['songKey', 'amen', 'songTitle'])
+/** A song's key, Amin and title leave with the lyrics (withLyricsExit). */
+const LEAVES_WITH_LYRICS = new Set(['songKey', 'amen', 'songTitle'])
 
 interface ElementSettingsProps {
   screen: ScreenWithConfigs
@@ -257,30 +263,24 @@ export function ElementSettings({
         </SettingsSection>
       )}
 
-      {FOLLOWS_LYRICS.has(element.type) ? (
+      {('animationIn' in elementConfig ||
+        ALWAYS_ANIMATED.has(element.type)) && (
         <SettingsSection
           title={t('screens.panels.animation')}
           icon={Film}
           defaultOpen={false}
         >
-          <p className="text-xs text-fg-hint">
-            {t('screens.animation.followsLyrics')}
-          </p>
+          <AnimationControls
+            config={elementConfig}
+            entriesOnly={LEAVES_WITH_LYRICS.has(element.type)}
+            onChange={(key, animation) => update({ [key]: animation })}
+          />
+          {LEAVES_WITH_LYRICS.has(element.type) && (
+            <p className="mt-3 text-xs text-fg-hint">
+              {t('screens.animation.leavesWithLyrics')}
+            </p>
+          )}
         </SettingsSection>
-      ) : (
-        ('animationIn' in elementConfig ||
-          ALWAYS_ANIMATED.has(element.type)) && (
-          <SettingsSection
-            title={t('screens.panels.animation')}
-            icon={Film}
-            defaultOpen={false}
-          >
-            <AnimationControls
-              config={elementConfig}
-              onChange={(key, animation) => update({ [key]: animation })}
-            />
-          </SettingsSection>
-        )
       )}
 
       {elementConfig.style && (
