@@ -53,8 +53,8 @@ import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton } from '~/ui/button'
-import { PhoneMenuButton } from '~/ui/layout/phone-menu-button'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
+import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 import { AddProgramModal } from './AddProgramModal'
 import { AddScheduleItemModal } from './AddScheduleItemModal'
@@ -1044,129 +1044,118 @@ export function SchedulePresenter({
   ]
 
   return (
-    <div className="flex flex-col h-full lg:overflow-hidden">
-      {/* Header */}
-      <div className="flex items-end justify-between gap-2 mb-3 lg:mb-4 flex-shrink-0 sm:items-center">
-        {/* On a phone the way back sits above the name, which keeps the whole width */}
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
-          {/* On a phone the menu comes first, then the way back. */}
-          <div className="flex items-center gap-1">
-            <PhoneMenuButton />
-            <BackButton
-              destination={tSidebar('navigation.schedules')}
-              onClick={handleBack}
-              testId="schedule-back"
-              className="-ml-2 sm:ml-0"
-            />
-          </div>
-          <div className="w-full min-w-0 flex-1 overflow-hidden group sm:mr-4 sm:w-auto">
-            {isEditingTitle ? (
-              <div className="flex items-center gap-2">
-                <input
-                  ref={titleInputRef}
-                  type="text"
-                  value={editedTitle}
-                  onChange={(e) => setEditedTitle(e.target.value)}
-                  onKeyDown={handleTitleKeyDown}
-                  aria-label={t('modal.scheduleName')}
-                  data-testid="schedule-title-input"
-                  className="flex-1 px-2 py-1 text-base font-semibold bg-field border border-transparent rounded-[10px] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus text-fg"
-                />
-                <button
-                  type="button"
-                  onClick={handleSaveTitle}
-                  disabled={upsertSchedule.isPending}
-                  aria-label={t('actions.save')}
-                  title={t('actions.save')}
-                  data-testid="schedule-title-save"
-                  className="p-1.5 text-fg-label hover:bg-hover rounded-lg transition-colors"
-                >
-                  {upsertSchedule.isPending ? (
-                    <Loader2 size={18} className="animate-spin" />
-                  ) : (
-                    <Check size={18} />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCancelEditTitle}
-                  aria-label={t('actions.cancel')}
-                  title={t('actions.cancel')}
-                  className="p-1.5 text-fg-hint hover:bg-hover rounded-lg transition-colors"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            ) : (
-              <h1 className="text-base font-semibold text-fg">
-                {canEditProgram ? (
-                  <button
-                    type="button"
-                    onClick={handleStartEditTitle}
-                    aria-label={t('actions.renameNamed', {
-                      title: schedule.title,
-                    })}
-                    title={t('actions.rename')}
-                    data-testid="schedule-title-edit"
-                    className="flex max-w-full items-center gap-2 rounded-lg text-left hover:text-fg transition-colors"
-                  >
-                    <span className="truncate">{schedule.title}</span>
-                    <Pencil
-                      size={16}
-                      className="text-fg-hint shrink-0"
-                      strokeWidth={1.5}
-                    />
-                  </button>
-                ) : (
-                  <span className="block truncate">{schedule.title}</span>
-                )}
-              </h1>
-            )}
-          </div>
-        </div>
-
-        {/* Header action buttons - matching songs/bible design */}
-        <div className="flex items-center gap-2 shrink-0">
-          {canEditProgram && isLargeScreen && (
-            <TemplatePicker
-              variant="compact"
-              value={schedule.templateId}
-              noneLabel={t('presentation:templates.presentation.none')}
-              onChange={(templateId) =>
-                setScheduleTemplate.mutate({ scheduleId, templateId })
-              }
-              testId="schedule-template-picker"
-            />
-          )}
-          {canEditProgram && isLargeScreen && schedule.templateId && (
-            <button
-              type="button"
-              onClick={() => setThemeEditorOpen(true)}
-              title={t('presentation:templates.presentation.editDescription')}
-              data-testid="schedule-edit-theme"
-              className="flex h-8 items-center gap-1.5 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover"
-            >
-              <Paintbrush className="h-4 w-4" strokeWidth={1.5} />
-              {t('presentation:templates.presentation.edit')}
-            </button>
-          )}
-          {canDeleteProgram && isLargeScreen && (
-            <button
-              type="button"
-              onClick={() => setShowDeleteConfirm(true)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={t('actions.delete')}
-            >
-              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-            </button>
-          )}
-          <ActionMenu
-            items={menuItems}
-            label={tCommon('actionsMenu.trigger')}
-            testId="schedule-presenter-actions-menu"
+    <div className="flex flex-col gap-4 h-full lg:overflow-hidden">
+      <PageHeader
+        back={
+          <BackButton
+            destination={tSidebar('navigation.schedules')}
+            onClick={handleBack}
+            testId="schedule-back"
           />
-        </div>
-      </div>
+        }
+        title={
+          isEditingTitle ? (
+            <div className="flex items-center gap-2">
+              <input
+                ref={titleInputRef}
+                type="text"
+                value={editedTitle}
+                onChange={(e) => setEditedTitle(e.target.value)}
+                onKeyDown={handleTitleKeyDown}
+                aria-label={t('modal.scheduleName')}
+                data-testid="schedule-title-input"
+                className="flex-1 px-2 py-1 text-lg font-semibold bg-field border border-transparent rounded-[10px] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus text-fg"
+              />
+              <button
+                type="button"
+                onClick={handleSaveTitle}
+                disabled={upsertSchedule.isPending}
+                aria-label={t('actions.save')}
+                title={t('actions.save')}
+                data-testid="schedule-title-save"
+                className="p-1.5 text-fg-label hover:bg-hover rounded-lg transition-colors"
+              >
+                {upsertSchedule.isPending ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <Check size={18} />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelEditTitle}
+                aria-label={t('actions.cancel')}
+                title={t('actions.cancel')}
+                className="p-1.5 text-fg-hint hover:bg-hover rounded-lg transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          ) : canEditProgram ? (
+            <button
+              type="button"
+              onClick={handleStartEditTitle}
+              aria-label={t('actions.renameNamed', {
+                title: schedule.title,
+              })}
+              title={t('actions.rename')}
+              data-testid="schedule-title-edit"
+              className="flex max-w-full items-center gap-2 rounded-lg text-left hover:text-fg transition-colors"
+            >
+              <span className="truncate">{schedule.title}</span>
+              <Pencil
+                size={16}
+                className="text-fg-hint shrink-0"
+                strokeWidth={1.5}
+              />
+            </button>
+          ) : (
+            schedule.title
+          )
+        }
+        actions={
+          <>
+            {canEditProgram && isLargeScreen && (
+              <TemplatePicker
+                variant="compact"
+                value={schedule.templateId}
+                noneLabel={t('presentation:templates.presentation.none')}
+                onChange={(templateId) =>
+                  setScheduleTemplate.mutate({ scheduleId, templateId })
+                }
+                testId="schedule-template-picker"
+              />
+            )}
+            {canEditProgram && isLargeScreen && schedule.templateId && (
+              <button
+                type="button"
+                onClick={() => setThemeEditorOpen(true)}
+                title={t('presentation:templates.presentation.editDescription')}
+                data-testid="schedule-edit-theme"
+                className="flex h-8 items-center gap-1.5 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover"
+              >
+                <Paintbrush className="h-4 w-4" strokeWidth={1.5} />
+                {t('presentation:templates.presentation.edit')}
+              </button>
+            )}
+            {canDeleteProgram && isLargeScreen && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(true)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
+                title={t('actions.delete')}
+              >
+                <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            )}
+            <ActionMenu
+              items={menuItems}
+              label={tCommon('actionsMenu.trigger')}
+              testId="schedule-presenter-actions-menu"
+            />
+          </>
+        }
+      />
 
       {/* Main Content - Two Panel Layout */}
       <Workspace

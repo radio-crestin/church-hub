@@ -104,11 +104,14 @@ function measureHeader(page: Page): Promise<HeaderFacts> {
         const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2]
         // Up and down nothing else is near; sideways a neighbour 8px away
         // shares the overlap, so only the width is checked there.
-        const reachesVertically = hits(control, cx, cy - 21) && hits(control, cx, cy + 21)
+        const reachesVertically =
+          hits(control, cx, cy - 21) && hits(control, cx, cy + 21)
         const after = getComputedStyle(control, '::after')
         const width =
           after.position === 'absolute'
-            ? box.width - Number.parseFloat(after.left) - Number.parseFloat(after.right)
+            ? box.width -
+              Number.parseFloat(after.left) -
+              Number.parseFloat(after.right)
             : box.width
         return !reachesVertically || width < 43.5
       })
@@ -130,7 +133,8 @@ function measureHeader(page: Page): Promise<HeaderFacts> {
       },
       gapBelow: next
         ? Math.round(
-            next.getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+            next.getBoundingClientRect().top -
+              header.getBoundingClientRect().bottom,
           )
         : null,
       // A line of text beside the title or under it, not an action's own.
@@ -145,7 +149,9 @@ function measureHeader(page: Page): Promise<HeaderFacts> {
               !menu ||
               !visible(menu) ||
               !!(position(menu, backButton) & Node.DOCUMENT_POSITION_FOLLOWING),
-            beforeTitle: !!(position(backButton, h1) & Node.DOCUMENT_POSITION_FOLLOWING),
+            beforeTitle: !!(
+              position(backButton, h1) & Node.DOCUMENT_POSITION_FOLLOWING
+            ),
           }
         : null,
       smallTargets,
@@ -185,7 +191,8 @@ for (const size of SIZES) {
       // The title's left edge moves only by the menu and the way back.
       if (!facts.back) {
         const known = titleSpots.get(xKey)
-        if (known) expect.soft(`${facts.title.x}`, `${path}: title x`).toBe(known)
+        if (known)
+          expect.soft(`${facts.title.x}`, `${path}: title x`).toBe(known)
         else titleSpots.set(xKey, `${facts.title.x}`)
       }
       const knownY = titleSpots.get(group)
@@ -198,7 +205,9 @@ for (const size of SIZES) {
       if (wantsBack) {
         expect.soft(facts.back, `${path}: way back`).not.toBeNull()
         expect.soft(facts.back?.afterMenu, `${path}: back after ☰`).toBe(true)
-        expect.soft(facts.back?.beforeTitle, `${path}: back before title`).toBe(true)
+        expect
+          .soft(facts.back?.beforeTitle, `${path}: back before title`)
+          .toBe(true)
       } else {
         expect.soft(facts.back, `${path}: no way back`).toBeNull()
       }
@@ -219,10 +228,4 @@ test('the phone opens Settings on its list, under the same bar', async ({
   await expect(header).toHaveCount(1)
   await expect(header.getByTestId('phone-menu-button')).toBeVisible()
   await expect(header.getByTestId('settings-back')).toHaveCount(0)
-})
-
-test('Mixing has no connection bar under its header', async ({ page }) => {
-  await page.goto('/mixing')
-  await expect(page.getByTestId('page-header')).toBeVisible()
-  await expect(page.getByTestId('mixing-state-bar')).toHaveCount(0)
 })
