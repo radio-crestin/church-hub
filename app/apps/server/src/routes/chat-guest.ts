@@ -57,7 +57,7 @@ export async function handleChatGuestRoutes(
     const after = readAfterId(url)
     if (after === null)
       return respond(400, { error: 'after must be a message id' })
-    const page = listChatMessages(room.id, after, 'guest')
+    const page = listChatMessages(room.id, after, [])
     return respond(200, { ...page, data: page.data.map(forGuest) })
   }
   if (route === 'POST messages') return postAsGuest(req, link, respond)

@@ -32,8 +32,7 @@
     "presented": "Afișată pe ecran",
     "queued": "Adăugată pentru mai târziu",
     "dismissed": "Respinsă",
-    "withdrawn": "Retrasă",
-    "expired": "Expirată"
+    "withdrawn": "Retrasă"
   },
   "actions": {
     "presentNow": "Afișează acum",

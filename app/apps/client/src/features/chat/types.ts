@@ -1,4 +1,4 @@
-import type { ProposalRecord } from '~/features/proposals/types'
+import type { ProposalCard } from '~/features/proposals/types'
 
 /** One message of a chat room (server: service/chat). */
 export interface ChatMessage {
@@ -16,11 +16,8 @@ export interface ChatMessage {
   createdAt: number
   /** Set: the message is this proposal's card. */
   proposalId: string | null
-  /**
-   * A card's proposal as last read (see mergeMessages); null once it is
-   * past its service day.
-   */
-  proposal?: ProposalRecord | null
+  /** A card's proposal as last read (see mergeMessages). */
+  proposal?: ProposalCard
 }
 
 /** A room's messages after an id, and the oldest one the room still keeps. */
@@ -28,8 +25,11 @@ export interface ChatMessagePage {
   data: ChatMessage[]
   /** Null: the room is empty. What a page holds from before it is gone. */
   oldestId: number | null
-  /** The state of every proposal the room's cards show (never a guest's). */
-  proposals?: ProposalRecord[]
+  /**
+   * The state of every proposal whose card this reader may see in the room
+   * (never a guest's); the server sends no other card.
+   */
+  proposals?: ProposalCard[]
 }
 
 /** A chat room: everyone who may chat sees all of them. */

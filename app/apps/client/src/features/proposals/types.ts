@@ -58,6 +58,9 @@ export interface ProposalRecord {
   decidedBy: string | null
 }
 
+/** What a chat card gets of a proposal: never the proposer's user id. */
+export type ProposalCard = Omit<ProposalRecord, 'proposedBy' | 'decidedAt'>
+
 export interface Proposal extends ProposalRecord {
   /** A passage's verses; empty for a song. */
   verses: ProposalVerse[]
