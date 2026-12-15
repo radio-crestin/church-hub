@@ -44,11 +44,6 @@ function asUser(
   })
 }
 
-async function currentScene(request: APIRequestContext) {
-  const res = await request.get('/api/livestream/obs/status')
-  return (await res.json()).data.currentScene as string | null
-}
-
 test.describe('Livestream needs its own permission', () => {
   test.beforeAll(async ({ request }) => {
     obs = await startMockObs()
@@ -92,7 +87,7 @@ test.describe('Livestream needs its own permission', () => {
       '/api/livestream/obs/scene/E2E%20Page',
     )
     expect(byPage.status).toBe(200)
-    await expect.poll(() => currentScene(request)).toBe('E2E Page')
+    await expect.poll(() => obs.currentScene()).toBe('E2E Page')
 
     const byControlRoom = await asUser(
       base,
@@ -101,7 +96,7 @@ test.describe('Livestream needs its own permission', () => {
       '/api/livestream/obs/scene/E2E%20Control%20room',
     )
     expect(byControlRoom.status).toBe(200)
-    await expect.poll(() => currentScene(request)).toBe('E2E Control room')
+    await expect.poll(() => obs.currentScene()).toBe('E2E Control room')
 
     // The page reads the stream, but OBS's setup is the settings'.
     const status = await asUser(base, page, 'GET', '/api/livestream/obs/status')
@@ -121,7 +116,7 @@ test.describe('Livestream needs its own permission', () => {
 
   test('settings.view no longer switches it', async ({ request, baseURL }) => {
     const settings = await tokenFor(request, ['settings.view'])
-    const before = await currentScene(request)
+    const before = obs.currentScene()
     const res = await asUser(
       baseURL as string,
       settings,
@@ -129,6 +124,6 @@ test.describe('Livestream needs its own permission', () => {
       '/api/livestream/obs/scene/E2E%20Settings',
     )
     expect(res.status).toBe(403)
-    expect(await currentScene(request)).toBe(before)
+    expect(obs.currentScene()).toBe(before)
   })
 })
