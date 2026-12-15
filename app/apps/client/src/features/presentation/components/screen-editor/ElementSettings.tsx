@@ -45,13 +45,10 @@ const PREVIEW_TEXT_KEYS: Partial<
  * Elements whose transitions show even when none is saved: older configs
  * lack them, and the screen plays the factory ones.
  */
-const ALWAYS_ANIMATED = new Set([
-  'referenceText',
-  'songKey',
-  'amen',
-  'songTitle',
-  'personLabel',
-])
+const ALWAYS_ANIMATED = new Set(['referenceText', 'personLabel'])
+
+/** A song's key, Amin and title play the lyrics' transitions (withLyricsTransitions). */
+const FOLLOWS_LYRICS = new Set(['songKey', 'amen', 'songTitle'])
 
 interface ElementSettingsProps {
   screen: ScreenWithConfigs
@@ -260,18 +257,30 @@ export function ElementSettings({
         </SettingsSection>
       )}
 
-      {('animationIn' in elementConfig ||
-        ALWAYS_ANIMATED.has(element.type)) && (
+      {FOLLOWS_LYRICS.has(element.type) ? (
         <SettingsSection
           title={t('screens.panels.animation')}
           icon={Film}
           defaultOpen={false}
         >
-          <AnimationControls
-            config={elementConfig}
-            onChange={(key, animation) => update({ [key]: animation })}
-          />
+          <p className="text-xs text-fg-hint">
+            {t('screens.animation.followsLyrics')}
+          </p>
         </SettingsSection>
+      ) : (
+        ('animationIn' in elementConfig ||
+          ALWAYS_ANIMATED.has(element.type)) && (
+          <SettingsSection
+            title={t('screens.panels.animation')}
+            icon={Film}
+            defaultOpen={false}
+          >
+            <AnimationControls
+              config={elementConfig}
+              onChange={(key, animation) => update({ [key]: animation })}
+            />
+          </SettingsSection>
+        )
       )}
 
       {elementConfig.style && (

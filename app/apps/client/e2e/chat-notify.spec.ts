@@ -14,7 +14,9 @@ import {
   type ChatRoom,
   chatCall,
   deleteRooms,
+  expectRoomOpen,
   markAllChatRead,
+  roomTab,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
 
@@ -143,11 +145,6 @@ async function ownRoom(request: APIRequestContext, name: string) {
   return room
 }
 
-const roomInList = (page: Page, room: ChatRoom) =>
-  page
-    .getByTestId('chat-room')
-    .and(page.locator(`[data-room-name="${room.name}"]`))
-
 test('the badges count messages from others, never one’s own, until the room is opened', async ({
   browser,
   request,
@@ -175,17 +172,17 @@ test('the badges count messages from others, never one’s own, until the room i
     expect(own.status).toBe(201)
     await open(page, '/chat')
     await expect(
-      roomInList(page, room).getByTestId('chat-room-unread'),
+      roomTab(page, room.name).getByTestId('chat-room-unread'),
     ).toHaveText('2')
     await expect(badge).toHaveText('2')
 
-    await roomInList(page, room).click()
+    await roomTab(page, room.name).click()
     await expect(
       page.getByTestId('chat-message').filter({ hasText: 'Mine' }),
     ).toBeVisible()
     await expect(badge).toHaveCount(0)
     await expect(
-      roomInList(page, room).getByTestId('chat-room-unread'),
+      roomTab(page, room.name).getByTestId('chat-room-unread'),
     ).toHaveCount(0)
 
     // Collapsed, the count stays on the Messages icon.
@@ -213,7 +210,7 @@ test('a new message is told of in the app, or by the system while hidden; never 
     const loaded = page.waitForResponse((response) =>
       response.url().includes(`/api/chat/rooms/${room.id}/messages`),
     )
-    await roomInList(page, room).click()
+    await roomTab(page, room.name).click()
     await loaded
     await post(request, room.id, 'Seen here')
     await expect(
@@ -233,7 +230,7 @@ test('a new message is told of in the app, or by the system while hidden; never 
     expect(await notices(page)).toEqual([])
     await page.getByRole('button', { name: 'Open', exact: true }).click()
     await expect(page).toHaveURL(/\/chat$/)
-    await expect(page.getByTestId('chat-room-title')).toHaveText(room.name)
+    await expectRoomOpen(page, room.name)
 
     // Out of view: the system's notification.
     await open(page, '/songs')

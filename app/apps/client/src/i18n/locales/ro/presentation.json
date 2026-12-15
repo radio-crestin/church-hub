@@ -153,6 +153,7 @@
       "duration": "Durată",
       "delay": "Întârziere",
       "easing": "Viteza animației",
+      "followsLyrics": "Apare și dispare odată cu versurile, cu aceleași tranziții.",
       "types": {
         "none": "Fără",
         "fade": "Estompare",
