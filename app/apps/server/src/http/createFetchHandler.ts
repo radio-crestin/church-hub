@@ -343,6 +343,7 @@ import {
   upsertSyncConfig,
 } from '../service/sync'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
+import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
 import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
 import { authLogger, logToFile } from '../utils/fileLogger'
@@ -362,6 +363,7 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
+import { socketTokens } from '../websocket/socketAuth'
 
 /**
  * Sent as `ticket` in a successful login answer: phone apps released before
@@ -478,7 +480,11 @@ export function createFetchHandler(): (
     // WebSocket upgrade for /ws endpoint
     if (url.pathname === '/ws') {
       const success = server.upgrade(req, {
-        data: { clientId: '', local: isLocalhost(req) },
+        data: {
+          clientId: '',
+          local: isLocalhost(req),
+          tokens: socketTokens(req, url),
+        },
       })
 
       if (success) {
@@ -1029,6 +1035,9 @@ export function createFetchHandler(): (
         // Broadcast settings update via WebSocket
         broadcastSettingsUpdated(table, body.key)
         if (isReadingSpeed) rescaleVerseLoop()
+        if (table === 'app_settings' && body.key === 'language') {
+          nameDefaultAccounts()
+        }
 
         // Reload MIDI shortcuts if keyboard shortcuts or sidebar config were updated
         if (

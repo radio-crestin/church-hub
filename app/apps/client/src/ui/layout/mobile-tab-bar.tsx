@@ -87,7 +87,7 @@ export function MobileTabBar({ onOpenMore }: MobileTabBarProps) {
                   />
                 )}
               </span>
-              <span className="truncate max-w-full px-1">
+              <span className="truncate max-w-full">
                 {SHORT_LABEL_KEYS[item.id]
                   ? t(SHORT_LABEL_KEYS[item.id])
                   : item.label}

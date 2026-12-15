@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
@@ -44,11 +45,19 @@ test.describe('Local backup card', () => {
       await route.continue()
     })
 
+    // The text above the buttons in one language, in its final font: on a
+    // fresh server the page could switch language or font between the two
+    // measurements, rewrapping that text, which says nothing about the card.
+    await setAppLanguage(page, 'en')
     await page.goto('/settings/backup')
     await expect(page.getByTestId('backup-drive-loading')).toBeVisible()
     const panel = page.getByTestId('local-backup-panel')
     const choose = page.getByTestId('local-backup-choose')
     await expect(choose).toBeDisabled()
+    await expect(
+      panel.getByRole('heading', { name: 'Local backup' }),
+    ).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
     // The card sits below Church Hub Cloud and Google Drive, which load on
     // their own: what must not move is the card's size and its buttons.
     const layout = async () => {
@@ -87,5 +96,23 @@ test.describe('Local backup card', () => {
     await expect(page.getByTestId('local-backup-path')).not.toHaveText(folder)
     const cleared = await (await request.get('/api/backup/status')).json()
     expect(cleared.data.localBackupPath).toBeNull()
+  })
+
+  test('a backup reads its date in the app language, and restoring it is the primary action', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'ro')
+    await page.goto('/settings/backup')
+    const row = page.getByTestId('local-backup-row').first()
+    // "14.12.2026, 15:32:24", not "12/14/2026, 3:32:24 PM".
+    await expect(row).toContainText(/\d{1,2}\.\d{1,2}\.\d{4}, \d{1,2}:\d{2}/)
+    await expect(row).not.toContainText(/[AP]M/)
+
+    // Restoring is the blue primary action, not an off-palette orange.
+    await row.getByTestId('local-backup-restore').click()
+    const confirm = page.getByTestId('local-backup-restore-confirm')
+    await expect(confirm).toHaveCSS('background-color', 'rgb(0, 112, 221)')
+    await page.getByRole('button', { name: /^(Cancel|Anulează)$/ }).click()
+    await expect(confirm).toBeHidden()
   })
 })

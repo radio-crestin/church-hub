@@ -1,5 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react'
 
+import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
+
 /**
  * Scrolls `containerRef` to its bottom whenever `ids` gains an entry, so a row
  * just appended to the list (a bookmark, a note) comes into view instead of
@@ -19,6 +21,6 @@ export function useScrollToBottomOnAdd(
     knownIds.current = new Set(ids)
     if (!previous || ids.every((id) => previous.has(id))) return
     const container = containerRef.current
-    container?.scrollTo({ top: container.scrollHeight, behavior: 'smooth' })
+    if (container) smoothScrollTo(container, () => container.scrollHeight)
   }, [ids, containerRef, ready])
 }

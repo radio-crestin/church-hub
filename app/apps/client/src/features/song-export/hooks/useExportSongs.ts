@@ -1,60 +1,24 @@
-import { join } from '@tauri-apps/api/path'
-import { open, save } from '@tauri-apps/plugin-dialog'
-import { mkdir, writeFile } from '@tauri-apps/plugin-fs'
 import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
+import { isMobile, isTauri } from '~/config'
 import type { SongWithSlides } from '~/features/songs/types'
+import { saveFile } from '~/utils/saveFile'
+import { type FolderFile, saveFilesToFolder } from '~/utils/saveFilesToFolder'
 import { fetchSongsForExport } from '../service'
-import type {
-  ExportOptions,
-  ExportProgress,
-  ExportResult,
-  SongFileFormat,
-} from '../types'
-import { downloadBlob, generateOpenSongXml, sanitizeFilename } from '../utils'
-
-// Check if we're in Tauri (folder export only available in desktop app)
-const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+import type { ExportOptions, ExportProgress, ExportResult } from '../types'
+import { folderEntryName } from '../utils/folderEntryName'
+import { generateSongFile } from '../utils/generateSongFile'
 
 // Batch size for parallel processing
 const PARALLEL_BATCH_SIZE = 10
-
-/**
- * Get file extension for the given format
- */
-function getFileExtension(format: SongFileFormat): string {
-  return format === 'pptx' ? 'pptx' : 'opensong'
-}
-
-/**
- * Generate file content for a song in the specified format
- */
-async function generateFileContent(
-  song: SongWithSlides,
-  format: SongFileFormat,
-): Promise<Uint8Array> {
-  if (format === 'pptx') {
-    const { generatePptxBase64 } = await import('../utils/generatePptx')
-    const base64Data = await generatePptxBase64(song)
-    const binaryString = atob(base64Data)
-    const bytes = new Uint8Array(binaryString.length)
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i)
-    }
-    return bytes
-  }
-  // OpenSong XML
-  const xmlContent = generateOpenSongXml(song)
-  return new TextEncoder().encode(xmlContent)
-}
 
 /**
  * Process songs in parallel batches
  */
 async function processSongsInBatches<T>(
   songs: SongWithSlides[],
-  processor: (song: SongWithSlides, index: number) => Promise<T>,
+  processor: (song: SongWithSlides) => Promise<T>,
   onProgress: (current: number, total: number, currentSong?: string) => void,
 ): Promise<T[]> {
   const results: T[] = []
@@ -63,8 +27,8 @@ async function processSongsInBatches<T>(
   for (let i = 0; i < songs.length; i += PARALLEL_BATCH_SIZE) {
     const batch = songs.slice(i, i + PARALLEL_BATCH_SIZE)
     const batchResults = await Promise.all(
-      batch.map(async (song, batchIndex) => {
-        const result = await processor(song, i + batchIndex)
+      batch.map(async (song) => {
+        const result = await processor(song)
         processed++
         onProgress(processed, songs.length, song.title)
         return result
@@ -76,131 +40,64 @@ async function processSongsInBatches<T>(
   return results
 }
 
+async function zipFiles(files: FolderFile[]): Promise<Uint8Array> {
+  const { default: JSZip } = await import('jszip')
+  const zip = new JSZip()
+  for (const { path, content } of files) zip.file(path, content)
+  return zip.generateAsync({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 },
+  })
+}
+
+const cancelled: ExportResult = {
+  success: false,
+  cancelled: true,
+  songCount: 0,
+  filename: '',
+}
+
 /**
- * Hook for exporting songs to OpenSong XML or PPTX format
+ * Hook for exporting songs to OpenSong XML or PPTX format: one ZIP, or (in
+ * the desktop app) a folder with a subfolder per category.
  */
 export function useExportSongs() {
   const [isPending, setIsPending] = useState(false)
   const [progress, setProgress] = useState<ExportProgress | null>(null)
 
-  const exportToZip = useCallback(
-    async (options: ExportOptions): Promise<ExportResult> => {
-      const { fileFormat } = options
-      const extension = getFileExtension(fileFormat)
-      const date = new Date().toISOString().split('T')[0]
-      const defaultFilename = `songs-export-${date}.zip`
-
-      // For Tauri: show save dialog, for browser: we'll trigger download after
-      let savePath: string | null = null
-      if (isTauri) {
-        savePath = await save({
-          defaultPath: defaultFilename,
-          filters: [
-            { name: i18n.t('schedules:files.zip'), extensions: ['zip'] },
-          ],
-        })
-
-        if (!savePath) {
-          return {
-            success: false,
-            cancelled: true,
-            songCount: 0,
-            filename: '',
-          }
-        }
-      }
-
-      setIsPending(true)
+  /** Every song of the export as a file in its category's folder. */
+  const songFiles = useCallback(
+    async ({ categoryId, fileFormat }: ExportOptions) => {
       setProgress({ phase: 'fetching', current: 0, total: 0 })
+      const songs = await fetchSongsForExport(categoryId)
 
-      try {
-        const songs = await fetchSongsForExport(options.categoryId)
-
-        if (songs.length === 0) {
+      setProgress({ phase: 'generating', current: 0, total: songs.length })
+      return processSongsInBatches(
+        songs,
+        async (song): Promise<FolderFile> => {
+          const folder = folderEntryName(
+            song.category?.name ?? '',
+            'Uncategorized',
+          )
+          const name = folderEntryName(song.title, `Song ${song.id}`)
           return {
-            success: false,
-            songCount: 0,
-            filename: '',
-            error: i18n.t('songs:exportFiles.empty'),
+            path: `${folder}/${name}.${fileFormat}`,
+            content: await generateSongFile(song, fileFormat),
           }
-        }
-
-        // Generate files in parallel batches
-        setProgress({ phase: 'generating', current: 0, total: songs.length })
-
-        const files = await processSongsInBatches(
-          songs,
-          async (song) => {
-            const content = await generateFileContent(song, fileFormat)
-            const categoryFolder = song.category
-              ? sanitizeFilename(song.category.name)
-              : 'Uncategorized'
-            return {
-              filename: `${categoryFolder}/${sanitizeFilename(song.title)}.${extension}`,
-              content,
-            }
-          },
-          (current, total, currentSong) => {
-            setProgress({ phase: 'generating', current, total, currentSong })
-          },
-        )
-
-        // Create ZIP archive
-        setProgress({ phase: 'zipping', current: 0, total: files.length })
-
-        // For ZIP, we need to convert to the format createExportZip expects
-        // Since createExportZip expects string content, we need to handle binary differently
-        const { default: JSZip } = await import('jszip')
-        const zip = new JSZip()
-
-        for (let i = 0; i < files.length; i++) {
-          const { filename, content } = files[i]
-          zip.file(filename, content)
-          setProgress({ phase: 'zipping', current: i + 1, total: files.length })
-        }
-
-        const zipBlob = await zip.generateAsync({
-          type: 'blob',
-          compression: 'DEFLATE',
-          compressionOptions: { level: 6 },
-        })
-
-        setProgress({ phase: 'saving', current: 0, total: 1 })
-
-        if (isTauri && savePath) {
-          const arrayBuffer = await zipBlob.arrayBuffer()
-          await writeFile(savePath, new Uint8Array(arrayBuffer))
-        } else {
-          // Browser fallback: trigger download
-          downloadBlob(zipBlob, defaultFilename)
-        }
-
-        setProgress({ phase: 'saving', current: 1, total: 1 })
-
-        return {
-          success: true,
-          songCount: songs.length,
-          filename: savePath || defaultFilename,
-        }
-      } catch (error) {
-        return {
-          success: false,
-          songCount: 0,
-          filename: '',
-          error: error instanceof Error ? error.message : String(error),
-        }
-      } finally {
-        setIsPending(false)
-        setProgress(null)
-      }
+        },
+        (current, total, currentSong) => {
+          setProgress({ phase: 'generating', current, total, currentSong })
+        },
+      )
     },
     [],
   )
 
-  const exportToFolder = useCallback(
+  const exportSongs = useCallback(
     async (options: ExportOptions): Promise<ExportResult> => {
-      // Folder export is only available in Tauri
-      if (!isTauri) {
+      const toFolder = options.destination === 'folder'
+      if (toFolder && (!isTauri() || isMobile())) {
         return {
           success: false,
           songCount: 0,
@@ -209,32 +106,10 @@ export function useExportSongs() {
         }
       }
 
-      const { fileFormat } = options
-      const extension = getFileExtension(fileFormat)
-
-      // Show directory picker
-      const selectedFolder = await open({
-        directory: true,
-        multiple: false,
-        title: i18n.t('songs:exportFiles.folder'),
-      })
-
-      if (!selectedFolder || typeof selectedFolder !== 'string') {
-        return {
-          success: false,
-          cancelled: true,
-          songCount: 0,
-          filename: '',
-        }
-      }
-
       setIsPending(true)
-      setProgress({ phase: 'fetching', current: 0, total: 0 })
-
       try {
-        const songs = await fetchSongsForExport(options.categoryId)
-
-        if (songs.length === 0) {
+        const files = await songFiles(options)
+        if (files.length === 0) {
           return {
             success: false,
             songCount: 0,
@@ -243,57 +118,29 @@ export function useExportSongs() {
           }
         }
 
-        // Create category folders first
-        const categoryNames = new Set<string>()
-        for (const song of songs) {
-          const categoryFolder = song.category
-            ? sanitizeFilename(song.category.name)
-            : 'Uncategorized'
-          categoryNames.add(categoryFolder)
+        let filename: string | null
+        if (toFolder) {
+          setProgress({ phase: 'writing', current: 0, total: files.length })
+          filename = await saveFilesToFolder(
+            files,
+            i18n.t('songs:exportFiles.folder'),
+          )
+        } else {
+          setProgress({ phase: 'zipping', current: 0, total: files.length })
+          const zip = await zipFiles(files)
+          setProgress({ phase: 'saving', current: 0, total: 1 })
+          const date = new Date().toISOString().split('T')[0]
+          filename = await saveFile({
+            content: zip,
+            defaultFilename: `songs-export-${date}.zip`,
+            filterName: i18n.t('schedules:files.zip'),
+            extensions: ['zip'],
+            mimeType: 'application/zip',
+          })
         }
+        if (filename === null) return cancelled
 
-        for (const categoryName of categoryNames) {
-          const categoryPath = await join(selectedFolder, categoryName)
-          try {
-            await mkdir(categoryPath, { recursive: true })
-          } catch (mkdirError) {
-            throw mkdirError
-          }
-        }
-
-        // Generate and write files in parallel batches
-        setProgress({ phase: 'writing', current: 0, total: songs.length })
-
-        await processSongsInBatches(
-          songs,
-          async (song) => {
-            const categoryFolder = song.category
-              ? sanitizeFilename(song.category.name)
-              : 'Uncategorized'
-            const safeFilename = sanitizeFilename(song.title)
-            const filePath = await join(
-              selectedFolder,
-              categoryFolder,
-              `${safeFilename}.${extension}`,
-            )
-            const content = await generateFileContent(song, fileFormat)
-            try {
-              await writeFile(filePath, content)
-            } catch (writeError) {
-              throw writeError
-            }
-            return filePath
-          },
-          (current, total, currentSong) => {
-            setProgress({ phase: 'writing', current, total, currentSong })
-          },
-        )
-
-        return {
-          success: true,
-          songCount: songs.length,
-          filename: selectedFolder,
-        }
+        return { success: true, songCount: files.length, filename }
       } catch (error) {
         return {
           success: false,
@@ -306,17 +153,7 @@ export function useExportSongs() {
         setProgress(null)
       }
     },
-    [],
-  )
-
-  const exportSongs = useCallback(
-    async (options: ExportOptions): Promise<ExportResult> => {
-      if (options.destination === 'folder') {
-        return exportToFolder(options)
-      }
-      return exportToZip(options)
-    },
-    [exportToFolder, exportToZip],
+    [songFiles],
   )
 
   return { exportSongs, isPending, progress }

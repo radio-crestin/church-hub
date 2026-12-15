@@ -8,6 +8,7 @@ import { addChatMessages } from './add-chat-messages'
 import { addChatRooms } from './add-chat-rooms'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
+import { addGalleryMediaNames } from './add-gallery-media-names'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -74,6 +75,7 @@ import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
+import { upgradeStoredPermissions } from './upgrade-permissions'
 import type { Database } from 'bun:sqlite'
 import { type BootStep, setBootStep } from '../../utils/bootState'
 import { reportError } from '../../utils/reportError'
@@ -584,6 +586,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
     grantChatToPresenters(rawDb),
   )
 
+  // Permissions as this version names them: the mixing ones merged, and
+  // Music, Livestream and Live translation out of settings.view.
+  runStep('upgrade_permissions', 'Upgrading permission names', () =>
+    runOnce(rawDb, 'upgrade_permissions_v1', () =>
+      upgradeStoredPermissions(rawDb),
+    ),
+  )
+
   // Strip <i>, <b> and similar formatting tags from every song. After
   // add_sync on purpose: the cleaned songs are queued for the library sync,
   // so the cloud copy and the other devices get the clean text too.
@@ -656,6 +666,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // What the worship team proposes to the control room, kept a service day.
   runStep('add_proposals', 'Running add proposals migration', () =>
     addProposals(rawDb),
+  )
+
+  // The names gallery files were uploaded with.
+  runStep('add_gallery_media_names', 'Adding gallery file names', () =>
+    addGalleryMediaNames(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

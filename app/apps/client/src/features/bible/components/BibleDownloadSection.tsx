@@ -4,18 +4,12 @@ import { useTranslation } from 'react-i18next'
 
 import { getApiUrl } from '~/config'
 import { hasChurchPc } from '~/features/app-runtime'
-import { Combobox } from '~/ui/combobox'
 import { SectionHeader } from '~/ui/page'
+import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast'
 import { useAvailableBibles, useImportTranslation } from '../hooks'
 
-interface BibleDownloadSectionProps {
-  portalContainer?: HTMLElement | null
-}
-
-export function BibleDownloadSection({
-  portalContainer,
-}: BibleDownloadSectionProps) {
+export function BibleDownloadSection() {
   const { t } = useTranslation('bible')
   const { showToast } = useToast()
   const { mutateAsync: importTranslation, isPending } = useImportTranslation()
@@ -79,7 +73,7 @@ export function BibleDownloadSection({
 
   const isLoading = isPending || isDownloading
 
-  // Convert available Bibles to Combobox options
+  // Convert available Bibles to Select options
   // The name from the XML already includes language info (e.g., "Romani from Romanian (E Romaii Biblia 2020)")
   const bibleOptions = useMemo(() => {
     if (!biblesData) return []
@@ -131,7 +125,7 @@ export function BibleDownloadSection({
         <>
           <div className="flex flex-wrap gap-3">
             <div className="min-w-0 flex-1 basis-60">
-              <Combobox
+              <Select
                 options={bibleOptions}
                 value={selectedBible || null}
                 onChange={handleBibleSelect}
@@ -141,8 +135,7 @@ export function BibleDownloadSection({
                     : t('settings.download.selectBible')
                 }
                 disabled={isLoading || isLoadingBibles}
-                allowClear
-                portalContainer={portalContainer}
+                onClear={() => handleBibleSelect(null)}
               />
             </div>
 
@@ -150,7 +143,7 @@ export function BibleDownloadSection({
               type="button"
               onClick={handleDownload}
               disabled={!selectedBible || isLoading || isLoadingBibles}
-              className="flex items-center gap-2 h-9 px-3.5 bg-primary hover:bg-primary/90 disabled:bg-line-strong disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+              className="flex items-center gap-2 h-9 touch:h-11 px-3.5 bg-primary hover:bg-primary/90 disabled:bg-line-strong disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />

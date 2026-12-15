@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
+import { smoothScrollToIndex } from '~/ui/scroll/smoothScrollToIndex'
 import { useListScrollElement } from '../hooks/useListScrollElement'
 
 const ESTIMATED_SONG_HEIGHT = 88
@@ -65,11 +66,10 @@ export function VirtualSongList<T extends { id: number }>({
   }, [lastItem, hasNextPage, isFetchingNextPage, onLoadMore, songs.length])
 
   // Keep the keyboard-selected song in view even when its row is unmounted.
-  // `auto` only scrolls when the row is off-screen, leaving the card's own
-  // smooth scrollIntoView to handle already-visible selection changes.
+  // `auto` only scrolls when the row is off-screen.
   useEffect(() => {
     if (selectedIndex < 0) return
-    virtualizer.scrollToIndex(selectedIndex, { align: 'auto' })
+    smoothScrollToIndex(virtualizer, selectedIndex)
   }, [selectedIndex, virtualizer])
 
   return (

@@ -145,7 +145,10 @@ test.describe('Control Room live link', () => {
 
     await option.click()
     await expect(option.getByRole('radio')).toBeChecked()
-    await expect(modal.getByTestId('share-screen-expiry')).toHaveValue('never')
+    await expect(modal.getByTestId('share-screen-expiry')).toHaveAttribute(
+      'data-value',
+      'never',
+    )
     await modal.getByTestId('share-screen-create').click()
     await expect(modal.getByRole('heading', { level: 2 })).toContainText(
       stage.name,

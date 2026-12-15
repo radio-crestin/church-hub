@@ -12,7 +12,6 @@ export function ApiSettingsPage() {
   return (
     <SettingsSubpage
       title={t('developerPages.api.title')}
-      description={t('developerPages.api.description')}
       testId="developer-settings-api"
     >
       <SettingsSection>

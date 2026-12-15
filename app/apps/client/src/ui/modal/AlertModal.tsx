@@ -33,7 +33,7 @@ export function AlertModal({
 
   const iconColor = {
     error: 'text-red-600 dark:text-red-400',
-    warning: 'text-amber-600 dark:text-amber-400',
+    warning: 'text-warning',
     info: 'text-fg-label',
   }[variant]
 

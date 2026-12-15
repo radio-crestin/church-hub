@@ -372,7 +372,10 @@
         "song_key": "Song keys",
         "logs": "Logs",
         "chat": "Messages",
-        "mixing": "Mixing"
+        "mixing": "Mixing",
+        "music": "Music",
+        "livestream": "Livestream",
+        "live_translation": "Live translation"
       },
       "permissionLabels": {
         "songs.view": "View songs",
@@ -420,9 +423,11 @@
         "logs.clear": "Clear app logs",
         "chat.use": "Read and send messages",
         "chat.manage": "Manage messages",
-        "mixing.view": "View the mixer",
-        "mixing.control": "Change the sound on the mixer",
-        "mixing.setup": "Choose and connect the mixer"
+        "mixing.use": "Open the mixer and change its sound",
+        "mixing.setup": "Choose and connect the mixer",
+        "music.use": "Play the church computer’s music: play, pause, volume, playlists",
+        "livestream.use": "Run the livestream: start, stop, scenes",
+        "live_translation.use": "Start and stop the live translation"
       },
       "actions": {
         "edit": "Edit",
@@ -453,7 +458,7 @@
           "userName": "User",
           "description": "Scan this QR code with the device you want to give access to.",
           "networkInterface": "Network connection",
-          "warning": "This access code appears only once. Save it if you need it.",
+          "private": "Anyone with this link signs in as this user. If it reaches the wrong person, choose “Reset access code” in the user’s menu.",
           "manualUrl": "Or open this link",
           "done": "Done"
         },
@@ -809,6 +814,7 @@
         "emptyUrl": "Enter a server address.",
         "invalidUrl": "Check the address or paste the full sign-in link from Church Hub.",
         "connectionFailed": "Couldn’t connect to the server. Check the address and try again.",
+        "notChurchHub": "That address isn’t a Church Hub computer. Check it, or scan the code on the church computer.",
         "testFirst": "Test the connection before saving.",
         "cameraDenied": "Church Hub needs the camera to scan the code. Allow it in the phone settings.",
         "scanFailed": "The code could not be read. Try again, or type the link below."
@@ -1441,6 +1447,12 @@
           "role": "Role",
           "user": "User"
         },
+        "settingName": {
+          "search_synonyms": "Search synonyms",
+          "sidebar_configuration": "Sidebar pages",
+          "bible_reading_speed": "Reading speed",
+          "screen_links": "Live screen links"
+        },
         "needs": "Requires {{permission}}",
         "needsSpecial": {
           "super_admin": "a super administrator",
@@ -1454,7 +1466,6 @@
     },
     "screens": {
       "title": "Screens",
-      "description": "Each screen is a window you can show on the projector, a stage screen, or the livestream. Choose a screen to set how it looks and where it appears.",
       "addScreen": "Add screen",
       "noScreens": "Add a screen to show slides here.",
       "status": {
@@ -1894,7 +1905,7 @@
       "addedOn": "added {{date}}",
       "revoke": "Remove access",
       "revoked": "Access removed",
-      "revokeFailed": "Couldn’t remove the device’s access ({{error}}).",
+      "revokeFailed": "Couldn’t remove the device’s access. Try again.",
       "revokeConfirm": {
         "title": "Remove this device’s access?",
         "message": "{{name}} will lose access to read or change church data. Other devices will keep working."
@@ -1960,22 +1971,18 @@
   },
   "developerPages": {
     "overview": {
-      "description": "Find the cause of app problems and connect other apps.",
       "debugging": "Debug mode and the logs folder",
       "api": "API docs and the system token",
       "database": "Search index, import, export, and reset settings"
     },
     "debugging": {
-      "title": "Debugging",
-      "description": "See what the app is doing to find the cause of a problem."
+      "title": "Debugging"
     },
     "api": {
-      "title": "API",
-      "description": "Connect other apps to Church Hub."
+      "title": "API"
     },
     "database": {
-      "title": "Database",
-      "description": "Manage the search index, import or export the database on this computer, and reset app settings."
+      "title": "Database"
     }
   },
   "aiProvider": {

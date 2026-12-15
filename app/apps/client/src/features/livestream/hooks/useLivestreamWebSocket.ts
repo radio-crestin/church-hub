@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { hasChurchPc } from '~/features/app-runtime'
+import { hasPcMedia } from '~/features/app-runtime'
+import { withoutToken } from '~/service/api-url'
+import { buildWsUrl } from '~/service/api-url/buildWsUrl'
 import { createLogger } from '~/utils/logger'
-import { getApiUrl } from '../../../config'
 import { HLS_STATUS_KEY, type HlsUploadStatus } from '../hls'
 import type {
   LivestreamStatus,
@@ -88,14 +89,13 @@ export function useLivestreamWebSocket() {
       return
     }
 
-    const apiUrl = getApiUrl()
-    if (!apiUrl) {
+    const wsUrl = buildWsUrl()
+    if (!wsUrl) {
       logger.warn('No API URL configured; livestream updates are off')
       return
     }
-    const wsUrl = apiUrl.replace(/^http/, 'ws') + '/ws'
 
-    logger.debug(`Connecting to ${wsUrl}`)
+    logger.debug(`Connecting to ${withoutToken(wsUrl)}`)
     setStatus('connecting')
 
     try {
@@ -103,7 +103,7 @@ export function useLivestreamWebSocket() {
       wsRef.current = ws
 
       ws.onopen = () => {
-        logger.info(`WebSocket connected to ${wsUrl}`)
+        logger.info(`WebSocket connected to ${withoutToken(wsUrl)}`)
         setStatus('connected')
 
         pingIntervalRef.current = setInterval(() => {
@@ -265,7 +265,7 @@ export function useLivestreamWebSocket() {
 
   useEffect(() => {
     // OBS and YouTube are driven by the church PC: nothing to hear with it off
-    if (!hasChurchPc()) return
+    if (!hasPcMedia()) return
     connectRef.current()
 
     return () => {

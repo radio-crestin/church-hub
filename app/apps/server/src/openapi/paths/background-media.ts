@@ -114,7 +114,8 @@ export const backgroundMediaPaths = {
           name: 'name',
           in: 'query',
           required: false,
-          description: 'Original file name, used for logging only',
+          description:
+            'The file\'s name on the device it came from ("Botez 2026.jpg"), kept and listed as `name`: folders and control characters removed, at most 120 characters',
           schema: { type: 'string' },
         },
       ],
@@ -175,6 +176,11 @@ export const backgroundMediaPaths = {
               properties: {
                 hash: { type: 'string', pattern: '^[0-9a-f]{64}$' },
                 size: { type: 'integer', minimum: 1 },
+                name: {
+                  type: 'string',
+                  description:
+                    "The file's name on the device, listed with it in the church's storage (cleaned as for the upload above)",
+                },
                 type: {
                   type: 'string',
                   enum: [

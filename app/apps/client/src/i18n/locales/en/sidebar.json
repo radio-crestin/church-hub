@@ -22,7 +22,8 @@
     "expand": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "resize": "Sidebar width"
   },
   "unread": {
     "count_one": "{{count}} unread message",

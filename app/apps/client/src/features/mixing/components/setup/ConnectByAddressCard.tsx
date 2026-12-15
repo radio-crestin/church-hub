@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { SetupCard } from './SetupCard'
 import { useConsoleConnection } from '../../hooks/useConsoleConnection'
 
@@ -52,7 +52,7 @@ export function ConnectByAddressCard({ canSetup }: ConnectByAddressCardProps) {
       >
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="mixing-kind">{t('setup.address.kind')}</Label>
-          <NativeSelect
+          <Select
             id="mixing-kind"
             value={kind}
             disabled={!canSetup}

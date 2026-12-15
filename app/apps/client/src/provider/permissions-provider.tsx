@@ -138,3 +138,14 @@ export function usePermissions() {
 export function useOptionalPermissions(): PermissionsContextType | undefined {
   return useContext(PermissionsContext)
 }
+
+/**
+ * Whether the signed-in user holds `permission`, so a page asks only for what
+ * it may read (a phone's member gets no wall of refusals). Display windows
+ * have no permissions provider: they run on the church computer, which may.
+ */
+export function useHasPermission(permission: Permission): boolean {
+  const context = useContext(PermissionsContext)
+  if (!context) return true
+  return !context.isLoading && context.hasPermission(permission)
+}

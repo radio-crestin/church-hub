@@ -197,7 +197,7 @@ export function CustomPageFormModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('sections.sidebar.fields.titlePlaceholder')}
               className={`
-                block w-full h-9 px-3 bg-field
+                block w-full h-9 touch:h-11 px-3 bg-field
                 border text-fg text-sm rounded-[10px]
                 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
                 placeholder:text-fg-hint
@@ -224,7 +224,7 @@ export function CustomPageFormModal({
               onChange={(e) => setUrl(e.target.value)}
               placeholder={t('sections.sidebar.fields.urlPlaceholder')}
               className={`
-                block w-full h-9 px-3 bg-field
+                block w-full h-9 touch:h-11 px-3 bg-field
                 border text-fg text-sm rounded-[10px]
                 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
                 placeholder:text-fg-hint
@@ -378,13 +378,13 @@ export function CustomPageFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-3.5 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
+            className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
           >
             {t('common:buttons.cancel', { defaultValue: 'Cancel' })}
           </button>
           <button
             type="submit"
-            className="h-9 px-3.5 text-sm bg-primary hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors"
+            className="h-9 touch:h-11 px-3.5 text-sm bg-primary hover:bg-primary/90 text-white rounded-lg font-medium transition-colors"
           >
             {isEditing
               ? t('sections.sidebar.modals.edit.submit')

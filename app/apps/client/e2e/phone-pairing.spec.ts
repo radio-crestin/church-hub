@@ -148,6 +148,7 @@ test.describe('Pairing a phone', () => {
       // reading the computer's code, and its HTTP client doing real requests.
       await app.addInitScript((scanned) => {
         const pending = new Map<number, string>()
+        const bodies = new Map<number, Uint8Array>()
         let nextRid = 1
         Object.assign(window, {
           __TAURI_INTERNALS__: {
@@ -173,13 +174,25 @@ test.describe('Pairing a phone', () => {
                 case 'plugin:http|fetch_send': {
                   const url = pending.get(args?.rid as number) as string
                   const res = await fetch(url)
+                  const rid = nextRid++
+                  bodies.set(rid, new Uint8Array(await res.arrayBuffer()))
                   return {
                     status: res.status,
                     statusText: res.statusText,
                     url,
                     headers: [],
-                    rid: nextRid++,
+                    rid,
                   }
+                }
+                case 'plugin:http|fetch_read_body': {
+                  // The plugin's body stream: chunks end in 0, the end is [1].
+                  const channel = args?.streamChannel as {
+                    onmessage: (chunk: Uint8Array) => void
+                  }
+                  const body = bodies.get(args?.rid as number) ?? []
+                  channel.onmessage(Uint8Array.from([...body, 0]))
+                  channel.onmessage(Uint8Array.from([1]))
+                  return null
                 }
                 default:
                   return null

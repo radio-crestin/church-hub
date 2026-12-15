@@ -99,7 +99,6 @@ export function WebhookForm({ webhook }: { webhook: Webhook | null }) {
   return (
     <SettingsSubpage
       title={webhook?.name ?? t('form.newTitle')}
-      description={t('form.description')}
       testId="webhook-settings-page"
       actions={webhook && <WebhookEnabledSwitch webhook={webhook} labelled />}
       footer={

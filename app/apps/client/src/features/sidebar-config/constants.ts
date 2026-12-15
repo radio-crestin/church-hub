@@ -211,7 +211,7 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     icon: Radio,
     labelKey: 'sidebar:navigation.livestream',
     to: '/livestream',
-    permission: 'settings.view',
+    permission: 'livestream.use',
     pcOnly: true,
   },
   music: {
@@ -219,7 +219,7 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     icon: Headphones,
     labelKey: 'sidebar:navigation.music',
     to: '/music',
-    permission: 'settings.view',
+    permission: 'music.use',
     pcOnly: true,
   },
   song_key: {
@@ -234,7 +234,7 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     icon: Globe,
     labelKey: 'sidebar:navigation.liveTranslation',
     to: '/live-translation',
-    permission: 'settings.view',
+    permission: 'live_translation.use',
     pcOnly: true,
   },
   chat: {
@@ -250,9 +250,8 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     icon: SlidersHorizontal,
     labelKey: 'sidebar:navigation.mixing',
     to: '/mixing',
-    permission: 'mixing.view',
+    permission: 'mixing.use',
     pcOnly: true,
-    hiddenOnPhone: true,
   },
   kiosk: {
     id: 'kiosk',

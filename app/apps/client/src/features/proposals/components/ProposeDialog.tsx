@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '~/ui/modal'
+import { Select } from '~/ui/select'
 import { useSendProposal } from '../hooks/useSendProposal'
 import { closeProposeDialog, useProposeRequest } from '../store/proposeRequest'
 import { PROPOSAL_NOTE_MAX, type ProposeRequest } from '../types'
@@ -47,21 +48,17 @@ export function ProposeDialog() {
       {request?.target.kind === 'bible' && request.passage && (
         <label className="flex items-center gap-3 text-sm text-fg-label">
           {t('dialog.untilVerse')}
-          <select
+          <Select
+            className="w-24 tabular-nums"
             value={endVerse}
-            onChange={(e) => setEndVerse(Number(e.target.value))}
-            className={`${FIELD_CLASS} w-24 tabular-nums`}
-            data-testid="propose-until-verse"
-          >
-            {verseChoices(
+            onChange={setEndVerse}
+            testId="propose-until-verse"
+            searchable={false}
+            options={verseChoices(
               request.target.startVerse,
               request.passage.lastVerse,
-            ).map((verse) => (
-              <option key={verse} value={verse}>
-                {verse}
-              </option>
-            ))}
-          </select>
+            ).map((verse) => ({ value: verse, label: String(verse) }))}
+          />
         </label>
       )}
       <label className="block text-sm text-fg-label">

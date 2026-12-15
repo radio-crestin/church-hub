@@ -96,9 +96,7 @@ export function LoginPairingPrompt() {
           <p className="text-xs text-fg-hint">
             {t('pairing.expires', { seconds })}
           </p>
-          <p className="text-xs text-amber-600 dark:text-amber-400">
-            {t('pairing.warning')}
-          </p>
+          <p className="text-xs text-warning">{t('pairing.warning')}</p>
           <button
             type="button"
             onClick={() => setRequest(null)}
