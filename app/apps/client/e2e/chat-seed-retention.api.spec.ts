@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { asOlderVersion } from './helpers/as-older-version'
 import { ExtraServer } from './helpers/extra-server'
 import { withDatabase } from './helpers/plain-secrets'
 import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
@@ -81,16 +82,15 @@ test('an install from before the chat gives it to Worship team and the presenter
   const viewer = await addUser(['control_room.view', 'songs.view'])
 
   // The database as a version without the chat left it.
-  // (No edit of its own: the sync triggers stay quiet.)
-  await restartPc((db) => {
-    db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
-    db.prepare(
-      "DELETE FROM user_permissions WHERE permission = 'chat.use'",
-    ).run()
-    for (const item of CHAT_ITEMS)
-      db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(item)
-    db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
-  })
+  await restartPc((db) =>
+    asOlderVersion(db, () => {
+      db.prepare(
+        "DELETE FROM user_permissions WHERE permission = 'chat.use'",
+      ).run()
+      for (const item of CHAT_ITEMS)
+        db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(item)
+    }),
+  )
   expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
   expect(await permissionsOf(presenter)).toContain('chat.use')
   expect(await permissionsOf(viewer)).not.toContain('chat.use')

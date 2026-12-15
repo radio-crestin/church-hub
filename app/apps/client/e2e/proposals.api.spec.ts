@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { asOlderVersion } from './helpers/as-older-version'
 import { ExtraServer } from './helpers/extra-server'
 import { withDatabase } from './helpers/plain-secrets'
 import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
@@ -390,7 +391,6 @@ test.describe('an install that had the Worship team before', () => {
     await pc.start()
     expect(worshipPermissions()).toContain(PERMISSION)
 
-    // As a version before proposals left it.
     const removePermission = (
       db: Parameters<Parameters<typeof withDatabase>[1]>[0],
     ) =>
@@ -400,10 +400,13 @@ test.describe('an install that had the Worship team before', () => {
              (SELECT id FROM users WHERE uuid = ?)`,
         )
         .run(PERMISSION, WORSHIP_TEAM_ACCOUNT.uuid)
-    await restart((db) => {
-      removePermission(db)
-      db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(SEED)
-    })
+    // As a version before proposals left it.
+    await restart((db) =>
+      asOlderVersion(db, () => {
+        removePermission(db)
+        db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(SEED)
+      }),
+    )
     expect(worshipPermissions()).toContain(PERMISSION)
 
     // The church took it away: the next start leaves it so.

@@ -7,6 +7,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { asOlderVersion } from './helpers/as-older-version'
 import { ExtraServer } from './helpers/extra-server'
 import { withDatabase } from './helpers/plain-secrets'
 import {
@@ -335,20 +336,21 @@ function worshipTeamId(db: DatabaseSync): number {
 
 /** Worship team without the screens, as the church left it or an older version did. */
 function takeScreens(db: DatabaseSync, { neverGranted = false } = {}) {
-  // An older version's, not an edit: the sync triggers stay quiet.
-  if (neverGranted) db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
-  const id = worshipTeamId(db)
-  for (const permission of SCREEN_PERMISSIONS) {
-    db.prepare(
-      'DELETE FROM user_permissions WHERE user_id = ? AND permission = ?',
-    ).run(id, permission)
-    if (neverGranted) {
-      db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
-        `user_permission:${WORSHIP_TEAM_ACCOUNT.key}:${permission}`,
-      )
+  const take = () => {
+    const id = worshipTeamId(db)
+    for (const permission of SCREEN_PERMISSIONS) {
+      db.prepare(
+        'DELETE FROM user_permissions WHERE user_id = ? AND permission = ?',
+      ).run(id, permission)
+      if (neverGranted) {
+        db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+          `user_permission:${WORSHIP_TEAM_ACCOUNT.key}:${permission}`,
+        )
+      }
     }
   }
-  db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
+  if (neverGranted) asOlderVersion(db, take)
+  else take()
 }
 
 async function worshipTeamPermissions(): Promise<string[]> {

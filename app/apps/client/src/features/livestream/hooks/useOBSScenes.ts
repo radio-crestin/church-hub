@@ -5,7 +5,6 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
-import { hasPcMedia } from '~/features/app-runtime'
 import { useHasPermission } from '~/provider/permissions-provider'
 import type { ContentType } from '../constants/content-types'
 import {
@@ -18,6 +17,7 @@ import {
   updateOBSScene,
 } from '../service'
 import type { OBSScene } from '../types'
+import { canReadStreamSetup } from '../utils/canReadStreamSetup'
 
 export const obsScenesQuery = (visibleOnly: boolean) =>
   queryOptions({
@@ -33,8 +33,7 @@ export function useOBSScenes(visibleOnly = false) {
   const query = useQuery({
     ...obsScenesQuery(visibleOnly),
     refetchInterval: 30 * 1000,
-    // OBS runs on the church PC: nothing to read with the PC off
-    enabled: hasPcMedia() && canViewSettings,
+    enabled: canReadStreamSetup(canViewSettings),
   })
 
   const updateMutation = useMutation({
