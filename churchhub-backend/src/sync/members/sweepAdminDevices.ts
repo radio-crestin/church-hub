@@ -23,10 +23,10 @@ export async function sweepAdminDevices(
     const allowed = isAllowedAdmin(env, { sub: marker.googleSub, email: marker.email })
     if (allowed && marker.expiresAt > now) continue
     try {
-      await revokeDevice(store, marker.churchId, marker.deviceId)
-      revoked++
+      const result = await revokeDevice(store, marker.churchId, marker.deviceId)
+      if (result.revoked) revoked++
     } catch (error) {
-      // Revoked already by the church, or the church is gone.
+      // The church is gone, or so is the device.
       if (!(error instanceof SyncError && error.status === 404)) throw error
     }
     await audit({

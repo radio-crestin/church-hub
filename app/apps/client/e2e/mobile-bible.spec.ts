@@ -222,7 +222,7 @@ test.describe('The Bible on a phone', () => {
     await expect(page.getByTestId('bible-phone-project')).toBeHidden()
   })
 
-  test('Istoric, Marcaje and Programe are tabs, and a verse picked there opens in the Bible tab', async ({
+  test('Istoric, Marcaje and Programe are tabs with their whole names, and a verse picked there opens in the Bible tab', async ({
     page,
     request,
   }) => {
@@ -230,6 +230,14 @@ test.describe('The Bible on a phone', () => {
     await openGenesisOne(page)
     await verses(page).getByText('La început, Dumnezeu').click()
     await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
+
+    // Every tab shows its whole name, "Prezentări" included.
+    for (const tab of await page.getByRole('tab').all()) {
+      const clipped = await tab.evaluate(
+        (el) => el.scrollWidth > el.clientWidth,
+      )
+      expect(clipped, await tab.innerText()).toBe(false)
+    }
 
     for (const id of ['bookmarks', 'programs', 'history']) {
       await page.getByTestId(`workspace-tab-${id}`).click()

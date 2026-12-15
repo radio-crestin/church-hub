@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { canAutoFocus } from '~/features/demo'
+import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { SlideCounter } from './SlideCounter'
 import { type SongSlideRailItem, SongSlideRailList } from './SongSlideRailList'
 import { useFollowPresentedScroll } from '../../../hooks/useFollowPresentedScroll'
@@ -115,10 +116,7 @@ export function SongSlidesPanel({
       selectedRef.current &&
       containerRef.current
     ) {
-      selectedRef.current.scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth',
-      })
+      smoothScrollIntoView(selectedRef.current, 'nearest')
     }
   }, [selectedSlideIndex, presentedSlideIndex])
 

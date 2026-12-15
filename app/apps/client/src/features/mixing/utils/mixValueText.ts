@@ -1,16 +1,13 @@
 import type { TFunction } from 'i18next'
 
-import { formatDb } from './formatDb'
-import type { MixValue } from '../types'
+import { settingValueText } from './settingValueText'
+import type { MixParamValue, MixValue } from '../types'
 
-/** A logged value as the operator reads it: "-12.0 dB", "On", "Muted", or "?" when it wasn't known. */
+/** A logged value as the operator reads it: "-12.0 dB", "On", "Muted", "4.5", or "?" when it wasn't known. */
 export function mixValueText(
   param: MixValue['param'],
-  value: boolean | number | null,
+  value: MixParamValue | null,
   t: TFunction,
 ): string {
-  if (value === null) return t('mixing:changes.unknown')
-  if (param === 'on')
-    return t(value ? 'mixing:changes.on' : 'mixing:changes.muted')
-  return `${formatDb(Number(value))} dB`
+  return settingValueText({ target: { kind: 'console' }, param }, value, t)
 }

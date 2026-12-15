@@ -6,7 +6,7 @@ import { noteMessageKey } from '../utils/noteMessageKey'
 const OUTCOME_CLASS = {
   picture: 'bg-field text-fg-label',
   skipped: 'bg-field text-red-600 dark:text-red-400',
-  changed: 'bg-field text-amber-700 dark:text-amber-300',
+  changed: 'bg-field text-warning',
 }
 
 /**

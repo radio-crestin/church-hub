@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import { createSyncGuard } from '../src/node/createSyncGuard'
+import { createSyncGuard, type SyncGuardTiming } from '../src/node/createSyncGuard'
 import type { Bindings } from '../src/types'
 
 const ENV = {
@@ -47,7 +47,27 @@ function fakeBucket(mode: 'quoted' | 'bare' | 'ignores') {
   }) as typeof fetch
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+const settle = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Fast timings: retried at once, a short deadline, rechecked quickly. */
+const timing = (overrides: Partial<SyncGuardTiming> = {}): SyncGuardTiming => ({
+  retryDelaysMs: [0, 0],
+  attemptTimeoutMs: 200,
+  recheckMs: 60_000,
+  ...overrides,
+})
+
+/** A bucket that answers every PUT 503 without storing it, counting them. */
+function failingBucket() {
+  const calls = { put: 0 }
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    if (request.method === 'PUT') calls.put++
+    const status = { PUT: 503, DELETE: 204 }[request.method] ?? 404
+    return new Response(null, { status })
+  }) as typeof fetch
+  return calls
+}
 
 describe('createSyncGuard', () => {
   test('keeps SYNC_SECRET once the bucket honours conditional writes', async () => {
@@ -60,9 +80,9 @@ describe('createSyncGuard', () => {
     expect(bindingsFor().SYNC_READINESS).toBe('enabled')
   })
 
-  test('withholds SYNC_SECRET for good when the bucket ignores them', async () => {
+  test('withholds SYNC_SECRET when the bucket ignores them', async () => {
     fakeBucket('ignores')
-    const bindingsFor = createSyncGuard(ENV, [0, 0])
+    const bindingsFor = createSyncGuard(ENV, timing())
     await settle()
     expect(bindingsFor().SYNC_SECRET).toBeUndefined()
     expect(bindingsFor().S3_ENDPOINT).toBe('https://s3.example.com')
@@ -79,12 +99,55 @@ describe('createSyncGuard', () => {
 
   test('probes again after a failure and enables sync once one passes', async () => {
     fakeBucket('ignores')
-    const bindingsFor = createSyncGuard(ENV, [50])
+    const bindingsFor = createSyncGuard(ENV, timing({ retryDelaysMs: [50] }))
     await settle()
     expect(bindingsFor().SYNC_READINESS).toBe('starting')
     fakeBucket('quoted')
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(bindingsFor().SYNC_READINESS).toBe('enabled')
+  })
+
+  test('a bucket that never answers fails each probe at its deadline, then sync is disabled', async () => {
+    // A real server that takes every request and never answers it.
+    const hanging = Bun.serve({ port: 0, fetch: () => new Promise<Response>(() => {}) })
+    try {
+      const endpoint = `http://localhost:${hanging.port}`
+      const env = { ...ENV, S3_ENDPOINT: endpoint, S3_PUBLIC_URL: `${endpoint}/public-bucket` } as Bindings
+      const startedAt = Date.now()
+      const bindingsFor = createSyncGuard(env, timing({ attemptTimeoutMs: 100 }))
+      expect(bindingsFor().SYNC_READINESS).toBe('starting')
+      while (bindingsFor().SYNC_READINESS === 'starting' && Date.now() - startedAt < 3_000) {
+        await settle()
+      }
+      expect(bindingsFor().SYNC_READINESS).toBe('disabled')
+      expect(bindingsFor().SYNC_SECRET).toBeUndefined()
+      // Three probes of 100 ms each, not a fetch's own minutes-long wait.
+      expect(Date.now() - startedAt).toBeLessThan(2_000)
+    } finally {
+      hanging.stop(true)
+    }
+  })
+
+  test('keeps probing once sync is disabled, and enables it when the bucket recovers', async () => {
+    fakeBucket('ignores')
+    const bindingsFor = createSyncGuard(ENV, timing({ recheckMs: 50 }))
+    await settle()
+    expect(bindingsFor().SYNC_READINESS).toBe('disabled')
+    fakeBucket('quoted')
+    await settle(150)
+    expect(bindingsFor().SYNC_READINESS).toBe('enabled')
+    expect(bindingsFor().SYNC_SECRET).toBe('secret')
+  })
+
+  test('a store that fails a probe write gets it once: no client retries, no blind resend', async () => {
+    const calls = failingBucket()
+    const bindingsFor = createSyncGuard(ENV, timing({ retryDelaysMs: [] }))
+    const startedAt = Date.now()
+    while (bindingsFor().SYNC_READINESS === 'starting' && Date.now() - startedAt < 2_000) {
+      await settle()
+    }
+    expect(bindingsFor().SYNC_READINESS).toBe('disabled')
+    expect(calls.put).toBe(1)
   })
 
   test('passes the bindings through, marked off, when sync is not configured', () => {

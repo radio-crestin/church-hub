@@ -21,7 +21,7 @@ export function AudioLevelMeter({ level, label, color }: AudioLevelMeterProps) {
                 ? i > barCount * 0.8
                   ? 'bg-red-500'
                   : i > barCount * 0.6
-                    ? 'bg-amber-500'
+                    ? 'bg-warning'
                     : colorClasses
                 : 'bg-line-strong'
             }`}
