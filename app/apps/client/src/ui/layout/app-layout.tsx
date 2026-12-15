@@ -1,7 +1,7 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 
-import { MusicBar, MusicNowPlaying } from '~/features/music'
+import { MusicBar } from '~/features/music'
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
   LiveProgramContext,
@@ -20,11 +20,7 @@ import { followKeyboard } from './follow-keyboard'
 import { MobileTabBar } from './mobile-tab-bar'
 import { PhoneBottomBarSlotContext } from './phone-bottom-bar'
 import { PhoneMenuContext } from './phone-menu-button'
-import { PageHeaderExtrasContext } from '../page/PageHeaderExtras'
 import { Sidebar } from '../sidebar/sidebar'
-
-/** What every page header shows beside its own actions. */
-const headerExtras = <MusicNowPlaying />
 
 interface AppLayoutProps {
   children: React.ReactNode
@@ -122,9 +118,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             <PhoneMenuContext.Provider value={phoneMenu}>
               <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
                 <LiveProgramContext.Provider value={liveProgram}>
-                  <PageHeaderExtrasContext.Provider value={headerExtras}>
-                    {children}
-                  </PageHeaderExtrasContext.Provider>
+                  {children}
                 </LiveProgramContext.Provider>
               </PhoneBottomBarSlotContext.Provider>
             </PhoneMenuContext.Provider>
@@ -132,7 +126,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
         {/* A phone's music playing, on top of the bottom stack: the music
             bar, then a page's own controls, the live strip and the tab bar.
-            A wider screen shows it in the page header (headerExtras). */}
+            A wider screen shows it in the sidebar only. */}
         <MusicBar />
         {/* Phones: the tab bar and what is live, or the page's own controls
             when it has a PhoneBottomBar (they stand in for the live strip,

@@ -7,9 +7,10 @@ import type { QueueItem } from '../types'
 interface MusicTrackLinkProps {
   track: QueueItem
   isPlaying: boolean
-  /** One line, the bars in an icon's place: a sidebar row. */
+  /** One line, the bars in an icon's place: the sidebar's row. */
   compact?: boolean
-  className?: string
+  /** Its size in the row: `flex-1`, a height. */
+  className: string
   testId: string
 }
 
@@ -18,7 +19,7 @@ export function MusicTrackLink({
   track,
   isPlaying,
   compact = false,
-  className = '',
+  className,
   testId,
 }: MusicTrackLinkProps) {
   const { t } = useTranslation('music')
@@ -34,8 +35,9 @@ export function MusicTrackLink({
     <Link
       to="/music"
       aria-label={t('bar.openMusic', { title })}
+      title={title}
       data-testid={testId}
-      className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg [-webkit-touch-callout:none] hover:bg-hover active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${compact ? 'self-stretch px-2' : 'py-1 pr-2'} ${className}`}
+      className={`flex min-w-0 items-center gap-3 rounded-lg [-webkit-touch-callout:none] hover:bg-hover active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${compact ? 'px-2' : 'py-1 pr-2'} ${className}`}
     >
       {compact ? (
         <span className="flex w-[18px] shrink-0 justify-center">{bars}</span>
