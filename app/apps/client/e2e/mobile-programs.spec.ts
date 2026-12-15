@@ -119,17 +119,22 @@ test.describe('A program on a phone', () => {
     )
   })
 
-  test("the header shows the presentation's whole name; Run, file and delete actions are in the menu", async ({
+  test("the presentation's name takes the room left in the header; Run, file and delete actions are in the menu", async ({
     page,
   }) => {
     await onPhone(page)
     await page.goto(`/schedules/${scheduleId}`)
     const title = page.getByTestId('schedule-title-edit')
     await expect(title).toBeVisible()
-    // The name wraps no further than the room it has, and is not cut off by
-    // a row of buttons: only the menu sits beside it.
+    // The name takes all the room the bar leaves it after the menu button
+    // and the way back: no row of buttons sits beside it, only the ⋯ menu.
     const titleBox = await title.boundingBox()
-    expect(titleBox?.width ?? 0).toBeGreaterThan(250)
+    const menuBox = await page
+      .getByTestId('schedule-presenter-actions-menu')
+      .boundingBox()
+    expect((titleBox?.x ?? 0) + (titleBox?.width ?? 0)).toBeGreaterThan(
+      (menuBox?.x ?? 0) - 24,
+    )
 
     await expect(page.getByTestId('schedule-run-button')).toHaveCount(0)
     await page.getByTestId('schedule-presenter-actions-menu').click()

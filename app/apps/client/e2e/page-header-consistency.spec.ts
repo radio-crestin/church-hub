@@ -195,6 +195,7 @@ for (const size of SIZES) {
     for (const pageCase of PAGES) {
       const path = pathOf(pageCase, ids)
       await page.goto(path)
+      await page.waitForLoadState('networkidle')
       const header = page.locator('main [data-testid="page-header"]:visible')
       await expect(header, path).toHaveCount(1)
       await expect(header.getByTestId('page-title'), path).not.toBeEmpty()
