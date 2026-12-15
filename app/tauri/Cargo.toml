@@ -54,6 +54,9 @@ ureq = "2"
 tauri-plugin-single-instance = "2"
 rodio = { version = "0.21.1", features = ["symphonia-all"] }
 tauri-plugin-updater = "2"
+# New messages as the system's notifications (features/chat/notify); the
+# phone apps tell of them in the app, while it is open.
+tauri-plugin-notification = "2.8.1"
 # Native screen sharing (src/screen_capture/): xcap captures a screen or
 # window on all three OSes, image scales and JPEG-encodes it, wgpu draws it on
 # the projector windows (pollster blocks on its setup, bytemuck feeds its
