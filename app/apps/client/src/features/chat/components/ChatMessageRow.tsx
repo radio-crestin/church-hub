@@ -21,16 +21,26 @@ export function ChatMessageRow({
     hour: 'numeric',
     minute: '2-digit',
   }).format(message.createdAt)
+  const guest = message.guest ? ` · ${t('guest.badge')}` : ''
   return (
     <li
       data-testid="chat-message"
       data-mine={isMine}
+      data-guest={message.guest}
       className={`flex flex-col gap-1 ${isMine ? 'items-end' : 'items-start'}`}
     >
       {showSender && (
-        <span className="text-xs text-fg-hint">
+        <span className="flex items-center gap-1.5 text-xs text-fg-hint">
           <span className="font-medium text-fg-label">{sender}</span>
-          <span className="tabular-nums"> · {time}</span>
+          {message.guest && (
+            <span
+              data-testid="chat-guest-badge"
+              className="rounded border border-line px-1 leading-4 text-fg-label"
+            >
+              {t('guest.badge')}
+            </span>
+          )}
+          <span className="tabular-nums">· {time}</span>
         </span>
       )}
       <p
@@ -40,7 +50,9 @@ export function ChatMessageRow({
       >
         {message.text}
       </p>
-      {!showSender && <span className="sr-only">{`${sender}, ${time}`}</span>}
+      {!showSender && (
+        <span className="sr-only">{`${sender}${guest}, ${time}`}</span>
+      )}
     </li>
   )
 }

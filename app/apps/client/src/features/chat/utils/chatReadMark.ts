@@ -1,29 +1,44 @@
 /**
- * The last message this person read, per user, on this device
+ * The last message this person read in each room, per user, on this device
  * (localStorage): what is newer, from others, is unread. No read receipts:
  * nobody else learns it.
  */
 const listeners = new Set<() => void>()
+/** Moves on with every mark written, here or in another window. */
+let version = 0
 
-const keyFor = (userKey: string) => `church-hub:chat-read:${userKey}`
+const keyFor = (userKey: string, roomId: number) =>
+  `church-hub:chat-read:${userKey}:${roomId}`
 
-export function readChatMark(userKey: string): number | null {
-  const stored = localStorage.getItem(keyFor(userKey))
+export function readChatMark(userKey: string, roomId: number): number | null {
+  const stored = localStorage.getItem(keyFor(userKey, roomId))
   return stored === null ? null : Number(stored)
 }
 
-export function writeChatMark(userKey: string, messageId: number): void {
-  if ((readChatMark(userKey) ?? 0) >= messageId) return
-  localStorage.setItem(keyFor(userKey), String(messageId))
+function changed() {
+  version += 1
   for (const listener of listeners) listener()
 }
 
+export function writeChatMark(
+  userKey: string,
+  roomId: number,
+  messageId: number,
+): void {
+  if ((readChatMark(userKey, roomId) ?? 0) >= messageId) return
+  localStorage.setItem(keyFor(userKey, roomId), String(messageId))
+  changed()
+}
+
+/** The marks' version, for useSyncExternalStore. */
+export const chatMarksVersion = () => version
+
 /** Calls back when a mark changes, here or in another window. */
-export function subscribeChatMark(listener: () => void): () => void {
+export function subscribeChatMarks(listener: () => void): () => void {
   listeners.add(listener)
-  window.addEventListener('storage', listener)
+  if (listeners.size === 1) window.addEventListener('storage', changed)
   return () => {
     listeners.delete(listener)
-    window.removeEventListener('storage', listener)
+    if (listeners.size === 0) window.removeEventListener('storage', changed)
   }
 }

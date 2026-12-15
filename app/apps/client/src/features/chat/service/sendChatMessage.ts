@@ -8,16 +8,24 @@ export class ChatSendError extends Error {
   }
 }
 
-export async function sendChatMessage(text: string): Promise<ChatMessage> {
+/** Throws ChatSendError('tooFast') on a 429, ChatSendError('failed') on anything else. */
+export function toChatMessage(status: number, body: { data?: ChatMessage }) {
+  if (status === 429) throw new ChatSendError('tooFast')
+  if (status !== 201 || !body.data) throw new ChatSendError('failed')
+  return body.data
+}
+
+export async function sendChatMessage(
+  roomId: number,
+  text: string,
+): Promise<ChatMessage> {
   const { status, body } = await fetchJsonWithStatus<{ data?: ChatMessage }>(
-    '/api/chat/messages',
+    `/api/chat/rooms/${roomId}/messages`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
     },
   )
-  if (status === 429) throw new ChatSendError('tooFast')
-  if (!body.data) throw new ChatSendError('failed')
-  return body.data
+  return toChatMessage(status, body)
 }

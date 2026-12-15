@@ -11,6 +11,7 @@ export function continuesFrom(
   return (
     previous !== undefined &&
     previous.senderId === message.senderId &&
+    previous.guest === message.guest &&
     previous.senderName === message.senderName &&
     message.createdAt - previous.createdAt < TURN_MS
   )

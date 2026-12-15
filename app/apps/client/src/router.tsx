@@ -8,6 +8,7 @@ import { isStandalonePage } from './features/app-links/service/isStandalonePage'
 import { listenForAppLinks } from './features/app-links/service/listenForAppLinks'
 import { startAppOn } from './features/app-links/service/startAppOn'
 import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
+import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { demoHistory } from './features/demo'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
@@ -445,11 +446,22 @@ if (typeof window !== 'undefined') {
   window.__appVersion = __appVersion
   window.__envMode = __envMode
 
+  const guestChatLink = isTauri
+    ? null
+    : parseGuestChatUrl(new URL(window.location.href))
   if (window.location.pathname.startsWith('/monitor-badge/')) {
     // A monitor badge reads nothing from the server and is up for three
     // seconds: it draws at once instead of waiting through the start-up.
     hideLoadingScreen()
     mountReact()
+  } else if (guestChatLink) {
+    // A chat room's secret link on the church network: the guest page
+    // alone, signed in with the link (never the app).
+    import('./features/chat/guest/service/startGuestChat')
+      .then(({ startGuestChat }) => startGuestChat(guestChatLink))
+      .catch((error) =>
+        captureError(error, { source: 'startup', component: 'chat-guest' }),
+      )
   } else if (isTauri) {
     logClientTiming('tauri_block_start')
     const startup = isMobile() ? runPhoneApp() : runDesktopStartup()

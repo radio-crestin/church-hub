@@ -3,20 +3,24 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ChatConversation } from './ChatConversation'
+import { ChatRoomSelect } from './ChatRoomSelect'
 import { ChatUnreadPill } from './ChatUnreadPill'
 import { useCanUseChat } from '../hooks/useCanUseChat'
 import { useChatUnreadCount } from '../hooks/useChatUnreadCount'
+import { useCurrentChatRoom } from '../hooks/useCurrentChatRoom'
 
 const OPEN_KEY = 'church-hub:control-room-chat-open'
 
 /**
  * Messages under the Control Room's queue: closed, a line with what is new;
- * open, the conversation. The device keeps the choice.
+ * open, the room open on this device (the same as the Messages page's),
+ * with a list to switch rooms. The device keeps the choice.
  */
 export function ControlRoomChat() {
   const { t } = useTranslation('chat')
   const canUseChat = useCanUseChat()
   const unread = useChatUnreadCount()
+  const { rooms, room, selectRoom } = useCurrentChatRoom()
   const [isOpen, setOpen] = useState(
     () => localStorage.getItem(OPEN_KEY) === '1',
   )
@@ -48,9 +52,18 @@ export function ControlRoomChat() {
           className={`ml-auto text-fg-label ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
-      {isOpen && (
-        <div className="h-72">
-          <ChatConversation />
+      {isOpen && room && (
+        <div className="flex flex-col gap-2">
+          {rooms.length > 1 && (
+            <ChatRoomSelect
+              rooms={rooms}
+              currentId={room.id}
+              onSelect={selectRoom}
+            />
+          )}
+          <div className="h-72">
+            <ChatConversation key={room.id} roomId={room.id} />
+          </div>
         </div>
       )}
     </section>

@@ -145,14 +145,19 @@ test('on a phone, a new message puts a dot on More and a badge on Messages', asy
     await phone.goto(`${lanBaseUrl()}/songs`)
     await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
 
-    const sent = await rawRequest(baseURL as string, '/api/chat/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-User-Auth': operator.token,
+    const rooms = (await (await request.get('/api/chat/rooms')).json()).data
+    const sent = await rawRequest(
+      baseURL as string,
+      `/api/chat/rooms/${rooms[0].id}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-User-Auth': operator.token,
+        },
+        body: JSON.stringify({ text: `Start in 2 minutes ${Date.now()}` }),
       },
-      body: JSON.stringify({ text: `Start in 2 minutes ${Date.now()}` }),
-    })
+    )
     expect(sent.status).toBe(201)
 
     await expect(phone.getByTestId('mobile-tab-more-unread')).toBeVisible()
