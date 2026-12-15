@@ -13,20 +13,17 @@ const GAP = 8
 
 interface MusicVolumePopoverProps {
   player: ServerAudioPlayer
-  /** Above the button (the sidebar's foot) or below it (the page header). */
-  opens: 'up' | 'down'
   className: string
   testId: string
 }
 
 /**
  * The music's volume from a small control: a speaker button that opens the
- * player's own mute button and slider in a popover, on hover (or focus, or a
+ * player's own mute button and slider in a popover above it, on hover (or focus, or a
  * tap on a touch screen), closing once the pointer leaves both.
  */
 export function MusicVolumePopover({
   player,
-  opens,
   className,
   testId,
 }: MusicVolumePopoverProps) {
@@ -65,14 +62,9 @@ export function MusicVolumePopover({
               width: Math.min(WIDTH, window.innerWidth - GAP * 2),
               left: Math.max(
                 GAP,
-                Math.min(
-                  opens === 'up' ? anchor.left : anchor.right - WIDTH,
-                  window.innerWidth - WIDTH - GAP,
-                ),
+                Math.min(anchor.left, window.innerWidth - WIDTH - GAP),
               ),
-              ...(opens === 'up'
-                ? { bottom: window.innerHeight - anchor.top + GAP }
-                : { top: anchor.bottom + GAP }),
+              bottom: window.innerHeight - anchor.top + GAP,
             }}
           >
             <VolumeSlider

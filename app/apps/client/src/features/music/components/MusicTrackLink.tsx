@@ -7,7 +7,7 @@ import type { QueueItem } from '../types'
 interface MusicTrackLinkProps {
   track: QueueItem
   isPlaying: boolean
-  /** One line, the bars in an icon's place: a sidebar row, a header. */
+  /** One line, the bars in an icon's place: the sidebar's row. */
   compact?: boolean
   /** Its size in the row: `flex-1`, a height. */
   className: string

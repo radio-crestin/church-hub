@@ -75,7 +75,6 @@ export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
           </Button>
           <MusicVolumePopover
             player={player}
-            opens="up"
             className={ICON_BUTTON}
             testId="sidebar-music-volume"
           />

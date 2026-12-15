@@ -61,7 +61,7 @@ test.describe('The music row in the sidebar on a computer', () => {
     await page.getByTestId('sidebar-link-songs').click()
     await expect(page).toHaveURL(/\/songs/)
 
-    // The volume set from the sidebar is the player's: the header follows.
+    // The volume set from the sidebar is the player's: reopened, it holds.
     await row.getByTestId('sidebar-music-volume').click()
     const volume = page
       .getByTestId('sidebar-music-volume-panel')
@@ -72,13 +72,7 @@ test.describe('The music row in the sidebar on a computer', () => {
     await volume.fill(nextVolume)
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('sidebar-music-volume-panel')).toHaveCount(0)
-    await page.getByTestId('header-music-volume').click()
-    await expect(
-      page
-        .getByTestId('header-music-volume-panel')
-        .getByRole('slider', { name: 'Volume' }),
-    ).toHaveValue(nextVolume)
-    await page.keyboard.press('Escape')
+    await page.getByTestId('sidebar-link-bible').click()
     await row.getByTestId('sidebar-music-volume').click()
     await expect(volume).toHaveValue(nextVolume)
     await volume.fill(startVolume)
@@ -105,12 +99,14 @@ test.describe('The music row in the sidebar on a computer', () => {
     await row.getByTestId('sidebar-music-track').click()
     await expect(page).toHaveURL(/\/music$/)
 
-    // Stopped: the row goes, and so does the header's.
+    // Stopped: the row goes; no page header ever had one.
     await row.getByTestId('sidebar-music-stop').click()
     await expect(row).toHaveCount(0)
     await page.getByTestId('sidebar-link-songs').click()
     await expect(page.getByTestId('page-header')).toBeVisible()
-    await expect(page.getByTestId('header-music')).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Now playing' })).toHaveCount(
+      0,
+    )
   })
 })
 
@@ -160,5 +156,149 @@ test.describe('The music row in the sidebar on a phone', () => {
       'data-open',
       'false',
     )
+  })
+})
+
+test.describe('The volume popover opens on hover', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  const BURG = 'Ein feste Burg ist unser Gott'
+
+  test('hover opens it, it stays over the panel and closes once the pointer leaves both', async ({
+    page,
+  }) => {
+    await playAmazingGrace(page)
+    const button = page.getByTestId('sidebar-music-volume')
+    const panel = page.getByTestId('sidebar-music-volume-panel')
+    await button.hover()
+    await expect(panel).toBeVisible()
+
+    // Crossing to the panel and resting there keeps it open.
+    await panel.getByRole('slider', { name: 'Volume' }).hover()
+    await page.waitForTimeout(500)
+    await expect(panel).toBeVisible()
+
+    // Away from both, it closes after its short grace.
+    await page.mouse.move(900, 450)
+    await expect(panel).toHaveCount(0)
+  })
+
+  test('a drag on the slider never closes it, even past its edge', async ({
+    page,
+  }) => {
+    await playAmazingGrace(page)
+    const button = page.getByTestId('sidebar-music-volume')
+    const panel = page.getByTestId('sidebar-music-volume-panel')
+    const slider = panel.getByRole('slider', { name: 'Volume' })
+    await button.hover()
+    const startVolume = await slider.inputValue()
+    const box = await slider.boundingBox()
+    if (!box) throw new Error('no slider')
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width + 300, box.y - 200, { steps: 10 })
+    await page.waitForTimeout(500)
+    await expect(panel).toBeVisible()
+    // Let go outside both: then it closes.
+    await page.mouse.up()
+    await expect(panel).toHaveCount(0)
+
+    await button.hover()
+    await slider.fill(startVolume)
+    await page.mouse.move(900, 450)
+    await expect(panel).toHaveCount(0)
+  })
+
+  test('keyboard focus opens it, Tab goes in and Escape closes it for good', async ({
+    page,
+  }) => {
+    await playAmazingGrace(page)
+    const button = page.getByTestId('sidebar-music-volume')
+    const panel = page.getByTestId('sidebar-music-volume-panel')
+    await page.getByTestId('sidebar-music-stop').focus()
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+    await expect(panel).toBeVisible()
+
+    await page.keyboard.press('Tab')
+    await expect(panel.locator(':focus')).toHaveCount(1)
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(button).toBeFocused()
+    // Focus back on the speaker doesn't open it again.
+    await page.waitForTimeout(400)
+    await expect(panel).toHaveCount(0)
+  })
+
+  test('the player is its own section, the same height playing or paused, short title or long', async ({
+    page,
+  }) => {
+    await playAmazingGrace(page)
+    const section = page.getByTestId('sidebar-music-section')
+    const sidebar = page.getByTestId('main-sidebar')
+    await expect(section.getByRole('heading', { name: 'Music' })).toBeVisible()
+    // Its own section: outside the pages' list, above the account's.
+    await expect(
+      sidebar.locator('nav [data-testid="sidebar-music-section"]'),
+    ).toHaveCount(0)
+    const accountBox = await page
+      .getByTestId('sidebar-account-section')
+      .boundingBox()
+    const playingBox = await section.boundingBox()
+    expect(playingBox?.y ?? 0).toBeLessThan(accountBox?.y ?? 0)
+
+    await page.getByTestId('sidebar-music-play-pause').click()
+    await expect(page.getByTestId('sidebar-music')).toHaveAttribute(
+      'data-state',
+      'paused',
+    )
+    expect((await section.boundingBox())?.height).toBe(playingBox?.height)
+
+    // A long title is cut short, its whole name in a tooltip; nothing moves.
+    await page.getByTestId('music-track-row').filter({ hasText: BURG }).click()
+    const track = page.getByTestId('sidebar-music-track')
+    await expect(track).toHaveAttribute('title', BURG)
+    await expect(page.getByTestId('sidebar-music-track-title')).toHaveText(BURG)
+    expect((await section.boundingBox())?.height).toBe(playingBox?.height)
+  })
+
+  test('narrow, the title goes on its own line above the controls', async ({
+    page,
+  }) => {
+    await playAmazingGrace(page)
+    const track = page.getByTestId('sidebar-music-track')
+    const controls = page.getByTestId('sidebar-music-controls')
+    const setWidth = async (width: number) => {
+      await page.evaluate(
+        (w) => localStorage.setItem('sidebar-width', String(w)),
+        width,
+      )
+      await page.reload()
+      await expect(track).toBeVisible()
+    }
+
+    await setWidth(400)
+    let [trackBox, controlsBox] = await Promise.all([
+      track.boundingBox(),
+      controls.boundingBox(),
+    ])
+    expect(Math.abs((trackBox?.y ?? 0) - (controlsBox?.y ?? 0))).toBeLessThan(2)
+    const toggle = page.getByTestId('sidebar-music-play-pause')
+    const toggleSize = (await toggle.boundingBox())?.width
+
+    await setWidth(224)
+    ;[trackBox, controlsBox] = await Promise.all([
+      track.boundingBox(),
+      controls.boundingBox(),
+    ])
+    expect(controlsBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (trackBox?.y ?? 0) + (trackBox?.height ?? 0) - 1,
+    )
+    // The controls keep their size.
+    expect((await toggle.boundingBox())?.width).toBe(toggleSize)
+
+    await page.evaluate(() => localStorage.removeItem('sidebar-width'))
   })
 })

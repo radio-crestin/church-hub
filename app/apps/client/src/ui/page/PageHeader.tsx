@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react'
 
-import { PageHeaderExtras } from './PageHeaderExtras'
 import { useStuckHeaderHeight } from './useStuckHeaderHeight'
 import { PhoneMenuButton } from '../layout/phone-menu-button'
 
 interface PageHeaderProps {
   title: string
   description?: string
-  /** Buttons on the right: primary, secondary, then an ActionMenu (after
-   *  the app's own controls, PageHeaderExtras). */
+  /** Buttons on the right: primary, secondary, then an ActionMenu. */
   actions?: ReactNode
 }
 
@@ -33,7 +31,6 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
         {description && <p className="text-sm text-fg-hint">{description}</p>}
       </div>
       <div className="flex min-h-10 max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden">
-        <PageHeaderExtras />
         {actions}
       </div>
     </header>
