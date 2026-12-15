@@ -92,7 +92,7 @@ const notConnected = {
 }
 
 const following =
-  'When it applies, the console follows at once: only what differs from what it has is written, as one change group (`source: automation`, `userRule`: the user’s own saved settings, so the protected-strip and step limits don’t apply), skipping parameters the operator has taken over. A value only an override sets goes back to what the console had before, once no layer sets it.'
+  'When it applies, the console follows at once: only what differs from what it has is written, as one change group (`source: automation`, `userRule`: the user’s own saved settings, so the protected-strip and step limits don’t apply), skipping parameters the operator has taken over. A value only an override sets goes back to what the console had before, once no layer sets it. Changing a setting outside the mix families (setting it, changing it or dropping it) also needs `mixing.setup`; routing, outputs, preamp gain and 48 V are never kept in a mix (400).'
 
 export const mixingFollowPaths = {
   '/api/mixing/mixes': {

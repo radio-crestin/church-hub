@@ -6,6 +6,7 @@ import { currentValue } from './currentValue'
 import { fromConsoleValue } from './fromConsoleValue'
 import { MixingInputError } from './mixingErrors'
 import type { MixParam } from './mixParamOfAddress'
+import { type SettingAccess, settingAccess } from './settingAccess'
 import { settingOfAddress } from './settingOfAddress'
 import type { MixParamValue } from '../types'
 
@@ -14,6 +15,8 @@ export interface ConsoleSetting
   extends MixParam,
     Pick<ParameterMetadata, 'address' | 'description' | 'type' | 'unit'> {
   value: MixParamValue
+  /** Who may set it (settingAccess). */
+  access: SettingAccess
 }
 
 const PREFIX = /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*$/i
@@ -64,6 +67,7 @@ export async function readConsoleSettings(
         type,
         unit,
         value: fromConsoleValue(mixParam.param, values[j] as string | number),
+        access: settingAccess(mixParam),
       })
     })
   }

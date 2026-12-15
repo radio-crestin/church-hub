@@ -64,6 +64,11 @@ const undoBody = {
         description:
           'Write the values back even where the parameter moved since (or was undone already).',
       },
+      confirm: {
+        type: 'boolean',
+        description:
+          'The person confirmed it: needed to write back routing, outputs, preamp gain or 48 V.',
+      },
     },
   }),
 }
@@ -73,10 +78,15 @@ const undoResponses = (what: string) => ({
     description: `${what} undone (\`refused\` lists what was left as it is)`,
     content: json({ type: 'object', properties: { data: undoResult } }),
   },
+  '403': {
+    description:
+      'It writes back a setting outside the mix families: that needs `mixing.setup`',
+    content: errorBody,
+  },
   '404': { description: `No such ${what.toLowerCase()}`, content: errorBody },
   '409': {
     description:
-      'Nothing undone: every change was refused (`refused` says why), or the mixer is not connected',
+      'Nothing undone: every change was refused (`refused` says why), the mixer is not connected, or (`code: confirm_required`) it writes back routing, outputs, preamp gain or 48 V without `confirm: true`',
     content: json({ type: 'object', properties: { data: undoResult } }),
   },
   '502': {
@@ -172,7 +182,7 @@ export const mixingChangesPaths = {
       tags: ['Mixing'],
       summary: 'Undo a change',
       description:
-        'Writes back what the console had before the change (logged as source `undo`). Refused when the parameter moved since, unless `force`. Needs `mixing.use`.',
+        'Writes back what the console had before the change (logged as source `undo`). Refused when the parameter moved since, unless `force`. Needs `mixing.use`, and what writing the change needed (`mixing.setup` for a setting outside the mix families).',
       security,
       parameters: [
         { name: 'id', in: 'path', required: true, schema: { type: 'integer' } },
@@ -186,7 +196,7 @@ export const mixingChangesPaths = {
       tags: ['Mixing'],
       summary: 'Undo a group of changes',
       description:
-        'Undoes every change of a group (one override switch, one AI proposal) not undone yet, in one undo group. A parameter that moved since is left as it is and listed in `refused`, unless `force`. Needs `mixing.use`.',
+        'Undoes every change of a group (one override switch, one AI proposal) not undone yet, in one undo group. A parameter that moved since is left as it is and listed in `refused`, unless `force`. Needs `mixing.use`, and what writing its changes needed (`mixing.setup` for a setting outside the mix families).',
       security,
       parameters: [
         {
