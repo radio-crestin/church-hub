@@ -8,7 +8,8 @@ import { startFakeAudioServer } from './helpers/fake-audio'
  * one holding `music.use` (the Music page) plays, pauses or sets the
  * volume. Holding settings.view, which used to open the page, isn't enough,
  * nor is a window of this computer without a session. A permission taken
- * away counts without reconnecting.
+ * away counts without reconnecting. The desktop app's own windows, signed
+ * in with `?token=`, keep playing it.
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
@@ -141,6 +142,26 @@ test.describe('Music commands check the account', () => {
         .toBeGreaterThan(0)
     } finally {
       allowed.close()
+    }
+  })
+
+  test("the desktop app's own window, signed in with ?token=, plays", async ({
+    request,
+    baseURL,
+  }) => {
+    // The desktop app keeps no cookie on macOS: its socket carries the
+    // signed-in super admin's token instead.
+    const { cookies } = await request.storageState()
+    const token = cookies.find((cookie) => cookie.name === 'user_auth')?.value
+    expect(token).toBeTruthy()
+    const desktop = await openSocket(baseURL as string, token)
+    try {
+      const level = initialVolume === 37 ? 38 : 37
+      setVolume(desktop, level)
+      await expect.poll(() => volumes(observer).at(-1)).toBe(level)
+      expect(refusals(desktop)).toHaveLength(0)
+    } finally {
+      desktop.close()
     }
   })
 })

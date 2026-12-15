@@ -44,11 +44,12 @@ const ADDED_PERMISSIONS: Record<
       'chat.use',
       'control_room.propose',
     ]),
-    // Music, Livestream and Live translation got permissions of their own.
+    // Music, Livestream, Live translation and Mixing, a permission each.
     ...added(PAGE_PERMISSIONS_SINCE, [
       'music.use',
       'livestream.use',
       'live_translation.use',
+      'mixing.use',
     ]),
   ],
 }

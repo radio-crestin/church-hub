@@ -14,7 +14,8 @@ import { startFakeAudioServer } from './helpers/fake-audio'
  * controls: Music (`music.use`) and Livestream (`livestream.use`) no longer
  * open for settings.view, in the menu or by their address. Whoever may open
  * Music controls the church computer's music from the page's own socket,
- * signed in with the session cookie.
+ * signed in with the session cookie. Livestream's links to its setup show
+ * only to whoever may open the settings.
  *
  * The default `page` and `request` are the super admin's.
  */
@@ -178,7 +179,12 @@ test.describe('A permission per page', () => {
     }
 
     await user.goto('/livestream')
+    await expect(
+      user.getByRole('heading', { name: 'Livestream', exact: true }),
+    ).toBeVisible()
     await expect(user.getByText('Access denied')).toHaveCount(0)
+    // Its setup lives in the settings, which this user can't open.
+    await expect(user.getByTestId('livestream-obs-settings')).toHaveCount(0)
     await user.context().close()
   })
 })
