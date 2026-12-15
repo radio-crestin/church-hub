@@ -33,7 +33,7 @@ const SETTING_START_AT_ZERO_VOLUME = 'music_player_start_at_zero_volume'
 const AUDIO_SERVER_PORT = Number(
   process.env.CHURCH_HUB_AUDIO_SERVER_PORT ?? 3199,
 )
-const AUDIO_SERVER_URL = `http://127.0.0.1:${AUDIO_SERVER_PORT}`
+export const AUDIO_SERVER_URL = `http://127.0.0.1:${AUDIO_SERVER_PORT}`
 
 const DEFAULT_VOLUME = 50
 

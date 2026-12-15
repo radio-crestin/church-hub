@@ -41,7 +41,6 @@ export function YouTubeSettingsPage() {
   return (
     <SettingsSubpage
       title={t('youtubeSettings.title')}
-      description={t('youtubeSettings.subtitle')}
       testId="youtube-settings-page"
       footer={
         isAuthenticated && (

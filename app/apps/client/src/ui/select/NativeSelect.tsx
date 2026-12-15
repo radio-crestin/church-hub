@@ -30,7 +30,7 @@ export function NativeSelect<T extends string>({
         data-testid={testId}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value as T)}
-        className="h-9 w-full appearance-none truncate rounded-[10px] border-0 bg-field pl-3 pr-9 text-base md:text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+        className="h-9 touch:h-11 w-full appearance-none truncate rounded-[10px] border-0 bg-field pl-3 pr-9 text-base md:text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

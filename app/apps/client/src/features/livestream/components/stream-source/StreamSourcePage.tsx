@@ -17,7 +17,6 @@ export function StreamSourcePage() {
   return (
     <SettingsSubpage
       title={t('sourceSettings.title')}
-      description={t('sourceSettings.subtitle')}
       testId="stream-source-page"
     >
       {loadError && (

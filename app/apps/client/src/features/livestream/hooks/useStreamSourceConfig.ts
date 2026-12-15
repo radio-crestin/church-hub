@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { hasChurchPc } from '~/features/app-runtime'
+import { hasPcMedia } from '~/features/app-runtime'
 import {
   getStreamSourceConfig,
   renewIngestKey,
@@ -18,7 +18,7 @@ export function useStreamSourceConfig() {
     queryKey: CONFIG_KEY,
     queryFn: getStreamSourceConfig,
     // The stream is the church PC's.
-    enabled: hasChurchPc(),
+    enabled: hasPcMedia(),
   })
   const saved = (config: StreamSourceConfig) => {
     queryClient.setQueryData(CONFIG_KEY, config)

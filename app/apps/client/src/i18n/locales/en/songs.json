@@ -447,20 +447,16 @@
   },
   "settingsGroups": {
     "yours": {
-      "title": "Your songs",
-      "description": "Edit and organize songs with categories and tags, or import and export song files."
+      "title": "Your songs"
     },
     "receive": {
-      "title": "Get songs",
-      "description": "Add songs shared by other churches. New songs and corrections sync automatically."
+      "title": "Get songs"
     },
     "share": {
-      "title": "Share songs",
-      "description": "Share your songs with other churches or submit them to the Church Hub Library for everyone."
+      "title": "Share songs"
     },
     "search": {
-      "title": "Search",
-      "description": "Use synonyms and AI to help find the right song."
+      "title": "Search"
     }
   },
   "slideMenu": {
@@ -478,7 +474,6 @@
   },
   "settingsPages": {
     "overview": {
-      "description": "Manage your songs, find new ones, share songs, and set up search.",
       "yours": "Editor, categories, tags, import and export",
       "receive": "Other churches' libraries, links and song updates",
       "share": "Sharing, the Church Hub Library, and song files",

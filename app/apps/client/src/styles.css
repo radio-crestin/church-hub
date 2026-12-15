@@ -94,6 +94,23 @@ body {
   min-height: 100dvh;
 }
 
+/* A finger needs 44px: on a phone every control in a page's top bar or an
+   editor's toolbar (`.touch-targets`) takes taps up to 44px around it,
+   whatever size it is drawn. In the base layer, so a control's own utilities
+   (absolute, after:) still win. */
+@layer base {
+  @media (width < 48rem) {
+    :where(.touch-targets) :where(button, a[href]) {
+      position: relative;
+    }
+    :where(.touch-targets) :where(button, a[href])::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2));
+    }
+  }
+}
+
 /* The top a page keeps clear: a phone's status bar, and the web app's
    "Open in the app" banner while it shows (features/app-banner sets
    --app-banner-height). The bottom: the home indicator, unless the on-screen

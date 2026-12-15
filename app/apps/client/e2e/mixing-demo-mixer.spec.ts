@@ -51,12 +51,9 @@ test.describe('Mixing: the demo mixer', () => {
     await setAppLanguage(page, 'en')
     await request.post('/api/mixing/disconnect')
     await page.goto('/mixing')
-    const bar = page.getByTestId('mixing-state-bar')
-    await expect(bar).toHaveAttribute('data-state', 'disconnected')
+    await expect(page.getByText('No mixer connected')).toBeVisible()
 
     await page.getByTestId('mixing-empty-try-demo').click()
-    await expect(bar).toHaveAttribute('data-state', 'connected')
-    await expect(bar).toContainText('Demo mixer (X32)')
     await expect(page.getByTestId(`mixing-strip-${SINGER}`)).toContainText(
       'Voce 1',
     )
@@ -105,8 +102,7 @@ test.describe('Mixing: the demo mixer', () => {
     await expect(page.getByTestId('mixing-demo-option')).toHaveCount(0)
 
     await page.getByTestId('mixing-disconnect').click()
-    await expect(bar).toHaveAttribute('data-state', 'disconnected')
-    await expect(bar).not.toContainText('Demo mixer')
+    await expect(current).not.toContainText('Demo mixer')
     await expect(page.getByTestId('mixing-demo-option')).toContainText(
       'No mixer here? Try a simulated X32 with a church’s channels.',
     )
@@ -131,10 +127,9 @@ test.describe('Mixing: the demo mixer', () => {
     expect(optionBox?.y).toBeGreaterThan(addressBox?.y ?? Infinity)
 
     await page.getByTestId('mixing-try-demo').click()
-    const bar = page.getByTestId('mixing-state-bar')
-    await expect(bar).toHaveAttribute('data-state', 'connected')
-    await expect(bar).toContainText('Mixer demo (X32)')
-    await expect(page.getByTestId('mixing-current-console')).toContainText(
+    const current = page.getByTestId('mixing-current-console')
+    await expect(current).toContainText('Mixer demo (X32)')
+    await expect(current).toContainText(
       'Simulat: nimic din ce schimbi aici nu ajunge la sunetul real.',
     )
   })

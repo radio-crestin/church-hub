@@ -450,20 +450,16 @@
   },
   "settingsGroups": {
     "yours": {
-      "title": "Cântările tale",
-      "description": "Editează și organizează cântările cu categorii și etichete sau importă și exportă fișiere."
+      "title": "Cântările tale"
     },
     "receive": {
-      "title": "Primește cântări",
-      "description": "Adaugă cântări distribuite de alte biserici. Cântările noi și corecturile se sincronizează automat."
+      "title": "Primește cântări"
     },
     "share": {
-      "title": "Distribuie cântări",
-      "description": "Distribuie cântările tale altor biserici sau trimite-le la Biblioteca Church Hub, ca să le poată folosi oricine."
+      "title": "Distribuie cântări"
     },
     "search": {
-      "title": "Căutare",
-      "description": "Folosește sinonime și AI ca să găsești mai ușor cântarea potrivită."
+      "title": "Căutare"
     }
   },
   "slideMenu": {
@@ -481,7 +477,6 @@
   },
   "settingsPages": {
     "overview": {
-      "description": "Organizează cântările, găsește altele noi, distribuie cântări și alege cum funcționează căutarea.",
       "yours": "Editor, categorii, etichete, import și export",
       "receive": "Bibliotecile altor biserici, linkuri și actualizări ale cântărilor",
       "share": "Distribuire, Biblioteca Church Hub și fișiere cu cântări",

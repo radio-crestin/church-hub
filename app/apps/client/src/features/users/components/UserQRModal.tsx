@@ -58,7 +58,7 @@ export function UserQRModal({
           </h2>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+            className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
           >
             <X strokeWidth={1.5} size={16} />
           </button>
@@ -82,7 +82,7 @@ export function UserQRModal({
         <div className="flex justify-end mt-6">
           <button
             onClick={onClose}
-            className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg
+            className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg
               transition-colors"
           >
             {t('sections.users.modals.qrCode.done')}

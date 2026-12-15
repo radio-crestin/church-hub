@@ -61,7 +61,7 @@ export function IconColorPicker({
           type="button"
           onClick={handleClearSelection}
           className={`
-            w-8 h-8 rounded-full transition-all flex items-center justify-center
+            w-8 h-8 touch:h-11 touch:w-11 rounded-full transition-all flex items-center justify-center
             bg-field
             ${isDefaultSelected ? 'ring-2 ring-offset-2 ring-offset-panel ring-fg' : 'hover:ring-2 hover:ring-line'}
           `}
@@ -82,7 +82,7 @@ export function IconColorPicker({
             type="button"
             onClick={() => handlePredefinedColorSelect(color)}
             className={`
-              w-8 h-8 rounded-full transition-all flex items-center justify-center
+              w-8 h-8 touch:h-11 touch:w-11 rounded-full transition-all flex items-center justify-center
               ${colorClasses.bg}
               ${isSelected ? 'ring-2 ring-offset-2 ring-offset-panel' : ''}
               ${isSelected ? 'ring-fg' : 'hover:ring-2 hover:ring-line'}
@@ -103,7 +103,7 @@ export function IconColorPicker({
             type="button"
             onClick={handleCustomColorClick}
             className={`
-              w-8 h-8 rounded-full transition-all flex items-center justify-center
+              w-8 h-8 touch:h-11 touch:w-11 rounded-full transition-all flex items-center justify-center
               border-2 border-dashed border-line
               ${hasCustomColor ? 'ring-2 ring-offset-2 ring-offset-panel ring-fg' : 'hover:ring-2 hover:ring-line'}
             `}
