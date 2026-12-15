@@ -15,7 +15,7 @@ import {
   openDisplayWindow,
 } from '../../utils/openDisplayWindow'
 
-/** Value standing for "no monitor chosen"; the Combobox cannot hold null. */
+/** The "Automatic" choice (no monitor chosen): every option needs a value. */
 const AUTO = '__auto__'
 
 interface ScreenMonitorPickerProps {

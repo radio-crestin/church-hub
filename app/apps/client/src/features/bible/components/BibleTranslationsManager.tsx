@@ -28,7 +28,7 @@ export function BibleTranslationsManager() {
 
   const { mutateAsync: deleteTranslation } = useDeleteTranslation()
 
-  // Convert translations to Combobox options
+  // Convert translations to Select options
   const primaryOptions = useMemo(
     () =>
       translations.map((translation) => ({

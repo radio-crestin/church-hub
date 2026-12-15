@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openSelect, selectOption } from './helpers/select-option'
 
 /**
  * The Mixer tab edits one mix at a time against the demo mixer: the default
@@ -124,7 +125,7 @@ test.describe('Mixing: the Mixer edits one mix', () => {
     await openMixer(page)
     const selector = page.getByTestId('mixing-scene-selector')
     const context = page.getByTestId('mixing-scene-context')
-    await expect(selector).toHaveAttribute('data-layer', `scene:${SERMON}`)
+    await expect(selector).toHaveAttribute('data-value', `scene:${SERMON}`)
     await expect(selector.getByRole('img', { name: 'On air' })).toBeVisible()
     await expect(context).toHaveAttribute('data-context', 'onAir')
     await expect(context).toContainText('Changes affect the console now.')
@@ -133,23 +134,22 @@ test.describe('Mixing: the Mixer edits one mix', () => {
     )
 
     // Default mix, the scenes (the one on air ringed) and the songs.
-    await selector.click()
-    const list = page.getByTestId('mixing-scene-list')
+    const list = await openSelect(selector)
+    const option = (param: string) =>
+      list.locator(`[role="option"][data-value="${param}"]`)
     await expect(list.getByRole('group', { name: 'Scenes' })).toContainText(
       SERMON,
     )
     await expect(
-      page
-        .getByTestId(`mixing-scene-option-scene:${SERMON}`)
-        .getByRole('img', { name: 'On air' }),
+      option(`scene:${SERMON}`).getByRole('img', { name: 'On air' }),
     ).toBeVisible()
     await expect(
-      page.getByTestId(`mixing-scene-option-scene:${BREAK}`),
-    ).not.toContainText('On air')
-    await expect(page.getByTestId('mixing-scene-choose-song')).toHaveText(
-      'Choose a song…',
-    )
-    await page.getByTestId('mixing-scene-option-default').click()
+      option(`scene:${BREAK}`).getByRole('img', { name: 'On air' }),
+    ).toHaveCount(0)
+    await expect(
+      list.getByRole('group', { name: 'Songs' }).getByRole('option').last(),
+    ).toHaveText('Choose a song…')
+    await option('default').click()
     await expect(page).toHaveURL(/layer=default/)
     await expect(context).toHaveAttribute('data-context', 'default')
     await expect(context).toContainText(
@@ -161,10 +161,9 @@ test.describe('Mixing: the Mixer edits one mix', () => {
     await expect(
       page.getByTestId('mixing-scene-selector').getByRole('img'),
     ).toHaveCount(0)
-    await expect(selector).toHaveAttribute('data-layer', 'default')
+    await expect(selector).toHaveAttribute('data-value', 'default')
 
-    await selector.click()
-    await page.getByTestId(`mixing-scene-option-scene:${SERMON}`).click()
+    await selectOption(selector, `scene:${SERMON}`)
     await expect(context).toHaveAttribute('data-context', 'sceneLater')
     await expect(context).toContainText(`Saved for when ${SERMON} is on air.`)
 
@@ -274,7 +273,7 @@ test.describe('Mixing: the Mixer edits one mix', () => {
     await switchScene(request, SERMON)
     await openMixer(page)
     await expect(page.getByTestId('mixing-scene-selector')).toHaveAttribute(
-      'data-layer',
+      'data-value',
       `scene:${SERMON}`,
     )
     const eqWas = await consoleSetting(request, 'ch/13', 'eq/on')

@@ -73,7 +73,7 @@ export function BibleDownloadSection() {
 
   const isLoading = isPending || isDownloading
 
-  // Convert available Bibles to Combobox options
+  // Convert available Bibles to Select options
   // The name from the XML already includes language info (e.g., "Romani from Romanian (E Romaii Biblia 2020)")
   const bibleOptions = useMemo(() => {
     if (!biblesData) return []

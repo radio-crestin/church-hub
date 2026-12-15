@@ -28,7 +28,8 @@ export interface SelectProps<T extends SelectValue> {
   disabled?: boolean
   /** Show the search box. Defaults to on past seven options. */
   searchable?: boolean
-  size?: 'md' | 'sm'
+  /** `lg` is a 44px trigger, for a control a page is built around. */
+  size?: 'lg' | 'md' | 'sm'
   className?: string
   /** Offers an × on the trigger that empties the choice. */
   onClear?: () => void
