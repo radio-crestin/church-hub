@@ -10,13 +10,19 @@ import { mixValueKey } from '../changes/mixValueKey'
 import { getMixingStatus } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
 import { mixValueAddress } from '../console/mixValueAddress'
+import { settingAccess } from '../console/settingAccess'
 import { mixingLogger } from '../logger'
 import type { ConsoleKind } from '../types'
 
 let running: Promise<void> | null = null
 let nextReason: string | null = null
 
+/** A value the console takes and a mix may apply on its own (never one that needs a person's confirmation). */
 function fitsConsole(kind: ConsoleKind, { value }: EffectiveMixValue) {
+  if (settingAccess(value) === 'confirm') {
+    mixingLogger.warn('Skipping a value that needs a confirmation', { value })
+    return false
+  }
   try {
     mixValueAddress(kind, value)
     return true

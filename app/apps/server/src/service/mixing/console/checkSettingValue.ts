@@ -1,4 +1,8 @@
-import { type ParameterMetadata, validateValue } from '@church-hub/mixer-osc'
+import {
+  type ParameterMetadata,
+  type ParameterType,
+  validateValue,
+} from '@church-hub/mixer-osc'
 
 import { consoleParameters } from './consoleParameters'
 import { MixingInputError } from './mixingErrors'
@@ -38,7 +42,48 @@ export function findSetting(
   throw new MixingInputError(`${path} is not a setting of any mixer`)
 }
 
-/** A setting's value as the console's parameter table takes it (a choice's number becomes its name); throws MixingInputError when out of range. */
+type NumericType = Exclude<ParameterType, { kind: 'string' } | { kind: 'enum' }>
+
+/** The lowest and highest value a number setting takes. */
+function rangeOf(type: NumericType): [number, number] {
+  switch (type.kind) {
+    case 'level':
+      return [type.minDb, type.maxDb]
+    case 'bitmap':
+      return [0, 2 ** type.bits - 1]
+    default:
+      return [Math.min(type.min, type.max), Math.max(type.min, type.max)]
+  }
+}
+
+/** A choice by name, or by its position in the list. */
+function checkChoice(value: MixSettingValue, values: string[]) {
+  if (typeof value === 'string') return value
+  if (Number.isInteger(value) && value >= 0 && value < values.length) {
+    return value
+  }
+  throw new Error(`choice ${value} is not one of 0-${values.length - 1}`)
+}
+
+/**
+ * The value as its kind takes it, before the console's own check: a number
+ * setting takes only a finite number (no numeric text, NaN or Infinity),
+ * held to its range; text only a text or choice setting.
+ */
+function typedValue(value: MixSettingValue, type: ParameterType) {
+  if (type.kind === 'string') {
+    if (typeof value !== 'string') throw new Error('needs text')
+    return value
+  }
+  if (type.kind === 'enum') return checkChoice(value, type.values)
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('needs a finite number')
+  }
+  const [lo, hi] = rangeOf(type)
+  return Math.min(hi, Math.max(lo, value))
+}
+
+/** A setting's value as the console's parameter table takes it (a choice's number becomes its name, a number is held to its range); throws MixingInputError for a value of the wrong kind. */
 export function checkSettingValue(
   target: MixTarget,
   path: MixSettingPath,
@@ -46,7 +91,7 @@ export function checkSettingValue(
 ): MixSettingValue {
   const param = findSetting(target, path)
   try {
-    return validateValue(value, param.type)
+    return validateValue(typedValue(value, param.type), param.type)
   } catch (error) {
     throw new MixingInputError(`${path}: ${(error as Error).message}`)
   }
