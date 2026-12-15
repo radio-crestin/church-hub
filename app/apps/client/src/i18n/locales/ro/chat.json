@@ -18,11 +18,6 @@
     "tooFast": "Prea multe mesaje deodată. Așteaptă puțin.",
     "failed": "Mesajul nu s-a trimis. Încearcă din nou."
   },
-  "panel": {
-    "unread_one": "{{count}} mesaj nou",
-    "unread_few": "{{count}} mesaje noi",
-    "unread_other": "{{count}} de mesaje noi"
-  },
   "rooms": {
     "label": "Camere",
     "select": "Camera",
@@ -106,6 +101,7 @@
     "systemUnsupported": "Aplicația te anunță de mesajele noi cât timp e deschisă.",
     "title": "Mesaj nou în {{room}}",
     "body": "{{sender}}: {{text}}",
+    "proposal": "{{sender}} propune „{{title}}”",
     "fromGuest": "{{sender}} (invitat)",
     "open": "Deschide"
   }

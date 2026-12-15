@@ -1,6 +1,6 @@
 export { createProposal } from './createProposal'
 export { decideProposal } from './decideProposal'
-export { findProposal, listProposals } from './listProposals'
+export { findProposal, findProposals, listProposals } from './listProposals'
 export { ProposalError } from './ProposalError'
 export { startProposalCleanup } from './startProposalCleanup'
 export {

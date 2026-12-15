@@ -1,6 +1,12 @@
 /** The client's view of /api/proposals (server: service/proposals/types.ts). */
 
-export type ProposalState = 'waiting' | 'presented' | 'queued' | 'dismissed'
+/** `withdrawn` only on a chat card: the lists leave those out. */
+export type ProposalState =
+  | 'waiting'
+  | 'presented'
+  | 'queued'
+  | 'dismissed'
+  | 'withdrawn'
 
 export type ProposalOutcome = 'presented' | 'queued'
 
@@ -37,7 +43,7 @@ export interface ProposalVerse {
   text: string
 }
 
-export interface Proposal {
+export interface ProposalRecord {
   id: string
   target: ProposalTarget
   /** The song's title or the passage's reference. */
@@ -50,6 +56,9 @@ export interface Proposal {
   createdAt: number
   decidedAt: number | null
   decidedBy: string | null
+}
+
+export interface Proposal extends ProposalRecord {
   /** A passage's verses; empty for a song. */
   verses: ProposalVerse[]
 }

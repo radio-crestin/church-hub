@@ -19,11 +19,13 @@ import {
   findChatRoom,
   listChatLinks,
   listChatMessages,
+  listChatProposalIds,
   listChatRooms,
   takeChatSendSlot,
   upsertChatMessage,
   upsertChatRoom,
 } from '../service/chat'
+import { findProposals } from '../service/proposals'
 import { describeScreenLinkEndpoints } from '../service/screen-links'
 import { getUserById } from '../service/users'
 import { broadcastChatChanged } from '../websocket'
@@ -46,7 +48,8 @@ const LINK_PATH = /^\/api\/chat\/links\/([\w-]+)$/
  * - POST   /api/chat/rooms { name }              a new room
  * - PATCH  /api/chat/rooms/:id { name }          renames it
  * - DELETE /api/chat/rooms/:id                   deletes it, its messages and links
- * - GET    /api/chat/rooms/:id/messages?after=   its messages after that one
+ * - GET    /api/chat/rooms/:id/messages?after=   its messages after that one, and
+ *                                               the state of every proposal its cards show
  * - POST   /api/chat/rooms/:id/messages { text } sends one
  * - DELETE /api/chat/rooms/:id/messages          clears it for everyone
  * - GET    /api/chat/rooms/:id/links             its guest links that stand
@@ -134,7 +137,8 @@ async function handleMessages(
     const after = readAfterId(url)
     if (after === null)
       return respond(400, { error: 'after must be a message id' })
-    return respond(200, listChatMessages(roomId, after))
+    const proposals = findProposals(listChatProposalIds(roomId))
+    return respond(200, { ...listChatMessages(roomId, after), proposals })
   }
   if (req.method === 'DELETE') {
     const cleared = deleteChatRoomMessages(roomId)

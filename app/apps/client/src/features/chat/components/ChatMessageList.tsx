@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ChatDaySeparator } from './ChatDaySeparator'
-import { ChatMessageRow } from './ChatMessageRow'
+import { ChatMessageRow, type RenderChatCard } from './ChatMessageRow'
 import type { ChatMessage } from '../types'
 import { continuesFrom } from '../utils/continuesFrom'
 import { groupByDay } from '../utils/groupByDay'
@@ -12,6 +12,7 @@ interface ChatMessageListProps {
   isMine: (message: ChatMessage) => boolean
   /** Scroll the newest message into view (a page that scrolls with the window). */
   followNewest?: boolean
+  renderCard?: RenderChatCard
 }
 
 /**
@@ -22,6 +23,7 @@ export function ChatMessageList({
   messages,
   isMine,
   followNewest = false,
+  renderCard,
 }: ChatMessageListProps) {
   const { t } = useTranslation('chat')
   const endRef = useRef<HTMLLIElement>(null)
@@ -53,6 +55,7 @@ export function ChatMessageList({
                 message={message}
                 isMine={isMine(message)}
                 showSender={!continuesFrom(ofDay[index - 1], message)}
+                renderCard={renderCard}
               />
             ))}
           </Fragment>
