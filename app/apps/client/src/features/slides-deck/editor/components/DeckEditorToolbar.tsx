@@ -53,7 +53,7 @@ export function DeckEditorToolbar({
   const { t } = useTranslation('schedules')
   const none = !selected
   return (
-    <header className="flex flex-wrap items-center gap-1 border-b border-line bg-panel px-2 py-1.5">
+    <header className="touch-targets flex flex-wrap items-center gap-1 border-b border-line bg-panel px-2 py-1.5">
       <BackButton
         destination={backTo}
         onClick={onBack}
@@ -125,7 +125,7 @@ export function DeckEditorToolbar({
       <span
         data-testid="deck-editor-status"
         data-status={status}
-        className={`ml-auto text-xs ${status === 'error' ? 'text-red-600 dark:text-red-400' : 'text-fg-hint'}`}
+        className={`ml-auto text-xs ${status === 'error' ? 'text-warning' : 'text-fg-hint'}`}
       >
         {t(`deckEditor.status.${status}`)}
       </span>

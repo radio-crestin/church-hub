@@ -19,7 +19,6 @@ export function WebhooksSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settings:nav.items.webhooks')}
-      description={t('page.description')}
       testId="webhooks-settings-page"
       actions={
         <Button

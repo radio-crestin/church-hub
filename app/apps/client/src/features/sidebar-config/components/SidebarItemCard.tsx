@@ -120,7 +120,7 @@ export function SidebarItemCard({
       {/* Drag Handle */}
       <button
         type="button"
-        className="p-1 text-fg-hint hover:text-fg-label cursor-grab active:cursor-grabbing"
+        className="p-1 touch:p-3.5 touch-none text-fg-hint hover:text-fg-label cursor-grab active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >
@@ -184,7 +184,7 @@ export function SidebarItemCard({
           onChange={(event) =>
             onChangeGroup(event.target.value as SidebarGroupId)
           }
-          className="order-last basis-full sm:order-none sm:basis-auto h-8 sm:max-w-40 cursor-pointer rounded-lg border-0 bg-field px-2 text-sm text-fg-body outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus"
+          className="order-last basis-full sm:order-none sm:basis-auto h-8 touch:h-11 sm:max-w-40 cursor-pointer rounded-lg border-0 bg-field px-2 text-sm text-fg-body outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus"
         >
           {SIDEBAR_GROUPS.map((group) => (
             <option key={group} value={group}>
@@ -200,7 +200,7 @@ export function SidebarItemCard({
           <button
             type="button"
             onClick={onDelete}
-            className="flex h-8 w-8 items-center justify-center text-fg-label hover:text-red-600 dark:hover:text-red-400 hover:bg-hover rounded-lg transition-colors"
+            className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center text-fg-label hover:text-red-600 dark:hover:text-red-400 hover:bg-hover rounded-lg transition-colors"
             title={t('common:buttons.delete', { defaultValue: 'Delete' })}
           >
             <Trash2 size={16} strokeWidth={1.5} />
@@ -212,7 +212,7 @@ export function SidebarItemCard({
           type="button"
           onClick={onToggleVisibility}
           className={`
-            flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-hover hover:text-fg
+            flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg transition-colors hover:bg-hover hover:text-fg
             ${item.isVisible ? 'text-fg-label' : 'text-fg-hint'}
           `}
           title={
@@ -232,7 +232,7 @@ export function SidebarItemCard({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex h-8 w-8 items-center justify-center text-fg-label hover:text-fg hover:bg-hover rounded-lg transition-colors"
+          className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center text-fg-label hover:text-fg hover:bg-hover rounded-lg transition-colors"
           title={t('common:buttons.settings')}
         >
           <Settings size={16} strokeWidth={1.5} />

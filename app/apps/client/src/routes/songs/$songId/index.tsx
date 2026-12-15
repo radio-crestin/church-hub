@@ -109,7 +109,7 @@ import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
-import { DetailPageHeader } from '~/ui/page'
+import { PageHeader } from '~/ui/page'
 import { SegmentedTabs } from '~/ui/tabs'
 import { useToast } from '~/ui/toast'
 
@@ -1188,9 +1188,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       // Clipped, not hidden: a hidden overflow would be what the header sticks
       // to, and it would sit lower than on the Bible.
       data-fits-page={isPhone || undefined}
-      className="flex flex-col h-full max-md:overflow-clip lg:overflow-hidden"
+      className="flex flex-col gap-4 h-full max-md:overflow-clip lg:overflow-hidden"
     >
-      <DetailPageHeader
+      <PageHeader
         back={
           <BackButton
             destination={tSidebar('navigation.songs')}

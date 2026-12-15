@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { hasChurchPc } from '~/features/app-runtime'
+import { hasPcMedia } from '~/features/app-runtime'
 import { createLogger } from '~/utils/logger'
 import { useLivestreamWebSocket } from './useLivestreamWebSocket'
 import { getActiveBroadcast, startStream, stopStream } from '../service'
@@ -37,7 +37,7 @@ export function useStreaming() {
     ...activeBroadcastQuery(),
     refetchInterval: 30 * 1000,
     // The broadcast is the church PC's (its OBS and YouTube account)
-    enabled: hasChurchPc(),
+    enabled: hasPcMedia(),
   })
 
   const startMutation = useMutation({

@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
-import { hasChurchPc } from '~/features/app-runtime'
+import { hasPcMedia } from '~/features/app-runtime'
 import { STREAM_SOURCE_KEY } from './useStreamSourceConfig'
 import { getStreamEngineStatus } from '../service'
 
@@ -14,7 +14,7 @@ export const streamEngineStatusQuery = () =>
 export function useStreamEngineStatus() {
   const query = useQuery({
     ...streamEngineStatusQuery(),
-    enabled: hasChurchPc(),
+    enabled: hasPcMedia(),
     refetchInterval: (current) => (current.state.data?.running ? 3000 : 15000),
   })
   return query.data

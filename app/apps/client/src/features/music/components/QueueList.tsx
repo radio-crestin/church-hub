@@ -86,7 +86,7 @@ export function QueueList({
               e.stopPropagation()
               onRemoveFromQueue(item.id)
             }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-opacity hover:bg-hover lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100"
+            className="flex h-8 w-8 touch:h-11 touch:w-11 shrink-0 items-center justify-center rounded-md transition-opacity hover:bg-hover lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100"
             title={t('player.removeFromQueue')}
             aria-label={t('player.removeFromQueue')}
           >

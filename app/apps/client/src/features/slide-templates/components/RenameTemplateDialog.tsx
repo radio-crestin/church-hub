@@ -56,7 +56,7 @@ export function RenameTemplateDialog({
           <input
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            className="w-full h-9 px-3 text-base md:text-sm bg-field border-0 rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+            className="w-full h-9 touch:h-11 px-3 text-base md:text-sm bg-field border-0 rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
           />
         </label>
         <div className="flex justify-end gap-2">

@@ -129,7 +129,7 @@ export function UserCard({
           {/* QR Code button - always visible */}
           <button
             onClick={() => onShowQR(user)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
+            className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
             title={t('sections.users.actions.showQRCode')}
           >
             <QrCode strokeWidth={1.5} size={16} />
@@ -139,7 +139,7 @@ export function UserCard({
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             data-testid="user-menu"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+            className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
           >
             <MoreVertical strokeWidth={1.5} size={16} />
           </button>
@@ -156,7 +156,7 @@ export function UserCard({
                     onShowQR(user)
                     setMenuOpen(false)
                   }}
-                  className="w-full flex h-8 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                  className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
                 >
                   <QrCode strokeWidth={1.5} size={16} />
                   {t('sections.users.actions.showQRCode')}
@@ -166,7 +166,7 @@ export function UserCard({
                     onEdit(user)
                     setMenuOpen(false)
                   }}
-                  className="w-full flex h-8 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                  className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
                 >
                   <Edit strokeWidth={1.5} size={16} />
                   {t('sections.users.actions.edit')}
@@ -176,7 +176,7 @@ export function UserCard({
                     onRegenerateToken(user)
                     setMenuOpen(false)
                   }}
-                  className="w-full flex h-8 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                  className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
                 >
                   <RefreshCw strokeWidth={1.5} size={16} />
                   {t('sections.users.actions.regenerateToken')}
@@ -188,7 +188,7 @@ export function UserCard({
                       onToggleActive(user)
                       setMenuOpen(false)
                     }}
-                    className="w-full flex h-8 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                    className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
                   >
                     {user.isActive ? (
                       <>
