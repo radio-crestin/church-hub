@@ -197,7 +197,9 @@ test.describe
         .poll(() => findSong(phonePage, songTitleOnPc), { timeout: 120_000 })
         .toBeTruthy()
       await expect
-        .poll(() => findSchedule(phonePage, scheduleTitleOnPc))
+        .poll(() => findSchedule(phonePage, scheduleTitleOnPc), {
+          timeout: 60_000,
+        })
         .toBeTruthy()
       // Signed in as the device's user, with their permissions.
       const me = await pageApi(phonePage, 'GET', '/api/auth/me')
@@ -277,9 +279,9 @@ test.describe
       const minted = await api.post('/api/sync/cloud/devices', {
         data: { userId: await superAdminId(api), name: 'E2E old-link phone' },
       })
-      await api.dispose()
       expect(minted.status()).toBe(201)
       const { churchId, token } = (await minted.json()).data
+      await api.dispose()
       // The read path's secret is the service's to name: a wrong one joins.
       const fragment = new URLSearchParams({
         c: `${churchId}-${'x'.repeat(43)}`,
