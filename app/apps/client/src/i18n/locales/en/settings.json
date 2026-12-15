@@ -779,7 +779,8 @@
       },
       "remote": {
         "label": "Access from anywhere",
-        "description": "Phones that scan the code can connect over the internet, away from the church Wi-Fi. On phones you’ve already connected, scan the code again."
+        "description": "Phones that scan the code can connect over the internet, away from the church Wi-Fi. On phones you’ve already connected, scan the code again.",
+        "turnsOnWithLink": "“Access from anywhere” is off. Creating the link turns it on, so the device can connect to this computer from anywhere."
       },
       "account": "Account",
       "noAccounts": "There’s no account to use on this phone yet.",
@@ -1894,7 +1895,6 @@
       "account": "Account",
       "name": "Device name",
       "namePlaceholder": "e.g., Andrei’s phone",
-      "remoteOff": "“Access from anywhere” is off, so this device will only get songs from the cloud. Turn it on before creating the link to let the device connect live when this computer is on.",
       "create": "Create link",
       "creating": "Creating…",
       "createFailed": "Couldn’t create the link ({{error}}).",
