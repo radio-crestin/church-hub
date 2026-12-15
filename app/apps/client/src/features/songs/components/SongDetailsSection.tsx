@@ -152,11 +152,7 @@ export function SongDetailsSection({
           {isLoading ? (
             <div className="w-full h-10 bg-field rounded-lg animate-pulse" />
           ) : (
-            <CategoryPicker
-              value={categoryId}
-              onChange={onCategoryChange}
-              portalContainer={portalContainer}
-            />
+            <CategoryPicker value={categoryId} onChange={onCategoryChange} />
           )}
         </div>
 
@@ -185,7 +181,6 @@ export function SongDetailsSection({
             <SongBackgroundField
               value={background}
               onChange={onBackgroundChange}
-              portalContainer={portalContainer}
             />
           ))}
 

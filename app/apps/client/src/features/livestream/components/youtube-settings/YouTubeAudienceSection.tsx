@@ -2,7 +2,7 @@ import { Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import type { SetSetting, YouTubeSettingsDraft } from './useYouTubeSettingsForm'
 import { SettingField } from '../settings-page/SettingField'
@@ -33,7 +33,7 @@ export function YouTubeAudienceSection({
         )}
       >
         {(id) => (
-          <NativeSelect
+          <Select
             id={id}
             testId="youtube-privacy"
             value={draft.privacyStatus}

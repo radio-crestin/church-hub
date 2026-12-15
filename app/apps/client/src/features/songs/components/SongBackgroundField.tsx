@@ -7,14 +7,12 @@ interface SongBackgroundFieldProps {
   /** null = the screens' own song backgrounds apply */
   value: ScreenBackgroundConfig | null
   onChange: (next: ScreenBackgroundConfig | null) => void
-  portalContainer?: HTMLElement | null
 }
 
 /** The song's own background, shown behind its lyrics on the screens. */
 export function SongBackgroundField({
   value,
   onChange,
-  portalContainer,
 }: SongBackgroundFieldProps) {
   const { t } = useTranslation('songs')
 
@@ -26,12 +24,7 @@ export function SongBackgroundField({
       <p className="text-xs text-fg-hint mb-2">
         {t('editor.background.helper')}
       </p>
-      <BackgroundEditor
-        value={value}
-        onChange={onChange}
-        allowInherit
-        portalContainer={portalContainer}
-      />
+      <BackgroundEditor value={value} onChange={onChange} allowInherit />
     </fieldset>
   )
 }

@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { Select } from '~/ui/select'
 import {
   BUILTIN_ITEMS,
   DEFAULT_ICON_COLORS,
@@ -176,22 +177,18 @@ export function SidebarItemCard({
       {/* Which sidebar section the page sits in: inline from small tablets
         up, on its own line on a phone so the page name keeps its room. */}
       {onChangeGroup && (
-        <select
-          data-testid={`sidebar-item-group-${item.id}`}
+        <Select<SidebarGroupId>
+          size="sm"
+          className="order-last basis-full sm:order-none sm:basis-40"
+          testId={`sidebar-item-group-${item.id}`}
           aria-label={t('sidebar:groups.label')}
-          title={t('sidebar:groups.label')}
           value={groupOf(item)}
-          onChange={(event) =>
-            onChangeGroup(event.target.value as SidebarGroupId)
-          }
-          className="order-last basis-full sm:order-none sm:basis-auto h-8 touch:h-11 sm:max-w-40 cursor-pointer rounded-lg border-0 bg-field px-2 text-sm text-fg-body outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus"
-        >
-          {SIDEBAR_GROUPS.map((group) => (
-            <option key={group} value={group}>
-              {t(`sidebar:groups.${group}`)}
-            </option>
-          ))}
-        </select>
+          onChange={onChangeGroup}
+          options={SIDEBAR_GROUPS.map((group) => ({
+            value: group,
+            label: t(`sidebar:groups.${group}`),
+          }))}
+        />
       )}
       {/* Actions */}
       <div className="flex shrink-0 items-center gap-1">

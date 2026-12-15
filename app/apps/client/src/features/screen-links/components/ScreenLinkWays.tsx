@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 
 /** How another device opens the link. */
 export type ScreenLinkWay = 'internet' | 'network'
@@ -111,7 +111,7 @@ export function ScreenLinkWays({
             </label>
           )}
           {way === 'network' && addresses.length > 1 && (
-            <NativeSelect
+            <Select
               id={`${id}-address`}
               value={address}
               options={addresses.map((value) => ({ value, label: value }))}
