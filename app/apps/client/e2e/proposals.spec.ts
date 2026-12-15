@@ -12,10 +12,11 @@ import { selectOption } from './helpers/select-option'
 /**
  * The Worship team proposes, the control room answers. On a phone, a
  * worship-team account proposes a song's slide (its menu, with a note) and a
- * Bible passage (a verse's menu, up to a later verse); in the control room
- * the operator sees how many wait, presents the slide (it goes live) and
- * dismisses the passage; the proposer sees both answers, and withdraws a
- * proposal of the song while it still waits.
+ * Bible passage (a verse's menu, up to a later verse); the operator's
+ * Propuneri section (beside Marcaje on the Bible page, under the queue in the
+ * control room) shows how many wait; the operator presents the slide (it goes
+ * live) and dismisses the passage; the proposer sees both answers in their
+ * own Propuneri tab, and withdraws a proposal of the song while it waits.
  */
 
 // The server holds one presentation state: no sibling test may present.
@@ -98,9 +99,10 @@ async function liveSong(request: APIRequestContext) {
     : null
 }
 
-/** The proposer's own list, opened from the page header. */
+/** The proposer's own list: the Propuneri tab of the phone's songs list. */
 async function myProposals(page: Page) {
-  await page.getByTestId('proposals-button').click()
+  await page.goto('/songs')
+  await page.getByTestId('workspace-tab-proposals').click()
   return page.getByTestId('proposals-panel')
 }
 
@@ -135,12 +137,23 @@ test('a slide and a passage proposed from a phone; the operator presents one and
     await expect(page.getByTestId('propose-dialog')).toContainText('1:1-3')
     await sendProposal(page)
 
-    // The control room: two wait.
+    // The proposer's tab says how many of theirs wait.
+    await page.goto('/songs')
+    await expect(page.getByTestId('proposals-tab-count')).toHaveText('2')
+
+    // Beside Marcaje on the PC's Bible page: two wait.
     await setAppLanguage(operator, 'en')
+    await operator.goto('/bible')
+    const biblePanel = operator.getByTestId('proposals-panel')
+    await expect(biblePanel.getByTestId('proposals-count')).toHaveText('2')
+    await expect(biblePanel.getByTestId('incoming-proposal')).toHaveCount(2)
+
+    // The control room: the same two, under the queue.
     await operator.goto('/present')
     await expect(operator.getByTestId('proposals-count')).toHaveText('2')
-    await operator.getByTestId('proposals-button').click()
-    const incoming = operator.getByTestId('incoming-proposal')
+    const incoming = operator
+      .getByTestId('proposals-panel')
+      .getByTestId('incoming-proposal')
     await expect(incoming).toHaveCount(2)
     const slideRow = incoming.filter({ hasText: songTitle })
     await expect(slideRow).toContainText('For after the sermon')
@@ -154,6 +167,9 @@ test('a slide and a passage proposed from a phone; the operator presents one and
       .click()
     await expect(incoming).toHaveCount(0)
     await expect(operator.getByTestId('proposals-count')).toBeHidden()
+    await expect(operator.getByTestId('proposals-empty')).toContainText(
+      'No proposals yet.',
+    )
 
     // The proposer sees both answers, live.
     const panel = await myProposals(page)
@@ -176,12 +192,14 @@ test('a proposal still waiting can be withdrawn', async ({ browser }) => {
     await sendProposal(page)
 
     const panel = await myProposals(page)
+    await expect(page.getByTestId('proposals-tab-count')).toHaveText('1')
     const waiting = panel.locator(
       '[data-testid="my-proposal"][data-state="waiting"]',
     )
     await expect(waiting).toHaveCount(1)
     await waiting.getByTestId('proposal-withdraw').click()
     await expect(waiting).toHaveCount(0)
+    await expect(page.getByTestId('proposals-tab-count')).toBeHidden()
   } finally {
     await context.close()
   }
@@ -248,7 +266,6 @@ test('added to the queue, a proposal lands right after the live step', async ({
 
     await setAppLanguage(operator, 'en')
     await operator.goto('/present')
-    await operator.getByTestId('proposals-button').click()
     const row = operator
       .getByTestId('incoming-proposal')
       .filter({ hasText: songTitle })
@@ -262,7 +279,6 @@ test('added to the queue, a proposal lands right after the live step', async ({
       .toEqual([around[0], songId, around[1]])
 
     // The proposer sees it was added for later.
-    await page.goto(`/songs/${songId}`)
     const panel = await myProposals(page)
     await expect(
       panel.locator('[data-testid="my-proposal"][data-state="queued"]'),
@@ -271,5 +287,47 @@ test('added to the queue, a proposal lands right after the live step', async ({
     await context.close()
     await setQueue(request, [])
     for (const id of around) await request.delete(`/api/songs/${id}`)
+  }
+})
+
+test('Propuneri is a section, not a header button', async ({
+  browser,
+  page: operator,
+}) => {
+  await setAppLanguage(operator, 'en')
+  for (const path of [`/songs/${songId}`, '/bible', '/songs', '/present']) {
+    await operator.goto(path)
+    await expect(operator.getByTestId('proposals-panel')).toBeVisible()
+    await expect(operator.getByTestId('proposals-button')).toHaveCount(0)
+  }
+
+  // Folded like Marcaje, it keeps its header and how many wait.
+  await operator.goto('/bible')
+  const panel = operator.getByTestId('proposals-panel')
+  await panel.getByTestId('proposals-collapse-toggle').click()
+  await expect(panel.getByTestId('proposals-list')).toHaveCount(0)
+  await operator.reload()
+  await expect(panel.getByTestId('proposals-list')).toHaveCount(0)
+  await panel.getByTestId('proposals-collapse-toggle').click()
+  await expect(panel.getByTestId('proposals-list')).toBeVisible()
+
+  // On a phone it is a tab of the songs list and of the Bible, next to
+  // Marcaje, listing the proposer's own of the day; the song page keeps its
+  // Propose button.
+  const { context, page } = await worshipPhone(browser)
+  try {
+    for (const path of ['/songs', '/bible']) {
+      await page.goto(path)
+      await expect(page.getByTestId('workspace-tab-bookmarks')).toBeVisible()
+      await page.getByTestId('workspace-tab-proposals').click()
+      await expect(
+        page.getByTestId('proposals-panel').getByTestId('my-proposal').first(),
+      ).toBeVisible()
+    }
+    await page.goto(`/songs/${songId}`)
+    await expect(page.getByTestId('propose-button')).toBeVisible()
+    await expect(page.getByTestId('proposals-button')).toHaveCount(0)
+  } finally {
+    await context.close()
   }
 })
