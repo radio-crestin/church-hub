@@ -15,6 +15,7 @@ import {
   startMockYouTubeApi,
 } from './helpers/mock-youtube-api'
 import { type RtmpReceiver, startRtmpReceiver } from './helpers/rtmp-receiver'
+import { selectOption } from './helpers/select-option'
 
 /**
  * The Camera source: Church Hub's FFmpeg captures a camera (FFmpeg's test
@@ -116,9 +117,9 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
     'true',
   )
   await expect(page.getByTestId('stream-source-camera-settings')).toBeVisible()
-  await page.getByTestId('camera-video-device').selectOption('test')
-  await page.getByTestId('camera-audio-device').selectOption('test')
-  await page.getByTestId('camera-resolution').selectOption('720p')
+  await selectOption(page.getByTestId('camera-video-device'), 'test')
+  await selectOption(page.getByTestId('camera-audio-device'), 'test')
+  await selectOption(page.getByTestId('camera-resolution'), '720p')
   // The encoder in use: a hardware one where the machine has it.
   await expect(page.getByTestId('video-encoder')).toHaveAttribute(
     'data-encoder',

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { Combobox } from '~/ui/combobox/Combobox'
 import { Label } from '~/ui/label/Label'
+import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider/Slider'
 import type { AnimationConfig } from '../../types'
 import { FACTORY_TRANSITIONS } from '../../utils/factoryTransitions'
@@ -37,7 +37,6 @@ export type AnimationKey = (typeof ANIMATION_KEYS)[number]['key']
 interface AnimationControlsProps {
   config: Partial<Record<AnimationKey, AnimationConfig>>
   onChange: (key: AnimationKey, animation: AnimationConfig) => void
-  portalContainer?: HTMLElement | null
 }
 
 /**
@@ -67,7 +66,6 @@ function withType(
 export function AnimationControls({
   config,
   onChange,
-  portalContainer,
 }: AnimationControlsProps) {
   const { t } = useTranslation('presentation')
   const optionsFor = (enters: boolean) =>
@@ -93,7 +91,7 @@ export function AnimationControls({
                 {t(`screens.animation.${key}Description`)}
               </p>
             )}
-            <Combobox
+            <Select
               value={animation.type}
               onChange={(value) =>
                 onChange(
@@ -103,7 +101,6 @@ export function AnimationControls({
               }
               options={optionsFor(enters)}
               className="w-full mb-2"
-              portalContainer={portalContainer}
             />
             <Label className="text-xs text-fg-label">
               {t(

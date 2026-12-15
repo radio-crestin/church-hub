@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ShortcutRecorder } from '~/features/keyboard-shortcuts'
 import { Button } from '~/ui/button'
+import { Select } from '~/ui/select'
 import { CONTENT_TYPES, type ContentType } from '../../constants/content-types'
 import type { YouTubeConfigUpdate } from '../../service'
 import type { OBSScene, YouTubeConfig } from '../../types'
@@ -318,28 +319,20 @@ export function SceneSettingsForm({
                   </span>
                 )
               })}
-              <select
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    handleToggleContentType(e.target.value as ContentType)
-                  }
-                }}
-                className="flex-1 min-w-[100px] text-sm bg-transparent border-none outline-none text-fg-hint cursor-pointer"
-              >
-                <option value="">
-                  {contentTypes.length === 0
+              <Select<ContentType>
+                size="sm"
+                className="flex-1 min-w-[140px]"
+                value={null}
+                onChange={handleToggleContentType}
+                placeholder={
+                  contentTypes.length === 0
                     ? t('scenes.selectContentTypes')
-                    : t('scenes.addMore')}
-                </option>
-                {CONTENT_TYPES.filter(
+                    : t('scenes.addMore')
+                }
+                options={CONTENT_TYPES.filter(
                   (ct) => !contentTypes.includes(ct.value),
-                ).map(({ value, labelKey }) => (
-                  <option key={value} value={value}>
-                    {t(labelKey)}
-                  </option>
-                ))}
-              </select>
+                ).map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+              />
             </div>
           </div>
         </div>

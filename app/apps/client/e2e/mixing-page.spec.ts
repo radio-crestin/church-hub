@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { selectOption } from './helpers/select-option'
 
 /**
  * The Mixing page (features/mixing) against the demo mixer: the menu
@@ -437,10 +438,10 @@ test.describe('Mixing page', () => {
       .getByTestId('mixing-no-preacher')
       .getByRole('button', { name: 'Choose' })
       .click()
-    await page
-      .getByTestId('mixing-preacher-channel')
-      .getByRole('combobox')
-      .selectOption({ label: 'Tobe (Ch 13)' })
+    await selectOption(
+      page.getByTestId('mixing-preacher-channel').getByRole('combobox'),
+      { label: 'Tobe (Ch 13)' },
+    )
     await expect
       .poll(
         async () =>

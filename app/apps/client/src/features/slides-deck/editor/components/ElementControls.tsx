@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/react'
 import { useTranslation } from 'react-i18next'
 
+import { Select } from '~/ui/select'
 import { ColorField } from './ColorField'
 import { NumberField } from './NumberField'
 import { PanelField } from './PanelField'
@@ -99,19 +100,15 @@ export function ElementControls({
       )}
       {element.type === 'image' && (
         <PanelField label={t('deckEditor.design.fit')}>
-          <select
+          <Select
+            size="sm"
             value={element.fit ?? 'contain'}
-            onChange={(e) =>
-              update({ fit: e.target.value as 'cover' | 'contain' | 'fill' })
-            }
-            className="h-8 w-full rounded-[10px] border-0 bg-field px-2 text-base md:text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
-          >
-            {(['contain', 'cover', 'fill'] as const).map((fit) => (
-              <option key={fit} value={fit}>
-                {t(`deckEditor.design.fits.${fit}`)}
-              </option>
-            ))}
-          </select>
+            onChange={(fit) => update({ fit })}
+            options={(['contain', 'cover', 'fill'] as const).map((fit) => ({
+              value: fit,
+              label: t(`deckEditor.design.fits.${fit}`),
+            }))}
+          />
         </PanelField>
       )}
       {check('autoplay', true)}

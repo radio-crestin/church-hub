@@ -51,10 +51,6 @@ export function ScreenEditor({
   const { send } = useWebSocket()
   const lastEmitRef = useRef<number>(0)
   const savingRef = useRef(false)
-  // Portal container for dropdowns - use state to trigger re-render when set
-  const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(
-    null,
-  )
   // The right pane: the whole theme's design, or the chosen slide's own.
   const [pane, setPane] = useState<'design' | 'slide'>('slide')
 
@@ -363,7 +359,6 @@ export function ScreenEditor({
             <DesignPanel
               screen={state.screen}
               onChange={actions.updateScreen}
-              portalContainer={portalContainer}
             />
           ) : (
             <ScreenEditorSidebar
@@ -382,16 +377,10 @@ export function ScreenEditor({
               onUpdateNextSlideConfig={actions.updateNextSlideConfig}
               onUpdateGlobalSettings={actions.updateGlobalSettings}
               onUpdateScreenDimensions={actions.updateScreenDimensions}
-              portalContainer={portalContainer}
             />
           )}
         </div>
       </div>
-      {/* Portal container for dropdowns - rendered last to be on top */}
-      <div
-        ref={setPortalContainer}
-        className="fixed inset-0 z-[9999] pointer-events-none [&>*]:pointer-events-auto"
-      />
     </div>
   )
 }

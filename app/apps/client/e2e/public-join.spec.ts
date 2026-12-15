@@ -4,6 +4,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { escapeRegExp } from './helpers/escape-reg-exp'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
+import { selectOption } from './helpers/select-option'
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
@@ -106,12 +107,10 @@ test.describe
       await setAppLanguage(page, 'en')
       await page.goto('/settings/phones')
       await page.getByTestId('cloud-connect').click()
-      await page.getByTestId('cloud-device-account').click()
-      await page
-        .locator(
-          `[data-testid="cloud-device-account-option"][data-value="${phoneUserId}"] button`,
-        )
-        .click()
+      await selectOption(
+        page.getByTestId('cloud-device-account'),
+        String(phoneUserId),
+      )
       await page.getByLabel('Device name').fill('E2E phone')
       await page.getByTestId('cloud-device-create').click()
 
