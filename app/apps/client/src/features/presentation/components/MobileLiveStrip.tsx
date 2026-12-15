@@ -17,9 +17,9 @@ interface MobileLiveStripProps {
 
 /**
  * What is on the screens, above the phone's tab bar on every page without a
- * bar of its own: the shared live row, with its small picture and name, and
- * previous, hide and next, so the operator never has to leave the page they
- * are on. Who may not present sees the picture and the name only.
+ * bar of its own: the shared live row, with its small picture and kind, and
+ * hide, previous and next, so the operator never has to leave the page they
+ * are on. Who may not present sees the picture and the icon only.
  */
 export function MobileLiveStrip({ liveProgram }: MobileLiveStripProps) {
   const { data: state } = usePresentationState()
@@ -39,7 +39,7 @@ export function MobileLiveStrip({ liveProgram }: MobileLiveStripProps) {
           ? {
               prev: { go: goPrev, can: true, busy: isMoving },
               next: { go: goNext, can: true, busy: isMoving },
-              middle: {
+              visibility: {
                 hide: {
                   onClick: () => clearSlide.mutate(),
                   can: true,
