@@ -34,6 +34,7 @@ export function MusicBarPlayer() {
         <MusicTrackLink
           track={currentTrack}
           isPlaying={state.isPlaying}
+          className="flex-1"
           testId="music-bar-track"
         />
         <PlayerControls

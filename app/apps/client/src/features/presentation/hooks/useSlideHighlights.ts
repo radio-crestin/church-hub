@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useHasPermission } from '~/provider/permissions-provider'
 import { randomUUID } from '~/utils/randomUUID'
 import {
   addSlideHighlight,
@@ -16,6 +17,7 @@ export const slideHighlightsQueryKey = ['presentation', 'highlights']
  * Hook to fetch current slide highlights
  */
 export function useSlideHighlights() {
+  const canViewControlRoom = useHasPermission('control_room.view')
   return useQuery({
     queryKey: slideHighlightsQueryKey,
     queryFn: getSlideHighlights,
@@ -24,6 +26,7 @@ export function useSlideHighlights() {
     refetchOnWindowFocus: true,
     // Consider data fresh for 5 seconds to reduce unnecessary refetches
     staleTime: 5000,
+    enabled: canViewControlRoom,
   })
 }
 

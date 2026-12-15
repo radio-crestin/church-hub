@@ -7,6 +7,7 @@ import {
 import { useMemo } from 'react'
 
 import { hasPcMedia } from '~/features/app-runtime'
+import { useHasPermission } from '~/provider/permissions-provider'
 import { createLogger } from '~/utils/logger'
 import { useLivestreamWebSocket } from './useLivestreamWebSocket'
 import { getActiveBroadcast, startStream, stopStream } from '../service'
@@ -29,6 +30,7 @@ export const activeBroadcastQuery = () =>
   })
 
 export function useStreaming() {
+  const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
   const { streamStartProgress, clearStreamStartProgress, livestreamStatus } =
     useLivestreamWebSocket()
@@ -37,7 +39,7 @@ export function useStreaming() {
     ...activeBroadcastQuery(),
     refetchInterval: 30 * 1000,
     // The broadcast is the church PC's (its OBS and YouTube account)
-    enabled: hasPcMedia(),
+    enabled: hasPcMedia() && canViewSettings,
   })
 
   const startMutation = useMutation({
