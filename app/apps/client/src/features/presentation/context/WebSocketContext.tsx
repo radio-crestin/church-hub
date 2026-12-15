@@ -14,6 +14,7 @@ import { isMobile } from '~/config'
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
+import { CHAT_QUERY_KEY } from '~/features/chat/constants'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import {
@@ -35,6 +36,7 @@ import type { PresentationState } from '../types'
 import { applyLibraryLoading } from '../utils/applyLibraryLoading'
 import { applyLibraryProgress } from '../utils/applyLibraryProgress'
 import { refreshLibraryAfterGap } from '../utils/refreshLibraryAfterGap'
+import { reloadMissedBeforeListening } from '../utils/reloadMissedBeforeListening'
 import { reloadQueries } from '../utils/reloadQueries'
 
 const logger = createLogger('WebSocket')
@@ -558,8 +560,9 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (data.type === 'chat_changed') {
-          // A message was sent (features/chat asks for the new ones).
-          queryClient.invalidateQueries({ queryKey: ['chat'] })
+          // A message was sent (features/chat asks for the new ones), maybe
+          // while a room's first load, read before it, is on its way.
+          reloadQueries(queryClient, CHAT_QUERY_KEY)
         }
 
         if (data.type === 'sidebar_navigation') {
@@ -642,10 +645,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         // WebSocket updates will provide real-time state updates, and the
         // refetchInterval in usePresentationState provides fallback polling.
 
-        // The screens were loaded over HTTP before this socket listened (or
-        // while it was down): a screen config saved in that gap was broadcast
-        // to nobody here, so the window would keep the old one. Reload them.
-        reloadQueries(queryClient, screensQueryKey)
+        reloadMissedBeforeListening(queryClient)
         if (hasConnectedRef.current) refreshLibraryAfterGap(queryClient)
         hasConnectedRef.current = true
 
@@ -814,8 +814,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       // WebSocket updates will provide real-time state updates, and the
       // refetchInterval in usePresentationState provides fallback polling.
 
-      // Same gap as the browser socket: reload the screens once listening.
-      reloadQueries(queryClient, screensQueryKey)
+      reloadMissedBeforeListening(queryClient)
       if (hasConnectedRef.current) refreshLibraryAfterGap(queryClient)
       hasConnectedRef.current = true
 

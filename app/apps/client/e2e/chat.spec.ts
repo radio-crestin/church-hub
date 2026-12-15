@@ -7,7 +7,13 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { markAllChatRead } from './helpers/chat-api'
+import {
+  addRoom,
+  type ChatRoom,
+  deleteRooms,
+  markAllChatRead,
+  sendMessage,
+} from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
 import { rawRequest } from './helpers/raw-request'
 import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
@@ -59,7 +65,10 @@ async function readAll(page: Page, base = '') {
   await expect(page.getByTestId('chat-conversation')).toBeVisible()
 }
 
+const createdRooms: ChatRoom[] = []
+
 test.afterAll(async ({ request }) => {
+  await deleteRooms(request, createdRooms)
   for (const id of createdUsers) await request.delete(`/api/users/${id}`)
 })
 
@@ -156,6 +165,63 @@ test('on a phone, a new message puts a badge on the Messages tab', async ({
   } finally {
     await phone.context().close()
   }
+})
+
+test('a message sent while the room first loads shows at once', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const operator = await addUser(request, ['control_room.control', 'chat.use'])
+  const room = await addRoom(request, `E2E First load ${Date.now()}`)
+  createdRooms.push(room)
+  await page.addInitScript((id) => {
+    localStorage.setItem('church-hub:chat-room', String(id))
+  }, room.id)
+  let listening: () => void
+  const socketListens = new Promise<void>((resolve) => {
+    listening = resolve
+  })
+  page.on('websocket', (socket) =>
+    socket.on('framereceived', () => listening()),
+  )
+  // The page acted on the message's ping: it asks for the rooms again.
+  let sent = false
+  let roomsAskedAfterPing: () => void
+  const pingHandled = new Promise<void>((resolve) => {
+    roomsAskedAfterPing = resolve
+  })
+  page.on('request', (asked) => {
+    const isRooms = new URL(asked.url()).pathname === '/api/chat/rooms'
+    if (sent && isRooms) roomsAskedAfterPing()
+  })
+  const text = `Sent during the first load ${Date.now()}`
+  let firstLoad = true
+  // The room's first answer is read before the message exists, and lands
+  // only after the page acted on the message's ping.
+  await page.route(`**/api/chat/rooms/${room.id}/messages*`, async (route) => {
+    if (!firstLoad) return route.continue()
+    firstLoad = false
+    const before = await route.fetch()
+    // On screen, listening, and still waiting for the room's messages.
+    await socketListens
+    await expect(page.getByTestId('chat-conversation')).toBeVisible()
+    sent = true
+    const reply = await sendMessage(
+      baseURL as string,
+      operator.token,
+      room.id,
+      text,
+    )
+    expect(reply.status).toBe(201)
+    await pingHandled
+    await route.fulfill({ response: before })
+  })
+
+  await page.goto('/chat')
+  await expect(
+    page.getByTestId('chat-message').filter({ hasText: text }),
+  ).toBeVisible({ timeout: 5000 })
 })
 
 test('without chat.use there is no Messages page', async ({
