@@ -52,6 +52,30 @@ const THEME_LABEL = {
   dark: /^(Dark|Întunecată)$/,
 } as const
 
+type PaintedWindow = Window & { paintedThemes?: string[] }
+
+/** Records each theme the page shows, from its first frame (an init script). */
+function recordPaintedThemes() {
+  const painted: string[] = []
+  ;(window as PaintedWindow).paintedThemes = painted
+  new MutationObserver(() => {
+    const classes = document.documentElement?.classList
+    const theme = classes?.contains('dark')
+      ? 'dark'
+      : classes?.contains('light')
+        ? 'light'
+        : null
+    if (theme && painted.at(-1) !== theme) painted.push(theme)
+  }).observe(document, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class'],
+  })
+}
+
+const paintedThemes = (page: Page) =>
+  page.evaluate(() => (window as PaintedWindow).paintedThemes)
+
 async function pickTheme(page: Page, theme: 'light' | 'dark') {
   await page.getByTestId('mobile-tab-more').click()
   await page.getByTestId('church-menu').click()
@@ -128,6 +152,15 @@ test.describe
         await expect(html(page)).toHaveClass(/\blight\b/)
         await page.emulateMedia({ colorScheme: 'dark' })
         await expect(html(page)).toHaveClass(/\bdark\b/)
+
+        // Back after the device turned light, every frame is light: the
+        // last visit's dark never shows first.
+        await page.emulateMedia({ colorScheme: 'light' })
+        await page.addInitScript(recordPaintedThemes)
+        await page.reload()
+        await waitForApp(page)
+        await expect(html(page)).toHaveClass(/\blight\b/)
+        expect(await paintedThemes(page)).toEqual(['light'])
       } finally {
         await phone.close()
       }

@@ -25,9 +25,14 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
+/** The theme index.html painted first, shown until the saved one loads. */
+function paintedTheme(): Theme {
+  return document.documentElement.classList.contains('light') ? 'light' : 'dark'
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [preference, setPreference] = useState<ThemePreference>('system')
-  const [theme, setTheme] = useState<Theme>('dark')
+  const [theme, setTheme] = useState<Theme>(paintedTheme)
   const [isLoading, setIsLoading] = useState(true)
 
   // Loads the saved preference: on mount, and again for each new user
@@ -53,10 +58,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     body.classList.remove('light', 'dark')
     body.classList.add(theme)
-
-    // Also update localStorage for offline support
-    localStorage.setItem('church-hub-theme', theme)
   }, [theme])
+
+  // index.html paints the next visit's first frame with it: the device's
+  // own light or dark while the preference is 'system'.
+  useEffect(() => {
+    if (isLoading) return
+    localStorage.setItem(
+      'church-hub-theme',
+      preference === 'system' ? 'system' : theme,
+    )
+  }, [isLoading, preference, theme])
 
   // Listen for system theme changes when preference is 'system'
   useEffect(() => {
@@ -74,20 +86,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [preference])
 
   const setThemePreference = async (newPreference: ThemePreference) => {
-    try {
-      // Resolve the actual theme
-      const effectiveTheme = resolveTheme(newPreference)
-
-      // Save to database
-      const success = await saveThemePreference(newPreference)
-
-      if (success) {
-        // Update state
-        setPreference(newPreference)
-        setTheme(effectiveTheme)
-      } else {
-      }
-    } catch (_error) {}
+    if (!(await saveThemePreference(newPreference))) return
+    setPreference(newPreference)
+    setTheme(resolveTheme(newPreference))
   }
 
   return (
