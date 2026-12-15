@@ -365,7 +365,7 @@ export function DatabaseManager() {
             <div className="flex items-start gap-4">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="mt-0.5 w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400"
+                className="mt-0.5 w-5 h-5 shrink-0 text-warning"
               />
               <div className="flex-1">
                 <h3 className="text-base font-semibold text-fg">
@@ -501,7 +501,7 @@ export function DatabaseManager() {
               </label>
             </div>
 
-            <p className="mt-4 text-sm font-medium text-amber-700 dark:text-amber-400">
+            <p className="mt-4 text-sm font-medium text-warning">
               {t('sections.database.import.confirm.warning')}
             </p>
 
@@ -518,7 +518,7 @@ export function DatabaseManager() {
                 type="button"
                 onClick={handleImportConfirm}
                 disabled={isImporting || !hasAnyOptionSelected}
-                className="h-9 px-3.5 text-sm font-medium bg-amber-600 text-white hover:bg-amber-700 rounded-lg disabled:opacity-50 flex items-center gap-2"
+                className="h-9 px-3.5 text-sm font-medium bg-warning-fill text-white hover:bg-warning-fill/90 rounded-lg disabled:opacity-50 flex items-center gap-2"
               >
                 {isImporting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {t('sections.database.import.confirm.confirm')}

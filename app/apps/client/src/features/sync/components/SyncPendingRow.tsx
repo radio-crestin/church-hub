@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { SyncEntityType, SyncPendingEntry } from '../service'
 import { formatRelativeTime } from '../utils/formatRelativeTime'
+import { syncedTitle } from '../utils/syncedTitle'
 
 const ENTITY_ICONS: Record<SyncEntityType, LucideIcon> = {
   song: Music,
@@ -48,7 +49,7 @@ export function SyncPendingRow({ entry }: { entry: SyncPendingEntry }) {
         <Icon strokeWidth={1.5} className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1 truncate text-sm text-fg-body">
-        {entry.title}
+        {syncedTitle(entry.entityType, entry.title, t)}
       </span>
       <span className="flex-shrink-0 text-xs text-fg-hint tabular-nums">
         {formatRelativeTime(entry.queuedAt * 1000, i18n.language)}

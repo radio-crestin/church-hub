@@ -158,6 +158,8 @@ export interface BackgroundMedia {
   size: number
   url: string
   createdAt: number
+  /** The name it was uploaded with; none on older files. */
+  name?: string
   /** Where the church keeps it, when it syncs (the church's storage or the PC only). */
   cloud?: 'stored' | 'pending' | 'file_too_large' | 'quota_exceeded'
 }

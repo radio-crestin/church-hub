@@ -7,6 +7,7 @@ import { addCategoryHiddenFlag } from './add-category-hidden-flag'
 import { addChatMessages } from './add-chat-messages'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
+import { addGalleryMediaNames } from './add-gallery-media-names'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -660,6 +661,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // What the worship team proposes to the control room, kept a service day.
   runStep('add_proposals', 'Running add proposals migration', () =>
     addProposals(rawDb),
+  )
+
+  // The names gallery files were uploaded with.
+  runStep('add_gallery_media_names', 'Adding gallery file names', () =>
+    addGalleryMediaNames(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }
