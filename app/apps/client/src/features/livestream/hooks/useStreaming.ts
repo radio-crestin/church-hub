@@ -8,8 +8,9 @@ import { useMemo } from 'react'
 
 import { useHasPermission } from '~/provider/permissions-provider'
 import { createLogger } from '~/utils/logger'
-import { useLivestreamWebSocket } from './useLivestreamWebSocket'
+import { useLivestreamSocketState } from './useLivestreamSocketState'
 import { getActiveBroadcast, startStream, stopStream } from '../service'
+import { updateLivestreamSocketState } from '../socket/livestreamSocketState'
 import type { BroadcastInfo } from '../types'
 import { canReadStreamSetup } from '../utils/canReadStreamSetup'
 
@@ -32,8 +33,7 @@ export const activeBroadcastQuery = () =>
 export function useStreaming() {
   const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
-  const { streamStartProgress, clearStreamStartProgress, livestreamStatus } =
-    useLivestreamWebSocket()
+  const { streamStartProgress, livestreamStatus } = useLivestreamSocketState()
 
   const broadcastQuery = useQuery({
     ...activeBroadcastQuery(),
@@ -108,4 +108,8 @@ export function useStreaming() {
     streamStartProgress,
     clearStreamStartProgress,
   }
+}
+
+function clearStreamStartProgress() {
+  updateLivestreamSocketState({ streamStartProgress: null })
 }
