@@ -62,3 +62,7 @@ export function storeRemotePairing(link: string) {
   if (pairing) localStorage.setItem(STORAGE_KEY, JSON.stringify(pairing))
   else localStorage.removeItem(STORAGE_KEY)
 }
+
+export function forgetRemotePairing() {
+  localStorage.removeItem(STORAGE_KEY)
+}

@@ -1,5 +1,9 @@
 import { getApiUrl, getServerPort, isMobile, isTauri } from '~/config'
-import { clearStoredUserToken, setStoredUserToken } from '~/service/api-url'
+import {
+  clearStoredUserToken,
+  forgetComputer,
+  setStoredUserToken,
+} from '~/service/api-url'
 import { fetcher } from '../../../utils/fetcher'
 
 /**
@@ -279,6 +283,13 @@ export async function performLogout(): Promise<void> {
   // and the gate shows the account picker.
   if (isDesktopTauri()) {
     clearStoredUserToken()
+  }
+  // The phone app sends its stored token with every request and signs in
+  // again at every start, and has no account picker: it leaves its computer,
+  // starting over on the Connect screen.
+  if (isMobile()) {
+    forgetComputer()
+    window.location.reload()
   }
 }
 

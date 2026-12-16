@@ -237,6 +237,48 @@ test.describe
       })
     })
 
+    test('signing out on the phone leaves the computer: it starts over on the Connect screen and doesn’t sign itself back in', async ({
+      browser,
+      baseURL,
+    }) => {
+      const { phone, app } = await openPhoneApp(browser, {}, baseURL)
+      await hubIsTheService(app)
+      await tapAppLink(app, invite)
+      await expect
+        .poll(() => signedInAs(app, 'http://church-pc.invalid'), {
+          timeout: 60_000,
+        })
+        .toBe(inviteeName)
+
+      await app
+        .getByRole('button', { name: /^(Open menu|Deschide meniul)$/ })
+        .click()
+      await app.getByRole('button', { name: /^(Account|Cont)$/ }).click()
+      await app
+        .getByRole('button', { name: /^(Sign out|Deconectează-te)$/ })
+        .click()
+      await expect(app.getByTestId('phone-start')).toBeVisible({
+        timeout: 15_000,
+      })
+
+      // Its next start too: nothing left to sign in with.
+      await app.reload()
+      await expect(app.getByTestId('phone-start')).toBeVisible({
+        timeout: 15_000,
+      })
+      expect(
+        await app.evaluate(() =>
+          [
+            'church-hub-api-url',
+            'church-hub-user-auth',
+            'church-hub-joined-device',
+            'church-hub-remote-pairing',
+          ].filter((key) => localStorage.getItem(key) !== null),
+        ),
+      ).toEqual([])
+      await phone.close()
+    })
+
     test('joining is quick: the computer answers a phone’s offer at once, its poll held by the hub; its first reply on a new connection isn’t held up; it asks the hub about the device once for the two sign-ins', async ({
       browser,
       baseURL,
