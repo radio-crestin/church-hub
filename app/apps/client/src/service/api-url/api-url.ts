@@ -4,6 +4,7 @@
  * Supports auth URLs like: http://server:3000/api/auth/user/usr_TOKEN
  */
 
+import { stashChatKeysOfLink } from '~/features/chat-keys/service/stashChatKeysOfLink'
 import { storeRemotePairing } from '~/features/remote-access/service/remotePairing'
 import { apiFetch } from '~/utils/apiFetch'
 import { pastedLink } from '~/utils/pastedLink'
@@ -75,6 +76,8 @@ export function setApiUrl(pasted: string): void {
     localStorage.setItem(API_URL_STORAGE_KEY, safeBaseUrl)
     // And how to find the computer away from the church Wi-Fi, if it says
     storeRemotePairing(url)
+    // And the church's chat keys, kept at the next start
+    stashChatKeysOfLink(url)
 
     // Store and set user token if present
     if (userToken) {

@@ -3,6 +3,7 @@ import { serviceUnreachable } from './serviceUnreachable'
 import type { CheckAdmin } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { isServiceUnreachable } from '../service/backend'
+import { rotateChatKey } from '../service/chat-keys'
 import {
   addCloudDevice,
   connectCloudSync,
@@ -160,7 +161,10 @@ export async function handleCloudSyncRoutes(
     const denied = checkPermission('users.edit')
     if (denied) return denied
     try {
-      return Response.json({ data: await revokeCloudDevice(deviceMatch[1]) })
+      const revoked = await revokeCloudDevice(deviceMatch[1])
+      // The chat key gets a new generation the device never receives
+      rotateChatKey()
+      return Response.json({ data: revoked })
     } catch (error) {
       return failure(error)
     }

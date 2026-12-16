@@ -15,6 +15,7 @@ import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBacken
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
+import { CHAT_KEYS_QUERY_KEY } from '~/features/chat-keys/constants'
 import {
   applyLivestreamMessage,
   isLivestreamMessage,
@@ -246,6 +247,7 @@ type MessageData =
   | { type: 'mixing_changed'; payload: { what: string; updatedAt: number } }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
   | { type: 'chat_changed'; payload: { updatedAt: number } }
+  | { type: 'chat_keys_changed'; payload: { updatedAt: number } }
   | { type: 'proposals_changed'; payload: { updatedAt: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
@@ -569,6 +571,11 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           // A message was sent (features/chat asks for the new ones), maybe
           // while a room's first load, read before it, is on its way.
           reloadQueries(queryClient, CHAT_QUERY_KEY)
+        }
+
+        if (data.type === 'chat_keys_changed') {
+          // A new generation of the chat key (a device or user removed)
+          reloadQueries(queryClient, CHAT_KEYS_QUERY_KEY)
         }
 
         if (data.type === 'sidebar_navigation') {

@@ -149,6 +149,7 @@ import {
   clearHistory,
   getHistory,
 } from '../service/bible-history'
+import { rotateChatKey } from '../service/chat-keys'
 import { parsePptFile } from '../service/conversion'
 import {
   checkpointAndExport,
@@ -2378,7 +2379,11 @@ export function createFetchHandler(): (
         }
         // In the background: the sync service may take seconds (a first
         // upload in progress), and the change stands either way.
-        if (body.isActive === false) void signOutUserDevices(id)
+        if (body.isActive === false) {
+          void signOutUserDevices(id)
+          // A new chat key generation, which the user's devices never get
+          rotateChatKey()
+        }
 
         const updatedUser = getUserById(id)
         return handleCors(
@@ -2418,6 +2423,7 @@ export function createFetchHandler(): (
       }
       // In the background, like a deactivation
       void signOutUserDevices(id)
+      rotateChatKey()
 
       return handleCors(
         req,
@@ -2581,6 +2587,8 @@ export function createFetchHandler(): (
 
       const id = parseInt(regenerateTokenMatch[1], 10)
       const result = await regenerateUserToken(id)
+      // Phones paired with the old token never get the next chat key
+      if (result) rotateChatKey()
 
       if (!result) {
         return handleCors(

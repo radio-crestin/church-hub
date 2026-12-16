@@ -13,6 +13,7 @@ import { MobileConnectionGuard } from '~/features/api-url-config'
 import { isStandalonePage } from '~/features/app-links/service/isStandalonePage'
 import { LoginGate, LoginPairingPrompt } from '~/features/auth'
 import { ServerTabAsleepNotice } from '~/features/browser-server/components/ServerTabAsleepNotice'
+import { ChatKeySync } from '~/features/chat-keys'
 import { HistoryNavigationManager } from '~/features/history-navigation'
 import {
   GlobalAppShortcutManager,
@@ -190,6 +191,7 @@ function MainLayout() {
                               <SidebarNavigationListener />
                               <GlobalAppShortcutManager />
                               <HistoryNavigationManager />
+                              <ChatKeySync />
                               <OnboardingGate>
                                 <AppLayout>
                                   <PcOnlyPageGate>

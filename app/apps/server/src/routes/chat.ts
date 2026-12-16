@@ -5,6 +5,7 @@ import {
   readJson,
   readMarks,
 } from './chat-body'
+import { handleChatKeyRoutes } from './chat-keys'
 import { CHAT_PERMISSIONS } from './chat-permissions'
 import { proposalViewer } from './proposalViewer'
 import {
@@ -80,6 +81,8 @@ export async function handleChatRoutes(
   )
   if (refused) return handleCors(req, refused)
 
+  if (url.pathname === '/api/chat/keys')
+    return handleChatKeyRoutes(req, respond)
   if (url.pathname === '/api/chat/rooms') {
     if (req.method === 'GET') {
       const marks = readMarks(url)
