@@ -15,6 +15,7 @@ import {
 import type { ChatCryptoKeys } from './loadChatCryptoKeys'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
+import { findChatRoom } from '../chat'
 import type { CloudIdentity } from '../sync/cloud/cloudIdentityStore'
 import { getUserUuid } from '../users/getUserUuid'
 
@@ -35,6 +36,7 @@ function payloadOf(message: UnsentChatMessage): CloudChatPayload {
     v: 1,
     kind: 'message',
     room: message.roomId,
+    roomName: findChatRoom(message.roomId)?.name ?? '',
     text: message.text,
     name: message.senderName,
     sentAt: message.createdAt,

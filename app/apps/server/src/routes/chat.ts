@@ -85,8 +85,7 @@ export async function handleChatRoutes(
 
   if (url.pathname === '/api/chat/keys')
     return handleChatKeyRoutes(req, respond)
-  if (url.pathname === '/api/chat/cloud')
-    return handleChatCloudRoutes(req, respond, context)
+  if (url.pathname === '/api/chat/cloud') return handleChatCloudRoutes(respond)
   if (url.pathname === '/api/chat/rooms') {
     if (req.method === 'GET') {
       const marks = readMarks(url)

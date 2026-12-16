@@ -39,6 +39,8 @@ export type CloudChatPayload =
       kind: 'message'
       /** The PC's room id. */
       room: number
+      /** The room's name when sent, so a phone with the PC off can show it. */
+      roomName: string
       text: string
       /** The sender's name when sent ('' for the PC's own app). */
       name: string

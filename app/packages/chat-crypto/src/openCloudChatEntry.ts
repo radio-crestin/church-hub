@@ -16,7 +16,8 @@ function isPayload(value: unknown): value is CloudChatPayload {
   return (
     entry.kind === 'message' &&
     typeof entry.text === 'string' &&
-    typeof entry.name === 'string'
+    typeof entry.name === 'string' &&
+    typeof entry.roomName === 'string'
   )
 }
 
