@@ -131,7 +131,7 @@ export function TextStyleContextMenu({
           <button
             type="button"
             onClick={handleRemoveStyle}
-            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-hover transition-colors"
+            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-hover transition-colors"
           >
             <X size={14} strokeWidth={1.75} />
             {t('textStyle.removeStyle')}

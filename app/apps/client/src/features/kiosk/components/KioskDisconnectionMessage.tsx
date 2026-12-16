@@ -23,18 +23,18 @@ export function KioskDisconnectionMessage({
       type="button"
       onClick={isClickable ? onClick : undefined}
       disabled={!isClickable}
-      className={`fixed bottom-4 left-4 z-[9998] flex flex-col items-start gap-1 rounded-lg bg-black/80 px-4 py-3 text-white shadow-lg backdrop-blur-sm ${
+      className={`dark fixed bottom-4 left-4 z-[9998] flex flex-col items-start gap-1 rounded-lg bg-black/80 px-4 py-3 text-white shadow-lg backdrop-blur-sm ${
         isClickable ? 'cursor-pointer active:bg-black/90' : 'cursor-default'
       }`}
     >
       <div className="flex items-center gap-2">
-        <WifiOff className="h-5 w-5 text-red-400" />
+        <WifiOff className="h-5 w-5 text-danger" />
         <span className="text-sm font-medium">
           {t('connection.connectionLost')}
         </span>
       </div>
       {isClickable && (
-        <span className="text-xs text-gray-400 ml-7">
+        <span className="text-xs text-fg-hint ml-7">
           {t('connection.tapToReconnect')}
         </span>
       )}

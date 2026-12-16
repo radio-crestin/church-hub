@@ -46,7 +46,7 @@
   },
   "outcome": {
     "presented": "„{{title}}” e pe ecran",
-    "queued": "„{{title}}” a fost adăugată pentru mai târziu",
+    "queued": "Propunerea „{{title}}” a fost adăugată pentru mai târziu",
     "dismissed": "Propunerea „{{title}}” a fost respinsă"
   },
   "actionFailed": "Nu a mers. Încearcă din nou.",

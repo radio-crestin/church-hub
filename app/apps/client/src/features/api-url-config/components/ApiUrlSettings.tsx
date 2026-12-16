@@ -110,11 +110,7 @@ export function ApiUrlSettings() {
           />
         </div>
 
-        {errorMessage && (
-          <p className="text-sm text-red-600 dark:text-red-400">
-            {errorMessage}
-          </p>
-        )}
+        {errorMessage && <p className="text-sm text-danger">{errorMessage}</p>}
 
         {connectionStatus === 'success' && (
           <div className="flex items-center gap-2 text-sm text-fg-body">

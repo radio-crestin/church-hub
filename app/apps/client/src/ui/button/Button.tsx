@@ -13,7 +13,7 @@ const variantStyles: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-white hover:bg-primary/90',
   secondary: 'bg-field text-fg hover:bg-hover',
   ghost: 'bg-transparent text-fg-label hover:bg-hover hover:text-fg',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
+  danger: 'bg-danger-fill text-white hover:bg-danger-fill/90',
   outline:
     'bg-transparent text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover',
 }
