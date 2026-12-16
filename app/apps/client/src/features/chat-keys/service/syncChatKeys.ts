@@ -1,7 +1,9 @@
 import { type ChatKeyBundle, exportChatKey } from '@church-hub/chat-crypto'
 
-import { isTauri } from '~/config'
+import { isMobile } from '~/config'
+import { getStoredUserToken } from '~/service/api-url'
 import { fetchJsonWithStatus } from '~/utils/fetcher'
+import { keepChatKeysOfSignIn } from './keepChatKeysOfSignIn'
 import { readDeviceChatKeys } from './readDeviceChatKeys'
 import { saveChatKeys } from './saveChatKeys'
 
@@ -31,14 +33,19 @@ async function request(
 
 /**
  * On every connection to the PC: fetches the church's chat keys and keeps
- * them. The phone app first gives back the generations it holds and the PC
+ * them, the PC's current one as current. The phone app first gives back the generations it holds and the PC
  * lacks (the PC was reinstalled). Returns the ids held, current last; null
  * when the server keeps no chat key.
  */
 export async function syncChatKeys(): Promise<string[] | null> {
   let bundle = await request('GET')
-  if (!bundle) return null
-  if (isTauri() && bundle.churchId) {
+  if (!bundle) {
+    // The server accepted this user but keeps no key: a scanned code's
+    // keys may stand in, if the code brought the token it accepted.
+    await keepChatKeysOfSignIn(getStoredUserToken())
+    return null
+  }
+  if (isMobile() && bundle.churchId) {
     const known = new Set(bundle.keys.map((key) => key.id))
     const held = (await readDeviceChatKeys(bundle.churchId))?.keys ?? []
     const missing = held.filter((key) => !known.has(key.id))
@@ -49,6 +56,6 @@ export async function syncChatKeys(): Promise<string[] | null> {
       bundle = (await request('POST', { keys })) ?? bundle
     }
   }
-  await saveChatKeys(bundle)
+  await saveChatKeys(bundle, 'pc')
   return bundle.keys.map((key) => key.id)
 }

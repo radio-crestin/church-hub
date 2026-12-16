@@ -1,23 +1,36 @@
-import { CHAT_KEY_PARAM } from '@church-hub/chat-crypto'
+import { parseChatKeyFragment } from '@church-hub/chat-crypto'
 
+import { createLogger } from '~/utils/logger'
 import { canKeepChatKeys } from './canKeepChatKeys'
-import { keepStashedChatKeys } from './keepStashedChatKeys'
-import { stashChatKeysOfLink } from './stashChatKeysOfLink'
+import { holdChatKeys } from './heldChatKeys'
+import { saveChatKeys } from './saveChatKeys'
+import { takeChatKeyParamOfAddress } from './takeChatKeyParamOfAddress'
+import { takeLinkSignInMark } from './takeLinkSignInMark'
+import { takeStashedChatKeys } from './takeStashedChatKeys'
+
+const logger = createLogger('chat-keys')
 
 /**
- * At start: keeps the chat keys this page's address brought in its fragment
- * (a pairing QR code opened in a browser, an invite), and takes them out of
- * the address bar and history, leaving the rest of the fragment to the
- * pages that read it. Also keeps keys a scan stashed before a reload. A
- * page that can't use them (canKeepChatKeys) only takes them out.
+ * At start: takes the chat keys out of this page's address (and out of
+ * storage, where a scan stashed them before its reload), then keeps them
+ * only with proof that the link that brought them was accepted:
+ * - a sign-in link its server just accepted (takeLinkSignInMark): kept now;
+ * - an invite: held until it joins (keepChatKeysOfJoin);
+ * - a scanned pairing code: held until the server accepts its token
+ *   (keepChatKeysOfSignIn).
+ * Any other page's `ck` (a link anyone could send) is dropped, and a link's
+ * keys never become current on a ring the device has (saveChatKeys).
  */
-export async function takeChatKeysOfPage(): Promise<void> {
-  const url = new URL(window.location.href)
-  const params = new URLSearchParams(url.hash.slice(1))
-  if (!params.has(CHAT_KEY_PARAM)) return keepStashedChatKeys()
-  if (canKeepChatKeys()) stashChatKeysOfLink(url.href)
-  params.delete(CHAT_KEY_PARAM)
-  url.hash = params.size > 0 ? `#${params}` : ''
-  window.history.replaceState(window.history.state, '', url)
-  return keepStashedChatKeys()
+export function takeChatKeysOfPage(): void {
+  const ck = takeChatKeyParamOfAddress()
+  const signedIn = takeLinkSignInMark()
+  const stashed = takeStashedChatKeys()
+  if (!canKeepChatKeys()) return
+  const bundle = ck === null ? null : parseChatKeyFragment(ck)
+  if (bundle && signedIn) {
+    saveChatKeys(bundle, 'link').catch((error) =>
+      logger.warn('Could not keep the sign-in link’s chat keys', error),
+    )
+  } else if (bundle) holdChatKeys({ bundle, token: null })
+  else if (stashed) holdChatKeys(stashed)
 }

@@ -76,8 +76,8 @@ export function setApiUrl(pasted: string): void {
     localStorage.setItem(API_URL_STORAGE_KEY, safeBaseUrl)
     // And how to find the computer away from the church Wi-Fi, if it says
     storeRemotePairing(url)
-    // And the church's chat keys, kept at the next start
-    stashChatKeysOfLink(url)
+    // And the church's chat keys, kept once the server accepts the token
+    stashChatKeysOfLink(url, userToken)
 
     // Store and set user token if present
     if (userToken) {
