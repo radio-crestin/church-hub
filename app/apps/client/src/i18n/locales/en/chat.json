@@ -101,5 +101,10 @@
     "proposal": "{{sender}} proposes “{{title}}”",
     "fromGuest": "{{sender}} (guest)",
     "open": "Open"
+  },
+  "cloud": {
+    "pending": "Not sent yet",
+    "linkHint": "Link this church to Church Hub Cloud so the chat keeps working when this computer is off.",
+    "linkAction": "Link it"
   }
 }

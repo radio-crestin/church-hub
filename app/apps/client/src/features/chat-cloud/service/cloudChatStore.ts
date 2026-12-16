@@ -1,0 +1,209 @@
+import { sealCloudChatEntry } from '@church-hub/chat-crypto'
+
+import {
+  type DeviceChatKeyRing,
+  readDeviceChatKeys,
+} from '~/features/chat-keys'
+import { canKeepChatKeys } from '~/features/chat-keys/service/canKeepChatKeys'
+import { readChatOutbox, upsertChatOutbox } from './chatOutbox'
+import { cloudChatRequest } from './cloudChatRequest'
+import { type LoggedChatMessage, openLoggedMessage } from './openLoggedMessage'
+import type { CloudChatEntry, CloudChatStatus, CloudChatTarget } from '../types'
+
+/** How long a read waits on the log for something new (its most is 25 s). */
+const WAIT_SECONDS = 25
+/** After a failure (offline, the backend down), try again after this, doubling. */
+const FIRST_BACKOFF_MS = 2_000
+const MAX_BACKOFF_MS = 60_000
+/** A church whose cloud chat is off is asked again after this. */
+const OFF_RECHECK_MS = 5 * 60_000
+
+interface ChatMessageList {
+  messages: LoggedChatMessage[]
+  cursor: number
+  more: boolean
+}
+
+const state = {
+  status: 'none' as CloudChatStatus,
+  target: null as CloudChatTarget | null,
+  ring: null as DeviceChatKeyRing | null,
+  entries: [] as CloudChatEntry[],
+  /** Each room's last clear, by seq: what came before it is gone. */
+  clears: new Map<number, number>(),
+  cursor: 0,
+  version: 0,
+}
+const listeners = new Set<() => void>()
+let wake: (() => void) | null = null
+/** The read under way, cut short when a message is written. */
+let poll: AbortController | null = null
+
+const statusKey = (churchId: string) =>
+  `church-hub:chat-cloud-status:${churchId}`
+
+function changed(): void {
+  state.version += 1
+  for (const listener of listeners) listener()
+}
+
+function setStatus(status: CloudChatStatus): void {
+  if (state.status === status) return
+  state.status = status
+  // Kept for a start offline: chat shows (its outbox waiting) only where it was on.
+  if (state.target && (status === 'on' || status === 'off')) {
+    localStorage.setItem(statusKey(state.target.churchId), status)
+  }
+  changed()
+}
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms)
+    wake = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+  })
+
+/** Sends what waits in the outbox, oldest first; false when the log can't take it now. */
+async function flushOutbox(
+  target: CloudChatTarget,
+  ring: DeviceChatKeyRing,
+): Promise<boolean> {
+  const current = ring.keys.find((key) => key.id === ring.current)
+  if (!current) return false
+  for (const item of readChatOutbox(target.churchId)) {
+    const sealed = await sealCloudChatEntry(
+      {
+        v: 1,
+        kind: 'message',
+        room: item.room,
+        roomName: item.roomName,
+        text: item.text,
+        name: item.name,
+        sentAt: item.sentAt,
+      },
+      current,
+      { churchId: target.churchId, messageId: item.messageId },
+    )
+    const { status } = await cloudChatRequest(target, 'POST', '', {
+      body: { messageId: item.messageId, ...sealed },
+    })
+    if (status !== 200 && status !== 201 && status !== 400) return false
+    // Taken (or refused for good: it would block every message after it).
+    upsertChatOutbox(target.churchId, (items) =>
+      items.filter((kept) => kept.messageId !== item.messageId),
+    )
+  }
+  return true
+}
+
+/** Reads the log after the cursor; the HTTP status of the last read. */
+async function read(
+  target: CloudChatTarget,
+  ring: DeviceChatKeyRing,
+  waitSeconds: number,
+) {
+  for (let wait = waitSeconds; ; wait = 0) {
+    poll = new AbortController()
+    const { status, body } = await cloudChatRequest<ChatMessageList>(
+      target,
+      'GET',
+      `?after=${state.cursor}&wait=${wait}`,
+      { waitSeconds: wait, signal: poll.signal },
+    )
+    if (status !== 200) return { status, code: body.code }
+    for (const logged of body.messages) {
+      const entry = await openLoggedMessage(logged, ring, target.churchId)
+      if (entry && 'clear' in entry) {
+        state.clears.set(entry.clear, logged.seq)
+        state.entries = state.entries.filter(
+          (kept) => kept.room !== entry.clear,
+        )
+      } else if (entry) state.entries.push(entry)
+    }
+    state.cursor = body.cursor
+    if (body.messages.length > 0) changed()
+    if (!body.more) return { status, code: undefined }
+  }
+}
+
+async function run(target: CloudChatTarget): Promise<void> {
+  let backoff = FIRST_BACKOFF_MS
+  let waitSeconds = 0
+  for (;;) {
+    // A new generation may have come with the last PC sync: read the ring each round.
+    const ring = await readDeviceChatKeys(target.churchId)
+    if (!ring) return setStatus('none')
+    state.ring = ring
+    try {
+      const flushed = await flushOutbox(target, ring)
+      const { status, code } = await read(
+        target,
+        ring,
+        flushed ? waitSeconds : 0,
+      )
+      if (status === 403 && code === 'chat_not_enabled') {
+        setStatus('off')
+        await sleep(OFF_RECHECK_MS)
+        continue
+      }
+      if (status === 401 || status === 403) return setStatus('none')
+      if (status !== 200 || !flushed) throw new Error(`HTTP ${status}`)
+      setStatus('on')
+      backoff = FIRST_BACKOFF_MS
+      waitSeconds = WAIT_SECONDS
+    } catch {
+      if (poll?.signal.aborted) continue
+      // Offline, or the backend is away: the outbox waits, and so does the next read.
+      if (state.status === 'checking') {
+        setStatus(
+          localStorage.getItem(statusKey(target.churchId)) === 'on'
+            ? 'on'
+            : 'none',
+        )
+      }
+      await sleep(backoff)
+      backoff = Math.min(backoff * 2, MAX_BACKOFF_MS)
+    }
+  }
+}
+
+/**
+ * Follows the church's cloud chat log for as long as the page lives, on a
+ * device that chats through it (the PC is off): reads it (a long poll),
+ * decrypts it with the device's keys, and sends the outbox. Once only.
+ */
+export function startCloudChat(target: CloudChatTarget): void {
+  if (state.target || !canKeepChatKeys()) return
+  state.target = target
+  setStatus('checking')
+  void run(target)
+}
+
+/** A message was written: send it now rather than after the current wait. */
+export function wakeCloudChat(): void {
+  poll?.abort()
+  wake?.()
+}
+
+/** The store's version, for useSyncExternalStore. */
+export const cloudChatVersion = () => state.version
+
+/** Calls back when anything in the cloud chat changes. */
+export function subscribeCloudChat(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** What the store holds now. */
+export const readCloudChat = () => ({
+  status: state.status,
+  target: state.target,
+  entries: state.entries,
+  clears: state.clears,
+})
+
+/** Shown to listeners after an outbox change, before the log has it. */
+export const cloudChatChanged = changed

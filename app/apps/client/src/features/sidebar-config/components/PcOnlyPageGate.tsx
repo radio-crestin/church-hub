@@ -8,6 +8,7 @@ import {
   hasChurchPc,
   RemoteControlNotice,
 } from '~/features/app-runtime'
+import { useCloudChatStatus } from '~/features/chat-cloud'
 import { isSimulatedInDemo } from '~/features/demo'
 import { pcOnlyPageAt } from '../utils/pcOnlyPages'
 
@@ -38,6 +39,7 @@ export function PcOnlyPageGate({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation('common')
   const { pathname } = useLocation()
   const pageId = pcOnlyPageAt(pathname)
+  const cloudChat = useCloudChatStatus()
 
   if (!pageId) return <>{children}</>
   if (isSimulatedInDemo(pageId)) {
@@ -45,7 +47,8 @@ export function PcOnlyPageGate({ children }: { children: ReactNode }) {
     if (!i18n.exists(demoNotice, { ns: 'common' })) return <>{children}</>
     return <PageWithNotice text={t(demoNotice)}>{children}</PageWithNotice>
   }
-  if (!hasChurchPc()) {
+  // With the computer off, the chat goes on through the church's cloud log.
+  if (!hasChurchPc() && !(pageId === 'chat' && cloudChat === 'on')) {
     return <ChurchPcPageState reason={t(`churchPc.reasons.${pageId}`)} />
   }
   if (!isWebApp) return <>{children}</>

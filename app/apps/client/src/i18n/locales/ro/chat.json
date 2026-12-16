@@ -102,5 +102,10 @@
     "proposal": "{{sender}} propune „{{title}}”",
     "fromGuest": "{{sender}} (invitat)",
     "open": "Deschide"
+  },
+  "cloud": {
+    "pending": "Încă netrimis",
+    "linkHint": "Conectează biserica la Church Hub Cloud, ca mesajele să meargă și când calculatorul e oprit.",
+    "linkAction": "Conectează"
   }
 }

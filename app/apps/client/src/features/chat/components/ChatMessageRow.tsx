@@ -66,6 +66,14 @@ export function ChatMessageRow({
           {message.text}
         </p>
       )}
+      {message.pending && (
+        <span
+          data-testid="chat-message-pending"
+          className="text-xs text-fg-hint"
+        >
+          {t('cloud.pending')}
+        </span>
+      )}
       {!showSender && (
         <span className="sr-only">{`${sender}${guest}, ${time}`}</span>
       )}

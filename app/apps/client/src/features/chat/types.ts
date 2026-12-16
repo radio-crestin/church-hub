@@ -18,6 +18,10 @@ export interface ChatMessage {
   proposalId: string | null
   /** A card's proposal as last read (see mergeMessages). */
   proposal?: ProposalCard
+  /** With the PC off: the sender's cloud user id (null: the PC's app, a guest). */
+  senderUuid?: string | null
+  /** With the PC off: written here, waiting for the cloud log to take it. */
+  pending?: boolean
 }
 
 /** A room's messages after an id, and the oldest one the room still keeps. */

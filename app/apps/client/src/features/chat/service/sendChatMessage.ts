@@ -1,3 +1,4 @@
+import { sendCloudChatMessage, usesCloudChat } from '~/features/chat-cloud'
 import { fetchJsonWithStatus } from '~/utils/fetcher'
 import type { ChatMessage } from '../types'
 
@@ -19,6 +20,7 @@ export async function sendChatMessage(
   roomId: number,
   text: string,
 ): Promise<ChatMessage> {
+  if (usesCloudChat()) return sendCloudChatMessage(roomId, text)
   const { status, body } = await fetchJsonWithStatus<{ data?: ChatMessage }>(
     `/api/chat/rooms/${roomId}/messages`,
     {
