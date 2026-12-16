@@ -55,7 +55,7 @@ One random 256-bit key per data folder seals everything. It never enters the dat
 
 | Place | What |
 |---|---|
-| `server_secrets.value` | Signaling host keys (listener link, remote access), the cloud backup sign-in (#287) |
+| `server_secrets.value` | Signaling host keys (listener link, remote access), the cloud backup sign-in (#287), the church's chat keys (`chat_keys`, CH-239) |
 | `youtube_auth.access_token`, `.refresh_token` | YouTube sign-in |
 | `google_drive_auth.access_token`, `.refresh_token` | Google Drive backup sign-in |
 | `cloud_sync.server_token`, `.read_url` | Cloud sync: the server's token, and the read path whose secret opens the library |
@@ -124,6 +124,7 @@ The Backup page and both restore confirmations say so (`NotSavedInCloudNote`). `
   | OBS | Re-enter the password |
   | Song sources | Re-enter the S3 secret key |
   | Users | Each user gets a new token: phones sign in again |
+  | Chat key | Nothing: a new key is made on next use, and paired phones give the old generations back when they connect, so the history stays readable (not listed) |
 
   The Backup page, and the Developer page where a database is imported, list what was reset until the user dismisses it. Each row links to the page where that feature is set up again (`GET /api/secret-store`, `DELETE /api/secret-store/reset-features`). A restore reloads the window on the page it ran from, so the list shows right away.
 
