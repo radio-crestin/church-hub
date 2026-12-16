@@ -29,8 +29,8 @@ const sessions = new Map<string, DeviceSession>()
 /**
  * Opens a session for a joined phone signed in with its device token
  * (T-174): its own token, never the user's, so revoking the device ends
- * it. It counts as checked when the service last confirmed the device, so
- * it asks again no later than any session opened then. Sessions live in
+ * it. It counts as checked when the service last confirmed the device
+ * (earlier than now when it opened through an outage). Sessions live in
  * memory: after a restart the phone signs in again.
  */
 export function openDeviceSession(

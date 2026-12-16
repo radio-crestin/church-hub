@@ -35,9 +35,9 @@ export function forgetVerifiedDevice(
 }
 
 /**
- * The device behind a token the service confirmed within the last `ms`:
- * a phone signing in again moments later, or while the service doesn't
- * answer (the offline grace); null otherwise.
+ * The device behind a token the service confirmed within the last `ms`,
+ * for a phone signing in while the service doesn't answer (the offline
+ * grace); null otherwise.
  */
 export function verifiedDeviceWithin(
   deviceToken: string,

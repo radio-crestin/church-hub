@@ -6,9 +6,8 @@ import { SyncService } from './helpers/sync-service'
 
 /**
  * A joined phone's device revoked in the cloud (by another device, not from
- * this computer): every session it holds here ends at the next check with
- * the sync service, also one opened from the computer's recent check of it,
- * and it can't sign in again.
+ * this computer) can't sign in here again, and its open session ends at the
+ * next check with the sync service.
  */
 
 const s3 = new FakeS3()
@@ -78,7 +77,7 @@ test.describe
       await s3.stop()
     })
 
-    test('ends all its sessions at the next check, one opened after the revoke too, and can’t sign in again', async ({
+    test('can’t sign in again, and its open session ends at the next check', async ({
       request,
       baseURL,
     }) => {
@@ -86,9 +85,9 @@ test.describe
       const admin = await mintDevice(request, ['users.edit'])
       const phone = await mintDevice(request, ['songs.view'])
 
-      const first = await deviceLogin(base, phone.token)
-      expect(first.status).toBe(200)
-      const checkedAt = Date.now()
+      const signedIn = await deviceLogin(base, phone.token)
+      expect(signedIn.status).toBe(200)
+      const session = signedIn.session ?? ''
 
       // Revoked by another device, straight on the sync service.
       await expect
@@ -107,33 +106,14 @@ test.describe
         )
         .toBe(200)
 
-      // Moments later the phone signs in again from the computer's recent
-      // check of it; that session lives no longer than the first.
-      await new Promise((resolve) =>
-        setTimeout(resolve, Math.max(0, checkedAt + 15_000 - Date.now())),
-      )
-      const second = await deviceLogin(base, phone.token)
-      const sessions = [first.session, second.session].filter(
-        (session): session is string => session !== null,
-      )
-
+      // Every sign-in asks the service, so moments later it's refused.
+      expect((await deviceLogin(base, phone.token)).status).toBe(401)
+      // A session asks again 30 s after its sign-in.
       await expect
-        .poll(async () => signsIn(base, first.session ?? ''), {
+        .poll(async () => signsIn(base, session), {
           timeout: 45_000,
           intervals: [1_000],
         })
         .toBe(false)
-      // Every session ends with the first, not 30 s after it was opened.
-      await expect
-        .poll(
-          async () =>
-            (await Promise.all(sessions.map((s) => signsIn(base, s)))).some(
-              Boolean,
-            ),
-          { timeout: 5_000, intervals: [500] },
-        )
-        .toBe(false)
-
-      expect((await deviceLogin(base, phone.token)).status).toBe(401)
     })
   })
