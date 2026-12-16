@@ -16,7 +16,8 @@ import { toErrorMessage } from '../utils/toErrorMessage'
 /**
  * A device the sync service confirmed this recently signs in without asking
  * it again (a phone that joined restarts the app and signs in once more at
- * once); its session asks the service every 30 s all the same.
+ * once); its session counts from that confirmation, so it asks the
+ * service again within 30 s of it, like any session.
  */
 const FRESH_MS = 30_000
 
@@ -49,31 +50,34 @@ export async function handleDeviceLogin(req: Request): Promise<Response> {
   if (typeof body?.token !== 'string' || !body.token) {
     return Response.json({ error: 'Missing token' }, { status: 400 })
   }
-  let owner = verifiedDeviceWithin(body.token, FRESH_MS)
+  let device = verifiedDeviceWithin(body.token, FRESH_MS)
   try {
-    owner ??= await identifyCloudDevice(body.token)
+    if (!device) {
+      const owner = await identifyCloudDevice(body.token)
+      device = owner && { ...owner, verifiedAt: Date.now() }
+    }
   } catch (error) {
     // Through an outage, a device the service confirmed lately still signs in.
-    owner = isServiceUnreachable(error)
+    device = isServiceUnreachable(error)
       ? verifiedDeviceWithin(body.token, OFFLINE_GRACE_MS)
       : null
-    if (!owner) {
+    if (!device) {
       authLogger.warn('Device login: sync service unreachable', {
         error: toErrorMessage(error),
       })
       return Response.json({ error: 'service_unreachable' }, { status: 503 })
     }
   }
-  const user = owner ? getUserById(owner.userId) : null
-  if (!owner || !user?.isActive) {
+  const user = device ? getUserById(device.userId) : null
+  if (!device || !user?.isActive) {
     recordDeviceLoginFailure(peer)
-    authLogger.warn('Device login refused', { peer, userId: owner?.userId })
+    authLogger.warn('Device login refused', { peer, userId: device?.userId })
     return Response.json({ error: 'Invalid device token' }, { status: 401 })
   }
   authLogger.info('Device login', {
     userId: user.id,
     userName: user.name,
-    deviceId: owner.deviceId,
+    deviceId: device.deviceId,
   })
   return Response.json({
     data: {
@@ -82,6 +86,6 @@ export async function handleDeviceLogin(req: Request): Promise<Response> {
       isApp: user.isSuperAdmin,
       permissions: user.isSuperAdmin ? ALL_PERMISSIONS : user.permissions,
     },
-    token: openDeviceSession(owner, body.token),
+    token: openDeviceSession(device, body.token),
   })
 }
