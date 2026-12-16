@@ -39,7 +39,10 @@
     "addToQueue": "Adaugă în listă",
     "addToPresentation": "Adaugă în prezentare",
     "dismiss": "Respinge",
-    "withdraw": "Retrage"
+    "withdraw": "Retrage",
+    "open": "Deschide",
+    "openSong": "Deschide cântarea, fără s-o afișezi",
+    "openPassage": "Deschide pasajul, fără să-l afișezi"
   },
   "outcome": {
     "presented": "„{{title}}” e pe ecran",
