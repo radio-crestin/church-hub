@@ -114,6 +114,8 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
   browser,
   request,
 }) => {
+  // Five flows in one test, each with the usual 30 s.
+  test.setTimeout(5 * 30_000)
   await test.step('a manager makes, switches, renames and deletes a room; messages stay in their room', async () => {
     const other = await ownRoom(request, 'E2E Choir')
     const name = `E2E Youth ${Date.now()}`

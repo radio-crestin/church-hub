@@ -155,6 +155,8 @@ test('the badges count messages from others until a room is opened; a new one is
   browser,
   request,
 }) => {
+  // Three flows in one test, each with the usual 30 s.
+  test.setTimeout(3 * 30_000)
   const member = await addMember(request)
   const page = await memberPage(browser, member.token)
   try {

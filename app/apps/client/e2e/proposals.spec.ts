@@ -109,6 +109,8 @@ test('a slide and a passage proposed from a phone are presented, dismissed, with
   page: operator,
   request,
 }) => {
+  // Five flows in one test, each with the usual 30 s.
+  test.setTimeout(5 * 30_000)
   await setAppLanguage(operator, 'en')
   const { context, page } = await worshipPhone(browser)
   try {
