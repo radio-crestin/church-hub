@@ -7,10 +7,14 @@ export { exportChatKey } from './exportChatKey'
 export { importChatKey } from './importChatKey'
 export { isChatKey } from './isChatKey'
 export { newChatKey } from './newChatKey'
+export { openCloudChatEntry } from './openCloudChatEntry'
 export { parseChatKeyFragment } from './parseChatKeyFragment'
+export { sealCloudChatEntry } from './sealCloudChatEntry'
 export type {
   ChatEnvelope,
   ChatKey,
   ChatKeyBundle,
   ChatMessageAddress,
+  CloudChatPayload,
+  SealedCloudChatEntry,
 } from './types'

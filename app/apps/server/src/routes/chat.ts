@@ -5,6 +5,7 @@ import {
   readJson,
   readMarks,
 } from './chat-body'
+import { handleChatCloudRoutes } from './chat-cloud'
 import { handleChatKeyRoutes } from './chat-keys'
 import { CHAT_PERMISSIONS } from './chat-permissions'
 import { proposalViewer } from './proposalViewer'
@@ -27,6 +28,7 @@ import {
   upsertChatMessage,
   upsertChatRoom,
 } from '../service/chat'
+import { queueChatRoomClear } from '../service/chat-cloud'
 import { listProposalCards, type ProposalCard } from '../service/proposals'
 import { describeScreenLinkEndpoints } from '../service/screen-links'
 import { getUserById } from '../service/users'
@@ -83,6 +85,8 @@ export async function handleChatRoutes(
 
   if (url.pathname === '/api/chat/keys')
     return handleChatKeyRoutes(req, respond)
+  if (url.pathname === '/api/chat/cloud')
+    return handleChatCloudRoutes(req, respond, context)
   if (url.pathname === '/api/chat/rooms') {
     if (req.method === 'GET') {
       const marks = readMarks(url)
@@ -136,9 +140,11 @@ function renameRoom(id: number, body: unknown, respond: Respond): Response {
 }
 
 function deleteRoom(id: number, respond: Respond): Response {
-  if (deleteChatRoom(id) === 'last') {
+  const outcome = deleteChatRoom(id)
+  if (outcome === 'last') {
     return respond(409, { error: 'The last room cannot be deleted' })
   }
+  if (outcome === 'deleted') queueChatRoomClear(id)
   broadcastChatChanged()
   return respond(200, { data: { deleted: true } })
 }
@@ -163,6 +169,7 @@ async function handleMessages(
   }
   if (req.method === 'DELETE') {
     const cleared = deleteChatRoomMessages(roomId)
+    queueChatRoomClear(roomId)
     broadcastChatChanged()
     return respond(200, { data: { cleared } })
   }

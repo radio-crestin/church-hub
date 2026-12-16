@@ -270,6 +270,46 @@ export const chatPaths = {
       },
     },
   },
+  '/api/chat/cloud': {
+    get: {
+      tags,
+      summary: 'Whether the church chats through its cloud log',
+      description:
+        'What the PC last learnt from Church Hub Cloud: `on` (a super admin turned the church’s cloud chat on: every message is end-to-end encrypted into the church’s log, so members chat on with the PC off), `off`, or `unlinked` (no cloud link). Needs `chat.use`.',
+      security,
+      responses: {
+        '200': data('The status', {
+          type: 'object',
+          properties: {
+            status: { type: 'string', enum: ['on', 'off', 'unlinked'] },
+          },
+        }),
+        ...refused('chat.use'),
+      },
+    },
+    post: {
+      tags,
+      summary: 'A pass to the cloud chat log',
+      description:
+        'Mints the signed-in user’s device a Church Hub Cloud device token (like an invite’s: revoked with the user or the device), so it reads and writes the church’s encrypted chat log while it can’t reach the PC. Only while the status is `on`. Needs `chat.use` and a signed-in user.',
+      security,
+      responses: {
+        '201': data('The pass', {
+          type: 'object',
+          properties: {
+            status: { type: 'string', enum: ['on'] },
+            serviceUrl: { type: 'string' },
+            churchId: { type: 'string' },
+            deviceId: { type: 'string' },
+            token: { type: 'string' },
+          },
+        }),
+        '409': { description: 'Cloud chat is not on' },
+        '503': { description: 'Church Hub Cloud did not answer' },
+        ...refused('chat.use'),
+      },
+    },
+  },
   '/api/chat/rooms': {
     get: {
       tags,

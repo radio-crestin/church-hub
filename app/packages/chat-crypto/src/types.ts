@@ -31,3 +31,34 @@ export interface ChatMessageAddress {
   churchId: string
   messageId: string
 }
+
+/** What a cloud chat log entry holds once decrypted (CH-246). */
+export type CloudChatPayload =
+  | {
+      v: 1
+      kind: 'message'
+      /** The PC's room id. */
+      room: number
+      text: string
+      /** The sender's name when sent ('' for the PC's own app). */
+      name: string
+      /** Unix ms, as the sender's clock said. */
+      sentAt: number
+      guest?: boolean
+      /** The sender's cloud user id, set by the PC for the people it serves. */
+      sender?: string | null
+    }
+  | {
+      v: 1
+      /** Everything before it in the room is gone (a clear, or the room deleted). */
+      kind: 'clear'
+      room: number
+      sentAt: number
+    }
+
+/** A sealed entry as the cloud chat log takes it. */
+export interface SealedCloudChatEntry {
+  keyId: string
+  /** base64url of the 12-byte nonce followed by the ciphertext and its tag. */
+  ciphertext: string
+}

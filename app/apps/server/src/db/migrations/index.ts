@@ -4,6 +4,7 @@ import { addBackupConfig } from './add-backup-config'
 import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
+import { addChatCloudLog } from './add-chat-cloud-log'
 import { addChatMessages } from './add-chat-messages'
 import { addChatProposalCards } from './add-chat-proposal-cards'
 import { addChatRooms } from './add-chat-rooms'
@@ -671,6 +672,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Each proposal is also a card in the first chat room.
   runStep('add_chat_proposal_cards', 'Adding proposal cards to the chat', () =>
     addChatProposalCards(rawDb),
+  )
+
+  // The chat's bridge to the church's encrypted cloud log (CH-246).
+  runStep('add_chat_cloud_log', 'Adding the chat cloud log bridge', () =>
+    addChatCloudLog(rawDb),
   )
 
   // The names gallery files were uploaded with.
