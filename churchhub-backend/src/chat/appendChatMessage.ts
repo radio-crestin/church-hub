@@ -5,7 +5,7 @@ import type { SyncCaller } from '../sync/types'
 import { publishChatNotice } from './chatNotices'
 import { capChatLog } from './capChatLog'
 import { chatPageKey, firstSeqOf } from './chatPageKey'
-import { loadChatTail, rememberChatTail } from './chatTailCache'
+import { chatTailGeneration, loadChatTail, rememberChatTail } from './chatTailCache'
 import { CHAT_PAGE_MAX_CHARS, CHAT_PAGE_MAX_MESSAGES } from './constants'
 import type { ChatMessageRef, ChatPage, ChatTail } from './types'
 import { writeChatPage } from './writeChatPage'
@@ -97,12 +97,13 @@ export async function appendChatMessage(
       at: now,
     }
     const next = withMessage(who.churchId, tail, message)
+    const since = chatTailGeneration()
     const etag = await writeChatPage(store, next.key, next.page, next.etag)
     if (etag !== null) {
       // A new page is where the log grows past its size cap.
       const capped = next.etag === null ? await capChatLog(store, who.churchId) : new Set<string>()
       const keys = next.keys.filter((key) => !capped.has(key))
-      rememberChatTail(who.churchId, { keys, page: next.page, etag })
+      rememberChatTail(who.churchId, { keys, page: next.page, etag }, since)
       await publishChatNotice(hub, who.churchId)
       return { seq: message.seq, at: now, duplicate: false }
     }

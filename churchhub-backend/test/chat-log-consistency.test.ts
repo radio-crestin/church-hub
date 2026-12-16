@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { chatPageKey } from '../src/chat/chatPageKey'
-import { forgetChatTail, loadChatTail, rememberChatTail } from '../src/chat/chatTailCache'
+import { chatTailGeneration, forgetChatTail, loadChatTail, rememberChatTail } from '../src/chat/chatTailCache'
 import { readChatPage } from '../src/chat/readChatPage'
 import type { ChatPage } from '../src/chat/types'
 import { writeChatPage } from '../src/chat/writeChatPage'
@@ -124,10 +124,20 @@ describe('the tail cache', () => {
       page: { messages: [], lastSeq, carried: [], closed: false },
       etag: `"${lastSeq}"`,
     })
-    rememberChatTail(churchId, tail(2))
-    rememberChatTail(churchId, tail(1))
+    rememberChatTail(churchId, tail(2), chatTailGeneration())
+    rememberChatTail(churchId, tail(1), chatTailGeneration())
     const kept = await loadChatTail(createSyncStore(live.env), churchId)
     expect(kept.page?.lastSeq).toBe(2)
+  })
+
+  test('a write that a clear overtook leaves no stale tail behind', async () => {
+    const churchId = `overtaken-${messageId()}`
+    const since = chatTailGeneration()
+    forgetChatTail(churchId)
+    const page = { messages: [], lastSeq: 9, carried: [], closed: false }
+    rememberChatTail(churchId, { keys: [chatPageKey(churchId, 1)], page, etag: '"9"' }, since)
+    const read = await loadChatTail(createSyncStore(live.env), churchId)
+    expect(read.page).toBeNull()
   })
 })
 

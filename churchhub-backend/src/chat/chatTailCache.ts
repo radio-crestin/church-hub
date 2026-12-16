@@ -79,9 +79,15 @@ export function loadChatTail(
   return read
 }
 
-/** The tail this process just wrote (kept only when it is the newest seen). */
-export function rememberChatTail(churchId: string, tail: ChatTail): void {
-  keep(churchId, tail, Date.now())
+/** Taken before a write: rememberChatTail drops its tail if the cache was forgotten since. */
+export const chatTailGeneration = (): number => generation
+
+/**
+ * The tail this process just wrote, kept only when it is the newest seen
+ * and nothing (a clear, a notice) dropped the cache since `since`.
+ */
+export function rememberChatTail(churchId: string, tail: ChatTail, since: number): void {
+  if (generation === since) keep(churchId, tail, Date.now())
 }
 
 /** Drops the church's tail, and the reads under way: it changed elsewhere. */

@@ -64,8 +64,8 @@ async function chatCaller(c: ChatContext, permission: string, { limited = true }
  */
 chat.post('/chat/churches/:churchId/messages', async (c) => {
   const { hub, store, who } = await chatCaller(c, CHAT_USE_PERMISSION)
-  await refuseOverChatLimit(c, c.env.CHAT_CHURCH_RATE_LIMITER, `chat:${who.churchId}`)
   const input = parseChatAppend(await readJsonBody(c, CHAT_APPEND_MAX_BYTES))
+  await refuseOverChatLimit(c, c.env.CHAT_CHURCH_RATE_LIMITER, `chat:${who.churchId}`)
   const stored = await appendChatMessage(store, hub, who, input)
   return c.json(stored, stored.duplicate ? 200 : 201)
 })
