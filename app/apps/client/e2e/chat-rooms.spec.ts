@@ -76,6 +76,22 @@ async function write(page: Page, text: string) {
 const message = (page: Page, text: string) =>
   page.getByTestId('chat-message').filter({ hasText: text })
 
+async function addUser(
+  request: APIRequestContext,
+  permissions: string[] = [...WORSHIP_TEAM_ACCOUNT.permissions],
+) {
+  const created = await request.post('/api/users', {
+    data: {
+      name: `E2E Rooms ${permissions.join(' ')} ${Date.now()}`,
+      permissions,
+    },
+  })
+  expect(created.ok()).toBe(true)
+  const { data } = await created.json()
+  createdUsers.push(data.user.id)
+  return { name: data.user.name as string, token: data.token as string }
+}
+
 /** A device on the church network, signed in with the user's link. */
 async function signIn(
   browser: Browser,
@@ -93,186 +109,152 @@ async function signIn(
   return page
 }
 
-test('a manager makes, switches, renames and deletes a room; messages stay in their room', async ({
-  page,
-  request,
-}) => {
-  const other = await ownRoom(request, 'E2E Choir')
-  const name = `E2E Youth ${Date.now()}`
-  await page.goto('/chat')
-  await page.getByTestId('chat-room-new').click()
-  await page.getByTestId('chat-room-name-input').fill(name)
-  await page.getByTestId('chat-room-name-save').click()
-  await expect(page.getByTestId('chat-room-name-modal')).toBeHidden()
-  await expectRoomOpen(page, name)
-  const made = (await (await request.get('/api/chat/rooms')).json()).data.find(
-    (room: ChatRoom) => room.name === name,
-  )
-  rooms.push(made)
-
-  const text = `For the youth ${Date.now()}`
-  await write(page, text)
-  await expect(message(page, text)).toHaveAttribute('data-mine', 'true')
-
-  await roomTab(page, other.name).click()
-  await expectRoomOpen(page, other.name)
-  await expect(message(page, text)).toHaveCount(0)
-  await roomTab(page, name).click()
-  await expect(message(page, text)).toBeVisible()
-
-  const renamed = `${name} group`
-  await roomAction(page, 'rename')
-  await expect(page.getByTestId('chat-room-name-input')).toHaveValue(name)
-  await page.getByTestId('chat-room-name-input').fill(renamed)
-  await page.getByTestId('chat-room-name-save').click()
-  await expectRoomOpen(page, renamed)
-  await expect(roomTab(page, name)).toHaveCount(0)
-
-  await roomAction(page, 'delete')
-  const confirm = page.getByTestId('chat-room-confirm')
-  await expect(confirm).toContainText(`Delete “${renamed}”?`)
-  await confirm.getByRole('button', { name: 'Delete room' }).click()
-  await expect(roomTab(page, renamed)).toHaveCount(0)
-  await expect(page.getByRole('tab', { selected: true })).toHaveCount(1)
-})
-
-test('clearing empties only the open room, after a confirm', async ({
-  page,
-  request,
-}) => {
-  const cleared = await ownRoom(request, 'E2E Clear')
-  const kept = await ownRoom(request, 'E2E Keep')
-  const goes = `Goes ${Date.now()}`
-  const stays = `Stays ${Date.now()}`
-  await post(request, cleared.id, goes)
-  await post(request, kept.id, stays)
-
-  await page.goto('/chat')
-  await roomTab(page, cleared.name).click()
-  await expect(message(page, goes)).toBeVisible()
-
-  await roomAction(page, 'clear')
-  const confirm = page.getByTestId('chat-room-confirm')
-  await expect(confirm).toContainText(
-    'Every message in this room is deleted for everyone.',
-  )
-  await confirm.getByRole('button', { name: 'Cancel' }).click()
-  await expect(confirm).toBeHidden()
-  await expect(message(page, goes)).toBeVisible()
-
-  await roomAction(page, 'clear')
-  await confirm.getByRole('button', { name: 'Clear messages' }).click()
-  await expect(message(page, goes)).toHaveCount(0)
-  await expect(page.getByText('No messages yet.')).toBeVisible()
-
-  await roomTab(page, kept.name).click()
-  await expect(message(page, stays)).toBeVisible()
-})
-
-test('another page sees a room cleared and a new room, live', async ({
+test('a manager makes, switches, renames, deletes and clears rooms, live on another page; without chat.manage the rooms switch but nothing else shows', async ({
   page,
   browser,
   request,
 }) => {
-  const room = await ownRoom(request, 'E2E Live clear')
-  const text = `Before the clear ${Date.now()}`
-  await post(request, room.id, text)
-  const singer = await addUser(request)
-  const singerPage = await signIn(browser, singer.token)
-  try {
-    await singerPage.goto(`${lanBaseUrl()}/chat`)
-    await roomTab(singerPage, room.name).click()
-    await expect(message(singerPage, text)).toBeVisible()
+  await test.step('a manager makes, switches, renames and deletes a room; messages stay in their room', async () => {
+    const other = await ownRoom(request, 'E2E Choir')
+    const name = `E2E Youth ${Date.now()}`
+    await page.goto('/chat')
+    await page.getByTestId('chat-room-new').click()
+    await page.getByTestId('chat-room-name-input').fill(name)
+    await page.getByTestId('chat-room-name-save').click()
+    await expect(page.getByTestId('chat-room-name-modal')).toBeHidden()
+    await expectRoomOpen(page, name)
+    const made = (
+      await (await request.get('/api/chat/rooms')).json()
+    ).data.find((room: ChatRoom) => room.name === name)
+    rooms.push(made)
+
+    const text = `For the youth ${Date.now()}`
+    await write(page, text)
+    await expect(message(page, text)).toHaveAttribute('data-mine', 'true')
+
+    await roomTab(page, other.name).click()
+    await expectRoomOpen(page, other.name)
+    await expect(message(page, text)).toHaveCount(0)
+    await roomTab(page, name).click()
+    await expect(message(page, text)).toBeVisible()
+
+    const renamed = `${name} group`
+    await roomAction(page, 'rename')
+    await expect(page.getByTestId('chat-room-name-input')).toHaveValue(name)
+    await page.getByTestId('chat-room-name-input').fill(renamed)
+    await page.getByTestId('chat-room-name-save').click()
+    await expectRoomOpen(page, renamed)
+    await expect(roomTab(page, name)).toHaveCount(0)
+
+    await roomAction(page, 'delete')
+    const confirm = page.getByTestId('chat-room-confirm')
+    await expect(confirm).toContainText(`Delete “${renamed}”?`)
+    await confirm.getByRole('button', { name: 'Delete room' }).click()
+    await expect(roomTab(page, renamed)).toHaveCount(0)
+    await expect(page.getByRole('tab', { selected: true })).toHaveCount(1)
+  })
+
+  await test.step('clearing empties only the open room, after a confirm', async () => {
+    const cleared = await ownRoom(request, 'E2E Clear')
+    const kept = await ownRoom(request, 'E2E Keep')
+    const goes = `Goes ${Date.now()}`
+    const stays = `Stays ${Date.now()}`
+    await post(request, cleared.id, goes)
+    await post(request, kept.id, stays)
 
     await page.goto('/chat')
-    await roomTab(page, room.name).click()
+    await roomTab(page, cleared.name).click()
+    await expect(message(page, goes)).toBeVisible()
+
     await roomAction(page, 'clear')
-    await page
-      .getByTestId('chat-room-confirm')
-      .getByRole('button', { name: 'Clear messages' })
-      .click()
-    await expect(message(singerPage, text)).toHaveCount(0)
+    const confirm = page.getByTestId('chat-room-confirm')
+    await expect(confirm).toContainText(
+      'Every message in this room is deleted for everyone.',
+    )
+    await confirm.getByRole('button', { name: 'Cancel' }).click()
+    await expect(confirm).toBeHidden()
+    await expect(message(page, goes)).toBeVisible()
 
-    const added = await ownRoom(request, 'E2E Live new')
-    await expect(roomTab(singerPage, added.name)).toBeVisible()
-  } finally {
-    await singerPage.context().close()
-  }
-})
+    await roomAction(page, 'clear')
+    await confirm.getByRole('button', { name: 'Clear messages' }).click()
+    await expect(message(page, goes)).toHaveCount(0)
+    await expect(page.getByText('No messages yet.')).toBeVisible()
 
-async function addUser(
-  request: APIRequestContext,
-  permissions: string[] = [...WORSHIP_TEAM_ACCOUNT.permissions],
-) {
-  const created = await request.post('/api/users', {
-    data: {
-      name: `E2E Rooms ${permissions.join(' ')} ${Date.now()}`,
-      permissions,
-    },
+    await roomTab(page, kept.name).click()
+    await expect(message(page, stays)).toBeVisible()
   })
-  expect(created.ok()).toBe(true)
-  const { data } = await created.json()
-  createdUsers.push(data.user.id)
-  return { name: data.user.name as string, token: data.token as string }
-}
 
-test('without chat.manage, the rooms switch but nothing else shows', async ({
-  browser,
-  request,
-}) => {
-  const room = await ownRoom(request, 'E2E Singer room')
+  // A singer of the worship team: chat.use, not chat.manage.
   const singer = await addUser(request)
   const desk = await signIn(browser, singer.token)
   try {
-    await desk.goto(`${lanBaseUrl()}/chat`)
-    await roomTab(desk, room.name).click()
-    await expectRoomOpen(desk, room.name)
-    await expect(desk.getByTestId('chat-room-new')).toHaveCount(0)
-    await expect(desk.getByTestId('chat-room-menu')).toHaveCount(0)
-    await write(desk, `A singer writes ${Date.now()}`)
+    await test.step('another page sees a room cleared and a new room, live', async () => {
+      const room = await ownRoom(request, 'E2E Live clear')
+      const text = `Before the clear ${Date.now()}`
+      await post(request, room.id, text)
+      await desk.goto(`${lanBaseUrl()}/chat`)
+      await roomTab(desk, room.name).click()
+      await expect(message(desk, text)).toBeVisible()
+
+      await page.goto('/chat')
+      await roomTab(page, room.name).click()
+      await roomAction(page, 'clear')
+      await page
+        .getByTestId('chat-room-confirm')
+        .getByRole('button', { name: 'Clear messages' })
+        .click()
+      await expect(message(desk, text)).toHaveCount(0)
+
+      const added = await ownRoom(request, 'E2E Live new')
+      await expect(roomTab(desk, added.name)).toBeVisible()
+    })
+
+    await test.step('without chat.manage, the rooms switch but nothing else shows', async () => {
+      const room = await ownRoom(request, 'E2E Singer room')
+      await desk.goto(`${lanBaseUrl()}/chat`)
+      await roomTab(desk, room.name).click()
+      await expectRoomOpen(desk, room.name)
+      await expect(desk.getByTestId('chat-room-new')).toHaveCount(0)
+      await expect(desk.getByTestId('chat-room-menu')).toHaveCount(0)
+      await write(desk, `A singer writes ${Date.now()}`)
+
+      await desk.setViewportSize(PHONE)
+      await desk.reload()
+      await expect(roomTab(desk, room.name)).toBeVisible()
+      await expect(desk.getByTestId('chat-room-menu-compact')).toHaveCount(0)
+      await expect(desk.getByTestId('chat-notify-button')).toBeVisible()
+    })
   } finally {
     await desk.context().close()
   }
-  const phone = await signIn(browser, singer.token, PHONE)
-  try {
-    await phone.goto(`${lanBaseUrl()}/chat`)
-    await expect(roomTab(phone, room.name)).toBeVisible()
-    await expect(phone.getByTestId('chat-room-menu-compact')).toHaveCount(0)
-    await expect(phone.getByTestId('chat-notify-button')).toBeVisible()
-  } finally {
-    await phone.context().close()
-  }
-})
 
-test('on a phone, the rooms are tabs that scroll; a room is made from the ⋯ menu', async ({
-  page,
-  request,
-}) => {
-  const room = await ownRoom(request, 'E2E Phone')
-  const text = `On the phone ${Date.now()}`
-  await post(request, room.id, text)
-  await page.setViewportSize(PHONE)
-  await page.goto('/chat')
-  // The bar's controls fold into one menu, 44px to touch.
-  await expect(page.getByTestId('chat-room-menu')).toBeHidden()
-  await expect(page.getByTestId('chat-room-new')).toBeHidden()
-  await roomTab(page, room.name).click()
-  await expectRoomOpen(page, room.name)
-  await expect(roomTab(page, room.name)).toBeInViewport()
-  await expect(message(page, text)).toBeVisible()
+  await test.step('on a phone, the rooms are tabs that scroll; a room is made from the ⋯ menu', async () => {
+    const room = await ownRoom(request, 'E2E Phone')
+    const text = `On the phone ${Date.now()}`
+    await post(request, room.id, text)
+    await page.setViewportSize(PHONE)
+    await page.goto('/chat')
+    // The bar's controls fold into one menu, 44px to touch.
+    await expect(page.getByTestId('chat-room-menu')).toBeHidden()
+    await expect(page.getByTestId('chat-room-new')).toBeHidden()
+    await roomTab(page, room.name).click()
+    await expectRoomOpen(page, room.name)
+    await expect(roomTab(page, room.name)).toBeInViewport()
+    await expect(message(page, text)).toBeVisible()
 
-  const name = `E2E Phone new ${Date.now()}`
-  await page.getByTestId('chat-room-menu-compact').click()
-  await page.getByTestId('chat-room-new-item').click()
-  await page.getByTestId('chat-room-name-input').fill(name)
-  await page.getByTestId('chat-room-name-save').click()
-  await expectRoomOpen(page, name)
-  // The newest room is the last tab, scrolled into view.
-  await expect(roomTab(page, name)).toBeInViewport()
-  const made = (await (await request.get('/api/chat/rooms')).json()).data.find(
-    (candidate: ChatRoom) => candidate.name === name,
-  )
-  rooms.push(made)
+    const name = `E2E Phone new ${Date.now()}`
+    await page.getByTestId('chat-room-menu-compact').click()
+    await page.getByTestId('chat-room-new-item').click()
+    await page.getByTestId('chat-room-name-input').fill(name)
+    await page.getByTestId('chat-room-name-save').click()
+    await expectRoomOpen(page, name)
+    // The newest room is the last tab, scrolled into view.
+    await expect(roomTab(page, name)).toBeInViewport()
+    const made = (
+      await (await request.get('/api/chat/rooms')).json()
+    ).data.find((candidate: ChatRoom) => candidate.name === name)
+    rooms.push(made)
+  })
 })
 
 test('a guest opens the secret link, writes as a guest, and is refused once it is revoked', async ({
