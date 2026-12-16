@@ -47,7 +47,8 @@ const PRIMARY = `${TARGET} bg-primary text-white active:bg-primary/90`
  * What is live at the bottom of a phone, in one low row: a small picture of
  * it (a tap opens the control room) and its kind's icon (a tap opens it,
  * its name spoken and shown as a tooltip), then hide, previous and next
- * under the thumb, next the biggest. The same row on every page, its own
+ * under the thumb, previous and next as tall as the row allows and next the
+ * widest: it takes the row's free room. The same row on every page, its own
  * controls or the live strip.
  */
 export function PhoneLiveBar({
@@ -59,8 +60,8 @@ export function PhoneLiveBar({
   const { t } = useTranslation(['bible', 'songs'])
   const { data: state } = usePresentationState()
   const content = state && !state.isHidden ? state.temporaryContent : null
-  // A waiting verse's Show takes the row's free room, its word shown while it
-  // fits; otherwise the free room is left before the controls.
+  // Next takes the row's free room; a waiting verse's Show takes it instead,
+  // its word shown while it fits, and Next keeps a fixed width beside it.
   const showsWaiting = !!controls?.visibility.project
 
   return (
@@ -69,7 +70,7 @@ export function PhoneLiveBar({
       className="flex items-center gap-1.5 px-3 py-1 bg-panel border-t border-line"
     >
       {showsThumbnail && content && <LiveThumbnailButton testId={testId} />}
-      <div className={`flex min-w-0 ${showsWaiting ? '' : 'flex-1'}`}>
+      <div className={`flex min-w-0 ${controls ? '' : 'flex-1'}`}>
         {content && (
           <ContentTypeButton
             temporaryContent={content}
@@ -79,9 +80,7 @@ export function PhoneLiveBar({
         )}
       </div>
       {controls && (
-        <div
-          className={`flex min-w-0 items-center gap-1.5 ${showsWaiting ? 'flex-1' : 'shrink-0'}`}
-        >
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <VisibilityButton testId={testId} visibility={controls.visibility} />
           <button
             type="button"
@@ -90,7 +89,7 @@ export function PhoneLiveBar({
             aria-label={t('controls.prev')}
             title={t('controls.prev')}
             data-testid={`${testId}-prev`}
-            className={`${SECONDARY} h-12 w-12`}
+            className={`${SECONDARY} h-13 w-14`}
           >
             <ChevronLeft size={24} strokeWidth={1.75} />
           </button>
@@ -101,7 +100,7 @@ export function PhoneLiveBar({
             aria-label={t('controls.next')}
             title={t('controls.next')}
             data-testid={`${testId}-next`}
-            className={`${PRIMARY} h-13 w-14`}
+            className={`${PRIMARY} h-13 ${showsWaiting ? 'w-16' : 'min-w-16 flex-1'}`}
           >
             <ChevronRight size={26} strokeWidth={2} />
           </button>
