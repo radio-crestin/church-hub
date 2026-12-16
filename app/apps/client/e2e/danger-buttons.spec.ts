@@ -4,9 +4,10 @@ import { setAppLanguage } from './helpers/app-language'
 import { contrastRatio } from './helpers/contrast'
 
 /**
- * Destructive actions are drawn in the `danger` token in both themes: the
- * button confirming one is a solid `danger-fill` with white text, and a
- * trash icon turns `danger` on hover. Neither is the projector's red.
+ * Destructive actions and errors are drawn in the `danger` token in both
+ * themes: the button confirming one is a solid `danger-fill` with white text,
+ * a trash icon turns `danger` on hover, and a field error is `danger` text.
+ * None is the projector's red.
  */
 
 type Theme = 'light' | 'dark'
@@ -80,5 +81,26 @@ for (const theme of ['light', 'dark'] as const) {
     } finally {
       await request.delete(`/api/categories/${categoryId}`)
     }
+  })
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`a field error uses the danger token in the ${theme} theme`, async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await setTheme(page, theme)
+    await page.goto('/settings/sidebar')
+    await expect(page.locator('html')).toHaveClass(new RegExp(theme))
+    const danger = await tokenColour(page, 'danger')
+
+    await page.getByRole('button', { name: 'Add custom page' }).click()
+    const dialog = page.locator('dialog[open]')
+    await dialog.getByRole('button', { name: 'Add page' }).click()
+    const error = dialog.getByText('Enter a title.')
+    await expect(error).toBeVisible()
+    expect(await style(error, 'color')).toBe(danger)
+    const panel = await style(dialog, 'backgroundColor')
+    expect(contrastRatio(danger, panel)).toBeGreaterThanOrEqual(4.5)
   })
 }
