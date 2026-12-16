@@ -19,3 +19,7 @@ export const CHAT_KEY_ID_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/
 export const CHAT_USE_PERMISSION = 'chat.use'
 /** Clearing the church's chat. */
 export const CHAT_MANAGE_PERMISSION = 'chat.manage'
+/** Messages a church takes a minute, from all its devices together (429 past it). */
+export const CHAT_CHURCH_APPENDS_PER_MINUTE = 120
+/** What a church's log keeps at most: past it, its oldest pages go, never the newest. */
+export const CHAT_CHURCH_MAX_BYTES = 100 * 1024 * 1024

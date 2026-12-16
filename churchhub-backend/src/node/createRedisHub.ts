@@ -83,6 +83,10 @@ export function createRedisHub(
         }
       }
     },
+    // The subscribes made so far have reached Redis (or failed, logged).
+    async subscribed() {
+      await queue
+    },
     async publish(channel, message) {
       await redis.publish(PUBSUB_PREFIX + channel, message)
     },

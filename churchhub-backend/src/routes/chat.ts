@@ -50,7 +50,7 @@ async function chatCaller(c: ChatContext, permission: string, { limited = true }
   if (!hub) throw new SyncError(503, 'not_available', 'The chat log needs the Node runtime')
   const store = createSyncStore(c.env)
   const { who, church } = await readCaller(c, store, { read: readCachedChurch })
-  if (limited) await refuseOverChatLimit(c, who.deviceId)
+  if (limited) await refuseOverChatLimit(c, c.env.CHAT_RATE_LIMITER, `chat:${who.deviceId}`)
   if (church.state.chatLog !== true) {
     throw new SyncError(403, 'chat_not_enabled', 'Cloud chat is not enabled for this church')
   }
@@ -58,29 +58,35 @@ async function chatCaller(c: ChatContext, permission: string, { limited = true }
   return { hub, store, who }
 }
 
-/** POST /chat/churches/:churchId/messages: appends a message (201), or finds its resend (200). */
+/**
+ * POST /chat/churches/:churchId/messages: appends a message (201), or
+ * finds its resend (200); 120 a minute per church, all its devices together.
+ */
 chat.post('/chat/churches/:churchId/messages', async (c) => {
   const { hub, store, who } = await chatCaller(c, CHAT_USE_PERMISSION)
+  await refuseOverChatLimit(c, c.env.CHAT_CHURCH_RATE_LIMITER, `chat:${who.churchId}`)
   const input = parseChatAppend(await readJsonBody(c, CHAT_APPEND_MAX_BYTES))
   const stored = await appendChatMessage(store, hub, who, input)
   return c.json(stored, stored.duplicate ? 200 : 201)
 })
 
 /**
- * GET /chat/churches/:churchId/messages?after&wait: the messages after
- * seq `after`. With `wait` (seconds), when there is nothing new it waits
- * that long for a change (a message, a clear), then answers what is there,
- * checking the caller again first (a device removed meanwhile gets 401).
+ * GET /chat/churches/:churchId/messages?after&wait&oldestSeq: the messages
+ * after seq `after`. With `wait` (seconds), when there is nothing new (no
+ * message, and no clear since the device's `oldestSeq`) it waits that long
+ * for a change, then answers what is there, checking the caller again
+ * first (a device removed meanwhile gets 401).
  */
 chat.get('/chat/churches/:churchId/messages', async (c) => {
   const { hub, store, who } = await chatCaller(c, CHAT_USE_PERMISSION)
-  const { after, waitMs } = readChatListQuery((name) => c.req.query(name))
+  const { after, waitMs, oldestSeq } = readChatListQuery((name) => c.req.query(name))
   if (waitMs === 0) return c.json(await listChatMessages(store, who.churchId, after))
   // Following before reading: a message in between still wakes it.
-  const watch = watchChat(hub, who.churchId)
+  const watch = await watchChat(hub, who.churchId)
   try {
     const now = await listChatMessages(store, who.churchId, after)
-    if (now.messages.length > 0 || now.cursor !== after) return c.json(now)
+    const cleared = oldestSeq !== null && now.oldestSeq > oldestSeq
+    if (now.messages.length > 0 || now.cursor !== after || cleared) return c.json(now)
     await watch.wait(waitMs, c.req.raw.signal)
     await chatCaller(c, CHAT_USE_PERMISSION, { limited: false })
     return c.json(await listChatMessages(store, who.churchId, after))
