@@ -5,12 +5,20 @@ import {
 } from '../service/sync/cloud/deviceLoginLimiter'
 import { openDeviceSession } from '../service/sync/cloud/deviceSessions'
 import { identifyCloudDevice } from '../service/sync/cloud/identifyCloudDevice'
-import { recallVerifiedDevice } from '../service/sync/cloud/verifiedDevices'
+import { OFFLINE_GRACE_MS } from '../service/sync/cloud/offlineGrace'
+import { verifiedDeviceWithin } from '../service/sync/cloud/verifiedDevices'
 import { getUserById } from '../service/users'
 import { ALL_PERMISSIONS } from '../service/users/types'
 import { authLogger } from '../utils/fileLogger'
 import { getRequestPeer } from '../utils/request-peer'
 import { toErrorMessage } from '../utils/toErrorMessage'
+
+/**
+ * A device the sync service confirmed this recently signs in without asking
+ * it again (a phone that joined restarts the app and signs in once more at
+ * once); its session asks the service every 30 s all the same.
+ */
+const FRESH_MS = 30_000
 
 /**
  * POST /api/auth/device-login { token } → { data: user, token }
@@ -20,7 +28,8 @@ import { toErrorMessage } from '../utils/toErrorMessage'
  * sent back as `X-User-Auth` (a tunnel carries no cookies). The session
  * ends when the device is revoked (deviceSessions). While the service
  * doesn't answer, a token it confirmed lately still signs in
- * (verifiedDevices); any other answers 503 service_unreachable. A revoked token, an
+ * (verifiedDevices); any other answers 503 service_unreachable. A token it
+ * confirmed within FRESH_MS isn't asked of it again. A revoked token, an
  * unknown user or an inactive one is refused; five refusals a minute from
  * one address answer 429.
  */
@@ -40,13 +49,13 @@ export async function handleDeviceLogin(req: Request): Promise<Response> {
   if (typeof body?.token !== 'string' || !body.token) {
     return Response.json({ error: 'Missing token' }, { status: 400 })
   }
-  let owner: Awaited<ReturnType<typeof identifyCloudDevice>>
+  let owner = verifiedDeviceWithin(body.token, FRESH_MS)
   try {
-    owner = await identifyCloudDevice(body.token)
+    owner ??= await identifyCloudDevice(body.token)
   } catch (error) {
     // Through an outage, a device the service confirmed lately still signs in.
     owner = isServiceUnreachable(error)
-      ? recallVerifiedDevice(body.token)
+      ? verifiedDeviceWithin(body.token, OFFLINE_GRACE_MS)
       : null
     if (!owner) {
       authLogger.warn('Device login: sync service unreachable', {

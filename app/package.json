@@ -93,5 +93,8 @@
   },
   "trustedDependencies": [
     "audify"
-  ]
+  ],
+  "patchedDependencies": {
+    "werift@0.22.9": "patches/werift@0.22.9.patch"
+  }
 }
