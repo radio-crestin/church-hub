@@ -8,6 +8,7 @@ import {
 import { setStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import { settleWithin } from '~/utils/settleWithin'
+import { timeJoinStep } from '~/utils/timeJoinStep'
 import type { ChurchBinding } from './churchBinding'
 import { deviceLogin } from './deviceLogin'
 
@@ -72,17 +73,20 @@ async function openAndSignIn(
 ): Promise<Tunnel | null> {
   let tunnel: Tunnel
   try {
-    tunnel = await openWhileAnnounced({
-      relay: binding.relayUrl,
-      room,
-    })
+    tunnel = await timeJoinStep('tunnel open', () =>
+      openWhileAnnounced({ relay: binding.relayUrl, room }),
+    )
   } catch (error) {
     logger.info('The church computer is not reachable over WebRTC', error)
     return null
   }
   try {
     const send = (request: Request) => tunnelFetch(tunnel, request, null)
-    setStoredUserToken(await deviceLogin(send, binding.token))
+    setStoredUserToken(
+      await timeJoinStep('signed in on the computer', () =>
+        deviceLogin(send, binding.token),
+      ),
+    )
     return tunnel
   } catch (error) {
     logger.warn('The church computer refused this device', error)

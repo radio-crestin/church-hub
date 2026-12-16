@@ -59,6 +59,7 @@ import { ErrorBoundary } from './ui/error-boundary'
 import NotFound from './ui/NotFound'
 import { captureActivity } from './utils/activity-logger'
 import { getServerConfig, restartServer } from './utils/tauri-commands'
+import { timeJoinStep } from './utils/timeJoinStep'
 
 const router = createRouter({
   routeTree,
@@ -358,17 +359,21 @@ async function runMobileStartup(): Promise<void> {
   updateLoadingMessage(startupText('connecting'))
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
   const joinedByInvite = joinedDevice(apiUrl) !== null
-  await reachComputer(apiUrl, { startOverOnClose: joinedByInvite })
+  await timeJoinStep('start: computer reached', () =>
+    reachComputer(apiUrl, { startOverOnClose: joinedByInvite }),
+  )
   // Joined by an invite: signed in as its device's user, as the web app is.
-  await signInJoinedPhone(apiUrl)
-  const result = await pollServerHealth(apiUrl, {
-    fetchFn: apiFetch,
-    retryDelayMs,
-    unreachableBudgetMs: PHONE_UNREACHABLE_BUDGET_MS,
-  })
+  await timeJoinStep('start: signed in', () => signInJoinedPhone(apiUrl))
+  const result = await timeJoinStep('start: computer ready', () =>
+    pollServerHealth(apiUrl, {
+      fetchFn: apiFetch,
+      retryDelayMs,
+      unreachableBudgetMs: PHONE_UNREACHABLE_BUDGET_MS,
+    }),
+  )
 
   if (result.status === 'ready') {
-    await showApp()
+    await timeJoinStep('start: app shown', () => showApp())
     return
   }
 

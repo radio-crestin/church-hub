@@ -1,11 +1,15 @@
 import { createUnframer, sendFramed } from './framing'
 import type { ComputerMessage, PhoneMessage } from './tunnelProtocol'
 import { log } from '../../utils/fileLogger'
+import { createLogger } from '../../utils/logger'
 
 const logger = {
   warn: (msg: string, data?: unknown) =>
     log('remote-access', 'warn', msg, data),
 }
+
+/** DEBUG=true: how long each tunneled request took here. */
+const timing = createLogger('timing:tunnel')
 
 /**
  * The largest body a tunnel carries: it travels whole, as base64 JSON, so
@@ -77,6 +81,7 @@ export function createTunnelSession(
     const headers = message.headers.filter(
       ([name]) => !DROPPED_HEADERS.has(name.toLowerCase()),
     )
+    const start = performance.now()
     const response = await target.fetch(url, {
       method: message.method,
       headers,
@@ -100,6 +105,9 @@ export function createTunnelSession(
       headers: responseHeaders,
       body: toBase64(new Uint8Array(await response.arrayBuffer())),
     })
+    timing.debug(
+      `${message.method} ${url.pathname} ${response.status} in ${Math.round(performance.now() - start)} ms`,
+    )
   }
 
   const openSocket = (id: number, path: string) => {

@@ -1,5 +1,5 @@
 export {
-  clearApiUrl,
+  forgetComputer,
   getStoredApiUrl,
   isValidApiUrl,
   parseAuthUrl,
