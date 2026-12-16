@@ -1,3 +1,4 @@
+import { CHAT_CHURCH_APPENDS_PER_MINUTE } from '../chat/constants'
 import type { NodeSettings, RateLimitRule } from './types'
 
 /** The Worker's rate-limit bindings (wrangler.toml), calls a minute. */
@@ -12,6 +13,10 @@ const DEFAULT_PER_MINUTE = {
   SIGNAL_RATE_LIMITER: 300,
   // The church PC's live changes and lease renewals, per device; streams per IP.
   LIVE_RATE_LIMITER: 600,
+  // A device's chat calls: its messages, list calls and clears.
+  CHAT_RATE_LIMITER: 300,
+  // A church's chat messages, all its devices together.
+  CHAT_CHURCH_RATE_LIMITER: CHAT_CHURCH_APPENDS_PER_MINUTE,
 }
 
 export type RateLimiterName = keyof typeof DEFAULT_PER_MINUTE
