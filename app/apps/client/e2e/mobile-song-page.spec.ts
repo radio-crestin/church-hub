@@ -145,9 +145,21 @@ test.describe('A song on a phone', () => {
       expect(
         (next?.x ?? 0) - ((prev?.x ?? 0) + (prev?.width ?? 0)),
       ).toBeLessThanOrEqual(8)
+      // Previous and next as tall as the row allows, next much the widest:
+      // it takes the row's free room (CH-256).
       expect(prev?.height ?? 0).toBeGreaterThan(hide?.height ?? 0)
-      expect(next?.height ?? 0).toBeGreaterThan(prev?.height ?? 0)
+      expect(next?.height ?? 0).toBe(prev?.height ?? 0)
       expect(next?.height ?? 0).toBeGreaterThanOrEqual(52)
+      expect(prev?.width ?? 0).toBeGreaterThan(hide?.width ?? 0)
+      expect(next?.width ?? 0).toBeGreaterThanOrEqual((prev?.width ?? 0) + 24)
+      // The song's icon sits on the controls' filled background.
+      const fill = (id: string) =>
+        page
+          .getByTestId(id)
+          .evaluate((el) => getComputedStyle(el).backgroundColor)
+      expect(await fill('song-phone-content')).toBe(
+        await fill('song-phone-hide'),
+      )
       await expect(page.getByTestId('song-phone-hide')).toHaveAccessibleName(
         /Ascunde|Hide/,
       )
