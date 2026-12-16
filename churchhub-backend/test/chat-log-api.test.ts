@@ -215,6 +215,15 @@ describe('long poll', () => {
     expect(Date.now() - started).toBeLessThan(2_000)
   })
 
+  test('the church stays subscribed between a device’s polls, so no message falls between them', async () => {
+    const { churchId, member, other } = await chatChurch()
+    const waiting = list(churchId, other, '?wait=20')
+    await Bun.sleep(50)
+    await append(churchId, member)
+    await listed(await waiting)
+    expect(await live.env.SHARED_SCREENS_HUB!.viewers(`chat:${churchId}`)).toBe(1)
+  })
+
   test('with nothing new it answers empty once its wait is over', async () => {
     const { churchId, member } = await chatChurch()
     await append(churchId, member)
