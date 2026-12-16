@@ -1,6 +1,6 @@
 # Secrets at rest
 
-How the desktop server keeps saved passwords, API keys and tokens encrypted in its database, and what that means for backups, restores and downgrades.
+How the desktop server keeps saved passwords, API keys and tokens encrypted in its database, and what that means for backups, restores and downgrades; and why no backup holds the chat.
 Open this before you store a new secret, change backup or restore code, or help someone whose sign-ins vanished after a restore.
 
 ## The rule
@@ -103,7 +103,7 @@ It also seals the copies the app keeps next to `app.db`: `app-v<version>.db` fro
 
 - **Church Hub Cloud and Google Drive backups** are made from a copy with every secret taken out (`stripSecrets`, called by `backup/withoutSecrets.ts`): sign-ins are removed, keys and passwords emptied, and user and system tokens replaced by a `stripped:<row>` marker. The copy is then compacted, so no freed page keeps one. It records the features it left out in `secret_store_reset_features`, so a restore lists them.
 - **Cloud sync** uploads songs, schedules and the user list without tokens, never secrets.
-- **A backup saved on this computer** (a local backup or an export to a file) is a copy of `app.db`: it is the only full backup, its secrets sealed with this computer's key.
+- **A backup saved on this computer** (a local backup or an export to a file) is a copy of `app.db` without the chat (below): the only backup that keeps the secrets, sealed with this computer's key. It is cleaned and compacted in a temp file next to `app.db`, then copied to the folder the user chose (`backup/saveBackupCopy.ts`).
 
 The Backup page and both restore confirmations say so (`NotSavedInCloudNote`). `e2e/no-secrets-in-cloud.api.spec.ts` seeds every secret as a known value and checks that neither upload holds one, in plain text or sealed.
 
@@ -128,6 +128,16 @@ The Backup page and both restore confirmations say so (`NotSavedInCloudNote`). `
   The Backup page, and the Developer page where a database is imported, list what was reset until the user dismisses it. Each row links to the page where that feature is set up again (`GET /api/secret-store`, `DELETE /api/secret-store/reset-features`). A restore reloads the window on the page it ran from, so the list shows right away.
 
 Secrets stay on the computer that saved them, by decision: there is no passphrase export for moving them, and a local backup restored on another computer resets them like a cloud one. Setting the features up again takes a few minutes, while a portable secrets file would be one more thing to leak.
+
+## No backup holds the chat
+
+Every backup (local, an export to a file, Google Drive, Church Hub Cloud) leaves out the chat and the proposals: each `chat_*` table (rooms, messages, guest links) and `proposals` is emptied in the copy (`backup/withoutChat.ts`, called by `exportBackupCopy` and the cloud upload's `splitCopy`), and the copy is compacted, so no freed page keeps a message. Why:
+
+- **It is people's words, in plain text.** What the worship team, the control room and guests write to each other is personal, and it isn't sealed like a secret. A backup would carry it to a Drive account, a cloud bucket or a USB stick, out of the church computer's reach.
+- **It is meant to go.** Messages are kept 30 days and proposals one service day, then deleted (`startChatCleanup`, `startProposalCleanup`). Backups are kept for months, so a backup would keep every message far past that promise.
+- **There is nothing to restore.** An old conversation and proposals already answered are no use after a restore, and a guest link brought back from a backup could let a guest in again.
+
+A restore brings the chat back empty: the restored database has no chat rows, and the `add-chat-rooms` migration, run at every start and after every restore, gives it its first room, "General". The rooms the church added are made again, and the chat this computer had before the restore goes with the database the restore replaces. A backup made before v0.1.110 still holds its chat, and restores it. `e2e/no-chat-in-backups.api.spec.ts` seeds each chat table with a canary and checks that none of the four backups holds a row or the text, and that restoring a cloud and a local backup works, with an empty chat.
 
 ## Downgrades
 
