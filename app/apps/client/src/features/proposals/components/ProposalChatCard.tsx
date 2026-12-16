@@ -1,6 +1,7 @@
 import { Inbox } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { OpenProposalButton } from './OpenProposalButton'
 import { ProposalAnswerButtons } from './ProposalAnswerButtons'
 import { ProposalSummary } from './ProposalSummary'
 import { useProposalRole } from '../hooks/useProposalRole'
@@ -9,7 +10,8 @@ import type { ProposalCard } from '../types'
 
 /**
  * A proposal as a message in the chat: what was proposed and its note; while
- * it waits, the operator's answers; after, how it was answered.
+ * it waits, the operator's answers; after, how it was answered. Open (or a
+ * click on it) leads to the song or passage.
  */
 export function ProposalChatCard({ proposal }: { proposal: ProposalCard }) {
   const { t } = useTranslation('proposals')
@@ -45,10 +47,16 @@ export function ProposalChatCard({ proposal }: { proposal: ProposalCard }) {
       {canAnswer && live?.state === 'waiting' ? (
         <ProposalAnswerButtons proposal={live} />
       ) : (
-        <p className="text-xs text-fg-label" data-testid="proposal-state">
-          {t(`state.${shown.state}`)}
-          {answeredBy}
-        </p>
+        <div className="flex items-center gap-2">
+          <p
+            className="min-w-0 flex-1 text-xs text-fg-label"
+            data-testid="proposal-state"
+          >
+            {t(`state.${shown.state}`)}
+            {answeredBy}
+          </p>
+          <OpenProposalButton target={shown.target} />
+        </div>
       )}
     </div>
   )

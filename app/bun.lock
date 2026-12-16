@@ -185,6 +185,9 @@
   "trustedDependencies": [
     "audify",
   ],
+  "patchedDependencies": {
+    "werift@0.22.9": "patches/werift@0.22.9.patch",
+  },
   "overrides": {
     "@opentelemetry/core": "^2.8.0",
     "@protobufjs/utf8": "^1.1.1",

@@ -131,6 +131,46 @@ describe('a hosted room', () => {
     expect((await host(ROOM).offers(HOST_KEY)).status).toBe(200)
   })
 
+  describe("a host's held poll (?wait=)", () => {
+    const held = (wait: string) =>
+      call(`/signal/${ROOM}/offers?wait=${wait}`, undefined, HOST_KEY)
+
+    beforeEach(async () => {
+      await host(ROOM).register(HOST_KEY)
+    })
+
+    test('gives an offer that comes while it is held, at once', async () => {
+      const start = performance.now()
+      const res = held('5')
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      const sessionId = await listener(ROOM).offer()
+      expect(await (await res).json()).toEqual({
+        offers: [{ sessionId, offer: SDP }],
+        held: true,
+      })
+      expect(performance.now() - start).toBeLessThan(1000)
+    })
+
+    test('gives a pending offer without holding', async () => {
+      const sessionId = await listener(ROOM).offer()
+      const start = performance.now()
+      const { offers } = await (await held('5')).json()
+      expect(offers.map((o: { sessionId: string }) => o.sessionId)).toEqual([sessionId])
+      expect(performance.now() - start).toBeLessThan(200)
+    })
+
+    test('ends empty when the wait is over, saying it held', async () => {
+      const start = performance.now()
+      expect(await (await held('0.5')).json()).toEqual({ offers: [], held: true })
+      expect(performance.now() - start).toBeGreaterThanOrEqual(450)
+    })
+
+    test('without ?wait, or a wait that is no number, answers at once as before', async () => {
+      expect(await (await host(ROOM).offers(HOST_KEY)).json()).toEqual({ offers: [] })
+      expect(await (await held('soon')).json()).toEqual({ offers: [] })
+    })
+  })
+
   describe('to a listener, holding only the room id,', () => {
     beforeEach(async () => {
       await host(ROOM).register(HOST_KEY)

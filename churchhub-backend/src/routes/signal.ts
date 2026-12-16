@@ -8,6 +8,7 @@ import {
   roomRegistered,
   unregisterRoom,
 } from '../signal/hostSeen'
+import { heldOffers, holdMs } from '../signal/heldOffers'
 import { isHostedRoom } from '../signal/isHostedRoom'
 import { refuseOverLimit } from '../signal/refuseOverLimit'
 import {
@@ -162,9 +163,12 @@ signal.post('/signal/:secret/offer', async (c) => {
 
 /**
  * GET /signal/:secret/offers (host)
- * Takes the pending SDP offers.
+ * Takes the pending SDP offers. With `?wait=N` the request is held up to
+ * N seconds (8 at most) until an offer comes, and says so with
+ * `held: true`: the host then asks again at once. Without it, or on a relay
+ * from before, it answers at once and the host polls every few seconds.
  * Header, for a hosted room: Authorization: Bearer <hostKey>
- * Returns: { offers: Array<{ sessionId: string, offer: string }> }
+ * Returns: { offers: Array<{ sessionId: string, offer: string }>, held?: true }
  */
 signal.get('/signal/:secret/offers', async (c) => {
   const secret = roomSecret(c)
@@ -173,27 +177,8 @@ signal.get('/signal/:secret/offers', async (c) => {
   if (refused) return refused
   await markHostPolled(c, secret)
 
-  const pendingKey = `pending:${secret}`
-  const existing = await c.env.SIGNALING_KV.get(pendingKey)
-  if (!existing) return c.json({ offers: [] })
-
-  const pendingList: string[] = JSON.parse(existing)
-  const offers: Array<{ sessionId: string; offer: string }> = []
-
-  for (const sessionId of pendingList.slice(0, MAX_PENDING_OFFERS)) {
-    const data = await c.env.SIGNALING_KV.get(`offer:${secret}:${sessionId}`)
-    if (data) {
-      const parsed = JSON.parse(data)
-      offers.push({ sessionId, offer: parsed.offer })
-      // Delete consumed offer
-      await c.env.SIGNALING_KV.delete(`offer:${secret}:${sessionId}`)
-    }
-  }
-
-  // Clear pending list
-  await c.env.SIGNALING_KV.delete(pendingKey)
-
-  return c.json({ offers })
+  const offers = await heldOffers(c, secret)
+  return c.json(holdMs(c.req.query('wait')) ? { offers, held: true } : { offers })
 })
 
 /**
