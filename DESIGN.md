@@ -8,13 +8,15 @@ Open this before building or restyling any UI. The reference screens are on the 
 This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, built for an operator running a live service, often in a dim room.
 
 - **Restyle only.** The layout and features stay as they are: songs on the left, the preview in the middle, Bookmarks / History / Programs on the right, and the Bible search flow. A new screen follows the same structure.
-- **Colour has a job, or it isn't there.** There are only six hues:
+- **Colour has a job, or it isn't there.** There are only seven hues:
   - blue for the primary action and focus
   - red for what is on the projector now
   - gold for the musical key (gamă)
   - yellow for a bookmark
   - green for a healthy connection
   - orange for a warning: something needs the operator's attention before it works as expected (a song missing from a presentation, a reference that matches no verse, unsaved changes, a source that failed, a conflict). An icon, a short line of text or an outline, with the details in body text; a warning box is `bg-warning-tint` with a `border-warning/40` outline. Never for what is live (red), the key (gold), a bookmark (yellow) or an error that stopped an action (that says so in plain text)
+
+  - rose for danger: an action that deletes, clears, stops or signs out and can't be undone. A delete or stop icon button rests in grey and turns `danger` on hover (with a `bg-danger-tint` fill where it has a background); a menu item or text button that destroys is `danger` text; the button that confirms it in a dialog is `danger-fill` with white text. Rose, not the projector's red, so a delete button never reads as "on screen". Never for what is live (red), nor a warning that lets the operator go ahead (orange)
 
   Everything else is grey.
 - **No decoration:**
@@ -53,6 +55,9 @@ Both themes use the same names. The light values are darker so that every text r
 | `warning` | `#ff8a3d` | `#a84300` | Warning icon, text and outline (7.7:1 on panel dark, 6.1:1 light) |
 | `warning-tint` | `rgba(255,138,61,0.10)` | `rgba(168,67,0,0.08)` | Fill behind a warning box |
 | `warning-fill` | `#a84300` | `#a84300` | Solid fill of a button that goes ahead despite a warning, with white text (6.1:1) |
+| `danger` | `#fb7185` | `#be123c` | Destructive text, icon and outline: delete, clear, stop, sign out (6.7:1 on panel dark, 6.3:1 light; at least 5:1 on every surface) |
+| `danger-tint` | `rgba(251,113,133,0.10)` | `rgba(190,18,60,0.07)` | Hover fill behind a destructive icon button or menu item |
+| `danger-fill` | `#be123c` | `#be123c` | Solid fill of the button that confirms a destructive action, with white text (6.3:1) |
 | `ok` | `#30d158` | `#1f9d55` | Connected or active status dot |
 | `keycap-bg` | `rgba(255,255,255,0.06)` | `rgba(0,0,0,0.05)` | Shortcut keycaps |
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |

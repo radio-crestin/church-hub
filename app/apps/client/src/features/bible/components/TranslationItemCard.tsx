@@ -88,7 +88,7 @@ export function TranslationItemCard({
       <button
         type="button"
         onClick={onRemove}
-        className="p-2 text-fg-hint hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+        className="p-2 text-fg-hint hover:text-danger hover:bg-danger-tint rounded-lg transition-colors"
         title={t('common:buttons.remove')}
       >
         <X size={18} />

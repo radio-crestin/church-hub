@@ -186,7 +186,7 @@ function SortableBookmarkItem({
           e.stopPropagation()
           onRemove()
         }}
-        className="flex-shrink-0 p-1.5 text-fg-hint hover:text-red-500 dark:hover:text-red-400 rounded-r-lg transition-colors"
+        className="flex-shrink-0 p-1.5 text-fg-hint hover:text-danger rounded-r-lg transition-colors"
         title={t('bookmarks.remove')}
       >
         <XIcon size={14} strokeWidth={1.75} />
@@ -313,7 +313,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
               e.stopPropagation()
               onRemove()
             }}
-            className="flex-shrink-0 p-1.5 text-fg-hint hover:text-red-500 dark:hover:text-red-400 rounded-r-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+            className="flex-shrink-0 p-1.5 text-fg-hint hover:text-danger rounded-r-lg hover:bg-danger-tint transition-colors"
             title={t('bookmarks.deleteNote')}
           >
             <XIcon size={14} strokeWidth={1.75} />
