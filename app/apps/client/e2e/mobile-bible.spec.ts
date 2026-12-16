@@ -76,7 +76,7 @@ test.describe('The Bible on a phone', () => {
     await expect(page.getByTestId('mobile-live-strip')).toBeHidden()
     const thumbnail = page.getByTestId('bible-phone-live-thumbnail')
     await expect(thumbnail).toBeVisible()
-    await expect(thumbnail).toHaveAccessibleName('Deschide proiecția')
+    await expect(thumbnail).toHaveAccessibleName('Deschide pagina Proiecție')
     const barBox = await bar.boundingBox()
     const tabBarTop = (await page.getByTestId('mobile-tab-bar').boundingBox())
       ?.y
