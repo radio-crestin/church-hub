@@ -47,8 +47,8 @@ export function ConfirmModal({
 
   const confirmButtonClass =
     variant === 'danger'
-      ? 'bg-red-600 hover:bg-red-700 text-white'
-      : 'bg-primary hover:bg-indigo-700 text-white'
+      ? 'bg-danger-fill hover:bg-danger-fill/90 text-white'
+      : 'bg-primary hover:bg-primary/90 text-white'
 
   const handleBackdropMouseDown = (e: React.MouseEvent<HTMLDialogElement>) => {
     mouseDownTargetRef.current = e.target

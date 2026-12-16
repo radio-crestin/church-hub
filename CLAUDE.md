@@ -17,7 +17,7 @@ The project's rules for any agent working here: the principles, then the facts o
 ## Design
 Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like tool UI. Read it before you build or change any UI.
 - **Colour from the tokens only:**
-  - Use `bg-app`, `bg-panel`, `bg-field`, `bg-selected`, `border-line`, `text-fg`, `text-fg-hint`, `ring-live`, `text-key`, `text-bookmark` and `bg-primary`.
+  - Use `bg-app`, `bg-panel`, `bg-field`, `bg-selected`, `border-line`, `text-fg`, `text-fg-hint`, `ring-live`, `text-key`, `text-bookmark`, `text-warning`, `text-danger` and `bg-primary`.
   - The tokens are defined in `app/apps/client/src/styles/tokens.css`, shared by the app and the landing page.
   - New code uses no raw hex and no palette classes (`bg-gray-800`, `text-indigo-600`). The old palette classes still work, retuned to the design, but are converted to tokens whenever a file is touched.
 - **Colour roles:**
@@ -25,6 +25,8 @@ Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like 
   - Red is what is on the projector; it uses `ring-live` and never shows a "Live" label.
   - Gold is the musical key.
   - Yellow is a set bookmark.
+  - Orange is a warning (`text-warning`): something needs attention, but the operator can go ahead.
+  - Rose is danger (`text-danger`, `bg-danger-fill`): delete, clear, stop, sign out, and an error message; never the projector's red.
   - Everything else is grey.
   - No gradients, glows, coloured icon tiles or entrance animations.
 - **Structure:** a restyle never moves features: the songs list on the left, the preview in the middle, Bookmarks / History / Programs on the right.

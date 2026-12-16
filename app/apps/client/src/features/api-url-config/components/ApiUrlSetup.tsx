@@ -137,9 +137,7 @@ export function ApiUrlSetup({
           </div>
 
           {errorMessage && (
-            <p className="text-sm text-red-600 dark:text-red-400">
-              {errorMessage}
-            </p>
+            <p className="text-sm text-danger">{errorMessage}</p>
           )}
 
           {connectionStatus === 'success' && (

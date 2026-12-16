@@ -79,7 +79,7 @@ export function BackupContentsModal({
               {t('sections.backup.inspectModal.loading')}
             </div>
           ) : error || !contents ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-sm text-red-600 dark:text-red-400">
+            <div className="flex items-center justify-center gap-2 py-10 text-sm text-danger">
               <AlertTriangle strokeWidth={1.5} className="h-4 w-4" />
               {t('sections.backup.inspectModal.failed')}
             </div>

@@ -606,7 +606,7 @@ export function EditAsTextModal({
                     </span>
                   )}
                   {parseResult.errors.length > 0 && (
-                    <span className="text-red-600 dark:text-red-400">
+                    <span className="text-danger">
                       {t('editAsText.errors', {
                         count: parseResult.errors.length,
                       })}
@@ -616,7 +616,7 @@ export function EditAsTextModal({
               )}
 
               {!plainView && parseResult.errors.length > 0 && (
-                <div className="text-sm text-red-600 dark:text-red-400 space-y-1">
+                <div className="text-sm text-danger space-y-1">
                   {parseResult.errors.map((error) => (
                     <div key={error.line}>
                       {t('editAsText.lineError', {
@@ -688,7 +688,7 @@ export function EditAsTextModal({
                 parseResult.errors.length > 0 ||
                 !scheduleId
               }
-              className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {t('editAsText.save')}
             </button>

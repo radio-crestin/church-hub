@@ -49,7 +49,7 @@ export function BackgroundMediaTile({
           onClick={onDelete}
           aria-label={t('screens.background.delete')}
           title={t('screens.background.delete')}
-          className="absolute top-1 right-1 rounded-md bg-black/60 p-1 text-white transition-colors hover:bg-red-600"
+          className="absolute top-1 right-1 rounded-md bg-black/60 p-1 text-white transition-colors hover:bg-danger-fill"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
         </button>

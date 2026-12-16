@@ -104,14 +104,14 @@ function YouTubeCallbackPage() {
 
         {status === 'error' && (
           <>
-            <div className="mb-4 text-4xl text-red-600">✗</div>
-            <p className="text-base text-red-600">
+            <div className="mb-4 text-4xl text-danger">✗</div>
+            <p className="text-base text-danger">
               {t('youtubeConnection.failed')}
             </p>
             <p className="text-sm text-fg-hint mt-2">{errorMessage}</p>
             <button
               onClick={() => navigate({ to: '/livestream' })}
-              className="mt-4 h-9 px-4 bg-primary hover:bg-indigo-700 text-sm font-medium text-white rounded-lg"
+              className="mt-4 h-9 px-4 bg-primary hover:bg-primary/90 text-sm font-medium text-white rounded-lg"
             >
               {t('settingsPages.openPage')}
             </button>

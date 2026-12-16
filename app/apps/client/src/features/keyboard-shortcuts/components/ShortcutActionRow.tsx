@@ -158,9 +158,7 @@ export function ShortcutActionRow({
                 scopeKind="action"
               />
               {errors[index] && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                  {errors[index]}
-                </p>
+                <p className="mt-1 text-xs text-danger">{errors[index]}</p>
               )}
             </div>
           ))
