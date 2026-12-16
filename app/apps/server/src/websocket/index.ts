@@ -1527,6 +1527,32 @@ export function broadcastChatChanged() {
 }
 
 /**
+ * The church's chat key has a new generation (service/chat-keys): a device or
+ * a user was removed. No key is in it: a paired page asks /api/chat/keys
+ * (chat.use) again, and a removed device is refused there.
+ */
+export type ChatKeysChangedMessage = {
+  type: 'chat_keys_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the chat key changed; see ChatKeysChangedMessage. */
+export function broadcastChatKeysChanged() {
+  const message = JSON.stringify({
+    type: 'chat_keys_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ChatKeysChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * The mixer changed: its connection (`status`), a strip (`strips`), or the
  * default mix, an override, the following switch or the active layers
  * (`mixes`). The console's data stays behind /api/mixing (mixing.use): a

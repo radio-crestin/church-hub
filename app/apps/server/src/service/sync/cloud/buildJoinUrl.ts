@@ -1,5 +1,8 @@
+import { CHAT_KEY_PARAM } from '@church-hub/chat-crypto'
+
 import { getPublicAppUrl } from './getPublicAppUrl'
 import { serviceParam } from './serviceParam'
+import { chatKeyParam } from '../../chat-keys'
 import { getRemoteAccessSettings } from '../../remote-access/remoteAccessSettings'
 import { getSignalingBaseUrl } from '../../signaling/signalingBaseUrl'
 
@@ -17,18 +20,24 @@ import { getSignalingBaseUrl } from '../../signaling/signalingBaseUrl'
  * `r` the PC room's relay when it isn't the sync service, `s` the sync
  * service always: the public app reads a long link without it (a released
  * version's) as the legacy backend's.
+ *
+ * Both carry `ck`, the church's chat keys (chatKeyParam): the link is a
+ * personal one, for one user's device.
  */
 export function buildJoinUrl(input: {
   readUrl: string
   token: string
   serviceUrl: string
   slug: string | null
+  churchId: string
 }): string {
+  const chatKeys = chatKeyParam(input.churchId)
   if (input.slug) {
     const fragment = new URLSearchParams({
       t: input.token,
       ...serviceParam(input.serviceUrl),
     })
+    if (chatKeys) fragment.set(CHAT_KEY_PARAM, chatKeys)
     return `${getPublicAppUrl()}/${input.slug}/join#${fragment}`
   }
   // The read URL ends in the church's prefix, `churches/<churchId>-<pathSecret>`.
@@ -41,5 +50,6 @@ export function buildJoinUrl(input: {
     if (relay !== input.serviceUrl) params.set('r', relay)
   }
   params.set('s', input.serviceUrl)
+  if (chatKeys) params.set(CHAT_KEY_PARAM, chatKeys)
   return `${getPublicAppUrl()}/join#${params}`
 }

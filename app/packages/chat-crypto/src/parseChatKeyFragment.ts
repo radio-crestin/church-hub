@@ -9,7 +9,8 @@ export function parseChatKeyFragment(value: string): ChatKeyBundle | null {
     const [id, key] = entry.split('.')
     return { id, key }
   })
+  if (!keys.every(isChatKey)) return null
   const current = keys.at(-1)
-  if (!current || !keys.every(isChatKey)) return null
+  if (!current) return null
   return { churchId: churchId || null, current: current.id, keys }
 }

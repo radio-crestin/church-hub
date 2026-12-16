@@ -191,7 +191,85 @@ const tooFast = (limit: string) => ({
   },
 })
 
+const chatKey = {
+  type: 'object',
+  required: ['id', 'key'],
+  properties: {
+    id: {
+      type: 'string',
+      pattern: '^[A-Za-z0-9_-]{8,64}$',
+      description: 'The generation’s id, random',
+    },
+    key: {
+      type: 'string',
+      description: 'The AES-GCM 256 key, 32 bytes in base64url',
+    },
+  },
+}
+const chatKeyBundle = {
+  type: 'object',
+  properties: {
+    churchId: {
+      type: 'string',
+      nullable: true,
+      description:
+        'The church on the sync service, in every message’s additional data; null before it connects',
+    },
+    current: {
+      type: 'string',
+      description: 'The generation new messages are encrypted with',
+    },
+    keys: {
+      type: 'array',
+      items: chatKey,
+      description: 'Every generation, oldest first (the current one last)',
+    },
+  },
+}
+const noChatKey = {
+  '404': { description: 'This server keeps no chat key (a browser’s own)' },
+}
+
 export const chatPaths = {
+  '/api/chat/keys': {
+    get: {
+      tags,
+      summary: 'The church’s chat keys',
+      description:
+        'The keys paired devices encrypt and read chat messages with, made by the church PC the first time they are needed and kept in its secret store (never in a backup). Removing a device or a user makes a new generation, sent `chat_keys_changed` over the WebSocket (no key in it): the removed one is refused here. Old generations stay, so the history stays readable. Needs `chat.use`, which no screen link or public link has.',
+      security,
+      responses: {
+        '200': data('The keys', chatKeyBundle),
+        ...noChatKey,
+        ...refused('chat.use'),
+      },
+    },
+    post: {
+      tags,
+      summary: 'Give chat keys back',
+      description:
+        'A paired device gives back the generations it holds and the PC lacks (the PC was reinstalled). They are kept as history only: the PC’s current key stays current. Known ids and malformed keys are skipped. Answers with every key, like GET. Needs `chat.use`.',
+      security,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['keys'],
+              properties: { keys: { type: 'array', items: chatKey } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': data('Every key, the given-back ones added', chatKeyBundle),
+        '400': { description: '`keys` is not a list' },
+        ...noChatKey,
+        ...refused('chat.use'),
+      },
+    },
+  },
   '/api/chat/rooms': {
     get: {
       tags,

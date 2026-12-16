@@ -49,7 +49,7 @@ export async function handleUserLinkRoute(
   }
 
   if (req.method === 'GET' && !isOpenedByUser(req)) {
-    return handleCors(req, userLinkConfirmPage(user.name, url.pathname))
+    return handleCors(req, userLinkConfirmPage(user.name))
   }
 
   const host = req.headers.get('host')?.split(':')[0] ?? 'localhost'
