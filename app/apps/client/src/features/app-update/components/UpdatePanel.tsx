@@ -185,14 +185,14 @@ export function UpdatePanel() {
               <div
                 role="alert"
                 data-testid="update-error"
-                className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 dark:border-red-900 dark:bg-red-900/20"
+                className="mb-3 rounded-lg border border-danger/30 bg-danger-tint px-3 py-2"
               >
-                <p className="text-sm font-medium text-red-700 dark:text-red-300">
+                <p className="text-sm font-medium text-danger">
                   {t(
                     `sections.updates.available.errors.${errorCode ?? 'unknown'}`,
                   )}
                 </p>
-                <p className="mt-0.5 break-all font-mono text-xs text-red-600/80 dark:text-red-400/80">
+                <p className="mt-0.5 break-all font-mono text-xs text-danger/80">
                   {error}
                 </p>
               </div>

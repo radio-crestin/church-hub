@@ -65,7 +65,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
   const getToastStyles = (type: ToastType) => {
     switch (type) {
       case 'error':
-        return 'bg-red-600 text-white'
+        return 'bg-danger-fill text-white'
       default:
         return 'bg-panel text-fg border border-line'
     }

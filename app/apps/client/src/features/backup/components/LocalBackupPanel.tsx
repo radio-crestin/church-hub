@@ -229,7 +229,7 @@ export function LocalBackupPanel({
                   disabled={!hasPath || local.isSettingPath}
                   aria-hidden={!hasPath}
                   data-testid="local-backup-clear"
-                  className={`shrink-0 rounded-lg px-2 py-2 text-xs text-fg-hint hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400 ${hasPath ? '' : 'invisible'}`}
+                  className={`shrink-0 rounded-lg px-2 py-2 text-xs text-fg-hint hover:text-danger disabled:opacity-50 ${hasPath ? '' : 'invisible'}`}
                 >
                   {t('sections.backup.local.clearFolder')}
                 </button>
@@ -405,7 +405,7 @@ export function LocalBackupPanel({
                             type="button"
                             onClick={() => setPendingDelete(file)}
                             title={t('sections.backup.list.delete')}
-                            className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-red-600 dark:hover:text-red-400"
+                            className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-danger"
                           >
                             <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                           </button>
@@ -456,7 +456,7 @@ export function LocalBackupPanel({
                 onClick={handleClearConfirm}
                 disabled={local.isSettingPath}
                 data-testid="local-backup-clear-confirm"
-                className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-danger-fill px-3 text-sm font-medium text-white hover:bg-danger-fill/90 disabled:opacity-50"
               >
                 {local.isSettingPath && (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -562,7 +562,7 @@ export function LocalBackupPanel({
                 onClick={handleDeleteConfirm}
                 disabled={local.isDeleting}
                 data-testid="local-backup-delete-confirm"
-                className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-danger-fill px-3 text-sm font-medium text-white hover:bg-danger-fill/90 disabled:opacity-50"
               >
                 {local.isDeleting && (
                   <Loader2 className="h-4 w-4 animate-spin" />

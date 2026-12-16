@@ -209,7 +209,7 @@ export function LoginScreen({
                       disabled={submitting}
                       className={`w-full rounded-[10px] bg-field py-2.5 pl-10 pr-11 text-sm text-fg outline-none transition-colors placeholder:text-fg-hint disabled:opacity-60 ${
                         error
-                          ? 'ring-1 ring-inset ring-red-500'
+                          ? 'ring-1 ring-inset ring-danger'
                           : 'focus:ring-1 focus:ring-inset focus:ring-focus'
                       }`}
                       placeholder={
@@ -237,7 +237,7 @@ export function LoginScreen({
                   {error ? (
                     <p
                       role="alert"
-                      className="mt-2 flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
+                      className="mt-2 flex items-center gap-1.5 text-sm font-medium text-danger"
                     >
                       <AlertCircle
                         strokeWidth={1.5}
@@ -277,7 +277,7 @@ export function LoginScreen({
                   <button
                     type="submit"
                     disabled={submitting || password.length === 0}
-                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-60"
+                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-60"
                   >
                     {submitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -295,7 +295,7 @@ export function LoginScreen({
                 {error ? (
                   <p
                     role="alert"
-                    className="mb-3 flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
+                    className="mb-3 flex items-center gap-1.5 text-sm font-medium text-danger"
                   >
                     <AlertCircle
                       strokeWidth={1.5}

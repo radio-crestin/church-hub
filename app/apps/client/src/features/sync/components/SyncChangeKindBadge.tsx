@@ -8,7 +8,7 @@ const KIND_STYLES: Record<SyncChangeKind, string> = {
   updated: 'text-fg-label',
   removed: 'text-fg-hint',
   conflict: 'text-warning',
-  rejected: 'text-red-700 dark:text-red-400',
+  rejected: 'text-danger',
 }
 
 interface SyncChangeKindBadgeProps {

@@ -257,9 +257,7 @@ export function BiblePassagePickerModal({
           {parsedResult && (
             <div
               className={`p-3 rounded-lg border ${
-                isValid
-                  ? 'border-line'
-                  : 'bg-red-50 dark:bg-red-900/30 border-red-200 dark:border-red-800'
+                isValid ? 'border-line' : 'bg-danger-tint border-danger/30'
               }`}
             >
               {isValid ? (
@@ -273,7 +271,7 @@ export function BiblePassagePickerModal({
                   </span>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
+                <div className="flex items-center gap-2 text-danger">
                   <AlertCircle size={16} strokeWidth={1.5} />
                   <span>{t(parsedResult.errorKey!)}</span>
                 </div>
@@ -296,7 +294,7 @@ export function BiblePassagePickerModal({
             type="button"
             onClick={handleSave}
             disabled={isPending || !isValid}
-            className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50"
           >
             {isPending ? (
               <Loader2 size={18} className="animate-spin" />

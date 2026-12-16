@@ -40,7 +40,7 @@ export function SynonymCard({ synonym, onEdit, onDelete }: SynonymCardProps) {
         <button
           type="button"
           onClick={onDelete}
-          className="p-2 text-fg-hint hover:text-red-600 dark:hover:text-red-400 transition-colors"
+          className="p-2 text-fg-hint hover:text-danger transition-colors"
           title={t('sections.synonyms.actions.delete')}
         >
           <Trash2 size={16} strokeWidth={1.5} />
