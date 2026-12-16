@@ -428,7 +428,7 @@
         "mixing.use": "Deschiderea mixerului și modificarea sunetului",
         "mixing.setup": "Alegerea și conectarea mixerului",
         "music.use": "Redarea muzicii de pe calculatorul bisericii: pornire, pauză, volum, liste de redare",
-        "livestream.use": "Transmisiunea live: pornirea, oprirea și scenele",
+        "livestream.use": "Controlul transmisiunii live: pornire, oprire, scene",
         "live_translation.use": "Pornirea și oprirea traducerii live"
       },
       "actions": {

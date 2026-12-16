@@ -21,7 +21,7 @@ const FILTER_LEVELS: FilterLevel[] = ['error', 'warn', 'info', 'debug']
 
 // Per-line text colour: errors red, warnings amber, info normal, debug muted.
 const LINE_COLOR: Record<LogLevel, string> = {
-  error: 'text-red-600 dark:text-red-400',
+  error: 'text-danger',
   warn: 'text-warning',
   info: 'text-fg-body',
   debug: 'text-fg-hint',
@@ -32,7 +32,7 @@ const CHIP_ACTIVE = 'bg-selected text-fg'
 const CHIP_INACTIVE = 'text-fg-hint hover:bg-hover hover:text-fg'
 
 const DOT: Record<FilterLevel, string> = {
-  error: 'bg-red-500',
+  error: 'bg-danger',
   warn: 'bg-warning',
   info: 'bg-fg-label',
   debug: 'bg-fg-hint',
@@ -144,7 +144,7 @@ export function LogsViewer({
       {error ? (
         <p
           role="alert"
-          className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-400"
+          className="flex items-center gap-2 rounded-lg bg-danger-tint p-3 text-sm text-danger"
         >
           <AlertCircle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
           {t('sections.logs.toast.loadFailed', { error })}

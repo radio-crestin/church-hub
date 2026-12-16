@@ -5,6 +5,7 @@ import { AppExitButton } from '~/features/app-links/components/AppExitButton'
 import { leaveToApp } from '~/features/app-links/service/leaveToApp'
 import { startAppOn } from '~/features/app-links/service/startAppOn'
 import { SessionNotice } from '~/features/public-app/components/SessionNotice'
+import { timeJoinStep } from '~/utils/timeJoinStep'
 import { SwitchChurchQuestion } from './SwitchChurchQuestion'
 import { connectPhoneToChurch } from '../service/connectPhoneToChurch'
 import {
@@ -33,12 +34,17 @@ export function AppJoinPage({ slug }: { slug: string | null }) {
 
   const connect = useCallback(async (invite: Invite) => {
     setState({ step: 'working' })
-    if (await connectPhoneToChurch(invite)) startAppOn('/')
+    const connected = await timeJoinStep('connected and signed in', () =>
+      connectPhoneToChurch(invite),
+    )
+    if (connected) startAppOn('/')
     else setState({ step: 'failed', reason: 'unreachable' })
   }, [])
 
   useEffect(() => {
-    void lookUpInvite(window.location.hash, slug).then((found) => {
+    void timeJoinStep('invite looked up on the hub', () =>
+      lookUpInvite(window.location.hash, slug),
+    ).then((found) => {
       if (found.kind === 'failed') {
         setState({ step: 'failed', reason: found.reason })
       } else if (pairedElsewhere(found.invite.room)) {

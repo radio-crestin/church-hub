@@ -201,11 +201,11 @@ export function CustomPageFormModal({
                 border text-fg text-sm rounded-[10px]
                 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
                 placeholder:text-fg-hint
-                ${errors.title ? 'border-red-500' : 'border-transparent'}
+                ${errors.title ? 'border-danger' : 'border-transparent'}
               `}
             />
             {errors.title && (
-              <p className="text-sm text-red-500">{errors.title}</p>
+              <p className="text-sm text-danger">{errors.title}</p>
             )}
           </div>
 
@@ -228,10 +228,10 @@ export function CustomPageFormModal({
                 border text-fg text-sm rounded-[10px]
                 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
                 placeholder:text-fg-hint
-                ${errors.url ? 'border-red-500' : 'border-transparent'}
+                ${errors.url ? 'border-danger' : 'border-transparent'}
               `}
             />
-            {errors.url && <p className="text-sm text-red-500">{errors.url}</p>}
+            {errors.url && <p className="text-sm text-danger">{errors.url}</p>}
             <p className="text-xs text-fg-hint">
               {t('sections.sidebar.fields.urlHint')}
             </p>

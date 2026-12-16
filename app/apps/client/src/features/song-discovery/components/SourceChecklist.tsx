@@ -51,10 +51,7 @@ export function SourceChecklist({
   const status = (source: SongSource) => {
     if (errors.has(source.id)) {
       return (
-        <AlertTriangle
-          aria-hidden
-          className="h-4 w-4 shrink-0 text-red-500 dark:text-red-400"
-        />
+        <AlertTriangle aria-hidden className="h-4 w-4 shrink-0 text-danger" />
       )
     }
     if (failed.includes(source)) {
@@ -117,7 +114,7 @@ export function SourceChecklist({
               {error && (
                 <span
                   data-testid={`source-error-${source.id}`}
-                  className="block break-words text-xs text-red-600 dark:text-red-400"
+                  className="block break-words text-xs text-danger"
                 >
                   {error}
                 </span>
