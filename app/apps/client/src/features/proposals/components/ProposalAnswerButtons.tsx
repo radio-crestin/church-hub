@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { useToast } from '~/ui/toast'
+import { OpenProposalButton } from './OpenProposalButton'
 import {
   PRIMARY_ACTION,
   QUIET_ACTION,
@@ -16,7 +17,8 @@ import type { Proposal } from '../types'
 
 /**
  * The operator's answers to a waiting proposal: present it, add it to what
- * the control room runs (with `programs.edit`), or dismiss it.
+ * the control room runs (with `programs.edit`), open it to look at it first,
+ * or dismiss it.
  */
 export function ProposalAnswerButtons({ proposal }: { proposal: Proposal }) {
   const { t } = useTranslation('proposals')
@@ -64,6 +66,7 @@ export function ProposalAnswerButtons({ proposal }: { proposal: Proposal }) {
             : t('actions.addToQueue')}
         </button>
       )}
+      <OpenProposalButton target={proposal.target} />
       <button
         type="button"
         className={`${QUIET_ACTION} ml-auto`}

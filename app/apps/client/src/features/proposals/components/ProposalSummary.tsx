@@ -1,9 +1,13 @@
 import { useTranslation } from 'react-i18next'
 
+import { useOpenProposal } from '../hooks/useOpenProposal'
 import type { ProposalCard, ProposalRecord } from '../types'
 import { proposalTime } from '../utils/proposalTime'
 
-/** What was proposed, by whom and when, and its note: one row's text. */
+/**
+ * What was proposed, by whom and when, and its note: one row's text. A click
+ * opens the song or passage, to look at it before answering.
+ */
 export function ProposalSummary({
   proposal,
   showProposer,
@@ -16,6 +20,7 @@ export function ProposalSummary({
   showTime?: boolean
 }) {
   const { t } = useTranslation('proposals')
+  const open = useOpenProposal()
   const { target } = proposal
   const slide =
     target.kind === 'song' && target.slideIndex !== null
@@ -23,35 +28,46 @@ export function ProposalSummary({
       : null
   const where = target.kind === 'bible' ? target.translationAbbreviation : slide
   return (
-    <div className="min-w-0 flex-1">
-      <div className="flex items-baseline gap-2">
-        <p
+    <button
+      type="button"
+      className="-mx-1.5 -my-1 block min-w-0 flex-1 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+      title={t(
+        target.kind === 'song' ? 'actions.openSong' : 'actions.openPassage',
+      )}
+      onClick={() => open(target)}
+      data-testid="proposal-summary"
+    >
+      <span className="flex items-baseline gap-2">
+        <span
           className="min-w-0 flex-1 truncate text-sm font-medium text-fg"
           data-testid="proposal-title"
         >
           {proposal.title}
-        </p>
+        </span>
         {showTime && (
           <time className="shrink-0 text-xs tabular-nums text-fg-hint">
             {proposalTime(proposal.createdAt)}
           </time>
         )}
-      </div>
+      </span>
       {(where || proposal.detail) && (
-        <p className="truncate text-xs text-fg-hint">
+        <span className="block truncate text-xs text-fg-hint">
           {[where, proposal.detail].filter(Boolean).join(' · ')}
-        </p>
+        </span>
       )}
       {proposal.note && (
-        <p className="mt-1 text-sm text-fg-body" data-testid="proposal-note">
+        <span
+          className="mt-1 block text-sm text-fg-body"
+          data-testid="proposal-note"
+        >
           {proposal.note}
-        </p>
+        </span>
       )}
       {showProposer && (
-        <p className="mt-0.5 text-xs text-fg-hint">
+        <span className="mt-0.5 block text-xs text-fg-hint">
           {proposal.proposedBy?.name}
-        </p>
+        </span>
       )}
-    </div>
+    </button>
   )
 }
