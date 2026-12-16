@@ -162,7 +162,7 @@ function SortableBookmarkItem({
         {bookmark.styleRanges.length > 0 ? (
           <p
             data-testid="bible-bookmark-styled-text"
-            className="mt-0.5 text-xs text-fg-hint line-clamp-2 [&_mark]:rounded-sm [&_mark]:px-0.5 [&_mark]:text-gray-900"
+            className="mt-0.5 text-xs text-fg-hint line-clamp-2 [&_mark]:rounded-sm [&_mark]:px-0.5 [&_mark]:text-black"
             dangerouslySetInnerHTML={{
               __html: applyStylesToText(bookmark.text, bookmark.styleRanges),
             }}

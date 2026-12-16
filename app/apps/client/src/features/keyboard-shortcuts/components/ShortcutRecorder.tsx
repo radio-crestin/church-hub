@@ -167,7 +167,7 @@ export function ShortcutRecorder({
             ${isMIDI && !isRecording ? 'pl-14 pr-3' : 'px-3'}
             ${
               error
-                ? 'border-red-600 focus:ring-red-600'
+                ? 'border-danger focus:ring-danger'
                 : isRecording
                   ? 'border-focus focus:ring-focus'
                   : 'border-transparent focus:border-focus focus:ring-focus'
