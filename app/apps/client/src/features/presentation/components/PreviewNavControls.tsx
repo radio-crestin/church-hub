@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PreviewScreenPicker } from './PreviewScreenPicker'
+import { useCanPresent } from '../hooks/useCanPresent'
 
 interface PreviewNavControlsProps {
   onPrev: () => void
@@ -17,7 +18,10 @@ interface PreviewNavControlsProps {
   testIdPrefix?: string
 }
 
-/** The row under every live preview: Previous, Next, and the screen the previews mirror. */
+/**
+ * The row under every live preview: Previous, Next, and the screen the
+ * previews mirror. Previous and Next only for who may present.
+ */
 export function PreviewNavControls({
   onPrev,
   onNext,
@@ -29,6 +33,7 @@ export function PreviewNavControls({
   testIdPrefix,
 }: PreviewNavControlsProps) {
   const { t } = useTranslation('bible')
+  const canPresent = useCanPresent()
   const button =
     'flex h-9 items-center gap-2 px-3.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50'
 
@@ -42,30 +47,32 @@ export function PreviewNavControls({
       <div className="justify-self-start">
         <PreviewScreenPicker align="start" />
       </div>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => !isBusy && onPrev()}
-          disabled={!canPrev}
-          title={prevTitle ?? t('controls.prev')}
-          data-testid={testIdPrefix ? `${testIdPrefix}-prev` : undefined}
-          className={`${button} bg-field text-fg hover:bg-hover`}
-        >
-          <ChevronLeft size={16} strokeWidth={1.5} />
-          {t('controls.prev')}
-        </button>
-        <button
-          type="button"
-          onClick={() => !isBusy && onNext()}
-          disabled={!canNext}
-          title={nextTitle ?? t('controls.next')}
-          data-testid={testIdPrefix ? `${testIdPrefix}-next` : undefined}
-          className={`${button} bg-primary text-white hover:bg-indigo-700`}
-        >
-          {t('controls.next')}
-          <ChevronRight size={16} strokeWidth={1.5} />
-        </button>
-      </div>
+      {canPresent && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => !isBusy && onPrev()}
+            disabled={!canPrev}
+            title={prevTitle ?? t('controls.prev')}
+            data-testid={testIdPrefix ? `${testIdPrefix}-prev` : undefined}
+            className={`${button} bg-field text-fg hover:bg-hover`}
+          >
+            <ChevronLeft size={16} strokeWidth={1.5} />
+            {t('controls.prev')}
+          </button>
+          <button
+            type="button"
+            onClick={() => !isBusy && onNext()}
+            disabled={!canNext}
+            title={nextTitle ?? t('controls.next')}
+            data-testid={testIdPrefix ? `${testIdPrefix}-next` : undefined}
+            className={`${button} bg-primary text-white hover:bg-indigo-700`}
+          >
+            {t('controls.next')}
+            <ChevronRight size={16} strokeWidth={1.5} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

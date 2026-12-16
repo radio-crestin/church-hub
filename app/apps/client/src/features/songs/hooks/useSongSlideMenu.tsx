@@ -1,6 +1,8 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useProposeMenuItem } from '~/features/proposals/hooks/useProposeMenuItem'
+import type { ProposeRequest } from '~/features/proposals/types'
 import { useContextMenu } from '~/ui/menu'
 import { useSlidePermissions } from './useSlidePermissions'
 import { useSongSlideEditor } from './useSongSlideEditor'
@@ -13,6 +15,8 @@ export interface SongSlideMenuTarget {
   /** The row's number in the list, which names the menu. */
   number: number
   onPresent: () => void
+  /** Offered as "Propose" to who may propose but not present. */
+  proposal?: ProposeRequest
 }
 
 /**
@@ -25,6 +29,7 @@ export function useSongSlideMenu() {
   const menu = useContextMenu('slide-context-menu')
   const editor = useSongSlideEditor()
   const slideMenuItems = useSongSlideMenuItems()
+  const proposeItem = useProposeMenuItem()
   const { triggerProps: menuTriggerProps } = menu
   const { openEditor } = editor
 
@@ -32,12 +37,15 @@ export function useSongSlideMenu() {
     (target: SongSlideMenuTarget) =>
       menuTriggerProps(() => ({
         label: t('slideMenu.label', { number: target.number }),
-        items: slideMenuItems({
-          onPresent: target.onPresent,
-          onEdit: () => openEditor(target.songId, target.slideId),
-        }),
+        items: [
+          ...(target.proposal ? [proposeItem(target.proposal)] : []),
+          ...slideMenuItems({
+            onPresent: target.onPresent,
+            onEdit: () => openEditor(target.songId, target.slideId),
+          }),
+        ].filter((item) => item !== null),
       })),
-    [menuTriggerProps, t, slideMenuItems, openEditor],
+    [menuTriggerProps, t, slideMenuItems, openEditor, proposeItem],
   )
 
   const { canPresent } = useSlidePermissions()

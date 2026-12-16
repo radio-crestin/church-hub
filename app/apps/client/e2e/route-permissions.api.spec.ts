@@ -25,17 +25,24 @@ interface RouteCase {
   safe?: boolean
 }
 
+/** A page's reads: its own permission, or the settings with its setup. */
+const READ_LIVESTREAM = ['livestream.use', 'settings.view']
+const READ_LIVE_TRANSLATION = ['live_translation.use', 'settings.view']
+/** Running it: its own permission, or the control room. */
+const RUN_LIVESTREAM = ['livestream.use', 'control_room.control']
+const RUN_LIVE_TRANSLATION = ['live_translation.use', 'control_room.control']
+
 const LIVESTREAM: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/livestream/youtube/status',
-    need: 'settings.view',
+    need: READ_LIVESTREAM,
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/livestream/youtube/config',
-    need: 'settings.view',
+    need: READ_LIVESTREAM,
     safe: true,
   },
   {
@@ -64,51 +71,51 @@ const LIVESTREAM: RouteCase[] = [
   {
     method: 'POST',
     path: '/api/livestream/youtube/broadcast',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
     body: {},
   },
   {
     method: 'PUT',
     path: '/api/livestream/youtube/broadcast/x/end',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'GET',
     path: '/api/livestream/obs/status',
-    need: 'settings.view',
+    need: READ_LIVESTREAM,
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/livestream/obs/scenes',
-    need: 'settings.view',
+    need: READ_LIVESTREAM,
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/connect',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/disconnect',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/scene/Main',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/stream/start',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'POST',
     path: '/api/livestream/obs/stream/stop',
-    need: 'control_room.control',
+    need: RUN_LIVESTREAM,
   },
   {
     method: 'PUT',
@@ -134,36 +141,36 @@ const LIVE_TRANSLATION: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/live-translation/state',
-    need: 'settings.view',
+    need: READ_LIVE_TRANSLATION,
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/live-translation/settings',
-    need: 'settings.view',
+    need: READ_LIVE_TRANSLATION,
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/live-translation/stream-info',
-    need: 'settings.view',
+    need: READ_LIVE_TRANSLATION,
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/live-translation/start',
-    need: 'control_room.control',
+    need: RUN_LIVE_TRANSLATION,
     body: {},
   },
   {
     method: 'POST',
     path: '/api/live-translation/stop',
-    need: 'control_room.control',
+    need: RUN_LIVE_TRANSLATION,
   },
   {
     method: 'POST',
     path: '/api/live-translation/clear',
-    need: 'control_room.control',
+    need: RUN_LIVE_TRANSLATION,
     safe: true,
   },
   {
@@ -184,19 +191,19 @@ const MUSIC: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/music/folders',
-    need: 'settings.view',
+    need: 'music.use',
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/music/playlists',
-    need: 'settings.view',
+    need: 'music.use',
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/music/player/status',
-    need: 'settings.view',
+    need: 'music.use',
     safe: true,
   },
   {
@@ -208,13 +215,13 @@ const MUSIC: RouteCase[] = [
   {
     method: 'POST',
     path: '/api/music/playlists',
-    need: 'settings.edit',
+    need: 'music.use',
     body: {},
   },
   {
     method: 'DELETE',
     path: '/api/music/playlists/999999',
-    need: 'settings.edit',
+    need: 'music.use',
     safe: true,
   },
 ]
@@ -245,15 +252,15 @@ const MIXING: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/mixing/status',
-    need: 'mixing.view',
+    need: 'mixing.use',
     safe: true,
   },
   // Answers 409 while no console is connected: still past the permission.
-  { method: 'GET', path: '/api/mixing/state', need: 'mixing.view', safe: true },
+  { method: 'GET', path: '/api/mixing/state', need: 'mixing.use', safe: true },
   {
     method: 'POST',
     path: '/api/mixing/apply',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: { changes: [] },
     safe: true,
   },
@@ -268,33 +275,33 @@ const MIXING: RouteCase[] = [
   {
     method: 'GET',
     path: '/api/mixing/changes',
-    need: 'mixing.view',
+    need: 'mixing.use',
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/mixing/changes/999999/undo',
-    need: 'mixing.control',
+    need: 'mixing.use',
     safe: true,
   },
   {
     method: 'POST',
     path: '/api/mixing/changes/groups/e2e-none/undo',
-    need: 'mixing.control',
+    need: 'mixing.use',
     safe: true,
   },
-  { method: 'GET', path: '/api/mixing/locks', need: 'mixing.view', safe: true },
+  { method: 'GET', path: '/api/mixing/locks', need: 'mixing.use', safe: true },
   {
     method: 'POST',
     path: '/api/mixing/locks/resume',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: { keys: ['e2e:none'] },
     safe: true,
   },
   {
     method: 'GET',
     path: '/api/mixing/safety',
-    need: 'mixing.view',
+    need: 'mixing.use',
     safe: true,
   },
   {
@@ -307,48 +314,48 @@ const MIXING: RouteCase[] = [
   {
     method: 'POST',
     path: '/api/mixing/test/apply-tracked',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: {},
     safe: true,
   },
-  { method: 'GET', path: '/api/mixing/mixes', need: 'mixing.view', safe: true },
+  { method: 'GET', path: '/api/mixing/mixes', need: 'mixing.use', safe: true },
   // Refused as a bad request (400): still past the permission.
   {
     method: 'PUT',
     path: '/api/mixing/mixes/default',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: { values: [] },
     safe: true,
   },
   {
     method: 'PATCH',
     path: '/api/mixing/mixes/default',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: {},
     safe: true,
   },
   {
     method: 'DELETE',
     path: '/api/mixing/mixes/scene/E2E%20no%20such%20scene',
-    need: 'mixing.control',
+    need: 'mixing.use',
     safe: true,
   },
   // Not called: with a mixer connected it would replace the default mix.
   {
     method: 'POST',
     path: '/api/mixing/mixes/default/capture',
-    need: 'mixing.control',
+    need: 'mixing.use',
   },
   {
     method: 'GET',
     path: '/api/mixing/following',
-    need: 'mixing.view',
+    need: 'mixing.use',
     safe: true,
   },
   {
     method: 'PUT',
     path: '/api/mixing/following',
-    need: 'mixing.control',
+    need: 'mixing.use',
     body: {},
     safe: true,
   },
@@ -503,6 +510,55 @@ const WEBHOOKS: RouteCase[] = [
   },
 ]
 
+/** A room no test server has: with the permission, each answers 404 or 400. */
+const NO_ROOM = '/api/chat/rooms/999999'
+
+const CHAT: RouteCase[] = [
+  { method: 'GET', path: '/api/chat/rooms', need: 'chat.use', safe: true },
+  {
+    method: 'POST',
+    path: '/api/chat/rooms',
+    need: 'chat.manage',
+    body: { name: '' },
+    safe: true,
+  },
+  {
+    method: 'PATCH',
+    path: NO_ROOM,
+    need: 'chat.manage',
+    body: { name: 'x' },
+    safe: true,
+  },
+  { method: 'DELETE', path: NO_ROOM, need: 'chat.manage', safe: true },
+  {
+    method: 'GET',
+    path: `${NO_ROOM}/messages`,
+    need: 'chat.use',
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: `${NO_ROOM}/messages`,
+    need: 'chat.use',
+    body: { text: 'x' },
+    safe: true,
+  },
+  {
+    method: 'DELETE',
+    path: `${NO_ROOM}/messages`,
+    need: 'chat.manage',
+    safe: true,
+  },
+  { method: 'GET', path: `${NO_ROOM}/links`, need: 'chat.manage', safe: true },
+  { method: 'POST', path: `${NO_ROOM}/links`, need: 'chat.manage', safe: true },
+  {
+    method: 'DELETE',
+    path: '/api/chat/links/e2e-none',
+    need: 'chat.manage',
+    safe: true,
+  },
+]
+
 const GROUPS: Record<string, RouteCase[]> = {
   'Live Stream': LIVESTREAM,
   'Live Translation': LIVE_TRANSLATION,
@@ -512,6 +568,7 @@ const GROUPS: Record<string, RouteCase[]> = {
   "This computer's data (backups, sync, database, logs, cloud)": LOCAL_DATA,
   'Church Hub Cloud backup': CLOUD_BACKUP,
   Webhooks: WEBHOOKS,
+  Messages: CHAT,
 }
 
 /** A permission none of the routes above needs. */
@@ -554,197 +611,206 @@ function call(
 }
 
 const label = (route: RouteCase) => `${route.method} ${route.path}`
+/** A display (every *.view) holds one of the permissions it accepts. */
 const isViewOnly = (need: Need) =>
-  need !== 'admin' && [need].flat().every((p) => p.endsWith('.view'))
+  need !== 'admin' && [need].flat().some((p) => p.endsWith('.view'))
 
 test.describe('Every route checks its permission', () => {
   test.afterAll(async ({ request }) => {
     for (const id of createdUsers) await request.delete(`/api/users/${id}`)
   })
 
-  for (const [group, routes] of Object.entries(GROUPS)) {
-    test(`${group}: refused without the permission`, async ({
-      request,
-      baseURL,
-    }) => {
-      const base = baseURL as string
-      const unrelated = await tokenFor(request, [UNRELATED])
-      for (const route of routes) {
-        // A device on the network with no session.
-        expect((await call(lanBaseUrl(), route)).status, label(route)).toBe(401)
-        // A signed-in user without the permission.
-        const lacking = await call(base, route, { 'X-User-Auth': unrelated })
-        expect(lacking.status, label(route)).toBe(403)
-        // This machine's windows without a session read, never change.
-        if (!isViewOnly(route.need)) {
-          const display = await call(base, route)
-          expect(display.status, label(route)).toBe(403)
-        }
-      }
-    })
-
-    test(`${group}: let through with the permission`, async ({
-      request,
-      baseURL,
-    }) => {
-      const base = baseURL as string
-      for (const route of routes.filter((r) => r.safe)) {
-        if (route.need === 'admin') {
-          const res = await request.fetch(route.path, { method: route.method })
-          expect([401, 403], label(route)).not.toContain(res.status())
-          continue
-        }
-        for (const need of [route.need].flat()) {
-          const token = await tokenFor(request, [need])
-          const res = await call(base, route, { 'X-User-Auth': token })
-          expect([401, 403], `${label(route)} with ${need}`).not.toContain(
-            res.status,
-          )
-        }
-        if (isViewOnly(route.need)) {
-          const display = await call(base, route)
-          expect([401, 403], `${label(route)} from a display`).not.toContain(
-            display.status,
-          )
-        }
-      }
-    })
-  }
-
-  test('sign-in returns arrive without a session, bound to their flow', async ({
-    baseURL,
-  }) => {
-    const base = baseURL as string
-    // The Google window on this PC has no session: the nonce decides.
-    for (const path of [
-      '/api/backup/cloud/callback?nonce=unknown&grant=x',
-      '/api/sync/cloud/owner/callback?nonce=unknown&ticket=x&expiresAt=1',
-    ]) {
-      const res = await rawRequest(base, path)
-      expect([401, 403], path).not.toContain(res.status)
-      expect(res.headers['set-cookie'], path).toBeUndefined()
-    }
-  })
-
-  test('secrets go only to those who may change the settings', async ({
+  test('every route is refused without its permission', async ({
     request,
     baseURL,
   }) => {
     const base = baseURL as string
-    const reader = await tokenFor(request, ['settings.view'])
-    const editor = await tokenFor(request, ['settings.view', 'settings.edit'])
-    const OBS_PASSWORD = 'e2e-obs-password'
-    const GEMINI_KEY = 'e2e-gemini-key'
-    const AI_KEY = 'e2e-ai-search-key'
+    const unrelated = await tokenFor(request, [UNRELATED])
+    for (const [group, routes] of Object.entries(GROUPS)) {
+      await test.step(group, async () => {
+        for (const route of routes) {
+          // A device on the network with no session.
+          expect((await call(lanBaseUrl(), route)).status, label(route)).toBe(
+            401,
+          )
+          // A signed-in user without the permission.
+          const lacking = await call(base, route, { 'X-User-Auth': unrelated })
+          expect(lacking.status, label(route)).toBe(403)
+          // This machine's windows without a session read, never change.
+          if (!isViewOnly(route.need)) {
+            const display = await call(base, route)
+            expect(display.status, label(route)).toBe(403)
+          }
+        }
+      })
+    }
+  })
 
-    const obsBefore = (
-      await (await request.get('/api/livestream/obs/config')).json()
-    ).data
-    const translationBefore = await (
-      await request.get('/api/live-translation/settings')
-    ).json()
-    const aiBefore = (
-      await (
-        await request.get('/api/settings/app_settings/songs_ai_search_config')
+  test('every route lets through who holds its permission', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    for (const [group, routes] of Object.entries(GROUPS)) {
+      await test.step(group, async () => {
+        for (const route of routes.filter((r) => r.safe)) {
+          if (route.need === 'admin') {
+            const res = await request.fetch(route.path, {
+              method: route.method,
+            })
+            expect([401, 403], label(route)).not.toContain(res.status())
+            continue
+          }
+          for (const need of [route.need].flat()) {
+            const token = await tokenFor(request, [need])
+            const res = await call(base, route, { 'X-User-Auth': token })
+            expect([401, 403], `${label(route)} with ${need}`).not.toContain(
+              res.status,
+            )
+          }
+          if (isViewOnly(route.need)) {
+            const display = await call(base, route)
+            expect([401, 403], `${label(route)} from a display`).not.toContain(
+              display.status,
+            )
+          }
+        }
+      })
+    }
+  })
+
+  test('sign-in returns are bound to their flow, secrets reach only editors, admin routes only admins', async ({
+    baseURL,
+    request,
+  }) => {
+    await test.step('sign-in returns arrive without a session, bound to their flow', async () => {
+      const base = baseURL as string
+      // The Google window on this PC has no session: the nonce decides.
+      for (const path of [
+        '/api/backup/cloud/callback?nonce=unknown&grant=x',
+        '/api/sync/cloud/owner/callback?nonce=unknown&ticket=x&expiresAt=1',
+      ]) {
+        const res = await rawRequest(base, path)
+        expect([401, 403], path).not.toContain(res.status)
+        expect(res.headers['set-cookie'], path).toBeUndefined()
+      }
+    })
+    await test.step('secrets go only to those who may change the settings', async () => {
+      const base = baseURL as string
+      const reader = await tokenFor(request, ['settings.view'])
+      const editor = await tokenFor(request, ['settings.view', 'settings.edit'])
+      const OBS_PASSWORD = 'e2e-obs-password'
+      const GEMINI_KEY = 'e2e-gemini-key'
+      const AI_KEY = 'e2e-ai-search-key'
+
+      const obsBefore = (
+        await (await request.get('/api/livestream/obs/config')).json()
+      ).data
+      const translationBefore = await (
+        await request.get('/api/live-translation/settings')
       ).json()
-    ).data
+      const aiBefore = (
+        await (
+          await request.get('/api/settings/app_settings/songs_ai_search_config')
+        ).json()
+      ).data
 
-    try {
-      await request.put('/api/livestream/obs/config', {
-        data: { password: OBS_PASSWORD },
-      })
-      await request.put('/api/live-translation/settings', {
-        data: { ...translationBefore, geminiApiKey: GEMINI_KEY },
-      })
-      await request.post('/api/settings/app_settings', {
-        data: {
-          key: 'songs_ai_search_config',
-          value: JSON.stringify({
-            enabled: true,
-            provider: 'openai',
-            model: 'm',
-            apiKey: AI_KEY,
-          }),
-        },
-      })
+      try {
+        await request.put('/api/livestream/obs/config', {
+          data: { password: OBS_PASSWORD },
+        })
+        await request.put('/api/live-translation/settings', {
+          data: { ...translationBefore, geminiApiKey: GEMINI_KEY },
+        })
+        await request.post('/api/settings/app_settings', {
+          data: {
+            key: 'songs_ai_search_config',
+            value: JSON.stringify({
+              enabled: true,
+              provider: 'openai',
+              model: 'm',
+              apiKey: AI_KEY,
+            }),
+          },
+        })
 
-      const reads: Array<[string, string, string]> = [
-        ['/api/livestream/obs/config', OBS_PASSWORD, 'passwordSet'],
-        ['/api/live-translation/settings', GEMINI_KEY, 'geminiKeySet'],
-        [
-          '/api/settings/app_settings/live_translation_settings',
-          GEMINI_KEY,
-          'geminiKeySet',
-        ],
-        [
-          '/api/settings/app_settings/songs_ai_search_config',
-          AI_KEY,
-          'apiKeySet',
-        ],
-        ['/api/settings/app_settings', GEMINI_KEY, 'geminiKeySet'],
-      ]
-      for (const [path, secret, flag] of reads) {
-        // Readers (and this machine's windows) learn only that it is set.
-        for (const headers of [{ 'X-User-Auth': reader }, {}] as Record<
-          string,
-          string
-        >[]) {
-          const res = await rawRequest(base, path, { headers })
-          expect(res.status, path).toBe(200)
-          expect(res.body, path).not.toContain(secret)
-          expect(res.body.replace(/\\"/g, '"'), path).toContain(
-            `"${flag}":true`,
+        const reads: Array<[string, string, string]> = [
+          ['/api/livestream/obs/config', OBS_PASSWORD, 'passwordSet'],
+          ['/api/live-translation/settings', GEMINI_KEY, 'geminiKeySet'],
+          [
+            '/api/settings/app_settings/live_translation_settings',
+            GEMINI_KEY,
+            'geminiKeySet',
+          ],
+          [
+            '/api/settings/app_settings/songs_ai_search_config',
+            AI_KEY,
+            'apiKeySet',
+          ],
+          ['/api/settings/app_settings', GEMINI_KEY, 'geminiKeySet'],
+        ]
+        for (const [path, secret, flag] of reads) {
+          // Readers (and this machine's windows) learn only that it is set.
+          for (const headers of [{ 'X-User-Auth': reader }, {}] as Record<
+            string,
+            string
+          >[]) {
+            const res = await rawRequest(base, path, { headers })
+            expect(res.status, path).toBe(200)
+            expect(res.body, path).not.toContain(secret)
+            expect(res.body.replace(/\\"/g, '"'), path).toContain(
+              `"${flag}":true`,
+            )
+          }
+          // Editors still get the field: the OBS password in full (they copy
+          // it into OBS), API keys masked (secrets at rest).
+          const edited = await rawRequest(base, path, {
+            headers: { 'X-User-Auth': editor },
+          })
+          const field =
+            flag === 'passwordSet'
+              ? 'password'
+              : flag.replace('KeySet', 'ApiKey').replace('apiApiKey', 'apiKey')
+          expect(edited.body.replace(/\\"/g, '"'), path).toContain(
+            `"${field}":"`,
+          )
+          expect(edited.body, path).not.toContain(`"${flag}"`)
+          if (flag === 'passwordSet')
+            expect(edited.body, path).toContain(secret)
+        }
+      } finally {
+        await request.put('/api/livestream/obs/config', {
+          data: { password: obsBefore.password ?? '' },
+        })
+        await request.put('/api/live-translation/settings', {
+          data: translationBefore,
+        })
+        if (aiBefore) {
+          await request.post('/api/settings/app_settings', {
+            data: { key: 'songs_ai_search_config', value: aiBefore.value },
+          })
+        } else {
+          await request.delete(
+            '/api/settings/app_settings/songs_ai_search_config',
           )
         }
-        // Editors still get the field: the OBS password in full (they copy
-        // it into OBS), API keys masked (secrets at rest).
-        const edited = await rawRequest(base, path, {
-          headers: { 'X-User-Auth': editor },
-        })
-        const field =
-          flag === 'passwordSet'
-            ? 'password'
-            : flag.replace('KeySet', 'ApiKey').replace('apiApiKey', 'apiKey')
-        expect(edited.body.replace(/\\"/g, '"'), path).toContain(`"${field}":"`)
-        expect(edited.body, path).not.toContain(`"${flag}"`)
-        if (flag === 'passwordSet') expect(edited.body, path).toContain(secret)
       }
-    } finally {
-      await request.put('/api/livestream/obs/config', {
-        data: { password: obsBefore.password ?? '' },
-      })
-      await request.put('/api/live-translation/settings', {
-        data: translationBefore,
-      })
-      if (aiBefore) {
-        await request.post('/api/settings/app_settings', {
-          data: { key: 'songs_ai_search_config', value: aiBefore.value },
-        })
-      } else {
-        await request.delete(
-          '/api/settings/app_settings/songs_ai_search_config',
-        )
+    })
+    await test.step('a non-admin user with every permission is refused admin routes', async () => {
+      const base = baseURL as string
+      const everything = [
+        'settings.view',
+        'settings.edit',
+        'users.view',
+        'users.edit',
+        'logs.view',
+        'control_room.control',
+      ]
+      const token = await tokenFor(request, everything)
+      for (const route of LOCAL_DATA.filter((r) => r.need === 'admin')) {
+        const res = await call(base, route, { 'X-User-Auth': token })
+        expect(res.status, label(route)).toBe(403)
       }
-    }
-  })
-
-  test('a non-admin user with every permission is refused admin routes', async ({
-    request,
-    baseURL,
-  }) => {
-    const base = baseURL as string
-    const everything = [
-      'settings.view',
-      'settings.edit',
-      'users.view',
-      'users.edit',
-      'logs.view',
-      'control_room.control',
-    ]
-    const token = await tokenFor(request, everything)
-    for (const route of LOCAL_DATA.filter((r) => r.need === 'admin')) {
-      const res = await call(base, route, { 'X-User-Auth': token })
-      expect(res.status, label(route)).toBe(403)
-    }
+    })
   })
 })

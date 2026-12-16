@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { SegmentedTabs } from '~/ui/tabs'
 import { useIsStuck } from '../hooks/useIsStuck'
 import type { WorkspacePanel } from '../types'
 
@@ -59,25 +60,16 @@ export function WorkspaceTabs({
           </div>
         ))}
         {tabs.length > 1 && (
-          <div role="tablist" className="flex gap-1 p-1 rounded-lg bg-field">
-            {tabs.map((panel) => (
-              <button
-                key={panel.id}
-                type="button"
-                role="tab"
-                aria-selected={panel.id === active?.id}
-                data-testid={`workspace-tab-${panel.id}`}
-                onClick={() => setActiveId(panel.id)}
-                className={`flex-1 min-w-0 truncate px-2 py-2 rounded-md text-sm font-medium transition-colors ${
-                  panel.id === active?.id
-                    ? 'bg-selected text-fg'
-                    : 'text-fg-label hover:text-fg'
-                }`}
-              >
-                {panel.title}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            tabs={tabs.map(({ id, title, tabBadge }) => ({
+              id,
+              title,
+              badge: tabBadge,
+            }))}
+            activeId={active?.id}
+            onChange={setActiveId}
+            testIdPrefix="workspace-tab"
+          />
         )}
       </div>
       {active && (

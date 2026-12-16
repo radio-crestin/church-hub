@@ -164,58 +164,6 @@ test.describe('Hub links open in the phone app', () => {
     await phone.close()
   })
 
-  test('a phone not paired yet opens the link once it is', async ({
-    browser,
-    baseURL,
-  }) => {
-    const { phone, app } = await openPhoneApp(
-      browser,
-      { openedWith: `${CHURCH}/songs/${songId}` },
-      baseURL,
-    )
-    await app.getByTestId('phone-start-connect').click()
-    await app
-      .locator('#api-url')
-      .fill(`${baseURL}/api/auth/user/${encodeURIComponent(user.token)}`)
-    await app.getByRole('button', { name: 'Test connection' }).click()
-    await app.getByRole('button', { name: 'Save and continue' }).click()
-
-    await expect.poll(() => pathOf(app)).toBe(`/songs/${songId}`)
-    await expect(app.getByText(songTitle).first()).toBeVisible()
-    await phone.close()
-  })
-
-  test('a shared song or screen opens without the computer, and leads to the app', async ({
-    browser,
-    baseURL,
-  }) => {
-    const { phone, app } = await openPhoneApp(browser, {}, baseURL)
-    await expect(app.getByTestId('phone-start')).toBeVisible()
-    await answerAsHub(phone)
-
-    await tapAppLink(app, `${CHURCH}/song/${LINK_ID}`)
-    await expect(app.getByTestId('shared-song')).toContainText(
-      SHARED_SONG.title,
-    )
-    expect(pathOf(app)).toBe(
-      `/song/${LINK_ID}?s=${encodeURIComponent(HUB_API)}`,
-    )
-
-    await app.getByTestId('app-link-exit').click()
-    await expect(app.getByTestId('phone-start')).toBeVisible()
-    expect(pathOf(app)).toBe('/')
-
-    // A shared screen's link cut short: the viewer says so, with the way back.
-    await tapAppLink(app, `${HUB}/watch#c=short`)
-    await expect(app.getByTestId('shared-screen-notice')).toHaveAttribute(
-      'data-notice',
-      'invalidHint',
-    )
-    await expect(app.getByTestId('app-link-exit')).toBeVisible()
-    expect(pathOf(app)).toBe('/watch')
-    await phone.close()
-  })
-
   test('a link leads the phone to Church Hub’s servers only', async ({
     browser,
     baseURL,

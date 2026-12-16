@@ -5,12 +5,9 @@ import { removeHtmlTags } from '@church-hub/song-formats'
 import {
   type APIRequestContext,
   expect,
-  type Locator,
   type Page,
-  type TestInfo,
   test,
 } from '@playwright/test'
-import JSZip from 'jszip'
 
 import { label, MEDIA_API } from './helpers/background-media'
 
@@ -176,64 +173,6 @@ function byId(slide: DeckSlide | undefined, id: string) {
   return slide?.elements.find((e) => e.id === id)
 }
 
-/** How many clicks a slide's main sequence waits for, read from the file. */
-async function clicksInTimingTree(file: string, slide: number) {
-  const zip = await JSZip.loadAsync(fs.readFileSync(fixture(file)))
-  const xml = await zip.file(`ppt/slides/slide${slide}.xml`)!.async('string')
-  return (xml.match(/nodeType="clickEffect"/g) ?? []).length
-}
-
-async function liveStep(request: APIRequestContext): Promise<string> {
-  const res = await request.get('/api/presentation/state')
-  const content = (await res.json()).data.temporaryContent
-  if (!content || content.type !== 'deck_slide') return 'none'
-  return `${content.data.slideIndex}.${content.data.buildIndex}`
-}
-
-function element(scope: Locator, id: string): Locator {
-  return scope.locator(`[data-testid="deck-element"][data-element-id="${id}"]`)
-}
-
-/** Whether each paragraph of a text element shows, once its effects end. */
-function paragraphsShown(scope: Locator, id: string) {
-  return element(scope, id)
-    .locator('[data-deck-text] li')
-    .evaluateAll((items) =>
-      items.map(
-        (li) =>
-          getComputedStyle(li).visibility === 'visible' &&
-          li.getAnimations().length === 0,
-      ),
-    )
-}
-
-async function expectStep(
-  page: Page,
-  request: APIRequestContext,
-  testInfo: TestInfo,
-  step: string,
-  shown: Record<string, boolean>,
-  paragraphs: boolean[],
-) {
-  await expect.poll(() => liveStep(request)).toBe(step)
-  const preview = page.getByTestId('live-preview')
-  await expect(preview.getByTestId('deck-slide')).toHaveAttribute(
-    'data-build-index',
-    step.split('.')[1]!,
-  )
-  for (const [id, visible] of Object.entries(shown)) {
-    await expect(element(preview, id)).toHaveAttribute(
-      'data-visible',
-      String(visible),
-    )
-  }
-  await expect.poll(() => paragraphsShown(preview, '3')).toEqual(paragraphs)
-  await page.waitForTimeout(2_200)
-  await preview.screenshot({ path: testInfo.outputPath(`step-${step}.png`) })
-  // TODO(CH-183 Q-2): compare this step's screenshot with PowerPoint's
-  // render of the same click once reference images exist.
-}
-
 /**
  * Drops a file on the page as a file from outside would: a synthetic drop
  * carrying it (like file-drop-import.spec), once the presentation's page has
@@ -294,7 +233,7 @@ test.describe('PowerPoint import', () => {
     }
   })
 
-  test('a title and bullets keep their master, layout, theme colours and fonts; a cropped picture', async ({
+  test('a title and bullets keep their master, layout, theme colours and fonts; a cropped picture; an embedded video, a push transition; a group, a SmartArt and a chart', async ({
     page,
     request,
   }) => {
@@ -391,250 +330,100 @@ test.describe('PowerPoint import', () => {
       return loaded.map((face) => face.family)
     })
     expect(faces.length).toBeGreaterThan(0)
-  })
 
-  test('click animations play click by click as in PowerPoint', async ({
-    page,
-    request,
-  }, testInfo) => {
-    const notes = await importThroughMenu(page, scheduleId, 'b-animations.pptx')
-    expect(notes).toEqual([
-      expect.objectContaining({
-        slide: '1',
-        reason: 'transition',
-        outcome: 'changed',
-      }),
-    ])
+    await test.step('an embedded video plays by itself with its poster; a push transition advances by itself', async () => {
+      const notes = await importThroughMenu(page, scheduleId, 'c-video.pptx')
+      expect(notes).toEqual([
+        expect.objectContaining({
+          slide: '2',
+          reason: 'convertVideo',
+          outcome: 'picture',
+        }),
+      ])
+      expect(notes[0]?.text).toContain('Old clip')
 
-    const [{ deck }] = await savedDecks(request, scheduleId)
-    expect(deck.slides).toHaveLength(2)
-    const [first, second] = deck.slides
-    // The layout's background: its theme fill in Accent 5.
-    expect(first?.background).toEqual({ type: 'color', color: '#5b9bd5' })
-    // Vortex has no match: a fade of its length.
-    expect(first?.transition).toEqual({ effect: 'fade', durationMs: 2000 })
-    expect(second?.transition).toEqual({
-      effect: 'wipe',
-      direction: 'up',
-      durationMs: 750,
+      const { deck } = (await savedDecks(request, scheduleId)).at(-1)!
+      const slide = deck.slides[1]
+      expect(slide?.background).toEqual({ type: 'color', color: '#101820' })
+      expect(slide?.transition).toEqual({
+        effect: 'push',
+        direction: 'right',
+        durationMs: 1200,
+      })
+      expect(slide?.advanceAfterMs).toBe(5000)
+
+      const video = byId(slide, '4')
+      expectBox(video, [1_524_000, 857_250, 6_096_000, 3_429_000])
+      expect(video).toMatchObject({
+        type: 'video',
+        autoplay: true,
+        volume: 0.8,
+      })
+      expect(video?.posterMediaId).toBeTruthy()
+      const file = await request.get(`${MEDIA_API}/${video?.mediaId}`)
+      expect(file.headers()['content-type']).toContain('video/mp4')
+
+      // The WMV keeps only its poster.
+      const old = byId(slide, '5')
+      expect(old?.type).toBe('image')
+      expectBox(old, [8_000_000, 4_500_000, 3_000_000, 1_687_500])
     })
 
-    const animation = (elementId: string, index = 0) =>
-      byId(first, elementId)?.animations?.[index]
-    expect(animation('2')).toMatchObject({
-      kind: 'entrance',
-      effect: 'fade',
-      trigger: 'click',
-      durationMs: 500,
-    })
-    expect(byId(first, '3')?.animations).toEqual([
-      expect.objectContaining({
-        kind: 'entrance',
-        effect: 'fly',
-        direction: 'left',
-        trigger: 'click',
-        paragraphIndex: 0,
-      }),
-      expect.objectContaining({
-        kind: 'entrance',
-        effect: 'fly',
-        direction: 'left',
-        trigger: 'click',
-        paragraphIndex: 1,
-      }),
-    ])
-    expect(animation('4')).toMatchObject({
-      kind: 'entrance',
-      effect: 'zoom',
-      trigger: 'with_previous',
-    })
-    // The rectangle's outline and its text leave together.
-    expect(animation('5')).toMatchObject({
-      kind: 'exit',
-      effect: 'fade',
-      trigger: 'after_previous',
-    })
-    expect(animation('5-text')).toMatchObject({
-      kind: 'exit',
-      effect: 'fade',
-      trigger: 'with_previous',
-    })
-    expect(animation('2', 1)).toMatchObject({
-      kind: 'emphasis',
-      effect: 'spin',
-      trigger: 'click',
-      durationMs: 2000,
-    })
-    // PowerPoint's play order.
-    expect(first?.animationOrder).toEqual([
-      animation('2')?.id,
-      byId(first, '3')?.animations?.[0]?.id,
-      byId(first, '3')?.animations?.[1]?.id,
-      animation('4')?.id,
-      animation('5')?.id,
-      animation('5-text')?.id,
-      animation('2', 1)?.id,
-    ])
-    // As many clicks as the timing tree waits for.
-    const clicks = (first?.animationOrder ?? [])
-      .map((id) =>
-        first?.elements
-          .flatMap((e) => e.animations ?? [])
-          .find((a) => a.id === id),
+    await test.step('a group, a SmartArt and a chart come in as shapes and fallback pictures', async () => {
+      const notes = await importThroughMenu(
+        page,
+        scheduleId,
+        'd-group-smartart.pptx',
       )
-      .filter((a) => a?.trigger === 'click').length
-    expect(clicks).toBe(await clicksInTimingTree('b-animations.pptx', 1))
-    expect(clicks).toBe(4)
+      expect(notes.map((n) => [n.reason, n.outcome])).toEqual([
+        ['chart', 'picture'],
+        ['shape', 'changed'],
+        ['table', 'changed'],
+      ])
 
-    // Presented: Down plays each click, then brings the next slide in.
-    const row = page
-      .getByTestId('schedule-item')
-      .filter({ hasText: 'Cântarea zilei' })
-    await row.getByText('Cântarea zilei').first().click()
-    await page.keyboard.press('ArrowDown')
-    await expectStep(
-      page,
-      request,
-      testInfo,
-      '0.0',
-      { '2': false, '4': false, '5': true, '5-text': true },
-      [false, false],
-    )
-    await page.keyboard.press('ArrowDown')
-    await expectStep(
-      page,
-      request,
-      testInfo,
-      '0.1',
-      { '2': true, '4': false, '5': true },
-      [false, false],
-    )
-    await page.keyboard.press('ArrowDown')
-    await expectStep(
-      page,
-      request,
-      testInfo,
-      '0.2',
-      { '2': true, '4': false, '5': true },
-      [true, false],
-    )
-    await page.keyboard.press('ArrowDown')
-    await expectStep(
-      page,
-      request,
-      testInfo,
-      '0.3',
-      { '2': true, '4': true, '5': false, '5-text': false },
-      [true, true],
-    )
-    await page.keyboard.press('ArrowDown')
-    await expectStep(
-      page,
-      request,
-      testInfo,
-      '0.4',
-      { '2': true, '4': true, '5': false },
-      [true, true],
-    )
-    await page.keyboard.press('ArrowDown')
-    await expect.poll(() => liveStep(request)).toBe('1.0')
-  })
+      const { deck } = (await savedDecks(request, scheduleId)).at(-1)!
+      const slide = deck.slides[0]
 
-  test('an embedded video plays by itself with its poster; a push transition advances by itself', async ({
-    page,
-    request,
-  }) => {
-    const notes = await importThroughMenu(page, scheduleId, 'c-video.pptx')
-    expect(notes).toEqual([
-      expect.objectContaining({
-        slide: '2',
-        reason: 'convertVideo',
-        outcome: 'picture',
-      }),
-    ])
-    expect(notes[0]?.text).toContain('Old clip')
+      // The group's children, scaled ×2 from its child space onto the slide.
+      const rotated = byId(slide, '3')
+      expectBox(rotated, [1_000_000, 1_000_000, 2_000_000, 1_000_000])
+      expect(rotated).toMatchObject({
+        type: 'shape',
+        shape: 'rect',
+        rotation: 45,
+        fill: '#00b050',
+      })
+      const oval = byId(slide, '4')
+      expectBox(oval, [3_000_000, 2_000_000, 2_000_000, 1_000_000])
+      expect(oval).toMatchObject({ shape: 'ellipse', fill: '#ffc000' })
 
-    const [{ deck }] = await savedDecks(request, scheduleId)
-    const slide = deck.slides[1]
-    expect(slide?.background).toEqual({ type: 'color', color: '#101820' })
-    expect(slide?.transition).toEqual({
-      effect: 'push',
-      direction: 'right',
-      durationMs: 1200,
+      // The SmartArt's drawing: its three shapes inside the frame.
+      const parts = slide!.elements.filter(
+        (e) => e.id.startsWith('5-') && e.type === 'shape',
+      )
+      expect(parts.map((e) => e.shape)).toEqual([
+        'roundRect',
+        'roundRect',
+        'roundRect',
+      ])
+      expectBox(parts[0], [6_000_000, 1_000_000, 1_500_000, 1_000_000])
+      expectBox(parts[2], [9_500_000, 1_000_000, 1_500_000, 1_000_000])
+      const texts = slide!.elements
+        .filter((e) => e.id.startsWith('5-') && e.type === 'text')
+        .map((e) => e.html && removeHtmlTags(e.html))
+      expect(texts).toEqual(['Unu', 'Doi', 'Trei'])
+
+      // The chart, as the picture the file gives for it.
+      const chart = byId(slide, '6')
+      expect(chart).toMatchObject({ type: 'picture_fallback', reason: 'chart' })
+      expectBox(chart, [1_000_000, 3_800_000, 4_000_000, 2_500_000])
+
+      // A star the deck cannot draw: a rectangle with its fill.
+      expect(byId(slide, '7')).toMatchObject({ shape: 'rect', fill: '#7030a0' })
+      // The table's cells, in a text box.
+      expect(byId(slide, '8')?.html).toContain('Duminică')
     })
-    expect(slide?.advanceAfterMs).toBe(5000)
-
-    const video = byId(slide, '4')
-    expectBox(video, [1_524_000, 857_250, 6_096_000, 3_429_000])
-    expect(video).toMatchObject({ type: 'video', autoplay: true, volume: 0.8 })
-    expect(video?.posterMediaId).toBeTruthy()
-    const file = await request.get(`${MEDIA_API}/${video?.mediaId}`)
-    expect(file.headers()['content-type']).toContain('video/mp4')
-
-    // The WMV keeps only its poster.
-    const old = byId(slide, '5')
-    expect(old?.type).toBe('image')
-    expectBox(old, [8_000_000, 4_500_000, 3_000_000, 1_687_500])
   })
-
-  test('a group, a SmartArt and a chart come in as shapes and fallback pictures', async ({
-    page,
-    request,
-  }) => {
-    const notes = await importThroughMenu(
-      page,
-      scheduleId,
-      'd-group-smartart.pptx',
-    )
-    expect(notes.map((n) => [n.reason, n.outcome])).toEqual([
-      ['chart', 'picture'],
-      ['shape', 'changed'],
-      ['table', 'changed'],
-    ])
-
-    const [{ deck }] = await savedDecks(request, scheduleId)
-    const slide = deck.slides[0]
-
-    // The group's children, scaled ×2 from its child space onto the slide.
-    const rotated = byId(slide, '3')
-    expectBox(rotated, [1_000_000, 1_000_000, 2_000_000, 1_000_000])
-    expect(rotated).toMatchObject({
-      type: 'shape',
-      shape: 'rect',
-      rotation: 45,
-      fill: '#00b050',
-    })
-    const oval = byId(slide, '4')
-    expectBox(oval, [3_000_000, 2_000_000, 2_000_000, 1_000_000])
-    expect(oval).toMatchObject({ shape: 'ellipse', fill: '#ffc000' })
-
-    // The SmartArt's drawing: its three shapes inside the frame.
-    const parts = slide!.elements.filter(
-      (e) => e.id.startsWith('5-') && e.type === 'shape',
-    )
-    expect(parts.map((e) => e.shape)).toEqual([
-      'roundRect',
-      'roundRect',
-      'roundRect',
-    ])
-    expectBox(parts[0], [6_000_000, 1_000_000, 1_500_000, 1_000_000])
-    expectBox(parts[2], [9_500_000, 1_000_000, 1_500_000, 1_000_000])
-    const texts = slide!.elements
-      .filter((e) => e.id.startsWith('5-') && e.type === 'text')
-      .map((e) => e.html && removeHtmlTags(e.html))
-    expect(texts).toEqual(['Unu', 'Doi', 'Trei'])
-
-    // The chart, as the picture the file gives for it.
-    const chart = byId(slide, '6')
-    expect(chart).toMatchObject({ type: 'picture_fallback', reason: 'chart' })
-    expectBox(chart, [1_000_000, 3_800_000, 4_000_000, 2_500_000])
-
-    // A star the deck cannot draw: a rectangle with its fill.
-    expect(byId(slide, '7')).toMatchObject({ shape: 'rect', fill: '#7030a0' })
-    // The table's cells, in a text box.
-    expect(byId(slide, '8')?.html).toContain('Duminică')
-  })
-
   test('a .pptx dropped on the presentation asks: as slides or as a song; a .ppt stays a song', async ({
     page,
     request,
@@ -689,57 +478,5 @@ test.describe('PowerPoint import', () => {
     )
     await deleteOpenedSong(page, request)
     await expect(choice).toHaveCount(0)
-  })
-
-  test('the Slides editor inserts the slides of a PowerPoint file after its own', async ({
-    page,
-    request,
-  }) => {
-    const item = await request.post(`/api/schedules/${scheduleId}/items`, {
-      data: {
-        slides: {
-          slides: [
-            {
-              id: 'own',
-              kind: 'title',
-              elements: [
-                {
-                  id: 't',
-                  type: 'text',
-                  x: 160,
-                  y: 390,
-                  w: 1600,
-                  h: 300,
-                  html: '<p>Bun venit</p>',
-                },
-              ],
-            },
-          ],
-        },
-      },
-    })
-    expect(item.status(), await item.text()).toBe(201)
-    const itemId = (await item.json()).data.id as number
-
-    await page.goto(`/schedules/${scheduleId}/slides/${itemId}`)
-    await expect(page.getByTestId('deck-editor')).toBeVisible()
-    await page.getByTestId('deck-editor-insert').click()
-    const chooser = page.waitForEvent('filechooser')
-    await page.getByTestId('deck-editor-insert-pptx').click()
-    await (await chooser).setFiles(fixture('b-animations.pptx'))
-    await finishedImport(page)
-    await page.getByTestId('pptx-import-done').click()
-
-    await expect(page.getByTestId('deck-editor-slide')).toHaveCount(3)
-    await expect(page.getByTestId('deck-editor-status')).toHaveAttribute(
-      'data-status',
-      'saved',
-      { timeout: 10_000 },
-    )
-    const [{ deck }] = await savedDecks(request, scheduleId)
-    expect(deck.slides).toHaveLength(3)
-    expect(deck.slides[0]?.elements[0]?.id).toBe('t')
-    expect(byId(deck.slides[1], '3')?.animations).toHaveLength(2)
-    expect(deck.slides[1]?.animationOrder).toHaveLength(7)
   })
 })

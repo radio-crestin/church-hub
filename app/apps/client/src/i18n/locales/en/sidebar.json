@@ -14,14 +14,16 @@
     "liveTranslation": "Live translation",
     "kiosk": "Kiosk",
     "settings": "Settings",
-    "admin": "Admin"
+    "admin": "Admin",
+    "chat": "Messages"
   },
   "actions": {
     "collapse": "Collapse",
     "expand": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "resize": "Sidebar width"
   },
   "unread": {
     "count_one": "{{count}} unread message",
@@ -45,7 +47,8 @@
   },
   "tabs": {
     "present": "Control room",
-    "more": "More"
+    "more": "More",
+    "moreUnread": "More, unread messages"
   },
   "groups": {
     "live": "Live",

@@ -17,6 +17,8 @@ pub mod page_title;
 #[cfg(desktop)]
 pub mod screen_capture;
 #[cfg(desktop)]
+mod file_dialogs;
+#[cfg(desktop)]
 pub mod server;
 #[cfg(desktop)]
 pub mod updater;
@@ -246,6 +248,11 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = builder.plugin(autostart_plugin());
 
+    // New messages as the system's notifications; only the main window may
+    // send them (capabilities/notifications.json).
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_notification::init());
+
     // Window state plugin is desktop-only
     #[cfg(desktop)]
     let builder = {
@@ -394,6 +401,8 @@ pub fn run() {
             server_exited: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         };
         app.manage(app_state);
+        #[cfg(desktop)]
+        file_dialogs::allow_from_app_server(app, server_port)?;
 
         // Did the previous run's update land? Answered from the marker it
         // left, before anything else can ask.
@@ -609,7 +618,10 @@ pub fn run() {
         screen_capture::commands::screen_capture_start,
         screen_capture::commands::screen_capture_stop,
         screen_capture::commands::screen_share_surface_show,
-        screen_capture::commands::screen_share_surface_hide
+        screen_capture::commands::screen_share_surface_hide,
+        file_dialogs::save_file::save_file_with_dialog,
+        file_dialogs::save_folder::save_files_to_folder_with_dialog,
+        file_dialogs::pick_path::pick_path_with_dialog
     ]);
 
     // Mobile: only basic commands (no webview management)

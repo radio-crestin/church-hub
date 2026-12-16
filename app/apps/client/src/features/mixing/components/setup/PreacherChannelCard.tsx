@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { SetupCard } from './SetupCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixingMutation } from '../../hooks/useMixingMutation'
@@ -8,7 +8,6 @@ import { useMixingSafety } from '../../hooks/useMixingSafety'
 import { savePreacherChannel } from '../../service/savePreacherChannel'
 import { stripNumberLabel } from '../../utils/stripNumberLabel'
 
-const NONE = 'none'
 /** An X32's channels, when the mixer hasn't been read. */
 const CHANNEL_COUNT = 32
 
@@ -37,23 +36,21 @@ export function PreacherChannelCard({ canSetup }: { canSetup: boolean }) {
       description={t('setup.preacher.description')}
     >
       <div className="max-w-xs">
-        <NativeSelect
+        <Select
           id="mixing-preacher-channel-select"
-          value={String(safety?.preacherChannel ?? NONE)}
+          aria-label={t('setup.preacher.title')}
+          value={safety?.preacherChannel ?? null}
+          placeholder={t('setup.preacher.none')}
           disabled={!canSetup || !safety || save.isPending}
-          onChange={(value) =>
-            save.mutate(value === NONE ? null : Number(value))
-          }
-          options={[
-            { value: NONE, label: t('setup.preacher.none') },
-            ...channels.map((strip) => {
-              const place = stripNumberLabel(strip, t)
-              return {
-                value: String(strip.number),
-                label: strip.name ? `${strip.name} (${place})` : place,
-              }
-            }),
-          ]}
+          onChange={(channel) => save.mutate(channel)}
+          onClear={() => save.mutate(null)}
+          options={channels.map((strip) => {
+            const place = stripNumberLabel(strip, t)
+            return {
+              value: strip.number,
+              label: strip.name ? `${strip.name} (${place})` : place,
+            }
+          })}
         />
       </div>
     </SetupCard>

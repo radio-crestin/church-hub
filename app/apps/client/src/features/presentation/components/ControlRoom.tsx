@@ -10,12 +10,14 @@ import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { PageHeader } from '~/ui/page'
 import { ContentTypeButton } from './ContentTypeButton'
 import { LivePreview } from './LivePreview'
+import { OpenScreenMenu } from './OpenScreenMenu'
 import { PhoneSlideControls } from './PhoneSlideControls'
 import { PreviewNavControls } from './PreviewNavControls'
 import { PreviewScreenPicker } from './PreviewScreenPicker'
 import { PreviewStage } from './PreviewStage'
 import {
   type LiveProgramSteps,
+  useCanPresent,
   useClearSlide,
   useMoveLive,
   usePresentationState,
@@ -64,6 +66,8 @@ export function ControlRoom({
   // A phone has no arrow keys: previous, hide and next sit at the bottom.
   const isPhone = !useMediaQuery('(min-width: 1024px)')
   const { goNext, goPrev, isMoving } = useMoveLive(liveProgram)
+  // Who only follows the screens (Worship team) sees them without controls.
+  const canPresent = useCanPresent()
 
   const { data: state } = usePresentationState()
   const clearSlide = useClearSlide()
@@ -115,12 +119,11 @@ export function ControlRoom({
         // Sharing a screen is the church PC's: the web app can't capture or
         // send one
         actions={
-          isWebApp ? undefined : (
-            <div className="flex items-center gap-2">
-              <ShareButton />
-              <ScreenShareButton />
-            </div>
-          )
+          <div className="flex items-center gap-2">
+            <OpenScreenMenu />
+            {!isWebApp && <ShareButton />}
+            {!isWebApp && canPresent && <ScreenShareButton />}
+          </div>
         }
       />
 
@@ -158,7 +161,7 @@ export function ControlRoom({
                 </span>
               </div>
               {/* Clear Highlights Button */}
-              {hasHighlights && (
+              {hasHighlights && canPresent && (
                 <button
                   type="button"
                   onClick={() => clearHighlights.mutate()}
@@ -180,7 +183,7 @@ export function ControlRoom({
               {/* On a desktop the screen picker sits in the Previous / Next row */}
               {isPhone && <PreviewScreenPicker placement="down" />}
               {/* Hide/Show Button (on a phone, in the bottom bar) */}
-              {isPhone ? null : isLive ? (
+              {isPhone || !canPresent ? null : isLive ? (
                 <button
                   type="button"
                   onClick={handleHide}

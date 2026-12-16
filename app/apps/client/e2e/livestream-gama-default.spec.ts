@@ -1,9 +1,4 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
+import { type APIRequestContext, expect, test } from '@playwright/test'
 
 /**
  * A livestream screen hides the song key (gama) by default.
@@ -31,76 +26,33 @@ async function readSongConfig(request: APIRequestContext, id: number) {
   return screen.contentConfigs.song
 }
 
-test.describe('Song key line default per screen type', () => {
-  const created: number[] = []
-
-  test.afterAll(async ({ request }) => {
-    for (const id of created) {
-      await request.delete(`/api/screens/${id}`).catch(() => {})
-    }
-  })
-
-  test('a fresh livestream screen hides the gama', async ({ request }) => {
-    const screen = await createScreen(
-      request,
-      `E2E Gama livestream ${Date.now()}`,
-      'livestream',
-    )
-    created.push(screen.id)
-    expect((await readSongConfig(request, screen.id)).displayKeyLine).toBe(
-      false,
-    )
-  })
-
-  for (const type of ['primary', 'stage']) {
-    test(`a fresh ${type} screen still shows the gama`, async ({ request }) => {
-      const screen = await createScreen(
-        request,
-        `E2E Gama ${type} ${Date.now()}`,
-        type,
-      )
-      created.push(screen.id)
-      expect(
-        (await readSongConfig(request, screen.id)).displayKeyLine ?? true,
-      ).toBe(true)
-    })
-  }
-})
-
 const ROOT = '[data-testid="screen-renderer-root"]'
 const SONG_KEY = 'Re Minor'
 
-test.describe('The gama on the projection, first slide', () => {
-  let songId: number
-  const created: number[] = []
+test('a fresh livestream screen hides the gama; primary and stage screens show it', async ({
+  page,
+  request,
+}) => {
   const suffix = Date.now()
   const firstVerse = `Gama verse one ${suffix}`
-
-  test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/songs', {
-      data: {
-        title: `E2E Gama ${suffix}`,
-        keyLine: SONG_KEY,
-        slides: [firstVerse, `Gama verse two ${suffix}`].map(
-          (content, sortOrder) => ({ content, sortOrder }),
-        ),
-      },
-    })
-    expect(res.status()).toBe(201)
-    songId = (await res.json()).data.id
-    const present = await request.post('/api/presentation/temporary-song', {
-      data: { songId, slideIndex: 0 },
-    })
-    expect(present.ok()).toBeTruthy()
+  const created: number[] = []
+  const res = await request.post('/api/songs', {
+    data: {
+      title: `E2E Gama ${suffix}`,
+      keyLine: SONG_KEY,
+      slides: [firstVerse, `Gama verse two ${suffix}`].map(
+        (content, sortOrder) => ({ content, sortOrder }),
+      ),
+    },
   })
-
-  test.afterAll(async ({ request }) => {
-    await request.post('/api/presentation/stop')
-    for (const id of created) await request.delete(`/api/screens/${id}`)
-    if (songId) await request.delete(`/api/songs/${songId}`)
+  expect(res.status()).toBe(201)
+  const songId = (await res.json()).data.id
+  const present = await request.post('/api/presentation/temporary-song', {
+    data: { songId, slideIndex: 0 },
   })
+  expect(present.ok()).toBeTruthy()
 
-  async function keyOnScreen(page: Page, screenId: number) {
+  async function keyOnScreen(screenId: number) {
     await page.goto(`/screen/${screenId}`)
     const root = page.locator(ROOT)
     const shown = page.locator(':not([aria-hidden="true"])')
@@ -110,32 +62,31 @@ test.describe('The gama on the projection, first slide', () => {
     return root.getByText(SONG_KEY, { exact: true }).and(shown)
   }
 
-  test('the seeded stage monitor shows the gama', async ({ page, request }) => {
-    const { data } = await (await request.get('/api/screens')).json()
-    const stage = (data as { id: number; type: string }[]).find(
-      (s) => s.type === 'stage',
-    )
-    expect(stage, 'a stage screen is seeded').toBeTruthy()
-    await expect(await keyOnScreen(page, stage?.id ?? 0)).toBeVisible()
-  })
-
-  for (const [type, shown] of [
-    ['stage', true],
-    ['livestream', false],
-  ] as const) {
-    test(`a new ${type} screen ${shown ? 'shows' : 'hides'} the gama`, async ({
-      page,
-      request,
-    }) => {
-      const screen = await createScreen(
-        request,
-        `E2E Gama render ${type}`,
-        type,
-      )
-      created.push(screen.id)
-      const key = await keyOnScreen(page, screen.id)
-      if (shown) await expect(key).toBeVisible()
-      else await expect(key).toHaveCount(0)
-    })
+  try {
+    for (const [type, shown] of [
+      ['livestream', false],
+      ['primary', true],
+      ['stage', true],
+    ] as const) {
+      await test.step(`a new ${type} screen ${shown ? 'shows' : 'hides'} the gama`, async () => {
+        const screen = await createScreen(
+          request,
+          `E2E Gama ${type} ${suffix}`,
+          type,
+        )
+        created.push(screen.id)
+        expect(
+          (await readSongConfig(request, screen.id)).displayKeyLine ?? true,
+        ).toBe(shown)
+        if (type === 'primary') return
+        const key = await keyOnScreen(screen.id)
+        if (shown) await expect(key).toBeVisible()
+        else await expect(key).toHaveCount(0)
+      })
+    }
+  } finally {
+    await request.post('/api/presentation/stop')
+    for (const id of created) await request.delete(`/api/screens/${id}`)
+    await request.delete(`/api/songs/${songId}`)
   }
 })

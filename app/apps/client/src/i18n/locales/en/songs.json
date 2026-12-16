@@ -152,6 +152,7 @@
     "reorderFailed": "Couldn't reorder the slides. Try again.",
     "categoryCreated": "Category created",
     "savedToFile": "Song saved to file",
+    "saveToFileFailed": "Couldn't save the song to a file. Try again.",
     "presentationCountReset": "Display count reset to zero",
     "titleRequired": "Enter a title."
   },
@@ -407,7 +408,8 @@
     "exportDocxDescription": "Get an editable A4 Word document with the title and lyrics.",
     "hideBackgroundDescription": "Use a black background in preview. Screens keep their background.",
     "toggleLayoutDescription": "Switch between the panel and PowerPoint layouts.",
-    "editDescription": "Open the editor to change lyrics and slides"
+    "editDescription": "Open the editor to change lyrics and slides",
+    "versionsDescription": "Other versions of this song, and suggested matches."
   },
   "selection": {
     "categories": "Whole categories",
@@ -446,20 +448,16 @@
   },
   "settingsGroups": {
     "yours": {
-      "title": "Your songs",
-      "description": "Edit and organize songs with categories and tags, or import and export song files."
+      "title": "Your songs"
     },
     "receive": {
-      "title": "Get songs",
-      "description": "Add songs shared by other churches. New songs and corrections sync automatically."
+      "title": "Get songs"
     },
     "share": {
-      "title": "Share songs",
-      "description": "Share your songs with other churches or submit them to the Church Hub Library for everyone."
+      "title": "Share songs"
     },
     "search": {
-      "title": "Search",
-      "description": "Use synonyms and AI to help find the right song."
+      "title": "Search"
     }
   },
   "slideMenu": {
@@ -477,7 +475,6 @@
   },
   "settingsPages": {
     "overview": {
-      "description": "Manage your songs, find new ones, share songs, and set up search.",
       "yours": "Editor, categories, tags, import and export",
       "receive": "Other churches' libraries, links and song updates",
       "share": "Sharing, the Church Hub Library, and song files",

@@ -40,16 +40,24 @@ import {
 import type { SongFilters, SongSortBy } from '../service'
 import type { AISearchResult, SongSearchResult } from '../types'
 import { buildAlphabetSections } from '../utils/buildAlphabetSections'
+import {
+  readStoredFlag,
+  readStoredIds,
+  readStoredSortBy,
+  SONG_LIST_STORAGE_KEYS,
+} from '../utils/storedSongListFilters'
 
 const SEARCH_DEBOUNCE_MS = 200
 
-const CATEGORY_FILTER_STORAGE_KEY = 'songList.categoryFilter'
-const TAG_FILTER_STORAGE_KEY = 'songList.tagFilter'
-const PRESENTED_ONLY_STORAGE_KEY = 'songList.presentedOnly'
-const IN_SCHEDULES_ONLY_STORAGE_KEY = 'songList.inSchedulesOnly'
-const HAS_KEY_LINE_STORAGE_KEY = 'songList.hasKeyLine'
-const BOOKMARKED_ONLY_STORAGE_KEY = 'songList.bookmarkedOnly'
-const SORT_BY_STORAGE_KEY = 'songList.sortBy'
+const {
+  categories: CATEGORY_FILTER_STORAGE_KEY,
+  tags: TAG_FILTER_STORAGE_KEY,
+  presentedOnly: PRESENTED_ONLY_STORAGE_KEY,
+  inSchedulesOnly: IN_SCHEDULES_ONLY_STORAGE_KEY,
+  hasKeyLine: HAS_KEY_LINE_STORAGE_KEY,
+  bookmarkedOnly: BOOKMARKED_ONLY_STORAGE_KEY,
+  sortBy: SORT_BY_STORAGE_KEY,
+} = SONG_LIST_STORAGE_KEYS
 
 interface SongListProps {
   onSongClick: (songId: number) => void
@@ -101,20 +109,9 @@ export function SongList({
   const hasSelectedAllRef = useRef(false)
 
   // Initialize tag filter from local storage (orthogonal to category)
-  const [tagIds, setTagIds] = useState<number[]>(() => {
-    try {
-      const stored = localStorage.getItem(TAG_FILTER_STORAGE_KEY)
-      if (stored) {
-        const parsed = JSON.parse(stored)
-        if (Array.isArray(parsed)) {
-          return parsed.filter((id): id is number => typeof id === 'number')
-        }
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    return []
-  })
+  const [tagIds, setTagIds] = useState<number[]>(() =>
+    readStoredIds(TAG_FILTER_STORAGE_KEY),
+  )
 
   const handleTagChange = useCallback((newTagIds: Array<number | string>) => {
     const numericIds = newTagIds.filter(
@@ -129,79 +126,24 @@ export function SongList({
   }, [])
 
   // Initialize category filter from local storage or props
-  const [categoryIds, setCategoryIds] = useState<number[]>(() => {
-    // If props provide category IDs, use them
-    if (propCategoryIds && propCategoryIds.length > 0) {
-      return propCategoryIds
-    }
-    // Otherwise try to load from local storage
-    try {
-      const stored = localStorage.getItem(CATEGORY_FILTER_STORAGE_KEY)
-      if (stored) {
-        const parsed = JSON.parse(stored)
-        if (Array.isArray(parsed)) {
-          return parsed.filter((id): id is number => typeof id === 'number')
-        }
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    return []
-  })
-
-  // Initialize presented only filter from local storage
-  const [presentedOnly, setPresentedOnly] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(PRESENTED_ONLY_STORAGE_KEY) === 'true'
-    } catch {
-      return false
-    }
-  })
-
-  // Initialize in schedules only filter from local storage
-  const [inSchedulesOnly, setInSchedulesOnly] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(IN_SCHEDULES_ONLY_STORAGE_KEY) === 'true'
-    } catch {
-      return false
-    }
-  })
-
-  // Initialize has key line filter from local storage
-  const [hasKeyLine, setHasKeyLine] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(HAS_KEY_LINE_STORAGE_KEY) === 'true'
-    } catch {
-      return false
-    }
-  })
-
-  // Initialize bookmarked only filter from local storage
-  const [bookmarkedOnly, setBookmarkedOnly] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(BOOKMARKED_ONLY_STORAGE_KEY) === 'true'
-    } catch {
-      return false
-    }
-  })
-
-  // Initialize sort from local storage
-  const [sortBy, setSortBy] = useState<SongSortBy | undefined>(() => {
-    try {
-      const stored = localStorage.getItem(SORT_BY_STORAGE_KEY)
-      if (
-        stored &&
-        ['lastPlayed', 'mostPlayed', 'title', 'newest', 'oldest'].includes(
-          stored,
-        )
-      ) {
-        return stored as SongSortBy
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    return undefined
-  })
+  const [categoryIds, setCategoryIds] = useState<number[]>(() =>
+    propCategoryIds && propCategoryIds.length > 0
+      ? propCategoryIds
+      : readStoredIds(CATEGORY_FILTER_STORAGE_KEY),
+  )
+  const [presentedOnly, setPresentedOnly] = useState(() =>
+    readStoredFlag(PRESENTED_ONLY_STORAGE_KEY),
+  )
+  const [inSchedulesOnly, setInSchedulesOnly] = useState(() =>
+    readStoredFlag(IN_SCHEDULES_ONLY_STORAGE_KEY),
+  )
+  const [hasKeyLine, setHasKeyLine] = useState(() =>
+    readStoredFlag(HAS_KEY_LINE_STORAGE_KEY),
+  )
+  const [bookmarkedOnly, setBookmarkedOnly] = useState(() =>
+    readStoredFlag(BOOKMARKED_ONLY_STORAGE_KEY),
+  )
+  const [sortBy, setSortBy] = useState<SongSortBy | undefined>(readStoredSortBy)
 
   // Sync with props when they change
   useEffect(() => {
@@ -971,7 +913,7 @@ export function SongList({
               focus:ring-focus
               text-fg
               placeholder:text-fg-hint
-              ${searchSongShortcut && !localQuery ? 'pr-20' : 'pr-9'}
+              ${searchSongShortcut && !localQuery ? 'pr-20 touch:pr-9' : 'pr-9'}
               `}
             />
             {(showPendingIndicator || aiSearchMutation.isPending) && (

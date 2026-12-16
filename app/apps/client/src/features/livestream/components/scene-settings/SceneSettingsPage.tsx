@@ -23,7 +23,6 @@ export function SceneSettingsPage({ sceneId }: SceneSettingsPageProps) {
   return (
     <SettingsSubpage
       title={scene?.displayName ?? t('scenes.sceneSettings')}
-      description={t('sceneSettingsPage.subtitle')}
       testId="scene-settings-page"
     >
       {scene ? (

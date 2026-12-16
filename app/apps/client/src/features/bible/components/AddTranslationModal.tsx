@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Combobox, type ComboboxOption } from '~/ui/combobox'
+import { Select, type SelectOption } from '~/ui/select'
 import type { BibleTranslation } from '../types'
 
 interface AddTranslationModalProps {
@@ -34,7 +34,7 @@ export function AddTranslationModal({
     }
   }, [isOpen])
 
-  const options: ComboboxOption[] = useMemo(
+  const options: SelectOption<number | string>[] = useMemo(
     () =>
       availableTranslations.map((trans) => ({
         value: trans.id,
@@ -81,12 +81,11 @@ export function AddTranslationModal({
             <label className="block text-sm font-medium text-fg-body mb-2">
               {t('sections.bible.modals.add.selectLabel')}
             </label>
-            <Combobox
+            <Select
               options={options}
               value={selectedId}
               onChange={(val) => setSelectedId(val as number | null)}
               placeholder={t('sections.bible.modals.add.selectLabel')}
-              allowClear={false}
             />
           </div>
         </div>

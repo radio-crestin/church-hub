@@ -2,7 +2,10 @@ import { ChevronRight, Loader2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { RemoteAccessSwitch, useRemoteAccess } from '~/features/remote-access'
+import {
+  RemoteAccessTurnsOnNote,
+  useRemoteAccessForLinks,
+} from '~/features/remote-access'
 import { useUsers } from '~/features/users'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
@@ -27,7 +30,7 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
   const { t } = useTranslation('settings')
   const nameId = useId()
   const { data: users = [], isLoading } = useUsers()
-  const { remoteAccess } = useRemoteAccess()
+  const remoteAccess = useRemoteAccessForLinks()
   const cloud = useCloudConnected()
   const accounts = users.filter((user) => user.isActive)
   const [userId, setUserId] = useState<number | null>(null)
@@ -35,6 +38,11 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
   const [advanced, setAdvanced] = useState(false)
   const [networkOnly, setNetworkOnly] = useState(false)
   const needsCloud = !networkOnly && cloud.connected === false
+  const fromAnywhere = !networkOnly && cloud.connected === true
+  const create = async (chosen: number) => {
+    if (fromAnywhere) await remoteAccess.turnOnIfOff()
+    onCreate({ userId: chosen, name: name.trim(), networkOnly })
+  }
   const useNetworkOnly = () => {
     setAdvanced(true)
     setNetworkOnly(true)
@@ -67,7 +75,7 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
           aria-expanded={advanced}
           onClick={() => setAdvanced(!advanced)}
           data-testid="access-link-advanced"
-          className="-mx-1 flex h-8 items-center gap-1.5 self-start rounded-lg px-1 text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
+          className="-mx-1 flex h-8 touch:h-11 items-center gap-1.5 self-start rounded-lg px-1 text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
         >
           <ChevronRight
             size={14}
@@ -85,19 +93,14 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
             testId="access-link-network-only"
           />
         )}
-        {!networkOnly && cloud.connected && remoteAccess?.enabled === false && (
-          <RemoteAccessSwitch />
-        )}
+        {fromAnywhere && remoteAccess.isOff && <RemoteAccessTurnsOnNote />}
       </div>
       {needsCloud ? (
         <CloudNotConnected onNetworkOnly={useNetworkOnly} />
       ) : (
         <Button
-          onClick={() =>
-            userId !== null &&
-            onCreate({ userId, name: name.trim(), networkOnly })
-          }
-          disabled={creating || userId === null}
+          onClick={() => userId !== null && void create(userId)}
+          disabled={creating || remoteAccess.isTurningOn || userId === null}
           data-testid="access-link-create"
           className="w-full"
         >

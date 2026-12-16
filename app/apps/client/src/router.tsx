@@ -8,6 +8,7 @@ import { isStandalonePage } from './features/app-links/service/isStandalonePage'
 import { listenForAppLinks } from './features/app-links/service/listenForAppLinks'
 import { startAppOn } from './features/app-links/service/startAppOn'
 import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
+import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { demoHistory } from './features/demo'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
@@ -55,6 +56,7 @@ import { i18nReady } from './i18n/config'
 import { routeTree } from './routeTree.gen'
 import DefaultCatchBoundary from './ui/DefaultCatchBoundary'
 import { ErrorBoundary } from './ui/error-boundary'
+import NotFound from './ui/NotFound'
 import { captureActivity } from './utils/activity-logger'
 import { getServerConfig, restartServer } from './utils/tauri-commands'
 
@@ -62,11 +64,17 @@ const router = createRouter({
   routeTree,
   // The build's base, or the web app's church address (`/<slug>`).
   basepath: appBasepath(),
-  // The landing page's demo moves between pages in memory (features/demo).
+  // Every demo (the landing's, the phone's) moves between pages in memory,
+  // from Songs (features/demo).
   history: demoHistory(),
   defaultPreload: 'intent',
+  // Pages' loaders only warm React Query's cache, which decides what is
+  // fresh: the router keeps no preloaded result of its own.
+  defaultPreloadStaleTime: 0,
   // Catch + report render errors thrown inside route components.
   defaultErrorComponent: DefaultCatchBoundary,
+  // A mistyped or old address says so in the app's language, with a way out.
+  defaultNotFoundComponent: NotFound,
 })
 
 declare module '@tanstack/react-router' {
@@ -445,11 +453,22 @@ if (typeof window !== 'undefined') {
   window.__appVersion = __appVersion
   window.__envMode = __envMode
 
+  const guestChatLink = isTauri
+    ? null
+    : parseGuestChatUrl(new URL(window.location.href))
   if (window.location.pathname.startsWith('/monitor-badge/')) {
     // A monitor badge reads nothing from the server and is up for three
     // seconds: it draws at once instead of waiting through the start-up.
     hideLoadingScreen()
     mountReact()
+  } else if (guestChatLink) {
+    // A chat room's secret link on the church network: the guest page
+    // alone, signed in with the link (never the app).
+    import('./features/chat/guest/service/startGuestChat')
+      .then(({ startGuestChat }) => startGuestChat(guestChatLink))
+      .catch((error) =>
+        captureError(error, { source: 'startup', component: 'chat-guest' }),
+      )
   } else if (isTauri) {
     logClientTiming('tauri_block_start')
     const startup = isMobile() ? runPhoneApp() : runDesktopStartup()

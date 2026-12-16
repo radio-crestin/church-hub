@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -15,22 +14,24 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCanPresent } from '~/features/presentation/hooks/useCanPresent'
 import { useFontScale } from '~/hooks/useFontScale'
 import { FontSizeButtons } from '~/ui/button'
-import { KeyboardShortcutBadge } from '~/ui/kbd'
 import {
   type ContextMenuContent,
   type ContextMenuItem,
   isContextMenuKey,
   useContextMenu,
 } from '~/ui/menu'
+import { getScrollContainer } from '~/ui/scroll/getScrollContainer'
+import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
+import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { MultiTranslationVerse } from './MultiTranslationVerse'
 import { useLocalizedBookNames } from '../hooks'
 import type { ChapterData } from '../hooks/useInfiniteChapters'
 import { useMultiTranslationVerse } from '../hooks/useMultiTranslationVerse'
 import type { VerseMenuTarget } from '../hooks/useVerseMenuItems'
 import type { BibleTranslation, BibleVerse } from '../types'
-import { getScrollContainer } from '../utils/getScrollContainer'
 import { getVisibleScrollArea } from '../utils/getVisibleScrollArea'
 
 interface VersesListProps {
@@ -48,7 +49,6 @@ interface VersesListProps {
     bookId?: number,
     bookName?: string,
   ) => void
-  onGoBack: () => void
   onLoadPrevious: () => void
   onLoadNext: () => void
   canLoadPrevious: boolean
@@ -73,7 +73,6 @@ export function VersesList({
   isLoading,
   selectedTranslations,
   onSelectVerse,
-  onGoBack,
   onLoadPrevious,
   onLoadNext,
   canLoadPrevious,
@@ -101,6 +100,9 @@ export function VersesList({
   // While true, the auto-scroll below stands down so it never fights an
   // in-progress gesture. Picking a new target hands control back to it.
   const userTookOverScrollRef = useRef(false)
+  // The list's first placement lands at once (it has not been seen yet, so
+  // there is nothing to animate from); every move after that animates.
+  const hasPlacedListRef = useRef(false)
   // Track previous chapters count for scroll position preservation
   const prevChaptersCountRef = useRef(chapters.length)
   const scrollPreservationRef = useRef<{
@@ -240,43 +242,55 @@ export function VersesList({
       return r.top >= c.top - 1 && r.bottom <= c.bottom + 1
     }
 
-    // Compute and set scrollTop directly using bounding rects. scrollIntoView()
-    // can silently no-op when the verse list re-mounts mid-chapter-cross, and
-    // offsetTop math fails when an intermediate ancestor (e.g., a chapter
-    // wrapper) is positioned and breaks the offsetParent chain.
-    const scrollElementToCenter = (el: HTMLElement) => {
+    const animate = hasPlacedListRef.current
+
+    // Moves by a distance measured from bounding rects (again on every frame
+    // while animating). scrollIntoView() can silently no-op when the verse list
+    // re-mounts mid-chapter-cross, and offsetTop math fails when an
+    // intermediate ancestor (e.g., a chapter wrapper) is positioned and breaks
+    // the offsetParent chain.
+    const scrollBy = (
+      distance: (area: ReturnType<typeof getVisibleScrollArea>) => number,
+    ) => {
       const container = scroller()
       if (!container) return
-      const cRect = getVisibleScrollArea(container)
-      const eRect = el.getBoundingClientRect()
-      const delta = eRect.top - cRect.top - cRect.height / 2 + eRect.height / 2
-      container.scrollTop += delta
+      const target = () =>
+        container.scrollTop + distance(getVisibleScrollArea(container))
+      if (animate) smoothScrollTo(container, target)
+      else container.scrollTop = target()
+      hasPlacedListRef.current = true
     }
 
-    const scrollElementToStart = (el: HTMLElement) => {
-      const container = scroller()
-      if (!container) return
-      const cRect = getVisibleScrollArea(container)
-      const eRect = el.getBoundingClientRect()
-      container.scrollTop += eRect.top - cRect.top
-    }
+    // The rows are looked up again on every measure: crossing a chapter can
+    // re-mount them mid-scroll, and a detached row measures as all zeros.
+    const scrollHighlightedToCenter = () =>
+      scrollBy((area) => {
+        const el = highlightedRef.current
+        if (!el) return 0
+        const eRect = el.getBoundingClientRect()
+        return eRect.top - area.top - area.height / 2 + eRect.height / 2
+      })
+
+    const chapterGroupOf = (verse: HTMLElement | null) =>
+      verse?.closest<HTMLElement>('[data-chapter-group]') ?? null
+
+    const scrollChapterToStart = () =>
+      scrollBy((area) => {
+        const group = chapterGroupOf(currentChapterFirstVerseRef.current)
+        return group ? group.getBoundingClientRect().top - area.top : 0
+      })
 
     const scrollToTarget = () => {
       if (cancelled || !containerRef.current) return false
 
       if (scrollTargetIndex !== null && highlightedRef.current) {
-        scrollElementToCenter(highlightedRef.current)
+        scrollHighlightedToCenter()
         return isInView(highlightedRef.current)
       }
-      if (currentChapterFirstVerseRef.current) {
-        const verseElement = currentChapterFirstVerseRef.current
-        const chapterContainer = verseElement.closest(
-          '[data-chapter-group]',
-        ) as HTMLElement | null
-        if (chapterContainer) {
-          scrollElementToStart(chapterContainer)
-          return isInView(verseElement)
-        }
+      const verseElement = currentChapterFirstVerseRef.current
+      if (verseElement && chapterGroupOf(verseElement)) {
+        scrollChapterToStart()
+        return isInView(verseElement)
       }
       return false
     }
@@ -394,6 +408,7 @@ export function VersesList({
   )
 
   const verseMenu = useContextMenu('verse-context-menu')
+  const canPresent = useCanPresent()
 
   const getVerseMenu = useCallback(
     (
@@ -403,24 +418,28 @@ export function VersesList({
     ): ContextMenuContent => ({
       label: `${verse.bookName} ${verse.chapter}:${verse.verse}`,
       items: [
-        {
-          id: 'present',
-          label: t('contextMenu.present'),
-          icon: <MonitorPlay strokeWidth={1.5} />,
-          shortcut: 'Enter',
-          onSelect: () =>
-            handleVerseClick(
-              verseIndex,
-              chapterData.chapter,
-              chapterData.bookId,
-              chapterData.bookName,
-            ),
-          testId: 'verse-menu-present',
-        },
+        ...(canPresent
+          ? [
+              {
+                id: 'present',
+                label: t('contextMenu.present'),
+                icon: <MonitorPlay strokeWidth={1.5} />,
+                shortcut: 'Enter',
+                onSelect: () =>
+                  handleVerseClick(
+                    verseIndex,
+                    chapterData.chapter,
+                    chapterData.bookId,
+                    chapterData.bookName,
+                  ),
+                testId: 'verse-menu-present',
+              },
+            ]
+          : []),
         ...(verseMenuItems?.(verse) ?? []),
       ],
     }),
-    [t, handleVerseClick, verseMenuItems],
+    [t, canPresent, handleVerseClick, verseMenuItems],
   )
 
   // The Menu key (or Shift+F10) opens the menu of the verse the page has in
@@ -460,34 +479,24 @@ export function VersesList({
 
   return (
     <div className="flex flex-col h-full">
+      {/* As over the song's verses: the text size left, the way to the
+          verse on screen right; the way back is in the page's bar. */}
       <div className="flex items-center justify-between mb-3">
-        <button
-          type="button"
-          onClick={onGoBack}
-          className="flex items-center gap-1.5 text-sm text-fg-label hover:text-fg transition-colors"
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} />
-          {t('navigation.back')}
-          <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
-        </button>
-        <div className="flex items-center gap-1">
-          {presentedIndex !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                highlightedRef.current?.scrollIntoView({
-                  behavior: 'smooth',
-                  block: 'center',
-                })
-              }}
-              className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={t('navigation.scrollToVerse')}
-            >
-              <LocateFixed size={16} strokeWidth={1.5} />
-            </button>
-          )}
-          <FontSizeButtons fontScale={fontScale} testIdPrefix="bible-font" />
-        </div>
+        <FontSizeButtons fontScale={fontScale} testIdPrefix="bible-font" />
+        {presentedIndex !== null && (
+          <button
+            type="button"
+            onClick={() => {
+              if (highlightedRef.current) {
+                smoothScrollIntoView(highlightedRef.current, 'center')
+              }
+            }}
+            className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
+            title={t('navigation.scrollToVerse')}
+          >
+            <LocateFixed size={16} strokeWidth={1.5} />
+          </button>
+        )}
       </div>
 
       <div

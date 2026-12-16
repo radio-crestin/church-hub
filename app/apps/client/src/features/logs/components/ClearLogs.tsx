@@ -71,7 +71,7 @@ export function ClearLogs({ onCleared }: ClearLogsProps) {
             type="button"
             onClick={() => setShowConfirm(true)}
             disabled={isPending}
-            className="mt-3 inline-flex h-8 items-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="mt-3 inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
             <Trash2 strokeWidth={1.5} className="h-4 w-4" />
             {isPending
@@ -110,14 +110,14 @@ export function ClearLogs({ onCleared }: ClearLogsProps) {
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
-                className="h-9 rounded-lg bg-field px-3.5 text-sm font-medium text-fg hover:bg-hover"
+                className="h-9 touch:h-11 rounded-lg bg-field px-3.5 text-sm font-medium text-fg hover:bg-hover"
               >
                 {t('sections.logs.clear.confirm.cancel')}
               </button>
               <button
                 type="button"
                 onClick={handleClear}
-                className="h-9 rounded-lg bg-red-600 px-3.5 text-sm font-medium text-white hover:bg-red-700"
+                className="h-9 touch:h-11 rounded-lg bg-red-600 px-3.5 text-sm font-medium text-white hover:bg-red-700"
               >
                 {t('sections.logs.clear.confirm.confirm')}
               </button>

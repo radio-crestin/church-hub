@@ -47,8 +47,8 @@ const CONSENT_ATTEMPTS = 90
 /**
  * Pages where PostHog never starts: no token, no replay, no events. The
  * projection screens (/screen/*, on projectors and OBS scenes), the
- * three-second monitor badges, and the landing page's demo (`/demo`, its
- * screen too). A reload onto another page starts afresh.
+ * three-second monitor badges, a chat guest's page (`/chat/guest`), and the
+ * landing page's demo (`/demo`, its screen too). A reload onto another page starts afresh.
  */
 export function isPostHogDisabledRoute(): boolean {
   // Under a church's address too (`/<slug>/screen/2`).
@@ -56,6 +56,8 @@ export function isPostHogDisabledRoute(): boolean {
   return (
     route.startsWith('/screen/') ||
     route.startsWith('/monitor-badge/') ||
+    // A chat guest's page: its address holds the secret link's token.
+    route.startsWith('/chat/guest') ||
     isDemoPage()
   )
 }

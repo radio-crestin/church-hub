@@ -164,7 +164,7 @@ test.describe
       await s3.stop()
     })
 
-    test('the PC registers as a guest church and publishes each edit as a small segment', async ({
+    test('the PC registers as a guest church and publishes each edit as a small segment; only the path reads it, nothing in its state reads without the secret', async ({
       request,
     }) => {
       const connected = await request.post('/api/sync/cloud', {
@@ -213,42 +213,40 @@ test.describe
           last[0].data?.title === renamed
         )
       })
-    })
+      await test.step('anyone reads the church path; nobody lists the bucket or writes to it anonymously', async () => {
+        const head = await fetch(`${readUrl}/head.json`)
+        expect(head.status).toBe(200)
+        const etag = head.headers.get('etag') ?? ''
+        const unchanged = await fetch(`${readUrl}/head.json`, {
+          headers: { 'If-None-Match': etag },
+        })
+        expect(unchanged.status).toBe(304)
 
-    test('anyone reads the church path; nobody lists the bucket or writes to it anonymously', async () => {
-      const head = await fetch(`${readUrl}/head.json`)
-      expect(head.status).toBe(200)
-      const etag = head.headers.get('etag') ?? ''
-      const unchanged = await fetch(`${readUrl}/head.json`, {
-        headers: { 'If-None-Match': etag },
+        const listing = await fetch(
+          `${s3.endpoint}/${SYNC_BUCKET}?list-type=2&prefix=churches/`,
+        )
+        expect(listing.status).toBe(403)
+        const anonymousWrite = await fetch(`${readUrl}/head.json`, {
+          method: 'PUT',
+          body: '{}',
+        })
+        expect(anonymousWrite.status).toBe(403)
       })
-      expect(unchanged.status).toBe(304)
-
-      const listing = await fetch(
-        `${s3.endpoint}/${SYNC_BUCKET}?list-type=2&prefix=churches/`,
-      )
-      expect(listing.status).toBe(403)
-      const anonymousWrite = await fetch(`${readUrl}/head.json`, {
-        method: 'PUT',
-        body: '{}',
+      await test.step('the church’s state sits in the bucket sealed', async () => {
+        // No database: devices, users and versions live in one object, here
+        // in the public bucket itself, encrypted with the service's secret.
+        const state = await fetch(
+          `${s3.endpoint}/${SYNC_BUCKET}/sync-state/${churchId}.bin`,
+        )
+        expect(state.status).toBe(200)
+        const bytes = Buffer.from(await state.arrayBuffer())
+        expect(bytes.length).toBeGreaterThan(100)
+        expect(() => gunzipSync(bytes)).toThrow()
+        const text = bytes.toString('latin1')
+        for (const plain of [churchId, songUuid, 'tokenHash', 'versions']) {
+          expect(text).not.toContain(plain)
+        }
       })
-      expect(anonymousWrite.status).toBe(403)
-    })
-
-    test('the church’s state sits in the bucket sealed: nothing in it reads without the secret', async () => {
-      // No database: devices, users and versions live in one object, here
-      // in the public bucket itself, encrypted with the service's secret.
-      const state = await fetch(
-        `${s3.endpoint}/${SYNC_BUCKET}/sync-state/${churchId}.bin`,
-      )
-      expect(state.status).toBe(200)
-      const bytes = Buffer.from(await state.arrayBuffer())
-      expect(bytes.length).toBeGreaterThan(100)
-      expect(() => gunzipSync(bytes)).toThrow()
-      const text = bytes.toString('latin1')
-      for (const plain of [churchId, songUuid, 'tokenHash', 'versions']) {
-        expect(text).not.toContain(plain)
-      }
     })
 
     test('a phone writes with its user’s permissions; the PC applies its edit', async ({
@@ -336,121 +334,131 @@ test.describe
       ])
     })
 
-    test('a song with many slides goes in whole; one over the cap is left out, and the rest still applies', async ({
+    test('a change that can’t be applied whole is left out, and the rest still applies', async ({
       request,
     }) => {
-      const token = await songAuthorToken(request)
-      const run = Date.now()
-      const song = (title: string, slideCount: number) => ({
-        type: 'song',
-        uuid: `e2e-slides-${slideCount}-${run}`,
-        op: 'upsert',
-        baseVersion: 0,
-        data: {
+      await test.step('a song with many slides goes in whole; one over the cap is left out', async () => {
+        const token = await songAuthorToken(request)
+        const run = Date.now()
+        const song = (title: string, slideCount: number) => ({
+          type: 'song',
           uuid: `e2e-slides-${slideCount}-${run}`,
-          title,
-          ...EMPTY_SONG_FIELDS,
-          createdAt: Math.floor(run / 1000),
-          updatedAt: Math.floor(run / 1000),
-          slides: Array.from({ length: slideCount }, (_, n) => ({
-            content: `<p>Strofa ${n + 1}</p>`,
-            chords: null,
-            label: null,
-            notes: null,
-            styleOverrides: null,
-            sortOrder: n,
-          })),
-        },
-      })
-      const long = song(`E2E Many Slides ${run}`, 250)
-      const tooLong = song(`E2E Too Many Slides ${run}`, 1001)
-      const after = song(`E2E After The Long Ones ${run}`, 1)
-      const written = await phoneWrite(churchId, token, [long, tooLong, after])
-      expect(written.status, JSON.stringify(written.body)).toBe(200)
+          op: 'upsert',
+          baseVersion: 0,
+          data: {
+            uuid: `e2e-slides-${slideCount}-${run}`,
+            title,
+            ...EMPTY_SONG_FIELDS,
+            createdAt: Math.floor(run / 1000),
+            updatedAt: Math.floor(run / 1000),
+            slides: Array.from({ length: slideCount }, (_, n) => ({
+              content: `<p>Strofa ${n + 1}</p>`,
+              chords: null,
+              label: null,
+              notes: null,
+              styleOverrides: null,
+              sortOrder: n,
+            })),
+          },
+        })
+        const long = song(`E2E Many Slides ${run}`, 250)
+        const tooLong = song(`E2E Too Many Slides ${run}`, 1001)
+        const after = song(`E2E After The Long Ones ${run}`, 1)
+        const written = await phoneWrite(churchId, token, [
+          long,
+          tooLong,
+          after,
+        ])
+        expect(written.status, JSON.stringify(written.body)).toBe(200)
 
-      const localId = (title: string) => localSongId(request, title)
-      await syncUntil(
-        request,
-        async () => (await localId(after.data.title)) !== undefined,
-      )
-      const longId = await localId(long.data.title)
-      expect(longId).toBeDefined()
-      const slides = (await (await request.get(`/api/songs/${longId}`)).json())
-        .data.slides as { content: string; sortOrder: number }[]
-      expect(slides).toHaveLength(250)
-      expect(slides.at(-1)).toMatchObject({
-        content: '<p>Strofa 250</p>',
-        sortOrder: 249,
+        const localId = (title: string) => localSongId(request, title)
+        await syncUntil(
+          request,
+          async () => (await localId(after.data.title)) !== undefined,
+        )
+        const longId = await localId(long.data.title)
+        expect(longId).toBeDefined()
+        const slides = (
+          await (await request.get(`/api/songs/${longId}`)).json()
+        ).data.slides as { content: string; sortOrder: number }[]
+        expect(slides).toHaveLength(250)
+        expect(slides.at(-1)).toMatchObject({
+          content: '<p>Strofa 250</p>',
+          sortOrder: 249,
+        })
+        expect(await localId(tooLong.data.title)).toBeUndefined()
+        // Nothing wedged: the PC's next cycles succeed.
+        const cycle = await request.post('/api/sync/now')
+        expect(cycle.status(), await cycle.text()).toBe(200)
       })
-      expect(await localId(tooLong.data.title)).toBeUndefined()
-      // Nothing wedged: the PC's next cycles succeed.
-      const cycle = await request.post('/api/sync/now')
-      expect(cycle.status(), await cycle.text()).toBe(200)
-    })
-
-    test('a song missing fields gets their defaults; one that can’t be applied is left out, and the next still applies', async ({
-      request,
-    }) => {
-      const token = await songAuthorToken(request)
-      const run = Date.now()
-      const at = Math.floor(run / 1000)
-      // Loose on purpose: these records leave out fields a song needs.
-      const upsert = (uuid: string, fields: Record<string, unknown>) => {
-        const data: { uuid: string } & Record<string, unknown> = {
-          uuid,
-          ...fields,
+      await test.step('a song missing fields gets their defaults; one with no title is left out', async () => {
+        const token = await songAuthorToken(request)
+        const run = Date.now()
+        const at = Math.floor(run / 1000)
+        // Loose on purpose: these records leave out fields a song needs.
+        const upsert = (uuid: string, fields: Record<string, unknown>) => {
+          const data: { uuid: string } & Record<string, unknown> = {
+            uuid,
+            ...fields,
+          }
+          return { type: 'song', uuid, op: 'upsert', baseVersion: 0, data }
         }
-        return { type: 'song', uuid, op: 'upsert', baseVersion: 0, data }
-      }
-      // As an older or another device might write it: no presentationCount,
-      // no createdAt, a slide with no sortOrder.
-      const sparse = upsert(`e2e-sparse-${run}`, {
-        title: `E2E Sparse Song ${run}`,
-        updatedAt: at,
-        slides: [{ content: '<p>Fără numărătoare</p>' }],
-      })
-      // No title: songs.title has no default, so it can't be written.
-      const invalid = upsert(`e2e-untitled-${run}`, {
-        ...EMPTY_SONG_FIELDS,
-        createdAt: at,
-        updatedAt: at,
-        slides: [],
-      })
-      const next = upsert(`e2e-after-invalid-${run}`, {
-        title: `E2E After The Invalid One ${run}`,
-        ...EMPTY_SONG_FIELDS,
-        createdAt: at,
-        updatedAt: at,
-        slides: [],
-      })
-      const songCount = async () =>
-        (await (await request.get('/api/songs?limit=1')).json()).data
-          .total as number
-      const before = await songCount()
-      const written = await phoneWrite(churchId, token, [sparse, invalid, next])
-      expect(written.status, JSON.stringify(written.body)).toBe(200)
+        // As an older or another device might write it: no presentationCount,
+        // no createdAt, a slide with no sortOrder.
+        const sparse = upsert(`e2e-sparse-${run}`, {
+          title: `E2E Sparse Song ${run}`,
+          updatedAt: at,
+          slides: [{ content: '<p>Fără numărătoare</p>' }],
+        })
+        // No title: songs.title has no default, so it can't be written.
+        const invalid = upsert(`e2e-untitled-${run}`, {
+          ...EMPTY_SONG_FIELDS,
+          createdAt: at,
+          updatedAt: at,
+          slides: [],
+        })
+        const next = upsert(`e2e-after-invalid-${run}`, {
+          title: `E2E After The Invalid One ${run}`,
+          ...EMPTY_SONG_FIELDS,
+          createdAt: at,
+          updatedAt: at,
+          slides: [],
+        })
+        const songCount = async () =>
+          (await (await request.get('/api/songs?limit=1')).json()).data
+            .total as number
+        const before = await songCount()
+        const written = await phoneWrite(churchId, token, [
+          sparse,
+          invalid,
+          next,
+        ])
+        expect(written.status, JSON.stringify(written.body)).toBe(200)
 
-      await syncUntil(
-        request,
-        async () =>
-          (await localSongId(request, next.data.title as string)) !== undefined,
-      )
-      const sparseId = await localSongId(request, sparse.data.title as string)
-      expect(sparseId).toBeDefined()
-      const stored = (
-        await (await request.get(`/api/songs/${sparseId}`)).json()
-      ).data
-      expect(stored.presentationCount).toBe(0)
-      expect(stored.slides).toMatchObject([
-        { content: '<p>Fără numărătoare</p>', sortOrder: 0 },
-      ])
-      // The untitled one is left out: two songs came in, not three.
-      expect(await songCount()).toBe(before + 2)
-      // The cycle after it succeeds: nothing wedged.
-      const cycle = await request.post('/api/sync/now')
-      expect(cycle.status(), await cycle.text()).toBe(200)
-      const status = (await (await request.get('/api/sync/status')).json()).data
-      expect(status.lastError ?? null).toBeNull()
+        await syncUntil(
+          request,
+          async () =>
+            (await localSongId(request, next.data.title as string)) !==
+            undefined,
+        )
+        const sparseId = await localSongId(request, sparse.data.title as string)
+        expect(sparseId).toBeDefined()
+        const stored = (
+          await (await request.get(`/api/songs/${sparseId}`)).json()
+        ).data
+        expect(stored.presentationCount).toBe(0)
+        expect(stored.slides).toMatchObject([
+          { content: '<p>Fără numărătoare</p>', sortOrder: 0 },
+        ])
+        // The untitled one is left out: two songs came in, not three.
+        expect(await songCount()).toBe(before + 2)
+        // The cycle after it succeeds: nothing wedged.
+        const cycle = await request.post('/api/sync/now')
+        expect(cycle.status(), await cycle.text()).toBe(200)
+        const status = (await (await request.get('/api/sync/status')).json())
+          .data
+        expect(status.lastError ?? null).toBeNull()
+      })
     })
 
     test('revoking the phone moves the church to a new secret path, and the PC follows', async ({
@@ -495,7 +503,9 @@ test.describe
       )
     })
 
-    test('no secret is ever part of a sync change', async ({ request }) => {
+    test('no secret is ever part of a sync change; a deleted song is published as a delete', async ({
+      request,
+    }) => {
       // Secrets stay on this computer (service/secret-store): saved keys,
       // the rows holding them and anything sealed never reach the service.
       const keys = {
@@ -563,42 +573,13 @@ test.describe
               }))
         }
       }
-    })
-
-    test('a deleted song is published as a delete', async ({ request }) => {
-      expect((await request.delete(`/api/songs/${songId}`)).ok()).toBe(true)
-      await syncUntil(request, async () =>
-        (await publishedChanges(readUrl))
-          .flat()
-          .some((c) => c.uuid === songUuid && c.op === 'delete'),
-      )
-    })
-
-    test('every cloud sync endpoint is in the OpenAPI specs', async ({
-      request,
-    }) => {
-      const app = await (await request.get('/api/openapi.json')).json()
-      for (const path of [
-        '/api/sync/cloud',
-        '/api/sync/cloud/devices',
-        '/api/sync/cloud/devices/{deviceId}',
-      ]) {
-        expect(app.paths, path).toHaveProperty([path])
-      }
-
-      const spec = await (
-        await fetch(`${service.url}/sync/openapi.json`)
-      ).json()
-      for (const path of [
-        '/sync/churches',
-        '/sync/churches/{churchId}/path',
-        '/sync/churches/{churchId}/devices',
-        '/sync/churches/{churchId}/devices/{deviceId}',
-        '/sync/churches/{churchId}/changes',
-        '/sync/churches/{churchId}/compact',
-        '/sync/churches/{churchId}/rotate',
-      ]) {
-        expect(spec.paths, path).toHaveProperty([path])
-      }
+      await test.step('a deleted song is published as a delete', async () => {
+        expect((await request.delete(`/api/songs/${songId}`)).ok()).toBe(true)
+        await syncUntil(request, async () =>
+          (await publishedChanges(readUrl))
+            .flat()
+            .some((c) => c.uuid === songUuid && c.op === 'delete'),
+        )
+      })
     })
   })

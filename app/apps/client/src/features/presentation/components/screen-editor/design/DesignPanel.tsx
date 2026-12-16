@@ -3,8 +3,8 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BackgroundEditor } from '~/features/background-media'
-import { Combobox } from '~/ui/combobox/Combobox'
 import { Label } from '~/ui/label/Label'
+import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider/Slider'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import {
@@ -20,7 +20,6 @@ import { SettingsSection } from '../SettingsSection'
 interface DesignPanelProps {
   screen: ScreenWithConfigs
   onChange: (update: (screen: ScreenWithConfigs) => ScreenWithConfigs) => void
-  portalContainer?: HTMLElement | null
 }
 
 function ColorField({
@@ -52,11 +51,7 @@ function ColorField({
  * The theme's design, like PowerPoint's Design tab: colours, fonts,
  * background and transition, each changed on every slide at once.
  */
-export function DesignPanel({
-  screen,
-  onChange,
-  portalContainer,
-}: DesignPanelProps) {
+export function DesignPanel({ screen, onChange }: DesignPanelProps) {
   const { t } = useTranslation('presentation')
   const design = readThemeDesign(screen)
   const apply = (change: ThemeDesignChange) =>
@@ -115,12 +110,10 @@ export function DesignPanel({
             <Label className="mb-1 block text-xs">
               {t('templates.design.textFont')}
             </Label>
-            <Combobox
+            <Select
               value={design.textFont}
               onChange={(value) => value && apply({ textFont: String(value) })}
               options={fonts}
-              allowClear={false}
-              portalContainer={portalContainer}
               testId="theme-design-text-font"
             />
           </div>
@@ -128,14 +121,12 @@ export function DesignPanel({
             <Label className="mb-1 block text-xs">
               {t('templates.design.accentFont')}
             </Label>
-            <Combobox
+            <Select
               value={design.accentFont}
               onChange={(value) =>
                 value && apply({ accentFont: String(value) })
               }
               options={fonts}
-              allowClear={false}
-              portalContainer={portalContainer}
               testId="theme-design-accent-font"
             />
           </div>
@@ -146,7 +137,6 @@ export function DesignPanel({
         <BackgroundEditor
           value={design.background}
           onChange={(background) => background && apply({ background })}
-          portalContainer={portalContainer}
         />
       </SettingsSection>
 
@@ -155,14 +145,12 @@ export function DesignPanel({
         icon={Clapperboard}
       >
         <div className="space-y-3">
-          <Combobox
+          <Select
             value={design.transition}
             onChange={(value) =>
               value && apply({ transition: value as AnimationType })
             }
             options={transitions}
-            allowClear={false}
-            portalContainer={portalContainer}
             testId="theme-design-transition"
           />
           <div>

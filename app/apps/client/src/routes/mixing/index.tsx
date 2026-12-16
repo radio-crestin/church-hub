@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import { MixingPage } from '~/features/mixing'
+import { warmMixingPage } from '~/features/mixing/loaders/warmMixingPage'
 import type { MixingTab } from '~/features/mixing/types'
 import { isMixingTab } from '~/features/mixing/utils/isMixingTab'
 import {
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/mixing/')({
     ...(layerFromParam(search.layer) ? { layer: String(search.layer) } : {}),
   }),
   component: MixingRoute,
+  loader: () => warmMixingPage(),
 })
 
 function MixingRoute() {

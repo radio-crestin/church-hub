@@ -7,6 +7,7 @@ import type { BackgroundMedia } from '~/features/background-media/service/types'
 import { Button } from '~/ui/button'
 import { GalleryKindBadge } from './GalleryKindBadge'
 import { GalleryMediaMeta } from './GalleryMediaMeta'
+import { GalleryMediaName } from './GalleryMediaName'
 
 interface GalleryPreviewModalProps {
   /** The file to show; null keeps the dialog closed */
@@ -66,6 +67,7 @@ export function GalleryPreviewModal({
           <div className="flex items-center justify-between gap-3 px-3 py-2">
             <div className="flex min-w-0 items-center gap-2">
               <GalleryKindBadge kind={media.kind} />
+              <GalleryMediaName media={media} className="text-white" />
               <GalleryMediaMeta media={media} className="text-white/70" />
             </div>
             <div className="flex shrink-0 items-center gap-1">

@@ -1,7 +1,9 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { canAutoFocus } from '~/features/demo'
+import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { SlideCounter } from './SlideCounter'
 import { type SongSlideRailItem, SongSlideRailList } from './SongSlideRailList'
 import { useFollowPresentedScroll } from '../../../hooks/useFollowPresentedScroll'
@@ -48,6 +50,7 @@ export function SongSlidesPanel({
   stagedSlideIndex = null,
   onPresentSlide,
 }: SongSlidesPanelProps) {
+  const { t: tProposals } = useTranslation('proposals')
   const slideMenu = useSongSlideMenu()
   const fontScale = useFontScale(SLIDE_FONT_SCALE_KEY, SLIDE_FONT_BASE_REM)
   const highlightedRef = useRef<HTMLButtonElement>(null)
@@ -113,10 +116,7 @@ export function SongSlidesPanel({
       selectedRef.current &&
       containerRef.current
     ) {
-      selectedRef.current.scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth',
-      })
+      smoothScrollIntoView(selectedRef.current, 'nearest')
     }
   }, [selectedSlideIndex, presentedSlideIndex])
 
@@ -147,7 +147,7 @@ export function SongSlidesPanel({
       {/* Slides */}
       <div
         ref={containerRef}
-        className="flex-1 min-h-0 overflow-hidden lg:overflow-y-auto scrollbar-thin py-1 pl-1 pr-2"
+        className="flex-1 min-h-0 overflow-y-auto scrollbar-thin py-1 pl-1 pr-2"
       >
         <SongSlideRailList
           items={railItems}
@@ -168,6 +168,10 @@ export function SongSlidesPanel({
               slideId: expandedSlides[index].id,
               number: index + 1,
               onPresent: () => onPresentSlide(expandedSlides[index], index),
+              proposal: {
+                target: { kind: 'song', songId: song.id, slideIndex: index },
+                label: `${song.title} · ${tProposals('slide', { number: index + 1 })}`,
+              },
             })
           }
         />

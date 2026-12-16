@@ -29,6 +29,8 @@ import { authenticateLogin, type LoginBody } from '../routes/auth-login'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
 import { handleBibleTopicRoutes } from '../routes/bible-topics'
+import { handleChatRoutes } from '../routes/chat'
+import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
@@ -41,6 +43,7 @@ import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
+import { handleProposalRoutes } from '../routes/proposals'
 import { handlePublicPageRoutes } from '../routes/public-page'
 import { handleRemoteAccessRoutes } from '../routes/remote-access'
 import { handleScheduleItemRoutes } from '../routes/schedule-items'
@@ -340,6 +343,7 @@ import {
   upsertSyncConfig,
 } from '../service/sync'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
+import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
 import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
 import { authLogger, logToFile } from '../utils/fileLogger'
@@ -359,6 +363,7 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
+import { socketTokens } from '../websocket/socketAuth'
 
 /**
  * Sent as `ticket` in a successful login answer: phone apps released before
@@ -475,7 +480,11 @@ export function createFetchHandler(): (
     // WebSocket upgrade for /ws endpoint
     if (url.pathname === '/ws') {
       const success = server.upgrade(req, {
-        data: { clientId: '', local: isLocalhost(req) },
+        data: {
+          clientId: '',
+          local: isLocalhost(req),
+          tokens: socketTokens(req, url),
+        },
       })
 
       if (success) {
@@ -514,6 +523,11 @@ export function createFetchHandler(): (
     if (req.method === 'GET' && url.pathname === '/api/auth/local-users') {
       return handleCors(req, await handleLocalUsers(req))
     }
+
+    // A chat room's guest, signed in with its secret link alone (before
+    // the auth below, which refuses that link's token everywhere else)
+    const chatGuest = await handleChatGuestRoutes(req, url, handleCors)
+    if (chatGuest) return chatGuest
 
     // POST /api/screen-links/sign-in - a direct screen link's device (T-214)
     if (req.method === 'POST' && url.pathname === '/api/screen-links/sign-in') {
@@ -1021,6 +1035,9 @@ export function createFetchHandler(): (
         // Broadcast settings update via WebSocket
         broadcastSettingsUpdated(table, body.key)
         if (isReadingSpeed) rescaleVerseLoop()
+        if (table === 'app_settings' && body.key === 'language') {
+          nameDefaultAccounts()
+        }
 
         // Reload MIDI shortcuts if keyboard shortcuts or sidebar config were updated
         if (
@@ -5500,6 +5517,8 @@ export function createFetchHandler(): (
 
       // Remove from search index
       removeFromSearchIndex(id)
+      // Every app drops it from its lists and its cached song.
+      broadcastSongUpdated(id)
 
       return handleCors(
         req,
@@ -7968,6 +7987,25 @@ export function createFetchHandler(): (
       _context,
     )
     if (notificationsResponse) return notificationsResponse
+
+    // The chat between the worship team and the control room
+    const chatResponse = await handleChatRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (chatResponse) return chatResponse
+
+    // What the worship team proposes to the control room
+    const proposalsResponse = await handleProposalRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (proposalsResponse) return proposalsResponse
 
     // Where the key sealing saved secrets is kept
     const secretStoreResponse = await handleSecretStoreRoutes(

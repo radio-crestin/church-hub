@@ -18,7 +18,7 @@ export const liveTranslationPaths = {
       tags: ['Live Translation'],
       summary: 'Start the live translation',
       description:
-        'Starts translating the microphone into each target language. Fields left out are taken from the saved settings; a key sent as `••••••••` means the saved one. It answers once the provider has accepted the session, so a refused key or an exhausted quota fails the start. Needs `control_room.control`.',
+        'Starts translating the microphone into each target language. Fields left out are taken from the saved settings; a key sent as `••••••••` means the saved one. It answers once the provider has accepted the session, so a refused key or an exhausted quota fails the start. Needs `live_translation.use` or `control_room.control`.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       requestBody: {
         required: true,

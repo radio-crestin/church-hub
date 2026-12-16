@@ -32,35 +32,37 @@ test.afterAll(async () => {
   await machineProxy?.close()
 })
 
-test('a fresh install has no AI key, whatever the environment holds', async () => {
-  const api = await server.adminRequest()
-  const response = await api.post('/api/songs/correct-lyrics', {
-    data: { text: 'E o noua zi' },
+test('the AI provider is what the church set, never what the machine’s environment says', async () => {
+  await test.step('a fresh install has no AI key, whatever the environment holds', async () => {
+    const api = await server.adminRequest()
+    const response = await api.post('/api/songs/correct-lyrics', {
+      data: { text: 'E o noua zi' },
+    })
+    expect(response.status()).toBe(500)
+    expect((await response.json()).error).toContain('AI is not configured')
   })
-  expect(response.status()).toBe(500)
-  expect((await response.json()).error).toContain('AI is not configured')
-})
 
-test('a provider set without a base URL does not follow ANTHROPIC_BASE_URL', async () => {
-  const api = await server.adminRequest()
-  const saved = await api.post('/api/settings/app_settings', {
-    data: {
-      key: 'songs_ai_search_config',
-      value: JSON.stringify({
-        enabled: true,
-        provider: 'anthropic',
-        model: '',
-        apiKey: 'church-own-key',
-        baseUrl: '',
-      }),
-    },
-  })
-  expect(saved.ok()).toBe(true)
+  await test.step('a provider set without a base URL does not follow ANTHROPIC_BASE_URL', async () => {
+    const api = await server.adminRequest()
+    const saved = await api.post('/api/settings/app_settings', {
+      data: {
+        key: 'songs_ai_search_config',
+        value: JSON.stringify({
+          enabled: true,
+          provider: 'anthropic',
+          model: '',
+          apiKey: 'church-own-key',
+          baseUrl: '',
+        }),
+      },
+    })
+    expect(saved.ok()).toBe(true)
 
-  // Goes to Anthropic itself, which refuses the made-up key (or is out of reach).
-  const response = await api.post('/api/songs/correct-lyrics', {
-    data: { text: 'E o noua zi' },
+    // Goes to Anthropic itself, which refuses the made-up key (or is out of reach).
+    const response = await api.post('/api/songs/correct-lyrics', {
+      data: { text: 'E o noua zi' },
+    })
+    expect(response.status()).toBe(500)
+    expect(machineProxy.requestPaths).toEqual([])
   })
-  expect(response.status()).toBe(500)
-  expect(machineProxy.requestPaths).toEqual([])
 })

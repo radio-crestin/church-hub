@@ -112,6 +112,8 @@ export interface ServerPlayerState {
   volume: number
   isMuted: boolean
   queueOrder: QueueOrder
+  loop: boolean
+  startAtZeroVolume: boolean
   currentIndex: number
   queueLength: number
   currentTrack: {

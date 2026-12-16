@@ -26,6 +26,7 @@ import {
   KioskWakeLockManager,
 } from '~/features/kiosk'
 import { OnboardingGate } from '~/features/onboarding'
+import { SocketFollowsSignIn } from '~/features/presentation/components'
 import { WebSocketProvider } from '~/features/presentation/context'
 import {
   useAutoOpenScreens,
@@ -33,11 +34,13 @@ import {
   useReopenScreensOnPresentation,
 } from '~/features/presentation/hooks'
 import { ScreenShareProvider } from '~/features/presentation/screen-share'
+import { ProposalsHost } from '~/features/proposals'
 import { ServerChangedNotice } from '~/features/server-identity'
 import { PcOnlyPageGate } from '~/features/sidebar-config/components/PcOnlyPageGate'
 import { useAutoOpenPageWindows } from '~/features/sidebar-config/hooks'
 import { FileDropZoneProvider } from '~/features/song-import'
 import { SongDragGhost } from '~/features/songs/components/SongDragGhost'
+import { AppearanceFollowsUser } from '~/provider/AppearanceFollowsUser'
 import { I18nProvider } from '~/provider/i18n-provider'
 import { PermissionsProvider } from '~/provider/permissions-provider'
 import { QueryClientProvider } from '~/provider/QueryClientProvider'
@@ -164,8 +167,10 @@ function MainLayout() {
           <PermissionsProvider>
             <MobileConnectionGuard>
               <I18nProvider>
+                <AppearanceFollowsUser />
                 <ToastProvider>
                   <ServerChangedNotice />
+                  <SocketFollowsSignIn />
                   <ServerTabAsleepNotice />
                   <LoginPairingPrompt />
                   <LoginGate>
@@ -192,6 +197,7 @@ function MainLayout() {
                                   </PcOnlyPageGate>
                                 </AppLayout>
                                 <UsageDataPrompt />
+                                <ProposalsHost />
                               </OnboardingGate>
                             </FileDropZoneProvider>
                           </ShortcutRecordingProvider>

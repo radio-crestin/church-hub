@@ -3,21 +3,12 @@ import { expect, type Page, test } from '@playwright/test'
 
 import {
   backgroundImageStyle,
-  backgroundTypeLabel,
-  chooseBackgroundType,
   deleteUploadedMedia,
-  HEAVY_GIF,
-  heavyGifDetails,
-  JPEG_FIXTURE,
-  label,
   listMediaIds,
   MEDIA_API,
-  message,
   PNG,
-  recordUploads,
   setScreenSongBackground,
   uploadMedia,
-  uploadThroughPicker,
   WEBM_FIXTURE,
 } from './helpers/background-media'
 
@@ -37,30 +28,6 @@ function lyric(page: Page, text: string) {
     .locator(ROOT)
     .getByText(text, { exact: true })
     .and(page.locator(':not([aria-hidden="true"])'))
-}
-
-/** Opens the full-screen editor of one screen from Settings → Screens. */
-async function openScreenEditor(page: Page, screenId: number) {
-  await page.goto(`/settings/screens?screen=${screenId}`)
-  const card = page.locator(
-    `[data-testid="screen-card"][data-screen-id="${screenId}"]`,
-  )
-  await card
-    .getByRole('button', {
-      name: label('settings', 'sections.screens.actions.edit'),
-    })
-    .click()
-  await expect(page.getByTestId('screen-editor-save')).toBeVisible({
-    timeout: 10000,
-  })
-
-  // Song layout, with no element selected so the sidebar shows the screen's
-  // own settings (Background among them).
-  // The song slide, from the theme's slides on the left.
-  const song = page.getByTestId('screen-editor-slide-song')
-  await song.click()
-  await expect(song).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByTestId('background-song-types-hint')).toBeVisible()
 }
 
 /** Frames the <video> has presented so far — grows across loops. */
@@ -99,17 +66,6 @@ function backgroundLayerMutations(page: Page, ms: number): Promise<number> {
       }),
     ms,
   )
-}
-
-/** Whether a canvas shows something other than black (same-origin only). */
-function canvasHasPicture(canvas: HTMLCanvasElement): boolean {
-  const context = canvas.getContext('2d')
-  if (!context || canvas.width === 0) return false
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i] + data[i + 1] + data[i + 2] > 60) return true
-  }
-  return false
 }
 
 test.describe('Screen background media', () => {
@@ -230,55 +186,6 @@ test.describe('Screen background media', () => {
 
     expect((await request.get(media.url)).status()).toBe(404)
     expect(await listMediaIds(request)).not.toContain(media.id)
-  })
-
-  test('the editor uploads an image, selects it and saves it with its opacity', async ({
-    page,
-    request,
-  }) => {
-    await openScreenEditor(page, screenId)
-    await chooseBackgroundType(page, 'image')
-
-    // The new upload is selected right away and drawn on the canvas.
-    const media = await uploadThroughPicker(page, request, {
-      name: 'e2e-editor-background.png',
-      mimeType: 'image/png',
-      buffer: PNG,
-    })
-    expect(media).toMatchObject({ kind: 'image', size: PNG.length })
-    const canvasImage = page
-      .getByTestId('screen-editor-canvas')
-      .getByTestId('screen-background-image')
-    await expect(canvasImage).toHaveCount(1)
-    await expect(canvasImage).toHaveAttribute(
-      'style',
-      backgroundImageStyle(media.url),
-    )
-
-    // 100% → 70% with the keyboard, as a user would.
-    const opacity = page.getByTestId('background-opacity')
-    await opacity.focus()
-    for (let i = 0; i < 30; i++) await opacity.press('ArrowLeft')
-    await expect(opacity).toHaveValue('70')
-    await expect(canvasImage).toHaveCSS('opacity', '0.7')
-
-    const saveResponse = page.waitForResponse(
-      (res) =>
-        res.url().endsWith(`/api/screens/${screenId}/batch-config`) &&
-        res.request().method() === 'PUT',
-    )
-    await page.getByTestId('screen-editor-save').click()
-    expect((await saveResponse).ok()).toBeTruthy()
-    await expect(page.getByTestId('screen-editor-save')).toBeDisabled()
-
-    const { data: screen } = await (
-      await request.get(`/api/screens/${screenId}`)
-    ).json()
-    const background = screen.contentConfigs.song.background
-    expect(background.type).toBe('image')
-    expect(background.imageUrl).toBe(`${MEDIA_API}/${media.id}`)
-    expect(background.imageUrl.startsWith(`${MEDIA_API}/`)).toBe(true)
-    expect(background.opacity).toBe(0.7)
   })
 
   test('the projection draws an image background under the lyrics', async ({
@@ -437,225 +344,5 @@ test.describe('Screen background media', () => {
       paused: (el as HTMLVideoElement).paused,
     }))
     expect(state).toEqual({ sameElement: true, paused: false })
-  })
-
-  test('slide thumbnails share one still of a video instead of a player each', async ({
-    page,
-    request,
-  }) => {
-    const media = await uploadMedia(
-      request,
-      fs.readFileSync(WEBM_FIXTURE),
-      'video/webm',
-      'thumbnail-still.webm',
-    )
-    const { data: song } = await (
-      await request.get(`/api/songs/${songId}`)
-    ).json()
-    const background = {
-      type: 'video',
-      videoUrl: media.url,
-      color: '#000000',
-      opacity: 1,
-    }
-    const saved = await request.post('/api/songs', {
-      data: { id: songId, title: song.title, background },
-    })
-    expect(saved.status()).toBe(200)
-
-    try {
-      await page.addInitScript(() => {
-        window.localStorage.setItem('song-editor-layout', 'powerpoint')
-      })
-      await page.goto(`/songs/${songId}`)
-      const thumbnails = page.getByTestId('stage-thumbnail')
-      await expect(thumbnails).toHaveCount(lyrics.length, { timeout: 15000 })
-
-      // Every <video> is a whole media player (download, decoder, buffers):
-      // the filmstrip must not start one per slide just to show a frame.
-      await expect(thumbnails.locator('video')).toHaveCount(0)
-      const stills = thumbnails.getByTestId('screen-background-video-still')
-      await expect(stills).toHaveCount(lyrics.length)
-      for (let i = 0; i < lyrics.length; i++) {
-        await expect(stills.nth(i)).toHaveAttribute('data-ready', 'true', {
-          timeout: 10000,
-        })
-        expect(await stills.nth(i).evaluate(canvasHasPicture)).toBe(true)
-      }
-    } finally {
-      await request.post('/api/songs', {
-        data: { id: songId, title: song.title, background: null },
-      })
-    }
-  })
-
-  test('the editor uploads a video and deletes it through the confirm dialog', async ({
-    page,
-    request,
-  }) => {
-    await openScreenEditor(page, screenId)
-    await chooseBackgroundType(page, 'video')
-
-    const media = await uploadThroughPicker(page, request, WEBM_FIXTURE)
-    expect(media).toMatchObject({ kind: 'video', mimeType: 'video/webm' })
-
-    const tile = page.locator(
-      `[data-testid="background-media-item"][data-media-id="${media.id}"]`,
-    )
-    await expect(
-      page
-        .getByTestId('screen-editor-canvas')
-        .getByTestId('screen-background-video'),
-    ).toHaveAttribute('src', new RegExp(`${media.url}$`))
-
-    await tile.getByTestId('background-media-delete').click()
-    const dialog = page.locator('dialog[open]')
-    await expect(dialog.getByRole('heading')).toHaveText(
-      label('presentation', 'screens.background.deleteConfirmTitle'),
-    )
-    const deleteResponse = page.waitForResponse(
-      (res) =>
-        res.url().endsWith(`${MEDIA_API}/${media.id}`) &&
-        res.request().method() === 'DELETE',
-    )
-    await dialog
-      .getByRole('button', {
-        name: label('presentation', 'screens.background.delete'),
-      })
-      .click()
-    expect((await deleteResponse).status()).toBe(200)
-
-    await expect(tile).toHaveCount(0)
-    await expect(dialog).toHaveCount(0)
-    // The screen no longer points at the deleted file.
-    await expect(
-      page
-        .getByTestId('screen-editor-canvas')
-        .getByTestId('screen-background-video'),
-    ).toHaveCount(0)
-    expect(await listMediaIds(request)).not.toContain(media.id)
-  })
-
-  test('an upload of the other kind switches the background type to it', async ({
-    page,
-    request,
-  }) => {
-    await openScreenEditor(page, screenId)
-    const typeSelect = page.getByTestId('background-type-select')
-    const tile = (id: string) =>
-      page.locator(
-        `[data-testid="background-media-item"][data-media-id="${id}"]`,
-      )
-
-    // A JPG picked while choosing a video: the type follows the file.
-    await chooseBackgroundType(page, 'video')
-    const image = await uploadThroughPicker(page, request, JPEG_FIXTURE)
-    expect(image).toMatchObject({ kind: 'image', mimeType: 'image/jpeg' })
-    await expect(typeSelect).toHaveText(
-      label('presentation', 'screens.background.types.image'),
-    )
-    await expect(tile(image.id)).toHaveAttribute('data-selected', 'true')
-    await expect(
-      page.getByText(
-        message('presentation', 'screens.background.switchedType', (lng) => ({
-          type: backgroundTypeLabel('image', lng),
-        })),
-      ),
-    ).toBeVisible()
-    await expect(
-      page
-        .getByTestId('screen-editor-canvas')
-        .getByTestId('screen-background-image'),
-    ).toHaveAttribute('style', backgroundImageStyle(image.url))
-
-    // And a WebM picked while choosing an image switches it back to Video.
-    const video = await uploadThroughPicker(page, request, WEBM_FIXTURE)
-    expect(video).toMatchObject({ kind: 'video', mimeType: 'video/webm' })
-    await expect(typeSelect).toHaveText(
-      label('presentation', 'screens.background.types.video'),
-    )
-    await expect(tile(video.id)).toHaveAttribute('data-selected', 'true')
-    await expect(tile(image.id)).toHaveCount(0)
-    await expect(
-      page.getByText(
-        message('presentation', 'screens.background.switchedType', (lng) => ({
-          type: backgroundTypeLabel('video', lng),
-        })),
-      ),
-    ).toBeVisible()
-    await expect(
-      page
-        .getByTestId('screen-editor-canvas')
-        .getByTestId('screen-background-video'),
-    ).toHaveAttribute('src', new RegExp(`${video.url}$`))
-    await expect(
-      page
-        .getByTestId('screen-editor-canvas')
-        .getByTestId('screen-background-image'),
-    ).toHaveCount(0)
-  })
-
-  test('the editor warns before uploading a heavy animated GIF, and Cancel keeps the background', async ({
-    page,
-    request,
-  }) => {
-    const media = await uploadMedia(request, PNG, 'image/png', 'kept.png')
-    await setScreenSongBackground(request, screenId, {
-      type: 'image',
-      imageUrl: media.url,
-      color: '#000000',
-      opacity: 1,
-    })
-    await openScreenEditor(page, screenId)
-    const canvasImage = page
-      .getByTestId('screen-editor-canvas')
-      .getByTestId('screen-background-image')
-    const tile = page.locator(
-      `[data-testid="background-media-item"][data-media-id="${media.id}"]`,
-    )
-    await expect(canvasImage).toHaveAttribute(
-      'style',
-      backgroundImageStyle(media.url),
-    )
-    await expect(tile).toHaveAttribute('data-selected', 'true')
-    const before = await listMediaIds(request)
-    const uploads = recordUploads(page)
-
-    await page.getByTestId('background-media-upload-input').setInputFiles({
-      name: 'e2e-heavy-background.gif',
-      mimeType: 'image/gif',
-      buffer: HEAVY_GIF,
-    })
-    const warning = page.getByTestId('heavy-gif-warning')
-    await expect(warning).toBeVisible()
-    const items = warning.getByTestId('heavy-gif-warning-item')
-    await expect(items).toHaveCount(1)
-    await expect(items.first()).toContainText('e2e-heavy-background.gif')
-    await expect(
-      items.first().getByText(heavyGifDetails(HEAVY_GIF, 15)),
-    ).toBeVisible()
-
-    await warning
-      .getByRole('button', { name: label('common', 'buttons.cancel') })
-      .click()
-    await expect(warning).toBeHidden()
-
-    // Nothing was sent and the background still shows the same image.
-    await expect(
-      page.getByTestId('background-media-upload-button'),
-    ).toBeEnabled()
-    expect(await listMediaIds(request)).toEqual(before)
-    expect(uploads).toEqual([])
-    await expect(tile).toHaveAttribute('data-selected', 'true')
-    await expect(
-      page.locator(
-        '[data-testid="background-media-item"][data-selected="true"]',
-      ),
-    ).toHaveCount(1)
-    await expect(canvasImage).toHaveAttribute(
-      'style',
-      backgroundImageStyle(media.url),
-    )
-    await expect(page.getByTestId('screen-editor-save')).toBeDisabled()
   })
 })

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Combobox, type ComboboxOption } from '~/ui/combobox'
+import { Select, type SelectOption } from '~/ui/select'
 import { createLogger } from '~/utils/logger'
 import { LinkQRCode } from './LinkQRCode'
 import {
@@ -40,7 +40,7 @@ export function PairingQRCode({ token, fragment = '' }: PairingQRCodeProps) {
       })
   }, [])
 
-  const options: ComboboxOption[] = useMemo(
+  const options: SelectOption<number | string>[] = useMemo(
     () =>
       interfaces.map((iface) => ({
         value: iface.address,
@@ -61,13 +61,12 @@ export function PairingQRCode({ token, fragment = '' }: PairingQRCodeProps) {
           <label className="mb-2 block text-sm font-medium text-fg-body">
             {t('sections.users.modals.qrCode.networkInterface')}
           </label>
-          <Combobox
+          <Select
             options={options}
             value={selected?.address ?? null}
             onChange={(value) =>
               setSelected(interfaces.find((i) => i.address === value) ?? null)
             }
-            allowClear={false}
           />
         </div>
       )}

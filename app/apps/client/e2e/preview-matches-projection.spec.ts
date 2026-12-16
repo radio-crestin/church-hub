@@ -258,11 +258,9 @@ async function readSettledTexts(
 }
 
 test.describe('Control Room preview matches the projection', () => {
-  for (const viewport of [
-    { width: 1920, height: 1080 },
-    { width: 1440, height: 900 },
-    { width: 390, height: 844 },
-  ]) {
+  // One laptop-sized window: its small preview is where whole-pixel fitting
+  // drifted from the projection.
+  for (const viewport of [{ width: 1440, height: 900 }]) {
     test(`draws the last slide as the projection does at ${viewport.width}x${viewport.height}`, async ({
       page,
       request,

@@ -1,11 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
+import { rememberSignedInUser } from './signedInUser'
 import { getCurrentUser } from '../features/users/service'
 import type { CurrentUser, Permission } from '../features/users/types'
-import {
-  ALL_PERMISSIONS,
-  isCustomPagePermission,
-} from '../features/users/types'
+import { ALL_PERMISSIONS } from '../features/users/types'
+import { userHasPermission } from '../features/users/utils/userHasPermission'
 
 interface PermissionsContextType {
   permissions: Permission[]
@@ -57,9 +56,11 @@ export function PermissionsProvider({
   const loadPermissions = async () => {
     try {
       const user = await getCurrentUser()
+      rememberSignedInUser(user)
       setCurrentUser(user)
       setIsConnectionError(false)
     } catch (error) {
+      rememberSignedInUser(null)
       setCurrentUser(null)
       setIsConnectionError(isNetworkError(error))
     } finally {
@@ -77,14 +78,8 @@ export function PermissionsProvider({
   // App auth has all permissions
   const effectivePermissions = isApp ? ALL_PERMISSIONS : permissions
 
-  const hasPermission = (permission: Permission | string): boolean => {
-    if (isApp) return true
-    // For dynamic custom page permissions, check if user has this specific permission
-    if (isCustomPagePermission(permission)) {
-      return effectivePermissions.includes(permission as Permission)
-    }
-    return effectivePermissions.includes(permission as Permission)
-  }
+  const hasPermission = (permission: Permission | string): boolean =>
+    userHasPermission(currentUser, permission)
 
   const hasAnyPermission = (perms: (Permission | string)[]): boolean => {
     if (isApp) return true
@@ -137,4 +132,15 @@ export function usePermissions() {
  */
 export function useOptionalPermissions(): PermissionsContextType | undefined {
   return useContext(PermissionsContext)
+}
+
+/**
+ * Whether the signed-in user holds `permission`, so a page asks only for what
+ * it may read (a phone's member gets no wall of refusals). Display windows
+ * have no permissions provider: they run on the church computer, which may.
+ */
+export function useHasPermission(permission: Permission): boolean {
+  const context = useContext(PermissionsContext)
+  if (!context) return true
+  return !context.isLoading && context.hasPermission(permission)
 }

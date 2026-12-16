@@ -10,7 +10,6 @@ export function BibleSearchSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsPages.search.title')}
-      description={t('settingsPages.search.description')}
       testId="bible-settings-search"
     >
       <AISearchSettings configKey="bible_ai_search_config" />

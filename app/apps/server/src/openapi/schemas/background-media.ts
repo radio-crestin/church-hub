@@ -39,6 +39,12 @@ export const backgroundMediaSchemas = {
         type: 'integer',
         description: 'Upload time (file mtime), milliseconds since epoch',
       },
+      name: {
+        type: 'string',
+        description:
+          "The name it was uploaded with, kept here or in the church's storage; absent on files uploaded before names were kept",
+        example: 'Botez 2026.jpg',
+      },
       cloud: {
         type: 'string',
         enum: [

@@ -26,6 +26,8 @@ export type Permission =
   // Control Room
   | 'control_room.view'
   | 'control_room.control'
+  /** Propose a song, a slide or a passage to who presents (service/proposals). */
+  | 'control_room.propose'
   // Programs/Schedules
   | 'programs.view'
   | 'programs.create'
@@ -58,10 +60,16 @@ export type Permission =
   // Application Logs (view the local log files / clear them)
   | 'logs.view'
   | 'logs.clear'
-  // Mixing (the sound console): read it, change its sound, choose which one
-  | 'mixing.view'
-  | 'mixing.control'
+  // Messages: the chat between the worship team and the control room
+  | 'chat.use'
+  | 'chat.manage'
+  // Mixing (the sound console): open it and change its sound; choose which one
+  | 'mixing.use'
   | 'mixing.setup'
+  // Pages with one permission each: opening the page and using its controls
+  | 'music.use'
+  | 'livestream.use'
+  | 'live_translation.use'
 
 /**
  * All available permissions as an array
@@ -88,6 +96,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   // Control Room
   'control_room.view',
   'control_room.control',
+  'control_room.propose',
   // Programs
   'programs.view',
   'programs.create',
@@ -120,109 +129,17 @@ export const ALL_PERMISSIONS: Permission[] = [
   // Application Logs
   'logs.view',
   'logs.clear',
+  // Messages
+  'chat.use',
+  'chat.manage',
   // Mixing
-  'mixing.view',
-  'mixing.control',
+  'mixing.use',
   'mixing.setup',
+  // Pages
+  'music.use',
+  'livestream.use',
+  'live_translation.use',
 ]
-
-/**
- * Permission groups for UI organization
- */
-export const PERMISSION_GROUPS = {
-  songs: [
-    'songs.view',
-    'songs.create',
-    'songs.edit',
-    'songs.delete',
-    'songs.add_to_queue',
-    'songs.present_now',
-  ] as Permission[],
-  control_room: ['control_room.view', 'control_room.control'] as Permission[],
-  programs: [
-    'programs.view',
-    'programs.create',
-    'programs.edit',
-    'programs.delete',
-    'programs.import_to_queue',
-  ] as Permission[],
-  queue: [
-    'queue.view',
-    'queue.add',
-    'queue.remove',
-    'queue.reorder',
-    'queue.clear',
-  ] as Permission[],
-  settings: ['settings.view', 'settings.edit'] as Permission[],
-  displays: [
-    'displays.view',
-    'displays.create',
-    'displays.edit',
-    'displays.delete',
-  ] as Permission[],
-  users: [
-    'users.view',
-    'users.create',
-    'users.edit',
-    'users.delete',
-  ] as Permission[],
-  song_key: ['song_key.view', 'song_key.edit'] as Permission[],
-  logs: ['logs.view', 'logs.clear'] as Permission[],
-  mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
-} as const
-
-export type PermissionGroup = keyof typeof PERMISSION_GROUPS
-
-/**
- * Role template names
- */
-export type RoleTemplate =
-  | 'admin'
-  | 'presenter'
-  | 'viewer'
-  | 'queue_manager'
-  | 'song_key_only'
-
-/**
- * Role templates with their default permissions
- */
-export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
-  admin: ALL_PERMISSIONS,
-  presenter: [
-    'control_room.view',
-    'control_room.control',
-    'songs.view',
-    'songs.add_to_queue',
-    'songs.present_now',
-    'queue.view',
-    'queue.add',
-    'queue.remove',
-    'queue.reorder',
-    'programs.view',
-    'programs.import_to_queue',
-    'displays.view',
-  ],
-  viewer: [
-    'control_room.view',
-    'songs.view',
-    'programs.view',
-    'queue.view',
-    'displays.view',
-  ],
-  queue_manager: [
-    'queue.view',
-    'queue.add',
-    'queue.remove',
-    'queue.reorder',
-    'queue.clear',
-    'songs.view',
-    'songs.add_to_queue',
-    'programs.view',
-    'programs.import_to_queue',
-    'control_room.view',
-  ],
-  song_key_only: ['song_key.view', 'song_key.edit', 'songs.view'],
-}
 
 /**
  * Role record from database

@@ -30,5 +30,7 @@ export function targetLabel(
       return stripName(mix?.channels, 'channel', target.number, t)
     case 'bus':
       return stripName(mix?.buses, 'bus', target.number, t)
+    case 'console':
+      return t('mixing:strip.console')
   }
 }

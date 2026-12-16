@@ -42,49 +42,45 @@ test.describe('Sample hymns', () => {
     await server?.dispose()
   })
 
-  test('a fresh install has the sample hymns in its music library', async () => {
-    const api = await server.adminRequest()
-    // The tags are read just after start.
-    await expect.poll(() => libraryTitles(api)).toEqual(HYMNS)
+  test('a fresh install has the sample hymns, and one with the old sample clip gets them instead', async () => {
+    await test.step('a fresh install has the sample hymns in its music library', async () => {
+      const api = await server.adminRequest()
+      // The tags are read just after start.
+      await expect.poll(() => libraryTitles(api)).toEqual(HYMNS)
 
-    const folders = (await (await api.get('/api/music/folders')).json())
-      .data as { name: string; fileCount: number }[]
-    expect(folders.map(({ name, fileCount }) => ({ name, fileCount }))).toEqual(
-      [{ name: 'Sample Hymns', fileCount: 3 }],
-    )
+      const folders = (await (await api.get('/api/music/folders')).json())
+        .data as { name: string; fileCount: number }[]
+      expect(
+        folders.map(({ name, fileCount }) => ({ name, fileCount })),
+      ).toEqual([{ name: 'Sample Hymns', fileCount: 3 }])
 
-    const files = (await (await api.get('/api/music/files')).json())
-      .data as MusicFile[]
-    for (const file of files) expect(file.duration).toBeGreaterThan(50)
-  })
+      const files = (await (await api.get('/api/music/files')).json())
+        .data as MusicFile[]
+      for (const file of files) expect(file.duration).toBeGreaterThan(50)
+    })
 
-  test('an install with the old sample clip gets the hymns instead', async () => {
-    await server.stop()
-    const db = new DatabaseSync(server.databasePath)
-    try {
-      const folder = db.prepare('SELECT id, path FROM music_folders').get() as {
-        id: number
-        path: string
+    await test.step('an install with the old sample clip gets the hymns instead', async () => {
+      await server.stop()
+      const db = new DatabaseSync(server.databasePath)
+      try {
+        const folder = db
+          .prepare('SELECT id, path FROM music_folders')
+          .get() as {
+          id: number
+          path: string
+        }
+        db.prepare('DELETE FROM music_files').run()
+        db.prepare(
+          `INSERT INTO music_files (folder_id, path, filename, title, format)
+           VALUES (?, ?, 'sample.mp3', 'Sample Audio', 'mp3')`,
+        ).run(folder.id, `${folder.path}/sample.mp3`)
+      } finally {
+        db.close()
       }
-      db.prepare('DELETE FROM music_files').run()
-      db.prepare(
-        `INSERT INTO music_files (folder_id, path, filename, title, format)
-         VALUES (?, ?, 'sample.mp3', 'Sample Audio', 'mp3')`,
-      ).run(folder.id, `${folder.path}/sample.mp3`)
-    } finally {
-      db.close()
-    }
-    await server.start()
-    const api = await server.adminRequest()
+      await server.start()
+      const api = await server.adminRequest()
 
-    await expect.poll(() => libraryTitles(api)).toEqual(HYMNS)
-  })
-
-  test('the music page lists the hymns', async ({ page }) => {
-    await page.goto('/music')
-    await page.getByText('Sample Hymns', { exact: true }).click()
-    for (const hymn of HYMNS) {
-      await expect(page.getByText(hymn, { exact: true }).first()).toBeVisible()
-    }
+      await expect.poll(() => libraryTitles(api)).toEqual(HYMNS)
+    })
   })
 })

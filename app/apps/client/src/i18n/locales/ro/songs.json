@@ -153,6 +153,7 @@
     "reorderFailed": "Nu s-a putut schimba ordinea slide-urilor. Încearcă din nou.",
     "categoryCreated": "Categorie creată",
     "savedToFile": "Cântare salvată în fișier",
+    "saveToFileFailed": "Cântarea nu s-a putut salva în fișier. Încearcă din nou.",
     "presentationCountReset": "Numărul de afișări a fost resetat",
     "titleRequired": "Scrie un titlu."
   },
@@ -409,7 +410,8 @@
     "exportDocxDescription": "Obții un document Word A4 editabil, cu titlul și versurile.",
     "hideBackgroundDescription": "Folosește un fundal negru în previzualizare. Ecranele își păstrează fundalul.",
     "toggleLayoutDescription": "Treci de la aspectul cu panou la cel PowerPoint sau invers.",
-    "editDescription": "Deschide editorul ca să schimbi versurile și slide-urile"
+    "editDescription": "Deschide editorul ca să schimbi versurile și slide-urile",
+    "versionsDescription": "Celelalte variante și cântările care par aceleași."
   },
   "selection": {
     "categories": "Categorii întregi",
@@ -449,20 +451,16 @@
   },
   "settingsGroups": {
     "yours": {
-      "title": "Cântările tale",
-      "description": "Editează și organizează cântările cu categorii și etichete sau importă și exportă fișiere."
+      "title": "Cântările tale"
     },
     "receive": {
-      "title": "Primește cântări",
-      "description": "Adaugă cântări distribuite de alte biserici. Cântările noi și corecturile se sincronizează automat."
+      "title": "Primește cântări"
     },
     "share": {
-      "title": "Distribuie cântări",
-      "description": "Distribuie cântările tale altor biserici sau trimite-le la Biblioteca Church Hub, ca să le poată folosi oricine."
+      "title": "Distribuie cântări"
     },
     "search": {
-      "title": "Căutare",
-      "description": "Folosește sinonime și AI ca să găsești mai ușor cântarea potrivită."
+      "title": "Căutare"
     }
   },
   "slideMenu": {
@@ -480,7 +478,6 @@
   },
   "settingsPages": {
     "overview": {
-      "description": "Organizează cântările, găsește altele noi, distribuie cântări și alege cum funcționează căutarea.",
       "yours": "Editor, categorii, etichete, import și export",
       "receive": "Bibliotecile altor biserici, linkuri și actualizări ale cântărilor",
       "share": "Distribuire, Biblioteca Church Hub și fișiere cu cântări",

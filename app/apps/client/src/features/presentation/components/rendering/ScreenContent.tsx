@@ -21,6 +21,7 @@ import {
   clampBoundsToScreen,
   getBackgroundCSS,
 } from './utils/styleUtils'
+import { withLyricsExit } from './utils/withLyricsExit'
 import type {
   BibleContentConfig,
   ClockOverride,
@@ -410,13 +411,15 @@ export function ScreenContent({
   // That way it takes the same slide-change path as the lyrics: the old key
   // fades out with the old verse and the new one fades in with the new verse.
   // Mounting it only when a key exists made it pop in at once and cut off the
-  // moment the slide changed, out of step with the lyrics.
+  // moment the slide changed, out of step with the lyrics. It leaves with the
+  // lyrics' exit too (withLyricsExit), so it goes when they go.
   const renderSongElement = (
     name: 'songKey' | 'amen' | 'songTitle',
-    element: ReferenceTextConfig | undefined,
+    layoutElement: ReferenceTextConfig | undefined,
     elementContentKey: string,
     content = contentData?.[name] ?? '',
   ) => {
+    const element = withLyricsExit(layoutElement, config)
     if (!element || element.hidden) return null
 
     const bounds = calculatePixelBounds(
@@ -655,9 +658,14 @@ export function ScreenContent({
     const getContentText = () => {
       if (nextSlideData?.verseteTineriSummary) {
         const { entries, hasMore } = nextSlideData.verseteTineriSummary
-        // Show person names with reference in parentheses
+        // Show person names with reference in parentheses; a reading
+        // nobody is named for shows its reference alone.
         const text = entries
-          .map((entry) => `${entry.personName} (${entry.reference})`)
+          .map((entry) =>
+            entry.personName
+              ? `${entry.personName} (${entry.reference})`
+              : entry.reference,
+          )
           .join(', ')
         return hasMore ? `${text}, ...` : text
       }

@@ -40,50 +40,9 @@ test.afterEach(async ({ page }) => {
   await setUsageData(page, false)
 })
 
-test('the screen recording keeps no name, email, address or link secret', async ({
+test('the screen recording keeps no name, email, address, link secret, request, console message or canvas, whatever PostHog asks for', async ({
   page,
   baseURL,
-}) => {
-  await setUsageData(page, true)
-  const traffic = await interceptPostHog(page, { recording: true })
-  await forgetAnswer(page)
-  await answer(page, true)
-  // Recorded from the next load on, as for anyone who said yes before.
-  await page.reload()
-
-  await page.evaluate(({ name, email, secret }) => {
-    document.body.insertAdjacentHTML(
-      'beforeend',
-      `<div class="rec-probe" title="${email}" aria-label="${name}" data-value="${name}">
-        <img alt="${name}" src="/api/media/1?token=${secret}">
-        <a href="/listen/${secret}" title="${name}">${name} ${email}</a>
-        <a href="#t=${secret}&g=${secret}">join</a>
-        <span data-church-id="${secret}" data-link-id="${secret}">x</span>
-        <input placeholder="${email}" value="${name}">
-      </div>`,
-    )
-  }, PERSON)
-
-  await expect
-    .poll(() => JSON.stringify(recorded(traffic)).includes('rec-probe'), {
-      timeout: 30000,
-    })
-    .toBe(true)
-  const events = recorded(traffic)
-  expect(events.some(({ type }) => type === 2)).toBe(true)
-  for (const { type, data } of events) {
-    if (type === 4) expect(data?.href).toMatch(/^app:\/\/church-hub\//)
-  }
-
-  const sent = JSON.stringify(events)
-  for (const text of [...Object.values(PERSON), 'Ionela', 'Recordescu']) {
-    expect(sent).not.toContain(text)
-  }
-  expect(sent).not.toContain(new URL(baseURL ?? '').host)
-})
-
-test('whatever PostHog asks for, no request, console message, canvas or unmasked text is recorded, and no console log is sent', async ({
-  page,
 }) => {
   await setUsageData(page, true)
   const traffic = await interceptPostHog(page, {
@@ -92,6 +51,7 @@ test('whatever PostHog asks for, no request, console message, canvas or unmasked
   })
   await forgetAnswer(page)
   await answer(page, true)
+  // Recorded from the next load on, as for anyone who said yes before.
   await page.reload()
   // Once the recorder runs (its first full snapshot went), so it would hear them.
   await expect
@@ -100,36 +60,48 @@ test('whatever PostHog asks for, no request, console message, canvas or unmasked
     })
     .toBe(true)
 
-  await page.evaluate(
-    async ({ name, secret }) => {
-      // biome-ignore lint/suspicious/noConsole: a console message nothing may record or send
-      console.log(`console ${secret}`)
-      // biome-ignore lint/suspicious/noConsole: a console error nothing may record or send
-      console.error(`console error ${secret}`)
-      await fetch(`/api/analytics?probe=${secret}`)
-      const canvas = document.createElement('canvas')
-      canvas.getContext('2d')?.fillRect(0, 0, 40, 40)
-      document.body.append(canvas)
-      document.body.insertAdjacentHTML(
-        'beforeend',
-        `<i class="rec-probe-2">${name}</i><input value="${name}">`,
-      )
-    },
-    { name: PERSON.name, secret: PERSON.secret },
-  )
+  await page.evaluate(async ({ name, email, secret }) => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div class="rec-probe" title="${email}" aria-label="${name}" data-value="${name}">
+          <img alt="${name}" src="/api/media/1?token=${secret}">
+          <a href="/listen/${secret}" title="${name}">${name} ${email}</a>
+          <a href="#t=${secret}&g=${secret}">join</a>
+          <span data-church-id="${secret}" data-link-id="${secret}">x</span>
+          <input placeholder="${email}" value="${name}">
+        </div>`,
+    )
+    // biome-ignore lint/suspicious/noConsole: a console message nothing may record or send
+    console.log(`console ${secret}`)
+    // biome-ignore lint/suspicious/noConsole: a console error nothing may record or send
+    console.error(`console error ${secret}`)
+    await fetch(`/api/analytics?probe=${secret}`)
+    const canvas = document.createElement('canvas')
+    canvas.getContext('2d')?.fillRect(0, 0, 40, 40)
+    document.body.append(canvas)
+  }, PERSON)
 
   await expect
-    .poll(() => JSON.stringify(recorded(traffic)).includes('rec-probe-2'), {
+    .poll(() => JSON.stringify(recorded(traffic)).includes('rec-probe'), {
       timeout: 30000,
     })
     .toBe(true)
   await page.waitForTimeout(SETTLE_MS)
   const events = recorded(traffic)
+  for (const { type, data } of events) {
+    if (type === 4) expect(data?.href).toMatch(/^app:\/\/church-hub\//)
+  }
   expect(events.filter(({ type }) => type === 6)).toEqual([])
   const sent = JSON.stringify(events)
-  for (const text of [PERSON.secret, PERSON.name, 'data:image/webp']) {
+  for (const text of [
+    ...Object.values(PERSON),
+    'Ionela',
+    'Recordescu',
+    'data:image/webp',
+  ]) {
     expect(sent).not.toContain(text)
   }
+  expect(sent).not.toContain(new URL(baseURL ?? '').host)
   expect(
     traffic.requests.filter((url) => /\/i\/v1\/logs|\/logs\.js/.test(url)),
   ).toEqual([])

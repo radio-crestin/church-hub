@@ -153,7 +153,7 @@ test.describe
       await s3.stop()
     })
 
-    test('the first upload carries the users and roles, never a secret', async ({
+    test('the church gets the users, roles and every table’s edits, each with who made it, once; never a secret, nor a device’s own settings', async ({
       request,
     }) => {
       await syncUntil(request, async () =>
@@ -173,154 +173,170 @@ test.describe
       adminUuid = users.find((user) => user.data?.isSuperAdmin === 1)
         ?.uuid as string
       expect(adminUuid).toBeTruthy()
-    })
-
-    test('no secret is ever synced: not a secret setting, table or value', async ({
-      request,
-    }) => {
-      // What is synced is named: nothing holding a secret is on the lists.
-      for (const key of SYNCED_SETTING_KEYS) {
-        expect(key).not.toMatch(SECRET_NAME)
-        expect(isSecretSettingKey(key), key).toBe(false)
-      }
-      for (const { table } of SYNCED_TABLES) {
-        expect(table).not.toMatch(/secret|token|session|oauth|credential/i)
-      }
-      const holdsSecret = ({ key, value }: { key: string; value: string }) =>
-        SECRET_NAME.test(key) ||
-        /"[^"]*(api_?key|secret|token|password|credential)[^"]*"\s*:/i.test(
-          value,
-        )
-      const all = (
-        await (await request.get('/api/settings/app_settings')).json()
-      ).data as { key: string; value: string }[]
-      for (const setting of all.filter(holdsSecret)) {
-        expect(SYNCED_SETTING_KEYS as readonly string[]).not.toContain(
-          setting.key,
-        )
-      }
-
-      // A key saved in each kind of place never reaches the church.
-      const key = `sk-${'e2e0'.repeat(6)}`
-      expect(key).toMatch(SECRET_VALUE)
-      const aiConfig = all.find((setting) => setting.key === 'ai_search_config')
-      const save = (settingKey: string, value: string) =>
-        request.post('/api/settings/app_settings', {
-          data: { key: settingKey, value },
-        })
-      await save('ai_search_config', JSON.stringify({ apiKey: key }))
-      await save('e2e_api_key', key)
-      const stamp = Date.now()
-      await save('search_synonyms', synonymsSetting(`secret${stamp}`))
-      try {
-        await syncUntil(request, async () =>
-          (await published(readUrl)).some((change) =>
-            mentions(change, `secret${stamp}`),
-          ),
-        )
-        const changes = await published(readUrl)
-        expect(JSON.stringify(changes)).not.toMatch(SECRET_VALUE)
-        for (const change of changes.filter((c) => c.type === 'setting')) {
-          expect(SYNCED_SETTING_KEYS as readonly string[]).toContain(
-            change.uuid,
+      await test.step('no secret is ever synced: not a secret setting, table or value', async () => {
+        // What is synced is named: nothing holding a secret is on the lists.
+        for (const key of SYNCED_SETTING_KEYS) {
+          expect(key).not.toMatch(SECRET_NAME)
+          expect(isSecretSettingKey(key), key).toBe(false)
+        }
+        for (const { table } of SYNCED_TABLES) {
+          expect(table).not.toMatch(/secret|token|session|oauth|credential/i)
+        }
+        const holdsSecret = ({ key, value }: { key: string; value: string }) =>
+          SECRET_NAME.test(key) ||
+          /"[^"]*(api_?key|secret|token|password|credential)[^"]*"\s*:/i.test(
+            value,
+          )
+        const all = (
+          await (await request.get('/api/settings/app_settings')).json()
+        ).data as { key: string; value: string }[]
+        for (const setting of all.filter(holdsSecret)) {
+          expect(SYNCED_SETTING_KEYS as readonly string[]).not.toContain(
+            setting.key,
           )
         }
-      } finally {
-        if (aiConfig) await save('ai_search_config', aiConfig.value)
-        else await request.delete('/api/settings/app_settings/ai_search_config')
-        await request.delete('/api/settings/app_settings/e2e_api_key')
-      }
-    })
 
-    test('every table’s edits travel, each with who made it; a device’s own settings stay', async ({
-      request,
-    }) => {
-      const stamp = Date.now()
-      const song = (
-        await (
-          await request.post('/api/songs', {
-            data: {
-              title: `E2E Every table ${stamp}`,
-              slides: [{ content: 'one', sortOrder: 0 }],
-            },
+        // A key saved in each kind of place never reaches the church.
+        const key = `sk-${'e2e0'.repeat(6)}`
+        expect(key).toMatch(SECRET_VALUE)
+        const aiConfig = all.find(
+          (setting) => setting.key === 'ai_search_config',
+        )
+        const save = (settingKey: string, value: string) =>
+          request.post('/api/settings/app_settings', {
+            data: { key: settingKey, value },
           })
-        ).json()
-      ).data
-      tagId = (
-        await (
-          await request.post('/api/song-tags', {
-            data: { name: `E2E tag ${stamp}` },
-          })
-        ).json()
-      ).data.id
-      const verse = (
-        await (await request.get('/api/bible/search?q=Ioan%203:16')).json()
-      ).data.results[0]
-      const rows = [
-        await addRow(request, '/api/song-bookmarks', { songId: song.id }),
-        await addRow(request, '/api/song-bookmark-notes', {
-          content: `E2E song note ${stamp}`,
-        }),
-        await addRow(request, '/api/bible-bookmarks', { verseId: verse.id }),
-        await addRow(request, '/api/bible-bookmark-notes', {
-          content: `E2E Bible note ${stamp}`,
-        }),
-        await addRow(request, '/api/music/playlists', {
-          name: `E2E playlist ${stamp}`,
-        }),
-      ]
-      await request.post('/api/settings/app_settings', {
-        data: { key: 'search_synonyms', value: synonymsSetting(`e2e${stamp}`) },
-      })
-      // Theme is this device's own choice.
-      await request.post('/api/settings/app_settings', {
-        data: { key: 'theme', value: 'dark' },
-      })
-
-      const wanted = [
-        'song_tag',
-        'song_bookmark',
-        'song_bookmark_note',
-        'bible_bookmark_note',
-        'music_playlist',
-        'setting',
-      ]
-      // A Bible bookmark is named by its verse, whichever translation.
-      const isOurVerse = (change: Change) =>
-        change.type === 'bible_bookmark' &&
-        change.author === adminUuid &&
-        change.data?.chapter === 3 &&
-        change.data?.verse === 16
-      await syncUntil(request, async () => {
-        const changes = await published(readUrl)
-        return (
-          changes.some(isOurVerse) &&
-          wanted.every((type) =>
-            changes.some(
-              (change) => change.type === type && mentions(change, stamp),
+        await save('ai_search_config', JSON.stringify({ apiKey: key }))
+        await save('e2e_api_key', key)
+        const stamp = Date.now()
+        await save('search_synonyms', synonymsSetting(`secret${stamp}`))
+        try {
+          await syncUntil(request, async () =>
+            (await published(readUrl)).some((change) =>
+              mentions(change, `secret${stamp}`),
             ),
           )
-        )
+          const changes = await published(readUrl)
+          expect(JSON.stringify(changes)).not.toMatch(SECRET_VALUE)
+          for (const change of changes.filter((c) => c.type === 'setting')) {
+            expect(SYNCED_SETTING_KEYS as readonly string[]).toContain(
+              change.uuid,
+            )
+          }
+        } finally {
+          if (aiConfig) await save('ai_search_config', aiConfig.value)
+          else
+            await request.delete('/api/settings/app_settings/ai_search_config')
+          await request.delete('/api/settings/app_settings/e2e_api_key')
+        }
       })
+      await test.step('every table’s edits travel, each with who made it; a device’s own settings stay', async () => {
+        const stamp = Date.now()
+        const song = (
+          await (
+            await request.post('/api/songs', {
+              data: {
+                title: `E2E Every table ${stamp}`,
+                slides: [{ content: 'one', sortOrder: 0 }],
+              },
+            })
+          ).json()
+        ).data
+        tagId = (
+          await (
+            await request.post('/api/song-tags', {
+              data: { name: `E2E tag ${stamp}` },
+            })
+          ).json()
+        ).data.id
+        const verse = (
+          await (await request.get('/api/bible/search?q=Ioan%203:16')).json()
+        ).data.results[0]
+        const rows = [
+          await addRow(request, '/api/song-bookmarks', { songId: song.id }),
+          await addRow(request, '/api/song-bookmark-notes', {
+            content: `E2E song note ${stamp}`,
+          }),
+          await addRow(request, '/api/bible-bookmarks', { verseId: verse.id }),
+          await addRow(request, '/api/bible-bookmark-notes', {
+            content: `E2E Bible note ${stamp}`,
+          }),
+          await addRow(request, '/api/music/playlists', {
+            name: `E2E playlist ${stamp}`,
+          }),
+        ]
+        await request.post('/api/settings/app_settings', {
+          data: {
+            key: 'search_synonyms',
+            value: synonymsSetting(`e2e${stamp}`),
+          },
+        })
+        // Theme is this device's own choice.
+        await request.post('/api/settings/app_settings', {
+          data: { key: 'theme', value: 'dark' },
+        })
 
-      const changes = await published(readUrl)
-      const ours = changes.filter((change) => mentions(change, stamp))
-      // Made by the signed-in super admin, stamped by the triggers.
-      for (const change of ours) expect(change.author).toBe(adminUuid)
-      tagUuid = ours.find((change) => change.type === 'song_tag')
-        ?.uuid as string
-      expect(changes.find(isOurVerse)?.data).toMatchObject({
-        bookCode: verse.bookCode ?? expect.any(String),
-        translationAbbreviation: expect.any(String),
+        const wanted = [
+          'song_tag',
+          'song_bookmark',
+          'song_bookmark_note',
+          'bible_bookmark_note',
+          'music_playlist',
+          'setting',
+        ]
+        // A Bible bookmark is named by its verse, whichever translation.
+        const isOurVerse = (change: Change) =>
+          change.type === 'bible_bookmark' &&
+          change.author === adminUuid &&
+          change.data?.chapter === 3 &&
+          change.data?.verse === 16
+        await syncUntil(request, async () => {
+          const changes = await published(readUrl)
+          return (
+            changes.some(isOurVerse) &&
+            wanted.every((type) =>
+              changes.some(
+                (change) => change.type === type && mentions(change, stamp),
+              ),
+            )
+          )
+        })
+
+        const changes = await published(readUrl)
+        const ours = changes.filter((change) => mentions(change, stamp))
+        // Made by the signed-in super admin, stamped by the triggers.
+        for (const change of ours) expect(change.author).toBe(adminUuid)
+        tagUuid = ours.find((change) => change.type === 'song_tag')
+          ?.uuid as string
+        expect(changes.find(isOurVerse)?.data).toMatchObject({
+          bookCode: verse.bookCode ?? expect.any(String),
+          translationAbbreviation: expect.any(String),
+        })
+        expect(
+          changes.some(
+            (change) => change.type === 'setting' && change.uuid === 'theme',
+          ),
+        ).toBe(false)
+        // Marcaje and the music page list every one of them: leave none behind
+        // (an Ioan 3:16 left marked turned a later spec's "mark" into "unmark").
+        for (const row of rows) await request.delete(row)
       })
-      expect(
-        changes.some(
-          (change) => change.type === 'setting' && change.uuid === 'theme',
-        ),
-      ).toBe(false)
-      // Marcaje and the music page list every one of them: leave none behind
-      // (an Ioan 3:16 left marked turned a later spec's "mark" into "unmark").
-      for (const row of rows) await request.delete(row)
+      await test.step('a change goes out once, even when synced in the second it was made', async () => {
+        const name = `E2E Once ${Date.now()}`
+        await request.post('/api/users', {
+          data: { name, permissions: ['songs.view'] },
+        })
+        const copies = async () =>
+          (await published(readUrl)).filter(
+            (change) => change.type === 'user' && change.data?.name === name,
+          ).length
+
+        await syncUntil(request, async () => (await copies()) > 0)
+        // Sent again, a stale copy would undo a newer change made elsewhere.
+        await request.post('/api/sync/now')
+        await request.post('/api/sync/now')
+        expect(await copies()).toBe(1)
+      })
     })
 
     test('a phone changes what its user may; the PC applies it; the rest is refused with the permission', async ({
@@ -413,25 +429,6 @@ test.describe
         },
       ])
       expect(stale.status).toBe(409)
-    })
-
-    test('a change goes out once, even when synced in the second it was made', async ({
-      request,
-    }) => {
-      const name = `E2E Once ${Date.now()}`
-      await request.post('/api/users', {
-        data: { name, permissions: ['songs.view'] },
-      })
-      const copies = async () =>
-        (await published(readUrl)).filter(
-          (change) => change.type === 'user' && change.data?.name === name,
-        ).length
-
-      await syncUntil(request, async () => (await copies()) > 0)
-      // Sent again, a stale copy would undo a newer change made elsewhere.
-      await request.post('/api/sync/now')
-      await request.post('/api/sync/now')
-      expect(await copies()).toBe(1)
     })
 
     test('a change made on the PC by someone the church no longer allows is put back and shown', async ({

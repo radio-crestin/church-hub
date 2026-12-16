@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 
-export const CLOUD_OWNER_EMAIL = 'owner@example.com'
+const CLOUD_OWNER_EMAIL = 'owner@example.com'
 /** Where the mocked sign-in sends the browser; never reached for real. */
-export const FAKE_GOOGLE_URL =
+const FAKE_GOOGLE_URL =
   'https://accounts.google.com/o/oauth2/v2/auth?e2e=church-hub-cloud'
 
 /** Cloud sync on this PC: off, an owned church, or a guest church. */
