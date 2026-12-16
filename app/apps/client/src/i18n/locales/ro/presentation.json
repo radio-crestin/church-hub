@@ -621,7 +621,7 @@
   },
   "livePreview": {
     "noScreenAccess": "Contul tău nu are acces la ecrane, așa că nu există previzualizare.",
-    "openControlRoom": "Deschide proiecția"
+    "openControlRoom": "Deschide pagina Proiecție"
   },
   "openScreen": {
     "label": "Deschide un ecran aici",

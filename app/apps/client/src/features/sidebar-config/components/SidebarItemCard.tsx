@@ -197,7 +197,7 @@ export function SidebarItemCard({
           <button
             type="button"
             onClick={onDelete}
-            className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center text-fg-label hover:text-red-600 dark:hover:text-red-400 hover:bg-hover rounded-lg transition-colors"
+            className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center text-fg-label hover:text-danger hover:bg-hover rounded-lg transition-colors"
             title={t('common:buttons.delete', { defaultValue: 'Delete' })}
           >
             <Trash2 size={16} strokeWidth={1.5} />

@@ -56,7 +56,7 @@ export const databasePaths: Record<string, Record<string, unknown>> = {
       tags: ['Database'],
       summary: 'Export database to a file',
       description:
-        'Checkpoints the WAL and exports the database to the specified path. Only accessible from localhost.',
+        'Checkpoints the WAL and exports the database to the specified path, without the chat and the proposals (they stay on this computer). Only accessible from localhost.',
       requestBody: {
         required: true,
         content: {

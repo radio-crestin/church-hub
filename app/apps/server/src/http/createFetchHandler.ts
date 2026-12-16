@@ -108,6 +108,7 @@ import {
   restoreBackup,
   restoreLocalBackup,
   runLocalBackup,
+  saveBackupCopy,
   uploadBackup,
   upsertBackupConfig,
 } from '../service/backup'
@@ -151,7 +152,6 @@ import {
 } from '../service/bible-history'
 import { parsePptFile } from '../service/conversion'
 import {
-  checkpointAndExport,
   getDatabaseInfo,
   type ImportOptions,
   importDatabase,
@@ -1277,11 +1277,15 @@ export function createFetchHandler(): (
         )
       }
 
-      const result = await checkpointAndExport(body.destinationPath)
-      if (!result.success) {
+      // A backup like a local one: without the chat (saveBackupCopy).
+      try {
+        await saveBackupCopy(body.destinationPath)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        logger.error(`Database export failed: ${message}`)
         return handleCors(
           req,
-          new Response(JSON.stringify({ error: result.error }), {
+          new Response(JSON.stringify({ error: message }), {
             status: 500,
             headers: { 'Content-Type': 'application/json' },
           }),
@@ -1290,9 +1294,12 @@ export function createFetchHandler(): (
 
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: result }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            data: { success: true, exportedPath: body.destinationPath },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
 
