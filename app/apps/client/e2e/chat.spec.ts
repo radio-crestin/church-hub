@@ -15,7 +15,6 @@ import {
   sendMessage,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
-import { rawRequest } from './helpers/raw-request'
 import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
@@ -121,48 +120,61 @@ test('the worship team writes, the operator answers from Messages', {
   }
 })
 
-test('on a phone, a new message puts a badge on the Messages tab', async ({
+test('on a phone, a new message puts a badge on the Messages tab; without chat.use there is no Messages page', async ({
   browser,
   request,
   baseURL,
 }) => {
-  const singer = await addUser(request, [...WORSHIP_TEAM_ACCOUNT.permissions])
-  // An operator of its own: the super admin's 5 messages in 10 seconds are
-  // shared with the other tests.
-  const operator = await addUser(request, ['control_room.control', 'chat.use'])
-  const phone = await signIn(browser, singer.token, PHONE)
-  try {
-    await readAll(phone, lanBaseUrl())
-    await phone.goto(`${lanBaseUrl()}/songs`)
-    await expect(phone.getByTestId('mobile-tab-chat')).toBeVisible()
-    await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveCount(0)
+  await test.step('on a phone, a new message puts a badge on the Messages tab', async () => {
+    const singer = await addUser(request, [...WORSHIP_TEAM_ACCOUNT.permissions])
+    // An operator of its own: the super admin's 5 messages in 10 seconds are
+    // shared with the other tests.
+    const operator = await addUser(request, [
+      'control_room.control',
+      'chat.use',
+    ])
+    const phone = await signIn(browser, singer.token, PHONE)
+    try {
+      await readAll(phone, lanBaseUrl())
+      await phone.goto(`${lanBaseUrl()}/songs`)
+      await expect(phone.getByTestId('mobile-tab-chat')).toBeVisible()
+      await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveCount(0)
 
-    const rooms = (await (await request.get('/api/chat/rooms')).json()).data
-    for (const text of ['Start in 2 minutes', 'Verse 2 first']) {
-      const sent = await rawRequest(
-        baseURL as string,
-        `/api/chat/rooms/${rooms[0].id}/messages`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-User-Auth': operator.token,
-          },
-          body: JSON.stringify({ text: `${text} ${Date.now()}` }),
-        },
-      )
-      expect(sent.status).toBe(201)
+      const rooms = (await (await request.get('/api/chat/rooms')).json()).data
+      for (const text of ['Start in 2 minutes', 'Verse 2 first']) {
+        const sent = await sendMessage(
+          baseURL as string,
+          operator.token,
+          rooms[0].id,
+          `${text} ${Date.now()}`,
+        )
+        expect(sent.status).toBe(201)
+      }
+
+      await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveText('2')
+      // Messages has its tab: nothing waits under More.
+      await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
+      await phone.getByTestId('mobile-tab-chat').click()
+      await expect(phone.getByTestId('chat-conversation')).toBeVisible()
+      await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveCount(0)
+    } finally {
+      await phone.context().close()
     }
+  })
 
-    await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveText('2')
-    // Messages has its tab: nothing waits under More.
-    await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
-    await phone.getByTestId('mobile-tab-chat').click()
-    await expect(phone.getByTestId('chat-conversation')).toBeVisible()
-    await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveCount(0)
-  } finally {
-    await phone.context().close()
-  }
+  await test.step('without chat.use there is no Messages page', async () => {
+    const reader = await addUser(request, ['songs.view'])
+    const readerPage = await signIn(browser, reader.token)
+    try {
+      await readerPage.goto(`${lanBaseUrl()}/songs`)
+      await expect(readerPage.getByTestId('sidebar-link-songs')).toBeVisible()
+      await expect(readerPage.getByTestId('sidebar-link-chat')).toHaveCount(0)
+      await readerPage.goto(`${lanBaseUrl()}/chat`)
+      await expect(readerPage.getByTestId('chat-conversation')).toHaveCount(0)
+    } finally {
+      await readerPage.context().close()
+    }
+  })
 })
 
 test('a message sent while the room first loads shows at once', async ({
@@ -220,21 +232,4 @@ test('a message sent while the room first loads shows at once', async ({
   await expect(
     page.getByTestId('chat-message').filter({ hasText: text }),
   ).toBeVisible({ timeout: 5000 })
-})
-
-test('without chat.use there is no Messages page', async ({
-  browser,
-  request,
-}) => {
-  const reader = await addUser(request, ['songs.view'])
-  const readerPage = await signIn(browser, reader.token)
-  try {
-    await readerPage.goto(`${lanBaseUrl()}/songs`)
-    await expect(readerPage.getByTestId('sidebar-link-songs')).toBeVisible()
-    await expect(readerPage.getByTestId('sidebar-link-chat')).toHaveCount(0)
-    await readerPage.goto(`${lanBaseUrl()}/chat`)
-    await expect(readerPage.getByTestId('chat-conversation')).toHaveCount(0)
-  } finally {
-    await readerPage.context().close()
-  }
 })
