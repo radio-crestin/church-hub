@@ -9,6 +9,7 @@ import { listenForAppLinks } from './features/app-links/service/listenForAppLink
 import { startAppOn } from './features/app-links/service/startAppOn'
 import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
 import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
+import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { demoHistory } from './features/demo'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
@@ -16,6 +17,10 @@ import { appStartAllowed } from './features/startup/appStartGate'
 import { initPostHog } from './posthog'
 import { apiFetch } from './utils/apiFetch'
 import { appBasepath } from './utils/appBasepath'
+
+// The chat keys a pairing link brought, out of the address before anything
+// reads or logs it.
+void takeChatKeysOfPage()
 
 // PostHog as early as the app starts, for error tracking; it asks the server
 // for consent, so not before the web app reached its server (appStartGate).
