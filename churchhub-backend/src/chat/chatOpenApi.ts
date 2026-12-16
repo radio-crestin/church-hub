@@ -1,3 +1,5 @@
+import { CHAT_CHURCH_APPENDS_PER_MINUTE } from './constants'
+
 /**
  * The OpenAPI paths and schemas of the encrypted chat log (/chat/*,
  * src/routes/chat.ts), merged into the service's document (sync/openapi.ts).
@@ -12,13 +14,14 @@ const json = (description: string, schema: object) => ({
 })
 
 const churchId = { name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }
-const refusals = (permission: string) => ({
+const RATE_LIMIT = 'per device: CHAT_RATE_LIMIT_PER_MINUTE, default 300'
+const refusals = (permission: string, rateLimit = RATE_LIMIT) => ({
   '401': error('Missing, invalid or revoked token (unauthorized)'),
   '403': error(
     `The church’s chat log is off (chat_not_enabled: a Church Hub super admin turns it on in the admin panel), or the device lacks ${permission} (forbidden, with permission)`
   ),
   '409': error('Another PC holds the church server’s token (server_in_use, the church PC only)'),
-  '429': error('Too many calls (rate_limited, per device: CHAT_RATE_LIMIT_PER_MINUTE, default 300); Retry-After says when to try again'),
+  '429': error(`Too many calls (rate_limited, ${rateLimit}); Retry-After says when to try again`),
   '503': error('Sync is not configured (not_configured), not the Node runtime (not_available), or too many concurrent writes (busy: try again)'),
 })
 const stored = {
@@ -67,7 +70,7 @@ export const chatOpenApiPaths = {
   '/chat/churches/{churchId}/messages': {
     post: {
       summary: 'Append a chat message',
-      description: `Stores the device’s sealed message as the church’s next seq, in the private states bucket (sealed again, AES-256-GCM), kept 90 days. A resend with a messageId the same device already used (in its newest 100-200 messages) is not stored again: it answers the first one’s seq (200, duplicate). Needs chat.use. ${AUTH}`,
+      description: `Stores the device’s sealed message as the church’s next seq, in the private states bucket (sealed again, AES-256-GCM), kept 90 days and within 100 MB per church (past it, the oldest pages go). A resend with a messageId the same device already used (in its newest 100-200 messages) is not stored again: it answers the first one’s seq (200, duplicate). Needs chat.use. ${AUTH}`,
       security: [{ deviceToken: [] }],
       parameters: [churchId],
       requestBody: {
@@ -91,21 +94,22 @@ export const chatOpenApiPaths = {
         '200': json('A resend: already stored', stored),
         '400': error('A malformed body (invalid_request)'),
         '413': error('The ciphertext is over 4 KiB, or the body over 8 KiB (too_large)'),
-        ...refusals('chat.use'),
+        ...refusals('chat.use', `${RATE_LIMIT}, and ${CHAT_CHURCH_APPENDS_PER_MINUTE} messages a minute per church`),
       },
     },
     get: {
       summary: 'The chat messages after a cursor',
-      description: `The church’s messages after seq \`after\`, oldest first, at most 200. With \`wait\` (seconds), when there are none it waits that long for a change (a message, a clear) and answers once one comes: a long poll, new messages reach it within about a second. A device opening the chat calls once without \`wait\` and drops what it keeps before \`oldestSeq\`. Needs chat.use. ${AUTH}`,
+      description: `The church’s messages after seq \`after\`, oldest first, at most 200. With \`wait\` (seconds), when there are none (and no clear since the \`oldestSeq\` the device passes) it waits that long for a change (a message, a clear) and answers once one comes: a long poll, new messages reach it within about a second. A device opening the chat calls once without \`wait\` and drops what it keeps before \`oldestSeq\`. Needs chat.use. ${AUTH}`,
       security: [{ deviceToken: [] }],
       parameters: [
         churchId,
         { name: 'after', in: 'query', schema: { type: 'integer', minimum: 0, default: 0 }, description: 'The last seq the device has (the previous answer’s cursor)' },
         { name: 'wait', in: 'query', schema: { type: 'integer', minimum: 0, maximum: 25, default: 0 }, description: 'Seconds to wait for a change when there is nothing new' },
+        { name: 'oldestSeq', in: 'query', schema: { type: 'integer', minimum: 0 }, description: 'The previous answer’s oldestSeq: a higher one now (a clear since) answers at once' },
       ],
       responses: {
         '200': json('The messages', { $ref: '#/components/schemas/ChatMessageList' }),
-        '400': error('after or wait out of range (invalid_request)'),
+        '400': error('after, wait or oldestSeq out of range (invalid_request)'),
         ...refusals('chat.use'),
       },
     },

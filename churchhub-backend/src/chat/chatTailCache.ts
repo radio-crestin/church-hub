@@ -8,7 +8,11 @@ export const CHAT_TAIL_TTL_MS = 15_000
 /** Past this many churches, the expired ones are dropped, then the oldest. */
 const MAX_CHURCHES = 1_000
 
-const cached = new Map<string, { tail: Promise<ChatTail>; at: number }>()
+const cached = new Map<string, { tail: ChatTail; at: number }>()
+/** Reads under way, shared by the calls that find no tail cached. */
+const reading = new Map<string, Promise<ChatTail>>()
+/** +1 at each forget: a read started before one may be stale, so it isn't kept. */
+let generation = 0
 
 /** The log's page keys and its newest page, read from the bucket. */
 async function readChatTail(store: SyncStore, churchId: string): Promise<ChatTail> {
@@ -30,6 +34,19 @@ function makeRoom(now: number): void {
   }
 }
 
+const lastSeqOf = (tail: ChatTail) => tail.page?.lastSeq ?? 0
+
+/**
+ * Keeps `tail` unless the one kept is newer: a log's lastSeq only grows,
+ * so a lower one is a read or a write that answered late.
+ */
+function keep(churchId: string, tail: ChatTail, at: number): void {
+  const known = cached.get(churchId)
+  if (known && lastSeqOf(known.tail) > lastSeqOf(tail)) return
+  if (!known && cached.size >= MAX_CHURCHES) makeRoom(at)
+  cached.set(churchId, { tail, at })
+}
+
 /**
  * The church's chat tail, from this process's memory for up to 15 s, so
  * the long polls of a whole church cost the bucket one read; `fresh`
@@ -44,23 +61,32 @@ export function loadChatTail(
   { fresh = false, now = Date.now() }: { fresh?: boolean; now?: number } = {}
 ): Promise<ChatTail> {
   const entry = cached.get(churchId)
-  if (!fresh && entry && now - entry.at < CHAT_TAIL_TTL_MS) return entry.tail
-  if (cached.size >= MAX_CHURCHES) makeRoom(now)
-  const tail = readChatTail(store, churchId)
-  cached.set(churchId, { tail, at: now })
-  const forget = () => {
-    if (cached.get(churchId)?.tail === tail) cached.delete(churchId)
+  if (!fresh && entry && now - entry.at < CHAT_TAIL_TTL_MS) return Promise.resolve(entry.tail)
+  const pending = reading.get(churchId)
+  if (!fresh && pending) return pending
+  const started = generation
+  const read = readChatTail(store, churchId).then((tail) => {
+    if (generation === started) keep(churchId, tail, now)
+    return tail
+  })
+  if (!fresh) {
+    reading.set(churchId, read)
+    const done = () => {
+      if (reading.get(churchId) === read) reading.delete(churchId)
+    }
+    read.then(done, done)
   }
-  tail.catch(forget)
-  return tail
+  return read
 }
 
-/** The tail this process just wrote. */
+/** The tail this process just wrote (kept only when it is the newest seen). */
 export function rememberChatTail(churchId: string, tail: ChatTail): void {
-  cached.set(churchId, { tail: Promise.resolve(tail), at: Date.now() })
+  keep(churchId, tail, Date.now())
 }
 
-/** Drops the church's tail: it changed elsewhere. */
+/** Drops the church's tail, and the reads under way: it changed elsewhere. */
 export function forgetChatTail(churchId: string): void {
+  generation++
   cached.delete(churchId)
+  reading.delete(churchId)
 }

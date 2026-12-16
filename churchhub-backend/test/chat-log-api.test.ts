@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { CHAT_CIPHERTEXT_MAX_BYTES, CHAT_PAGE_MAX_MESSAGES } from '../src/chat/constants'
+import { capChatLog } from '../src/chat/capChatLog'
+import { chatPageKey } from '../src/chat/chatPageKey'
+import { forgetChatTail } from '../src/chat/chatTailCache'
+import { CHAT_CHURCH_MAX_BYTES, CHAT_CIPHERTEXT_MAX_BYTES, CHAT_PAGE_MAX_MESSAGES } from '../src/chat/constants'
 import { setChatLogEnabled } from '../src/chat/setChatLogEnabled'
 import { createMemoryRateLimiter } from '../src/node/createMemoryRateLimiter'
 import { revokeDevice } from '../src/sync/revokeDevice'
@@ -146,6 +149,45 @@ describe('limits', () => {
     expect(await refused.json()).toMatchObject({ code: 'rate_limited' })
     // Per device: another one still sends.
     expect((await append(churchId, other)).status).toBe(201)
+  })
+
+  test('past its messages a minute a church gets 429, whichever device sends', async () => {
+    const { churchId, member, other } = await chatChurch()
+    live.env = { ...live.env, CHAT_CHURCH_RATE_LIMITER: createMemoryRateLimiter({ limit: 2, periodSeconds: 60 }) }
+    expect((await append(churchId, member)).status).toBe(201)
+    expect((await append(churchId, other)).status).toBe(201)
+    const refused = await append(churchId, other)
+    expect(refused.status).toBe(429)
+    expect(await refused.json()).toMatchObject({ code: 'rate_limited' })
+    // Reading isn't counted, and another church still sends.
+    expect((await list(churchId, member)).status).toBe(200)
+    const elsewhere = await chatChurch()
+    expect((await append(elsewhere.churchId, elsewhere.member)).status).toBe(201)
+  })
+
+  test('past its size cap a church loses its oldest pages, never the newest', async () => {
+    const { churchId, member } = await chatChurch()
+    const ids: string[] = []
+    for (let index = 0; index < 2 * CHAT_PAGE_MAX_MESSAGES + 1; index++) {
+      ids.push(messageId())
+      await append(churchId, member, { messageId: ids.at(-1) })
+    }
+    const store = createSyncStore(live.env)
+    const newest = chatPageKey(churchId, 2 * CHAT_PAGE_MAX_MESSAGES + 1)
+    const newestBytes = live.s3.objects.get(`${STATE_BUCKET}/${newest}`)!.length
+    expect(CHAT_CHURCH_MAX_BYTES).toBe(100 * 1024 * 1024)
+    expect([...(await capChatLog(store, churchId, newestBytes + 1))].map((key) => key.split('/').at(-1))).toEqual([
+      '000000000001.bin',
+      '000000000101.bin',
+    ])
+    expect([...(await capChatLog(store, churchId, 0))]).toEqual([])
+    forgetChatTail(churchId)
+    const left = await listed(await list(churchId, member))
+    expect(left).toMatchObject({ oldestSeq: 2 * CHAT_PAGE_MAX_MESSAGES + 1 })
+    expect(left.messages.map((m) => m.seq)).toEqual([2 * CHAT_PAGE_MAX_MESSAGES + 1])
+    // A message of a dropped page, resent, is a new one: its old seq is gone.
+    const resent = await append(churchId, member, { messageId: ids[CHAT_PAGE_MAX_MESSAGES + 50] })
+    expect(resent.status).toBe(201)
   })
 })
 

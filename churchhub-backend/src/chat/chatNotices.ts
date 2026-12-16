@@ -15,6 +15,8 @@ const channelOf = (churchId: string) => `chat:${churchId}`
 interface Followed {
   watchers: Set<() => void>
   stop: () => void
+  /** The subscription is on, and the tail cached before it dropped. */
+  ready: Promise<void>
   idle: ReturnType<typeof setTimeout> | null
 }
 
@@ -32,7 +34,9 @@ function follow(hub: SharedScreenHub, churchId: string): Followed {
       if (from !== PROCESS_ID) forgetChatTail(churchId)
       for (const notice of [...watchers]) notice()
     })
-    entry = { watchers, stop, idle: null }
+    // Until now no notice reached this process: a tail it cached may be behind.
+    const ready = hub.subscribed(channelOf(churchId)).then(() => forgetChatTail(churchId))
+    entry = { watchers, stop, ready, idle: null }
     followed.set(churchId, entry)
   }
   if (entry.idle) clearTimeout(entry.idle)
@@ -55,12 +59,13 @@ export async function publishChatNotice(hub: SharedScreenHub, churchId: string):
 }
 
 /**
- * Follows the church's notices from now on: `wait` resolves at once if
- * one came since the last wait, else at the next one, after `ms`, or once
- * `signal` aborts. Another replica's notice drops the cached tail first,
- * so the list after it reads the bucket. `stop` when done.
+ * Follows the church's notices from now on: once it resolves the
+ * subscription is on, so a list read after it misses no write. `wait`
+ * resolves at once if one came since the last wait, else at the next one,
+ * after `ms`, or once `signal` aborts. Another replica's notice drops the
+ * cached tail first, so the list after it reads the bucket. `stop` when done.
  */
-export function watchChat(hub: SharedScreenHub, churchId: string) {
+export async function watchChat(hub: SharedScreenHub, churchId: string) {
   const entry = follow(hub, churchId)
   let noticed = false
   let wake: (() => void) | null = null
@@ -90,5 +95,6 @@ export function watchChat(hub: SharedScreenHub, churchId: string) {
     entry.watchers.delete(notice)
     unfollowLater(hub, churchId, entry)
   }
+  await entry.ready
   return { wait, stop }
 }
