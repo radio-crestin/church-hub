@@ -29,6 +29,7 @@ This worker provides a stateless OAuth flow using:
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
 | `/live/*` | GET, PUT, POST, DELETE | A church's live presentation state, its stream and the WebRTC mesh's signaling and tickets (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker (but `/live/ticket-key`) |
+| `/chat/*` | GET, POST, DELETE | A church's end-to-end encrypted chat log (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker |
 | `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
 | `/cdn/<key>` | GET, HEAD | Node only: the bucket's public objects (`churches/`, `libraries/`), read anonymously, for a CDN to cache: immutable objects a year in the browser and a day at the edge, `head.json` and media indexes 5 s at the edge, library lists a minute; conditional and range requests pass through; private keys are 404 (`src/routes/cdn.ts`). Point `S3_PUBLIC_URL` at `<host>/cdn` to hand out read URLs on it |
 
@@ -351,6 +352,63 @@ them. The clients' side is in the app's `service/live-mesh/`.
   replica, never stored, and a new one whenever `SYNC_SECRET` changes.
 - The peer list is in the process too (one replica, as the rest).
 
+## Encrypted chat log (`/chat/*`)
+
+Each church's chat, through this service, so its apps chat without the church
+PC (CH-237). Devices seal every message with the church's chat key
+(AES-GCM, made by the PC); the backend stores the sealed messages and puts them
+in order, but can't read them. Routes in `src/routes/chat.ts`, the rest in
+`src/chat/`; documented in `/sync/openapi.json`.
+
+- **Off by default**, per church: a super admin turns it on in the admin panel
+  (Churches → a church → Cloud chat: `PUT /admin/api/churches/:churchId/chat-log
+  { enabled }`, audited), kept as `chatLog` in the church state and shown as
+  `chatLog` in the member and admin church lists. While it is off every route
+  answers 403 `chat_not_enabled`.
+- **Routes**, under `/chat/churches/:churchId/messages`, with the same device
+  tokens as /sync:
+  - `POST { messageId, keyId, ciphertext }` (`chat.use`): `ciphertext` is the
+    sealed envelope, base64url, at most 4 KiB decoded (413 `too_large`). Answers
+    201 `{ seq, at, duplicate: false }`; a resend of a `messageId` the same device
+    already used (in its newest 100-200 messages) is not stored again: 200 with
+    the first one's `seq` and `duplicate: true`.
+  - `GET ?after=<seq>&wait=<0-25>` (`chat.use`): the messages after `after`,
+    oldest first, at most 200 (`more`: call again at once), with `cursor` (the
+    next `after`) and `oldestSeq` (everything before it is gone: cleared or past
+    90 days, so a device drops what it keeps of it). With `wait`, a call with
+    nothing new waits up to that many seconds and answers as soon as a message
+    or a clear comes (a long poll on the shared screens' hub, `chat:<churchId>`,
+    so it works across replicas): new messages reach open apps within about a
+    second. A device opens the chat with one call without `wait`.
+  - `DELETE` (`chat.manage`): clears the chat; seqs go on after it.
+- **Storage**: pages of up to 100 messages (256 KiB of ciphertext) at
+  `chat/<churchId>/<first seq, 12 digits>.bin` in the private states bucket
+  (`S3_STATE_BUCKET`), sealed again (AES-256-GCM, a key derived from
+  `SYNC_SECRET` for this purpose alone, the page key as associated data), so the
+  bucket holds no message, id or device in clear. Only the newest page takes
+  appends, conditional on its ETag (`If-None-Match: *` for a new page): racing
+  appends on any replica retry, so none is lost or reordered. Each page carries
+  the previous page's message ids, so resends are found across a page break.
+  A process keeps each church's newest page for up to 15 s, so a church's long
+  polls cost one bucket read; its own writes and other replicas' notices
+  replace or drop it.
+- **Retention**: an hourly job (`runChatRetention`, Node) deletes the pages whose
+  messages are all older than 90 days and trims the page they end in; the newest
+  page always stays, so seqs go on. Lists never answer older messages, even
+  before the job runs.
+- **Auth**: tokens are checked against the church state cached for 15 s, as
+  /live does (`readCachedChurch`), dropped whenever this process writes the
+  church: a device removed through this backend (one replica) is refused at
+  once; with several replicas, within 15 s on the others. A waiting list call
+  checks its caller again before it answers.
+- **Limits**: `CHAT_RATE_LIMIT_PER_MINUTE` (default 300) calls per device, on
+  the shared rate limiter (Redis when `REDIS_URL` is set); a JSON body of at
+  most 8 KiB. Errors are `{ error, code }`; every answer is `Cache-Control:
+  no-store`.
+- **Clients** follow `docs/backend-endpoint.md` ("When the backend is down"):
+  a deadline on every call (a long poll's is its `wait` plus the read deadline),
+  retries with backoff, and an outage reported, not thrown.
+
 ## Church profiles and public pages (`/sync/owner/…/profile`, `/sync/public/*`)
 
 A church's name, city, country and **slug**, its address on the web app
@@ -617,6 +675,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
 | `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |
+| `CHAT_RATE_LIMIT_PER_MINUTE` | Chat log: calls per device (default 300) |
 | `SIGNAL_RATE_LIMIT_PER_MINUTE` | Per-IP limit of the signaling relay's unauthenticated writes: listeners' offers and released apps' rooms (default 300, as `SIGNAL_RATE_LIMITER` on Cloudflare). A hosted room's host is never counted |
 | `PORT`, `HOST` | Listen address (default `8787`, `0.0.0.0`) |
 
