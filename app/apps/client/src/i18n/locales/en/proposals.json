@@ -38,7 +38,10 @@
     "addToQueue": "Add to the queue",
     "addToPresentation": "Add to the presentation",
     "dismiss": "Dismiss",
-    "withdraw": "Withdraw"
+    "withdraw": "Withdraw",
+    "open": "Open",
+    "openSong": "Open the song, without presenting it",
+    "openPassage": "Open the passage, without presenting it"
   },
   "outcome": {
     "presented": "“{{title}}” is on screen",
