@@ -372,15 +372,19 @@ in order, but can't read them. Routes in `src/routes/chat.ts`, the rest in
     201 `{ seq, at, duplicate: false }`; a resend of a `messageId` the same device
     already used (in its newest 100-200 messages) is not stored again: 200 with
     the first one's `seq` and `duplicate: true`.
-  - `GET ?after=<seq>&wait=<0-25>` (`chat.use`): the messages after `after`,
+  - `GET ?after=<seq>&wait=<0-25>&oldestSeq=<seq>` (`chat.use`): the messages after `after`,
     oldest first, at most 200 (`more`: call again at once), with `cursor` (the
     next `after`) and `oldestSeq` (everything before it is gone: cleared or past
     90 days, so a device drops what it keeps of it). With `wait`, a call with
     nothing new waits up to that many seconds and answers as soon as a message
     or a clear comes (a long poll on the shared screens' hub, `chat:<churchId>`,
     so it works across replicas): new messages reach open apps within about a
-    second. A device opens the chat with one call without `wait`.
-  - `DELETE` (`chat.manage`): clears the chat; seqs go on after it.
+    second. With `oldestSeq` (the previous answer's), a clear made since
+    answers at once too. A device opens the chat with one call without `wait`.
+  - `DELETE` (`chat.manage`): clears the chat; seqs go on after it. A clear
+    drops every reference to the cleared messages, so a resend of one is a new
+    message. Clears racing each other, or one that stopped midway, leave the
+    chat writable: the next clear finishes the job.
 - **Storage**: pages of up to 100 messages (256 KiB of ciphertext) at
   `chat/<churchId>/<first seq, 12 digits>.bin` in the private states bucket
   (`S3_STATE_BUCKET`), sealed again (AES-256-GCM, a key derived from
@@ -391,7 +395,9 @@ in order, but can't read them. Routes in `src/routes/chat.ts`, the rest in
   the previous page's message ids, so resends are found across a page break.
   A process keeps each church's newest page for up to 15 s, so a church's long
   polls cost one bucket read; its own writes and other replicas' notices
-  replace or drop it.
+  replace or drop it (never with an older one: a log's last seq only grows).
+  A long poll lists only once its church's subscription is on (Redis
+  subscribes are async), dropping the page kept from before it.
 - **Retention**: an hourly job (`runChatRetention`, Node) deletes the pages whose
   messages are all older than 90 days and trims the page they end in; the newest
   page always stays, so seqs go on. Lists never answer older messages, even
@@ -401,9 +407,13 @@ in order, but can't read them. Routes in `src/routes/chat.ts`, the rest in
   church: a device removed through this backend (one replica) is refused at
   once; with several replicas, within 15 s on the others. A waiting list call
   checks its caller again before it answers.
-- **Limits**: `CHAT_RATE_LIMIT_PER_MINUTE` (default 300) calls per device, on
-  the shared rate limiter (Redis when `REDIS_URL` is set); a JSON body of at
-  most 8 KiB. Errors are `{ error, code }`; every answer is `Cache-Control:
+- **Limits**, on the shared rate limiter (Redis when `REDIS_URL` is set):
+  `CHAT_RATE_LIMIT_PER_MINUTE` (default 300) calls per device, and
+  `CHAT_CHURCH_APPENDS_PER_MINUTE` (120, `src/chat/constants.ts`) messages per
+  church, all its devices together (429 `rate_limited`); a JSON body of at most
+  8 KiB. Each church's log keeps at most `CHAT_CHURCH_MAX_BYTES` (100 MB):
+  each new page lists the church's pages and deletes the oldest past it, as
+  the retention does, never the newest (`capChatLog`). Errors are `{ error, code }`; every answer is `Cache-Control:
   no-store`.
 - **Clients** follow `docs/backend-endpoint.md` ("When the backend is down"):
   a deadline on every call (a long poll's is its `wait` plus the read deadline),
@@ -676,6 +686,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
 | `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | Chat log: calls per device (default 300) |
+| `CHAT_CHURCH_RATE_LIMIT_PER_MINUTE` | Chat log: messages per church (default 120, `CHAT_CHURCH_APPENDS_PER_MINUTE`) |
 | `SIGNAL_RATE_LIMIT_PER_MINUTE` | Per-IP limit of the signaling relay's unauthenticated writes: listeners' offers and released apps' rooms (default 300, as `SIGNAL_RATE_LIMITER` on Cloudflare). A hosted room's host is never counted |
 | `PORT`, `HOST` | Listen address (default `8787`, `0.0.0.0`) |
 
