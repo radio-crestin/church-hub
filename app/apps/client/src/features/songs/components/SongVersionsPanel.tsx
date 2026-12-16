@@ -589,7 +589,7 @@ export function SongVersionsPanel({
                             }}
                             disabled={unlink.isPending}
                             title={t('versions.unlink')}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-red-600 disabled:opacity-50"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-danger disabled:opacity-50"
                           >
                             <Unlink size={16} strokeWidth={1.5} />
                           </button>

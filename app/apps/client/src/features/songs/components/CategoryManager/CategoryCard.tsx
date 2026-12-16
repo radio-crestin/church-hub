@@ -24,6 +24,7 @@ export function CategoryCard({
 
   return (
     <div
+      data-testid={`category-card-${category.id}`}
       className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 rounded-lg hover:bg-hover ${
         isHidden ? 'opacity-60' : ''
       }`}
@@ -82,7 +83,7 @@ export function CategoryCard({
         <button
           type="button"
           onClick={onDelete}
-          className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-red-600 dark:hover:text-red-400 transition-colors"
+          className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-danger transition-colors"
           title={t('sections.categories.actions.delete')}
         >
           <Trash2 size={16} />
