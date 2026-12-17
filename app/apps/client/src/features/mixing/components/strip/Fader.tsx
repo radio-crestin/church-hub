@@ -67,6 +67,10 @@ export function Fader({
       data-testid={testId}
       {...gesture.handlers}
       {...infoProps}
+      onBlur={() => {
+        gesture.handlers.onBlur()
+        infoProps.onBlur()
+      }}
       className={`group relative h-full min-h-28 w-11 touch-pan-x rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-focus ${
         disabled ? 'cursor-not-allowed opacity-50' : 'cursor-ns-resize'
       }`}

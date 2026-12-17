@@ -70,6 +70,10 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
         aria-disabled={disabled || undefined}
         {...gesture.handlers}
         {...infoProps}
+        onBlur={() => {
+          gesture.handlers.onBlur()
+          infoProps.onBlur()
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !disabled) setTyping(true)
           else gesture.handlers.onKeyDown(event)

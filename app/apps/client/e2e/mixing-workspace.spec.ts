@@ -390,6 +390,54 @@ test.describe('Mixing workspace', () => {
     }
   })
 
+  test('a held arrow key keeps climbing while the strips read back an older level', async ({
+    page,
+    request,
+  }) => {
+    await setLevel(request, -10)
+    try {
+      await page.goto('/mixing')
+      const fader = page.getByTestId('mixing-strip-ch/13-fader')
+      const level = page.getByTestId('mixing-strip-ch/13-level')
+      await expect(level).toHaveText('-10.0 dB')
+
+      // Each read of the strips answers with the level from before the hold: a read
+      // begun before the console had the last step, landing after it was sent.
+      const stale = await (await request.get('/api/mixing/state')).text()
+      let served = 0
+      await page.route('**/api/mixing/state', async (route) => {
+        await route.fulfill({ contentType: 'application/json', body: stale })
+        served++
+      })
+      await fader.focus()
+      for (let i = 0; i < 5; i++) {
+        const before = served
+        await page.keyboard.down('ArrowUp')
+        await expect
+          .poll(() => served, {
+            message: 'each step reaches the console and is read back',
+          })
+          .toBeGreaterThan(before)
+        // Let the old read render before the next repeat.
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(done)),
+            ),
+        )
+      }
+      await expect(fader).toHaveAttribute('aria-valuenow', '-5')
+      await expect.poll(() => leadVoxLevel(request)).toBe(-5)
+
+      await page.unroute('**/api/mixing/state')
+      await page.keyboard.up('ArrowUp')
+      await expect(level).toHaveText('-5.0 dB')
+    } finally {
+      await page.unroute('**/api/mixing/state')
+      await setLevel(request, -10)
+    }
+  })
+
   test('tapping an EQ handle selects its band and changes nothing', async ({
     page,
     request,
