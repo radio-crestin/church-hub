@@ -91,7 +91,7 @@ The Detail pane shows the selected channel's processing as a horizontal chain, l
   - Folded, it shows only its title row.
   - It keeps one visualisation where that helps more than numbers: the EQ curve over the live RTA, the compressor's transfer curve with the gain-reduction meter, the gate's threshold over the level.
 - **Curves are drawn in greys:**
-  - The curve in `text`, the RTA in `text-hint` at low opacity, and the grid in `border`.
+  - The curve in `text`, the RTA in `meter` green at low opacity, and the grid in `border`.
   - The band handles are 12px circles with a 44px hit area on touch.
   - The selected band gets a `focus` ring.
 - **Ordering:** a device can be moved within the chain where the console allows it (insert FX, host plugins); fixed blocks are shown in place without a drag handle.
@@ -130,19 +130,19 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 - **Commits:** every change goes through the change log, so it can be undone. A drag is one change, not hundreds.
 
 ## Meters and analysers
-- **Meters are thin and greyscale:**
-  - The level is `text-label`, rising to `text` above -6 dBFS.
-  - The peak-hold tick is `text`.
-  - Clipping is the one exception: the `clip` token (magenta), so it never reads as `live` red in either theme. A clipped strip's cap above its meter fills in `clip` and holds until clicked.
-  - Gain reduction is a second thin bar that grows down from the top, in `text-label`.
-- **The RTA and spectrograms** use a single-hue grey ramp, and the spectrogram uses luminance only. No rainbow.
+- **Meters are thin and coloured like a console's** (the user's choice):
+  - The level is `meter` green, turning `meter-hot` amber above -6 dBFS.
+  - The peak-hold tick takes the colour of where it sits.
+  - Clipping is `clip` red: a clipped strip's cap above its meter fills in `clip` and holds until clicked. The Mixing page never shows the projector's `live` red, so the two don't meet.
+  - Gain reduction is a second thin bar that grows down from the top, in `clip` red, as a console shows it. Its shape, a bar from the top beside the meter, keeps it apart from the clip light's cap.
+- **The RTA and spectrograms** are `meter` green: the RTA a low-opacity fill, the spectrogram a one-hue ramp from `bg-field` to `meter`, ordered by brightness. No rainbow.
 - **Updates:** everything is pushed over `/ws` only while visible (epic CH-259), and drawn in the browser at the display's frame rate.
   - A page watches a meter set (`levels`, `rta`) while it is on screen and the window has focus; it stops on hide, blur or unmount, and the console stops streaming once nobody watches.
   - The RTA draws under the EQ curve, and in the Analyser panel at the end of the Detail pane's chain, as a spectrum or a spectrogram that scrolls left.
 
 ## Undo, history and safety
 - **Undo instead of confirming:** nothing asks "are you sure?" when it can be undone. `Cmd/Ctrl+Z` undoes the last mixing change, whoever made it: the operator, an agent or a macro.
-- **Capture:** like Ableton's Capture MIDI. "Capture" in the Timeline saves the last stretch of live changes as a snapshot, after the fact.
+- **Capture:** like Ableton's Capture MIDI. "Capture" in Changes saves the last stretch of live changes as a snapshot, after the fact.
 - **Safety rules show where they act:** a blocked change shows its reason in the info line and in the Changes view, never as a toast that disappears.
 
 ## Phones

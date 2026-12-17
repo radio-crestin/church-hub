@@ -2,17 +2,17 @@ import { History } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionHeader } from '~/ui/page'
+import { ChangeLog } from './ChangeLog'
+import { LocksSection } from './LocksSection'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixLocks } from '../../hooks/useMixLocks'
-import { ChangeLog } from '../changes/ChangeLog'
-import { LocksSection } from '../changes/LocksSection'
 
 /**
  * Changes: the service's changes over time, whoever made them, with Undo,
  * and what the operator holds by hand. Lanes per source, recordings and
  * snapshots come with this view's own work.
  */
-export function TimelineView() {
+export function ChangesView() {
   const { t } = useTranslation('mixing')
   const { mix, canControl } = useMixingConsole()
   const locks = useMixLocks(true)

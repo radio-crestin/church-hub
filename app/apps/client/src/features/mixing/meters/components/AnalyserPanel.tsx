@@ -24,7 +24,7 @@ const LABELS: [number, string][] = [
 /**
  * The live analyser as a device at the end of the Detail chain: the spectrum
  * now, or the spectrogram (the last 16 seconds, newest on the right), both
- * in greys on the EQ curve's frequency axis.
+ * in `meter` green on the EQ curve's frequency axis.
  */
 export function AnalyserPanel() {
   const { t } = useTranslation('mixing')

@@ -24,7 +24,7 @@ const STALE_MS = 500
 const FALL_DB_PER_S = 30
 
 /**
- * The live analyser as a filled spectrum in greys (`text-hint` at low
+ * The live analyser as a filled spectrum in `meter` green (at low
  * opacity, docs/design/mixing.md "Devices"), on the EQ curve's 20 Hz – 20 kHz
  * axis. Bands rise at once and fall back smoothly.
  */
@@ -67,11 +67,11 @@ export function RtaSpectrum({
     })
     ctx.lineTo(width, height)
     ctx.closePath()
-    ctx.fillStyle = colors.hint
+    ctx.fillStyle = colors.meter
     ctx.globalAlpha = variant === 'underlay' ? 0.22 : 0.35
     ctx.fill()
     ctx.globalAlpha = variant === 'underlay' ? 0.45 : 0.9
-    ctx.strokeStyle = colors.hint
+    ctx.strokeStyle = colors.meter
     ctx.lineWidth = 1
     ctx.stroke()
     ctx.globalAlpha = 1

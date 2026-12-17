@@ -36,6 +36,28 @@ async function streaming(request: APIRequestContext) {
 }
 
 /** How many of a canvas's pixels are drawn in more than its background: 0 for a blank meter. */
+/** How many of a canvas's pixels are clearly green: the `meter` colour. */
+/** How many pixels of a canvas are clearly green or clearly red. */
+async function hueInk(
+  page: Page,
+  testId: string,
+  hue: 'green' | 'red',
+): Promise<number> {
+  return page.getByTestId(testId).evaluate((node, hue) => {
+    const canvas = node as HTMLCanvasElement
+    const { data } = canvas
+      .getContext('2d')!
+      .getImageData(0, 0, canvas.width, canvas.height)
+    let count = 0
+    for (let at = 0; at < data.length; at += 4) {
+      const [r, g, b] = [data[at]!, data[at + 1]!, data[at + 2]!]
+      if (hue === 'green' ? g > r + 40 && g > b + 20 : r > g + 80 && r > b + 80)
+        count++
+    }
+    return count
+  }, hue)
+}
+
 async function ink(page: Page, testId: string): Promise<number> {
   return page.getByTestId(testId).evaluate((node) => {
     const canvas = node as HTMLCanvasElement
@@ -93,6 +115,9 @@ test.describe('Mixing meters', () => {
     await page.goto('/mixing?view=mixer')
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
     await expect.poll(() => ink(page, 'mixing-meter-ch/13')).toBeGreaterThan(0)
+    await expect
+      .poll(() => hueInk(page, 'mixing-meter-ch/13', 'green'))
+      .toBeGreaterThan(0)
     // The main LR is stereo; DCAs have no meter.
     await expect(page.getByTestId('mixing-meter-main/st')).toBeVisible()
     await expect(page.getByTestId('mixing-meter-dca/1')).toHaveCount(0)
@@ -124,7 +149,7 @@ test.describe('Mixing meters', () => {
     await setFocused(page, true)
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
-    await page.getByTestId('mixing-view-timeline').click()
+    await page.getByTestId('mixing-view-changes').click()
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
   })
 
@@ -185,7 +210,7 @@ test.describe('Mixing meters', () => {
     expect((await streaming(request)).rta).toBe(false)
   })
 
-  test('a clip lights in magenta and holds until clicked', async ({
+  test('a clip lights in red and holds until clicked', async ({
     page,
     request,
   }) => {
@@ -204,16 +229,15 @@ test.describe('Mixing meters', () => {
     // It holds after the level falls back, until the operator clears it.
     await page.waitForTimeout(500)
     await expect(light).toHaveAttribute('data-clipped', 'true')
-    const color = await light.evaluate(
-      (node) => getComputedStyle(node).backgroundColor,
+    const [r, g, b] = (
+      await light.evaluate((node) => getComputedStyle(node).backgroundColor)
     )
-    const clip = await light.evaluate(() =>
-      getComputedStyle(document.documentElement)
-        .getPropertyValue('--ch-clip')
-        .trim(),
-    )
-    expect(clip).not.toBe('')
-    expect(color).not.toBe('rgba(0, 0, 0, 0)')
+      .match(/\d+/g)!
+      .map(Number)
+    // Red in either theme: #e01e25 light, #ff3b3b dark.
+    expect(r).toBeGreaterThan(200)
+    expect(g).toBeLessThan(80)
+    expect(b).toBeLessThan(80)
     await light.click()
     await expect(light).toHaveAttribute('data-clipped', 'false')
   })
@@ -228,6 +252,10 @@ test.describe('Mixing meters', () => {
 
     await expect(page.getByTestId('mixing-gate-gr')).toBeVisible()
     await expect(page.getByTestId('mixing-comp-gr')).toBeVisible()
+    // Gain reduction is drawn in red, as a console shows it.
+    await expect
+      .poll(() => hueInk(page, 'mixing-comp-gr', 'red'), { timeout: 10_000 })
+      .toBeGreaterThan(0)
     await expect.poll(() => ink(page, 'mixing-eq-rta')).toBeGreaterThan(100)
 
     const analyser = page.getByTestId('mixing-analyser')

@@ -356,10 +356,12 @@ test.describe('Mixing: changes, undo and the operator', () => {
     await request.post(`/api/mixing/changes/groups/${fade.groupId}/undo`)
 
     // A parameter written over and over is a loop, not a service.
+    // Away from the nearer end, as the jump above, so a fader an earlier run left high never steps past +10 dB.
     const base = (await strip(request, 16)).level
+    const direction = base <= 0 ? 1 : -1
     const results: Tracked[] = []
     for (let i = 1; i <= limits.maxWritesPerParameter + 2; i++) {
-      results.push(await automation(request, [level(16, base + i)]))
+      results.push(await automation(request, [level(16, base + direction * i)]))
     }
     const applied = results.filter((r) => r.applied.length > 0).length
     expect(applied).toBeLessThanOrEqual(limits.maxWritesPerParameter)

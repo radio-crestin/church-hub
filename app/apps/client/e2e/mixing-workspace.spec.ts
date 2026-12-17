@@ -60,7 +60,6 @@ async function newestChangeId(request: APIRequestContext): Promise<number> {
   return ((await res.json()).data.changes[0]?.id as number | undefined) ?? 0
 }
 
-/** Leaves focus on the page itself, as after a click on empty space. */
 /** Strip size is a Mixing setting: chosen in Setup › Settings, then the Mixer view opens again. */
 async function chooseStripSize(
   page: Page,
@@ -74,6 +73,7 @@ async function chooseStripSize(
   await page.goto('/mixing?view=mixer')
 }
 
+/** Leaves focus on the page itself, as after a click on empty space. */
 async function blur(page: Page) {
   await page.evaluate(() =>
     (document.activeElement as HTMLElement | null)?.blur(),
@@ -438,6 +438,9 @@ test.describe('Mixing workspace', () => {
       await expect(fader).toHaveAttribute('aria-valuenow', '-5')
       const shown = -5
       await expect
+        .poll(async () => (await leadVoxLevel(request)).toFixed(1))
+        .toBe(shown.toFixed(1))
+      await expect
         .poll(async () =>
           (await changesSince(request, lastId)).map((change) => ({
             param: change.change.param,
@@ -742,6 +745,29 @@ test.describe('Mixing workspace', () => {
       (await page.getByTestId('mixing-setup-section-settings').boundingBox())
         ?.height,
     ).toBeGreaterThanOrEqual(44)
+
+    // Mixing settings are as easy to tap: the strip sizes and each pane's switch.
+    await page.getByTestId('mixing-setup-section-settings').click()
+    const compact = page
+      .getByTestId('mixing-strip-size')
+      .getByRole('button', { name: 'Compact' })
+    expect((await compact.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    const paneSwitch = page.getByTestId('mixing-setting-pane-mixer-agent')
+    const was = await paneSwitch.getAttribute('aria-checked')
+    // Away from the app's tab bar at the bottom of the screen.
+    await paneSwitch.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const knob = await paneSwitch.boundingBox()
+    if (!knob) throw new Error('the pane switch has no size')
+    expect(knob.height).toBeLessThan(44)
+    // A tap just above the small switch, inside its 44px hit area, still flips it.
+    const center = knob.x + knob.width / 2
+    await page.mouse.click(center, knob.y - (44 - knob.height) / 2 + 3)
+    await expect(paneSwitch).not.toHaveAttribute('aria-checked', was ?? '')
+    await page.mouse.click(
+      center,
+      knob.y + knob.height + (44 - knob.height) / 2 - 3,
+    )
+    await expect(paneSwitch).toHaveAttribute('aria-checked', was ?? '')
     await mixer.click()
 
     const toggle = page.getByTestId('mixing-pane-toggle-browser')

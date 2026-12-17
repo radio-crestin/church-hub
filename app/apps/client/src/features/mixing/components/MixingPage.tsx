@@ -6,6 +6,7 @@ import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { Page } from '~/ui/page'
 import { AgentPane } from './agent/AgentPane'
 import { BrowserPane } from './browser/BrowserPane'
+import { ChangesView } from './changes/ChangesView'
 import { DetailPane } from './detail/DetailPane'
 import { MixerView } from './mixer/MixerView'
 import { RecordingsView } from './places/RecordingsView'
@@ -13,7 +14,6 @@ import { RoomsView } from './places/RoomsView'
 import { StreamView } from './places/StreamView'
 import { ServiceView } from './service/ServiceView'
 import { SetupView } from './setup/SetupView'
-import { TimelineView } from './timeline/TimelineView'
 import { ControlBar } from './workspace/ControlBar'
 import { InfoLine } from './workspace/InfoLine'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
@@ -154,7 +154,7 @@ function MixingWorkspace({
               />
             )}
             {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
-            {view === 'changes' && <TimelineView />}
+            {view === 'changes' && <ChangesView />}
             {view === 'recordings' && <RecordingsView />}
             {view === 'rooms' && <RoomsView />}
             {view === 'stream' && <StreamView />}

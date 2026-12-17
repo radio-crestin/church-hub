@@ -30,22 +30,22 @@ function drawBar(
   ctx.fillRect(x, 0, width, height)
   const top = height * (1 - meterPosition(bar.level))
   const hotTop = height * (1 - meterPosition(HOT_DB))
-  ctx.fillStyle = colors.label
+  ctx.fillStyle = colors.meter
   ctx.fillRect(x, Math.max(top, hotTop), width, height - Math.max(top, hotTop))
   if (top < hotTop) {
-    ctx.fillStyle = colors.fg
+    ctx.fillStyle = colors.meterHot
     ctx.fillRect(x, top, width, hotTop - top)
   }
   if (bar.peak > -90) {
-    ctx.fillStyle = colors.fg
+    ctx.fillStyle = bar.peak > HOT_DB ? colors.meterHot : colors.meter
     ctx.fillRect(x, height * (1 - meterPosition(bar.peak)), width, 2)
   }
 }
 
 /**
- * A strip's thin greyscale level meter (docs/design/mixing.md "Meters and
- * analysers"): the level in `text-label`, in `text` above -6 dBFS, and a
- * peak tick that holds, then falls. Drawn on a canvas at the display's rate.
+ * A strip's thin level meter (docs/design/mixing.md "Meters and analysers"):
+ * the level in `meter` green, in `meter-hot` amber above -6 dBFS, and a peak
+ * tick that holds, then falls. Drawn on a canvas at the display's rate.
  */
 export function LevelMeter({ stripId, stereo, className }: LevelMeterProps) {
   const bars = useRef([restingBallistics(), restingBallistics()])
