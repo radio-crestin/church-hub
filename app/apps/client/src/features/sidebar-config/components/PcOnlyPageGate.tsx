@@ -47,10 +47,17 @@ export function PcOnlyPageGate({ children }: { children: ReactNode }) {
     if (!i18n.exists(demoNotice, { ns: 'common' })) return <>{children}</>
     return <PageWithNotice text={t(demoNotice)}>{children}</PageWithNotice>
   }
-  // With the computer off, the chat goes on through the church's cloud log
-  // (asked once on a device's first start).
-  if (pageId === 'chat' && cloudChat === 'checking') return null
-  if (!hasChurchPc() && !(pageId === 'chat' && cloudChat === 'on')) {
+  if (!hasChurchPc()) {
+    // With the computer off, the chat goes on through the church's cloud
+    // log (asked once on a device's first start).
+    if (pageId === 'chat' && cloudChat === 'checking') return null
+    if (pageId === 'chat' && cloudChat === 'on') {
+      return (
+        <PageWithNotice text={t('churchPc.cloudChat')}>
+          {children}
+        </PageWithNotice>
+      )
+    }
     return <ChurchPcPageState reason={t(`churchPc.reasons.${pageId}`)} />
   }
   if (!isWebApp) return <>{children}</>

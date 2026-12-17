@@ -187,6 +187,9 @@ test.describe
         )
         await openChat(pages[member])
         await expect(pages[member].getByTestId('chat-page')).toBeVisible()
+        await expect(
+          pages[member].getByText('The church computer is off.'),
+        ).toBeVisible()
         await expect(message(pages[member], said.pc)).toBeVisible({
           timeout: 30_000,
         })
