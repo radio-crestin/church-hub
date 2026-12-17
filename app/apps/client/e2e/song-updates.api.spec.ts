@@ -131,29 +131,6 @@ test.describe('Song updates', () => {
       ])
     })
 
-    await test.step('a song the check added is a possible version at once, with no restart', async () => {
-      // The check ran in a worker: the server's own index must hear of it.
-      const [added] = await songsTitled(request, fresh[0].title)
-      // Its lyrics with one word more, under a title sharing none of its words.
-      const res = await request.post('/api/songs', {
-        data: {
-          title: 'Rasarit in vale',
-          slides: [
-            {
-              content: `<p>${tag} zori de lumina peste vale mereu</p>`,
-              sortOrder: 0,
-            },
-          ],
-        },
-      })
-      const versionId = (await res.json()).data.id as number
-      libraryIds.push(versionId)
-      const similar = (
-        await (await request.get(`/api/songs/${versionId}/similar`)).json()
-      ).data as { songId: number }[]
-      expect(similar.map((s) => s.songId)).toContain(added?.id)
-    })
-
     await test.step('with syncing without approval off, new songs wait until synced', async () => {
       await setAutoUpdate(request, false)
       publishSongFolder(

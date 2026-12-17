@@ -10,7 +10,7 @@
  */
 import { runSongUpdates } from './runSongUpdates'
 import type { SongUpdatesRun } from './types'
-import { connectDatabase } from '../../../db'
+import { closeDatabase, connectDatabase } from '../../../db'
 import {
   borrowLibraryVersionIndexFrom,
   type LibraryVersionIndex,
@@ -23,6 +23,8 @@ declare const self: Worker
 type ServerMessage =
   | ({ type: 'run' } & SongUpdatesRun)
   | { type: 'library-index'; index: LibraryVersionIndex | null }
+  /** A restore is about to replace the database file: let go of it now. */
+  | { type: 'close' }
 
 let connected = false
 let lent: ((index: LibraryVersionIndex | null) => void) | null = null
@@ -43,6 +45,11 @@ function tellLibraryChanges(): void {
 
 self.onmessage = async (event: MessageEvent<ServerMessage>) => {
   const message = event.data
+  if (message.type === 'close') {
+    closeDatabase()
+    self.postMessage({ type: 'closed' })
+    return
+  }
   if (message.type === 'library-index') {
     lent?.(message.index)
     lent = null
