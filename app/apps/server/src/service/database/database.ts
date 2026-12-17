@@ -11,6 +11,7 @@ import { getDatabasePath, getDataDir } from '../../utils/paths'
 import { rebuildSearchIndex as rebuildBibleSearchIndex } from '../bible/search'
 import { rebuildScheduleSearchIndex } from '../schedules/search'
 import { sealDatabaseSecrets } from '../secret-store/stored-secrets'
+import { withSongUpdatesPaused } from '../song-sources/updates/songUpdatesRunner'
 import { rebuildSearchIndex as rebuildSongsSearchIndex } from '../songs/search'
 
 const logger = createLogger('database')
@@ -117,10 +118,13 @@ async function validateSqliteDatabase(filePath: string): Promise<boolean> {
  * Imports a database from the specified path, replacing the current database
  * Creates a backup of the current database before replacing
  * Properly handles WAL mode by serializing the source database
+ * The song updates' worker, the other connection to it, is stopped meanwhile.
  */
-export async function importDatabase(
-  sourcePath: string,
-): Promise<ImportResult> {
+export function importDatabase(sourcePath: string): Promise<ImportResult> {
+  return withSongUpdatesPaused(() => replaceDatabase(sourcePath))
+}
+
+async function replaceDatabase(sourcePath: string): Promise<ImportResult> {
   const destPath = getDatabasePath()
   const backupPath = `${destPath}.backup`
 

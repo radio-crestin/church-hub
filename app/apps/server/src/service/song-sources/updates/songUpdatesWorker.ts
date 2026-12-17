@@ -6,13 +6,26 @@
  */
 import { runSongUpdates } from './runSongUpdates'
 import type { SongUpdatesRun } from './types'
-import { connectDatabase } from '../../../db'
+import { closeDatabase, connectDatabase } from '../../../db'
 
 declare const self: Worker
 
 let connected = false
 
-self.onmessage = async (event: MessageEvent<SongUpdatesRun>) => {
+/** A restore is about to replace the database file: let go of it now. */
+interface CloseRequest {
+  type: 'close'
+}
+
+const isCloseRequest = (data: unknown): data is CloseRequest =>
+  (data as CloseRequest | null)?.type === 'close'
+
+self.onmessage = async (event: MessageEvent<SongUpdatesRun | CloseRequest>) => {
+  if (isCloseRequest(event.data)) {
+    closeDatabase()
+    self.postMessage({ type: 'closed' })
+    return
+  }
   if (!connected) {
     connectDatabase()
     connected = true

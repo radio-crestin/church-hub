@@ -4,7 +4,12 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { buffer } from 'node:stream/consumers'
 import { createGunzip } from 'node:zlib'
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  type APIResponse,
+  expect,
+  test,
+} from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import { FakeDrive } from './helpers/fake-drive'
@@ -12,6 +17,11 @@ import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { followSignIn } from './helpers/follow-sign-in'
 import { withDatabase } from './helpers/plain-secrets'
+import {
+  addLinkSource,
+  openSongXml,
+  publishSongFolder,
+} from './helpers/song-folder-source'
 import { SyncService } from './helpers/sync-service'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import { createDecryptStream } from '../../server/src/service/backup/cloud/cipher/createDecryptStream'
@@ -22,7 +32,8 @@ import { createDecryptStream } from '../../server/src/service/backup/cloud/ciphe
  * none of their rows, nor their text in a freed page. Each chat table and
  * the proposals are seeded with a known canary; the specs read exactly what
  * was written or uploaded. Restoring a backup works, and the chat comes back
- * empty, with its first room.
+ * empty, with its first room, also while the song sources are being checked
+ * (their worker has its own connection to the database the restore replaces).
  */
 
 test.describe.configure({ mode: 'serial', timeout: 600_000 })
@@ -151,6 +162,16 @@ async function chatShown() {
   }
 }
 
+/** Fails with what the server answered and logged, not only its status. */
+async function expectOk(response: APIResponse) {
+  if (response.status() === 200) return
+  const answer = await response.text()
+  expect(
+    response.status(),
+    `${response.url()} answered ${answer}\nServer log:\n${server.log.slice(-4000)}`,
+  ).toBe(200)
+}
+
 const EMPTY_CHAT = { rooms: ['General'], messages: 0, proposals: 0 }
 
 test.beforeAll(async () => {
@@ -171,6 +192,9 @@ test.beforeAll(async () => {
   const env = {
     CHURCH_HUB_BACKEND_URL: service.url,
     DRIVE_API_ORIGIN: drive.url,
+    // The song sources are checked only when a test asks (no network).
+    CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
+    CHURCH_HUB_ALLOW_LOOPBACK_LINKS: 'true',
   }
   await server.start(env)
   await server.stop()
@@ -194,9 +218,9 @@ test('no backup holds the chat or the proposals; this computer still does', asyn
     const configured = await api.put('/api/backup/config', {
       data: { localBackupPath: folder },
     })
-    expect(configured.status()).toBe(200)
+    await expectOk(configured)
     const created = await api.post('/api/backup/local/now', SLOW)
-    expect(created.status()).toBe(200)
+    await expectOk(created)
     expectNoChat(readFileSync((await created.json()).data.path))
   })
 
@@ -206,13 +230,13 @@ test('no backup holds the chat or the proposals; this computer still does', asyn
       data: { destinationPath },
       ...SLOW,
     })
-    expect(exported.status()).toBe(200)
+    await expectOk(exported)
     expectNoChat(readFileSync(destinationPath))
   })
 
   await test.step('a Google Drive backup', async () => {
     const backup = await api.post('/api/backup/now', SLOW)
-    expect(backup.status()).toBe(200)
+    await expectOk(backup)
     expect(drive.uploads).toHaveLength(1)
     const [uploaded] = drive.uploads
     expect(chatIn(uploaded)).toEqual([])
@@ -223,13 +247,13 @@ test('no backup holds the chat or the proposals; this computer still does', asyn
 
   await test.step('a Church Hub Cloud backup', async () => {
     const started = await api.post('/api/backup/cloud/sign-in', { data: {} })
-    expect(started.status()).toBe(200)
+    await expectOk(started)
     await followSignIn((await started.json()).data.authUrl)
     const backup = await api.post('/api/backup/cloud/backups', {
       data: {},
       ...SLOW,
     })
-    expect(backup.status()).toBe(200)
+    await expectOk(backup)
     expectNoChat(await uploadedCloudDatabase())
     // The plaintext resource blobs and the manifest hold none either.
     for (const [key, body] of s3.objects) {
@@ -264,7 +288,7 @@ test('restoring a cloud or a local backup works, with an empty chat', async () =
       `/api/backup/cloud/backups/${backupId}/restore`,
       { data: { confirmToken: (await confirm.json()).data.token }, ...SLOW },
     )
-    expect(restored.status()).toBe(200)
+    await expectOk(restored)
     expect(await chatShown()).toEqual(EMPTY_CHAT)
   })
 
@@ -276,8 +300,67 @@ test('restoring a cloud or a local backup works, with an empty chat', async () =
       data: { fileName: backup },
       ...SLOW,
     })
-    expect(restored.status()).toBe(200)
+    await expectOk(restored)
     expect((await restored.json()).data.success).toBe(true)
     expect(await chatShown()).toEqual(EMPTY_CHAT)
+  })
+})
+
+test('a restore stops a running song check, which runs again after it', async () => {
+  const sourceFolder = '/restore-during-check'
+  const manifest = publishSongFolder(
+    s3,
+    sourceFolder,
+    'E2E restore during a check',
+    [
+      {
+        id: 'a',
+        title: 'Restore check',
+        xml: openSongXml('Restore check', ['x']),
+      },
+    ],
+    'one',
+  )
+  const sourceId = await addLinkSource(api, manifest)
+  // The backup restored below knows the source, so the check can run again.
+  const backup = await api.post('/api/backup/local/now', SLOW)
+  await expectOk(backup)
+  const manifestReads = () =>
+    s3.reads.filter((read) => read.path === `${sourceFolder}/manifest.json`)
+      .length
+  const running = async () =>
+    (await (await api.get('/api/song-sources/updates')).json()).data
+      .running as boolean
+  let readsBeforeRestore = 0
+
+  await test.step('a check holds the database, waiting for its songs', async () => {
+    s3.holdBack = new RegExp(`^${sourceFolder}/songs/`)
+    const before = manifestReads()
+    const run = await api.post('/api/song-sources/updates/run', {
+      data: { sourceIds: [sourceId] },
+    })
+    expect(run.status()).toBe(202)
+    await expect
+      .poll(manifestReads, { timeout: 60_000 })
+      .toBeGreaterThan(before)
+    expect(await running()).toBe(true)
+    readsBeforeRestore = manifestReads()
+  })
+
+  await test.step('the restore stops it and replaces the database', async () => {
+    const restored = await api.post('/api/backup/local/restore', {
+      data: { fileName: (await backup.json()).data.fileName },
+      ...SLOW,
+    })
+    await expectOk(restored)
+    expect(await chatShown()).toEqual(EMPTY_CHAT)
+  })
+
+  await test.step('the check runs again on the restored database, and ends', async () => {
+    await expect
+      .poll(manifestReads, { timeout: 60_000 })
+      .toBeGreaterThan(readsBeforeRestore)
+    s3.release()
+    await expect.poll(running, { timeout: 60_000 }).toBe(false)
   })
 })
