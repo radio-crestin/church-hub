@@ -22,7 +22,7 @@ export async function connectPhoneToChurch(invite: Invite): Promise<boolean> {
   })
   if (!tunnel) return false
   tunnel.close()
-  await keepChatKeysOfJoin(invite.churchId)
+  await keepChatKeysOfJoin(invite.churchId, invite.serviceUrl)
   const pairing = new URLSearchParams({
     remote: invite.room,
     relay: invite.relayUrl,

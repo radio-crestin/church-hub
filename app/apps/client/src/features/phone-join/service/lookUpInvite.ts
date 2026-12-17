@@ -16,6 +16,8 @@ export interface Invite {
   token: string
   /** The church's id on Church Hub Cloud. */
   churchId: string
+  /** The Church Hub backend that accepted the invite's token. */
+  serviceUrl: string
   /** Absent: the church isn't named yet. */
   churchName?: string
 }
@@ -54,6 +56,7 @@ export async function lookUpInvite(
         relayUrl: trustedBackendUrl(binding.relayUrl) ?? HUB_BACKEND_URL,
         token: binding.token,
         churchId: binding.churchId,
+        serviceUrl: binding.serviceUrl,
         churchName: binding.churchName,
       },
     }
