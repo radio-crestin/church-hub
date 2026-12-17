@@ -20,7 +20,8 @@ const KEPT_FRESH_BY_THE_SOCKET = [
   slideHighlightsQueryKey,
   backendStatusQueryKey,
   NOTIFICATIONS_QUERY_KEY,
-  ['livestream'],
+  ['livestream', 'obs'],
+  ['livestream', 'broadcast'],
 ]
 
 export function refreshAfterSocketGap(queryClient: QueryClient): void {

@@ -35,8 +35,12 @@ export function applyLivestreamMessage(
       })
       break
     case 'obs_streaming_status':
+      // Started or stopped from OBS itself too: the broadcast reads again.
       void queryClient.invalidateQueries({
         queryKey: ['livestream', 'obs', 'status'],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: ['livestream', 'broadcast'],
       })
       break
     case 'obs_current_scene': {

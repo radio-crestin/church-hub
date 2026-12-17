@@ -23,8 +23,11 @@ export function useBackendStatus() {
     queryFn: getBackendStatus,
     // A device that isn't this computer can't read it: no polling there.
     // Otherwise the socket announces a backend going down or coming back.
+    // A failed read (undefined) is tried again.
     refetchInterval: ({ state: { data } }) =>
-      data && (!socketConnected || somethingDown(data)) ? POLL_MS : false,
+      data === null || (data && socketConnected && !somethingDown(data))
+        ? false
+        : POLL_MS,
     retry: false,
   })
 }

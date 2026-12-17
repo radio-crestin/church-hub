@@ -19,6 +19,8 @@ export interface WebSocketDebugInfo {
   disconnectCount: number
   /** The last `song_updated`'s time: what shows a song refetches on it. */
   songUpdatedAt: number | null
+  /** Since when no socket has been open (epoch ms); null while one is. */
+  downSince: number | null
 }
 
 /**
@@ -39,6 +41,7 @@ let info: WebSocketDebugInfo = {
   missedPongs: 0,
   disconnectCount: 0,
   songUpdatedAt: null,
+  downSince: null,
 }
 const listeners = new Set<() => void>()
 

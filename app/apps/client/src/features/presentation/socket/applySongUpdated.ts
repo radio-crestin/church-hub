@@ -45,6 +45,8 @@ export async function applySongUpdated(
 
   let song: SongWithSlides | null
   try {
+    // A read already on its way may predate this save: start a new one.
+    await queryClient.cancelQueries({ queryKey: songQueryKey(songId) })
     song = await queryClient.fetchQuery({
       queryKey: songQueryKey(songId),
       queryFn: () => getSongById(songId),

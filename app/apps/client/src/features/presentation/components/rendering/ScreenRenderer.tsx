@@ -18,15 +18,19 @@ import { usePresentationContent } from '../../hooks/usePresentationContent'
 import { useScreen } from '../../hooks/useScreen'
 import { useSlideHighlights } from '../../hooks/useSlideHighlights'
 import { ScreenShareView } from '../../screen-share'
-import { useSocketValue } from '../../socket/socketStore'
+import { useServerAway } from '../../socket/useServerAway'
 import type { ScreenShareContentConfig } from '../../types'
 import { setWindowFullscreen } from '../../utils/fullscreen'
 import { isTauri } from '../../utils/openDisplayWindow'
 
 const logger = createLogger('ScreenRenderer')
 
-// Number of missed pings before hiding content on disconnection
-const DISCONNECT_HIDE_THRESHOLD = 5
+/**
+ * How long the server may be away before the screen hides its content, so
+ * a projector never keeps showing a slide nobody can change. A sidecar
+ * restarting comes back well within it.
+ */
+const HIDE_WHEN_AWAY_MS = 15_000
 
 interface ScreenRendererProps {
   screenId: number
@@ -47,9 +51,7 @@ export function ScreenRenderer({
 }: ScreenRendererProps) {
   const { t } = useTranslation('presentation')
   // Hidden once the server stopped answering; re-renders only when it flips
-  const isDisconnectedAndHidden = useSocketValue(
-    (info) => info.missedPongs >= DISCONNECT_HIDE_THRESHOLD,
-  )
+  const isDisconnectedAndHidden = useServerAway(HIDE_WHEN_AWAY_MS)
   const navigate = useNavigate()
 
   const { data: ownScreen, isLoading, isError } = useScreen(screenId)

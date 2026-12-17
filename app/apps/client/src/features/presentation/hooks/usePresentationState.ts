@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { createLogger } from '~/utils/logger'
 import { getPresentationState } from '../service/presentation'
 import { useSocketConnected } from '../socket/socketStore'
+import type { PresentationState } from '../types'
 
 const logger = createLogger('app:presentation:state')
 
@@ -18,11 +19,18 @@ const POLL_MS = 10_000
  */
 export function usePresentationState() {
   const socketConnected = useSocketConnected()
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: presentationStateQueryKey,
     queryFn: async () => {
       logger.debug('Reading presentation state')
       const state = await getPresentationState()
+      // A read taken before a change may land after the socket pushed it:
+      // never go back to the older state.
+      const current = queryClient.getQueryData<PresentationState>(
+        presentationStateQueryKey,
+      )
+      if (current && current.updatedAt > state.updatedAt) return current
       logger.debug(
         `State read: isHidden=${state.isHidden}, updatedAt=${state.updatedAt}, songSlideId=${state.currentSongSlideId}`,
       )

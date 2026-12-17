@@ -1,3 +1,4 @@
+import { isMobile } from '~/config'
 import { createLogger } from '~/utils/logger'
 import {
   openServerSocket,
@@ -47,7 +48,9 @@ export class ServerConnection {
   start(): void {
     this.stopped = false
     window.addEventListener('online', this.retryNow)
-    document.addEventListener('visibilitychange', this.visibilityChanged)
+    if (isMobile()) {
+      document.addEventListener('visibilitychange', this.visibilityChanged)
+    }
     this.connect()
   }
 
@@ -120,6 +123,7 @@ export class ServerConnection {
     this.countedDisconnect = false
     updateSocketInfo({
       status: 'connected',
+      downSince: null,
       missedPongs: 0,
       disconnectCount: 0,
     })
@@ -147,7 +151,10 @@ export class ServerConnection {
   private closed(): void {
     this.stopPing()
     this.countDisconnect()
-    updateSocketInfo({ status: 'disconnected' })
+    updateSocketInfo((info) => ({
+      status: 'disconnected',
+      downSince: info.downSince ?? Date.now(),
+    }))
     if (this.stopped || this.reconnectTimer) return
     const delay = reconnectDelay(this.attempt++)
     logger.debug(`Reconnecting in ${delay} ms`)
@@ -161,6 +168,8 @@ export class ServerConnection {
     const socket = this.socket
     if (!socket) return
     void socket.send(PING).then((sent) => {
+      // Tauri sends asynchronously: the socket may have changed meanwhile.
+      if (this.socket !== socket) return
       if (!sent) return this.missedPong()
       this.clearPongTimer()
       this.pongTimer = setTimeout(() => this.missedPong(), PONG_TIMEOUT_MS)
@@ -193,6 +202,8 @@ export class ServerConnection {
    * A phone app back from the background may hold a socket that died while
    * it slept, and nothing polls to notice: after a longer absence than a
    * ping's, open a fresh one (the server sends the whole state on open).
+   * The phone app's alone: a desktop window restored from the dock keeps
+   * its socket.
    */
   private readonly visibilityChanged = () => {
     if (document.visibilityState === 'hidden') {

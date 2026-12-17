@@ -55,6 +55,14 @@ export function handleServerMessage(
   switch (data.type) {
     case 'presentation_state': {
       const applied = updateStateIfNewer(queryClient, data.payload)
+      // The state carries the slide's highlights as saved: hiding the slide
+      // clears them with no highlights message of its own.
+      if (applied && data.payload.slideHighlights) {
+        queryClient.setQueryData(
+          slideHighlightsQueryKey,
+          data.payload.slideHighlights,
+        )
+      }
       logger.debug(
         `presentation_state updatedAt=${data.payload.updatedAt} ${applied ? 'applied' : 'rejected (stale)'}`,
       )
