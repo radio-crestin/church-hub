@@ -2,13 +2,20 @@
 const RTA_MIN_F = 20
 const RTA_MAX_F = 18660
 
-/** The centre frequency of each of `count` bands. */
+const bands = new Map<number, number[]>()
+
+/** The centre frequency of each of `count` bands (computed once per count: canvases ask every frame). */
 export function rtaFrequencies(count: number): number[] {
-  return Array.from(
-    { length: count },
-    (_, i) =>
-      RTA_MIN_F * (RTA_MAX_F / RTA_MIN_F) ** (i / Math.max(1, count - 1)),
-  )
+  let frequencies = bands.get(count)
+  if (!frequencies) {
+    frequencies = Array.from(
+      { length: count },
+      (_, i) =>
+        RTA_MIN_F * (RTA_MAX_F / RTA_MIN_F) ** (i / Math.max(1, count - 1)),
+    )
+    bands.set(count, frequencies)
+  }
+  return frequencies
 }
 
 /** The quietest band an analyser draws. */

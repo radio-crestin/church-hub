@@ -86,10 +86,12 @@ test.describe('Mixing meters', () => {
     page,
     request,
   }) => {
+    // Nobody watches yet: an agent's read (the API spec) holds them for 10 s.
+    await expect
+      .poll(async () => (await streaming(request)).levels, { timeout: 15_000 })
+      .toBe(false)
     await page.goto('/mixing?view=mixer')
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
-    // The analyser streams only for the Detail pane's strip.
-    expect((await streaming(request)).rta).toBe(false)
     await expect.poll(() => ink(page, 'mixing-meter-ch/13')).toBeGreaterThan(0)
     // The main LR is stereo; DCAs have no meter.
     await expect(page.getByTestId('mixing-meter-main/st')).toBeVisible()

@@ -575,6 +575,9 @@
     "waiting": "Waiting for the mixer's analyser…",
     "consoleSource": "Measuring the source chosen on the mixer",
     "source": "Measuring {{name}}",
-    "info": "The live analyser: how loud each frequency is, from the lows on the left to the highs on the right. The spectrogram shows the last 16 seconds; the stronger the shade, the louder."
+    "info": "The live analyser: how loud each frequency is, from the lows on the left to the highs on the right.",
+    "past": "−{{seconds}} s",
+    "now": "now",
+    "spectrogramInfo": "The last {{seconds}} seconds of the analyser, newest on the right, the lows at the bottom and the highs at the top; the stronger the shade, the louder."
   }
 }

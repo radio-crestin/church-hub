@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import { useMeterCanvas } from '../hooks/useMeterCanvas'
 import { onRtaFrame } from '../service/meterStore'
-import { hexRgb } from '../utils/hexRgb'
+import { colorRgb } from '../utils/colorRgb'
 import { meterColors } from '../utils/meterColors'
 import {
   frequencyPosition,
@@ -15,8 +15,10 @@ interface SpectrogramProps {
   testId?: string
 }
 
-/** How many analyser frames it keeps: 16 s at 20 frames a second. */
-const COLUMNS = 320
+/** How far back it shows: the console sends 20 analyser frames a second. */
+export const SPECTROGRAM_SECONDS = 16
+/** How many analyser frames it keeps, one column each. */
+const COLUMNS = SPECTROGRAM_SECONDS * 20
 /** Rows of the picture: the bands spread over the 20 Hz – 20 kHz axis. */
 const ROWS = 128
 
@@ -27,8 +29,8 @@ function paint(
   field: string,
   fg: string,
 ): void {
-  const [fr, fgr, fb] = hexRgb(field)
-  const [tr, tg, tb] = hexRgb(fg)
+  const [fr, fgr, fb] = colorRgb(field)
+  const [tr, tg, tb] = colorRgb(fg)
   const offset = COLUMNS - columns.length
   const pixels = image.data
   for (let x = 0; x < COLUMNS; x++) {

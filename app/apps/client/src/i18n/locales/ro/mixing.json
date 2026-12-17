@@ -581,6 +581,9 @@
     "waiting": "Se așteaptă analizorul mixerului…",
     "consoleSource": "Măsoară sursa aleasă pe mixer",
     "source": "Măsoară {{name}}",
-    "info": "Analizorul în timp real: cât de tare e fiecare frecvență, de la grave în stânga la acute în dreapta. Spectrograma arată ultimele 16 secunde; cu cât nuanța e mai puternică, cu atât sunetul e mai tare."
+    "info": "Analizorul în timp real: cât de tare e fiecare frecvență, de la grave în stânga la acute în dreapta.",
+    "past": "−{{seconds}} s",
+    "now": "acum",
+    "spectrogramInfo": "Ultimele {{seconds}} secunde ale analizorului, cele mai noi în dreapta, gravele jos și acutele sus; cu cât nuanța e mai puternică, cu atât sunetul e mai tare."
   }
 }
