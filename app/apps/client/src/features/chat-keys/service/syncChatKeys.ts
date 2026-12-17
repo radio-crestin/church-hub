@@ -1,61 +1,38 @@
-import { type ChatKeyBundle, exportChatKey } from '@church-hub/chat-crypto'
-
-import { isMobile } from '~/config'
 import { getStoredUserToken } from '~/service/api-url'
-import { fetchJsonWithStatus } from '~/utils/fetcher'
+import { createLogger } from '~/utils/logger'
+import { chatKeysRequest } from './chatKeysRequest'
 import { keepChatKeysOfSignIn } from './keepChatKeysOfSignIn'
+import { provesChatKeys } from './provesChatKeys'
 import { readDeviceChatKeys } from './readDeviceChatKeys'
-import { saveChatKeys } from './saveChatKeys'
+import { takePcChatKeys } from './takePcChatKeys'
+import { holdUnprovenChatKeys } from './unprovenChatKeys'
 
-const PATH = '/api/chat/keys'
-
-async function request(
-  method: 'GET' | 'POST',
-  payload?: unknown,
-): Promise<ChatKeyBundle | null> {
-  const { status, body } = await fetchJsonWithStatus<{
-    data?: ChatKeyBundle
-    error?: string
-  }>(PATH, {
-    method,
-    ...(payload !== undefined && {
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }),
-  })
-  // A server that keeps no chat key (the browser's own)
-  if (status === 404) return null
-  if (status !== 200 || !body.data) {
-    throw new Error(body.error ?? `${method} ${PATH} failed (HTTP ${status})`)
-  }
-  return body.data
-}
+const logger = createLogger('chat-keys')
 
 /**
  * On every connection to the PC: fetches the church's chat keys and keeps
- * them, the PC's current one as current. The phone app first gives back the generations it holds and the PC
- * lacks (the PC was reinstalled). Returns the ids held, current last; null
- * when the server keeps no chat key.
+ * them (takePcChatKeys). On a device that holds the church's keys already,
+ * only from a PC that proves it holds one of them (provesChatKeys); any
+ * other (a reinstalled PC, or a server answering as the church's) gets
+ * nothing and changes nothing until the user takes its keys
+ * (ChatKeysConfirm). Returns the ids held, current last; null when the
+ * server keeps no chat key, or its keys wait for the user.
  */
 export async function syncChatKeys(): Promise<string[] | null> {
-  let bundle = await request('GET')
+  const bundle = await chatKeysRequest('GET')
   if (!bundle) {
     // The server accepted this user but keeps no key: a scanned code's
     // keys may stand in, if the code brought the token it accepted.
     await keepChatKeysOfSignIn(getStoredUserToken())
     return null
   }
-  if (isMobile() && bundle.churchId) {
-    const known = new Set(bundle.keys.map((key) => key.id))
-    const held = (await readDeviceChatKeys(bundle.churchId))?.keys ?? []
-    const missing = held.filter((key) => !known.has(key.id))
-    if (missing.length > 0) {
-      const keys = await Promise.all(
-        missing.map((key) => exportChatKey(key.id, key.cryptoKey)),
-      )
-      bundle = (await request('POST', { keys })) ?? bundle
-    }
+  const ring = await readDeviceChatKeys(bundle.churchId)
+  if (ring && !(await provesChatKeys(bundle, ring))) {
+    logger.warn(
+      'The PC holds none of this device’s chat keys: kept none of its keys, gave none back',
+    )
+    holdUnprovenChatKeys(bundle)
+    return null
   }
-  await saveChatKeys(bundle, 'pc')
-  return bundle.keys.map((key) => key.id)
+  return takePcChatKeys(bundle)
 }

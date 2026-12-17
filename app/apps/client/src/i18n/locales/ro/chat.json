@@ -108,5 +108,13 @@
     "pending": "Încă netrimis",
     "linkHint": "Conectează biserica la Church Hub Cloud, ca mesajele să meargă și când calculatorul e oprit.",
     "linkAction": "Conectează"
+  },
+  "keys": {
+    "confirm": {
+      "title": "Folosești cheile de mesaje ale calculatorului bisericii?",
+      "message": "Cheile de mesaje de pe acest dispozitiv nu se potrivesc cu cele ale calculatorului bisericii. Se întâmplă după ce calculatorul a fost reinstalat. Folosește-i cheile doar dacă este calculatorul bisericii tale: aplicația îi dă apoi cheile mai vechi, ca să poată citi mesajele de dinainte.",
+      "take": "Folosește cheile",
+      "notNow": "Nu acum"
+    }
   }
 }

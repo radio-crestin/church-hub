@@ -10,9 +10,11 @@ export type ChatKeysSource = 'pc' | 'link'
 
 /**
  * Keeps the keys on this device, with the generations it held already
- * (those the bundle lacks first). The PC's current one becomes current; a
- * link's only on a device with no ring yet: on a ring it has, a link adds
- * older generations and never chooses the key messages are sent with. In
+ * (those the bundle lacks first). The PC's current one becomes current,
+ * and its bytes replace any this device held under the same id; a link's
+ * only on a device with no ring yet: on a ring it has, a link adds
+ * older generations, never replaces one, and never chooses the key
+ * messages are sent with. In
  * a browser the keys can't be read back out (non-extractable); the phone
  * app keeps them
  * readable, next to its device token, so it can give them back to a
@@ -44,9 +46,7 @@ async function mergeChatKeys(
   const imported = await Promise.all(
     given.map(async (key) => ({
       id: key.id,
-      cryptoKey:
-        held.find((one) => one.id === key.id)?.cryptoKey ??
-        (await importChatKey(key, isMobile())),
+      cryptoKey: await importChatKey(key, isMobile()),
     })),
   )
   await writeDeviceChatKeys({

@@ -4,6 +4,7 @@ import {
 } from '@church-hub/chat-crypto'
 
 import { type ChatCloudState, upsertChatCloudState } from './chatCloudState'
+import { upsertChatKeyProof } from './chatKeyProofs'
 import { cloudChatRequest } from './cloudChatRequest'
 import type { ChatCryptoKeys } from './loadChatCryptoKeys'
 import {
@@ -59,6 +60,7 @@ async function keep(
   const cryptoKey = keys.byId.get(logged.keyId)
   if (!cryptoKey) {
     logger.warning(`No chat key ${logged.keyId} for message seq ${logged.seq}`)
+    upsertChatKeyProof(logged)
     return false
   }
   const address = { churchId: identity.churchId, messageId: logged.messageId }

@@ -1,10 +1,15 @@
-import { newChatKey } from '@church-hub/chat-crypto'
+import {
+  importChatKey,
+  newChatKey,
+  sealCloudChatEntry,
+} from '@church-hub/chat-crypto'
 import { expect, test } from '@playwright/test'
 
 import { addChatUser } from './helpers/chat-api'
 import {
   deviceChatKeys,
   giveDeviceChatKey,
+  heldChatKeyIds,
   pcChatKeys,
 } from './helpers/chat-keys'
 import { FakeS3 } from './helpers/fake-s3'
@@ -17,7 +22,10 @@ import { SyncService } from './helpers/sync-service'
  * connects to the PC, through /api/chat/keys (paired devices only), with no
  * new pairing (CH-239). A phone holding a generation the PC lacks (the PC
  * was reinstalled) gives it back when it connects, as history: the PC's
- * own key stays current. The church is on the sync service, so the keys
+ * own key stays current. The PC takes only a generation that opens a
+ * message of the church's log; the phone gives back nothing to, and takes
+ * no key from, a server holding none of its own until the user says so
+ * (CH-269). The church is on the sync service, so the keys
  * belong to its id. A device revoked elsewhere (an admin's phone, on the
  * sync service) gives the key a new generation too, once the PC notices
  * (CH-267).
@@ -72,23 +80,113 @@ test.describe
             .toEqual({ current: pc.current, ids: pc.keys.map((k) => k.id) })
         })
 
-        await test.step('a generation only the phone holds goes back to the PC at its next connection', async () => {
+        await test.step('a generation only the phone holds goes back to the PC, once it opens a message of the church’s log', async () => {
           const before = await pcChatKeys(request)
+          // A generation the PC lost: a member's device sealed a message
+          // with it, which the PC can't read. And one that sealed nothing.
           const lost = newChatKey()
-          await giveDeviceChatKey(app, churchId, lost)
-          await app.reload()
+          const unused = newChatKey()
+          await service.runScript('setChatLog.ts', [churchId, 'on'])
+          const minted = await request.post('/api/sync/cloud/devices', {
+            data: { userId: user.id, name: 'E2E chat key lost' },
+          })
+          expect(minted.status()).toBe(201)
+          const token = (await minted.json()).data.token as string
+          const auth = { Authorization: `Bearer ${token}` }
+          const sender = (
+            await (
+              await fetch(`${service.url}/sync/churches/${churchId}/device`, {
+                headers: auth,
+              })
+            ).json()
+          ).userId as string
+          const messageId = crypto.randomUUID().replaceAll('-', '')
+          const sealed = await sealCloudChatEntry(
+            {
+              v: 1,
+              kind: 'message',
+              room: 1,
+              roomName: 'General',
+              text: `Sealed with a lost key ${Date.now()}`,
+              name: user.name,
+              sentAt: Date.now(),
+              sender,
+            },
+            { id: lost.id, cryptoKey: await importChatKey(lost, false) },
+            { churchId, messageId },
+          )
           await expect
-            .poll(async () => (await pcChatKeys(request)).keys.map((k) => k.id))
+            .poll(
+              async () =>
+                (
+                  await fetch(
+                    `${service.url}/chat/churches/${churchId}/messages`,
+                    {
+                      method: 'POST',
+                      headers: { ...auth, 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ messageId, ...sealed }),
+                    },
+                  )
+                ).status,
+              { timeout: 30_000 },
+            )
+            .toBe(201)
+          await giveDeviceChatKey(app, churchId, lost)
+          await giveDeviceChatKey(app, churchId, unused)
+          // Each connection gives back what the PC lacks: once the PC read
+          // the log, the lost one is taken.
+          await expect
+            .poll(
+              async () => {
+                await app.reload()
+                await app.waitForTimeout(1500)
+                return (await pcChatKeys(request)).keys.map((k) => k.id)
+              },
+              { timeout: 60_000 },
+            )
             .toEqual([lost.id, ...before.keys.map((k) => k.id)])
           const after = await pcChatKeys(request)
           expect(after.current).toBe(before.current)
           expect(after.keys[0]).toEqual(lost)
-          await expect
-            .poll(() => deviceChatKeys(app, after).catch(() => null))
-            .toEqual({
-              current: before.current,
-              ids: after.keys.map((k) => k.id),
+          expect(after.keys.map((k) => k.id)).not.toContain(unused.id)
+          await service.runScript('setChatLog.ts', [churchId, 'off'])
+        })
+
+        await test.step('a server holding none of the phone’s keys gets none back, and its keys wait for the user', async () => {
+          const held = await deviceChatKeys(app, await pcChatKeys(request))
+          const forged = newChatKey()
+          const given: string[] = []
+          const warnings: string[] = []
+          app.on('console', (entry) => {
+            if (entry.type() === 'warning') warnings.push(entry.text())
+          })
+          await app.route('**/api/chat/keys', (route) => {
+            if (route.request().method() === 'POST') {
+              given.push(route.request().postData() ?? '')
+              return route.fulfill({ status: 500, json: {} })
+            }
+            return route.fulfill({
+              json: {
+                data: { churchId, current: forged.id, keys: [forged] },
+              },
             })
+          })
+          await app.reload()
+          const confirm = app.getByTestId('chat-keys-confirm')
+          await expect(confirm).toBeVisible({ timeout: 30_000 })
+          expect(
+            warnings.some((w) =>
+              w.includes('The PC holds none of this device’s chat keys'),
+            ),
+          ).toBe(true)
+          await confirm.getByRole('button', { name: 'Not now' }).click()
+          await expect(confirm).toBeHidden()
+          expect(given).toEqual([])
+          expect(await heldChatKeyIds(app, churchId)).toEqual({
+            current: held?.current,
+            ids: held?.ids,
+          })
+          await app.unrouteAll({ behavior: 'ignoreErrors' })
         })
         await phone.close()
       } finally {

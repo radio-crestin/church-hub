@@ -54,7 +54,7 @@ export async function handleChatKeyRoutes(
     const keys = (body as { keys?: unknown } | null)?.keys
     if (!Array.isArray(keys))
       return respond(400, { error: 'keys must be a list' })
-    if (!addReturnedChatKeys(keys)) return respond(404, NO_KEY)
+    if (!(await addReturnedChatKeys(keys))) return respond(404, NO_KEY)
   }
   return answer(respond, await getChatKeys(() => stillMayChat(req)))
 }
