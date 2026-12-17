@@ -31,7 +31,7 @@ import { clientIp } from '../utils/clientIp'
  * church's presentation shows now, published by whoever runs it (the PC,
  * or a browser while the PC is off) and followed by every other device on
  * one stream. The same device tokens as /sync, checked against the church
- * state cached for 15 s (readCachedChurch), so no call waits on the bucket.
+ * state cached (readCachedChurch), so no call waits on the bucket.
  * Pages and the PC that run WebRTC join the church's mesh on the same
  * stream (`?mesh=1`): the backend lists them, relays their signals and
  * signs each a ticket its peers check. Needs the Node runtime

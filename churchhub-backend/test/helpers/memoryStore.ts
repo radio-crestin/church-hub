@@ -1,5 +1,6 @@
 import type { Bucket } from '../../src/sync/createBucket'
 import type { SyncStore } from '../../src/sync/state/ChurchState'
+import { memoryKv } from '../support/memoryKv'
 
 /** A bucket in memory, with S3's conditional writes. */
 export function memoryBucket(): Bucket & { keys(): string[] } {
@@ -59,5 +60,5 @@ export function memoryBucket(): Bucket & { keys(): string[] } {
 /** A sync store whose states share the public bucket, as by default. */
 export function memoryStore(): SyncStore & { bucket: ReturnType<typeof memoryBucket> } {
   const bucket = memoryBucket()
-  return { bucket, states: bucket, secret: 'test-sync-secret' }
+  return { bucket, states: bucket, secret: 'test-sync-secret', seen: memoryKv() as unknown as KVNamespace }
 }
