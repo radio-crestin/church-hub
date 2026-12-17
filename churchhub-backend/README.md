@@ -40,8 +40,9 @@ This worker provides a stateless OAuth flow using:
 
 A room is open while it is registered (an hour from the host's last
 register) and its host is seen. Register marks it seen (`seen:<room>`, for
-`SIGNAL_HOST_SEEN_SECONDS`, default 120), and so do the host's polls for
-offers (every 2 s; a hidden browser tab's, every minute): at most once per
+`SIGNAL_HOST_SEEN_SECONDS`, default 120), and so do the host's requests for
+offers (a held one at least every 30 s, see below; polls every 2 s on the
+Worker; a hidden browser tab's, every minute): at most once per
 quarter of that time per room and process (a memory map of at most 10,000
 rooms), for a registered room only (a released app's room within
 `SIGNAL_RATE_LIMITER`, as its other host writes). A PC
@@ -54,6 +55,23 @@ as open, as before, until its host registers it again (within 30 minutes).
 Opening a new hosted room counts against `SIGNAL_RATE_LIMITER` (anyone can
 make a host key); registering a room that is open never does, so a live PC
 is never refused.
+
+## Held requests for offers (`/signal/:room/offers?wait=<seconds>`)
+
+On Node the host's request for offers can be held: with `wait` (at most
+25 s, and a quarter of `SIGNAL_HOST_SEEN_SECONDS`), an empty answer waits
+until a phone leaves an offer in the room or the time is up, so an idle
+host asks a couple of times a minute instead of every 2 s, and an offer is
+handed over at once. The offer rings a bell (`signal/offerBell.ts`): with
+Redis, a `PUBLISH` on the one `signal-offers` channel, which every replica
+subscribes to and wakes the requests it holds for that room; without, this
+process's memory. A held answer says `held: true` and whether the room is
+still `registered` (a restarted relay forgot it: the host opens it again,
+no `check` needed); a room that isn't registered is never held. A process
+holds at most 10,000 requests, 4 per room; past that, and on the Worker
+(no bell), the answer comes at once without `held` and the host polls. A
+ring lost while Redis reconnects delays that phone by one held request,
+never loses its offer.
 
 ## ICE servers (`/signal/:room/ice-servers`)
 
@@ -609,7 +627,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 
 | Name | |
 |---|---|
-| `REDIS_URL` | `redis://:<password>@<host>:6379`: signaling, the rate limits and the shared screens' Pub/Sub, shared by every replica. Required when `NODE_ENV=production` unless `SINGLE_INSTANCE=true`; elsewhere unset = this process's memory |
+| `REDIS_URL` | `redis://:<password>@<host>:6379`: signaling, the rate limits and the shared screens' and offers' Pub/Sub, shared by every replica. Required when `NODE_ENV=production` unless `SINGLE_INSTANCE=true`; elsewhere unset = this process's memory |
 | `SINGLE_INSTANCE` | `true` = exactly one replica runs, so production may leave `REDIS_URL` unset: signaling rooms and the rate limits live in its memory and reset on restart |
 | `TRUSTED_PROXY_CIDRS` | Comma-separated CIDRs of every proxy in front: the ingress pods, plus any outer proxy the ingress trusts. Only a peer inside them may pass the client address in `X-Forwarded-For`, which is read from the right, skipping these addresses; required in production (the server refuses to start without it), empty elsewhere = trust nobody |
 | `PUBLIC_BASE_URL` | This service's public base, an origin with an optional path prefix (`https://hub.example.org/api`), for the links it hands out (the listener page, the sign-in callbacks) instead of the request's `Host` (also honoured on Cloudflare). A request under the prefix reaches the routes without it (`src/node/createHubFetch.ts`) |

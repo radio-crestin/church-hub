@@ -1,6 +1,7 @@
 import type { AccountsFactory } from './accounts/Accounts'
 import type { LiveRegistry } from './live/types'
 import type { SharedScreenHub } from './sharedScreens/types'
+import type { OfferBell } from './signal/offerBell'
 
 /** starting: probe pending; enabled: verified; disabled: the probe failed; off: sync not configured. */
 export type SyncReadiness = 'starting' | 'enabled' | 'disabled' | 'off'
@@ -34,6 +35,12 @@ export interface Bindings {
   LIVE_REGISTRY?: LiveRegistry
   /** Abuse guard for the live state: writes and leases per device, streams per IP. */
   LIVE_RATE_LIMITER?: RateLimit
+  /**
+   * Wakes a host's held request for offers when a phone leaves one
+   * (signal/offerBell.ts). Only the Node runtime has one: without it the
+   * host's request answers at once and it keeps polling.
+   */
+  SIGNAL_OFFER_BELL?: OfferBell
   /**
    * Abuse guard for the signaling relay's unauthenticated writes (offers,
    * and the rooms of released apps), per IP (optional binding).

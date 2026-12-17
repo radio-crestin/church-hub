@@ -4,7 +4,11 @@ import { getSignalingBaseUrl } from '../signaling/signalingBaseUrl'
 import { startSignalingRelay } from '../signaling/startSignalingRelay'
 
 const HOST_KEY_NAME = 'shared_screens_host_key'
-/** How often the PC takes viewers' offers (the relay serves them meanwhile). */
+/**
+ * How often the PC takes viewers' offers where the relay can't hold the
+ * request (the relay serves them meanwhile); the church's own relay hands
+ * each over at once.
+ */
 const POLL_MS = 2000
 
 let closeRoom: (() => Promise<void>) | null = null

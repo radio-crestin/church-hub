@@ -18,6 +18,7 @@ import { connectRedis } from './connectRedis'
 import { createApiApp } from './createApiApp'
 import { createCidrMatcher } from './createCidrMatcher'
 import { createRedisHub } from './createRedisHub'
+import { createRedisOfferBell } from './createRedisOfferBell'
 import { createHubFetch } from './createHubFetch'
 import { assertProductionSettings } from './assertProductionSettings'
 import { createSyncGuard } from './createSyncGuard'
@@ -34,7 +35,8 @@ if (!redis) {
   console.warn('[server] REDIS_URL is not set: signaling and rate limits live in memory (one replica only)')
 }
 const hub = redis ? createRedisHub(redis) : undefined
-const bindings = buildNodeBindings(settings, redis, hub)
+const offerBell = redis ? createRedisOfferBell(redis) : undefined
+const bindings = buildNodeBindings(settings, redis, hub, offerBell)
 const bindingsFor = createSyncGuard(bindings)
 const isTrustedProxy = createCidrMatcher(settings.TRUSTED_PROXY_CIDRS ?? '')
 const port = Number(settings.PORT ?? 8787)

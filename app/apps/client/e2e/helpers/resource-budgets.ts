@@ -142,6 +142,16 @@ export const FIRST_BOOT_PEAK_RSS_MB = 750
  */
 export const GO_LIVE_MS = { song: 250, verse: 250 }
 
+/**
+ * The signaling relay (CH-264), with remote access on: requests a minute
+ * from the computer's idle room, and ms from a phone's offer to the
+ * computer's answer (the slowest of three; checked where timing is).
+ * Before, the room polled every 2 s: 32 requests a minute (30 for offers,
+ * 2 checks), offers answered after 0.9-2 s. Held by the relay until an
+ * offer comes: 2 a minute, answered after 0.3-1 s (VM at 1.6 load a core).
+ */
+export const RELAY_BUDGET = { idleRequestsPerMin: 4, answerMs: 1500 }
+
 /** The opt-in soak (E2E_SOAK_MINUTES): RSS may not grow more than this. */
 export const SOAK_RSS_GROWTH_MB = 40
 

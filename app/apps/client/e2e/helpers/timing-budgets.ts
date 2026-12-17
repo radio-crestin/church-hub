@@ -7,3 +7,10 @@
  * everywhere; how fast, only on real machines.
  */
 export const checksTimingBudgets = !process.env.GITHUB_ACTIONS
+
+/**
+ * Timings are checked only below this 1-minute load per core: on a machine
+ * whose cores are all taken (other tests, other worktrees) they measure the
+ * wait for a core, not the app. Always 0 on Windows (no load average).
+ */
+export const MAX_LOAD_PER_CORE = 0.75
