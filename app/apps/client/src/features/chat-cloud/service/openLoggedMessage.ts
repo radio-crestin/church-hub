@@ -5,6 +5,7 @@ import {
 
 import type { DeviceChatKeyRing } from '~/features/chat-keys'
 import { createLogger } from '~/utils/logger'
+import { readCachedChatMembers } from './cachedChatMembers'
 import type { CloudChatEntry } from '../types'
 
 const logger = createLogger('chat-cloud')
@@ -25,6 +26,9 @@ export interface LoggedChatMessage {
  * changed, moved from another church, message or generation, or not
  * from who the log says wrote it (cloudChatEntryRefusal). The sender is
  * who the backend says sent it; only the PC (no user) names someone else.
+ * A member's message shows under the name the PC lists them by (kept from
+ * its last answer), never one they sealed themselves: that one shows only
+ * for a member the PC hasn't listed yet.
  */
 export async function openLoggedMessage(
   logged: LoggedChatMessage,
@@ -54,14 +58,24 @@ export async function openLoggedMessage(
   if (payload.kind === 'clear') {
     return { clear: payload.room, before: payload.before }
   }
+  const listed =
+    logged.userId === null
+      ? undefined
+      : readCachedChatMembers(churchId).get(logged.userId)
+  if (listed !== undefined && listed !== payload.name) {
+    logger.warn(
+      `Chat message seq ${logged.seq} names its sender otherwise than the PC: shown under the PC’s name`,
+    )
+  }
   return {
     seq: logged.seq,
     room: payload.room,
     roomName: payload.roomName,
     text: payload.text,
-    name: payload.name,
+    name: listed ?? payload.name,
     sentAt: Math.min(payload.sentAt, logged.at),
     senderUuid: logged.userId ?? payload.sender ?? null,
     guest: logged.userId === null && payload.guest === true,
+    byPc: logged.userId === null,
   }
 }

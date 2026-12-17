@@ -16,8 +16,8 @@ const parseMarks = (marks: string) =>
   )
 
 /**
- * The rooms with the PC off: those it listed last, and any the log's
- * messages name (by their newest name), with their newest message and
+ * The rooms with the PC off: those it listed last, and any its own
+ * messages in the log name (by their newest name), with their newest message and
  * what is unread from others after this device's marks.
  */
 export function listCloudChatRooms(
@@ -29,8 +29,9 @@ export function listCloudChatRooms(
   const names = new Map(
     readCachedChatRooms(target.churchId).map((room) => [room.id, room.name]),
   )
+  // Only the PC names (and makes) rooms: a member's message names none.
   for (const entry of entries)
-    if (entry.roomName) names.set(entry.room, entry.roomName)
+    if (entry.byPc && entry.roomName) names.set(entry.room, entry.roomName)
   if (names.size === 0) names.set(FIRST_ROOM.id, FIRST_ROOM.name)
   const read = parseMarks(marks)
   return [...names]

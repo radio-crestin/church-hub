@@ -10,6 +10,15 @@ export interface CloudChatEntry {
   /** Who sent it, as the backend knows them (or the PC names); null: the PC's own app, or a guest. */
   senderUuid: string | null
   guest: boolean
+  /** Written by the PC (the log names no user): only its room names are taken. */
+  byPc: boolean
+}
+
+/** Someone who may chat, as the PC lists them (GET /api/chat/members). */
+export interface CloudChatMember {
+  /** Their cloud user id: the one the log names their devices' messages by. */
+  uuid: string
+  name: string
 }
 
 /** A message written with the PC off, kept on this device until the log takes it. */

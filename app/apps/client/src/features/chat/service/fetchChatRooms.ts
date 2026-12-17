@@ -1,4 +1,5 @@
 import {
+  keepChatMembersOfPc,
   listCloudChatRooms,
   readCloudChat,
   upsertCachedChatRooms,
@@ -10,7 +11,8 @@ import type { ChatRoom } from '../types'
 
 /**
  * The rooms, counting what is unread after `marks` (`<room>:<message>,…`):
- * from the PC, kept for when it is off; with it off, from the cloud log.
+ * from the PC, kept for when it is off (with who may chat); with it off,
+ * from the cloud log.
  */
 export async function fetchChatRooms(marks: string): Promise<ChatRoom[]> {
   if (usesCloudChat()) {
@@ -22,6 +24,9 @@ export async function fetchChatRooms(marks: string): Promise<ChatRoom[]> {
     200,
   )
   const binding = getChurchBinding()
-  if (binding) upsertCachedChatRooms(binding.churchId, rooms)
+  if (binding) {
+    upsertCachedChatRooms(binding.churchId, rooms)
+    await keepChatMembersOfPc(binding.churchId)
+  }
   return rooms
 }
