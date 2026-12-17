@@ -71,14 +71,18 @@ async function openLoveTopic(page: Page) {
   return panel
 }
 
-/** Presents a passage of the open topic (its first verse). */
+/**
+ * Presents a passage of the open topic (its first verse), clicking its
+ * reference as an operator would: the passage's whole block is its button,
+ * and 1 Corinthians 13:4-8 is taller than the list shows at 1280×720 (the
+ * right column scrolls instead), so its centre can lie outside the list.
+ */
 async function presentPassage(page: Page, index: number) {
   await page
     .getByTestId('bible-topics-panel')
     .getByTestId('bible-topic-passage')
     .nth(index)
-    .getByRole('button')
-    .first()
+    .getByTestId('bible-topic-passage-reference')
     .click()
 }
 
