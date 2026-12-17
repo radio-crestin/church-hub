@@ -4,9 +4,13 @@ import { checkBatchArgs } from './checkBatchArgs'
 import { defaultShell } from './defaultShell'
 import { permissionArgs } from './permissionArgs'
 import { resolveProgram } from './resolveProgram'
-import { CLAUDE_MCP_FILE, TOKEN_ENV } from './sessionFiles'
 import { terminalEnv } from './terminalEnv'
-import { MCP_SERVER_NAME, TOOL_TIMEOUT_SEC } from '../constants'
+import {
+  CLAUDE_MCP_FILE,
+  MCP_SERVER_NAME,
+  TOKEN_ENV,
+  TOOL_TIMEOUT_SEC,
+} from '../constants'
 import type { AgentPermissionMode, LaunchPlan, TerminalAgent } from '../types'
 
 /** The CLI each agent is, by name on the search PATH. */

@@ -1,12 +1,6 @@
 import { KNOW_HOW_INSTRUCTIONS, KNOW_HOW_PROMPTS } from '../../mcp/knowHow'
-import { MCP_SERVER_NAME } from '../constants'
+import { CLAUDE_MCP_FILE, MCP_SERVER_NAME, TOKEN_ENV } from '../constants'
 import type { SessionFile } from '../types'
-
-/** The agent token reaches agents only through their environment, never a file. */
-export const TOKEN_ENV = 'CHURCH_HUB_AGENT_TOKEN'
-
-/** The Claude Code MCP config's file in a session folder (`--mcp-config`). */
-export const CLAUDE_MCP_FILE = 'church-hub.mcp.json'
 
 const frontmatter = (fields: Record<string, string | null>) =>
   [

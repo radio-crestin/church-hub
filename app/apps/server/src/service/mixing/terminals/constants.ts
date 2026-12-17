@@ -26,3 +26,9 @@ export const MCP_SERVER_NAME = 'church-hub'
 
 /** An MCP tool may take this long (a recording, an analysis). */
 export const TOOL_TIMEOUT_SEC = 900
+
+/** The agent token reaches agents only through their environment, never a file. */
+export const TOKEN_ENV = 'CHURCH_HUB_AGENT_TOKEN'
+
+/** The Claude Code MCP config's file in a session folder (`--mcp-config`). */
+export const CLAUDE_MCP_FILE = 'church-hub.mcp.json'
