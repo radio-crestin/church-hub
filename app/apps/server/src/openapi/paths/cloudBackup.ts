@@ -203,7 +203,7 @@ export const cloudBackupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Back up now',
       description:
-        'Copies the database and splits it on this PC: the church’s own data is gzipped and encrypted (AES-256-GCM under a fresh key wrapped with the account key); the shared resources (Bible texts, the slides of unedited library songs) become plaintext blobs named by their SHA-256, sent only when the account doesn’t store them yet; an encrypted manifest ties them together. Refused past the quota (`quota_exceeded`).',
+        'Copies the database and splits it on this PC: the church’s own data is gzipped and encrypted (AES-256-GCM under a fresh key wrapped with the account key); the shared resources (Bible texts, the slides of unedited library songs) become plaintext blobs named by their SHA-256, sent only when the account doesn’t store them yet; an encrypted manifest ties them together. Saved sign-ins and keys, the chat and the proposals are left out. Refused past the quota (`quota_exceeded`).',
       responses: {
         '200': json('Uploaded', { backup: cloudBackup }),
         ...signedInErrors,

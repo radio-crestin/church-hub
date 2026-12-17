@@ -1715,6 +1715,8 @@ function BiblePage() {
       id: 'topics',
       title: t('topics.title'),
       collapsed: isLargeScreen && !topicsOpen,
+      // Its header, a topic's bar and its slideshow bar, then a whole passage.
+      openMinHeight: 320,
       render: () => (
         <BibleTopicsPanel
           isCollapsed={isLargeScreen && !topicsOpen}

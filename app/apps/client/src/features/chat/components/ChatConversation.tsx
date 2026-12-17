@@ -1,8 +1,5 @@
 import { ProposalChatCard } from '~/features/proposals'
-import {
-  type ChatConversationVariant,
-  ChatConversationView,
-} from './ChatConversationView'
+import { ChatConversationView } from './ChatConversationView'
 import { useChatIdentity } from '../hooks/useChatIdentity'
 import { useChatMessages } from '../hooks/useChatMessages'
 import { useMarkChatRead } from '../hooks/useMarkChatRead'
@@ -14,14 +11,13 @@ const proposalCard = (message: ChatMessage) =>
 
 interface ChatConversationProps {
   roomId: number
-  variant?: ChatConversationVariant
 }
 
 /**
  * A room's messages, proposals' cards among them, and the line to write one.
  * What is on screen counts as read.
  */
-export function ChatConversation({ roomId, variant }: ChatConversationProps) {
+export function ChatConversation({ roomId }: ChatConversationProps) {
   const { data: messages = [], isError } = useChatMessages(roomId)
   const { isMine } = useChatIdentity()
   const send = useSendChatMessage(roomId)
@@ -33,7 +29,6 @@ export function ChatConversation({ roomId, variant }: ChatConversationProps) {
       isError={isError}
       send={send.mutateAsync}
       isSending={send.isPending}
-      variant={variant}
       renderCard={proposalCard}
     />
   )

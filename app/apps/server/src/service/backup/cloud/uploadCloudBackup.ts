@@ -25,6 +25,7 @@ import { Database } from 'bun:sqlite'
 import { createLogger } from '../../../utils/logger'
 import { checkpointAndExport } from '../../database'
 import { backupTempPath } from '../backupTempPath'
+import { removeChat } from '../withoutChat'
 import { removeSecrets } from '../withoutSecrets'
 
 const logger = createLogger('backup')
@@ -34,12 +35,13 @@ const logger = createLogger('backup')
  * the slides of songs exactly as a public source publishes them: plaintext,
  * content-addressed) and the church's own data (resources/planResources),
  * written as temp files; the copy keeps only the church's data, without its
- * saved sign-ins and keys (removeSecrets).
+ * saved sign-ins and keys (removeSecrets) nor the chat (removeChat).
  */
 async function splitCopy(plainPath: string, published: PublishedLibrary) {
   const db = new Database(plainPath)
   try {
     removeSecrets(db)
+    removeChat(db)
     const plan = planResources(db, published)
     const blobs = await buildResourceBlobs(db, plan, (hash) =>
       backupTempPath(`cloud-blob-${hash.slice(0, 16)}`, 'gz'),

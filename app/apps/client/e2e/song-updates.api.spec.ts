@@ -10,6 +10,7 @@ import {
   openSongXml,
   publishSongFolder,
   setAutoUpdate,
+  stopSongUpdates,
 } from './helpers/song-folder-source'
 
 /**
@@ -42,7 +43,8 @@ async function songsTitled(request: APIRequestContext, title: string) {
 }
 
 test.describe('Song updates', () => {
-  test.describe.configure({ mode: 'serial' })
+  // Four checks of a source, 5 to 15 s each on the suite's library.
+  test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
   const s3 = new FakeS3()
   let sourceId = ''
@@ -82,6 +84,9 @@ test.describe('Song updates', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    // A check cut off by a failure would otherwise go on after the cleanup and
+    // import the source's songs into a category nobody removes.
+    await stopSongUpdates(request)
     await deleteCategoriesNamed(request, [categoryName, `${categoryName} B`])
     await setAutoUpdate(request, true)
     if (sourceId) await request.delete(`/api/song-sources/${sourceId}`)
