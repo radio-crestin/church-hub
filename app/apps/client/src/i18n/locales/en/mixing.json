@@ -579,5 +579,59 @@
     "past": "−{{seconds}} s",
     "now": "now",
     "spectrogramInfo": "The last {{seconds}} seconds of the analyser, newest on the right, the lows at the bottom and the highs at the top; the stronger the shade, the louder."
+  },
+  "agents": {
+    "connect": {
+      "title": "Connect an agent",
+      "description": "Let an AI agent mix with you: Claude Code, Claude Desktop or Codex. Everything it changes shows in Changes and can be undone.",
+      "client": "Agent",
+      "clients": {
+        "claude-code": "Claude Code",
+        "claude-desktop": "Claude Desktop",
+        "codex": "Codex"
+      },
+      "where": {
+        "claude-code": "Run this in a terminal on this computer.",
+        "claude-desktop": "In Claude Desktop, open Settings › Developer › Edit Config, and add this to claude_desktop_config.json.",
+        "codex": "Add this to ~/.codex/config.toml."
+      },
+      "copy": "Copy",
+      "copied": "Copied",
+      "rotate": "New token",
+      "tokenHint": "The token works only on this computer, and only in Mixing.",
+      "rotated": "New token made. Set up your agents again with it.",
+      "failed": "Couldn’t load how to connect. Try again.",
+      "locked": "Only people who can set up the mixer can connect an agent."
+    },
+    "map": {
+      "anAgent": "An agent",
+      "status": {
+        "showing": "{{agent}} is about to: {{reason}}",
+        "pending": "{{agent}} proposes: {{reason}}",
+        "applied": "Applied: {{reason}}",
+        "dismissed": "Dismissed: {{reason}}"
+      },
+      "step": "(step {{step}})",
+      "apply": "Apply",
+      "dismiss": "Dismiss",
+      "close": "Close"
+    },
+    "tabs": {
+      "label": "Agent",
+      "changes": "Changes",
+      "playbooks": "Playbooks",
+      "pages": "Pages"
+    },
+    "pages": {
+      "hint": "Views an agent made for you: charts, tables, a check it ran. They can’t reach the internet.",
+      "empty": "No pages yet. Ask an agent to show you something.",
+      "you": "You",
+      "live": "live",
+      "failing": "has an error",
+      "back": "Back to the pages",
+      "delete": "Delete this page",
+      "loading": "Page",
+      "gone": "This page was deleted."
+    }
   }
 }

@@ -585,5 +585,59 @@
     "past": "−{{seconds}} s",
     "now": "acum",
     "spectrogramInfo": "Ultimele {{seconds}} secunde ale analizorului, cele mai noi în dreapta, gravele jos și acutele sus; cu cât nuanța e mai puternică, cu atât sunetul e mai tare."
+  },
+  "agents": {
+    "connect": {
+      "title": "Conectează un agent",
+      "description": "Lasă un agent AI să mixeze cu tine: Claude Code, Claude Desktop sau Codex. Tot ce schimbă apare în Modificări și poate fi anulat.",
+      "client": "Agent",
+      "clients": {
+        "claude-code": "Claude Code",
+        "claude-desktop": "Claude Desktop",
+        "codex": "Codex"
+      },
+      "where": {
+        "claude-code": "Rulează asta într-un terminal pe acest calculator.",
+        "claude-desktop": "În Claude Desktop, deschide Settings › Developer › Edit Config și adaugă asta în claude_desktop_config.json.",
+        "codex": "Adaugă asta în ~/.codex/config.toml."
+      },
+      "copy": "Copiază",
+      "copied": "Copiat",
+      "rotate": "Token nou",
+      "tokenHint": "Tokenul merge doar pe acest calculator și doar în Mixaj.",
+      "rotated": "Am făcut un token nou. Configurează din nou agenții cu el.",
+      "failed": "Nu am putut încărca datele de conectare. Încearcă din nou.",
+      "locked": "Doar cine poate configura mixerul poate conecta un agent."
+    },
+    "map": {
+      "anAgent": "Un agent",
+      "status": {
+        "showing": "{{agent}} pregătește: {{reason}}",
+        "pending": "{{agent}} propune: {{reason}}",
+        "applied": "Aplicat: {{reason}}",
+        "dismissed": "Respins: {{reason}}"
+      },
+      "step": "(pasul {{step}})",
+      "apply": "Aplică",
+      "dismiss": "Respinge",
+      "close": "Închide"
+    },
+    "tabs": {
+      "label": "Agent",
+      "changes": "Modificări",
+      "playbooks": "Ghiduri",
+      "pages": "Pagini"
+    },
+    "pages": {
+      "hint": "Ce ți-a pregătit un agent: grafice, tabele, o verificare făcută. Nu pot accesa internetul.",
+      "empty": "Încă nu sunt pagini. Cere-i unui agent să-ți arate ceva.",
+      "you": "Tu",
+      "live": "în direct",
+      "failing": "are o eroare",
+      "back": "Înapoi la pagini",
+      "delete": "Șterge pagina",
+      "loading": "Pagină",
+      "gone": "Pagina a fost ștearsă."
+    }
   }
 }

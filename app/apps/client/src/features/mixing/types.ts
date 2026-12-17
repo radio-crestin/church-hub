@@ -168,6 +168,8 @@ export interface MixChange {
   /** The undo that undid this change, if one did. */
   undoneBy: number | null
   user: { id: number; name: string | null } | null
+  /** The agent that made it over MCP ("Claude Code"); null otherwise. */
+  agent: string | null
   at: number
 }
 

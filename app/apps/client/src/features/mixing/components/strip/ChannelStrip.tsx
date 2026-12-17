@@ -7,9 +7,12 @@ import { HeldMark } from './HeldMark'
 import { MuteButton } from './MuteButton'
 import { PanKnob } from './PanKnob'
 import { StripChain } from './StripChain'
+import { useMapHighlight } from '../../agents/hooks/useMapHighlight'
+import { isStripMapped } from '../../agents/utils/isStripMapped'
 import { StripMeters } from '../../meters/components/StripMeters'
 import type { MixStrip, MixValue, StripTarget } from '../../types'
 import { formatDb } from '../../utils/formatDb'
+import { mixTargetKey } from '../../utils/mixValueKey'
 import { stripNumberLabel } from '../../utils/stripNumberLabel'
 import { stripTarget } from '../../utils/stripTarget'
 
@@ -50,15 +53,18 @@ export const ChannelStrip = memo(function ChannelStrip({
   const name = strip.name || place
   const target = stripTarget(strip)
   const showsPan = size !== 'compact' && strip.pan !== null
+  // Map mode: an agent is about to touch this strip.
+  const mapped = isStripMapped(useMapHighlight(), mixTargetKey(target))
 
   return (
     <div
       data-testid={`mixing-strip-${strip.id}`}
       data-muted={!strip.on}
       data-selected={selected}
+      data-mapped={mapped}
       className={`flex shrink-0 flex-col gap-2 rounded-lg border p-2 ${WIDTH[size]} ${
         selected ? 'border-line-strong bg-selected' : 'border-line bg-panel'
-      }`}
+      } ${mapped ? 'outline-dashed outline-2 outline-offset-2 outline-line-strong' : ''}`}
     >
       <button
         type="button"

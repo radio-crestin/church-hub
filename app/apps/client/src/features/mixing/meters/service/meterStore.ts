@@ -9,6 +9,7 @@ const reduction = new Map<string, GainReduction>()
 let levelsAt = 0
 let rta: (RtaFrame & { at: number }) | null = null
 const rtaListeners = new Set<(frame: RtaFrame) => void>()
+const levelsListeners = new Set<(frame: LevelsFrame) => void>()
 const clipped = new Set<string>()
 const clipListeners = new Set<() => void>()
 
@@ -45,6 +46,7 @@ export function receiveMeterFrame(
       reduction.set(strip, gr)
     }
     levelsAt = performance.now()
+    for (const listener of levelsListeners) listener(message.payload)
     if (newClip) notifyClips()
   }
   wakeMeterLoop()
@@ -60,6 +62,14 @@ export const readRta = () => rta
 export function onRtaFrame(listener: (frame: RtaFrame) => void): () => void {
   rtaListeners.add(listener)
   return () => rtaListeners.delete(listener)
+}
+
+/** Every levels frame as it arrives (an agent's live page); returns the unsubscribe. */
+export function onLevelsFrame(
+  listener: (frame: LevelsFrame) => void,
+): () => void {
+  levelsListeners.add(listener)
+  return () => levelsListeners.delete(listener)
 }
 
 export function subscribeClips(listener: () => void): () => void {
